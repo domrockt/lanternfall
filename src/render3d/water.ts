@@ -832,6 +832,28 @@ export const REED_MIRROR_ORGANIC_M = 0.18;
 export const REED_MIRROR_ORGANIC_LO = 0.7;
 export const REED_MIRROR_ORGANIC_HI = 1.25;
 
+// --- 1–2 organische Stufen mehr (w4-Punkt 1, art-director 4/5: „vertrüge 1–2
+// organische Stufen mehr") ---
+// Grobes Zusatz-Raster entlang des Strichs: je Zelle wählt ein Zell-Hash einen
+// Stufen-Faktor (einwärts LO / neutral / auswärts HI); am Zellende wird über
+// einen schmallen smoothstep-Übergang (STEP_SOFT-Anteil der Zelle) auf die
+// Nachbarzelle geblendet — das liest sich als organische STUFE (Plateau–Stufe–
+// Plateau), nicht als harte Kastenkante. Sicherheitshalbe: die effektive
+// Halbbreite wird auf HALF_W_MAX geklemmt (schmal bleibt, w2-Punkt < 0.1 m).
+/** Zellgröße des Stufen-Rasters entlang des Strichs (m). */
+export const REED_MIRROR_STEP_M = 0.24;
+/** Stufen-Faktor einwärts (Stufe nach innen). */
+export const REED_MIRROR_STEP_LO = 0.5;
+/** Stufen-Faktor auswärts (Stufe nach außen). */
+export const REED_MIRROR_STEP_HI = 1.2;
+/** Hash-Schwellen: < THR_LO → LO, > THR_HI → HI, sonst neutral (1.0). */
+export const REED_MIRROR_STEP_THR_LO = 0.55;
+export const REED_MIRROR_STEP_THR_HI = 0.9;
+/** Übergangs-Breite am Zellende (Anteil der Zelle, smoothstep — organisch). */
+export const REED_MIRROR_STEP_SOFT = 0.12;
+/** Sicherheits-Klemme der effektiven Halbbreite (schmal bleibt < 0.1 m). */
+export const REED_MIRROR_HALF_W_MAX = 0.095;
+
 /**
  * Schilf-Spiegel-Strich [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum
  * Shader-Term (Silhouette): 1 innerhalb des schmalen Strichs von der Horst-
@@ -876,9 +898,36 @@ export function reedMirrorSilhouetteAt(
   const h1 = waterCellHash(ci + 1, seed);
   const wob =
     REED_MIRROR_ORGANIC_LO + (REED_MIRROR_ORGANIC_HI - REED_MIRROR_ORGANIC_LO) * (h0 + (h1 - h0) * cf);
-  const halfW = halfW0 * taper * wob;
+  const halfW = Math.min(
+    halfW0 * taper * wob * reedStepFactor(s * L, reedIndex * 3.17 + 17),
+    REED_MIRROR_HALF_W_MAX,
+  );
   const d = Math.hypot(wx - cx, wz - cz);
   return d <= halfW ? 1 : 0;
+}
+
+/**
+ * Stufen-Faktor des groben Zell-Rasters (w4-Punkt-1) an der Position `along`
+ * (m entlang des Strichs, Seed pro Horst): je Zelle ein Hash-Stufenfaktor
+ * (einwärts/neutral/auswärts), am Zellende schmaler smoothstep-Übergang zur
+ * Nachbarzelle — organische Stufe statt harter Kastenkante. Rein funktional,
+ * deterministisch. JS-Spiegel zum Shader-Term (formgleich).
+ */
+export function reedStepFactor(along: number, seed: number): number {
+  const cellF = along / REED_MIRROR_STEP_M;
+  const ci = Math.floor(cellF);
+  const cf = cellF - ci;
+  const fOf = (j: number): number => {
+    const h = waterCellHash(j, seed);
+    if (h < REED_MIRROR_STEP_THR_LO) return REED_MIRROR_STEP_LO;
+    if (h > REED_MIRROR_STEP_THR_HI) return REED_MIRROR_STEP_HI;
+    return 1;
+  };
+  const f0 = fOf(ci);
+  const f1 = fOf(ci + 1);
+  if (cf <= 1 - REED_MIRROR_STEP_SOFT || f0 === f1) return f0;
+  const u = (cf - (1 - REED_MIRROR_STEP_SOFT)) / REED_MIRROR_STEP_SOFT;
+  return f0 + (f1 - f0) * (u * u * (3 - 2 * u));
 }
 
 /**
@@ -974,6 +1023,22 @@ export const MOON_DASH_PARAMS = {
  */
 export const MOON_DASH_SOFT_CAP = 0.25;
 
+// --- Kanten-Härte der Dash-Rampe (w4-Punkt 2, art-director: die obersten
+// Dashes sind immernoch „haarfein weicher" als die hellste Dash-Reihe) ---
+// Die Schärfe kommt NUR über den Kurvenverlauf INNERHALB der weichen Rampe,
+// NICHT über Kontrast (dashPeakContrast unverändert — Briefing-Tor 0.05,
+// Referenz 0.1423, w2-internes 0.154 bleiben unangetastet) und NICHT über die
+// Geometrie (dLen/dOff/Step/Runs bleiben exakt gleich). Die glatte smoothstep-
+// Rampe t²(3−2t) wird auf das Mittelfenster [EDGE_LO, EDGE_HI] umgemappt:
+// t=0 bleibt 0, t=1 bleibt 1 (w3-Plateau-Pin: t=1-Kern ≥ dLen/4 unverletzt),
+// der 20–80%-Anstieg komprimiert sich auf ~50 % der Rampenbreite → Kante
+// liest sich härter, ohne dass der Peak oder die Dash-Länge sich ändert.
+/** Remap-Fenster innerhalb der Rampe (0..1): unter EDGE_LO → 0, über EDGE_HI → 1. */
+export const MOON_DASH_EDGE_LO = 0.2;
+export const MOON_DASH_EDGE_HI = 0.8;
+/** Kanten-Härte-Anteil: 1 − Fensterbreite (0 = w3-glatte Rampe, hier 0.6). */
+export const MOON_DASH_EDGE_HARDNESS = 1 - (MOON_DASH_EDGE_HI - MOON_DASH_EDGE_LO);
+
 /** JS-Spiegel des Shader-Zell-Hashs (fract(sin(dot))·43758.5453, highp). */
 export function waterCellHash(x: number, y: number): number {
   const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
@@ -1009,7 +1074,10 @@ export function moonPathDashWeightAt(
   const dSoft = Math.min(Math.max(pDist * P.soft, 1e-4), dLen * MOON_DASH_SOFT_CAP);
   const dLat = Math.abs(pLat - dOff);
   const t = clamp01((dLen * 0.5 + dSoft - dLat) / (2 * dSoft));
-  return present * (t * t * (3 - 2 * t));
+  // Kanten-Härte (w4-Punkt-2): Rampe auf das Mittelfenster ummappen — siehe
+  // MOON_DASH_EDGE_LO/HI. t=0/t=1 unverändert (w3-Pins bleiben), Anstieg steiler.
+  const u = clamp01((t - MOON_DASH_EDGE_LO) / (MOON_DASH_EDGE_HI - MOON_DASH_EDGE_LO));
+  return present * (u * u * (3 - 2 * u));
 }
 
 /**
@@ -1425,7 +1493,12 @@ void main() {
   float dashOff = (dashH3 - 0.5) * width * uDashA.z * 2.0;
   float dashSoft = min(max(pDist * uDashA.w, 0.001), dashLen * ${MOON_DASH_SOFT_CAP.toFixed(4)}); // w2-K5-①: Plateau-Garantie
   float dashT = clamp(((dashLen * 0.5 + dashSoft) - abs(pLat - dashOff)) / (2.0 * dashSoft), 0.0, 1.0);
-  float dash = dashPresent * (dashT * dashT * (3.0 - 2.0 * dashT));
+  // Kanten-Härte (w4-Punkt-2): Rampe auf das Mittelfenster [EDGE_LO, EDGE_HI]
+  // ummappen — t=0/t=1 bleiben 0/1 (w3-Plateau-Pin unverletzt), der 20–80-%-
+  // Anstieg komprimiert sich (Kante härter, Peak/Geometrie unverändert).
+  // JS-Spiegel: moonPathDashWeightAt (formgleich).
+  float dashU = clamp((dashT - ${MOON_DASH_EDGE_LO.toFixed(4)}) / ${(MOON_DASH_EDGE_HI - MOON_DASH_EDGE_LO).toFixed(4)}, 0.0, 1.0);
+  float dash = dashPresent * (dashU * dashU * (3.0 - 2.0 * dashU));
   // Glint-Kern (Lane m11-render3d-water-glint): weiche Gauss-Hülle lateral
   // (latK) und längs (exp(−dc²)) um die Glanzmitte — OHNE Toon-Quantisierung
   // und OHNE distFade (die Glanzmitte selbst bleibt hell), gleitender Schimmer
@@ -1588,7 +1661,26 @@ void main() {
     float rH0 = cellHash(vec2(rCi, rSeed));
     float rH1 = cellHash(vec2(rCi + 1.0, rSeed));
     float rWob = ${REED_MIRROR_ORGANIC_LO.toFixed(4)} + ${(REED_MIRROR_ORGANIC_HI - REED_MIRROR_ORGANIC_LO).toFixed(4)} * (rH0 + (rH1 - rH0) * rCf);
-    float rHalfW = rHalfW0 * rTaper * rWob;
+    // 1–2 organische Stufen mehr (w4-Punkt-1): grobes Zell-Raster entlang des
+    // Strichs, je Zelle ein Hash-Stufenfaktor (einwärts/neutral/auswärts), am
+    // Zellende schmaler smoothstep-Übergang — organische Stufe statt harter
+    // Kante. Halbbreite auf HALF_W_MAX geklemmt (schmal bleibt). JS-Spiegel:
+    // reedStepFactor (formgleich).
+    float rAlongW = rS * rL;
+    float rCellF2 = rAlongW / ${REED_MIRROR_STEP_M.toFixed(4)};
+    float rCi2 = floor(rCellF2);
+    float rCf2 = rCellF2 - rCi2;
+    float rSeed2 = float(ri) * 3.17 + 17.0;
+    float rHs0 = cellHash(vec2(rCi2, rSeed2));
+    float rF0 = rHs0 < ${REED_MIRROR_STEP_THR_LO.toFixed(4)} ? ${REED_MIRROR_STEP_LO.toFixed(4)} : (rHs0 > ${REED_MIRROR_STEP_THR_HI.toFixed(4)} ? ${REED_MIRROR_STEP_HI.toFixed(4)} : 1.0);
+    float rHs1 = cellHash(vec2(rCi2 + 1.0, rSeed2));
+    float rF1 = rHs1 < ${REED_MIRROR_STEP_THR_LO.toFixed(4)} ? ${REED_MIRROR_STEP_LO.toFixed(4)} : (rHs1 > ${REED_MIRROR_STEP_THR_HI.toFixed(4)} ? ${REED_MIRROR_STEP_HI.toFixed(4)} : 1.0);
+    float rStepF = rF0;
+    if (rCf2 > ${(1 - REED_MIRROR_STEP_SOFT).toFixed(4)} && rF0 != rF1) {
+      float rU2 = (rCf2 - ${(1 - REED_MIRROR_STEP_SOFT).toFixed(4)}) / ${REED_MIRROR_STEP_SOFT.toFixed(4)};
+      rStepF = rF0 + (rF1 - rF0) * (rU2 * rU2 * (3.0 - 2.0 * rU2));
+    }
+    float rHalfW = min(rHalfW0 * rTaper * rWob * rStepF, ${REED_MIRROR_HALF_W_MAX.toFixed(4)});
     if (distance(vWorld.xz, rC) <= rHalfW) {
       reedSil = 1.0;
       float rAlong = (dot(rD, rSeg) / rL2) * rL;
