@@ -1,0 +1,28 @@
+# Lane m11-render3d-hud-gesamt-abnahme — fertig
+
+Grafik-Todo v2 3.6 „Gesamt-HUD-Abnahme" abgeschlossen (K1–K5, Commits 84120e66,
+ef611b1d, cdb76475, d809f5b8, 9c621706).
+
+- K1 Ist-Probe scripts/m11-hud-gesamt-probe.mjs: 5 HUD-Zustände (run-früh, boss-aktiv,
+  levelup echt über sim=bind-Hooks; boss-announce, run-spaet gestaffelt über
+  demoHudCoreState-Overlay, Präzedenz hudboss-probe) × 1280x720 + 960x540.
+- Messwerte: 10/10 Kombis PASS · iGPU (Mesa Intel RPL-S, kein SwiftShader) ·
+  0 JS-Fehler · auditHudOps 0 fraktionale Kanten · 0 Gruppen-Überlappungen
+  (Banner/Leiste/Panel vs. Kern-HUD) · 0 Mixel (Glyph-Bänder 7er-Multiples,
+  Panel-Titel Skala 2 = v1-Vertrag) · Kontrast WCAG min 3,78 / Gate 3,0
+  (Minimum: Panel-Beschreibung mist auf nightMid).
+- Beleg: ~/games/.evidence/m11-render3d-hud-gesamt-abnahme/hud-gesamt-probe.json +
+  10 Shots; Abnahme-Shots: shots/abnahme/m11-hud-gesamt-*.png (in git).
+- K3: KEINE hud.ts-Fixes nötig — alle Gates sind in der Ist-Messung bereits grün
+  (ehrlich dokumentiert statt Kosmetik-Edits). Nachweis: tsc OK + 65 bestehende
+  HUD-Tests grün.
+- Fremd-Bedarfe gemeldet: (1) Evo-Hint-Zone im Live-HUD stumm — Verkabelung
+  evolutionReady fehlt in main.ts hudSource/simSource (.dispatch/requests.md +
+  teamchat 43c8ce an engine-dev); (2) Boss-Bar-236-px-Cap = hud-core SSOT (Fremd,
+  bewusst nicht angefasst).
+- K4: tests/render3d-hud-gesamt.test.ts (19 Tests: Layout-Rechtecke,
+  Kollisionsfreiheit, Kontrast-Bänder, Pixelstil). Suite 471 Dateien / 4802 Tests
+  grün, npm run build rc=0.
+- K5: art-director PASS 4,5/5 (Gate ≥ 4/5). Restpunkte geklärt: Countdown im
+  aktiv-Banner by design (Vertrag: nur none/announce); AD-Szenen-Hinweise
+  (Gegnerdichte-Darstellung, Boden-Helligkeit) an Szene-/Welt-Lanes weitergereicht.
