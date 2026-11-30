@@ -143,7 +143,14 @@ unterhalb −0,15 im Blickfeld (legitim — dort soll Mist sein).
   vor-nach.png` (2×2, 2× nearest, Labels mit flatGreenPct/luma) + 4 Einzelbilder
   (`m11-boden-flatgreen-{vorher,nachher}-kante-{nord,ost}.png`). Rohe Vorher/Nachher-
   Frames: `~/games/.evidence/m11-render3d-boden-flatgreen/flatgreen-{vorher,nachher-k3}-*.png`.
-- **AD-Urteil**: (folgt)
+- **AD-Urteil: PASS — Note 4/5** (Ziel ≥ 4/5 erreicht). Belege: Kontaktbogen + eigene
+  PIL-Messung des AD an Bodenstrips — nord R−B +2,7→+7,5 / luma 0,194→0,180; ost R−B
+  −4,5→+3,4 (vorher bläulich-grün!) / luma 0,161→0,153; flatGreenPct gesamt nord 15,6→0,1 %,
+  ost 10,5→0,1 %. „Kein Strukturverlust (Äste, Zäune, Trittspuren, Fels, Moos-Tuffs),
+  kein Mono-Look, Laternen-Pool im NACHHER kontrastreicher abgehoben." Kleinigkeiten
+  (kein FAIL, optional): (1) ost wirkt mittlere Distanz noch leicht grünstichiger als
+  nord — optional Rampe ost-seitig ~1 Stufe Richtung MOOR (Rückgabe-Bedarf, neue Karte);
+  (2) ost-luma 0,146 hauch unter dem 15-%-Band (AD-Bodenpatch 0,153 im Band).
 - Suite: 4425/4426 (bekannter Timeout-Flake `render3d-groundtex-chunkvariant`, einzeln
   10/10 grün, importiert worldfield.ts nicht — nicht lane-verursacht, 3× reproduziert
   unter Volllast).

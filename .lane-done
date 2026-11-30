@@ -1,0 +1,30 @@
+# Lane m11-render3d-boden-flatgreen — FERTIG (2026-11-30)
+
+Zwei belegte Restbedarfe auf src/render3d/worldfield.ts umgesetzt (Boden-/Moor-Lesbarkeit),
+je Karte 1 Commit: #23421 (de5620f3) · #23422 (5e9b2cca) · #23423 (316519b9) · #23424
+(884b9326 WIP + finaler Commit).
+
+**K2 Moor-Rampe** (AD-Nebenfund kulisse-ad: Spielfeld-Grün flächig-hell): MOOR_NEAR_M/FAR_M
+16/44 → 36/88 (Game-Kamera sieht Boden erst ab ~25 m Kameradistanz — Kompression war im
+Game-View nie voll aktiv; FAR < 100 m → Overview bitgleich). MOOR_CHROMA_KEEP bleibt 0,65
+(Sweep 6 Kombis, Best penalty 0; keep > 0,65 kollidiert mit moor-palette-Pin).
+**K3 Mist-Höhenkurve** (Rest nebel-senken): applyMist 0.5/0.7 → (-0.15)/0.55, 1:1 details.ts,
+1 Zeile + Kommentar.
+
+Messwerte (groundBand, game-Sicht, Probe scripts/m11-boden-flatgreen-probe.mjs, OHNE flock):
+- flatGreenPct: nord 86,9 → 7,2 %, ost 36,2 → 17,7 % (Korridor ≤45/≤25 ✓)
+- lumaMean: 0,209/0,147 → 0,188/0,146 (ZIELBILD-Band 15–25 % ✓, Luma-Kanal je Pixel
+  erhalten → Struktur/Highpass unangetastet)
+- Mist cool (B−R): kuppe −16,0 → −8,9, anchor −22,0 → −15,6 (entnebelt), senke +32,2
+  unverändert dunstig; senke−kuppe-Delta 41,1
+
+Abnahme: **AD PASS 4/5** (Kontaktbogen shots/abnahme/m11-boden-flatgreen-kontaktbogen-no-
+vor-nach.png, ≥ 4/5 Boden-Lesbarkeit ✓, kein Strukturverlust, Laternen-Pool intakt).
+Tests: Test-Pins 5/5 grün (tests/render3d-boden-flatgreen.test.ts), Suite 4425/4426
+(einziger FAIL = Timeout-Flake render3d-groundtex-chunkvariant, einzeln 10/10, nicht
+worldfield-bezogen). Build grün.
+
+Offen/optional (neue Karten, nicht diese Lane): ost-Rampe ~1 Stufe Richtung MOOR
+(AD-Kleinigkeit 1); Boden-Struktur ±10–15 Luma im Laternen-Pool = kontrast-pool/
+post-lichtkreis-Lanes (Erhalt hier eingehalten). Belege: ~/games/.evidence/m11-render3d-boden-flatgreen/.
+Doku: docs/lanes/m11-render3d-boden-flatgreen.md.
