@@ -44504,25 +44504,46 @@
       "id": 25692,
       "title": "m11-assets-gegner-luecken-rezepte K3: Bake + Import der gebakten Typen",
       "description": "public/v2/enemies/<typ>/ (sheet.json + Figuren-Atlas) aus Forge-done ableiten, GLB/Atlas-Hygiene, Probe-Sichtbarkeit, Test-Pins tests/gegner-luecken-rezepte.test.ts (Rezept-Felder, sheet vorhanden). Abnahme: Tests grün, npm run build rc=0.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-11-30T13:14:57Z",
           "by": "build",
           "text": "todo → doing: K3 gestartet waehrend die 5 Bakes laufen: crow-Import aus bestehendem Bake (20261129-071541), Test-Pins, dann Import der frischen Bakes sobald done."
+        },
+        {
+          "at": "2026-11-30T14:12:50Z",
+          "by": "build",
+          "text": "doing → review: K3 done, Commit fa6a1c62 (plus auto-Snapshot e7701d47 nach Server-Restart): Anlauf 2 alle 5 done + Import public/v2/enemies/{bog_rat,wisp,bat,spider,reaper_bat,crow}/atlas.png+sheet.json (384px, cellPx 96, Bind-Vertrag classId==e.id). Bremse 2/2 je Typ eingehalten (Anlauf 1: 4x NOT_ANIMATED/Rig-Crash, reaper-bat unlesbar). Pins 18/18 gruen, tsc gruen, Suite gruen (Terrain-Flake isoliert gruen, nicht lane-betroffen), build rc=0. Fremder Coverage-Pin 16->21 (tests/enemies-figures-coverage.test.ts, minimal, begruendet in Lane-Doku). wisp-Identitaets-Vorbehalt (Critter mit Beinen, kein Hover-Preset) dokumentiert fuer K4-AD."
+        },
+        {
+          "at": "2026-11-30T14:13:14Z",
+          "by": "build",
+          "text": "review → review: K3 done, Commit fa6a1c62 (+Supervisor-Snapshot e7701d47): Anlauf 2 alle 5 Bakes done (bog-rat-3408, wisp-ff9a, bat-207b, spider-bc17, reaper-bat-5fe1, je 2/2 Anlaeufe) + crow aus abgenommenem Bake 20261129 — importiert nach public/v2/enemies/<id>/ (Bind-Vertrag classId==e.id, bog_rat/reaper_bat Snake-Case). Pins 18/18, Coverage-Pin 16→21 (fremde Datei, begruendet in Lane-Doku), tsc gruen, build rc=0, Suite gruen (Terrain-Timeout isoliert gruen = Flaky). Vorbehalt wisp: Bake als Flamm-Critter mit Beinen, kein Hover — K4/AD. Belege ~/games/.evidence/m11-assets-gegner-luecken-rezepte/ + ~/tmp/m11-assets-gegner-luecken-rezepte/."
         }
       ],
       "created": "2026-11-30T13:02:08Z",
-      "updated": "2026-11-30T13:14:57Z"
+      "updated": "2026-11-30T14:13:14Z"
     },
     {
       "id": 25693,
       "title": "m11-assets-gegner-luecken-rezepte K4: AD-Abnahme + offene Lücken-Doku",
       "description": "art-director >= 4/5 je gebaktem Typ gegen ZIELBILD (Kontaktbogen shots/abnahme/m11-gegner-luecken-*.png). Nicht geschaffte Typen sauber als offen dokumentieren (docs/lanes/m11-assets-gegner-luecken-rezepte.md). Abnahme: >= 1 Typ AD >= 4/5 oder Bremse-Beleg, .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-11-30T14:13:49Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: Kontaktboegen shots/abnahme/m11-gegner-luecken-*.png fuer die 6 gebakten Typen, dann art-director-Subagent (>=4/5 je Typ gegen ZIELBILD/Moor-Chibi-Stil)."
+        },
+        {
+          "at": "2026-11-30T14:20:50Z",
+          "by": "build",
+          "text": "doing → review: K4 done, Commit abd79d1e: AD-Urteil crow 4/5 PASS (Lane-Ziel >=1 Typ erreicht); bog_rat/bat/reaper_bat 3 FAIL nachbessern, spider 2 FAIL, wisp 3 FAIL Identitaet — alle sauber als OFFEN dokumentiert (Lane-Doku K4 + Bilanz), Kontaktboegen shots/abnahme/m11-gegner-luecken-*.png, Grafik-Todo-Bedarf an art-producer (teamchat 21c609), Schmiede-Hebel-Wunsch dokumentiert. Bremse 2/2 eingehalten, kein dritter Anlauf."
+        }
+      ],
       "created": "2026-11-30T13:02:08Z",
-      "updated": "2026-11-30T13:02:08Z"
+      "updated": "2026-11-30T14:20:50Z"
     }
   ]
 }

@@ -1,0 +1,25 @@
+# Lane m11-assets-gegner-luecken-rezepte — done
+
+Ziel (Dom 07:50Z): Bestandsaufnahme aller 30 Gegner-Typen vs Forge-Beleg + Lücken schließen
+(Konzept-zuerst-Rezepte + Forge-Bake). Alle 4 Karten (#25690–#25693) committed, in review.
+
+- K1 (#25690, 4190c5bd): Audit-Skript scripts/m11-gegner-luecken-audit.mjs — 30/30 klassifiziert;
+  Start: 16 baked / 14 Lücken, priorisiert nach Sichtbarkeit (TIER_MIXES × Minuten + 3×
+  LATE_GAME_MIX Minute 25). Beleg ~/games/.evidence/m11-assets-gegner-luecken-rezepte/audit.json.
+- K2 (#25691, e53854b4): 6 Konzept-zuerst-Figuren-Rezepte (px512/dirs8/frames8, Palette
+  ZIELBILD, Konzept verlinkt): bog-rat, wisp, bat, spider, reaper-bat, crow (SSOT-Doku).
+- K3 (#25692, fa6a1c62): Anlauf 1: 3× NOT_ANIMATED + 1× Rig-Crash + reaper-bat unlesbar;
+  Anlauf 2 (Bremse 2/2): alle 5 done. Import public/v2/enemies/{bog_rat,wisp,bat,spider,
+  reaper_bat,crow}/atlas.png+sheet.json (384², cellPx 96, Bind-Vertrag classId==e.id).
+  Ergebnis: 22 baked / 8 Lücken. Pins 18/18, tsc grün, build rc=0; fremder Coverage-Pin
+  16→21 (minimal, begründet in Lane-Doku).
+- K4 (#25693, abd79d1e): AD-Urteil — crow 4/5 PASS (Lane-Ziel "≥1 Typ ≥4/5" erreicht);
+  bog_rat/bat/reaper_bat 3 FAIL nachbessern (Profil-Silhouetten-Signal, Rim auf dunklem Grund),
+  spider 2 FAIL (8 Glieder nicht lesbar), wisp 3 FAIL (Beine statt schwebend, Forge hat kein
+  Hover-Preset). Kontaktbögen shots/abnahme/m11-gegner-luecken-*.png. Alle FAILs als OFFEN
+  dokumentiert, Bedarf an Grafik-Todo/art-producer (teamchat 21c609) und Schmiede-Hebel in
+  Lane-Doku Bilanz.
+- Werkzeug-Grenze im Vault ergänzt (Wissen/Asset-Schmiede.md): NOT_ANIMATED trifft auch
+  aufrecht stehende Chibi-Kreaturen mit gespreizten Flügeln.
+- Bindung in den Renderer war NICHT Teil der Lane; Bind-Job bitte Atlas-Sprenkel (Alpha-Rand)
+  + wisp-Schweber-Anim beachten. Detail-Doku: docs/lanes/m11-assets-gegner-luecken-rezepte.md.
