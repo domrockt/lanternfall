@@ -159,4 +159,13 @@ Umsetzung R2:
 
 ## Offene Punkte
 
-- AD-Urteil K5: (offen, läuft)
+- AD-Urteil R2 (#25556, 30.11.): **PASS 4/5** — nord/ost/sued je 4 (Cluster lesbar,
+  Facetten + Kluften, Kontakt-Schatten, kein Schwarz-Blob; sued-Punktlicht-Antwort
+  legitim, Struktur bleibt), overview 3.5 (zu dunkel für Detailaussage, kein
+  Kriterium). Side-by-Sides: ~/games/.evidence/m11-render3d-geroell-wandfuss/
+  (*_vs_target.png, 6 MB — bewusst nicht in git).
+- Nachbessern (NICHT blockierend, spätere Karten, AD-R2): (1) Süd-Faktor 3.9 lässt
+  das Pilzlicht-Highlight nahe ans Clipping rücken — bei weiteren Licht-Boosts
+  PROP_GEROELL_LICHT nicht erhöhen; (2) O/W-Mauerfläche wirkt ausgewaschen hell
+  (Grenze zur Kulisse-/Wall-Lane, als Bedarf dort melden).
+- Lane abgeschlossen: K1–K5 done, .lane-done gesetzt.
