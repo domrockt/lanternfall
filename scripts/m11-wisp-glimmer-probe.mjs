@@ -63,8 +63,11 @@ import { join, resolve } from "node:path";
 const require = createRequire(import.meta.url);
 
 function arg(name, fallback) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i >= 0 ? process.argv[i + 1] : fallback;
+  const argv = process.argv;
+  const i = argv.indexOf(`--${name}`);
+  if (i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith("--")) return argv[i + 1];
+  const eq = argv.find((a) => a.startsWith(`--${name}=`));
+  return eq ? eq.split("=").slice(1).join("=") : fallback;
 }
 
 const TAG = arg("tag", "vorher");
