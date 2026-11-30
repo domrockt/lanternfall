@@ -299,9 +299,38 @@ export const TERRAIN_RAMP = { mid: 1.35, low: 1.05 } as const;
 //     role = 0 (Boden, Totwald, Außenboden) nimmt den UNVERÄNDERTEN Boden-Pfad
 //     (Guard: Boden-Pfad bitgleich, ERHALT der Pins boden-flatgreen u. a.).
 /** role-Codierung in aRock.x: 0 = kein Fels (Boden-Pfad), 1 = Wand entlang x
- *  (u = world.x, N-/S-Flächen), 2 = Wand entlang z (u = world.z, O-/W-Flächen). */
+ *  (u = world.x, N-/S-Flächen), 2 = Wand entlang z (u = world.z, O-/W-Flächen),
+ *  3 = fog-reduzierte Kulisse-Fläche (Backdrop/Nassband, kulisse-fix-sued),
+ *  4 = Nebelhorizont-Bahn (flache uFog-Bahn, kulisse-fix-sued). */
 export const ROCK_ROLE_X = 1;
 export const ROCK_ROLE_Z = 2;
+
+/**
+ * K3 (kulisse-fix-sued): fog-Keep für die role-3-Quads (Backdrop-Waldrand,
+ * Nassband am Klippenfuß). In der Overview (~140 m Distanz) komprimiert der
+ * Distanznebel (dist/200 ≈ 0.7) Albedo-Kontraste auf ~1/3 — Tint-Leven allein
+ * können G4/G6 dort nicht erreichen (gemessene Sensitivität vorher/nachher:
+ * ±0.011 Luma je ±0.14 Tint). fogKeep reduziert Fern-Fog UND Senken-Mist
+ * dieser Quads (Nassband: y=−6.5 → volle Senken-Gewichtung, Mist dominiert —
+ * nachher3-Befund); Nah-Fog-Band und Toon-Licht bleiben 1:1 (fogKeep=1 bitgleich).
+ */
+export const BACKDROP_FOG_KEEP = 0.35;
+export const ROCK_ROLE_BACKDROP = 3;
+export const ROCK_ROLE_FOG_BANK = 4;
+/**
+ * K3 (kulisse-fix-sued, G6): Nebelhorizont-Bahn hinter dem N-Backdrop — flache
+ * uFog-Bahn OHNE Distanznebel (sie selbst IST der Horizont), deckt die
+ * fogRef-Messpunkte (z=160, y=16, Ray-Höhe ~20 m an der Bahn) ab und liefert
+ * die helle Nebelreferenz HINTER der dunklen Baumlinie (ZIELBILD: Fog-Bank
+ * über dem Waldrand). Ohne sie konvergiert fogRef gegen denselben Fog-Ton wie
+ * das Backdrop (gemessen 0.107 vs 0.111 → Δ 0.003) und G6 ist unerreichbar.
+ */
+export const FOG_BANK_GAIN = 1.8;
+export const FOG_BANK_Z_M = 156;
+export const FOG_BANK_TOP_M = 22;
+
+const FOG_KEEP_GLSL = BACKDROP_FOG_KEEP.toFixed(2);
+const BANK_GAIN_GLSL = FOG_BANK_GAIN.toFixed(2);
 
 /** Licht-Rampen-Hebel für Fels-Flanken (K4): Flanken etwas heller als die
  *  Kronen-Schatten, nicht schwarz absaufen (Briefing Punkt 5). Werte werden
@@ -353,7 +382,11 @@ vec3 applyMistK(vec3 col, vec3 world, float fogKeep) {
   // Gewicht ab y ≤ -0.70 (Senken bis -1.35), 0 ab y ≥ -0.15 — Kuppen (+0.42) und
   // nahes Requisiten-Umfeld (y ≈ 0) bleiben frei. Gegenprobe: Probe
   // mist-senke/mist-kuppe/mist-anchor (Kühlheit B−R je groundBand).
-  float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5;
+  // kulisse-fix-sued: fogKeep dämpft auch den Senken-Mist der role-3-Quads —
+  // am Nassband (y=−6.5, volle Senken-Gewichtung) ist der MIST der dominierende
+  // Kompressor (nachher3: role-3-Fog-Keep allein → G4 nur 0.01→0.02), nicht
+  // der Fern-Fog. Backdrop (y≈9, mist=0) unverändert.
+  float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5 * fogKeep;
   return mix(mix(col, uMist, mist), uFog, fog);
 }
 // fogKeep = 1.0 ist bitgleich zum alten applyMist (Kulisse-Fix-Lane: nur die
@@ -390,7 +423,10 @@ vec3 applyToonRampK(vec3 albedo, vec3 n, vec3 world, float mid, float low, float
   // Unbelichteter Grund NEUTRAL-leicht-kühl (MOON_GROUND_TINT — vorher blau
   // 0.85/0.95/1.1, K2-Korrektur: torfiges Tonziel sonst ins Blaue gekippt).
   vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
-  return applyMist(albedo * light * warm, world);
+  return applyMistK(albedo * light * warm, world, fogKeep);
+}
+vec3 applyToonRamp(vec3 albedo, vec3 n, vec3 world, float mid, float low) {
+  return applyToonRampK(albedo, n, world, mid, low, 1.0);
 }
 vec3 applyToon(vec3 albedo, vec3 n, vec3 world) { return applyToonRamp(albedo, n, world, 0.72, 0.45); }
 // Großskaliges Value-Noise (Moor-Tint-Patches, Frequenz ≪ Wellenmuster)
@@ -559,6 +595,20 @@ void main() {
   if (uDbg > 2.5) { gl_FragColor = vec4(clamp(vPath, 0.0, 1.0), 0.0, 0.0, 1.0); return; } // dbg=path: Pfadmaske (Probe K3)
   if (uDbg > 1.5) { gl_FragColor = vec4(clamp(vW0.z, 0.0, 1.0), clamp(vW0.w, 0.0, 1.0), clamp(vW1.y, 0.0, 1.0), 1.0); return; }
   if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
+  if (vRock.x > 3.5) {
+    // K3 (kulisse-fix-sued): Nebelhorizont-Bahn (role 4) — flache uFog-Bahn
+    // ohne Distanznebel/Mist/Toon (sie selbst IST der Horizont hinter dem
+    // Backdrop-Waldrand, heller als der vernebelte Himmel → G6-Referenz).
+    gl_FragColor = vec4(toLinear(uFog * ${BANK_GAIN_GLSL}), 1.0);
+    return;
+  }
+  if (vRock.x > 2.5) {
+    // K1/K3 (kulisse-fix-sued): fog-reduzierte Terrain-Flächen (role 3:
+    // Backdrop-Waldrand, Nassband am Klippenfuß) — G4/G6. Toon-Licht/Mist 1:1,
+    // nur der Fern-Fog wird mit BACKDROP_FOG_KEEP gedämpft.
+    gl_FragColor = vec4(toLinear(applyToonRampK(albedo * vTint, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
+    return;
+  }
   if (vRock.x > 0.5) {
     // ---- Fels-Wand (Lane m11-render3d-fels-wiring K2) -----------------------
     // UV nach Wandnormale: Wände sind Achsen-Pläne → u = Welt-Koordinate
@@ -1353,6 +1403,10 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       [SOUTH_WET_BAND.tintFar, SOUTH_WET_BAND.tintFar, SOUTH_WET_BAND.tintNear, SOUTH_WET_BAND.tintNear],
     );
     barrierWeights(buf, mark, GULF);
+    // K1 (kulisse-fix-sued): role 3 — fog-reduziert (BACKDROP_FOG_KEEP), damit
+    // der Nass-Gradient in der Overview die Distanz-Fog-Kompression übersteht
+    // (Gate G4 wetBand, nachher2: Δ 0.01 trotz Tint 0.17 vs 0.85).
+    barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY, floorY);
   }
 
   const g = new THREE.BufferGeometry();

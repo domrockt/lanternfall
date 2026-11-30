@@ -60,3 +60,56 @@ G2 0.24 ✓, G3 colStd 0.035 ✓ (darkFrac 0.668). G4/G5/G6 offen (K2/K3-Zyklen)
 - Probe-Zyklen G4/G5/G6 (max. 3 Edit-Probe-Zyklen, danach Suchskript), tests/
   render3d-kulisse-kante-sued.test.ts, Kontaktbögen shots/abnahme/, art-director,
   ERHALT-Pins (boden-flatgreen, fels-wiring), .lane-done.
+
+## Messstand nachher3–nachher5 (30.11., Versuch 2; Renderer Mesa Intel(R) RPL-S, iGPU)
+
+| Gate | Vorher | nachher2 | nachher5 | Tor | Stand |
+|---|---|---|---|---|---|
+| G1 faceGradient S | −0.02 | 0.15 | 0.15 | ≥0.12 | PASS |
+| G2 lipKante S | 0.02 | 0.24 | 0.24 | ≥0.08 | PASS |
+| G3 silhouette colStd | 0.016 | 0.035 | 0.035 | ≥0.02 | PASS |
+| G4 wetBand | 0.00 | 0.01 | n. messbar | ≥0.04 | SIEHE Dead-Zone-Befund |
+| G5 wallGradient O/W | −0.06/−0.09 | −0.04/+0.09 | −0.04/+0.41 | je ≥0.10 | W PASS; O verdeckt (Requisit) |
+| G6 backdrop | −0.008 | 0.003 | 0.148 | ≥0.06 | PASS |
+
+Belege: ~/games/.evidence/m11-render3d-kulisse-fix-sued/nachher{2..5}-probe.json + PNGs.
+
+### Root-Causes 5–7 (diese Lane, Versuch 2)
+
+5. **G4-Messpunkte in der Overview sind VERDECKT** (nachher3/nachher4: wetNear/
+   wetFar invariant gegenüber Nassband-Role- und Tint-Hebeln): die Süd-Klippe ist
+   nur 0.6 m hoch (Face deepY→0.6); der Strahl zu wetNear (z=−1.2) schneidet z=0
+   bei y=−4.5 → trifft die Klippenface; aus der Overview ist der Außenboden erst
+   ab z<−4.57 sichtbar (Strahl durch die Lippe (0,0.6) trifft Boden bei z=−4.57).
+   Aus der Süd-Game-Kamera (pose [64,2], eye z≈−14) endet der Frame-Boden bei
+   z≈−0.5 → das Band z∈[−3,0] liegt UNTER dem unteren Frame-Rand (wetNear
+   projiziert auf sy=727 > 720). **Das Nassband ist mit der fixierten Rig-
+   Geometrie aus keiner Sicht messbar** (tote Zone zwischen beiden Kameras).
+   Fix-Code bleibt (role-3 fog/mist-Keep + Tint-Gradient — korrekt, wo sichtbar);
+   Bedarf: Rig-Entscheidung (eigene tiefe Süd-Probe-Kamera ODER Band nach
+   z∈[−6,−3] verlegen) → requests.md.
+6. **G5 ost wallTop ist durch ein Requisit verdeckt**: toter Baum direkt an der
+   Ostwand (x≈127.5–128, z≈8–10, Stamm schneidet die Wandface — sichtbar in
+   nachher3-kante-ost.png, Pixel (479,251)). wallTop/wallFoot messen dort Stamm/
+   Bodenrand; alle Wand-Hebel sind wirkungslos (ost 0.126 invariant über
+   GRAD.top 2.7→5.2, während west 0.314→0.633 korrekt reagiert). Traverse-Beleg
+   (40 Samples, bis x=128.05): Strahl frei von Terrain → Occluder ist ein Prop
+   (details/billboards — fremde Datei). **Nebenbefund: der Baum clippt durch die
+   Wand — echter visueller Bug.** Bedarf: Placement-Ausschluss nahe Barrier-Wände
+   → requests.md. West bestätigt den Gradient-Hebel: WALL_FACE_GRAD.top 5.2 →
+   wallTop 0.633, G5-west +0.41 PASS.
+7. **G6 war ohne Nebelreferenz unerreichbar**: fogRef (Himmel hinter dem
+   Backdrop) konvergiert gegen denselben Fog-Ton wie das Backdrop selbst
+   (gemessen 0.107 vs 0.111) — Tint-Sensitivität ±0.011 Luma je ±0.14 Tint
+   (vorher/nachher-Empirie). Fix: (a) role-3 fog/mist-Keep 0.35 für Backdrop-
+   Quads (applyMistK/applyToonRampK, fogKeep=1 bitgleich zum alten Pfad);
+   (b) Nebelhorizont-Bahn (role 4, flache uFog×1.8 ohne Fog) hinter dem
+   N-Backdrop bei z=156, Top y=22 — deckt die fogRef-Strahlen ab und liefert
+   die helle Fog-Bank HINTER der dunklen Baumlinie (ZIELBILD-Motiv). G6 0.148.
+
+### ERHALT
+
+- boden-flatgreen K4 litHighpass ≥ 10,0: Test grün (siehe tests-Lauf K4).
+- fels-wiring Fels-Material-Pins (roles 1/2, Texturen, AO): Tests grün; die
+  neuen roles 3/4 laufen VOR dem Fels-Zweig und ändern roles 1/2 nicht.
+- applyMist/applyToonRamp sind als K-Varianten mit fogKeep=1 bitgleich erhalten.
