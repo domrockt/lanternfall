@@ -38835,10 +38835,15 @@
           "at": "2026-11-30T00:56:42Z",
           "by": "build",
           "text": "todo → doing: Angenommen (Lane m11-worldgen-groundtex-kontrast-pool): Probe-Skript bauen + Vorher-Baseline messen."
+        },
+        {
+          "at": "2026-11-30T01:08:36Z",
+          "by": "build",
+          "text": "Supervisor-WIP-Checkpoint bestätigt. K1 läuft: Probe 1x gelaufen (pass=true, Mesa iGPU, Vorher-JSON + Crops in ~/games/.evidence/m11-worldgen-groundtex-kontrast-pool/), Highpass-Metrik ergänzt (2. und letzte Probe-Iteration), erneuter Lauf + Commit als K1-Abschluss."
         }
       ],
       "created": "2026-11-30T00:56:35Z",
-      "updated": "2026-11-30T00:56:42Z"
+      "updated": "2026-11-30T01:08:36Z"
     },
     {
       "id": 23138,

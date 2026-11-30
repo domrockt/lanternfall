@@ -260,6 +260,36 @@ window.__gk = {
     litMean = lit.length ? litMean / lit.length : 0;
     let litVar = 0;
     for (const v of lit) litVar += (v - litMean) * (v - litMean);
+    // Highpass-Struktur im Lichtkreis (Muster boden-detail-Probe: Luma-Std
+    // nach Box-Tiefpass) — trennt TEXTUR-Struktur vom radialen Falloff-
+    // Gradienten. Box 8 px = 4 Samples im 2-px-Raster.
+    const sw = W / 2, sh = H / 2;
+    const blur = new Float32Array(vals.length);
+    for (let y = 0; y < sh; y++)
+      for (let x = 0; x < sw; x++) {
+        let s2 = 0, n2 = 0;
+        for (let dy = -4; dy <= 4; dy += 2) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= sh) continue;
+          for (let dx = -4; dx <= 4; dx += 2) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= sw) continue;
+            s2 += vals[yy * sw + xx]; n2++;
+          }
+        }
+        blur[y * sw + x] = s2 / n2;
+      }
+    const hp = [];
+    for (let y = 0; y < sh; y++)
+      for (let x = 0; x < sw; x++) {
+        if (vals[y * sw + x] < 102) continue;
+        hp.push(vals[y * sw + x] - blur[y * sw + x]);
+      }
+    let hpMean = 0;
+    for (const v of hp) hpMean += v;
+    hpMean = hp.length ? hpMean / hp.length : 0;
+    let hpVar = 0;
+    for (const v of hp) hpVar += (v - hpMean) * (v - hpMean);
     const stats = {
       all: { p05: +q(0.05).toFixed(2), p50: +q(0.5).toFixed(2), p95: +q(0.95).toFixed(2), spread: +(q(0.95) - q(0.05)).toFixed(2) },
       lit: lit.length > 100
@@ -270,6 +300,7 @@ window.__gk = {
             spread: +(lq(lit, 0.95) - lq(lit, 0.05)).toFixed(2),
           }
         : null,
+      litHighpass: hp.length > 100 ? { n: hp.length, mean: +hpMean.toFixed(2), std: +Math.sqrt(hpVar / hp.length).toFixed(2) } : null,
     };
     return {
       full: canvas.toDataURL("image/png"),
