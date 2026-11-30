@@ -61,6 +61,12 @@ wolf-proc-pilot-Rollout (prozeduraler Weg). K2 dieser Lane folgt dem Forge-Stand
 - **5 Figuren-Bakes eingereicht** (Konzept-zuerst, Anlauf 1 je Typ):
   bog-rat-ad95, wisp-ee4a, bat-d9e5, spider-c624, reaper-bat-649f (20261130-131325, sequentiell).
   Import via `scripts/m11-humanoid16-nachlauf-bake.py --types ...` sobald done.
+- **Anlauf 1 bat-d9e5: FAIL `NOT_ANIMATED`** — Forge-Preset-Moves sind humanoid-limitiert
+  ("four-legged and other creatures can be rigged, not animated"). Bekannte Grenze
+  (Wissen/Asset-Schmiede.md, wolf 29.11.); neu: trifft auch aufrecht stehende Chibi-Fledermaus
+  mit gespreizten Flügeln zu. Erfolgs-Muster aus dem Beleg: Blob (slime) und aufrecht-vogelige
+  Silhouette mit arm-artigen Flügeln (crow). Anlauf 2 je FAIL-Typ mit aufrecht-bipeder Wortwahl
+  (Bremse: max 2 Anläufe), danach dokumentiert offen.
 - Audit-Fix: `forgeHit` matcht jetzt exakt (kein `konzept`-Match, kein Teilwort `bat`⊂`reaper-bat`).
 - Probe-Sichtbarkeit: crow-Atlas visuell geprüft (4 Richtungsreihen × 4 Frames, Auge/Füße/Schwanz
   lesbar, kein Zellüberlauf; Beleg `~/tmp/m11-assets-gegner-luecken-rezepte/crow-atlas-check.png`).
