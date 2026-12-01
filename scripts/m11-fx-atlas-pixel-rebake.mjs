@@ -359,12 +359,322 @@ function quantize(rgba, palette) {
   return rgba;
 }
 
+/* ------------------------------------------- Feinschliff (Lane 01.12.) ---- */
+
+/**
+ * K2a Despeckle: sichtbare Inseln (8-Konnektivität) mit <= 2 px entfernen.
+ * Die größte Komponente (= der Effekt selbst) bleibt immer stehen; die
+ * Silhouette/Form ändert sich nur um einzelne abgelöste Streupixel. Die
+ * BBox wird vor/nach gemessen und im Bericht ausgewiesen (Korridor +-15 %).
+ */
+const DESPECKLE_MAX_PX = 2;
+
+function visibleComponents(rgba, w, h) {
+  const seen = new Uint8Array(w * h);
+  const comps = [];
+  const stack = [];
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || rgba[i * 4 + 3] < ALPHA_CUT) continue;
+    seen[i] = 1;
+    stack.length = 0;
+    stack.push(i);
+    const cells = [];
+    while (stack.length) {
+      const p = stack.pop();
+      cells.push(p);
+      const x = p % w;
+      const y = (p / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (seen[q] || rgba[q * 4 + 3] < ALPHA_CUT) continue;
+          seen[q] = 1;
+          stack.push(q);
+        }
+      }
+    }
+    comps.push(cells);
+  }
+  return comps;
+}
+
+function despeckle(rgba, w, h, maxPx = DESPECKLE_MAX_PX) {
+  const comps = visibleComponents(rgba, w, h);
+  if (comps.length <= 1) return { removed: 0, removedPx: 0, islandsBefore: comps.length };
+  comps.sort((a, b) => b.length - a.length);
+  let removed = 0;
+  let removedPx = 0;
+  for (let c = 1; c < comps.length; c++) {
+    if (comps[c].length > maxPx) continue;
+    removed++;
+    removedPx += comps[c].length;
+    for (const p of comps[c]) {
+      rgba[p * 4] = 0;
+      rgba[p * 4 + 1] = 0;
+      rgba[p * 4 + 2] = 0;
+      rgba[p * 4 + 3] = 0;
+    }
+  }
+  return { removed, removedPx, islandsBefore: comps.length };
+}
+
+/** BBox + Insel-Zensus (8-Konnektivität) eines Rasters — K1/K3-Vertrag. */
+function censusRgba(rgba, w, h) {
+  const comps = visibleComponents(rgba, w, h);
+  const sizes = comps.map((c) => c.length).sort((a, b) => b - a);
+  let minX = w;
+  let minY = h;
+  let maxX = -1;
+  let maxY = -1;
+  let visible = 0;
+  let midTone = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (rgba[i + 3] < ALPHA_CUT) continue;
+      visible++;
+      const L = luma(rgba[i], rgba[i + 1], rgba[i + 2]);
+      if (L >= 128 && L <= 220) midTone++;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+  }
+  const bbox = maxX < 0 ? { x: 0, y: 0, w: 0, h: 0 } : { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+  return {
+    islands: sizes.length,
+    islands1: sizes.filter((s) => s === 1).length,
+    islands2: sizes.filter((s) => s === 2).length,
+    islandsLe2: sizes.filter((s) => s <= 2).length,
+    islandsLe4: sizes.filter((s) => s <= 4).length,
+    islandLargest: sizes[0] ?? 0,
+    islandSizesTop: sizes.slice(0, 8),
+    visiblePixels: visible,
+    midTonePixels: midTone,
+    midToneShare: visible ? +(midTone / visible).toFixed(6) : 0,
+    alphaBBox: bbox,
+  };
+}
+
+/**
+ * K1/K3 Tone-Fleck-Zensus im Ringband (Kante des Siegels): Rauschen =
+ * sichtbares Pixel, dessen Ton nicht der 3x3-Mehrheitston ist; Cluster aus
+ * solchen Pixeln mit BBox-Kante > 4 px = "2-Ton-Fleck > 4 px Kantenlänge".
+ * Ringband = Annulus ab 0.62·R um die Alpha-BBox-Mitte (dort liegen die
+ * fleckigen 2-Ton-Patches von thunder-seal-bodensiegel).
+ */
+function ringFlecks(rgba, w, h) {
+  const bbox = censusRgba(rgba, w, h).alphaBBox;
+  const cx = bbox.x + (bbox.w - 1) / 2;
+  const cy = bbox.y + (bbox.h - 1) / 2;
+  const R = Math.max(bbox.w, bbox.h) / 2;
+  const inRing = (x, y) => Math.hypot(x - cx, y - cy) >= 0.62 * R;
+  const key = (x, y) => {
+    const i = (y * w + x) * 4;
+    return `${rgba[i]},${rgba[i + 1]},${rgba[i + 2]}`;
+  };
+  const noise = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (rgba[(y * w + x) * 4 + 3] < ALPHA_CUT || !inRing(x, y)) continue;
+      const counts = new Map();
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          if (rgba[(ny * w + nx) * 4 + 3] < ALPHA_CUT) continue;
+          const k = key(nx, ny);
+          counts.set(k, (counts.get(k) ?? 0) + 1);
+        }
+      }
+      let best = -1;
+      let bestKey = "";
+      for (const [k, n] of counts) {
+        if (n > best) {
+          best = n;
+          bestKey = k;
+        }
+      }
+      if (best > 0 && key(x, y) !== bestKey) noise[y * w + x] = 1;
+    }
+  }
+  const seen = new Uint8Array(w * h);
+  let clusters = 0;
+  let gt4 = 0;
+  let maxEdge = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (!noise[i] || seen[i]) continue;
+    seen[i] = 1;
+    const stack = [i];
+    let minX = w;
+    let minY = h;
+    let maxX = -1;
+    let maxY = -1;
+    while (stack.length) {
+      const p = stack.pop();
+      const x = p % w;
+      const y = (p / w) | 0;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (noise[q] && !seen[q]) {
+            seen[q] = 1;
+            stack.push(q);
+          }
+        }
+      }
+    }
+    clusters++;
+    const edge = Math.max(maxX - minX + 1, maxY - minY + 1);
+    if (edge > 4) gt4++;
+    if (edge > maxEdge) maxEdge = edge;
+  }
+  return { noisePixels: noise.reduce((s, v) => s + v, 0), clusters, clustersGt4: gt4, maxEdge };
+}
+
+/** 3x3-Mehrheitston-Glättung nur im Ringband (thunder-seal-Flecken). */
+function smoothTonesRing(rgba, w, h, passes = 2) {
+  const bbox = censusRgba(rgba, w, h).alphaBBox;
+  const cx = bbox.x + (bbox.w - 1) / 2;
+  const cy = bbox.y + (bbox.h - 1) / 2;
+  const R = Math.max(bbox.w, bbox.h) / 2;
+  for (let pass = 0; pass < passes; pass++) {
+    const src = Uint8Array.from(rgba);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (src[i + 3] < ALPHA_CUT) continue;
+        if (Math.hypot(x - cx, y - cy) < 0.62 * R) continue;
+        const counts = new Map();
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            const ni = (ny * w + nx) * 4;
+            if (src[ni + 3] < ALPHA_CUT) continue;
+            const k = `${src[ni]},${src[ni + 1]},${src[ni + 2]}`;
+            counts.set(k, (counts.get(k) ?? 0) + 1);
+          }
+        }
+        let best = null;
+        let bestN = -1;
+        for (const [k, n] of counts) {
+          const own = k === `${src[i]},${src[i + 1]},${src[i + 2]}`;
+          // stabiler Tiebreaker: eigener Ton gewinnt bei Gleichstand, sonst lexikografisch
+          if (n > bestN || (n === bestN && own)) {
+            bestN = n;
+            best = k;
+          }
+        }
+        if (!best) continue;
+        const [r, g, b] = best.split(",").map(Number);
+        rgba[i] = r;
+        rgba[i + 1] = g;
+        rgba[i + 2] = b;
+      }
+    }
+  }
+}
+
+/**
+ * K2b storm-blitz: dunkler Rand 1 px breiter + Mittelton-Anteil höher, ohne
+ * Formwechsel (nur Umfärben bestehender Töne + 1-px-Saum am selben Umriss):
+ *  1. Silhouette um 1 px dilatieren → dunkelster Ton (Rand wird 1 px breiter),
+ *  2. 1-px-Dunkelring direkt um den weißen Kern (Kern/Rand-Kontrast),
+ *  3. Ring außerhalb davon → Mittelton (Anteil steigt, Kante liest als Blitz).
+ * Keine neuen Farben, Alpha bleibt binär, BBox wächst höchstens 2 px.
+ */
+function stormReadability(rgba, w, h) {
+  const tones = new Map();
+  for (let i = 0; i < w * h; i++) {
+    if (rgba[i * 4 + 3] < ALPHA_CUT) continue;
+    const k = `${rgba[i * 4]},${rgba[i * 4 + 1]},${rgba[i * 4 + 2]}`;
+    if (!tones.has(k)) tones.set(k, luma(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]));
+  }
+  const list = [...tones.entries()].map(([k, L]) => ({ rgb: k.split(",").map(Number), L })).sort((a, b) => b.L - a.L);
+  if (list.length < 3) return { applied: false };
+  const core = list[0];
+  const dark = list[list.length - 1];
+  // Mittelton = Ton mit Luma am nächsten an 150, aber nicht Kern/Rand.
+  const mid = [...list.slice(1, -1)].sort((a, b) => Math.abs(a.L - 150) - Math.abs(b.L - 150))[0] ?? list[1];
+  const coreThr = core.L - 30;
+  const setPx = (i, c) => {
+    rgba[i * 4] = c[0];
+    rgba[i * 4 + 1] = c[1];
+    rgba[i * 4 + 2] = c[2];
+    rgba[i * 4 + 3] = 255;
+  };
+  const origVisible = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) if (rgba[i * 4 + 3] >= ALPHA_CUT) origVisible[i] = 1;
+  const nbrs = (p) => {
+    const x = p % w;
+    const y = (p / w) | 0;
+    const out = [];
+    if (x > 0) out.push(p - 1);
+    if (x < w - 1) out.push(p + 1);
+    if (y > 0) out.push(p - w);
+    if (y < h - 1) out.push(p + w);
+    return out;
+  };
+  // 1) 1-px-Saum außen (dunkler Rand breiter)
+  const grown = [];
+  for (let p = 0; p < w * h; p++) {
+    if (origVisible[p]) continue;
+    if (nbrs(p).some((q) => origVisible[q])) grown.push(p);
+  }
+  for (const p of grown) setPx(p, dark.rgb);
+  // 2) Dunkelring um den Kern (bestehende Pixel)
+  const contour = [];
+  for (let p = 0; p < w * h; p++) {
+    if (!origVisible[p]) continue;
+    const i = p * 4;
+    if (luma(rgba[i], rgba[i + 1], rgba[i + 2]) >= coreThr) continue;
+    if (nbrs(p).some((q) => origVisible[q] && luma(rgba[q * 4], rgba[q * 4 + 1], rgba[q * 4 + 2]) >= coreThr)) contour.push(p);
+  }
+  for (const p of contour) setPx(p, dark.rgb);
+  // 3) Ring außerhalb des Dunkelrings → Mittelton (Mittelton-Anteil höher)
+  const midRing = [];
+  for (let p = 0; p < w * h; p++) {
+    if (!origVisible[p] || contour.includes(p)) continue;
+    const i = p * 4;
+    if (luma(rgba[i], rgba[i + 1], rgba[i + 2]) >= coreThr) continue;
+    if (nbrs(p).some((q) => contour.includes(q))) midRing.push(p);
+  }
+  for (const p of midRing) setPx(p, mid.rgb);
+  return { applied: true, grown, contour: contour.length, midRing: midRing.length, coreLuma: +core.L.toFixed(1), midLuma: +mid.L.toFixed(1), darkLuma: +dark.L.toFixed(1) };
+}
+
 function bakeRgba(img, path) {
   const small = areaDownsample(img, path);
   hardAlpha(small);
   const palette = buildPalette(small);
   quantize(small, palette);
-  return { rgba: small, palette };
+  const before = censusRgba(small, TILE, TILE);
+  const speckle = despeckle(small, TILE, TILE);
+  const upperTrim = path.includes("/") ? path.slice(path.lastIndexOf("/") + 1) : path;
+  let storm = null;
+  let toneSmooth = false;
+  if (/^storm-blitz-f\d\.png$/.test(upperTrim)) storm = stormReadability(small, TILE, TILE);
+  if (/^thunder-seal-bodensiegel-f\d\.png$/.test(upperTrim)) {
+    smoothTonesRing(small, TILE, TILE, 2);
+    toneSmooth = true;
+  }
+  const after = censusRgba(small, TILE, TILE);
+  return { rgba: small, palette, speckle, storm, toneSmooth, censusBefore: before, censusAfter: after };
 }
 
 /* ------------------------------------------------------------ Messung ---- */
@@ -484,11 +794,89 @@ function writeNearest4x(rgba, path) {
   writeFileSync(path, encodePng(W, W, out));
 }
 
+/**
+ * K1 Storm-Kante auf dem M25-Shot (1280×720): Skeleton-Mittelton aus der
+ * Effekt-Region (Median), Kern = hellste 2 % der Region, Ring = 1–2 px um den
+ * Kern (ohne Kern, über Grundrauschen). Rand-Kontrast = (Kern−Ring)/Ring.
+ * Linienbreite = Median der Läufe ≥ Skeleton+30 je Zeile.
+ */
+function edgeMetrics(shotPath, probePath, id) {
+  const shot = decodePng(readFileSync(shotPath), shotPath);
+  const probe = JSON.parse(readFileSync(probePath, "utf8"));
+  const eff = probe.effects?.[id];
+  if (!eff) throw new Error(`Probe-JSON ohne effects.${id}`);
+  const { x0, y0, x1, y1 } = eff.region;
+  const w = shot.w;
+  const L = [];
+  const at = (x, y) => {
+    const i = (y * w + x) * 4;
+    return 0.2126 * shot.rgba[i] + 0.7152 * shot.rgba[i + 1] + 0.0722 * shot.rgba[i + 2];
+  };
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) L.push(at(x, y));
+  L.sort((a, b) => a - b);
+  const median = L[(L.length / 2) | 0];
+  const p98 = L[Math.min(L.length - 1, Math.floor(L.length * 0.98))];
+  const coreThr = Math.max(p98, median + 40);
+  const core = [];
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (at(x, y) >= coreThr) core.push([x, y]);
+  const coreSet = new Set(core.map(([x, y]) => y * w + x));
+  const ringL = [];
+  for (const [x, y] of core) {
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < x0 || ny < y0 || nx >= x1 || ny >= y1) continue;
+        const q = ny * w + nx;
+        if (coreSet.has(q)) continue;
+        const v = at(nx, ny);
+        if (v < median * 0.8) continue;
+        ringL.push(v);
+      }
+    }
+  }
+  const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
+  const coreLuma = mean(core.map(([x, y]) => at(x, y)));
+  const ringLuma = mean(ringL);
+  const runs = [];
+  const lineThr = median + 30;
+  for (let y = y0; y < y1; y++) {
+    let run = 0;
+    for (let x = x0; x < x1; x++) {
+      if (at(x, y) >= lineThr) run++;
+      else if (run) {
+        runs.push(run);
+        run = 0;
+      }
+    }
+    if (run) runs.push(run);
+  }
+  runs.sort((a, b) => a - b);
+  return {
+    id,
+    shot: basename(shotPath),
+    region: { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 },
+    skeletonMedianLuma: +median.toFixed(3),
+    coreLuma: +coreLuma.toFixed(3),
+    corePixels: core.length,
+    ringLuma: +ringLuma.toFixed(3),
+    ringPixels: ringL.length,
+    rimContrastPct: +(((coreLuma - ringLuma) / Math.max(1, ringLuma)) * 100).toFixed(2),
+    lineWidthMedianPx: runs.length ? +runs[(runs.length / 2) | 0].toFixed(2) : 0,
+    linePixels: runs.reduce((s, v) => s + v, 0),
+    rendererString: probe.rendererString ?? null,
+    jsErrors: probe.errors?.length ?? null,
+    probeAt: probe.at ?? null,
+  };
+}
+
 /* ------------------------------------------------------------- Main ---- */
 
 const MODE = {
   snapshot: Boolean(arg("snapshot", false)),
   measure: Boolean(arg("measure", false)),
+  census: Boolean(arg("census", false)),
   bake: Boolean(arg("bake", false)),
 };
 const SRC = resolve(String(arg("src", join(REPO, "public/v2/fx"))));
@@ -569,6 +957,53 @@ if (MODE.measure) {
   console.log(`JSON: ${join(OUT, `fx-atlas-${TAG}.json`)}`);
 }
 
+if (MODE.census) {
+  mkdirSync(OUT, { recursive: true });
+  const files = listSprites(SRC);
+  const entries = [];
+  for (const f of files) {
+    const p = join(SRC, f);
+    const img = decodePng(readFileSync(p), p);
+    const eff = img.w === TILE && img.h === TILE ? Uint8Array.from(img.rgba) : areaDownsample(img, p);
+    entries.push({
+      name: f.replace(/\.png$/, ""),
+      file: f,
+      ...censusRgba(eff, TILE, TILE),
+      ring: ringFlecks(eff, TILE, TILE),
+    });
+  }
+  const flagged = entries.filter((e) => e.islandsLe2 > 0);
+  const result = {
+    script: "scripts/m11-fx-atlas-pixel-rebake.mjs",
+    mode: "census",
+    tag: TAG,
+    at: new Date().toISOString(),
+    src: SRC,
+    constants: { tile: TILE, alphaCut: ALPHA_CUT, islandsConnectivity: 8, ringFromRadius: 0.62 },
+    summary: {
+      count: entries.length,
+      maxIslands: Math.max(...entries.map((e) => e.islands)),
+      maxIslandsLe2: Math.max(...entries.map((e) => e.islandsLe2)),
+      spritesWithIslandsLe2: flagged.length,
+      islandsLe2Total: entries.reduce((s, e) => s + e.islandsLe2, 0),
+      maxRingClustersGt4: Math.max(...entries.map((e) => e.ring.clustersGt4)),
+      maxMidToneShare: Math.max(...entries.map((e) => e.midToneShare)),
+    },
+    flagged: flagged.map((e) => ({ name: e.name, islands: e.islands, islandsLe2: e.islandsLe2, bbox: e.alphaBBox })),
+    entries,
+  };
+  const edgeShot = arg("shot", null);
+  if (edgeShot) {
+    const probePath = resolve(String(arg("probe", "")));
+    result.edge = edgeMetrics(resolve(String(edgeShot)), probePath, String(arg("id", "storm")));
+  }
+  writeFileSync(join(OUT, `fx-atlas-census-${TAG}.json`), JSON.stringify(result, null, 2));
+  console.log(`census ${TAG}: ${entries.length} Sprites`);
+  console.log(JSON.stringify(result.summary, null, 2));
+  if (result.edge) console.log(JSON.stringify(result.edge, null, 2));
+  console.log(`JSON: ${join(OUT, `fx-atlas-census-${TAG}.json`)}`);
+}
+
 if (MODE.bake) {
   // Nicht in-place backen: SRC muss die 512er-Quelle sein, sonst entsteht ein
   // gemischter Ordner (Re-Bake ist nicht idempotent) und die Quelle ist weg.
@@ -585,10 +1020,38 @@ if (MODE.bake) {
     const png = encodePng(TILE, TILE, baked.rgba);
     writeFileSync(join(DST, f), png);
     const m = measureRgba(baked.rgba, TILE, TILE);
-    report.push({ file: f, bytesIn: buf.length, bytesOut: png.length, palette: baked.palette, ...m });
+    report.push({
+      file: f,
+      bytesIn: buf.length,
+      bytesOut: png.length,
+      palette: baked.palette,
+      ...m,
+      post: {
+        despeckle: baked.speckle,
+        storm: baked.storm ? { applied: baked.storm.applied, contour: baked.storm.contour, midRing: baked.storm.midRing } : null,
+        toneSmooth: baked.toneSmooth,
+        islandsBefore: baked.censusBefore.islands,
+        islandsAfter: baked.censusAfter.islands,
+        islandsLe2Before: baked.censusBefore.islandsLe2,
+        islandsLe2After: baked.censusAfter.islandsLe2,
+        bboxDelta: {
+          x: baked.censusAfter.alphaBBox.x - baked.censusBefore.alphaBBox.x,
+          y: baked.censusAfter.alphaBBox.y - baked.censusBefore.alphaBBox.y,
+          w: baked.censusAfter.alphaBBox.w - baked.censusBefore.alphaBBox.w,
+          h: baked.censusAfter.alphaBBox.h - baked.censusBefore.alphaBBox.h,
+        },
+      },
+      ring: ringFlecks(baked.rgba, TILE, TILE),
+    });
   }
   const bad = report.filter(
-    (r) => r.colorsVisible > MAX_TONES || r.semiAlphaPixels !== 0 || r.maxLuma > LUMA_MAX || r.w !== TILE || r.h !== TILE,
+    (r) =>
+      r.colorsVisible > MAX_TONES ||
+      r.semiAlphaPixels !== 0 ||
+      r.maxLuma > LUMA_MAX ||
+      r.w !== TILE ||
+      r.h !== TILE ||
+      r.post.islandsLe2After !== 0,
   );
   const result = {
     script: "scripts/m11-fx-atlas-pixel-rebake.mjs",
