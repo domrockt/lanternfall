@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 29543,
+  "next": 29579,
   "cards": [
     {
       "id": 1,
@@ -47481,41 +47481,65 @@
       "id": 29539,
       "title": "m11-render3d-pickups-sparkle-tor K1: Vorher — Farbtor TOL 56 reproduzieren (0 Treffer, Baseline-FP zählen), Messgrenzen frozen im Skript-Kopf [lane #27858]",
       "description": "AC: Reproduktions-Lauf des Farbtores (TOL 56, West-Band) am Live-Frame dokumentiert in ~/games/.evidence/m11-render3d-pickups-sparkle-tor/vorher.json — 0 Tor-Treffer über Blink-Phase am Gem-Anker nachhalbar belegt UND Baseline-FPs (kühle Weiß-Glints Laterne/Kerzen) gezählt. Frozen-Methode im Skript-Kopf (scripts/m11-pickups-sparkle-tor.mjs). Owner gameplay-dev, Kontrolleure reviewer. lane #27858. Ergebnis (Lane): Commit e4af557c, probe-vorher.json — gebundener Diff isoliert Gem (bbx 30x33), 10/10 ON-Samples 6-9px (255,255,189) Sparkle, 3/3 OFF nicht; altes Tor TOL56 0 Sparkle-Treffer; iGPU, 0 JS-Fehler.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T02:15:02Z",
+          "by": "build",
+          "text": "review → done: lane #27858, Merge b9e7a0e3"
+        }
+      ],
       "created": "2026-12-01T02:09:58Z",
-      "updated": "2026-12-01T02:09:58Z"
+      "updated": "2026-12-01T02:15:02Z"
     },
     {
       "id": 29540,
       "title": "m11-render3d-pickups-sparkle-tor K2: Neues Tor am projizierten Gem-Anker (gebundene Differenz mit/ohne Gems + FP-Check gegen Baseline) [lane #27859]",
       "description": "AC: Tor am projizierten Gem-Anker (readPixels über Blink-Phase, gebundene Differenz identischer Frame mit vs. ohne Gems am selben projizierten Anker) erkennt den 1-px-candleWhite-Sparkle in >= 9/10 Blink-Samples; Baseline ohne Gems <= 1/10 Treffer. Beleg JSON in ~/games/.evidence/m11-render3d-pickups-sparkle-tor/. pickups.ts + Rezept-Dateien TABU. lane #27859. Ergebnis (Lane): Commit 00b494ed, probe-nachher.json ON 10/10, OFF 0/3, Baseline-FP 1/10, iGPU, 0 JS-Fehler.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T02:15:02Z",
+          "by": "build",
+          "text": "review → done: lane #27859, Merge b9e7a0e3"
+        }
+      ],
       "created": "2026-12-01T02:09:58Z",
-      "updated": "2026-12-01T02:09:58Z"
+      "updated": "2026-12-01T02:15:02Z"
     },
     {
       "id": 29541,
       "title": "m11-render3d-pickups-sparkle-tor K3: Tor als Unit-Pin (tests/render3d-pickups-sparkle-tor.test.ts) + Probe --tag=nachher, 0 JS-Fehler, iGPU-Renderer-String im JSON [lane #27860]",
       "description": "AC: tests/render3d-pickups-sparkle-tor.test.ts pinnt Tor-Semantik (>= 9/10 TP) und False-Positive-Grenze (<= 1/10) als reine Logik; Probe-Lauf --tag=nachher: beide Zahlen im JSON, 0 JS-Fehler, Renderer-String iGPU (kein SwiftShader). npm test grün. lane #27860. Ergebnis (Lane): Commit 8143f132, 15 Tests gruen, npm test 5043 gruen, Probe nachher ON 10/10 / OFF 0/3 / FP 1/10, Abnahme-Shots gem/blink-aus/game visuell geprueft.",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T02:15:02Z",
+          "by": "build",
+          "text": "review → done: lane #27860, Merge b9e7a0e3"
+        }
+      ],
       "created": "2026-12-01T02:09:58Z",
-      "updated": "2026-12-01T02:09:58Z"
+      "updated": "2026-12-01T02:15:02Z"
     },
     {
       "id": 29542,
       "title": "m11-render3d-pickups-sparkle-tor K4: Lane-Doku (docs/lanes/..., Messgrenzen + Urteil) + .lane-done [lane #27861]",
       "description": "AC: docs/lanes/m11-render3d-pickups-sparkle-tor.md mit Messgrenzen (frozen), Vorher/Nachher-Zahlen, Urteil (Tor tragfähig ODER Defekt-Befund mit Fix-Empfehlung, kein Blind-Tuning); Teamchat-Inbox beantwortet; .lane-done committed. lane #27861. Ergebnis (Lane): Doku auf main nachgezogen (Merge-Commit, tmp-Explorationsskripte entfernt, .lane-done nicht nach main uebernommen).",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T02:15:02Z",
+          "by": "build",
+          "text": "review → done: lane #27861, Merge b9e7a0e3"
+        }
+      ],
       "created": "2026-12-01T02:09:58Z",
-      "updated": "2026-12-01T02:09:58Z"
+      "updated": "2026-12-01T02:15:02Z"
     }
   ]
 }
