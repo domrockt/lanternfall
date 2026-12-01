@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33949,
+  "next": 33954,
   "cards": [
     {
       "id": 1,
@@ -54566,6 +54566,121 @@
       ],
       "created": "2026-12-01T21:01:14Z",
       "updated": "2026-12-01T21:01:55Z"
+    },
+    {
+      "id": 33949,
+      "title": "m11-render3d-entry-hud K0: Verify-first — HUD-Kern im Bind-Entry messen (keine Produktdatei aendern)",
+      "description": "Probe ?sim=bind&combatMode=player bei 1280x720 und 640x360 (native + res=host), 0 JS-Fehler. Tabelle: Herzen/HP, XP, Level, Timer, Boss-Banner, Level-up-Panel sichtbar? Pixel-Scan der HUD-Canvas-Zonen + Composite-Shots. Kette Quelle->VM->draw->Canvas belegen. Abnahme: Baseline-Zahlen + Datei:Zeile in docs/lanes/m11-render3d-entry-hud.md, kein src/-Edit.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T20:28:44Z",
+          "by": "build",
+          "text": "todo → doing: K0 gestartet: Probe-Skript scripts/m11-entry-hud-probe.mjs (native+host, 1280x720/640x360)"
+        },
+        {
+          "at": "2026-12-01T20:36:45Z",
+          "by": "build",
+          "text": "doing → review: K0 fertig (2493ef6b7): HUD-Kern geplant+gezeichnet (61440/3816/25440/672/840 HUD-Pixel), auf dem Schirm 0/0/0/0/0 px — Buehne 2560x1600 @ y=-440 (1280) bzw. y=-620 (640) zentriert, Kern oben ausserhalb. Ursache hud.ts:829 (Stufe 0 -> CSS 1) + main.ts:888-896."
+        },
+        {
+          "at": "2026-12-01T21:06:29+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33778, Merge branch m11-render3d-entry-hud"
+        }
+      ],
+      "created": "2026-12-01T20:28:41Z",
+      "updated": "2026-12-01T20:36:45Z"
+    },
+    {
+      "id": 33950,
+      "title": "m11-render3d-entry-hud K1: Fix — HUD-Kern im Bind-Entry sichtbar (main.ts/hud.ts)",
+      "description": "Ursache aus K0 beheben, ohne simSource.ts zu editieren. Abnahme: HUD-Canvas-Zonen (Strip/HP/XP/Level/Timer) im 1280er und 640er Composite-Shot per Pixel-Scan > 0, 0 JS-Fehler, Draw-Calls +0 gegen K0, p95 +0,0 ms.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T20:36:45Z",
+          "by": "build",
+          "text": "todo → doing: Fix: CSS-Anzeige in resize() auf Viewport-Fit klemmen (Stufe 0)"
+        },
+        {
+          "at": "2026-12-01T20:50:41Z",
+          "by": "build",
+          "text": "doing → review: Fix in aa66242a9: hudShownScale (hud.ts) + resize() (main.ts:888) — 1280 native 1152x720@(64,0), 640 native 576x360@(32,0), host-640 jetzt 640x360@(0,0)."
+        },
+        {
+          "at": "2026-12-01T21:06:29+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33779, Merge branch m11-render3d-entry-hud"
+        }
+      ],
+      "created": "2026-12-01T20:28:41Z",
+      "updated": "2026-12-01T20:50:41Z"
+    },
+    {
+      "id": 33951,
+      "title": "m11-render3d-entry-hud K2: Test tests/render3d-entry-hud.test.ts",
+      "description": "Gepinnter Test: Bind-Entry-HUD-Quelle plant Herzen/HP, XP, Level, Timer als sichtbar (Alpha>0, im Canvas) und Level-up-Panel/Boss-Banner ueberlappen keine Kernzone (Rect-Vergleich). Abnahme: npx vitest run tests/render3d-entry-hud.test.ts gruen, Test faellt gegen den K0-Stand.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T20:50:41Z",
+          "by": "build",
+          "text": "todo → review: Test in ed8b36cde: 10 Tests gruen (Anzeige-Fit, Kernzonen im Viewport, deckende Ops, Level-up/Boss-Ueberlappung 0); volle Suite 560/6054 gruen."
+        },
+        {
+          "at": "2026-12-01T21:06:29+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33780, Merge branch m11-render3d-entry-hud"
+        }
+      ],
+      "created": "2026-12-01T20:28:41Z",
+      "updated": "2026-12-01T20:50:41Z"
+    },
+    {
+      "id": 33952,
+      "title": "m11-render3d-entry-hud K3: Nachher-Probe (Pose/Seed wie K0) + Belege",
+      "description": "Probe wie K0 nach dem Fix. Abnahme: Roh-JSON + Shots in ~/games/.evidence/m11-render3d-entry-hud/, Abnahme-Shots shots/abnahme/m11-entry-hud-*.png explizit adden, Draw-Calls +0, p95 nicht schlechter, 0 JS-Fehler, Renderer Mesa.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T20:50:41Z",
+          "by": "build",
+          "text": "todo → review: Nachher-Probe in 1a06a3424: sichtbare Kern-Pixel 1280 native 12672/760/4572/126/162, 640 native 2880/192/572/44/56; host-1280 unveraendert, host-640 3840/212/1270/36/45; 0 JS-Fehler; Calls 34/36, p95 17,0-17,6 ms."
+        },
+        {
+          "at": "2026-12-01T21:06:29+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33781, Merge branch m11-render3d-entry-hud"
+        }
+      ],
+      "created": "2026-12-01T20:28:41Z",
+      "updated": "2026-12-01T20:50:41Z"
+    },
+    {
+      "id": 33953,
+      "title": "m11-render3d-entry-hud K4: Doku + AD-Anfrage + .lane-done",
+      "description": "docs/lanes/m11-render3d-entry-hud.md mit Vorher/Nachher-Zahlen, Ursache (Datei:Zeile), AD-Urteil (scene-review-vs-target, >=4/5, max 1 Nachbesserung). Abnahme: Doku committed, .lane-done mit Zusammenfassung, Teamchat-Antworten beantwortet.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T20:50:41Z",
+          "by": "build",
+          "text": "todo → doing: K4: AD-Anfrage R1 + Doku + .lane-done"
+        },
+        {
+          "at": "2026-12-01T21:06:29+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33953, Merge branch m11-render3d-entry-hud (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T20:28:41Z",
+      "updated": "2026-12-01T20:50:41Z"
     }
   ]
 }

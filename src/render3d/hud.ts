@@ -842,6 +842,31 @@ export function hudDisplaySize(viewW: number, viewH: number, resW: number, resH:
   return { w: resW * scale, h: resH * scale, scale };
 }
 
+/**
+ * K1 (Lane m11-render3d-entry-hud): tatsaechlich angezeigte CSS-Skala.
+ *
+ * `hudDisplayScale` liefert im Stufe-0-Fall (Backing GROESSER als der
+ * Viewport — z. B. Default `res`=native 2560x1600 im 1280x720-Fenster) bewusst
+ * die Legacy-CSS-Stufe 1 (Bestands-Pin tests/render3d-hud-dpr.test.ts). Die
+ * Buehne waere dann groesser als das Fenster; `body` zentriert sie
+ * (src/render3d/index.html: flex center) und der oben am Frame verankerte
+ * HUD-Kern (Strip y=0, HP y=15, Level/Timer y=1) liegt komplett ausserhalb des
+ * Viewports — K0-Befund: 61440 Strip-Pixel gezeichnet, 0 auf dem Schirm.
+ *
+ * Diese Funktion klemmt die Anzeige auf den exakten Viewport-Fit
+ * (`min(viewW/resW, viewH/resH)`), sobald die gewuenschte Skala groesser ist.
+ * Szene und HUD teilen danach WEITERHIN eine Skala (deckungsgleich), der Kern
+ * sitzt an der Fenster-Oberkante. Ganzzahlige Geraete-Stufen (>= 1) sind
+ * unveraendert — der Pfad greift nur, wenn die Anzeige sonst ueberliefe.
+ * Degenerierter Viewport (0 px, z. B. vor dem ersten Layout) → unveraendert.
+ */
+export function hudShownScale(
+  viewW: number, viewH: number, resW: number, resH: number, scale: number,
+): number {
+  const fit = Math.min(viewW / resW, viewH / resH);
+  return fit > 0 && scale > fit ? fit : scale;
+}
+
 // ---------------------------------------------------------------------------
 // Native-Frame-Inhaltsskalierung (Lane m11-render3d-hud-native-skalierung K2)
 // ---------------------------------------------------------------------------

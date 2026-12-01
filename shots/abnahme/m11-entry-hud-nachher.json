@@ -1,0 +1,807 @@
+{
+  "script": "scripts/m11-entry-hud-probe.mjs",
+  "tag": "nachher",
+  "at": "2026-12-01T20:45:29.635Z",
+  "renderers": {
+    "native-1280x720": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+    "native-640x360": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+    "host-1280x720": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+    "host-640x360": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+  },
+  "jsErrors": [],
+  "runs": {
+    "native-1280x720": {
+      "url": "http://127.0.0.1:5401/src/render3d/index.html?sim=bind&combatMode=player&probe=1",
+      "tick": 353,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "scan": {
+        "canvasIndex": 1,
+        "canvasCount": 2,
+        "contentScale": 2,
+        "contentW": 1280,
+        "backing": {
+          "w": 2560,
+          "h": 1600
+        },
+        "css": {
+          "w": 1152,
+          "h": 720,
+          "x": 64,
+          "y": 0
+        },
+        "viewport": {
+          "w": 1280,
+          "h": 720,
+          "dpr": 1
+        },
+        "lowRes": {
+          "w": 2560,
+          "h": 1600
+        },
+        "pixelCounts": {
+          "total": 71660,
+          "topBand40": 65688,
+          "strip": 61440,
+          "hp": 3816,
+          "xp": 25440,
+          "level": 672,
+          "timer": 840
+        },
+        "plan": {
+          "opsCount": 17,
+          "texts": [
+            {
+              "text": "HP",
+              "x": 9,
+              "y": 16
+            },
+            {
+              "text": "LV 1",
+              "x": 5,
+              "y": 1
+            },
+            {
+              "text": "00:04",
+              "x": 625,
+              "y": 1
+            },
+            {
+              "text": "KILL 17",
+              "x": 1233,
+              "y": 1
+            },
+            {
+              "text": "BOSS IN 296S",
+              "x": 604,
+              "y": 58
+            }
+          ],
+          "strip": {
+            "kind": "rect",
+            "x": 0,
+            "y": 0,
+            "w": 1280,
+            "h": 12,
+            "colorIndex": 1,
+            "alpha": 0.82
+          },
+          "hp": {
+            "kind": "rect",
+            "x": 5,
+            "y": 15,
+            "w": 106,
+            "h": 9,
+            "colorIndex": 4,
+            "alpha": 1
+          },
+          "xp": {
+            "kind": "rect",
+            "x": 5,
+            "y": 8,
+            "w": 1270,
+            "h": 4,
+            "colorIndex": 4,
+            "alpha": 1
+          },
+          "level": {
+            "x": 5,
+            "y": 1,
+            "w": 24,
+            "h": 7
+          },
+          "timer": {
+            "x": 625,
+            "y": 1,
+            "w": 30,
+            "h": 7
+          },
+          "levelupOpen": false
+        },
+        "rects": [
+          {
+            "w": 2560,
+            "h": 1600,
+            "css": {
+              "x": 64,
+              "y": 0,
+              "w": 1152,
+              "h": 720
+            },
+            "inViewport": true
+          },
+          {
+            "w": 2560,
+            "h": 1600,
+            "css": {
+              "x": 64,
+              "y": 0,
+              "w": 1152,
+              "h": 720
+            },
+            "inViewport": true
+          }
+        ],
+        "stageRect": {
+          "x": 64,
+          "y": 0,
+          "w": 1152,
+          "h": 720
+        }
+      },
+      "compositePx": {
+        "strip": {
+          "onScreen": {
+            "x": 64,
+            "y": 0,
+            "w": 1152,
+            "h": 11
+          },
+          "areaPx": 12672,
+          "changedPx": 12672
+        },
+        "hp": {
+          "onScreen": {
+            "x": 69,
+            "y": 14,
+            "w": 95,
+            "h": 8
+          },
+          "areaPx": 760,
+          "changedPx": 760
+        },
+        "xp": {
+          "onScreen": {
+            "x": 69,
+            "y": 7,
+            "w": 1143,
+            "h": 4
+          },
+          "areaPx": 4572,
+          "changedPx": 4572
+        },
+        "level": {
+          "onScreen": {
+            "x": 69,
+            "y": 1,
+            "w": 21,
+            "h": 6
+          },
+          "areaPx": 126,
+          "changedPx": 126
+        },
+        "timer": {
+          "onScreen": {
+            "x": 627,
+            "y": 1,
+            "w": 27,
+            "h": 6
+          },
+          "areaPx": 162,
+          "changedPx": 162
+        }
+      },
+      "perf": {
+        "p95Ms": 17.4,
+        "calls": 34
+      },
+      "errors": [],
+      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-native-1280x720-composite.png",
+      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-native-1280x720-hudonly.png"
+    },
+    "native-640x360": {
+      "url": "http://127.0.0.1:5401/src/render3d/index.html?sim=bind&combatMode=player&probe=1",
+      "tick": 346,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "scan": {
+        "canvasIndex": 1,
+        "canvasCount": 2,
+        "contentScale": 2,
+        "contentW": 1280,
+        "backing": {
+          "w": 2560,
+          "h": 1600
+        },
+        "css": {
+          "w": 576,
+          "h": 360,
+          "x": 32,
+          "y": 0
+        },
+        "viewport": {
+          "w": 640,
+          "h": 360,
+          "dpr": 1
+        },
+        "lowRes": {
+          "w": 2560,
+          "h": 1600
+        },
+        "pixelCounts": {
+          "total": 71660,
+          "topBand40": 65688,
+          "strip": 61440,
+          "hp": 3816,
+          "xp": 25440,
+          "level": 672,
+          "timer": 840
+        },
+        "plan": {
+          "opsCount": 17,
+          "texts": [
+            {
+              "text": "HP",
+              "x": 9,
+              "y": 16
+            },
+            {
+              "text": "LV 1",
+              "x": 5,
+              "y": 1
+            },
+            {
+              "text": "00:04",
+              "x": 625,
+              "y": 1
+            },
+            {
+              "text": "KILL 17",
+              "x": 1233,
+              "y": 1
+            },
+            {
+              "text": "BOSS IN 296S",
+              "x": 604,
+              "y": 58
+            }
+          ],
+          "strip": {
+            "kind": "rect",
+            "x": 0,
+            "y": 0,
+            "w": 1280,
+            "h": 12,
+            "colorIndex": 1,
+            "alpha": 0.82
+          },
+          "hp": {
+            "kind": "rect",
+            "x": 5,
+            "y": 15,
+            "w": 106,
+            "h": 9,
+            "colorIndex": 4,
+            "alpha": 1
+          },
+          "xp": {
+            "kind": "rect",
+            "x": 5,
+            "y": 8,
+            "w": 1270,
+            "h": 4,
+            "colorIndex": 4,
+            "alpha": 1
+          },
+          "level": {
+            "x": 5,
+            "y": 1,
+            "w": 24,
+            "h": 7
+          },
+          "timer": {
+            "x": 625,
+            "y": 1,
+            "w": 30,
+            "h": 7
+          },
+          "levelupOpen": false
+        },
+        "rects": [
+          {
+            "w": 2560,
+            "h": 1600,
+            "css": {
+              "x": 32,
+              "y": 0,
+              "w": 576,
+              "h": 360
+            },
+            "inViewport": true
+          },
+          {
+            "w": 2560,
+            "h": 1600,
+            "css": {
+              "x": 32,
+              "y": 0,
+              "w": 576,
+              "h": 360
+            },
+            "inViewport": true
+          }
+        ],
+        "stageRect": {
+          "x": 32,
+          "y": 0,
+          "w": 576,
+          "h": 360
+        }
+      },
+      "compositePx": {
+        "strip": {
+          "onScreen": {
+            "x": 32,
+            "y": 0,
+            "w": 576,
+            "h": 5
+          },
+          "areaPx": 2880,
+          "changedPx": 2880
+        },
+        "hp": {
+          "onScreen": {
+            "x": 34,
+            "y": 7,
+            "w": 48,
+            "h": 4
+          },
+          "areaPx": 192,
+          "changedPx": 192
+        },
+        "xp": {
+          "onScreen": {
+            "x": 34,
+            "y": 4,
+            "w": 572,
+            "h": 1
+          },
+          "areaPx": 572,
+          "changedPx": 572
+        },
+        "level": {
+          "onScreen": {
+            "x": 34,
+            "y": 0,
+            "w": 11,
+            "h": 4
+          },
+          "areaPx": 44,
+          "changedPx": 44
+        },
+        "timer": {
+          "onScreen": {
+            "x": 313,
+            "y": 0,
+            "w": 14,
+            "h": 4
+          },
+          "areaPx": 56,
+          "changedPx": 56
+        }
+      },
+      "perf": {
+        "p95Ms": 17.3,
+        "calls": 36
+      },
+      "errors": [],
+      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-native-640x360-composite.png",
+      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-native-640x360-hudonly.png"
+    },
+    "host-1280x720": {
+      "url": "http://127.0.0.1:5401/src/render3d/index.html?sim=bind&combatMode=player&probe=1&res=host",
+      "tick": 344,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "scan": {
+        "canvasIndex": 1,
+        "canvasCount": 2,
+        "contentScale": 1,
+        "contentW": 1280,
+        "backing": {
+          "w": 1280,
+          "h": 720
+        },
+        "css": {
+          "w": 1280,
+          "h": 720,
+          "x": 0,
+          "y": 0
+        },
+        "viewport": {
+          "w": 1280,
+          "h": 720,
+          "dpr": 1
+        },
+        "lowRes": {
+          "w": 1280,
+          "h": 720
+        },
+        "pixelCounts": {
+          "total": 17915,
+          "topBand40": 17758,
+          "strip": 15360,
+          "hp": 954,
+          "xp": 6360,
+          "level": 168,
+          "timer": 210
+        },
+        "plan": {
+          "opsCount": 17,
+          "texts": [
+            {
+              "text": "HP",
+              "x": 9,
+              "y": 16
+            },
+            {
+              "text": "LV 1",
+              "x": 5,
+              "y": 1
+            },
+            {
+              "text": "00:04",
+              "x": 625,
+              "y": 1
+            },
+            {
+              "text": "KILL 17",
+              "x": 1233,
+              "y": 1
+            },
+            {
+              "text": "BOSS IN 296S",
+              "x": 604,
+              "y": 58
+            }
+          ],
+          "strip": {
+            "kind": "rect",
+            "x": 0,
+            "y": 0,
+            "w": 1280,
+            "h": 12,
+            "colorIndex": 1,
+            "alpha": 0.82
+          },
+          "hp": {
+            "kind": "rect",
+            "x": 5,
+            "y": 15,
+            "w": 106,
+            "h": 9,
+            "colorIndex": 4,
+            "alpha": 1
+          },
+          "xp": {
+            "kind": "rect",
+            "x": 5,
+            "y": 8,
+            "w": 1270,
+            "h": 4,
+            "colorIndex": 4,
+            "alpha": 1
+          },
+          "level": {
+            "x": 5,
+            "y": 1,
+            "w": 24,
+            "h": 7
+          },
+          "timer": {
+            "x": 625,
+            "y": 1,
+            "w": 30,
+            "h": 7
+          },
+          "levelupOpen": false
+        },
+        "rects": [
+          {
+            "w": 1280,
+            "h": 720,
+            "css": {
+              "x": 0,
+              "y": 0,
+              "w": 1280,
+              "h": 720
+            },
+            "inViewport": true
+          },
+          {
+            "w": 1280,
+            "h": 720,
+            "css": {
+              "x": 0,
+              "y": 0,
+              "w": 1280,
+              "h": 720
+            },
+            "inViewport": true
+          }
+        ],
+        "stageRect": {
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 720
+        }
+      },
+      "compositePx": {
+        "strip": {
+          "onScreen": {
+            "x": 0,
+            "y": 0,
+            "w": 1280,
+            "h": 12
+          },
+          "areaPx": 15360,
+          "changedPx": 15360
+        },
+        "hp": {
+          "onScreen": {
+            "x": 5,
+            "y": 15,
+            "w": 106,
+            "h": 9
+          },
+          "areaPx": 954,
+          "changedPx": 954
+        },
+        "xp": {
+          "onScreen": {
+            "x": 5,
+            "y": 8,
+            "w": 1270,
+            "h": 4
+          },
+          "areaPx": 5080,
+          "changedPx": 5080
+        },
+        "level": {
+          "onScreen": {
+            "x": 5,
+            "y": 1,
+            "w": 24,
+            "h": 7
+          },
+          "areaPx": 168,
+          "changedPx": 168
+        },
+        "timer": {
+          "onScreen": {
+            "x": 625,
+            "y": 1,
+            "w": 30,
+            "h": 7
+          },
+          "areaPx": 210,
+          "changedPx": 210
+        }
+      },
+      "perf": {
+        "p95Ms": 17,
+        "calls": 34
+      },
+      "errors": [],
+      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-host-1280x720-composite.png",
+      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-host-1280x720-hudonly.png"
+    },
+    "host-640x360": {
+      "url": "http://127.0.0.1:5401/src/render3d/index.html?sim=bind&combatMode=player&probe=1&res=host",
+      "tick": 344,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "scan": {
+        "canvasIndex": 1,
+        "canvasCount": 2,
+        "contentScale": 1,
+        "contentW": 1280,
+        "backing": {
+          "w": 1280,
+          "h": 720
+        },
+        "css": {
+          "w": 640,
+          "h": 360,
+          "x": 0,
+          "y": 0
+        },
+        "viewport": {
+          "w": 640,
+          "h": 360,
+          "dpr": 1
+        },
+        "lowRes": {
+          "w": 1280,
+          "h": 720
+        },
+        "pixelCounts": {
+          "total": 17915,
+          "topBand40": 17758,
+          "strip": 15360,
+          "hp": 954,
+          "xp": 6360,
+          "level": 168,
+          "timer": 210
+        },
+        "plan": {
+          "opsCount": 17,
+          "texts": [
+            {
+              "text": "HP",
+              "x": 9,
+              "y": 16
+            },
+            {
+              "text": "LV 1",
+              "x": 5,
+              "y": 1
+            },
+            {
+              "text": "00:04",
+              "x": 625,
+              "y": 1
+            },
+            {
+              "text": "KILL 17",
+              "x": 1233,
+              "y": 1
+            },
+            {
+              "text": "BOSS IN 296S",
+              "x": 604,
+              "y": 58
+            }
+          ],
+          "strip": {
+            "kind": "rect",
+            "x": 0,
+            "y": 0,
+            "w": 1280,
+            "h": 12,
+            "colorIndex": 1,
+            "alpha": 0.82
+          },
+          "hp": {
+            "kind": "rect",
+            "x": 5,
+            "y": 15,
+            "w": 106,
+            "h": 9,
+            "colorIndex": 4,
+            "alpha": 1
+          },
+          "xp": {
+            "kind": "rect",
+            "x": 5,
+            "y": 8,
+            "w": 1270,
+            "h": 4,
+            "colorIndex": 4,
+            "alpha": 1
+          },
+          "level": {
+            "x": 5,
+            "y": 1,
+            "w": 24,
+            "h": 7
+          },
+          "timer": {
+            "x": 625,
+            "y": 1,
+            "w": 30,
+            "h": 7
+          },
+          "levelupOpen": false
+        },
+        "rects": [
+          {
+            "w": 1280,
+            "h": 720,
+            "css": {
+              "x": 0,
+              "y": 0,
+              "w": 640,
+              "h": 360
+            },
+            "inViewport": true
+          },
+          {
+            "w": 1280,
+            "h": 720,
+            "css": {
+              "x": 0,
+              "y": 0,
+              "w": 640,
+              "h": 360
+            },
+            "inViewport": true
+          }
+        ],
+        "stageRect": {
+          "x": 0,
+          "y": 0,
+          "w": 640,
+          "h": 360
+        }
+      },
+      "compositePx": {
+        "strip": {
+          "onScreen": {
+            "x": 0,
+            "y": 0,
+            "w": 640,
+            "h": 6
+          },
+          "areaPx": 3840,
+          "changedPx": 3840
+        },
+        "hp": {
+          "onScreen": {
+            "x": 3,
+            "y": 8,
+            "w": 53,
+            "h": 4
+          },
+          "areaPx": 212,
+          "changedPx": 212
+        },
+        "xp": {
+          "onScreen": {
+            "x": 3,
+            "y": 4,
+            "w": 635,
+            "h": 2
+          },
+          "areaPx": 1270,
+          "changedPx": 1270
+        },
+        "level": {
+          "onScreen": {
+            "x": 3,
+            "y": 1,
+            "w": 12,
+            "h": 3
+          },
+          "areaPx": 36,
+          "changedPx": 36
+        },
+        "timer": {
+          "onScreen": {
+            "x": 313,
+            "y": 1,
+            "w": 15,
+            "h": 3
+          },
+          "areaPx": 45,
+          "changedPx": 45
+        }
+      },
+      "perf": {
+        "p95Ms": 17.1,
+        "calls": 36
+      },
+      "errors": [],
+      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-host-640x360-composite.png",
+      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-host-640x360-hudonly.png"
+    }
+  },
+  "pass": true
+}
