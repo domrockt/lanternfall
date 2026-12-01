@@ -82,11 +82,11 @@ Nur `src/render3d/post.ts`. Kein globales Mittelband, keine Änderung an
 
 | Ort | Umsetzung |
 |---|---|
-| `post.ts:803` `CHEST_EXPO` | `closeupMinHeightUv 0.18` · `radiusScale 1.15` · `softEdge 0.35` · `bloomCut 0.75` · `gain 0.82` · Radius-Klemmen 0,02–0,55 · Screen-Marge 0,25 |
+| `post.ts:803` `CHEST_EXPO` | `closeupMinHeightUv 0.18` · `softEdge 0.35` · `bloomCut 0.75` · `gain 0.82`. **Mitte/Radius** kommen aus derselben Truhen-Platzierung wie das Reward-Band (`rewardBandView`/`REWARD_BAND`: `radiusScale 1,15`, Klemmen 0,012–0,45 UV, Marge 0,25) — keine zweite Geometrie-Quelle, keine tote Kopie (Reviewer S1) |
 | `post.ts:823/828` `chestExpoWindow` / `chestExpoBand` | rein/testbar: Band nur bei Reward-Fenster **und** projizierter Truhenhöhe ≥ 0,18 UV **und** Schalter |
 | `post.ts:1541` `updateRewardBand` | nutzt dieselbe Truhen-Bindung wie das Reward-Band (`rewardWindowInstance`: offene Zelle / Öffnungs-Glow) und misst zusätzlich die projizierte Truhenhöhe aus der Geometrie-BBox; `chestExpoOn = 1` erst ab 0,18 UV |
 | `post.ts:1054–1059` Composite | `cbMask` (px-runder Kreis um die Truhen-Mitte, weicher Rand); im Band `color -= bloomAdd * (cbMask * uChestExpoBloomCut)` und `color *= mix(1, uChestExpoGain, cbMask)` in LINEAR, direkt nach dem Bloom-Add und vor dem Encode |
-| `post.ts:1429/1447` | `setChestExpoEnabled` (A/B, `?chestexpo=0` Default aus) und `setChestExpoTuning` (nur für den Werte-Suchlauf) |
+| `post.ts:1429/1447` | `setChestExpoEnabled` (A/B; Band ist **default an**, `?chestexpo=0` schaltet es ab) und `setChestExpoTuning` (nur für den Werte-Suchlauf) |
 
 Werte einmal hergeleitet (kein Hand-Loop): der Suchlauf
 (`~/tmp/sweep.mjs`, 2 Kandidaten im eingefrorenen Frame) ergab für
@@ -95,6 +95,9 @@ Werte einmal hergeleitet (kein Hand-Loop): der Suchlauf
 deutlich dunkler zeigt; `0,70/1,0` wurde nicht mehr gemessen (der Kandidat
 lag ausserhalb der Truhen-TTL, Messaufbau-Fehler, s. Lehren). Die gebackenen
 Werte sind gegenüber dem Suchlauf unverändert (0,82/0,75).
+Ehrlich: der Suchlauf lief auf einem anderen (nicht phasengefixierten) Frame —
+seine Absolutwerte (`off` 132/0,403, Band 60/0,541) sind **nicht** die
+K1/K4-Zahlen (149→130 / 0,340→0,349); er belegt nur die Richtung/Stufe.
 
 Ausserhalb des Bands ist `cbMask` exakt 0 ⇒ Composite bytegleich; die
 Normalszene-Uniforms sind im Test als Vertrag gepinnt.
@@ -134,6 +137,7 @@ Abnahme-PNGs (`--wait 4000`): `shots/abnahme/m11-chest-exposure-nachher-{1280x72
 | Holz-Korpus Sättigung | 0,340 → **0,349** | 0,335 → **0,343** | ≥ 0,28 | **PASS** |
 | Holz b−r | −47 → −63 | −62 → −51 | ≤ −8 | **PASS** |
 | Clip ≥ 250 Ganzbild | 0 → 0,076 % | 0 → 0,078 % | ≤ 0,60 % | **PASS** |
+| Clip ≥ 250 Truhen-Quad / Holz-ROI | 0 → 0,809 % / 0,194 % | 0 → 0,831 % / 0,202 % | kein Gate (nur Ganzbild) | **ehrlich: lokal im Bloom-Kern**, s. u. |
 | Band-Zustand (Hook) | – / on 1, r 0,212 | – / on 1, r 0,212 | – | aktiv |
 
 **Normalszene A/B (kein globaler Eingriff):**
@@ -148,6 +152,35 @@ Abnahme-PNGs (`--wait 4000`): `shots/abnahme/m11-chest-exposure-nachher-{1280x72
 Damit ist die Abnahme „Normalszene A/B innerhalb der K1-Toleranz" erfüllt:
 lumaStd ±0,1 (Toleranz 2,0), Clip 0 → 0 (Toleranz +0,10 pp), das Band greift
 im Spiel-Frame (Truhe ≈ 0,05 UV hoch) nicht.
+
+**Ehrlich zum Truhen-Clip:** das Band erzeugt im Truhen-Quad 0,81/0,83 %
+Pixel ≥ 250 Luma (Holz-ROI 0,19/0,20 %, Ganzbild 0,076/0,078 %). Das ist der
+Bloom-/Glow-Kern des Öffnungs-Bursts, den der Bloom-Cut bereits um 75 %
+zurücknimmt; das Ganzbild-Gate ist grün, ein eigenes Truhen-Clip-Gate hat die
+Probe nicht (nur Anzeige). Kein Holzkorn geht verloren (Deckel-p95 217 → 228
+im Kern, Plankenfugen sichtbar), aber der Deckel-Hotspot bleibt der weichste
+Punkt — als Bedarf notiert, nicht nachgebessert (Analyse-Loop-Stopp).
+
+### Reviewer (K2/K3, Urteil PASS)
+
+Unabhängiger Review auf `ff84a2406`: **PASS, kein Blocker.** Belegt: `cbMask`
+ist bei `uChestExpoOn = 0` exakt 0 (`post.ts:1056`) und der Block läuft nur
+unter `if (cbMask > 0.0)` → ausserhalb bytegleich; `BloomCut ≤ 1` kann `color`
+nicht negativ machen; Shader-Reihenfolge Exposure < Reward-Band < Körnung
+unverändert (Index-Probe 8490 < 13078 < 14442); keine Allokation im
+Renderpfad (8 BBox-Ecken über vorab angelegte Vektoren, fail-closed ohne
+`aData`); `setChestExpoEnabled(false)` setzt Uniform + Hook sofort 0.
+`tsc`/`build` rc=0, neue Datei 16/16, Bestands-Post-Tests grün.
+
+Aufgegriffen in dieser Lane: **S1** (tote `CHEST_EXPO`-Radius-Konstanten
+entfernt, Klemmen-Doku korrigiert, der tautologische `radiusScale`-Pin durch
+Pins auf die echte Quelle `REWARD_BAND` + „kein Radius-Key in `CHEST_EXPO`"
+ersetzt), **S2** (K1-Zahlen und „−50 Luma"-Begründung im Code-Kommentar auf
+die gemessenen Werte gebracht), **S4** (Reproduktion/Default-Aussage hier
+richtiggestellt). Offen als Bedarf: **S3** echter An/Aus-Shot im selben Frame
+(Bloom-/Reward-Uhr einfrieren) — die Vorher/Nachher-Belege sind zwei Builds
+bei gleicher Prozedur (Fernstreifen praktisch identisch), der Sweep-A/B ist
+zeitversetzt.
 
 ### Art-Director-Sichtprüfung (skill `scene-review-vs-target`)
 
@@ -218,17 +251,26 @@ und Truhen-Textur (nur 1-px-Haarlinien, kein Holzkorn/Bevel/Nieten) —
 ## Reproduktion
 
 ```bash
+# Nachher (gefixter Stand):
 npm run build
-node scripts/m11-chest-closeup-exposure-probe.mjs --tag=vorher  --wait=4000
 node scripts/m11-chest-closeup-exposure-probe.mjs --tag=nachher --wait=4000
+
+# Vorher-Baseline (K1): post.ts aus dem Prefix-Commit bauen — die Probe ist
+# identisch, nur der Composite ist der alte (Evidence: chestExpoOn null):
+git show 3c91b2a55:src/render3d/post.ts > src/render3d/post.ts
+npm run build
+node scripts/m11-chest-closeup-exposure-probe.mjs --tag=vorher --wait=4000
+git checkout HEAD -- src/render3d/post.ts && npm run build
+
 npx vitest run tests/render3d-chest-closeup-exposure.test.ts
 ```
 
 ## Karten-/Commit-Belege
 
-- K1 `3c91b2a55` · K2 `9eae247f6` (WIP `c08ea178f`) · K3 `980ee70c4` · K4/K5
-  folgen als letzte Commits dieser Lane.
-- `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · 13 post-Testdateien
-  126/126 · neue Datei 16/16 · volle Suite 534/535 Dateien (der eine
-  Timeout ist der dokumentierte Last-Flake `main-bossmirror-live`, einzeln
-  12/12 grün).
+- K1 `3c91b2a55` · K2 `9eae247f6` (WIP `c08ea178f`) · K3 `980ee70c4` ·
+  K4 `ff84a2406` · K5 = dieser Doku-/`.lane-done`-Commit.
+- `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · neue Datei 16/16 ·
+  Bestands-Post-Tests grün (Reviewer zählte 124–130 je Dateiset; die
+  „126/126"-Angabe stammt aus dem K3-Lauf) · volle Suite 534/535 Dateien
+  (der eine Timeout ist der dokumentierte Last-Flake `main-bossmirror-live`,
+  einzeln 12/12 grün).

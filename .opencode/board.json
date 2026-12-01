@@ -50991,7 +50991,7 @@
       "id": 32582,
       "title": "m11-render3d-chest-closeup-exposure K1: Vorher-Messung (Probe + JSON)",
       "description": "Probe scripts/m11-chest-closeup-exposure-probe.mjs auf Closeup-Zustand (?sim=bind, Chest-Closeup) + Normalszene-Kontrolle. Messen: Luma Kontaktschatten-ROI, Holz-ROI Luma/Chroma (b-r), Anteil >=250 Luma, lumaStd Normalszene, Renderer + 0 JS-Fehler. JSON nach ~/games/.evidence/. Probe danach einfrieren. AK: Vorher-JSON mit Renderer-String RPL-S und 0 JS-Fehlern liegt VOR dem Fix-Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T14:44:37Z",
@@ -51002,52 +51002,90 @@
           "at": "2026-12-01T14:54:08Z",
           "by": "build",
           "text": "Commit 3c91b2a55 (nur Probe + Vorher-Shots + Board). Vorher-JSON ~/games/.evidence/m11-render3d-chest-closeup-exposure/vorher/m11-chest-exposure-vorher.json: Closeup shadow p50 217/213 (=Deckel 216), Holz p50 176-201/Sat 0,24-0,35, Clip 0%; Normal lumaStd 17,7/21,0 Clip 0%; Renderer Mesa Intel RPL-S, 0 JS-Fehler. K1-JSON lag VOR dem ersten post.ts-Edit vor; Probe eingefroren. Auf review, sobald der K2-Arbeitsbaum committet ist (Board-Plugin verlangt sauberen Tree)."
+        },
+        {
+          "at": "2026-12-01T15:40:19Z",
+          "by": "build",
+          "text": "doing → review: Commit 3c91b2a55: eingefrorene Probe + Vorher-JSON (shadow p50 199/213, Korpus 149/147, Clip 0 %, Normalszene lumaStd 17,7/21,2, RPL-S, 0 JS-Fehler)."
         }
       ],
       "created": "2026-12-01T14:44:36Z",
-      "updated": "2026-12-01T14:54:08Z"
+      "updated": "2026-12-01T15:40:19Z"
     },
     {
       "id": 32583,
       "title": "m11-render3d-chest-closeup-exposure K2: Fix post.ts szenen-/reward-gebundenes Belichtungsband",
       "description": "Nur src/render3d/post.ts: Belichtung/Bloom nur im Truhen-Closeup-/Reward-Zustand korrigieren (bestehender Reward-Fenster-/Closeup-Flag). Kein globales Mittelband (abgelehnt: lumaStd 69,3->53,0). AK: Closeup Kontaktschatten sichtbar, Holz nicht creme, Normalszene-Uniformen identisch (A/B).",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T14:54:03Z",
           "by": "build",
           "text": "todo → doing: Basis = K1-JSON (Commit 3c91b2a55). Erster Fix-Anlauf: szenen-/closeup-gebundenes Bloom-/Exposure-Band in post.ts (uChestExpoOn via Reward-Fenster + projizierte Truhenhoehe) — messen."
+        },
+        {
+          "at": "2026-12-01T15:40:20Z",
+          "by": "build",
+          "text": "doing → review: Commit 9eae247f6 (+WIP c08ea178f): szenen-/reward-gebundenes Band in post.ts (uChestExpoOn = Reward-Fenster + projizierte Truhenhoehe >=0,18 UV; Bloom-Cut 0,75 + Gain 0,82; ?chestexpo=0 A/B; ausserhalb Maske 0). 13 post-Testdateien 126/126, tsc rc=0."
+        },
+        {
+          "at": "2026-12-01T16:11:49Z",
+          "by": "build",
+          "text": "Reviewer PASS (kein Blocker). Auflagen S1/S2 in Commit 1235e48cf (#32586): tote Radius-Konstanten entfernt, Kommentar-Zahlen korrigiert — Verhalten unveraendert."
         }
       ],
       "created": "2026-12-01T14:44:36Z",
-      "updated": "2026-12-01T14:54:03Z"
+      "updated": "2026-12-01T16:11:49Z"
     },
     {
       "id": 32584,
       "title": "m11-render3d-chest-closeup-exposure K3: Test render3d-chest-closeup-exposure.test.ts",
       "description": "Pinnt (a) Closeup-Zustand => Band aktiv (Schwellen aus K1), (b) Normalszene => Band aus (identische Uniformen), (c) post*.test.ts bleiben gruen. AK: npx vitest run tests/render3d-chest-closeup-exposure.test.ts + tests/post*.test.ts + chest-live-optik gruen, keine bestehende Assertion aufgeweicht.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T15:40:20Z",
+          "by": "build",
+          "text": "todo → review: Commit 980ee70c4: 16 Pins (a Closeup aktiv / (b) Normalszene+geschlossen+Fernkamera aus, Uniforms bytegleich / (c) Shader-Verdrahtung + Bestands-Reihenfolge). 16/16, tsc rc=0."
+        },
+        {
+          "at": "2026-12-01T16:11:49Z",
+          "by": "build",
+          "text": "Reviewer PASS; der radiusScale-Pin war tautologisch und ist in 1235e48cf (#32586) durch Pins auf REWARD_BAND + 'kein Radius-Key in CHEST_EXPO' ersetzt (16/16)."
+        }
+      ],
       "created": "2026-12-01T14:44:36Z",
-      "updated": "2026-12-01T14:44:36Z"
+      "updated": "2026-12-01T16:11:49Z"
     },
     {
       "id": 32585,
       "title": "m11-render3d-chest-closeup-exposure K4: Nachher-Messung + AD-Abnahme",
       "description": "Dieselbe eingefrorene Probe --tag nachher; Kontaktschatten sichtbar, Holz nicht creme, 0 Clipping-Zuwachs Normalszene. AD gegen ZIELBILD + Vorher-Bild Note >= 4/5; sonst max 1 Nachbesserung, dann Teilstand + blocked. AK: Nachher-JSON + AD-Urteil + 640/1280-Shots mit --wait.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T15:40:20Z",
+          "by": "build",
+          "text": "todo → review: Commit ff84a2406: Nachher-Messung pass=true; shadow mean 170,2->129,8 / 185,1->159,5, p05 83->31 / 104->56; Korpus 149->130 / 147->135; Normalszene unveraendert (std 17,7->17,8, Clip 0); AD PASS 4/5; Shots 1280/640 --wait 4000. AD-Anmerkungen (Deckel-ROI in Probe, same-frame A/B) als Bedarf dokumentiert."
+        }
+      ],
       "created": "2026-12-01T14:44:36Z",
-      "updated": "2026-12-01T14:44:36Z"
+      "updated": "2026-12-01T15:40:20Z"
     },
     {
       "id": 32586,
       "title": "m11-render3d-chest-closeup-exposure K5: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-chest-closeup-exposure.md mit Vorher/Nachher-Zahlen, AD-Urteil, Normalszene-A/B, Hebel + Zeilen in post.ts; .lane-done. AK: Doku vollstaendig, .lane-done committet, git status sauber.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T16:11:49Z",
+          "by": "build",
+          "text": "todo → review: Commit 1235e48cf: Lane-Doku (docs/lanes/m11-render3d-chest-closeup-exposure.md) + .lane-done + Reviewer-Auflagen S1/S2/S4 (tote CHEST_EXPO-Radius-Konstanten entfernt, Kommentar-Zahlen = gemessenes JSON, Test-Pin auf REWARD_BAND statt tautologisch; keine Verhaltensaenderung). tsc/build rc=0, 16/16. S3 (same-frame A/B) als Bedarf offen."
+        }
+      ],
       "created": "2026-12-01T14:44:36Z",
-      "updated": "2026-12-01T14:44:36Z"
+      "updated": "2026-12-01T16:11:49Z"
     }
   ]
 }

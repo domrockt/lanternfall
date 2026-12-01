@@ -1,0 +1,13 @@
+Lane m11-render3d-chest-closeup-exposure — Truhen-Closeup-Belichtung (#31018)
+
+Fix: szenen-/reward-gebundenes Belichtungsband in src/render3d/post.ts (CHEST_EXPO ab Z. 803,
+Shader Z. 1054-1059, Aktivierung Z. 1541) — nur bei offener Truhe/Öffnungs-Glow UND projizierter
+Truhenhöhe >= 0,18 UV (Closeup); im Band Bloom-Additiv -75 % + linearer Gain 0,82. Kein globales
+Mittelband (lumaStd 69,3->53,0 abgelehnt). A/B ?chestexpo=0.
+Messung (eingefrorene Probe, feste Sim-Phase ~0,67 s, Mesa Intel RPL-S, 0 JS-Fehler):
+Kontaktschatten mean 170,2->129,8 (1280) / 185,1->159,5 (640), Kern p05 83->31 / 104->56;
+Holz-Korpus p50 149->130 / 147->135, Sättigung 0,340->0,349 / 0,335->0,343; Clip 0->0,076/0,078 %
+(Grenze 0,6). Normalszene unverändert: lumaStd 17,7->17,8 / 21,2->21,1, Clip 0->0, Band-Hook 0.
+AD (art-director): PASS 4/5 gegen Vorher + ZIELBILD. K3 16/16 Pins, 13 post-Testdateien 126/126,
+tsc/build rc=0; voller Lauf 534/535 Dateien (einziger Timeout = Last-Flake main-bossmirror-live,
+einzeln 12/12). Doku: docs/lanes/m11-render3d-chest-closeup-exposure.md.

@@ -91,8 +91,17 @@ describe("CHEST_EXPO — Schwellen (K1: Closeup 0,39-0,41 · Spiel 0,05)", () =>
     expect(postMod.CHEST_EXPO.closeupMinHeightUv).toBe(0.18);
     expect(postMod.CHEST_EXPO.gain).toBe(0.82);
     expect(postMod.CHEST_EXPO.bloomCut).toBe(0.75);
-    expect(postMod.CHEST_EXPO.radiusScale).toBe(1.15);
     expect(postMod.CHEST_EXPO.softEdge).toBe(0.35);
+    // Radius/Klemmen kommen aus der gemeinsamen Truhen-Platzierung
+    // (`rewardBandView` mit REWARD_BAND) — nicht aus einer toten CHEST_EXPO-
+    // Kopie (Reviewer S1). Diese Pins schlagen an, wenn jene Quelle driften.
+    expect(postMod.REWARD_BAND.radiusScale).toBe(1.15);
+    expect(postMod.REWARD_BAND.minRadiusUv).toBe(0.012);
+    expect(postMod.REWARD_BAND.maxRadiusUv).toBe(0.45);
+    expect("radiusScale" in postMod.CHEST_EXPO).toBe(false);
+    expect("minRadiusUv" in postMod.CHEST_EXPO).toBe(false);
+    expect("maxRadiusUv" in postMod.CHEST_EXPO).toBe(false);
+    expect("screenMargin" in postMod.CHEST_EXPO).toBe(false);
   });
 
   it("Closeup-Höhen (0,39/0,41) liegen im Fenster, Spiel-Frame (0,05) nicht", () => {

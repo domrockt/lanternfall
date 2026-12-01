@@ -776,12 +776,12 @@ function resolveRewardBandEnabled(): boolean {
 // ---------------------------------------------------------------------------
 // Befund (#31018, K1 dieser Lane, ~/games/.evidence/
 // m11-render3d-chest-closeup-exposure/vorher/): im GEPOSTETEN Truhen-Closeup
-// liegt der Kontaktschatten unter der Truhe auf dem Exposure-Deckel 216/217
-// (= 255 × NIGHT_EXPOSURE 0,85) und die Truhe ist eine cremefarbene Fläche
-// (Holz-Median 196-201 Luma, Sättigung 0,24-0,35) — der additive ADD-Bloom des
-// Öffnungs-Bursts wäscht die ganze Truhe, der Schatten wird von derselben
-// Addition auf den Deckel gehoben. Ursache ist der Post-Composite (nicht
-// chest.ts, dort ist die Geometrie abgenommen).
+// liegt der Kontakt-Kern unter der Truhe bei p50 199 (1280) / 213 (640) —
+// letzteres ist der Exposure-Deckel 216 (= 255 × NIGHT_EXPOSURE 0,85) — und
+// der Holz-Korpus ist eine cremige Fläche (p50 149/147 Luma, Sättigung
+// 0,34/0,335). Der additive ADD-Bloom des Öffnungs-Bursts wäscht die Truhe,
+// der Schatten wird von derselben Addition auf den Deckel gehoben. Ursache
+// ist der Post-Composite (nicht chest.ts, dort ist die Geometrie abgenommen).
 //
 // Hebel: EIN szenen-/reward-gebundenes BAND um die Truhe. KEIN globales
 // Mittelband — die Vor-Entscheidung `m11-render3d-post-chest-headroom` hat
@@ -796,27 +796,24 @@ function resolveRewardBandEnabled(): boolean {
 // von derselben Addition. Ausserhalb des Bands ist die Maske exakt 0 ⇒
 // Composite bytegleich (Normalszene und Spiel-Frame bleiben unberührt).
 //
-// Werte EINMAL hergeleitet (kein Werteloop): 0,82 linear entspricht bei
-// sRGB-Luma ≈ 216 einem Rückgang von ≈ 50 Luma (sRGB-Kennlinie) — die in K1
-// gemessene Deckel-Distanz; bloomCut 0,75 nimmt dem Band den weissen
-// Bloom-Schleier und lässt 25 % Glanz (die Truhe bleibt beleuchtet).
+// Werte EINMAL hergeleitet (kein Werteloop): gemessen ergibt der gebackene
+// Stand (0,82 Gain + 0,75 Bloom-Cut) im K1/K4-A/B Holz −19 Luma (149→130),
+// Deckel-Hotspot −22 (AD-Messung 191→169) und Kontaktschatten-Mittel −40
+// (170→130) — der Bloom-Cut trägt den Schatten, der Gain das Holz; 25 % des
+// Bloom-Additivs bleiben als Glanz (die Truhe bleibt beleuchtet).
 export const CHEST_EXPO = {
   /** Band aktiv erst ab dieser projizierten Truhenhöhe (UV der Bildhöhe).
    *  K1: Closeup ≈ 0,39-0,41 · Spiel-Kamera ≈ 0,05 (Truhe ~40 px / 720). */
   closeupMinHeightUv: 0.18,
-  /** Band-Radius = radiusScale × halbe projizierte Truhenhöhe (y-UV). */
-  radiusScale: 1.15,
   /** Weicher Rand (Anteil des Radius). */
   softEdge: 0.35,
   /** Anteil des Bloom-Additivs, der im Band entfernt wird (0..1). */
   bloomCut: 0.75,
   /** Linearer Belichtungs-Gain im Band (1 = unverändert). */
   gain: 0.82,
-  /** Radius-Klemmen (UV, y-Achse) — Truhe zu weit weg/ausserhalb = kein Band. */
-  minRadiusUv: 0.02,
-  maxRadiusUv: 0.55,
-  /** Screen-Marge: Truhe bis 25 % ausserhalb des Bildes zählt noch. */
-  screenMargin: 0.25,
+  // Mitte/Radius des Bands kommen aus der projizierten Truhen-BBox über
+  // `rewardBandView` (dieselbe Platzierung wie REWARD_BAND: radiusScale 1,15,
+  // Klemmen 0,012–0,45 UV, Screen-Marge 0,25) — keine zweite Geometrie-Quelle.
 } as const;
 
 /** Closeup-Fenster (rein, testbar): 1 = die Truhe ist groß genug (Closeup). */
