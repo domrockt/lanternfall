@@ -245,3 +245,20 @@ fertiger Patch abgelegt:
 - **Bot/`combat=0`**: `speed = def.speed`, `hp = def.hp`, XP-Rohbetrag — durch
   K1/K2-Pins und den Probe-Bot-Fall belegt.
 
+
+## Merge in main (2026-12-01, Argus)
+
+- **Rebase vor dem Merge (Pflicht):** Lane auf `main` @ `337fb8688` rebased (10 Commits, neue Spitze `4bf4c1992`).
+  Einziger Konflikt je Commit: `.opencode/board.json` (Board-Zeilen der Lane) — aufgeloest zugunsten von main,
+  die Lane-Karten wurden nach dem Merge neu angelegt. Alle Code-/Test-/Doku-Dateien rebasten konfliktfrei.
+  Erhalt nach Rebase: `npx tsc --noEmit` rc=0, `npm test` 548 Dateien / **5918 Tests gruen**, `npm run build` rc=0.
+- **Merge:** `a198f0a9f` (`Merge branch 'm11-render3d-bind-parietaet-skalierung'`), `git merge-base --is-ancestor … main` rc=0.
+- **`.lane-done`** nicht nach main uebernommen (`git rm`, Commit `861319edd`).
+- **Board:** Lane-Karten `#33077-#33083` (done) und `#33084` (blocked, K7-Rest als Patch) als main-Karten
+  `#33406-#33413` neu angelegt (`lane #<alt>` in der Beschreibung), `next` auf 33406 gesetzt.
+- **Kontroll-Screenshots (main, nach Merge, `--wait 4000`):**
+  `shots/merge-m11-render3d-bind-parietaet-skalierung-check-960.png` (960x540) und
+  `shots/merge-m11-render3d-bind-parietaet-skalierung-check-1280.png` (1280x720); beide Terrain vollstaendig,
+  kein Schwarz im Canvas, 0 JS-Fehler.
+- **Offen (unveraendert):** K7-Rest als Patch `~/games/.evidence/m11-render3d-bind-parietaet-skalierung/k7-simsource-rest.patch`
+  (xpPct aus `aggregateMods`, Zustands-Reset bei `setPlayerCharacter`) und der `main.ts`-`setHero`-Anschluss; beide TABU in dieser Lane.
