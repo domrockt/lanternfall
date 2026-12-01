@@ -479,7 +479,13 @@ export interface WeaponVfxSpriteMod {
 }
 
 export const WEAPON_VFX_SPRITE_MOD: Readonly<Record<string, WeaponVfxSpriteMod>> = {
-  storm: { mixWith: 9, mixT: 0.75, sat: 1.5, gain: 1.15 },
+  // AD 01.12. 13:16Z (Karte #30739, Lane m11-render3d-fx-atlas-feinschliff):
+  // Modulator-Neutralstand mixT 0.25 / gain 1.5 (Vorlane m11-render3d-weapon-
+  // storm-farbe: Hebel dort GESÄTTIGT — Kern:Bone bleibt 1,21, b−r −11,77).
+  // Diese Lane m11-render3d-weapon-storm-sprite behält die Werte als
+  // geprüften Stand; der neue Hebel ist FORM + unlit (siehe WEAPON_VFX_
+  // SPRITE_UNLIT unten), keine weitere Modulator-Drehung.
+  storm: { mixWith: 9, mixT: 0.25, sat: 1.5, gain: 1.5 },
   // AD-K4 30.11. (flail 3.5): Konturen dunkler + entminten — sat 1.8->1.1,
   // gain 0.7->0.55 (khaki/knochig statt blass gelbgrün, Masse-Kontrast).
   flail: { sat: 1.1, gain: 0.55 },
@@ -511,13 +517,32 @@ export const WEAPON_VFX_SPRITE_SCALE: Readonly<Record<string, number>> = {
 };
 
 /**
+ * Unlit-Sprite-Pfad je Id (Lane m11-render3d-weapon-storm-sprite K2): der
+ * gebackene Sprite trägt seine Farbe selbst (kalt blau) und wird ADDITIV ohne
+ * Plan-/Modulator-Einfärbung gezeichnet. Grund: `storm` hat den kühlen
+ * SSOT-Kern PAL[7] (fog, dunkel) — die Modulator-Kette multipliziert den
+ * heißen Sprite-Kern mit einer ~0,6-Intensität und drückt Blitz UND Saum auf
+ * Knochen-Luma. Der Unlit-Pfad nimmt die Sprite-RGB unverändert (Modulator
+ * = Weiß, KEIN neues Beleuchtungsmodell — fx.ts zeichnet ohnehin
+ * AdditiveBlending), damit der harte kalte Kern die Knochen-Top-Pixel schlägt.
+ * Nur `storm` steht hier; alle anderen Ids behalten ihre Modulator-Kette
+ * (ember/lantern/frost/… unverändert, Pin-Kompatibilität).
+ */
+export const WEAPON_VFX_SPRITE_UNLIT: ReadonlySet<string> = new Set(["storm"]);
+
+/**
  * Sprite-Modulator-Farbe (pure, Konstruktor-Zeit/Spawn — kein Hot-Path-Alloc:
  * Rückgabe in ein vorgegebenes Ziel-Triple). `out` enthält die Modulator-Farbe
  * MIT gain multipliziert; Identität (kein Eintrag) = Eingabe bitgleich.
+ * Unlit-Ids (WEAPON_VFX_SPRITE_UNLIT) liefern Weiß → Sprite-RGB unverändert.
  */
 export function weaponVfxSpriteModColor(
   id: string, r: number, g: number, b: number, out: [number, number, number],
 ): number {
+  if (WEAPON_VFX_SPRITE_UNLIT.has(id)) {
+    out[0] = 1; out[1] = 1; out[2] = 1;
+    return 1;
+  }
   const mod = WEAPON_VFX_SPRITE_MOD[id];
   if (!mod) {
     out[0] = r; out[1] = g; out[2] = b;
