@@ -664,6 +664,10 @@ export const LIVE_EVO_ANGLE_DEG: readonly number[] = [-60, -36, -12, 12, 36, 60]
 export const LIVE_EVO_RADIUS_M = 2.6;
 export const LIVE_EVO_RADIUS_STEP_M = 0.8;
 
+/** Höchstens so viele Evo-Signaturen gleichzeitig (Lesbarkeit im Chaos;
+ *  6 parallel stapelten sich im 2,6-m-Fächer zur Wasch-Schliere — AD R2). */
+export const LIVE_EVO_MAX_LIVE = 2;
+
 /** Mündungs-Offset (m) der Schuss-Sprites in Flugrichtung — verhindert, dass
  *  alle 6 Waffen auf dem Helden übereinander ausbrennen (AD-Befund). */
 export const LIVE_SHOT_MUZZLE_OFFSET_M = 1.0;
@@ -1119,10 +1123,13 @@ export function createRenderer(options: RendererOptions = {}): void {
   let weaponVfxSpawns = 0;
   let weaponVfxSkipped = 0;
 
-  // Evo-Signaturen (K4c): letzte Spawn-Zeit (fx-Sekunden) + eigene TTL je Index
-  // — identisches TTL-Gate wie zielszene.ts (kein Spawn je Frame).
+  // Evo-Signaturen (K4c/R2): NUR EINE gleichzeitig lesbare Signatur (AD-Befund:
+  // alle 6 im 2,6-m-Fächer stapelten sich zu einer Wasch-Schliere). Ein
+  // zyklischer Cursor dreht je registriertem Schuss genau einen Index weiter,
+  // sobald die vorige Signatur ihre TTL erreicht hat (alle 6 live, abwechselnd).
   const liveEvoLastSpawn: number[] = LIVE_EVO_SIGNATURE_IDS.map(() => Number.NEGATIVE_INFINITY);
   const liveEvoTtl: number[] = LIVE_EVO_SIGNATURE_IDS.map(() => 0);
+  let liveEvoCursor = 0;
   let liveEvoTime = 0;
   let liveEvoSpawns = 0;
 
@@ -1130,6 +1137,7 @@ export function createRenderer(options: RendererOptions = {}): void {
    *  richtung gegen das Ausbrennen auf dem Helden, AD-Befund 2/5). */
   function feedLiveWeaponVfx(dt: number): void {
     if (!fxWeaponEnabled) return;
+    liveEvoTime += dt;
     if (projectilePool) {
       const n = weaponShotTracker.detect(projectilePool, weaponShotBuf);
       for (let i = 0; i < n; i++) {
@@ -1155,25 +1163,35 @@ export function createRenderer(options: RendererOptions = {}): void {
       }
     }
     // Evo-Signaturen: der Bot-Build führt die 6 Evolutionswaffen (K1/AD-Befund);
-    // Fächer rechts des Spielers wie die m25-Referenz, TTL-gegatet, fester Salt.
+    // Fächer rechts des Spielers wie die m25-Referenz. R2: genau EINE Signatur
+    // gleichzeitig — der Cursor dreht je Schuss weiter, aber nur wenn die
+    // vorige TTL abgelaufen ist (keine gestapelte Waschfläche).
+    maybeSpawnLiveEvoSignature();
+  }
+
+  /** Höchstens EINE lesbare Evo-Signatur; rückt den Index zyklisch weiter. */
+  function maybeSpawnLiveEvoSignature(): void {
     if (!bindSource || LIVE_EVO_SIGNATURE_IDS.length === 0) return;
-    const enemies = bindSource.enemyCount?.() ?? 0;
-    if (enemies <= 0) return;
-    liveEvoTime += dt;
-    // sim.playerX/Z = METER (simSource.syncPlayer), direkt verwenden.
-    const px = sim.playerX;
-    const pz = sim.playerZ;
-    for (let i = 0; i < LIVE_EVO_SIGNATURE_IDS.length; i++) {
-      if (liveEvoTime - liveEvoLastSpawn[i] < liveEvoTtl[i]) continue;
-      const plan = weaponVfxPlan(LIVE_EVO_SIGNATURE_IDS[i]);
-      if (!plan) continue;
-      const a = (LIVE_EVO_ANGLE_DEG[i] * Math.PI) / 180;
-      const r = LIVE_EVO_RADIUS_M + (i % 2) * LIVE_EVO_RADIUS_STEP_M;
-      fx.spawnWeaponFx(plan, px + Math.cos(a) * r, pz + Math.sin(a) * r, i + 1);
-      liveEvoLastSpawn[i] = liveEvoTime;
-      liveEvoTtl[i] = plan.ttl;
-      liveEvoSpawns++;
+    if ((bindSource.enemyCount?.() ?? 0) <= 0) return;
+    // Lesbarkeits-Deckel (AD R2): nie alle 6 parallel. Höchstens
+    // LIVE_EVO_MAX_LIVE Signaturen gleichzeitig, der Cursor dreht je Schuss
+    // weiter (alle 6 kommen über die Zeit dran).
+    let live = 0;
+    for (let k = 0; k < LIVE_EVO_SIGNATURE_IDS.length; k++) {
+      if (liveEvoTime - liveEvoLastSpawn[k] < liveEvoTtl[k]) live++;
     }
+    if (live >= LIVE_EVO_MAX_LIVE) return;
+    const i = liveEvoCursor % LIVE_EVO_SIGNATURE_IDS.length;
+    const plan = weaponVfxPlan(LIVE_EVO_SIGNATURE_IDS[i]);
+    if (!plan) return;
+    const a = (LIVE_EVO_ANGLE_DEG[i] * Math.PI) / 180;
+    const r = LIVE_EVO_RADIUS_M + (i % 2) * LIVE_EVO_RADIUS_STEP_M;
+    // sim.playerX/Z = METER (simSource.syncPlayer), direkt verwenden.
+    fx.spawnWeaponFx(plan, sim.playerX + Math.cos(a) * r, sim.playerZ + Math.sin(a) * r, i + 1);
+    liveEvoLastSpawn[i] = liveEvoTime;
+    liveEvoTtl[i] = plan.ttl;
+    liveEvoSpawns++;
+    liveEvoCursor = (i + 1) % LIVE_EVO_SIGNATURE_IDS.length;
   }
 
   /** K1 Dispose-Pfad (Muster fx.ts: Geo/Material disposen, Gruppe aus der Szene). */

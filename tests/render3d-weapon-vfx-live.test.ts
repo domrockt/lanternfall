@@ -189,7 +189,8 @@ describe("K2 Verkabelungs-Wächter: main.ts spawnt Waffen-VFX am echten Feuer", 
 
   it("Mündungs-Offset + Evo-Signatur-Fächer im Frame-Pfad", () => {
     expect(MAIN_SOURCE).toContain("(s.vx / vlen) * LIVE_SHOT_MUZZLE_OFFSET_M");
-    expect(MAIN_SOURCE).toContain("fx.spawnWeaponFx(plan, px + Math.cos(a) * r, pz + Math.sin(a) * r, i + 1);");
+    expect(MAIN_SOURCE).toContain("fx.spawnWeaponFx(plan, sim.playerX + Math.cos(a) * r, sim.playerZ + Math.sin(a) * r, i + 1);");
+    expect(MAIN_SOURCE).toContain("maybeSpawnLiveEvoSignature();");
     expect(MAIN_SOURCE).toContain("LIVE_EVO_SIGNATURE_IDS.length");
   });
 

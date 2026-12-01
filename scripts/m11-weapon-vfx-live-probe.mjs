@@ -218,7 +218,15 @@ try {
         const near = window.__lf3d.weaponVfx.quads().filter(
           (q) => Math.hypot(q.x - p.x, q.z - p.z) < 8,
         );
-        return { fx: window.__lf3d.fx.state(), nearKinds: [...new Set(near.map((q) => q.kind))], nearCount: near.length };
+        // Signatur im PEAK (frisch gespawnt) — sonst zeigt der Shot nur den
+        // ausgebrannten Rest (AD-Befund R2).
+        const sig = near.filter((q) => q.kind === 101);
+        return {
+          fx: window.__lf3d.fx.state(),
+          nearKinds: [...new Set(near.map((q) => q.kind))],
+          nearCount: near.length,
+          freshSigAge: sig.length ? Math.min(...sig.map((q) => q.age)) : null,
+        };
       });
       await page.screenshot({ path: file });
       state = await page.evaluate(() => ({
@@ -230,7 +238,8 @@ try {
       state.pre = pre;
       // Beleg gilt nur, wenn die Signatur (101, TTL 0.24-0.75 s) VOR dem
       // Screenshot am Spieler lag; Schuss (100, 0.14 s) als Bonus.
-      if (pre.nearKinds.includes(101) && (pre.nearKinds.includes(100) || (pre.fx.quadKinds ?? []).includes(100))) break;
+      if (pre.nearKinds.includes(101) && pre.freshSigAge !== null && pre.freshSigAge < 0.15
+        && (pre.nearKinds.includes(100) || (pre.fx.quadKinds ?? []).includes(100))) break;
       await page.waitForTimeout(120);
     }
     result.shots.push({ path: file, width: w, height: h, state });
