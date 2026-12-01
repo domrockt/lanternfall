@@ -99,3 +99,29 @@ sichtbare Tracklaenge (4,16 >= 3). Die Kante wird als drei 1-px-Rechtecke
 halbtransparenter Stroke (der wuerde bei 640 unscharf). Die Fusszeile liegt unter
 dem Panel auf dem Backdrop; sie wird gegen beide Flaechen gemessen (4,16 / 4,46).
 
+## K3 — Banner A1: kein Ueberlauf, kein Fix noetig (#32365, Commit 3)
+
+AD-Befund A1: „`NEUER BESTWERT: ZEIT,…` stoesst an den 26-Zeichen-Vertrag"
+(`tests/text-wrap.test.ts`, gesetzt in `docs/lanes/m10-text-wrap.md`: Bruch an
+Wortgrenzen, Ellipsis `..`, alle 15 Label-Kombinationen <= 26 Zeichen). Geprueft
+wird die GEOMETRIE im gerenderten 640er Screen, nicht der Vertragstext:
+
+| Messung (640x360, Seed 7, leeres Meta → alle 4 Bestwerte neu) | Wert |
+|---|---|
+| Banner-Text | `NEUER BESTWERT: ZEIT,..` |
+| Zeichen | **23 / 26** (Vertrag eingehalten) |
+| Textbreite (23 x 6 − 1) | **137 px** (gemessen 137) |
+| Box (gerendert) | **164 x 17 px** bei x 120, y 232,5 (Mitte 241) |
+| Luft links / rechts | **14 / 13 px** → **kein** Ueberlauf, kein Clip |
+| 1280x720 | identisch (137 px, 14/13; logisch 640x360) |
+
+Die Grenze des Vertrags ist geometrisch exakt: 26 Zeichen = 155 px (4,5 px bis zum
+Boxrand je Seite), 27 Zeichen = 161 px (1,5 px bis zum Rand, damit 0,5 px bis zur
+1-px-Rahmenlinie — Text am Rahmen). Der Vertrag ist damit richtig gesetzt; die vom AD
+gesehene „Stoerung" ist die **gewollte** Inhalts-Kuerzung (mehr als zwei
+Bestwert-Labels passen nicht in 164 px), kein Ueberlauf. **Kein Fix noetig, keine Testaenderung:**
+`tests/text-wrap.test.ts` bleibt unangetastet. Eine andere Formulierung (z. B.
+kuerzeres Praefix `BESTWERT: `) waere eine Inhalts-/Vertragsaenderung ohne
+Lesbarkeitsgewinn und ist hier nicht beauftragt.
+
+
