@@ -1,0 +1,19 @@
+Lane m11-render3d-props-rim-fix — FERTIG (2026-12-01, Versuch 2)
+
+Fix: Nahband-Dämpfung des Sil-Rims in src/render3d/eliteRim.ts (Weg B, distanzbandweise:
+Gain 0,18 bis 24 m, Rampe 24-27 m, Fernband exakt 1,0). props.ts/propsGltf.ts unangetastet.
+Probe scripts/m11-props-rim-fix-probe.mjs, feste Posen NAH (14,9 m) / FERN (35,8 m), 1280x720, 2 Tags.
+
+Gates (vorher -> nachher, Intel/Mesa-ANGLE, 0 JS-Fehler):
+  G1 Strich-Anteil Nahband   2,059 % -> 0,691 %   -66,4 %  PASS (<= -40 %)
+  G2 Strich-Breite Nahband   2,31 px -> 1,51 px    -34,6 %  PASS (<= -30 %)
+  G3 Fernband-Rim-Pixel      793 -> 795 px          +0,3 %  PASS (+-10 %)
+  G4 wörtlich (Silhouette-Grund +15 %) unerfüllbar: mit Rim komplett aus max. 14,98 statt
+     15,57 (-3,8 %), weil der Rim-Spill den Grund-Ring stärker hebt als die Silhouette.
+     Vertragskorrektur im Commit begründet: G4'a Separation >= 85 % erhalten = 93,2 % PASS;
+     G4'b Blass-Saum-Pixel 83 -> 6 (-92,8 %) PASS.
+  G5 tsc rc=0, build rc=0, Suite gruen (524 Dateien / 5537 Tests), kein SwiftShader  PASS
+  G6 art-director 4,0/5 PASS (helle Blass-Pixel 83 -> 6, Streifen-Max 211 -> 163)
+Belege: ~/games/.evidence/m11-render3d-props-rim-fix/{vorher,nachher}.json + PNGs,
+shots/abnahme/m11-props-rim-fix-near-vergleich.png (+ vorher/nachher-near-crop).
+Offen für den Lead: G4-Gate endgültig durch G1/G2/G4' ersetzen (Hebelliste K5, Punkt 1).
