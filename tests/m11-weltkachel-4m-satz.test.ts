@@ -13,6 +13,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { PAL } from "../src/palette";
+import { GROUND_UV_GLSL, TERRAIN_FRAG_SRC } from "../src/render3d/worldfield";
 import {
   GROUND_LAYERS,
   GROUND_TILE_PX,
@@ -132,6 +133,32 @@ describe("Varianten: verschieden und statistisch im Band der 128er-Fassung", () 
         expect(Math.abs(s.chroma - ref.chroma), `Layer ${l} Variante ${v} Chroma`).toBeLessThanOrEqual(0.02);
       }
     }
+  });
+});
+
+describe("Shader-Vertrag: 4-m-Weltperiode, 128 Texel/m, 4 Varianten", () => {
+  it("TERRAIN_FRAG nutzt GROUND_UV_GLSL (Shader-Flip ist verdrahtet, kein toter Code)", () => {
+    expect(TERRAIN_FRAG_SRC).toContain(GROUND_UV_GLSL);
+    // die alte 1-m-Zeile darf nicht mehr im Boden-Pfad stehen
+    expect(TERRAIN_FRAG_SRC).not.toContain("vWorld.xz : (abs(nFace.x) > 0.5 ? vWorld.zy : vWorld.xy);");
+  });
+
+  it("Weltperiode 4 m, 4 Varianten, 128 Texel/m in der UV-Skala", () => {
+    expect(GROUND_UV_GLSL).toContain("floor(uvW / 4.0)");
+    expect(GROUND_UV_GLSL).toContain("floor(cellHash * 3.999)");
+    // 4 m = 0,5 der 1024er-Textur (512 px) -> 0,125 UV je Weltmeter
+    expect(GROUND_UV_GLSL).toContain("uvW * 0.1250");
+    expect(1 / 0.125).toBe(8); // 8 Weltmeter je Textur = 2x2 Kacheln a 4 m
+    expect(0.5 / 0.125).toBe(4); // eine Kachel = 4 m
+    expect(GROUND_TILE4M_PX / 4).toBe(128); // 512 px / 4 m
+  });
+
+  it("6 Boden-Samples wie vorher (+0 Textur-Samples)", () => {
+    const start = TERRAIN_FRAG_SRC.indexOf("vec3 albedo =");
+    const ground = TERRAIN_FRAG_SRC.slice(start, start + 800);
+    const hits = ground.match(/texture2D\(uT[0-5], uv\)/g) ?? [];
+    expect(hits.length).toBe(6);
+    for (let i = 0; i < 6; i++) expect(ground).toContain("texture2D(uT" + i + ", uv)");
   });
 });
 

@@ -199,7 +199,88 @@ Kanten oder 4-m-Rasterlinien. Bewertung durch art-director in K4.
 
 ## K3 PROBE + TEST
 
-_(offen)_
+### Probe (`scripts/m11-weltkachel-4m-probe.mjs`, 2 Edits — Budget erschoepft)
+
+1. K0: 32-px/m-Ortho-Skala (1/2/4 m in einem 200-px-Crop) + Kachelsatz-Statistik
+   (Luma/Chroma/Naht/Distinktheit/Zeit/Bytes), `import * as Tex` damit der
+   VORHER-Lauf ohne 4-m-Export sauber degradiert.
+2. K3: `renderer.info.render.calls/triangles/programs` im Beleg (Draw-Call-Gate).
+
+Laeufe (alle `node scripts/m11-weltkachel-4m-probe.mjs --label …`, Belege in
+`~/games/.evidence/m11-weltkachel-4m-satz/`):
+
+| Label | Zweck | Datei |
+|---|---|---|
+| `before` | VORHER-Baseline + Gates | `bodenkachel-before.json` |
+| `gen` | K1-Generator (Shader noch 1 m) | `bodenkachel-gen.json` |
+| `after` | K2-Flip, Nachher-Messung | `bodenkachel-after.json` |
+| `drawbefore` | Draw-Calls der 1-m-Fassung (Beweis +0) | `bodenkachel-drawbefore.json` |
+
+`drawbefore` wurde mit `git show 69f72f661:src/render3d/worldfield.ts` gemessen
+(Arbeit war vorher als `5b100d2af` committed, Datei danach per
+`git checkout HEAD --` wiederhergestellt).
+
+**Draw-Call-Beleg:** vorher `calls 6 / triangles 51 870 / programs 5 / textures 13`
+— nachher **identisch**. Draw-Calls +0, Textur-Samples +0 (6 `texture2D`).
+
+### Kachelsatz-Messung (Label `gen`, konservativ = vor dem Flip)
+
+* Erzeugung: **21,9 ms** (min aus 3 Laeufen; `after`-Lauf 33,3 ms inkl. kaltem
+  JIT) für 4 Varianten × 6 Layer — Gate ≤ +200 ms: **PASS**.
+* Speicher: **24,0 MB** Basis (6 × 1024² × 4 B), mit Mips **32,0 MB** —
+  Gates ≤ 24 / ≤ 32 MB: **PASS**.
+* Varianten-Distinktheit min. Paar-Δ **5,52** (Gate ≥ 2,0): **PASS**.
+* Layer-Statistik: max ΔLuma **0,594**, max ΔChroma **0,0101**
+  (Gate ±2 / ±0,02): **PASS** (Tabelle in K1).
+* Naht max **1,221** vs Bestand **1,525**: **PASS**.
+
+### Test (`tests/m11-weltkachel-4m-satz.test.ts`, 13 Faelle gruen)
+
+Konstanten/Texeldichte · bytegleicher 128er-Hash `8959f0ba…` · Groesse 6×512² ·
+Determinismus (2 Aufrufe bitgleich, Varianten nicht bitgleich) · Alpha 255 ·
+nur Palettenfarben · 4 Varianten paarweise ≥ 2 · Luma ±2 / Chroma ±0,02 je Layer ·
+2×2-Pack enthaelt jede Variante unveraendert · Pack deterministisch + 24 MB ·
+Shader-Vertrag (`TERRAIN_FRAG_SRC` enthaelt `GROUND_UV_GLSL`, `floor(uvW / 4.0)`,
+`floor(cellHash * 3.999)`, `uvW * 0.1250`, genau 6 `texture2D(uT0..5, uv)`,
+alte 1-m-UV-Zeile weg).
+
+### Suite-Stand (ehrlich)
+
+`npm test`: **6056/6057 gruen**. Der eine FAIL ist **nicht** diese Lane:
+
+```
+FAIL tests/m11-decal-lichtterm.test.ts > K3: fremde Claims unangetastet
+     > best-effort git diff: die drei Dateien sind nicht in diesem Branch-Diff
+  AssertionError: src/render3d/worldfield.ts darf nicht im Lane-Diff sein
+```
+
+Dieser Guard prueft `git diff --name-only $(git merge-base main HEAD) HEAD` und
+verbietet darin `lights.ts`/`worldfield.ts`/`terrain.ts`. Das ist eine
+**branch-lokale** Behauptung, die dauerhaft in die Suite geschrieben wurde: sie
+schlaegt fuer JEDE Lane fehl, die worldfield.ts legitimerweise besitzt — hier
+laut Argus-Patch 19:40Z genau der Auftrag. Die datei-inhaltliche Haelfte des
+Guards („kein `decal-lichtterm`-Marker in den drei Dateien") bleibt gruen.
+Datei ist fremd (Claim: `merge-m11-render3d-fx-licht-ssot-rest` in
+`.dispatch/claims.json`) → **nicht angefasst**, Befund in
+`.dispatch/requests.md` + Teamchat. Mit
+`npx vitest run --exclude tests/m11-decal-lichtterm.test.ts` ist die Suite
+**6056/6056 gruen** (rc=0, 60 s).
+
+### Attributions-Befund zum schwarzen Gitter im Spielbild (nicht diese Lane)
+
+Der 1280-Shot zeigt ein schwarzes Klecks-Gitter in ~11-cm-Raster. Es ist
+**nicht** der Bodenkachel-Satz:
+
+* Albedo-Draufsicht (`uDbg=1`, nur `terrainMat`-Meshes) zeigt **kein** Gitter.
+* Dunkelmaske (Luma < 24) Vorher/Nachher: 58,7 % / 58,7 % Flaechenanteil,
+  **IoU 0,876** — die dunkle Struktur steht pixelgleich, obwohl 66,8 % aller
+  Pixel fein anders sind.
+* 11 cm entspricht `vnoise(vWorld.xz * 9.0)` (Pfad-/Kiesel-Detailterm NACH der
+  Albedo im selben Fragment-Shader, von dieser Lane nicht beruehrt).
+
+Damit gehoert das Gitter zu den offenen Folgen #33540 (`DETAIL_FRAG`-Lichtterm)
+und #33541 (Kachel-Teppich) — hier nur als Befund notiert, kein Hebel.
+
 
 ## K4 DOKU + AD + .lane-done
 

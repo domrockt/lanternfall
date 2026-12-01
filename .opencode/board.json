@@ -54309,8 +54309,13 @@
    "id": 33701,
    "title": "m11-worldgen-weltkachel-4m-satz K3 PROBE + TEST",
    "description": "scripts/m11-weltkachel-4m-probe.mjs misst auf echtem ?sim=bind-Boden: (a) rep(1m) und rep(4m) mit Vorlagen-Metrik, (b) Nahtkanten-Differenz der 4 Varianten gegen Kontrolle, (c) Luma/Chroma je Layer, (d) Speicher/Erzeugungszeit, Renderer-String + 0 JS-Fehler. tests/m11-weltkachel-4m-satz.test.ts: 128er-Hash bytegleich, 512 px/4 m/128 Texel/m, 4 Varianten verschieden, Determinismus. AK: rep(1m)<=0,27, rep(4m)<=Kontrolle, Luma +/-3, Chroma +/-0,02, Naht<=Kontrolle, <=24 MB Basis (Mips <=32), Erzeugung <=+200 ms, npx vitest run gruen. Max 2 Probe-Edits.",
-   "column": "todo",
-   "notes": [],
+   "column": "review",
+   "notes": [
+    {
+     "at": "2026-12-01T20:52:00Z",
+     "text": "K3 fertig: Probe 2 Edits (32px/m-Skala+Statistik, Draw-Call-Erfassung), Labels before/gen/after/drawbefore; Draw-Calls 6->6, triangles 51870, 13 Texturen; Test 13/13; Suite 6056/6057 - einziger FAIL = fremder branch-lokaler Guard tests/m11-decal-lichtterm.test.ts:193 (Claim merge-m11-render3d-fx-licht-ssot-rest), mit --exclude 6056/6056 rc=0; Befund in requests.md. Gitter im Spielbild per Albedo+IoU 0,876 als NICHT-Kachel attribuiert (vnoise*9.0)."
+    }
+   ],
    "created": "2026-12-01T20:21:12Z",
    "updated": "2026-12-01T20:21:12Z"
   },
