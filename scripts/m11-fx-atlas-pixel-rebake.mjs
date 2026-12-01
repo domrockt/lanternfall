@@ -462,62 +462,63 @@ function censusRgba(rgba, w, h) {
 }
 
 /**
- * K1/K3 Tone-Fleck-Zensus im Ringband (Kante des Siegels): Rauschen =
- * sichtbares Pixel, dessen Ton nicht der 3x3-Mehrheitston ist; Cluster aus
- * solchen Pixeln mit BBox-Kante > 4 px = "2-Ton-Fleck > 4 px Kantenlänge".
- * Ringband = Annulus ab 0.62·R um die Alpha-BBox-Mitte (dort liegen die
- * fleckigen 2-Ton-Patches von thunder-seal-bodensiegel).
+ * K1/K3 2-Ton-Flecken im Ringband (Kante des Siegels). Definition (AD-Runde 1
+ * geschärft): "2-Ton-Patch" = zusammenhängender Cluster des dunklen
+ * Ringband-Tons (Luma < 90, ≥ 100 px im Band — der Ton, der als dunkler
+ * Fleck/Flicken im sonst hellblauen Band steht); Fleck > 4 px =
+ * Cluster-BBox-Kante > 4 px. Ringband = Annulus ab 0,62·R um die BBox-Mitte.
+ *
+ * Die erste Definition ("Ton ≠ 3×3-Mehrheitston") zählte auch normale
+ * Schattierungsübergänge (54/47/62/55 Cluster) und war nur mit einer globalen
+ * Glättung auf 0 zu bringen — die AD-Abnahme hat genau diese Glättung als
+ * Streifen/Filter-Look abgelehnt (`toneSmooth` 1254 px/Frame).
  */
-function ringFlecks(rgba, w, h) {
+function ringPatchNoise(rgba, w, h) {
   const bbox = censusRgba(rgba, w, h).alphaBBox;
   const cx = bbox.x + (bbox.w - 1) / 2;
   const cy = bbox.y + (bbox.h - 1) / 2;
   const R = Math.max(bbox.w, bbox.h) / 2;
   const inRing = (x, y) => Math.hypot(x - cx, y - cy) >= 0.62 * R;
-  const key = (x, y) => {
-    const i = (y * w + x) * 4;
-    return `${rgba[i]},${rgba[i + 1]},${rgba[i + 2]}`;
-  };
-  const noise = new Uint8Array(w * h);
+  const toneAt = (i) => `${rgba[i * 4]},${rgba[i * 4 + 1]},${rgba[i * 4 + 2]}`;
+  const hist = new Map();
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      if (rgba[(y * w + x) * 4 + 3] < ALPHA_CUT || !inRing(x, y)) continue;
-      const counts = new Map();
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          if (rgba[(ny * w + nx) * 4 + 3] < ALPHA_CUT) continue;
-          const k = key(nx, ny);
-          counts.set(k, (counts.get(k) ?? 0) + 1);
-        }
+      const i = y * w + x;
+      if (rgba[i * 4 + 3] < ALPHA_CUT || !inRing(x, y)) continue;
+      const k = toneAt(i);
+      hist.set(k, (hist.get(k) ?? 0) + 1);
+    }
+  }
+  let patchTone = null;
+  for (const [k, n] of hist) {
+    const [r, g, b] = k.split(",").map(Number);
+    if (luma(r, g, b) >= 90 || n < 100) continue;
+    if (!patchTone || n > patchTone.n) patchTone = { key: k, n };
+  }
+  const noise = new Uint8Array(w * h);
+  if (patchTone) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (rgba[i * 4 + 3] < ALPHA_CUT || !inRing(x, y)) continue;
+        if (toneAt(i) === patchTone.key) noise[i] = 1;
       }
-      let best = -1;
-      let bestKey = "";
-      for (const [k, n] of counts) {
-        if (n > best) {
-          best = n;
-          bestKey = k;
-        }
-      }
-      if (best > 0 && key(x, y) !== bestKey) noise[y * w + x] = 1;
     }
   }
   const seen = new Uint8Array(w * h);
-  let clusters = 0;
-  let gt4 = 0;
-  let maxEdge = 0;
+  const clusters = [];
   for (let i = 0; i < w * h; i++) {
     if (!noise[i] || seen[i]) continue;
     seen[i] = 1;
     const stack = [i];
+    const px = [];
     let minX = w;
     let minY = h;
     let maxX = -1;
     let maxY = -1;
     while (stack.length) {
       const p = stack.pop();
+      px.push(p);
       const x = p % w;
       const y = (p / w) | 0;
       if (x < minX) minX = x;
@@ -537,74 +538,92 @@ function ringFlecks(rgba, w, h) {
         }
       }
     }
-    clusters++;
-    const edge = Math.max(maxX - minX + 1, maxY - minY + 1);
-    if (edge > 4) gt4++;
-    if (edge > maxEdge) maxEdge = edge;
+    clusters.push({ px, edge: Math.max(maxX - minX + 1, maxY - minY + 1) });
   }
-  return { noisePixels: noise.reduce((s, v) => s + v, 0), clusters, clustersGt4: gt4, maxEdge };
+  return { patchTone: patchTone ? patchTone.key : null, patchPx: patchTone ? patchTone.n : 0, clusters };
 }
 
-/** 3x3-Mehrheitston-Glättung nur im Ringband (thunder-seal-Flecken). */
-function smoothTonesRing(rgba, w, h, passes = 2) {
-  const bbox = censusRgba(rgba, w, h).alphaBBox;
-  const cx = bbox.x + (bbox.w - 1) / 2;
-  const cy = bbox.y + (bbox.h - 1) / 2;
-  const R = Math.max(bbox.w, bbox.h) / 2;
-  for (let pass = 0; pass < passes; pass++) {
-    const src = Uint8Array.from(rgba);
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4;
-        if (src[i + 3] < ALPHA_CUT) continue;
-        if (Math.hypot(x - cx, y - cy) < 0.62 * R) continue;
+function ringFlecks(rgba, w, h) {
+  const { patchPx, clusters } = ringPatchNoise(rgba, w, h);
+  return {
+    patchPixels: patchPx,
+    clusters: clusters.length,
+    clustersGt4: clusters.filter((c) => c.edge > 4).length,
+    maxEdge: clusters.reduce((m, c) => Math.max(m, c.edge), 0),
+    patchPxGt4: clusters.filter((c) => c.edge > 4).reduce((s, c) => s + c.px.length, 0),
+  };
+}
+
+/**
+ * K2 Ringband-Fix, gezielt statt flächig: nur die Cluster des dunklen
+ * 2-Ton-Patch-Tons mit BBox-Kante > 4 px werden auf den lokalen Mehrheitston
+ * ihrer Umgebung umgetont (AD R1: ≤ 200 px/Frame, die globale Glättung
+ * veränderte 1254 px = Streifen). Wiederholt, bis kein Cluster > 4 px bleibt.
+ */
+function repairRingFlecks(rgba, w, h, maxPasses = 4) {
+  let recoloredPx = 0;
+  let passes = 0;
+  let maxEdgeFinal = 0;
+  for (let pass = 0; pass < maxPasses; pass++) {
+    const { clusters } = ringPatchNoise(rgba, w, h);
+    const targets = clusters.filter((c) => c.edge > 4);
+    maxEdgeFinal = clusters.reduce((m, c) => Math.max(m, c.edge), 0);
+    if (!targets.length) break;
+    passes++;
+    for (const c of targets) {
+      for (const p of c.px) {
+        const x = p % w;
+        const y = (p / w) | 0;
         const counts = new Map();
         for (let dy = -1; dy <= 1; dy++) {
           for (let dx = -1; dx <= 1; dx++) {
             const nx = x + dx;
             const ny = y + dy;
             if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-            const ni = (ny * w + nx) * 4;
-            if (src[ni + 3] < ALPHA_CUT) continue;
-            const k = `${src[ni]},${src[ni + 1]},${src[ni + 2]}`;
+            const q = ny * w + nx;
+            if (rgba[q * 4 + 3] < ALPHA_CUT) continue;
+            const k = `${rgba[q * 4]},${rgba[q * 4 + 1]},${rgba[q * 4 + 2]}`;
+            if (luma(rgba[q * 4], rgba[q * 4 + 1], rgba[q * 4 + 2]) < 90) continue; // dunkle Nachbarn ignorieren
             counts.set(k, (counts.get(k) ?? 0) + 1);
           }
         }
-        let best = null;
-        let bestN = -1;
+        let best = "";
+        let bestN = 0;
         for (const [k, n] of counts) {
-          const own = k === `${src[i]},${src[i + 1]},${src[i + 2]}`;
-          // stabiler Tiebreaker: eigener Ton gewinnt bei Gleichstand, sonst lexikografisch
-          if (n > bestN || (n === bestN && own)) {
+          if (n > bestN) {
             bestN = n;
             best = k;
           }
         }
         if (!best) continue;
         const [r, g, b] = best.split(",").map(Number);
-        rgba[i] = r;
-        rgba[i + 1] = g;
-        rgba[i + 2] = b;
+        rgba[p * 4] = r;
+        rgba[p * 4 + 1] = g;
+        rgba[p * 4 + 2] = b;
+        recoloredPx++;
       }
     }
   }
+  return { recoloredPx, passes, maxEdgeFinal };
 }
 
 /**
- * K2b storm-blitz: im M25-Bild nur eine dünne helle Linie vor grauen Skeletten
- * (K1-Baseline: Rand-Kontrast 27,0 %, hellster Ring 188–204 Luma). Befund der
- * zwei verworfenen Varianten (fx-atlas-census-fixprobe/fixprobe2): ein
- * zusätzlicher heller Saum oder ein Mid-Ring neben dem Kern senkt den
- * Kern-Ring-Kontrast, weil das *Fastweiß-Band* (Luma > 190) direkt am Kern
- * sitzt. Deshalb, ohne Formwechsel und nur mit eigenen Palettentönen:
- *  1. Fastweiß-Band (Luma > 190, nicht der hellste Kern) → **Mittelton** der
- *     eigenen Palette (der Blitz bekommt einen Körper statt zweitem Weiß),
- *  2. Silhouette um 1 px dilatieren → **dunkelster** Palettenton (Rand 1 px
- *     breiter, trennt den Blitz vom grauen Skelett-Grund).
- * Messgröße K4: Rand-Kontrast (Kern−Ring)/Ring auf dem M25-Shot 1280×720,
- * Ziel ≥ +30 % gegen K1 (27,03 % → ≥ 35,1 %). Alpha bleibt binär.
+ * K2b storm-blitz: im M25-Bild nur eine dünne helle Linie vor grauen Skeletten.
+ * Aufbau nach AD-Abnahme R1 (FAIL 2/5, Belege `cmp-storm-additiv-grau.png`):
+ * KEIN Innenring (ART.md Regel 1: Kontur nur außen), Form über Tonflächen:
+ *  1. Fastweiß-Band (Luma > 190, nicht der hellste Kern) → Mittelton der
+ *     eigenen Palette (Kern bekommt einen Körper statt zweitem Weiß),
+ *  2. Weißkern auf ≤ 900 px verschmälern (1-px-Erosion in den Mittelton,
+ *     max. 4 Runden) → 3 Tonstufen im Körper (Kern / Schulter / Body),
+ *  3. Außenkontur 2 px in Palettenindex 0 (#06070c, ART.md-Konturfarbe) —
+ *     ART.md sagt 1 px, die AD-Abnahme fordert 2 px mit Messgrund: über
+ *     Knochen (additive Basis ≈157) bleibt von 1 px nur ein 20-%-Saum.
+ * Keine neuen Töne außer Index 0, Alpha bleibt binär.
+ * Messgröße: Rand-Kontrast (Kern−Ring)/Ring auf dem M25-Shot 1280×720.
  */
 const STORM_NEAR_WHITE = 190;
+const STORM_CORE_MAX_PX = 900;
+const PALETTE_INK = [0x06, 0x07, 0x0c];
 
 function stormReadability(rgba, w, h) {
   const tones = new Map();
@@ -616,9 +635,8 @@ function stormReadability(rgba, w, h) {
   const list = [...tones.entries()].map(([k, L]) => ({ rgb: k.split(",").map(Number), L })).sort((a, b) => b.L - a.L);
   if (list.length < 3) return { applied: false };
   const core = list[0];
-  const dark = list[list.length - 1];
-  // Mittelton = Ton mit Luma am nächsten an 150, aber nicht Kern/Rand.
-  const mid = [...list.slice(1, -1)].sort((a, b) => Math.abs(a.L - 150) - Math.abs(b.L - 150))[0] ?? list[1];
+  // Mittelton = Ton mit Luma am nächsten an 150, aber nicht Kern.
+  const mid = [...list.slice(1)].sort((a, b) => Math.abs(a.L - 150) - Math.abs(b.L - 150))[0];
   const setPx = (i, c) => {
     rgba[i * 4] = c[0];
     rgba[i * 4 + 1] = c[1];
@@ -637,64 +655,70 @@ function stormReadability(rgba, w, h) {
     nearWhitePx++;
     setPx(i, mid.rgb);
   }
-  // 2) 1-px-Saum außen → dunkelster Ton (Rand 1 px breiter)
-  const origVisible = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) if (rgba[i * 4 + 3] >= ALPHA_CUT) origVisible[i] = 1;
-  // 2a) 1-px-Dunkelring direkt um den hellsten Kern: im Bild liegen zwischen
-  //     Kern und Mittelton-Body 1–2 Bild-px (≈ 3 px/Texel) — ohne diesen Ring
-  //     war der gemessene In-Game-Kontrast nur +18,5 % statt +30 % (K4-Runde 1).
+  // 2) Weißkern verschmälern: 1-px-Erosion in den Mittelton, bis Kern ≤ 900 px
   const coreKey = `${core.rgb[0]},${core.rgb[1]},${core.rgb[2]}`;
-  const isCorePx = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) {
-    if (rgba[i * 4 + 3] < ALPHA_CUT) continue;
-    if (`${rgba[i * 4]},${rgba[i * 4 + 1]},${rgba[i * 4 + 2]}` === coreKey) isCorePx[i] = 1;
-  }
-  const rimCore = [];
-  for (let p = 0; p < w * h; p++) {
-    if (!origVisible[p] || isCorePx[p]) continue;
-    const x = p % w;
-    const y = (p / w) | 0;
-    if (
-      (x > 0 && isCorePx[p - 1]) ||
-      (x < w - 1 && isCorePx[p + 1]) ||
-      (y > 0 && isCorePx[p - w]) ||
-      (y < h - 1 && isCorePx[p + w])
-    ) {
-      rimCore.push(p);
+  const coreMask = () => {
+    let n = 0;
+    const mask = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      if (rgba[i * 4 + 3] < ALPHA_CUT) continue;
+      if (`${rgba[i * 4]},${rgba[i * 4 + 1]},${rgba[i * 4 + 2]}` === coreKey) {
+        mask[i] = 1;
+        n++;
+      }
     }
+    return { mask, n };
+  };
+  let { mask, n: corePx } = coreMask();
+  const coreBefore = corePx;
+  let erodePasses = 0;
+  while (corePx > STORM_CORE_MAX_PX && erodePasses < 4) {
+    const erode = [];
+    for (let p = 0; p < w * h; p++) {
+      if (!mask[p]) continue;
+      const x = p % w;
+      const y = (p / w) | 0;
+      if ((x > 0 && !mask[p - 1]) || (x < w - 1 && !mask[p + 1]) || (y > 0 && !mask[p - w]) || (y < h - 1 && !mask[p + w])) {
+        erode.push(p);
+      }
+    }
+    for (const p of erode) setPx(p, mid.rgb);
+    corePx -= erode.length;
+    erodePasses++;
+    ({ mask } = coreMask());
   }
-  for (const p of rimCore) setPx(p, dark.rgb);
-  // 2b) 1-px-Saum außen → dunkelster Ton (Rand 1 px breiter)
+  // 3) Außenkontur 2 px in Palettenindex 0 (nur außen, nie innen)
   let grown = 0;
-  const outside = [];
-  for (let p = 0; p < w * h; p++) {
-    if (origVisible[p]) continue;
-    const x = p % w;
-    const y = (p / w) | 0;
-    if (
-      (x > 0 && origVisible[p - 1]) ||
-      (x < w - 1 && origVisible[p + 1]) ||
-      (y > 0 && origVisible[p - w]) ||
-      (y < h - 1 && origVisible[p + w])
-    ) {
-      outside.push(p);
+  for (let ring = 0; ring < 2; ring++) {
+    const outside = [];
+    for (let p = 0; p < w * h; p++) {
+      if (rgba[p * 4 + 3] >= ALPHA_CUT) continue;
+      const x = p % w;
+      const y = (p / w) | 0;
+      if (
+        (x > 0 && rgba[(p - 1) * 4 + 3] >= ALPHA_CUT) ||
+        (x < w - 1 && rgba[(p + 1) * 4 + 3] >= ALPHA_CUT) ||
+        (y > 0 && rgba[(p - w) * 4 + 3] >= ALPHA_CUT) ||
+        (y < h - 1 && rgba[(p + w) * 4 + 3] >= ALPHA_CUT)
+      ) {
+        outside.push(p);
+      }
     }
-  }
-  for (const p of outside) {
-    setPx(p, dark.rgb);
-    grown++;
+    for (const p of outside) {
+      setPx(p, PALETTE_INK);
+      grown++;
+    }
   }
   return {
     applied: true,
     grown,
-    rimCorePx: rimCore.length,
+    coreBefore,
+    coreAfter: corePx,
+    erodePasses,
     nearWhitePx,
-    nearWhiteTones: list.filter((t) => t !== core && t.L > STORM_NEAR_WHITE).map((t) => Math.round(t.L)),
-    contour: 0,
-    midRing: 0,
-    coreLuma: +core.L.toFixed(1),
     midLuma: +mid.L.toFixed(1),
-    darkLuma: +dark.L.toFixed(1),
+    coreLuma: +core.L.toFixed(1),
+    contour: "PAL[0] #06070c, 2 px aussen",
   };
 }
 
@@ -707,14 +731,16 @@ function bakeRgba(img, path) {
   const speckle = despeckle(small, TILE, TILE);
   const upperTrim = path.includes("/") ? path.slice(path.lastIndexOf("/") + 1) : path;
   let storm = null;
-  let toneSmooth = false;
+  let toneSmooth = null;
   if (/^storm-blitz-f\d\.png$/.test(upperTrim)) storm = stormReadability(small, TILE, TILE);
   if (/^thunder-seal-bodensiegel-f\d\.png$/.test(upperTrim)) {
-    smoothTonesRing(small, TILE, TILE, 3);
-    toneSmooth = true;
+    toneSmooth = repairRingFlecks(small, TILE, TILE, 4);
   }
+  // Storm-Erosion/Dilation kann 1–2-px-Reste erzeugen → Vertrag "0 Inseln ≤ 2 px"
+  // gilt nach ALLEN Schritten, deshalb am Ende noch einmal Despeckle.
+  const speckleAfter = despeckle(small, TILE, TILE);
   const after = censusRgba(small, TILE, TILE);
-  return { rgba: small, palette, speckle, storm, toneSmooth, censusBefore: before, censusAfter: after };
+  return { rgba: small, palette, speckle, speckleAfter, storm, toneSmooth, censusBefore: before, censusAfter: after };
 }
 
 /* ------------------------------------------------------------ Messung ---- */

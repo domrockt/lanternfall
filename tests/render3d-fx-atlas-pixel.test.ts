@@ -264,8 +264,10 @@ describe("m11-fx-atlas-pixel — 83 FX-Sprites spielgerecht gerastert", () => { 
  * ~/games/.evidence/m11-render3d-fx-atlas-feinschliff/fx-atlas-census-baseline.json):
  *   - Inseln ≤ 2 px: 391 Stück in 38/83 Sprites, u. a. frost-nova-ring-f0 18,
  *     soul-beacon-aura-f0 14, wrath-pendulum-ringschlag-f0 11.
- *   - Ringband `thunder-seal-bodensiegel`: 54/47/62/55 Flecken-Cluster mit
- *     Kantenlänge > 4 px (max. Kante 23/24/21/22).
+ *   - Ringband `thunder-seal-bodensiegel`: 7/11/11/12 2-Ton-Flecken-Cluster
+ *     mit Kantenlänge > 4 px (max. Kante 11/6/12/7) — Definition K1 geschärft
+ *     auf den dunklen Patch-Ton des Rings (die weitere Definition "Ton ≠
+ *     3×3-Mehrheitston" zählte 54/47/62/55 inkl. normaler Schattierung).
  *   - `storm-blitz-f0..f3` Rand-Kontrast (Kern gegen 1–2-px-Ring, 3× nearest
  *     wie im 1280×720-Bild): 28,46 / 16,84 / 18,06 / 16,52 %; Fastweiß-Anteil
  *     (Luma > 190) 38,7 / 38,9 / 37,2 / 37,5 %.
@@ -324,9 +326,11 @@ function alphaBBox(rgba: Uint8Array, w: number, h: number) {
 }
 
 /**
- * 2-Ton-Flecken im Ringband (Annulus ≥ 0,62·R um die BBox-Mitte):
- * sichtbares Pixel, dessen Ton nicht der 3×3-Mehrheitston ist → Cluster
- * (8-Konnektivität) → BBox-Kante. Rückgabe: Cluster mit Kante > 4 px + max. Kante.
+ * 2-Ton-Flecken im Ringband (Annulus ≥ 0,62·R um die BBox-Mitte), Definition
+ * wie im Rebake-Skript (AD-Runde 1 geschärft): "2-Ton-Patch" = Cluster des
+ * dunklen Ringband-Tons (Luma < 90, ≥ 100 px im Band); Fleck > 4 px =
+ * Cluster-BBox-Kante > 4 px. K1-Baseline (Sprites vor dem Fix): 7/11/11/12
+ * Cluster, größte Kante 11/6/12/7 px, Patch-Pixel in großen Clustern 58/75/103/99.
  */
 function ringFlecks(rgba: Uint8Array, w: number, h: number) {
   const bbox = alphaBBox(rgba, w, h);
@@ -334,34 +338,34 @@ function ringFlecks(rgba: Uint8Array, w: number, h: number) {
   const cy = bbox.y + (bbox.h - 1) / 2;
   const R = Math.max(bbox.w, bbox.h) / 2;
   const inRing = (x: number, y: number) => Math.hypot(x - cx, y - cy) >= 0.62 * R;
-  const key = (x: number, y: number) => {
-    const i = (y * w + x) * 4;
-    return `${rgba[i]},${rgba[i + 1]},${rgba[i + 2]}`;
-  };
-  const noise = new Uint8Array(w * h);
+  const toneAt = (i: number) => `${rgba[i * 4]},${rgba[i * 4 + 1]},${rgba[i * 4 + 2]}`;
+  const hist = new Map<string, number>();
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      if (rgba[(y * w + x) * 4 + 3] < ALPHA_CUT || !inRing(x, y)) continue;
-      const counts = new Map<string, number>();
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          if (rgba[(ny * w + nx) * 4 + 3] < ALPHA_CUT) continue;
-          const k = key(nx, ny);
-          counts.set(k, (counts.get(k) ?? 0) + 1);
-        }
+      const i = y * w + x;
+      if (rgba[i * 4 + 3] < ALPHA_CUT || !inRing(x, y)) continue;
+      const k = toneAt(i);
+      hist.set(k, (hist.get(k) ?? 0) + 1);
+    }
+  }
+  let patchTone: string | null = null;
+  let patchN = 0;
+  for (const [k, n] of hist) {
+    const [r, g, b] = k.split(",").map(Number);
+    if (luma(r, g, b) >= 90 || n < 100) continue;
+    if (n > patchN) {
+      patchTone = k;
+      patchN = n;
+    }
+  }
+  const noise = new Uint8Array(w * h);
+  if (patchTone) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (rgba[i * 4 + 3] < ALPHA_CUT || !inRing(x, y)) continue;
+        if (toneAt(i) === patchTone) noise[i] = 1;
       }
-      let best = -1;
-      let bestKey = "";
-      for (const [k, n] of counts) {
-        if (n > best) {
-          best = n;
-          bestKey = k;
-        }
-      }
-      if (best > 0 && key(x, y) !== bestKey) noise[y * w + x] = 1;
     }
   }
   const seen = new Uint8Array(w * h);
@@ -506,7 +510,7 @@ describe("m11-fx-atlas-feinschliff — Despeckle, Ringband, Blitz-Kante", () => 
     (name) => {
       const img = decodePng(`${DIR}/${name}.png`);
       const r = ringFlecks(img.rgba, img.w, img.h);
-      // K1-Baseline: 54/47/62/55 Cluster, max. Kante 23/24/21/22.
+      // K1-Baseline: 7/11/11/12 Cluster > 4 px, max. Kante 11/6/12/7.
       expect(r.clustersGt4, `${name}: Flecken-Cluster > 4 px`).toBe(0);
       expect(r.maxEdge, `${name}: größte Flecken-Kante`).toBeLessThanOrEqual(4);
     },

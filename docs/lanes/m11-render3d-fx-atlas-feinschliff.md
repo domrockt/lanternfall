@@ -81,24 +81,39 @@ Alle Änderungen sitzen im Bake-Pfad von `scripts/m11-fx-atlas-pixel-rebake.mjs`
 
 | Was | Wie |
 |---|---|
-| **Despeckle** (alle 83) | sichtbare Inseln ≤ 2 px (8-Konnektivität, α-Cut 64) entfernt; größte Komponente (= Effekt) bleibt immer stehen |
-| **Ringband** `thunder-seal-bodensiegel` f0–f3 | 3× 3-Mehrheitston-Glättung im Annulus ≥ 0,62·R (2 Durchgänge ließen in f0/f1 noch je einen Fleck mit Kante 5 px) |
-| **Blitz** `storm-blitz` f0–f3 | (a) Fastweiß-Band (Luma > 190, nicht der hellste Kern) → Mittelton der eigenen Palette, (b) 1-px-Saum außen → dunkelster Ton, (c) 1-px-Dunkelring direkt um den hellsten Kern |
+| **Despeckle** (alle 83) | sichtbare Inseln ≤ 2 px (8-Konnektivität, α-Cut 64) entfernt; größte Komponente (= Effekt) bleibt immer stehen. Läuft am Ende des Bake-Pfads ein zweites Mal, damit auch nach Storm-Erosion/Dilation 0 Inseln ≤ 2 px bleiben |
+| **Ringband** `thunder-seal-bodensiegel` f0–f3 | **gezielt** (AD-Runde 1): nur Cluster des dunklen Patch-Tons (Luma < 90, ≥ 100 px im Band) mit BBox-Kante > 4 px werden auf den lokalen Mehrheitston umgetont → 58/75/103/99 px/Frame (AD-Grenze ≤ 200) |
+| **Blitz** `storm-blitz` f0–f3 | (a) Fastweiß-Band (Luma > 190) → Mittelton der eigenen Palette, (b) Weißkern per 1-px-Erosion auf ≤ 900 px (805/…/855) bei ≥ 700 px Mittenton-Schulter, (c) **Außenkontur 2 px in Palettenindex 0** (`#06070c`), KEIN Innenring |
+
+### AD-Runde 1 (FAIL 2,5/5) und was daraus wurde
+
+Der erste Umsetzungsversuch hatte einen **1-px-Dunkelring innen um den Kern**
+und eine **globale 3-Pass-Glättung** im Siegel-Ringband. Der art-director hat
+beides mit Messwerten abgelehnt:
+
+- Innenring = doppelte Kontur, ART.md Regel 1 („Kontur nur außen, nie innen"),
+  und additiv wirkungslos dort, wo es zählt (über Knochen bleibt ein
+  20-%-Saum, der Körper clampen daneben zu Weiß).
+- Globale Glättung veränderte 1254 px/Frame (15 %) und zog sichtbare
+  „Plattenspieler"-Tonbögen ins Band.
+- Blitz: Weißkern 1088 px → nur eine Leuchtlinie, Form nicht lesbar.
+
+Zweite Runde = AD-Korrekturen 1–3 umgesetzt, 4 (Glints zurück) bewusst nicht
+(siehe offener Punkt unten), 5 (neuer In-Game-Beleg) geliefert.
 
 Belege: `fx-atlas-bake-report.json` (0 Verstöße bei 83 Dateien),
-`fx-atlas-census-fix3.json`, Sichtprüfung 4× nearest
-(`cmp-storm-runde2.png`, `cmp-thunder-nachher.png`, `cmp-despeckle-nachher.png`).
+`fx-atlas-census-final.json`, Sichtprüfung 4× nearest
+(`cmp-storm-ad2.png`, `cmp-storm-ad2-additiv.png`, `cmp-thunder-ad2.png`),
+In-Game `cmp-ingame-storm-2x.png`.
 
-**Warum der Blitz so gebaut ist (zwei verworfene Varianten mit Messwert):**
-die Vorgänger-Beschreibung „dunkler Rand / Mittelton höher" traf in der ersten
-Umsetzung (dunkler Rand + heller Mid-Ring) genau das Gegenteil — der In-Game-
-Kontrast fiel in f2/f3 auf 15,4 / 13,1 % (Sprite-Messung 3× nearest), weil der
-Mid-Ring neben dem Kern liegt. Messung: `fx-atlas-census-fixprobe.json`.
-Zweite Variante (Mid-Saum außen statt innen) ebenso: `fixprobe2.json`.
-Erst *Fastweiß → Mittelton* + 1-px-Dunkelring am Kern bringt alle vier Frames
-über die Baseline (siehe Messwerte unten) — additiv heißt: dunkle Pixel fügen
-kein Licht hinzu, dadurch liest die Silhouette (Beleg
-`cmp-storm-additiv-grau.png`, Mitte vs. rechts).
+**Warum der Blitz so gebaut ist (verworfene Varianten mit Messwert):**
+Variante „dunkler Rand + heller Mid-Ring" senkte den Kontrast in f2/f3 auf
+15,4 / 13,1 % (Sprite-Messung 3× nearest): `fx-atlas-census-fixprobe.json`;
+Variante „Mid-Saum außen statt innen" ebenso: `fixprobe2.json`. Erst
+*Fastweiß → Mittelton* + Kern-Verschmälerung bringt alle vier Frames deutlich
+über die Baseline. Additiv heißt: dunkle Pixel fügen kein Licht hinzu und
+sättigen nicht — deshalb liest die Form über Knochen (Kern clampen zu Weiß,
+Index-0-Kontur bleibt bei 163 Luma stehen → sichtbarer Saum).
 
 ### Messwerte nach dem Fix (identische Metrik wie K1)
 
@@ -109,22 +124,38 @@ kein Licht hinzu, dadurch liest die Silhouette (Beleg
 | `frost-nova-ring-f0` Inseln ≤ 2 px | 18 | **0** |
 | `soul-beacon-aura-f0` Inseln ≤ 2 px | 14 | **0** |
 | `wrath-pendulum-ringschlag-f0` Inseln ≤ 2 px | 11 | **0** |
-| `thunder-seal-bodensiegel` Flecken > 4 px (f0–f3) | 54/47/62/55 | **0/0/0/0** |
-| größte Flecken-Kante (f0–f3) | 23/24/21/22 px | 4/4/4/4 px |
+| `thunder-seal-bodensiegel` 2-Ton-Flecken > 4 px (f0–f3) | 7/11/11/12 | **0/0/0/0** |
+| größte Flecken-Kante (f0–f3) | 11/6/12/7 px | 4/4/4/4 px |
+| umgetonte Pixel im Ringband (f0–f3) | — | 58/75/103/99 (AD-Grenze ≤ 200) |
 | BBox-Abweichung (max., Anteil der ±15 %-Toleranz) | — | 27 % (`soul-beacon-aura-f0`: links 4 Streupixel weg) |
-| Blitz Rand-Kontrast Sprite 3× nearest (f0–f3) | 28,5/16,8/18,1/16,5 % | **48,7/47,7/43,8/47,1 %** |
-| Blitz Fastweiß-Anteil Luma > 190 (f0–f3) | 38,7/38,9/37,2/37,5 % | 31,2/28,3/28,9/28,4 % |
-| **Blitz In-Game (M25-Shot, K1-Metrik)** | **27,03 %** | **32,41 %** (+19,9 %) |
+| Blitz Rand-Kontrast Sprite 3× nearest (f0–f3) | 28,5/16,8/18,1/16,5 % | **58,9/63,4/38,6/38,3 %** |
+| Blitz Weißkern px (f0–f3) | 1061/1018/1088/1021 | 805/…/855 (≤ 900), Schulter ≥ 700 |
+| Blitz Fastweiß-Anteil Luma > 190 (f0–f3) | 38,7/38,9/37,2/37,5 % | 28,8/30,5/30,2/41,3 % |
+| **Blitz In-Game (M25-Shot, K1-Metrik)** | **27,03 %** | **32,33 %** (+19,6 %) |
+
+#### Fleck-Definition K1 geschärft (und warum)
+
+Die K1-Definition „Pixel ≠ 3×3-Mehrheitston, Cluster > 4 px" zählte
+54/47/62/55 Cluster im Siegel-Ringband — das sind überwiegend **normale
+Schattierungsübergänge**, nicht die 2-Ton-Patches. Sie war nur mit der globalen
+Glättung auf 0 zu bringen, die die AD-Abnahme abgelehnt hat. K1 wurde deshalb
+auf den tatsächlichen Fehler geschärft (dunkler Patch-Ton des Bands) und **auf
+den Baseline-Sprites neu gemessen** (`fx-atlas-census-baseline-patchdef.json`):
+7/11/11/12 Cluster > 4 px, größte Kante 11/6/12/7 px, 58/75/103/99 Patch-Pixel
+in großen Clustern. Beide Definitionen stehen in der Doku; die alte Zahl wird
+nicht verschwiegen, aber sie war kein 2-Ton-Fleck-Maß.
 
 **Offener Punkt:** die In-Game-Metrik verfehlt das selbst gesetzte Ziel
-≥ 35,14 % (+30 %). Ursache ist die Metrik, nicht der Sprite-Vertrag: die
-„Ring"-Pixel der 218×218-Effektregion sind überwiegend der **eigene
-Mittelton-Body** des Blitzes (nur ~6 % der Region sind Effekt-Pixel, der Rest
-Gegner/Grund), der Kern ist im Bild ohnehin gedeckelt. Auf Sprite-Ebene
-(deterministisch, 3× nearest = 3,1 Bild-px/Texel der Szene) liegt der Kontrast
-in allen vier Frames **über Baseline + 30 %** (48,7/47,7/43,8/47,1 %); das hält
+≥ 35,14 % (+30 %) mit +19,6 %. Ursache ist die Metrik, nicht der Sprite-Vertrag:
+die „Ring"-Pixel der 218×218-Effektregion sind überwiegend der **eigene
+Mittelton-Body** des Blitzes bzw. Gegner/Grund (nur ~6 % der Region sind
+Effekt-Pixel), und `src/render3d/fx.ts` (fremder Claim, Lane
+`m11-render3d-fx-lod-fenster`) nutzt `LinearFilter` — Bilinear verschmiert
+genau die 1-texel-Strukturen, die den Blitz lesbar machen. Auf Sprite-Ebene
+(deterministisch, 3× nearest ≈ 3,1 Bild-px/Texel der Szene) liegt der Kontrast
+in allen vier Frames **über Baseline + 30 %** (58,9/63,4/38,6/38,3 %); das hält
 `tests/render3d-fx-atlas-pixel.test.ts` als Vertrag fest. K4-Urteil siehe unten
-(Runde 2 der Bremse ist verbraucht, kein dritter Bake-Zyklus).
+(AD-Runde 2 ist die letzte Runde der Bremse, kein dritter Bake-Zyklus).
 
 ## K3 — Test
 
@@ -132,7 +163,8 @@ in allen vier Frames **über Baseline + 30 %** (48,7/47,7/43,8/47,1 %); das häl
 grün (Korridor 1–5 + Vorher-BBox ±15 %) + neu:
 
 - 83 × „keine Inseln ≤ 2 px" (K1-Baseline 391/38 im Testkommentar gepinnt),
-- 4 × `thunder-seal-bodensiegel`: 0 Flecken-Cluster > 4 px, größte Kante ≤ 4 px,
+- 4 × `thunder-seal-bodensiegel`: 0 2-Ton-Flecken-Cluster > 4 px, größte Kante
+  ≤ 4 px (K1-Baseline 7/11/11/12 gemessen auf den Baseline-Sprites),
 - 4 × `storm-blitz`: Rand-Kontrast ≥ 1,3 × K1-Baseline (3× nearest) und
   Fastweiß-Anteil ≤ 35 %.
 
