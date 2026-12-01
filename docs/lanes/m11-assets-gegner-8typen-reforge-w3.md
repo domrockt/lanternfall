@@ -54,7 +54,7 @@ Kontaktbogen der Wahl: `shots/abnahme/m11-gegner-reforge-w3-konzepte.png`.
 Figuren-Rezepte (Anlauf 1): `assets/recipes/enemies/{slime,mudling,horror,wolf,toad,bomber,treant,centipede}.json`
 mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | slime | H | 1 | 20261201-123946-slime-37a2 | done | 24,94 | 6-12/8-14/4-10/8-14 | AD 2/5 FAIL (Weiss-Drift, Profil-Auge, Flanken-Rect) | nein |
-| slime | H | 2 | 20261201-131830-slime-6559 | queue | | | image = Konzept v4, cleanup rebuild | nein |
+| slime | H | 2 | 20261201-131830-slime-6559 | done | 41,47 | 7-13/11-17/8-14/11-17 | image = Konzept v4, cleanup rebuild; Dry-Run 0/16 | nein |
 | horror | H | 1 | 20261201-124651-horror-5390 | done | 1,61 | 6-13/8-15/4-10/8-15 | AD 3/5 FAIL (Profil-Auge, Kontrast) | nein |
 | horror | H | 2 | 20261201-131830-horror-8d16 | done | 2,82 | 6-13/8-15/4-10/8-15 | AD 3/5 FAIL (Bein-Tentakel, Profil-Auge Sichel, Kontrast/Koerper zu hell); 2x -> Proc bleibt | nein |
 | wolf | W | 1 | 20261201-125812-wolf-7f77 | done | 61,60 | 8-11/4-6/6-9/4-6 | AD 2/5 FAIL (Profil ohne Auge, Klingen-Arme, Weissmaske) | nein |

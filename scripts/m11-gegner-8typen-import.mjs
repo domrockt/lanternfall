@@ -61,7 +61,7 @@ export const TYPES = [
     urteil: "offen (AD ausstehend)", konzept: "20261130-084422-mudling-konzept-392b",
     hinweis: "2x NOT_ANIMATED mit walk; Anlauf 1 (reforge-w3) move hover aus Konzept v3, pin 63,39 %" },
   { id: "slime", rezept: "slime-prop.json",
-    forge: { doneDir: "20261201-123946-slime-37a2", albedo: "slime_albedo.png" },
+    forge: { doneDir: "20261201-131830-slime-6559", albedo: "slime_albedo.png" },
     alt: { doneDir: "20261129-071006-slime-4459", albedo: "slime_albedo.png" },
     failed: ["20261130-085548-slime-ed76"], urteil: "offen (AD ausstehend)",
     hinweis: "Anlauf 1 (reforge-w3): move hover, Konzept v4, pin 24,94 %; alt 4459 (3/5) und failed ed76 (2/5) bleiben als Beleg" },
