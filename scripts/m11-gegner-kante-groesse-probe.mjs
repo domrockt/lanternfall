@@ -49,6 +49,9 @@ const argTag = process.argv.includes("--tag") ? process.argv[process.argv.indexO
 const argLimit = process.argv.includes("--limit")
   ? Number(process.argv[process.argv.indexOf("--limit") + 1])
   : 0;
+const argQuery = process.argv.includes("--query")
+  ? "&" + String(process.argv[process.argv.indexOf("--query") + 1])
+  : "";
 const argTypen = process.argv.includes("--typen")
   ? String(process.argv[process.argv.indexOf("--typen") + 1]).split(",").filter(Boolean)
   : null;
@@ -229,7 +232,11 @@ const DIFF_FN = async ({ w: withUrl, o: withoutUrl, box }) => {
   let mnx = 1e9, mny = 1e9, mxx = -1, mxy = -1, n = 0;
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
-      if (dAt(x, y) > 18) {
+      // Silhouette = JEDES von der (uniformen) Hintergrundfarbe abweichende
+      // Pixel ueber dem Rauschboden — sonst fallen dunkle Randtexel
+      // (bat/crow-Fluegel, alpha 128..200) unter den Tisch und die Figur
+      // wirkt kleiner, als sie gezeichnet wird.
+      if (dAt(x, y) > 10) {
         n++;
         if (x < mnx) mnx = x; if (x > mxx) mxx = x;
         if (y < mny) mny = y; if (y > mxy) mxy = y;
@@ -240,33 +247,39 @@ const DIFF_FN = async ({ w: withUrl, o: withoutUrl, box }) => {
     return { diffPixels: 0, bbox: null, hoehePx: 0, breitePx: 0, kante: null };
   }
   // Kantenprofil zeilenweise (links + rechts), nur Zeilen mit genug Figur.
+  // HARTE Kante = der Uebergang von Hintergrund zu Figur passiert in EINEM
+  // Pixel: direkt AUSSERHALB des gezeichneten Randpixels liegt kein
+  // Zwischenwert. WEICH = nach aussen folgen Pixel mit Zwischen-Deckung
+  // (< 50 % der Randintensitaet), also eine Mischrampe (Mip/Bloom/Atlas-AA).
   const bins = new Set();
   let rand = 0, weich = 0, hart = 0, rampSum = 0, rows = 0, rowsSchmal = 0;
+  let dunkelrand = 0;
   for (let y = mny; y <= mxy; y++) {
     let xl = -1, xr = -1;
-    for (let x = mnx; x <= mxx; x++) if (dAt(x, y) > 12) { xl = x; break; }
-    for (let x = mxx; x >= mnx; x--) if (dAt(x, y) > 12) { xr = x; break; }
+    for (let x = mnx; x <= mxx; x++) if (dAt(x, y) > 10) { xl = x; break; }
+    for (let x = mxx; x >= mnx; x--) if (dAt(x, y) > 10) { xr = x; break; }
     if (xl < 0 || xr - xl < 6) { rowsSchmal++; continue; }
     rows++;
     for (const [px, dir] of [[xl, 1], [xr, -1]]) {
-      const dRand = dAt(px, y);
+      const dOut = dAt(px, y);
       let dIn = 0;
       for (let k = 1; k <= 3; k++) dIn = Math.max(dIn, dAt(px + dir * k, y));
       if (dIn < 30) continue; // Figur zu dunkel/zu schmal fuer ein Urteil
-      const f = Math.min(1, dRand / dIn);
       rand++;
-      bins.add(Math.min(9, Math.floor(f * 10)));
-      if (f >= 0.85) hart++;
-      else if (f >= 0.15) weich++;
-      // Rampe: Pixel bis f >= 0,85 (max 12) — harte Kante = 0/1
-      let rl = 0;
-      for (let k = 0; k < 12; k++) {
+      // Mischrampe nach aussen: Pixel unter 50 % der Randintensitaet
+      const schwelle = Math.max(6, 0.5 * dOut);
+      let breite = 0;
+      for (let k = 1; k <= 4; k++) {
         const px2 = px + dir * k;
-        if (px2 < mnx || px2 > mxx) break;
-        if (dAt(px2, y) >= 0.85 * dIn) { rl = k; break; }
-        rl = k + 1;
+        if (px2 < 0 || px2 >= A.w) break;
+        if (dAt(px2, y) >= schwelle) break;
+        breite++;
       }
-      rampSum += rl;
+      bins.add(Math.min(9, breite));
+      if (breite >= 1) weich++; else hart++;
+      rampSum += breite;
+      // Kontrast Rand/Innen (Info): dunkler Outline-Pixel ist KEIN Mischpixel.
+      if (dOut / dIn < 0.85) dunkelrand++;
     }
   }
   return {
@@ -282,6 +295,7 @@ const DIFF_FN = async ({ w: withUrl, o: withoutUrl, box }) => {
       alphaStufen: bins.size,
       binListe: [...bins].sort((a, b) => a - b),
       rampMedian: rand ? +(rampSum / rand).toFixed(2) : null,
+      dunkelrandAnteil: rand ? +(dunkelrand / rand).toFixed(4) : null,
       zeilen: rows,
       zeilenSchmal: rowsSchmal,
     },
@@ -308,6 +322,18 @@ const SETSAMPLER_FN = (mode) => {
 const ISO_FN = () => {
   const B = window.__lf3dBillboards;
   const scene = B.mesh.parent;
+  // HUD-Overlays (DOM-Canvas + Statuszeile) sind NICHT Teil der 3D-Szene, liegen
+  // aber im Crop: eine laufende Uhr/Kill-Zahl diffed sonst als "Figur" mit und
+  // spannt die BBox auf (belegt: bat huell 129 px vs 47 px bei identischer Pose).
+  // NUR die HUD-Overlays (2D-Canvas, Statuszeile) — das WebGL-Canvas bleibt.
+  const glCanvas = window.__lf3dBillboardAtlasDebug.renderer().domElement;
+  window.__lf3dIsoDom = [];
+  for (const el of document.querySelectorAll("canvas, #lf3d-status")) {
+    if (el === glCanvas) continue;
+    if (!(el instanceof HTMLElement)) continue;
+    window.__lf3dIsoDom.push([el, el.style.visibility]);
+    el.style.visibility = "hidden";
+  }
   window.__lf3dIsoHidden = [];
   scene.traverse((o) => {
     if (o === B.mesh || o === B.shadows) return;
@@ -321,6 +347,8 @@ const ISO_FN = () => {
 const RESTORE_FN = () => {
   for (const [c, v] of window.__lf3dIsoHidden ?? []) c.visible = v;
   window.__lf3dIsoHidden = [];
+  for (const [el, v] of window.__lf3dIsoDom ?? []) el.style.visibility = v;
+  window.__lf3dIsoDom = [];
   return true;
 };
 
@@ -353,7 +381,7 @@ const result = {
   pass: false,
 };
 
-const port = 6600 + Math.floor(Math.random() * 300);
+const port = 8300 + Math.floor(Math.random() * 300); // nicht 6665-6669/6000/6697 (Chrome-Sperrliste)
 const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", join(ROOT, "dist")], { stdio: "ignore" });
 const base = `http://127.0.0.1:${port}`;
 
@@ -372,7 +400,7 @@ try {
     });
 
     const ladeSeite = async () => {
-      await page.goto(`${base}/render3d/index.html?res=host&sim=bind`, { waitUntil: "load", timeout: 45000 });
+      await page.goto(`${base}/render3d/index.html?res=host&sim=bind${argQuery}`, { waitUntil: "load", timeout: 45000 });
       await page.waitForFunction(
         () => window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.sheetsReady === true,
         null, { timeout: 30000 },
@@ -441,7 +469,7 @@ try {
         quadM: +proj.instanz.scaleY.toFixed(4),
         dCamMatrix: +proj.dCamMatrix.toFixed(2),
         pxProMeter: +pxProMeter.toFixed(2),
-        figurePx: diff.hoehePx, figureW: diff.breitePx, diffPixels: diff.diffPixels,
+        figurePx: diff.hoehePx, figureW: diff.breitePx, diffPixels: diff.diffPixels, bbox: diff.bbox,
         figurM: +figurM.toFixed(4),
         fillRender: +(figurM / proj.instanz.scaleY).toFixed(4),
         bildhoeheProzent: +((diff.hoehePx / proj.cssH) * 100).toFixed(2),
