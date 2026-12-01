@@ -49361,16 +49361,21 @@
       "id": 31019,
       "title": "@coder m11-render3d-sicht-framing-boss-closeup Folge: Truhen-Optik im Closeup (Deckel/Korpus/Innenlicht)",
       "description": "AD-Befund K5: Truhe im Closeup ist ein flacher Farbverlaufs-Quad, Deckel durchscheinend und breiter als Korpus, Innenlicht harter gelber Block, keine 1-px-Kontur, kein Kontaktschatten. Abnahme: Deckel opak, Breite = Korpus + 2 px, 3 Holzwerte + 1-px-Kontur, 2-px-Kontaktschatten, Innenlicht als Glint/Dither; AD >= 4/5 auf dem Closeup-Shot der Probe; Bitgleichheit des Default-Pfads wo anwendbar.\n\n[lane #30848] Offener Restbedarf der Lane m11-render3d-sicht-framing-boss-closeup (Merge abeb0088), Begruendung in docs/lanes/m11-render3d-sicht-framing-boss-closeup.md.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T13:14:05Z",
           "by": "build",
           "text": "backlog → doing: Lane m11-render3d-chest-closeup-optik gestartet: K1 Vorher-Probe (scripts/m11-chest-closeup-optik-probe.mjs), dann Fix in src/render3d/chest.ts."
+        },
+        {
+          "at": "2026-12-01T14:36:31Z",
+          "by": "build",
+          "text": "doing → review: AD 4/5 PASS (Runde 6, Zelle 0 = 4, Zelle 1 = 4). Fix nur in src/render3d/chest.ts: Finish-Pass auf der gebackenen Zelle (Deckel opak 94 vs Korpus 92 = +2 px, 4 ungleiche Deckelplanken 129/97/69/45, 1-px-Kontur alle 4 Kanten, Innenlicht als 2-Zeilen-Band nur in der Kehle, Schlüsselloch lantern+flame statt Weissblock, Kontakt-Ellipse stage.contact). Atlas vorher/nachher: d 6→2 px, Kontur nein→ja, solid240 3→2/0, Kontaktschatten 0→7,1 px (1280)/3,5 px (640), 0 px (0,0,0), 0 JS-Fehler, alle 8 Probe-Gates PASS. Tests: 22 Pins, Full-Suite 5526/5526, build rc=0. Belege: ~/games/.evidence/m11-render3d-chest-closeup-optik/{vorher,nachher}/, shots/abnahme/m11-chest-closeup-atlas-vorher-nachher.png, docs/lanes/m11-render3d-chest-closeup-optik.md. Commit 4f0929fd, .lane-done gesetzt. Offen (fremd): #31018 Closeup-Belichtung/Bloom im geposteten Bild; Bedarf: Pause-/Pose-Hook fuer reproduzierbare Truhen-Shots."
         }
       ],
       "created": "2026-12-01T12:54:19Z",
-      "updated": "2026-12-01T13:14:05Z"
+      "updated": "2026-12-01T14:36:31Z"
     },
     {
       "id": 31020,
