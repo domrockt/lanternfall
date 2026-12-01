@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30219,
+  "next": 30244,
   "cards": [
     {
       "id": 1,
@@ -48242,6 +48242,56 @@
       ],
       "created": "2026-12-01T04:48:50Z",
       "updated": "2026-12-01T05:08:03Z"
+    },
+    {
+      "id": 30239,
+      "title": "m11-render3d-fx-atlas-pixel K1: Vorher-Messung + Kontaktbogen + In-Game-Shot (1 Lauf, festschreiben)",
+      "description": "Je Sprite (83): Farbanzahl, Anteil halbtransparenter Pixel, Kantenpixel 128<luma<255, Anteil Pixel >250, Alpha-BBox px. Mess-JSON + Kontaktbogen 83 Sprites + 4x-Nearest-Crops der 6 Waffen + In-Game-Shot M25 1280x720 echter Renderpfad. Belege nach ~/games/.evidence/m11-render3d-fx-atlas-pixel/, Vorher-Commit VOR dem Rebake. Akzeptanz: JSON mit 83 Eintraegen, alle genannten Felder, PNGs vorhanden, 0 JS-Fehler.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T05:18:18Z",
+      "updated": "2026-12-01T05:18:18Z"
+    },
+    {
+      "id": 30240,
+      "title": "m11-render3d-fx-atlas-pixel K2: scripts/m11-fx-atlas-pixel-rebake.mjs (512->128, <=8 Toene, harte Alpha, Luma<=250)",
+      "description": "Skript: Quelle 512 -> Ziel 128 (Area-Downsample), Quantisierung <=8 Toene aus Sprite-Palette (Kern-Toene erhalten, keine Interpolation), alpha>=128->255 sonst 0, Luma-Deckel 250 fuer Palettentoene, RGBA8 PNG, Dateinamen/Raster unveraendert. Akzeptanz: Skript laeuft deterministisch, 2 Modi (measure/bake), keine Aenderung an fx.ts.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T05:18:18Z",
+      "updated": "2026-12-01T05:18:18Z"
+    },
+    {
+      "id": 30241,
+      "title": "m11-render3d-fx-atlas-pixel K3: Rebake 83 Dateien + Nachweis (128x128, <=8 Farben, 0 halbtransparent, kein Pixel>250)",
+      "description": "83 Dateien neu schreiben. Nachweis: Bildmasse 128x128 unveraendert, 0 halbtransparente Pixel, <=8 Farben je Sprite, kein Pixel luma>250, kein Pfad-Delta (vite/build unberuehrt), Alpha-BBox +-15 %. Akzeptanz: Nachher-JSON 83/83 gruen + git diff zeigt nur public/v2/fx/*.png.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T05:18:18Z",
+      "updated": "2026-12-01T05:18:18Z"
+    },
+    {
+      "id": 30242,
+      "title": "m11-render3d-fx-atlas-pixel K4: tests/render3d-fx-atlas-pixel.test.ts (Byte-Read, ohne Renderer)",
+      "description": "Pinnt fuer alle 83 Dateien: 128x128, Farbanzahl<=8, halbtransparente Pixel==0, kein Pixel>250, Alpha-BBox +-15 % der Vorher-BBox. Node/zlib-Decode, kein WebGL. Akzeptanz: npx vitest run tests/render3d-fx-atlas-pixel.test.ts gruen, tsc rc=0.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T05:18:18Z",
+      "updated": "2026-12-01T05:18:18Z"
+    },
+    {
+      "id": 30243,
+      "title": "m11-render3d-fx-atlas-pixel K5: Abnahme In-Game vorher/nachher + art-director >=4/5 + Doku + .lane-done",
+      "description": "Kontaktbogen vorher/nachher (M25, gleicher Kamera-Moment) neben ZIELBILD.png + REF-effekt-winter.png; art-director >=4/5 (harte Pixelkante, kein Mixel, Treffer keine weisse Kapsel, Kern-Farbe lesbar). Doku docs/lanes/m11-render3d-fx-atlas-pixel.md, 0 JS-Fehler, fx.ts-Diff leer, .lane-done. Akzeptanz: AD-Urteil >=4/5 mit Belegpfad.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T05:18:18Z",
+      "updated": "2026-12-01T05:18:18Z"
     }
   ]
 }
