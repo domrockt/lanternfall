@@ -1,0 +1,10 @@
+Lane m11-render3d-waffenparitaet-v1 — GAME.md-Paritaet aller 6 Waffen im 3D-Bind-Pfad (K0-K7).
+Killer-Zahlen (Probe scripts/m11-waffenparitaet-probe.mjs, 3 Seeds, 2 min, 640x360 + 1280x720):
+- Kills ausserhalb des Bildes: 70,6 % (Briefing) bzw. 68,2 % (6-Waffen-Build) -> 3,1 % (Gate <= 30 %).
+- Gegner im Bild bei 1:00: 0,15 -> 3,33 (Gate >= 3). TTK Tier-0 ab Erstkontakt: 2,317 -> 1,475 s (Korridor 1,27-2,11).
+- Waffenpfade (Gate G4): flail/frost/storm/lantern 0 Projektile, thorn 912 Projektile / 0 Homing, ember 259 Homing.
+- 30-min-v2-Endurance-Guard: 7/7 Gates PASS (Bosse 300-1800 s, 6 besiegt, 6 Truhen, dawn, Heap -1,2 %, 0 JS-Fehler, Mesa RPL-S).
+- Tests: 560 Dateien / 6069 Tests gruen; npx tsc --noEmit rc=0; npm run build rc=0.
+- AD-Gate Waffenbild: 4/5 PASS (R1 1/5 -> K7 Sicht-Schuss je Direkt-Schuss + Groessenklasse; AD-Bogen shots/abnahme/m11-waffenparitaet-waffen-640.png).
+- Ehrlicher Rest: Kern-Tint-Hebel (CORE_MIX flail/lantern) ist durch fremde Pins blockiert (fx-kern-sat, weapon-fx-zielbild, storm-sprite) -> Fremdvertrags-Bedarf, dokumentiert in docs/lanes/m11-render3d-waffenparitaet-v1.md.
+- Belege ausserhalb des Repos: ~/games/.evidence/m11-render3d-waffenparitaet-v1/ (vorher/nachher.json, k7-frames/, guard/).

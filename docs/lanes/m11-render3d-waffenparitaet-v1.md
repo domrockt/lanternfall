@@ -386,3 +386,13 @@ Mit den Tints (lokal, verworfen) war die AD-Note 4/5; ohne sie bleibt nur der fr
 `WEAPON_VFX_SPRITE_SCALE`. Die Tints sind damit ein **Fremdvertrags-Bedarf** (Besitzer: Lanes
 fx-kern-sat / weapon-fx-zielbild), kein Waffenparitäts-Defekt: die v1-Parität selbst ist
 vollständig und gemessen grün (11/11 Gates).
+
+## 30-min-v2-Endurance-Guard (letztes Abnahmekriterium, nach K7)
+
+`flock /home/ai/games/.lf-perf.lock node scripts/m11-v2-fullrun-guard.mjs --out
+~/games/.evidence/m11-render3d-waffenparitaet-v1/guard/v2-fullrun-guard-k7.json`
+→ **7/7 anwendbare Gates PASS**: Bosse 300/600/900/1200/1500/1800 s, **6 besiegt**, **6 Truhen**,
+`resultReason=dawn`, Heap **−1,2 %** (Gate ≤ +15 %), **0 JS-Fehler**, Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (kein SwiftShader).
+Draw-Calls: der Sicht-Schuss ist ein Instanz-Eintrag der festen FX-Geometrie
+(`src/render3d/fx.ts:1117` `InstancedBufferGeometry`) — kein zusätzlicher Draw-Call je Schuss.
