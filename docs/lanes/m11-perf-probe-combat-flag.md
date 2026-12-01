@@ -42,3 +42,7 @@ Gruende:
 Der Hook `__lfEnableCombat` bleibt noetig (combat=0 heisst: keine Waffen beim
 Load) und ist der in `simSource.ts:139-143` dokumentierte Guard-/Probe-Pfad;
 er baut keine eigene Waffenliste nach.
+
+Belege: Entry ohne `enableBindCombat` = `b873029ea`; Entry-Default Spieler-Build
+= `29295821`. Umsetzung K1 = `11db2ce70`, Test K2 = `c0767166b`.
+Vorher-/Nachher-Zahlen: Abschnitt K3.
