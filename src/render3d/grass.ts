@@ -134,8 +134,11 @@ export function buildGrassTextureData(seed: number): Uint8Array {
   for (let v = 0; v < GRASS_VARIANTS; v++) {
     const f = FORM[v];
     const baseX = r(1, n - f.baseW - 2);
+    // DataTexture mit flipY=false: Datenzeile 0 = v=0 = Quad-UNTERKANTE.
+    // Also direkt in y schreiben (AD-R3-Befund: vorher war die Textur vertikal
+    // invertiert — dunkle Basis oben, helle Spitze unten).
     const px = (x: number, y: number, h: number): void => {
-      const o = ((n - 1 - y) * W + v * n + (((x % n) + n) % n)) * 4;
+      const o = (y * W + v * n + (((x % n) + n) % n)) * 4;
       data[o] = 255;
       data[o + 1] = h;
       data[o + 2] = 255;
