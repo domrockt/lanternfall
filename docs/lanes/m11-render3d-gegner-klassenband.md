@@ -123,3 +123,106 @@ macht die Kette ohne WebGL testbar.
 Bestehende Nachbar-Pins bleiben unangetastet grün (`render3d-billboard-scale`,
 `render3d-billboard-tint*`, `render3d-billboard-atlas`,
 `render3d-zielgroesse-klassen`); volle Suite 5038/5038.
+
+## K4 (#28203): Nachher-Probe + Kontaktbogen + AD-Sichtprüfung
+
+Gleiche Probe, gleiche Kamera, gleicher Seed, nur `--tag nachher`:
+`nachher.json` (2026-12-01T00:15:16Z), Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+(`rendererValid: true`, kein SwiftShader), `errors: []` (0 JS-Fehler),
+`atlas: blocks 6 / real 30 / fallback []` (0 Mock-Fallback, 0 v1-Sprites),
+`summary: 30 Klassen, inBand 30, fails []`, `meanSilOverQuad 0,808`.
+
+Kontaktbogen (echter Frame, je Zelle Klasse + gemessene Silhouette %):
+
+- `shots/abnahme/m11-gegner-klassenband-nachher.png` (30 Zellen, nachher)
+- `shots/abnahme/m11-gegner-klassenband-vorher-nachher.png` (Vergleichsleiste
+  vorher über nachher, gleiche Zellenpositionen)
+
+### Zahlen vorher → nachher (Hüllkurve, gemessen in Pixeln)
+
+| Klasse | hM | Zellfüllung | vorher % | Band % | nachher % (min–max) |
+|---|---|---|---|---|---|
+| bog_rat | 0,72 | 0,552 | 2,22 | 3,63–5,54 | 4,31–4,58 |
+| wisp | 0,95 | 0,406 | 2,36 | 4,88–7,21 | 6,25–6,39 |
+| mudling | 0,94 | 0,854 | 4,86 | 4,83–7,14 | 4,86–6,11 |
+| crow | 0,85 | 0,313 | 1,53 | 4,34–6,48 | 3,33–5,69 |
+| bogzombie | 1,05 | 1,000 | 6,25 | 5,43–7,94 | 6,11–6,81 |
+| toad | 0,74 | 0,833 | 3,75 | 3,74–5,68 | 4,58–4,72 |
+| skeleton | 1,10 | 1,000 | 6,67 | 5,70–8,30 | 6,39–6,94 |
+| bat | 1,00 | 0,219 | 1,11 | 5,15–7,57 | 6,81–7,22 |
+| ghoul | 1,10 | 1,000 | 6,53 | 5,70–8,30 | 5,83–6,94 |
+| witchling | 0,90 | 1,000 | 5,42 | 4,61–6,85 | 5,28–5,69 |
+| slime | 0,74 | 0,823 | 3,61 | 3,74–5,68 | 3,47–4,72 |
+| scarecrow | 1,30 | 1,000 | 7,78 | 6,79–9,75 | 7,92–8,33 |
+| wolf | 0,72 | 0,583 | 2,36 | 3,63–5,54 | 4,31–4,58 |
+| banshee | 1,20 | 1,000 | 7,22 | 6,25–9,03 | 7,22–7,64 |
+| golem | 1,60 | 1,000 | 9,86 | 8,43–11,94 | 9,31–10,42 |
+| spider | 0,59 | 0,646 | 2,36 | 2,92–4,59 | 3,75 |
+| cultist | 1,10 | 1,000 | 6,67 | 5,70–8,30 | 6,67–6,94 |
+| bomber | 0,72 | 0,865 | 3,61 | 3,63–5,54 | 4,44–4,58 |
+| knight | 1,25 | 1,000 | 7,22 | 6,52–9,39 | 6,94–7,64 |
+| harpy | 1,10 | 1,000 | 6,53 | 5,70–8,30 | 5,97–7,08 |
+| lich | 1,40 | 1,000 | 8,47 | 7,34–10,48 | 8,33–9,03 |
+| wraith | 1,20 | 1,000 | 7,22 | 6,25–9,03 | 6,67–7,64 |
+| treant | 2,10 | 0,885 | 11,53 | 11,15–15,57 | 13,47–14,03 |
+| imp | 0,85 | 1,000 | 5,14 | 4,34–6,48 | 4,72–5,42 |
+| horror | 1,35 | 0,792 | 6,53 | 7,06–10,12 | 8,61–8,75 |
+| centipede | 0,34 | 0,125 | 0,28 | 1,55–2,77 | 2,22 |
+| gargoyle | 1,30 | 1,000 | 7,50 | 6,79–9,75 | 6,81–8,19 |
+| reaper_bat | 1,15 | 0,406 | 2,78 | 5,97–8,66 | 7,50–7,78 |
+| abom | 1,50 | 1,000 | 9,03 | 7,88–11,21 | 8,61–9,58 |
+| voidcaller | 1,35 | 1,000 | 8,19 | 7,06–10,12 | 8,19–8,75 |
+
+19/30 → **30/30 im Band** (Urteil auf der Hüllkurve = Maximum über
+4 Frames × 4 Richtungen, wie in K1 festgelegt). Ehrlich dazu: einzelne
+**Animationsposen** liegen unter der Bandunterkante, weil die Kompensation auf
+die Hüllkurve zielt (kein Per-Frame-Zoom, sonst pumpt die Größe im Lauf):
+crow 3,33 % (Flügel angelegt) und slime 3,47 % (gestaucht) in je einer Pose;
+alle anderen Frames ≥ Bandminus 0,3 pp. Bewusste Entscheidung, s. K2.
+
+[AD-URTEIL K4 — wird nach der Sichtprüfung eingesetzt]
+
+## K5 (#28204): Doku, Erhalt, offene Punkte
+
+**Geänderte Dateien dieser Lane:** `src/render3d/billboards.ts` (Fix +
+`computeContentFill` + `enemyBillboardHeightM`), `tests/render3d-gegner-klassenband.test.ts`
+(neu, additiv), `scripts/m11-gegner-klassenband-probe.mjs`,
+`shots/abnahme/m11-gegner-klassenband-*.png`, diese Doku.
+Nicht angefasst: `main.ts`, `worldfield.ts`, `bosses.ts`, Atlas-Erzeugung
+(`sprites.ts`), Rezepte, `HEIGHT_BY_CLASS`, Mock-/Fallback-Pfad.
+
+**Erhalt (geprüft, nicht nur behauptet):**
+
+- 30/30 Typen real gerendert (`atlas.real 30`, `fallback []`); `source`
+  `recipe` (14) / `sheet` (16) — beides v2-Atlaszellen, keine v1-Sprites.
+- Bestehende Pins unverändert grün: `render3d-billboard-scale` (Scale-Fix
+  6 → 1,1 m, minScreen-Floor bei 25 m inaktiv, Konstanten 3/4),
+  `render3d-billboard-tint*` (`BILLBOARD_WISP_DARK_ADD = 0,3`),
+  `render3d-billboard-atlas` (Block-0/Zell-UV/Spiegelung),
+  `render3d-zielgroesse-klassen`.
+- `npx tsc --noEmit` rc=0, `npm run build` rc=0 (nur die bekannte
+  Chunk-Größen-Warnung), volle Suite **5038/5038** grün.
+- Bosse unberührt (`bosses.ts` nicht im Diff, Bosse ≥ 15 % bleiben wie sie
+  sind), Gegner-Band unverändert 6–8 % × h/1,1 ± 0,3 pp.
+
+**Offene Punkte / nicht Teil dieser Lane:**
+
+1. **Posen-Minima:** Einzelne Animationsposen liegen knapp unter der
+   Bandunterkante (crow 3,33 %, slime 3,47 %) — Folge eines Hüllkurven-Fits.
+   Wenn im Spiel „gekrümmte“ Posen zu klein wirken, wäre der Hebel ein
+   Per-Frame-Fit mit Pumpe-Gefahr (eigene Karte, AD-Entscheidung).
+2. **Bosse:** Zielgröße ≥ 15 % bei 2,4–3,0 m ist separat zu messen (nicht in
+   dieser Probe; `bosses.ts` war gesperrt).
+3. **Zellfüllung ist an den Atlas-Bau gekoppelt:** `computeContentFill` misst
+   beim Atlas-Bau (vor dem ASTC-Austausch). Ändert eine künftige Lane die
+   Zell-Bleeds/Frames, ändert sich die Füllung automatisch mit — Test
+   `render3d-gegner-klassenband` pinnt die Ist-Füllungen als Regressionsnetz.
+4. **Nachbar-Karte** (nicht meine): Bei `render3d-zielgroesse-klassen` liegt
+   noch der Weltmaß-Selbstzertifikat-Vergleich (`after-k2.json`, bog_rat
+   4,29 %) im Doku-Text; die gerenderte Silhouette ist 4,31–4,58 % — zufällig
+   nahe, aber die Zahl war methodisch falsch. Vermerk für Board-Hygiene.
+
+**Belege:** `~/games/.evidence/m11-render3d-gegner-klassenband/`
+(`vorher.json`, `nachher.json`, `vorher-kontaktbogen.png`,
+`nachher-kontaktbogen.png`, `debug*.json/png` aus dem WIP-Probe).
