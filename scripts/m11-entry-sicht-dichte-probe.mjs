@@ -169,7 +169,9 @@ function runOne(seed, mode, vw, vh) {
         deathTick: tick,
         ttk: (tick - r.spawnTick) * SIM_TICK_STEP,
         hits: r.drops + 1,
-        x: r.x, y: r.y,
+        // Todes- UND Spielerposition im Todes-Tick: "offscreen" ist relativ zur
+        // Sicht zum TODESZEITPUNKT (der Bot wandert >1000 px je Lauf).
+        x: r.x, y: r.y, px: src.px, py: src.py,
       });
     }
     if (tick % SAMPLE_EVERY === 0) {
@@ -198,11 +200,12 @@ function runOne(seed, mode, vw, vh) {
   const t0w1 = t0win(0, W1);
   const t0w2 = t0win(W1, W2);
   const t0w3 = t0win(W2, W3);
+  const isOutside = (k) => Math.abs(k.x - k.px) > vw / 2 || Math.abs(k.y - k.py) > vh / 2;
   const killWin = (a, b) => {
     const ks = kills.filter((k) => k.deathTick > a && k.deathTick <= b);
     return {
       kills: ks.length,
-      outside: ks.filter((k) => Math.abs(k.x - src.px) > vw / 2 || Math.abs(k.y - src.py) > vh / 2).length,
+      outside: ks.filter(isOutside).length,
       tier0: ks.filter((k) => k.tier === 0).length,
     };
   };
@@ -213,9 +216,7 @@ function runOne(seed, mode, vw, vh) {
   const lastView = viewSamples(W2, W3);
   const at = (t) => samples.find((s) => s.tick === t)?.inView ?? null;
   const ttk0 = t0.map((k) => Math.round(k.ttk * 1000) / 1000);
-  const outsideAll = kills.filter(
-    (k) => Math.abs(k.x - src.px) > vw / 2 || Math.abs(k.y - src.py) > vh / 2,
-  ).length;
+  const outsideAll = kills.filter(isOutside).length;
 
   return {
     seed,
@@ -471,7 +472,7 @@ if (WITH_SHOTS) {
         const v = src.simView.view;
         let inView = 0;
         for (const e of src.entities) {
-          if (e.x >= v.x && e.x <= v.x + v.w && e.y >= v.y && e.y <= v.y + v.h) inView++;
+          if (e.x >= v.x && e.x <= v.x + v.width && e.y >= v.y && e.y <= v.y + v.height) inView++;
         }
         const out = {
           tick: src.tick.value,
@@ -480,7 +481,7 @@ if (WITH_SHOTS) {
           weaponsCount: (src.weapons ?? []).length,
           enemiesTotal: src.enemyCount(),
           enemiesInView: inView,
-          viewRect: { x: v.x, y: v.y, w: v.w, h: v.h },
+          viewRect: { x: v.x, y: v.y, w: v.width, h: v.height },
           heroId: window.__lf3d.kamera.heroId?.() ?? null,
           panelOpen: window.__lf3d.levelup.open(),
         };

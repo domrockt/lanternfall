@@ -16,7 +16,12 @@
  * 5. Spawn-Ring ist an das Sichtfeld gebunden (<= 380, < halbe Diagonale @640).
  */
 import { describe, expect, it } from "vitest";
-import { createSimBindSource, type SimBindSource } from "../src/render3d/simSource";
+import {
+  createSimBindSource,
+  spawnRingRadiusPx,
+  type SimBindSource,
+} from "../src/render3d/simSource";
+import { setGameView } from "../src/config";
 import { WEAPONS } from "../src/data/weapons";
 
 interface BindWeaponView {
@@ -168,5 +173,40 @@ describe("m11-entry-sicht-dichte: Waffenmodell je Waffe (K2)", () => {
     src.stepTick();
     const active = p.projectiles.filter((q) => q.active).length;
     expect(active).toBeGreaterThan(0);
+  });
+});
+
+describe("m11-entry-sicht-dichte: Spawn-Ring an das Sichtfeld (K3)", () => {
+  it("Ring @640x360: 351 px — knapp HINTER dem Bildrand, unter der halben Diagonale", () => {
+    setGameView(640, 360, 1);
+    const r = spawnRingRadiusPx();
+    expect(r).toBeCloseTo(351.15, 1);
+    expect(r).toBeLessThan(Math.hypot(320, 180)); // 367 px: nicht mehr außerhalb der Diagonale
+    expect(r).toBeGreaterThan(320);               // aber hinter der horizontalen Bildkante
+    setGameView(640, 360, 1);
+  });
+
+  it("Ring @1280x720 bleibt an der Obergrenze 380 px", () => {
+    setGameView(1280, 720, 1);
+    expect(spawnRingRadiusPx()).toBe(380);
+    setGameView(640, 360, 1);
+  });
+
+  it("Projektil zielt nur auf Gegner im Bild — kein Schuss auf den Spawnring", () => {
+    setGameView(640, 360, 1);
+    const src = playerSource();
+    const p = probeOf(src);
+    p.weapons[0].timer = 999; // flail (Direkttreffer) stilllegen
+    p.weapons.push({
+      id: "ember", weaponId: "ember", damage: 10, cooldown: 0.9,
+      count: 1, radius: 8, timer: 0,
+    } as unknown as BindWeaponView);
+    placeEnemy(src, 360, 0, 999); // außerhalb des Bildes (halbe Breite 320)
+    src.stepTick();
+    expect(p.projectiles.filter((q) => q.active)).toHaveLength(0);
+
+    placeEnemy(src, 200, 0, 999); // im Bild
+    src.stepTick();
+    expect(p.projectiles.filter((q) => q.active).length).toBeGreaterThan(0);
   });
 });

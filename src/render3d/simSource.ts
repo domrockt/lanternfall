@@ -323,8 +323,24 @@ export interface ChestRewardTarget {
   setBuild(build: ProgressionBuild): void;
 }
 
-/** Spawn-Ring um den Spieler (außerhalb des logischen Screens 640×360). */
-const SPAWN_RING_RADIUS_PX = 380;
+/**
+ * Spawn-Ring um den Spieler (K3 m11-render3d-entry-sicht-dichte): Obergrenze
+ * 380 px wie im Bestand, aber nie weiter als die halbe Bilddiagonale minus
+ * Rand — bei 640×360 (Diagonale 734 px) sind das 351 px statt 380 px. Der Ring
+ * liegt damit knapp HINTER dem Bildrand (kein Aufpoppen im Bild), aber die
+ * Gegner sind schnell im Bild statt am Rand der alten 380-px-Marke zu sterben.
+ * Die Sichtfeldgröße kommt live aus `GAME_WIDTH/GAME_HEIGHT` (config.ts,
+ * gesetzt von main.ts über setGameView) — KEIN main.ts-Change nötig.
+ */
+const SPAWN_RING_RADIUS_MAX_PX = 380;
+/** Rand hinter dem Bildrand (px) für die Ringformel. */
+const SPAWN_RING_MARGIN_PX = 16;
+
+/** Spawn-Ring-Radius (px) aus dem LIVE gebundenen Sichtfeld (K3, Test-Hook). */
+export function spawnRingRadiusPx(): number {
+  const halfDiag = Math.hypot(GAME_WIDTH / 2, GAME_HEIGHT / 2);
+  return Math.min(SPAWN_RING_RADIUS_MAX_PX, halfDiag - SPAWN_RING_MARGIN_PX);
+}
 
 /** Spieler-Bot: Basistempo (px/s) und Richtungs-Drall (rad/Tick). */
 const BOT_SPEED_PX = 64;
@@ -720,7 +736,7 @@ export class SimBindSource implements SimSource {
         const count = wave.special === "ring"
           ? 6 + Math.floor(wave.minute / 6)
           : 6 + Math.floor(wave.minute / 5);
-        const offsets = ringSpawnOffsets(count, SPAWN_RING_RADIUS_PX);
+        const offsets = ringSpawnOffsets(count, this.ringRadiusPx());
         for (let i = 0; i < offsets.length; i++) {
           const id = pickEnemy(wave.mix, this.rng);
           if (id) this.spawnAt(id, this.px + offsets[i].x, this.py + offsets[i].y);
@@ -900,6 +916,17 @@ export class SimBindSource implements SimSource {
 
   // ── Intern ────────────────────────────────────────────────────────────────
 
+  /**
+   * Spawn-Ring dieses Laufs (K3): Der SPIELERMODUS nutzt den sichtfeld-
+   * gebundenen Ring (`spawnRingRadiusPx`, live aus GAME_WIDTH/GAME_HEIGHT),
+   * Bot und `combat:false` behalten die Bestands-Konstante 380 px — deren
+   * Spawn-Folge und Endpositionen sind gepinnt (ERHALT-Pflicht, u. a.
+   * tests/render3d-simsource-elite.test.ts und der v1-Fullrun-Guard).
+   */
+  private ringRadiusPx(): number {
+    return this.combatMode === "player" ? spawnRingRadiusPx() : SPAWN_RING_RADIUS_MAX_PX;
+  }
+
   private syncPlayer(lookX: number, lookY: number, moveX: number, moveY: number): void {
     // Halbkreis-Achse (K2): Blickrichtung, Fallback Bewegungsrichtung —
     // im Stillstand bleibt die letzte Richtung stehen.
@@ -918,7 +945,7 @@ export class SimBindSource implements SimSource {
 
   private spawnOnRing(id: EnemyId, elite = false): void {
     const a = this.rng.next() * Math.PI * 2;
-    const r = SPAWN_RING_RADIUS_PX * (0.9 + this.rng.next() * 0.2);
+    const r = this.ringRadiusPx() * (0.9 + this.rng.next() * 0.2);
     this.spawnAt(id, this.px + Math.cos(a) * r, this.py + Math.sin(a) * r, elite);
   }
 
@@ -992,8 +1019,8 @@ export class SimBindSource implements SimSource {
     // Sim-Grenze (K2): auch der Boss-Spawn klemmt an derselben SSOT-Grenze
     // (v1-Referenz: Spawner.spawnBossAt clampt den Ring ebenfalls).
     const bsp = clampSpawnPoint(
-      this.px + Math.cos(a) * SPAWN_RING_RADIUS_PX,
-      this.py + Math.sin(a) * SPAWN_RING_RADIUS_PX,
+      this.px + Math.cos(a) * this.ringRadiusPx(),
+      this.py + Math.sin(a) * this.ringRadiusPx(),
     );
     this.bossState[index] = {
       x: bsp.x,
@@ -1386,6 +1413,14 @@ export class SimBindSource implements SimSource {
    * Salve. Kein Ziel → 0 (kein RNG-Verbrauch, Timer-Retry nächster Tick).
    * Liefert die Anzahl gespawnter Projektile.
    */
+  /** Liegt der Gegner im Sichtfeld-Anker (logischer Screen um den Spieler)? */
+  private enemyInView(e: BindEnemy): boolean {
+    return (
+      Math.abs(e.x - this.px) <= GAME_WIDTH / 2
+      && Math.abs(e.y - this.py) <= GAME_HEIGHT / 2
+    );
+  }
+
   private fireWeapon(w: BindWeapon): number {
     // K2 (m11-render3d-entry-sicht-dichte): v1-Nahkampf/Puls-Waffen treffen im
     // Spielermodus DIREKT um den Spieler — kein Projektil, damit kein Treffer
@@ -1397,10 +1432,15 @@ export class SimBindSource implements SimSource {
         return this.fireDirectWeapon(w, behavior);
       }
     }
+    // K3: im Spielermodus zielt ein Projektil NUR auf Gegner im Bild — keine
+    // Waffe tötet offscreen (der Schuss startet am Spieler, das Ziel liegt im
+    // Sichtfeld-Anker). Bot/aus unverändert (Bitgleich-Pflicht).
+    const viewBound = this.combatMode === "player";
     let target: BindEnemy | null = null;
     let best = Number.POSITIVE_INFINITY;
     for (const e of this.entities) {
       if (!e.alive) continue;
+      if (viewBound && !this.enemyInView(e)) continue;
       const d = (e.x - this.px) ** 2 + (e.y - this.py) ** 2;
       if (d < best) {
         best = d;
@@ -1460,19 +1500,24 @@ export class SimBindSource implements SimSource {
     p.slow = w.slow;
     p.freeze = w.freeze;
     p.weaponId = w.weaponId;
-    p.target = bossFocus === null ? this.nearestEnemy() : null;
+    p.target = bossFocus === null ? this.nearestEnemy(this.combatMode === "player") : null;
     p.hits.length = 0;
     p.hitBoss = bossFocus ?? -1;
     p.active = true;
     return true;
   }
 
-  /** Nächster lebender Gegner (deterministisch, linear — Salven-Takt ist rar). */
-  private nearestEnemy(): BindEnemy | null {
+  /**
+   * Nächster lebender Gegner (deterministisch, linear — Salven-Takt ist rar).
+   * `inViewOnly` (K3): Spielermodus-Anker für das Projektil-Homing — kein
+   * Ziel außerhalb des Sichtfelds.
+   */
+  private nearestEnemy(inViewOnly = false): BindEnemy | null {
     let target: BindEnemy | null = null;
     let best = Number.POSITIVE_INFINITY;
     for (const e of this.entities) {
       if (!e.alive) continue;
+      if (inViewOnly && !this.enemyInView(e)) continue;
       const d = (e.x - this.px) ** 2 + (e.y - this.py) ** 2;
       if (d < best) {
         best = d;
