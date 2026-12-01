@@ -236,3 +236,14 @@ derselbe Commit enthaelt Karte #31046 und diesen Quellstands-Pin einer anderen L
 3. `--ingame`-Port zufaellig aus 5980-6039 (Kollisionsrisiko) und die Blockgeometrie im Probe-Teil
    (feste 4x4/96) duplizieren `ATLAS_COLS/ROWS` aus `src/render3d/sprites.ts` — Werkzeug-Nit, keine
    Auswirkung auf die Artefakte.
+
+## Merge nach main (01.12.2026)
+
+- Rebase auf main `1067f0f0` (81 Commits Rueckstand) vor dem Merge; Konflikte nur in
+  `.opencode/board.json` (je Commit main-Fassung behalten, Karten danach per `board_add` neu angelegt).
+- `git merge --no-ff` = `179b025c`, Lane ist ancestor von main (rc=0). `.lane-done` per `git rm` entfernt
+  (`654356dd`), damit keine neue Lane den Marker erbt.
+- Lane-Karten als #32303-#32309 uebernommen (lane #31042-#31048), K1-K5 auf done, #32308/#32309 backlog.
+- Kontroll-Screenshots (main, `--wait 4000`, 0 JS-Fehler, keine schwarzen Luecken):
+  `shots/merge-m11-assets-gegner-sheet-hardalpha-check-960.png` und `-check-1280.png` (Commit `0e87e08a`).
+- main gruen nach Merge: `npm run build` rc=0, `npm test` 525 Dateien / 5549 Tests passed.
