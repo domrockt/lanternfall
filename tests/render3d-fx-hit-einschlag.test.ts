@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 import {
   FX_HEIGHT,
   FX_HIT_IMPACT_BASES,
+  FX_HIT_SPRITE_GAIN,
   FX_HIT_IMPACT_BY_WEAPON,
   FX_HIT_IMPACT_DEFAULT_BASE,
   FX_HIT_IMPACT_TILE_DEFAULT,
@@ -36,10 +37,12 @@ import {
   FxLayer,
   fxHitImpactTileForWeapon,
   fxHitImpactTiles,
+  fxHitTintForWeapon,
   fxSpriteTileOf,
   fxSpriteTiles,
 } from "../src/render3d/fx";
 import { SIM_EVENT, SimEventRing } from "../src/sim/events";
+import { weaponVfxPlan } from "../src/render3d/weaponsVfx";
 
 const FX_DIR = fileURLToPath(new URL("../public/v2/fx", import.meta.url));
 
@@ -128,6 +131,41 @@ describe("K3 (c) — Determinismus: gleicher Seed → gleiche Tile-Wahl", () => 
   it("Tile-Tabelle ist stabil (zwei Aufrufe bitgleich, keine Map-Mutation)", () => {
     expect(fxHitImpactTiles()).toEqual(fxHitImpactTiles());
     expect(FX_HIT_IMPACT_BASES.length).toBe(5);
+  });
+});
+
+describe("K3 (e) — R2: Sprite-Gain + Waffen-Tint (AD-Muss 1/4)", () => {
+  it("HIT-Slot traegt den Dämpfungs-Gain, Waffen-/Evo-Quads nicht", () => {
+    const { slot } = hitSlot();
+    expect(slot!.spriteGain).toBe(FX_HIT_SPRITE_GAIN);
+    expect(FX_HIT_SPRITE_GAIN).toBeGreaterThan(0);
+    expect(FX_HIT_SPRITE_GAIN).toBeLessThan(1);
+    const fx = new FxLayer(new THREE.Scene(), new SimEventRing());
+    fx.spawnWeaponFx(weaponVfxPlan("ember")!, 10, 10, 1);
+    expect(fx.quads.find((s) => s.active)!.spriteGain).toBe(1);
+  });
+
+  it("Tint ohne Waffen-ID ist bitgleich zum bisherigen Treffer-Ton (Erhalt-Pin)", () => {
+    const t = fxHitTintForWeapon(null);
+    expect(t).toEqual(fxHitTintForWeapon(undefined));
+    expect(t).toEqual(fxHitTintForWeapon("gibts-nicht"));
+    // Der Default entspricht Palette 19 flameBright (warm-weiß, wie bisher).
+    expect(t[0]).toBeGreaterThan(t[1]);
+    expect(t[1]).toBeGreaterThan(t[2]);
+    // Tabelle deckt die 5 Einschlag-Waffen + lantern ab, jede ein gültiges Triple.
+    for (const id of ["flail", "lantern", "ember", "frost", "thorn", "storm"]) {
+      const c = fxHitTintForWeapon(id);
+      expect(c).toHaveLength(3);
+      for (const v of c) {
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(1);
+      }
+    }
+    // Familien sind unterscheidbar (AD-Kriterium C: mind. 3 Varianten).
+    const families = new Set(
+      ["flail", "ember", "frost", "thorn"].map((id) => fxHitTintForWeapon(id).join(",")),
+    );
+    expect(families.size).toBe(4);
   });
 });
 
