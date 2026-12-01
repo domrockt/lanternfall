@@ -77,7 +77,42 @@ registrierbaren HIT-Sink an der SoA-Sicht (Details in K2).
 
 ---
 
-## K1 VORHER — Probe (offen)
+## K1 VORHER — Probe, HIT-Count 0
+
+Skript: `scripts/m11-hit-live-bind-probe.mjs` (ein Skript für vorher UND
+nachher, Gates VOR der Messung im Kopf fixiert). Beleg:
+`~/games/.evidence/m11-render3d-hit-live-bind/vorher.json` + PNGs daneben
+(`off-a-vorher.png`, `near-hit-vorher.png`), AD-Bild-Kandidat
+`shots/abnahme/m11-hit-live-bind-1280x720-vorher.png`.
+
+Aufbau: `dist/render3d/index.html?sim=bind&probe=1&res=host` (Spielermodus,
+echter SimKampf, Startwaffe Kael = flail), Seed 90210, feste virtuelle Uhr über
+`__lf3dSimBind.source.stepTick()`: 600 Ticks Vorlauf (30 s, Wellen am Spieler),
+dann **180 feste Ticks in EINEM Evaluate** (während der Schleife läuft kein
+rAF-Frame → der Ring sammelt das ganze Fenster) und direkt danach
+`__lf3d.fx.ring.count` + `peek(i)` (kind/weaponId/aux).
+
+Messung VORHER (`rc=0`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)`):
+
+| Größe | Wert |
+|---|---|
+| pre (tick / enemies / ringPushed) | 788 / 3 / 3 |
+| Messfenster 180 Ticks: `ring.count` | **0** |
+| HIT-Count | **0** (kinds `{}`) |
+| Waffen-Ids im Fenster | `{}` |
+| HIT-Quads (`weaponVfx.quads()` kind 2) | 0, Tiles `[]` |
+| Zwei-Waffen-Frame (flail+frost im Build) | **0 HITs**, Tiles `[]` |
+| Naht-Kampf (12 toads, 1,6 m) | **0 HITs** |
+| Sim-Digest (SoA nach Fenster) | `1bd7ca1e` |
+| jsErrors | 0 |
+
+Das ist der belegte Funktionsloch-Zustand: der echte SimKampf läuft (Gegner
+werden getötet — deshalb nur 3 lebende), aber **kein einziges HIT-Ereignis**
+erreicht den FX-Ring. Der gemergte Tile-/Tint-Pfad (fx.ts HIT-Zweig) ist im
+echten Entry unsichtbar.
+
+Probe-Edits bis hierher: 1 (Erstfassung bereinigt, ein Lauf) — Limit 2.
 
 ## K2 Fix (offen)
 
