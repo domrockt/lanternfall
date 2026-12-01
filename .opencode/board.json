@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34698,
+  "next": 34702,
   "cards": [
     {
       "id": 1,
@@ -56079,6 +56079,46 @@
       ],
       "created": "2026-12-01T22:45:17Z",
       "updated": "2026-12-01T23:24:22Z"
+    },
+    {
+      "id": 34698,
+      "title": "m11-render3d-horror-nacht-kontrast K0: Ist-Beleg Probe + Baseline",
+      "description": "Probe scripts/m11-horror-nacht-kontrast-probe.mjs: eingefrorener Frame, Horror an Teich-Position, 8 Facings bei 640x360 + 1280x720; Messung Horror-Koerper-Luma, Pond-Luma (gleicher Frame, Hintergrund hinter der Figur), Klassen-Pixeldiff-Baseline (22 Klassen), Draw-Calls, Frame-p95, Renderer-String, JS-Fehler. Abnahme: ~/games/.evidence/m11-render3d-horror-nacht-kontrast/vorher/probe.json existiert, Ist-Werte (Zahl+Datei:Zeile) in docs/lanes/m11-render3d-horror-nacht-kontrast.md, Commit. Zeitbox 20 min, Produktionsdateien tabu.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T23:49:16Z",
+      "updated": "2026-12-01T23:49:16Z"
+    },
+    {
+      "id": 34699,
+      "title": "m11-render3d-horror-nacht-kontrast K1: Horror-Nacht-Lift (Klassen-Tabelle SSOT)",
+      "description": "In src/render3d/billboards.ts: klassenabhaengiger Nacht-Koerper-Lift fuer horror (+1 Wertstufe, luma-gekneet damit Augen-Akzente bleiben), Tabelle BILLBOARD_NIGHT_CLASS_LIFT als SSOT, Default 1.0 => alle anderen Klassen bytegleich (col *= 1.0). Uniform uNightClassLift je Atlas-Block, Sync bei Sheet-Rebind. Abnahme: npx tsc --noEmit rc=0, gezielter Test gruen, kein worldfield.ts/water.ts-Eingriff, Commit. Messkriterium (vorab fixiert): G1 delta>=8, Faktor aus Sweep mit festem Limit, Koerper <=100/255 (kein Neon).",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T23:49:16Z",
+      "updated": "2026-12-01T23:49:16Z"
+    },
+    {
+      "id": 34700,
+      "title": "m11-render3d-horror-nacht-kontrast K2: Nachher-Messung G1-G4",
+      "description": "Gleiche Probe, gleicher Frame-Aufbau: Vorher/Nachher-Tabelle (Horror-Koerper-Luma, Pond-Luma, Delta, 8 Facings 640/1280, Klassen-Pixeldiff 0 in 22 Klassen, Pond/Wasser dLuma<=1, Draw-Calls +0, Frame-p95-CPU <=+0,2 ms im selben Lauf, Renderer Mesa Intel). Abnahme: nachher/probe.json + Tabelle in Lane-Doku, Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T23:49:16Z",
+      "updated": "2026-12-01T23:49:16Z"
+    },
+    {
+      "id": 34701,
+      "title": "m11-render3d-horror-nacht-kontrast K3: AD + Test + Doku + .lane-done",
+      "description": "8-Facing-Kontaktbogen 640 (3-4x nearest), art-director-Urteil >=3,5/5 fuer horror (G6, freies Urteil; 3,0-3,4 ehrlich als Resthebel dokumentieren). tests/m11-horror-nacht-kontrast.test.ts pinnt Klassen-Tabelle (nur horror != 1,0, Default 1,0) und 'andere Klassen unveraendert'. Doku docs/lanes/m11-render3d-horror-nacht-kontrast.md + .lane-done. Abnahme: npm run build rc=0, npm test gruen, AD-Urteil belegt, Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T23:49:16Z",
+      "updated": "2026-12-01T23:49:16Z"
     }
   ]
 }
