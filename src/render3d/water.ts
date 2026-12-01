@@ -963,17 +963,18 @@ export function reedMirrorDiffFloorAt(wx: number, wz: number, ctx: ReedMirrorVis
   );
 }
 
-/** Paletten-Farben des Wasser-Terms (uWaterCol = fogBlue, uDeepCol = night). */
-const PAL_RGB_WATER = {
-  r: ((0x3a4a5c >> 16) & 255) / 255,
-  g: ((0x3a4a5c >> 8) & 255) / 255,
-  b: (0x3a4a5c & 255) / 255,
+/**
+ * Paletten-Farben des Wasser-Terms (uWaterCol = fogBlue, uDeepCol = night).
+ * Lane m11-render3d-wasser-palette-ssot (K1): die Töne kommen aus der Palette
+ * (SSOT) statt als Hex-Literal — Rechnung unverändert ((v>>16)&255)/255, also
+ * bytegleich zu den bisherigen Literalen 0x3a4a5c/0x101724.
+ */
+const palRgb = (index: number): { r: number; g: number; b: number } => {
+  const v = PAL[index];
+  return { r: ((v >> 16) & 255) / 255, g: ((v >> 8) & 255) / 255, b: (v & 255) / 255 };
 };
-const PAL_RGB_DEEP = {
-  r: ((0x101724 >> 16) & 255) / 255,
-  g: ((0x101724 >> 8) & 255) / 255,
-  b: (0x101724 & 255) / 255,
-};
+export const PAL_RGB_WATER = palRgb(WATER_LOOK_COLORS.water);
+export const PAL_RGB_DEEP = palRgb(WATER_LOOK_COLORS.deep);
 
 /**
  * Schilf-Spiegel-Strich [0..1] an der Weltposition (wx, wz) — JS-Spiegel zum

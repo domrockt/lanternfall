@@ -16,6 +16,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PAL, C } from "../src/palette";
+import { PAL_RGB_WATER, PAL_RGB_DEEP, WATER_LOOK_COLORS } from "../src/render3d/water";
 
 const WATER_SRC = new URL("../src/render3d/water.ts", import.meta.url);
 const LANE_DOC = new URL("../docs/lanes/m11-render3d-wasser-palette-ssot.md", import.meta.url);
@@ -72,5 +73,36 @@ describe("m11-wasser-palette-ssot (b) Quell-Scan: kein neues Farb-Literal ohne D
     for (const value of Object.keys(ALLOWLIST)) {
       expect(doc.toLowerCase()).toContain(value.toLowerCase());
     }
+  });
+});
+
+describe("m11-wasser-palette-ssot (c) Wert-Pin: Wasser-Farben byte-exakt aus PAL", () => {
+  const byteOf = (rgb: { r: number; g: number; b: number }) =>
+    (Math.round(rgb.r * 255) << 16) | (Math.round(rgb.g * 255) << 8) | Math.round(rgb.b * 255);
+
+  it("PAL_RGB_WATER ist byte-exakt 0x3a4a5c = PAL[C.fogBlue]", () => {
+    expect(byteOf(PAL_RGB_WATER)).toBe(0x3a4a5c);
+    expect(byteOf(PAL_RGB_WATER)).toBe(PAL[C.fogBlue]);
+  });
+
+  it("PAL_RGB_DEEP ist byte-exakt 0x101724 = PAL[C.night]", () => {
+    expect(byteOf(PAL_RGB_DEEP)).toBe(0x101724);
+    expect(byteOf(PAL_RGB_DEEP)).toBe(PAL[C.night]);
+  });
+
+  it("Float-Ableitung unverändert ((v>>16)&255)/255 — keine Rundung je Kanal", () => {
+    for (const [rgb, hex] of [
+      [PAL_RGB_WATER, PAL[C.fogBlue]],
+      [PAL_RGB_DEEP, PAL[C.night]],
+    ] as const) {
+      expect(rgb.r).toBe(((hex >> 16) & 255) / 255);
+      expect(rgb.g).toBe(((hex >> 8) & 255) / 255);
+      expect(rgb.b).toBe((hex & 255) / 255);
+    }
+  });
+
+  it("WATER_LOOK_COLORS bleibt die SSOT-Indizes der Lane (6 = fogBlue, 2 = night)", () => {
+    expect(WATER_LOOK_COLORS.water).toBe(C.fogBlue);
+    expect(WATER_LOOK_COLORS.deep).toBe(C.night);
   });
 });

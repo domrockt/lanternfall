@@ -102,11 +102,6 @@ const ALLOWLIST: Record<string, { values: string[]; reason: string }> = {
     values: ["0x000000", "0xffffff"],
     reason: "Neutral-Schwarz/Weiß (Sprite-/Sampler-Defaults), keine Palettenfarbe.",
   },
-  "src/render3d/water.ts": {
-    values: ["0x101724", "0x3a4a5c"],
-    reason:
-      "Wasser-Tief/Nebel-Kopie aus PAL (0x101724 = PAL[2] night, 0x3a4a5c = PAL[6] fogBlue) als lokale Literale. Kein FX-Licht, aber PAL-Duplikat → Folgebedarf (auf PAL[C.night]/PAL[C.fogBlue] ziehen).",
-  },
 };
 
 const hsv = (hex: number) => {

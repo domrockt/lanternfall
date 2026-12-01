@@ -54256,25 +54256,36 @@
       "id": 33758,
       "title": "m11-render3d-wasser-palette-ssot K0: Ist-Inventar + Guard rot + Vorher-Beleg",
       "description": "Inventar aller 0x-Literale in src/render3d/water.ts gegen PAL/WATER_LOOK_COLORS (Tabelle in docs/lanes/m11-render3d-wasser-palette-ssot.md), Guard-Test tests/m11-wasser-palette-ssot.test.ts geschrieben und ROT auf Ist-Stand (2 Duplikate 0x3a4a5c/0x101724 belegt), Vorher-Shot 1280x720 echter Dev-Page (Kamera shore, ?sim=bind) + before.json mit Wasser-Luma/Mittelton + Renderer-String. AK: Tabelle vorhanden, Rotlauf zitiert, before.json rendererValid=true, 0 JS-Fehler, Belege unter ~/games/.evidence/m11-wasser-palette-ssot/.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T20:22:02Z",
           "by": "build",
           "text": "todo → doing: Lane-Start 20:1xZ: Ist-Inventar + Guard + Vorher-Shot."
+        },
+        {
+          "at": "2026-12-01T20:25:54Z",
+          "by": "build",
+          "text": "doing → review: Commit 7f1f7da5d: Inventar-Tabelle + Guard rot (3 failed, 2 passed) + before-Beleg (Wasser-Luma 31,51/28,07, ROI 35,8 %, Mesa Intel RPL-S, 0 JS-Fehler)."
         }
       ],
       "created": "2026-12-01T20:21:59Z",
-      "updated": "2026-12-01T20:22:02Z"
+      "updated": "2026-12-01T20:25:54Z"
     },
     {
       "id": 33759,
       "title": "m11-render3d-wasser-palette-ssot K1: bytegleiche Literale aus PAL",
       "description": "PAL_RGB_WATER/PAL_RGB_DEEP aus PAL[C.fogBlue]/PAL[C.night] ableiten (identische Rechnung ((v>>16)&255)/255), kein Shader-/Uniform-Wechsel; tests/m11-fx-licht-ssot.test.ts Allowlist-Eintrag water.ts entfernen (Duplikat aufgeloest, Grund im Commit). AK: Guard-Test gruen, npx vitest run tests/m11-wasser-palette-ssot.test.ts + tests/m11-fx-licht-ssot.test.ts gruen, tsc rc=0, kein 0x3a4a5c/0x101724 im Code von water.ts.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T20:25:54Z",
+          "by": "build",
+          "text": "todo → doing: Start: PAL_RGB_WATER/DEEP aus PAL[C.fogBlue]/PAL[C.night]."
+        }
+      ],
       "created": "2026-12-01T20:21:59Z",
-      "updated": "2026-12-01T20:21:59Z"
+      "updated": "2026-12-01T20:25:54Z"
     },
     {
       "id": 33760,
