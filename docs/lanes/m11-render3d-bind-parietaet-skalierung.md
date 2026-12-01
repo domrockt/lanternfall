@@ -15,6 +15,22 @@ konstanten Rohwerten:
 | 2 | Charakter-XP | `applyXp(xpState, amount)` | `Math.max(0, amount * (1 + xpPct/100))` (`src/scenes/Run.ts:1646`), xpPct aus `CHARACTERS[id].mods` |
 | 3 | Charakterwechsel | Konstante `BIND_PLAYER_CHARACTER = "kael"` (`simSource.ts:159`) | Instanzfeld + `setPlayerCharacter(id)` (Start-Build/Mods neu) |
 
+## Ergebnis
+
+Alle drei Lücken sind geschlossen (K1–K3), der Erhalt ist grün (K4), die Probe
+meldet `PASS true` (K5). Offen ist nur der `main.ts`-Anschluss — in diesem Job
+TABU, exakter Diff-Vorschlag unten.
+
+| Karte | Inhalt | Commit |
+|---|---|---|
+| #33077 K0 | Baseline (vor Fix) | `ae2a37955` |
+| #33078 K1 | Gegner-Tempo via `enemySpeedScale` | `78c6d7fba` |
+| #33079 K2 | XP-Mod `xpPct` | `a7135f791` |
+| #33080 K3 | `setPlayerCharacter` | `f531fa215` |
+| #33081 K4 | Erhalt + Vertragskorrektur | `a4e77ed46` |
+| #33082 K5 | Probe + Screenshot | `1c3f89ef0` |
+| #33083 K6 | Doku + `.lane-done` | Doku-Abschluss |
+
 ## K0 — Verify first: Vorher-Beleg (committet VOR dem Fix)
 
 Probe: `node scripts/m11-bind-parietaet-probe.mjs --tag baseline` (Seed 90210,
