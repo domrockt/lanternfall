@@ -178,6 +178,31 @@ try {
     args: ["--use-angle=gles-egl", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"],
   });
   const page = await browser.newPage({ viewport: { width: VW, height: VH } });
+  // Determinismus: der Live-`?sim=bind`-Pfad tickt nach ECHTZEIT — zwei Laeufe
+  // mit identischem Code differieren dann um ~27 % der Pixel (gemessen:
+  // before vs before2, |dLuma|>2). Der Pixeldiff (Briefing-Gate <= 0,5 %) ist
+  // so nicht aussagekraeftig. Deshalb treibt die Probe den rAF-Takt mit einer
+  // virtuellen Uhr: performance.now() = 16,667 ms je Frame. Kein Produktcode,
+  // reine Mess-Vorrichtung; Frame- und Tick-Zahl werden mitgeloggt.
+  result.fixedClock = !process.argv.includes("--real-clock");
+  if (result.fixedClock) {
+    await page.addInitScript(() => {
+      const realRaf = window.requestAnimationFrame.bind(window);
+      let virt = 0;
+      let frames = 0;
+      window.__probeClock = { virt: 0, frames: 0, target: Infinity, held: false };
+      performance.now = () => virt;
+      window.requestAnimationFrame = (cb) =>
+        realRaf(() => {
+          if (frames >= window.__probeClock.target) { window.__probeClock.held = true; return; }
+          virt += 1000 / 60;
+          frames++;
+          window.__probeClock.virt = virt;
+          window.__probeClock.frames = frames;
+          cb(virt);
+        });
+    });
+  }
   page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
   page.on("console", (m) => {
     if (m.type() !== "error") return;
@@ -189,12 +214,36 @@ try {
   result.url = url;
   await page.goto(url, { waitUntil: "load", timeout: 30000 });
   await page.waitForFunction("window.__lf3d && window.__lf3d.rendererString", null, { timeout: 30000 });
+  // Props-Texturen/GLBs async — vor der Wartezeit abwarten, sonst haengt der
+  // Bildinhalt am Lade-Zeitpunkt (nicht am Code-Stand).
+  await page.evaluate(async () => {
+    const ready = window.__lf3d?.propsReady;
+    if (ready && typeof ready.then === "function") await Promise.race([ready, new Promise((r) => setTimeout(r, 15000))]);
+  });
   result.rendererString = await page.evaluate("window.__lf3d.rendererString");
   result.rendererValid = !/swiftshader|llvmpipe|software|basic render/i.test(String(result.rendererString ?? ""));
   if (!result.rendererValid) result.errors.push(`Ungueltiger WebGL-Renderer: ${result.rendererString}`);
 
-  // Vorher festgelegte Wartezeit (Briefing: --wait 4000), dann Standbild.
-  await page.waitForTimeout(WAIT);
+  // Vorher festgelegte Wartezeit (Briefing: --wait 4000) — bei fester Uhr als
+  // FESTES FRAME-BUDGET: 4000 ms / (1000/60) = 240 Frames nach dem Ready-Punkt.
+  // Nur so rendern beide Laeufe exakt denselben Sim-Tick (Wall-Clock-Wartezeit
+  // lieferte 360 vs 424 Frames = anderer Spielzustand).
+  if (result.fixedClock) {
+    // ABSOLUTER Frame-/Tick-Stopp statt Wartezeit: der rAF-Treiber haelt bei
+    // Tick TARGET an (kein weiterer Callback -> Standbild). Beide Laeufe
+    // rendern dann exakt denselben Sim-Tick; relative Budgets reichten nicht,
+    // weil die Frame-Zahl bis zum Ready-Punkt streut (360/380/424 beobachtet).
+    const target = Number(arg("frames", "420"));
+    result.freezeTick = target;
+    const at = await page.evaluate(() => window.__probeClock.frames);
+    result.framesAtReady = at;
+    if (at >= target) result.errors.push(`Tick-Stopp ${target} bereits ueberschritten (ready bei ${at})`);
+    await page.evaluate((n) => { window.__probeClock.target = n; }, target);
+    await page.waitForFunction(() => window.__probeClock.held === true, null, { polling: 50, timeout: 60000 });
+    result.waitFrames = target;
+  } else {
+    await page.waitForTimeout(WAIT);
+  }
 
   const shotPath = resolve(OUT, `m11-palette-fx-licht-${LABEL}.png`);
   await page.screenshot({ path: shotPath });
@@ -204,7 +253,13 @@ try {
   result.simState = await page.evaluate(() => {
     const s = window.__lf3d?.simSource;
     if (!s) return null;
-    return { kind: s.kind, count: typeof s.count === "function" ? s.count() : null, player: typeof s.player === "function" ? s.player() : null };
+    return {
+      kind: s.kind,
+      count: typeof s.count === "function" ? s.count() : null,
+      player: typeof s.player === "function" ? s.player() : null,
+      tick: typeof s.tick === "function" ? s.tick() : null,
+      probeClock: window.__probeClock ?? null,
+    };
   });
 
   const dataUrl = `data:image/png;base64,${png.toString("base64")}`;
