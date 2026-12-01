@@ -28,7 +28,7 @@
  * - Leuchtpilz-Punktlichter (Lane m11-render3d-pilz-punktlicht, K1): bis 3
  *   kühltürkise Punktlichter an deterministischen Leuchtpilz-CLUSTERN —
  *   Positionen aus dem Prop-Layer (InstancedMesh mit Emissive = PROP_PILZ_EMISSIVE
- *   0x59ffe6, Fallback- UND GLB-Pfad), Zell-Clustering 2,5 m, Auswahl der dem
+ *   = FX_LIGHT_V2.mushroomMirror, Fallback- UND GLB-Pfad), Zell-Clustering 2,5 m, Auswahl der dem
  *   Spieler nächsten Cluster (selectFireflyLights-Muster), kleiner Radius.
  *   Kein Überstrahlen der nahen Requisiten: Radius 4,5 m, Decay 2, Intensität
  *   moduliert. Der Laternenkreis des Helden bleibt der dominante warme Akzent.
@@ -42,6 +42,7 @@ import * as THREE from "three";
 import { PAL, C } from "../palette";
 import { applyLanternReaction, LF_VWORLD_DECL_RE, type LanternUniforms } from "./materials";
 import { PROP_PILZ_EMISSIVE } from "./props";
+import { FX_LIGHT_V2 } from "./fxLights";
 import {
   FIREFLY_COUNT,
   WISP_VIEW_CENTER_X,
@@ -383,7 +384,9 @@ export const FIREFLY_LIGHT_RADIUS = 7;
  *  treibt auch sein Streulicht, deterministisch aus t + Welt-Hash). */
 export const FIREFLY_LIGHT_INTENSITY = 2.2;
 /** Lichtfarbe: amber (PAL 20) — Glut-Richtung wie fireflyTint, hell genug
- *  für einen sichtbaren Abfall auf Boden/Wasser. */
+ *  für einen sichtbaren Abfall auf Boden/Wasser. Bewusst die WARM-Paletten-
+ *  Referenz und NICHT die türkise FX-Licht-SSOT (fxLights.ts): das
+ *  Glühwürmchen ist eine warme Glut, keine Pilz-/Wisp-Lichtquelle. */
 export const FIREFLY_LIGHT_COLOR = PAL[C.amber];
 
 /** Fragment-Wrap: summiert die ≤ 4 Lichter (xyz Position, w Intensität 0..1)
@@ -419,15 +422,16 @@ export interface FireflyUniforms {
 export interface FireflyLightInfo { x: number; y: number; z: number; intensity: number }
 
 // --- Leuchtpilz-Punktlichter (Lane m11-render3d-pilz-punktlicht, K1) --------
-/** Leucht-Farbe der Pilze: SSOT props.ts PROP_PILZ_EMISSIVE (0x59ffe6) —
+/** Leucht-Farbe der Pilze: SSOT props.ts PROP_PILZ_EMISSIVE (= Ableitung
+ *  FX_LIGHT_V2.pilzEmissive in fxLights.ts) —
  *  direkt IMPORTIERT statt kopiert (Karten #24262 Lane
  *  m11-render3d-pilz-emissive-const und #24441 Lane
  *  m11-render3d-lights-pilz-farb-bind, inhaltlich identisch): der alte
  *  Kopierwert 0x3fd0c9 (Briefing des Pilz-Punktlicht-Briefings) wurde NIE als
  *  Emissive gesetzt — isPilzMesh verglich gegen eine Farbe, die im Laufzeit-
  *  Graph nicht existiert, und alle 3 Pilz-Lichter blieben w=0 (Vorher-Probe,
- *  beides K1/K2). Kopien driften (props.ts wurde 2026-11-29 auf 0x59ffe6
- *  umgestellt, die Kopie blieb) — ab jetzt führt die SSOT. Der PointLight-
+ *  beides K1/K2). Kopien driften (props.ts wurde 2026-11-29 auf den
+ *  Türkis-Licht-Ton umgestellt, die Kopie blieb) — ab jetzt führt die SSOT. Der PointLight-
  *  Farbe folgt automatisch derselbe SSOT-Wert. */
 export const PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE;
 /** Deckel laut Briefing: Cluster ~2–4 Lichter → 3 aktive Punktlichter im
@@ -456,7 +460,7 @@ export const PILZ_CLUSTER_CELL_M = 2.5;
 
 /** Identifikation eines Leuchtpilz-InstancedMesh OHNE props-Import: beide
  *  Pfade des echten Prop-Layers (propsGltf Fallback UND GLB) setzen Emissive
- *  exakt auf PROP_PILZ_EMISSIVE (0x59ffe6, props.ts) — kein anderer Typ leuchtet. */
+ *  exakt auf PROP_PILZ_EMISSIVE (= FX_LIGHT_V2.pilzEmissive, props.ts) — kein anderer Typ leuchtet. */
 export function isPilzMesh(o: THREE.Object3D): o is THREE.InstancedMesh {
   if (!(o as THREE.InstancedMesh).isInstancedMesh) return false;
   const mat = (o as THREE.InstancedMesh).material as THREE.MeshToonMaterial | undefined;
@@ -713,7 +717,7 @@ export const PILZ_GLOW_TEX_SIZE = 96;
 export function makePilzGlowTexture(size: number = 32): THREE.DataTexture {
   const S = size;
   const ssot = PILZ_LIGHT_COLOR; // PROP_PILZ_EMISSIVE — SSOT, kein Duplikat
-  const hot = 0x8fa0a6; // paleMist (PAL 9) — kühler Weiß-Kern des Glints
+  const hot = PAL[C.paleMist]; // kühler Weiß-Kern des Glints
   const data = new Uint8Array(S * S * 4);
   const c = (S - 1) / 2;
   for (let y = 0; y < S; y++) {
@@ -799,10 +803,13 @@ export const WISP_LIGHT_RADIUS = 3.5;
  *  Nacht-Tor der Irrlichter treiben auch ihr Streulicht, deterministisch). */
 export const WISP_LIGHT_INTENSITY = 2.2;
 /** Lichtfarbe: FLACHE türkis-Farbe (wispTint-AN-Familie, Hue 171°) — dieselbe
- *  Licht-Ausnahme der Palette-Regel wie WISP_TINT_ON (details.ts). Bewusst
- *  NICHT aus dem warmen Glow-Sprite-RGB abgeleitet (Produkt-Falle, Lane-Doku
- *  tuerkis-irrlichter „Umsetzung" Punkt 3). */
-export const WISP_LIGHT_COLOR = 0x59ffe6;
+ *  Licht-Ausnahme der Palette-Regel wie WISP_TINT_ON (details.ts). Wert kommt
+ *  jetzt aus der EINEN v2-FX-Licht-SSOT (`FX_LIGHT_V2.mushroomMirror`,
+ *  fxLights.ts): Wisp, Pilz-Kappe und Wasser-Spiegelung sind dieselbe
+ *  Lichtquelle, nur an verschiedenen Flächen. Bewusst NICHT aus dem warmen
+ *  Glow-Sprite-RGB abgeleitet (Produkt-Falle, Lane-Doku tuerkis-irrlichter
+ *  „Umsetzung" Punkt 3). */
+export const WISP_LIGHT_COLOR = FX_LIGHT_V2.mushroomMirror;
 /** Flacher türkis Tint im sRGB-Raum (Spiegel WISP_TINT_ON) für den Fragment-Wrap:
  *  multiplikativer Cool-Tint + flacher additiver Rest — Neutral bei wF = 0. */
 export const WISP_LIGHT_TINT: [number, number, number] = [0.35, 1.0, 0.9];
