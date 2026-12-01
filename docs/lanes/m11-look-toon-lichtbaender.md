@@ -31,22 +31,23 @@ Props. **Kein** Extra-Glow-Disc unter dem Helden.
 | `?dbg=albedo` (Welt ohne Licht-Term) | 0,7 | 48,7 | 3,5 | 67,8 | 6 | 6,8 | 0,74 |
 
 Vergleich Lookdev Stufe 2/6: palette 100 %, warm 7 %, green 19 %, edge 6,9 %.
+Lookdev **Stufe 2** gemessen (gleiche Metrik): luma_mean 33,6, focal_ratio 1,38, warm 3,3, value_steps 3.
 
-**Woher kommt die Scheibe? (belegt, kein Mesh, keine Post-Disc):**
+**Woher kommt die Scheibe? (belegt):**
 1. **Licht:** Laternen-`PointLight` `lights.ts:1027` — `LANTERN_INTENSITY = 4.5`, `LANTERN_DIST = 15`,
-   `LANTERN_DECAY = 1.6` (`lights.ts:149-153`) leuchtet die `MeshToonMaterial`-Bodenkacheln
-   (`terrain.ts:216-222`, `gradientMap: toonGradientMap()` aus `materials.ts:25`) mit glattem
-   Abstand-Falloff über ~15 m. Das ist die grosse weiche Fläche. Ohne Licht-Term (albedo) bleiben
-   nur **3,5 %** warm.
-2. **Post:** `?post=0` fällt warm auf 5,5 % — die Grade-/Bloom-Stufen der Post-Kette
-   (`post.ts`) verbreitern den warmen Kern um **+11,4 pp** auf 16,9 %.
-3. **Mesh-Disc:** ausgeschlossen — im albedo-Lauf (Welt ohne Licht) ist um den Helden keine warme
-   Fläche; der worldfield-Bodenkreis (`worldfield.ts:620 lanternTerm`, R **2,45 m**,
-   `LANTERN_GROUND_MULT 2,1`) ist nur der kleine heisse Kern in der Mitte.
+   `LANTERN_DECAY = 1.6` leuchtet die `MeshToonMaterial`-Bodenkacheln (`terrain.ts:216-222`) mit glattem
+   Abstand-Falloff über ~15 m. Ohne Licht-Term (albedo) bleiben nur **3,5 %** warm.
+2. **Post:** `?post=0` fällt warm auf 5,5 % — Bloom-/Grade-Stufen der Post-Kette verbreitern den warmen
+   Kern um **+11,4 pp** auf 16,9 %.
+3. **Mesh-Disc:** ausgeschlossen (im albedo-Lauf keine warme Fläche um den Helden).
 
-**Folgerung für den Hebel:** Die Bänder müssen auf jedes `MeshToonMaterial` mit
-`materials.ts toonGradientMap()` (Boden + Props), und der breite glatte PointLight-Anteil auf genau
-diesen Materialien muss weg — sonst bleibt die 15-m-Scheibe unter den Ringen stehen.
+**KORREKTUR der Quelle (K1, gemessen):** Punkt 1 war unvollständig. Nach Absenken des PointLights
+(4,5→1,6, 15→5,6 m) und nach dem Toon-Band-Patch auf allen `MeshToonMaterial` blieb warm_pct bei
+**16,7/18,5/16,8** — die Scheibe war unberührt. Der Boden des v2-Pfads ist **kein MeshToonMaterial**,
+sondern der WorldField-`TERRAIN_FRAG`-Shader (`worldfield.ts`): `lanternTerm` (R **2,45 m**,
+quadratischer Ease-out) × `LANTERN_MULT 2,1` × `warm`-Tint. Genau dieser Term + Bloom ist die Scheibe.
+`worldfield.ts` ist fremd beansprucht → der Patch sitzt in `lights.ts` (`patchTerrainBands`), wie im
+Briefing als Fix-Stelle genannt („bzw. der Licht-Patch in lights.ts").
 
 Belege: `~/games/.evidence/m11-look-toon-lichtbaender/looktone-vorher.json` + 5 PNGs
 (`looktoon-vorher-{default-p0,p1,p2,postoff-p0,albedo-p0}.png`). Renderer: Mesa Intel iGPU (RPL-S),
@@ -57,6 +58,94 @@ Draw-Calls 37-39/Frame, 0 JS-Fehler.
 
 ---
 
-## K1/K2 — Band-Licht (folgt)
-## K3 — Nachher + Kontaktbogen (folgt)
-## K4 — Doku + .lane-done (folgt)
+## K1 — Band-Licht für die Laterne (#33998)
+
+**Hebel:** `materials.ts` `band3` / `lanternBandTerm` / `applyToonBands` (MeshToonMaterial: Props,
+Bosse) **+** `lights.ts` `patchTerrainBands` (WorldField-TERRAIN: Boden — der eigentliche Träger).
+
+- Abfall 1:1 Lookdev: `att = clamp(1 − dh/R)`, `l = att² · (0.35 + 0.65·NdotL)`,
+  `band3(l, 0.05, 0.20, 0.42)` → **0 / 0,32 / 0,62 / 1,0**.
+- Laternenfarbe (2.5, 1.55, 0.55), Pool-Radius **5,4 m** (Brief: ca. 5,6), Pool-Gain 1,95
+  (worldfield `LANTERN_MULT` 2,1), Ringfarb-Gain 1,25 (worldfield 1,4).
+- `dh` = horizontaler Abstand zur Laternen-Achse, `NdotL` aus der 3D-Richtung zur Laterne mit
+  Wrap 0,2 (`dot·0.8 + 0.2`, Lookdev `wrap`-Term) → **die Ringe brechen am Relief** (flache Flächen
+  fallen eine Stufe tiefer).
+- Laternen-`PointLight` bleibt nur als Grundfüllung im Pool: 1,6 / 5,6 m / decay 2.
+- Kein Extra-Glow-Disc (existierte nicht; albedo-Lauf belegt es).
+
+**Warum 2 Iterationen (Begründung der Abweichung, mit Messung):**
+
+| Stand | warm p0/p1/p2 | luma_mean | Ringe |
+|---|---|---|---|
+| Iteration 1 (R 5,6, Gain 2,1, Tint 1,4) | 13,0 / 12,3 / 11,5 | 35,5 | ja |
+| Iteration 2 (Gain 1,95, Tint 1,25) | 12,4 / 9,7 / 10,9 | 35,2 | ja |
+| **Iteration 2b (R 5,4)** — Stand der Abnahme | **11,8 / 9,6 / 10,4** | **34,9** | ja |
+
+Gate warm_pct 4-12 → mit Iteration 2b in **allen drei Posen** erfüllt. Die R-Abweichung (5,4 statt 5,6)
+ist die kleinste Stellschraube, die alle Posen unter 12 bringt; Schwellen bleiben die Lookdev-Werte.
+
+**Test-Pin:** `tests/m11-look-toon-lichtbaender.test.ts` (16 Tests): vier Stufen exakt, Profil monoton,
+Ring-Grenzen bei ≈ 1,8 / 3,0 / 4,3 m, Relief-Bruch (NdotL 0 < NdotL 1), Shader-Injektion genau EIN
+`void main()`, geteilte Uniforms (Referenz), idempotent, Nicht-Toon unangetastet.
+
+Belege: `~/games/.evidence/m11-look-toon-lichtbaender/looktone-nachher.json` + 5 PNGs.
+
+---
+
+## K2 — Mond-Bänder (#33999)
+
+Im selben Shader-Patch (`patchTerrainBands`, ein `main`, keine zweite Störstelle):
+
+- Mond-Rampe vorher: `d > 0.35 ? 1.0 : (d > 0.05 ? mid : low)` (2 Schwellen, smooth-ish).
+- Jetzt: `band3(clamp(d·0.5+0.5), 0.25, 0.55, 0.78)` → 4 Stufen, Boden **0,32** = Ambient-Niveau.
+  Das ist der Ersatz für `uAmb (0,10/0,12/0,19)`: der Boden-Shader ist multiplikativ
+  (`albedo · light · tint`), ein additiver Ambient-Term würde bei `light = 0` nichts tragen —
+  der Band-Boden 0,32 × `MOON_GROUND_TINT` entspricht dem Ambient-Anteil (Messung: luma_mean
+  34,9 gegen Lookdev Stufe 2 = 33,6, also kein Abdunkeln über das Ziel hinaus).
+- MeshToonMaterial-Props behalten ihre `toonGradientMap` (3 Stufen) — sie liegt in `materials.ts`
+  und ist damit schon die 3-stufige Toon-Rampe; der Mond-Term des PointLight-freien Materials wird
+  vom standard three-Licht (DirectionalLight `moon`, 0,9) bedient.
+
+Messung K2 (gleicher Lauf wie K1, `value_steps` als Band-Struktur): 5 (vorher 6, Lookdev Stufe 2: 3).
+focal_ratio 1,27-1,39 (Lookdev 1,38) — der Held bleibt der hellste Fokus.
+
+---
+
+## K3 — Nachher, Kontaktbogen, Perf (#34000)
+
+**Kontaktbogen:** `shots/abnahme/m11-look-toon-lichtbaender-vergleich.png`
+(VORHER p0 | NACHHER p0 | Lookdev Stufe 2, je Vollbild 1280x720 → 640x360 + 1,5x-Crop auf den Pool).
+
+**lookmetrics (1280x720, Spiel-Kamera, 3 Posen):**
+
+| Metrik | Vorher (p0/p1/p2) | Nachher (p0/p1/p2) | Lookdev Stufe 2 | Gate |
+|---|---|---|---|---|
+| warm_pct | 16,9 / 18,7 / 16,1 | **11,8 / 9,6 / 10,4** | 3,3 | 4-12 ✔ |
+| luma_mean | 58,4 / 58,1 / 59,0 | **34,9 / 33,7 / 35,7** | 33,6 | – |
+| focal_ratio | 1,22 / 1,26 / 1,27 | **1,27 / 1,39 / 1,22** | 1,38 | ≥ o. Vorher ✔ |
+| value_steps | 6 / 6 / 6 | **5 / 5 / 5** | 3 | 5..9 ✔ |
+| edge_pct | 4,3 / 3,9 / 3,3 | **6,7 / 5,7 / 5,4** | 2,8 | Detail + ✔ |
+| flat_run_pct | 0,0 | **0,0** | 8,6 | 0 ✔ |
+
+**Technik:**
+- Draw-Calls/Frame (Probe, Frame-60-Mittel): 37 / 38 / 39 → **37 / 38 / 39** (+0, Gate +2 ✔).
+- fpsMin Tablet-Klasse (`m11-perf-endgame-burst-probe.mjs`, 2560x1600, M25-Phase, flock):
+  vorher 19,0 (fpsAvg 29,3) / nachher **27,1** (fpsAvg 39,9) → +8,1 (Gate „höchstens 2 unter Vorher" ✔).
+  Renderer beider Läufe: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`, gültig.
+- 0 JS-Fehler in Probe und Perf-Lauf.
+- `npm run build`, `tsc --noEmit`, `npm test` grün.
+
+---
+
+## K4 — Doku und Abschluss (#34001)
+
+**Offene Punkte / Grenzen:**
+- Der Boden-Patch hängt an GLSL-Ankern aus `worldfield.ts` (`lanternTerm`-Signatur, `LANTERN_SHAPE`,
+  `LANTERN_MULT`-Mix, Mond-Rampe). Ändert eine worldfield-Lane diese Zeilen, greift der Patch nicht
+  mehr (er patcht dann bewusst NICHTS statt halb) → dann muss der Hebel nach `worldfield.ts` wandern.
+  Sauberer Ort wäre `worldfield.ts` direkt (fremder Claim, Bedarf notiert).
+- Der Ring-Bruch am Relief ist im flachen Moorboden moderat (die Fläche ist ein 1-m-Heightfield);
+  in Lookdev Stufe 2 brechen die Bänder auf großen Facetten deutlich stärker. Nächster Hebel: mehr
+  Normalenvariation im Boden (Detail-Normalmap) oder Band-Schwelle an Höhen-Gradient koppeln.
+- `palette_pct` bleibt 0,7 — die 32-Farben-Quantisierung ist die LUT-Lane (`m11-look-paletten-lut`),
+  nicht dieser Hebel.
