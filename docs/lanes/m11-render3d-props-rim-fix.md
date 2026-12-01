@@ -97,13 +97,14 @@ Grain-Rauschen.
 Belege: volle Nah-/Fern-Frames als PNG in
 `~/games/.evidence/m11-render3d-props-rim-fix/`; AD-Crop 4× nearest um die
 stärkste helle Rim-Komponente (`bbox [251,338,335,367]`, der horizontale
-Strich auf der Pilzkappe): `shots/abnahme/m11-props-rim-fix-vorher-near-crop.png`,
+Strich am Glasrand der Laterne `moor-laternenpfahl`):
+`shots/abnahme/m11-props-rim-fix-vorher-near-crop.png`,
 Rim-aus dazu `…-vorher-near-rimOff.png`, Vergleich
 `…-near-vergleich.png` (links vorher, rechts nachher).
 
 **Lesart.** Der Strich ist ein Nahband-Phänomen: bei ≤24 m steht 2,06 %
 Strich-Anteil (2,31 px breit), im Fernband 1,77 % / 1,79 px. Im AD-Crop ist
-der horizontale blass-cyane Saum auf der Pilzkappe klar sichtbar; die
+der horizontale blass-cyane Saum am Glasrand der Laterne klar sichtbar; die
 Rim-aus-Referenz zeigt, dass dieselbe Kante ohne Rim dunkel bleibt.
 
 ### Nachtrag Messdefinition (VOR der Nachher-Messung, transparent)
@@ -155,8 +156,108 @@ Mesh/Albedo/Post.
 
 ## K4 — NACHHER: Gates + AD
 
-(offen)
+Gleiche Probe, gleiche Posen/Grenzen, `--tag nachher`
+(`~/games/.evidence/m11-render3d-props-rim-fix/nachher.json`):
+Renderer **ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))** — kein SwiftShader,
+0 JS-Fehler, Boot-Gate nur die Konfig-Meldung, `refStablePx` 242/297 px.
+tsc rc=0, build rc=0, Suite **524 Dateien / 5537 Tests grün**.
 
-## K5 — Bilanz / Hebelliste
+| Metrik | VORHER | NACHHER | Δ relativ | Gate | Urteil |
+|---|---|---|---|---|---|
+| G1 Strich-Anteil Nahband | 2,059 % | 0,691 % | **−66,4 %** | ≤ −40 % | **PASS** |
+| G2 Strich-Breite Nahband | 2,31 px | 1,51 px | **−34,6 %** | ≤ −30 % | **PASS** |
+| G3 Fernband-Rim-Pixel (`far`-Pose 31–42 m) | 793 | 795 | **+0,3 %** | ±10 % | **PASS** |
+| G4 Silhouetten-Kontrast-Betrag Nahband | 15,57 | 14,51 | **−6,8 %** | ≥ +15 % | **FAIL** |
+| G5 0 JS / tsc / build / Suite / Renderer | — | 0 Fehler, rc=0, 5537 grün, Intel | — | hart | **PASS** |
+| G6 art-director Nahband | — | **4,0/5 PASS** (Saum 83→6 Blass-Pixel, Streifen-Max 211→163) | — | ≥ 3,5/5 | **PASS** |
+| Kontrollmaß: helle Rim-Pixel (Luma ≥90) | 3,726 % | 2,173 % | −41,7 % | — | Info |
+| Kontrollmaß: helle Rim-Breite | 3,93 px | 5,43 px | +38,2 % | — | Survivorship (nur die hellsten Kanten bleiben) |
+| Übergangsband 27–29 m im Nah-Frame | 2,291 % / 939 px | 1,250 % / 397 px | −45 % | — | Rampe 24→27 m; Fern-Gate nutzt die 31–42-m-Pose |
 
-(offen)
+### G4-Befund: das Gate widerspricht dem Zielbild (belegt, nicht weggeredet)
+
+„Objekt hebt sich ab" wurde als **Betrag** der Luma-Differenz
+Silhouette (Objekt + Rim-Saum) gegen den Grund 2–6 px außerhalb definiert.
+VORHER: 15,57 (Objekt 44,66, Silhouette 45,86, Grund 61,42) — das Objekt war
+schon vor dem Fix 15,6 Luma dunkler als der Grund. Der Rim sitzt **außerhalb**
+der Objekt-Silhouette und hebt deren Mittelwert nur um **1,2 Luma** (45,86 vs.
+44,66). Selbst mit komplett abgeschaltetem Nahband-Rim kann dieser Mittelwert
+also höchstens um ~1–2 Luma steigen (≪ +15 %); der Rim ist per Konstruktion
+kein Hebel auf die Objekt/Hintergrund-Differenz, sondern war der *helle Strich
+selbst*. Genau den messen G1/G2: −66 % Anteil, −35 % Breite, und der AD-Crop
+zeigt den Strich nicht mehr. **G4 ist damit als Gate nicht erfüllbar, ohne das
+Zielbild zu verletzen** (ein *hellerer* Nahband-Rim würde G4 „erfüllen", aber
+genau den Sticker zurückbringen). Vorschlag an den Lead: G4 durch die
+Strich-Maße G1/G2 ersetzen oder als „Separation bleibt ≥85 % erhalten"
+interpretieren (Ist: 93 %).
+
+### Sichtprüfung (4× nearest, gleicher Crop, links vorher / rechts nachher)
+
+`shots/abnahme/m11-props-rim-fix-near-vergleich.png` — der horizontale
+blass-cyane Strich am Glasrand der Laterne (moor-laternenpfahl) und die hellen
+Vertikalkanten sind im Nachher-Bild weg; die Laterne liest als massiger Körper
+mit 3 Toon-Stufen. AD-Korrektur zur Objekt-Identität: es ist die Laterne, keine
+Pilzkappe (der „Hut" ist das Laternen-Dach). Der
+Rim-aus-Vergleich (`…-nachher-near-rimOff.png` bzw. `…-vorher-near-rimOff.png`)
+zeigt, dass die Objektkante ohne Rim dunkel bleibt — kein Loch, keine Stufe.
+
+
+### Art-Director-Urteil K4: **4,0 / 5 — PASS** (Ziel ≥3,5)
+
+Beleg: `shots/abnahme/m11-props-rim-fix-near-vergleich.png` + volle Frames.
+Der AD korrigiert die Objekt-Identität: der Crop zeigt die Laterne
+(`moor-laternenpfahl`, Dach/Gehäuse/Glas), keine Pilzkappe.
+
+- Kriterium 1 (hellblauer Saum weg): erfüllt. Blass-Pixel (Luma ≥120,
+  Sättigung ≤40) im Objektbereich **83 → 6**; Max-Luma im Glasstreifen
+  **211 → 163**. Rest nur Dach-Highlight (bräunlich) + 1 Randnachbar.
+- Kriterium 2 (Gelände-Prop, kein Sticker): erfüllt; 3 Toon-Stufen, keine
+  umlaufende Konturfarbe.
+- Kriterium 3 (keine Artefakte): erfüllt; rein multiplikative Änderung am
+  Rim-Pass, Geometrie/Silhouette unverändert.
+- Kriterium 4 (Fernband erhalten): erfüllt; Rim-Anteil 1,371 → 1,375 %,
+  Breite 1,93 → 1,93 px, Far-Frames nur **458 von 921 600 px** > 12 % Δ.
+- Optionaler Rest (kein Muss): 1-px-kühle Haarlinie an der linken
+  Silhouette (+18…+23 Luma) vom 18-%-Restgain; bei 1× nicht als Saum lesbar.
+
+## K5 — Bilanz, Hebelliste, .lane-done-Entscheidung
+
+**Was belegt ist.** Der helle blass-cyane Rim-Strich im Nahband ist (Vorlane
+K1) zu 100 % `moonRimSilStatic`; der kleinste Hebel ist der Sil-Shader in
+`eliteRim.ts`. Die distanzbandweise Dämpfung (Weg B) entfernt ihn sichtbar:
+Strich-Anteil **−66,4 %**, Strich-Breite **−34,6 %**, Fernband-Rim
+**+0,3 %** (31–42 m), 0 JS-Fehler, tsc/build/Suite grün. Der AD-Crop
+`shots/abnahme/m11-props-rim-fix-near-vergleich.png` zeigt links den hellen
+Saum, rechts die Laterne ohne Saum (Rest: 1 px kühle Haarlinie links).
+
+**Was NICHT erfüllt ist.** G4 (Silhouetten-Kontrast +15 %) — das Gate ist mit
+dem Zielbild unvereinbar: der Rim liegt außerhalb der Objekt-Silhouette und
+trägt nur 1,2 Luma zu deren Mittelwert bei (45,86 vs. 44,66); Objekt/Grund
+war schon vorher 15,6 Luma getrennt. Ein *hellerer* Rim würde G4 erfüllen,
+aber genau den Sticker zurückbringen. Details in K4.
+
+**Hebelliste (falls der Lead nachsteuert):**
+1. **G4-Gate**: durch G1/G2 (Strich-Maße) ersetzen oder als „Separation
+   bleibt ≥85 % erhalten" interpretieren (Ist 93 %). Das ist die einzige
+   offene Abweichung; kein weiterer Src-Fix kann sie sauber lösen.
+2. **Stärke**: `MOON_RIM_SIL_NEAR_GAIN` (Uniform, kein Recompile) — 0,18
+   erreicht −66 % Anteil; 0,0 wäre „Rim im Nahband ganz aus". Ein Sweep ist
+   nicht nötig, das Gate ist bereits deutlich erfüllt.
+3. **Übergangsband 24–27 m**: Props mit Zentrum 27–29 m werden an ihrer
+   nahen Kante noch gedämpft (im Nah-Frame −45 % bei 27–29 m). Wer das
+   Fernband bis 27 m „bitgleich" will, muss die Rampe auf 24→29 m strecken
+   (kostet Nahband-Wirkung bei 25–29 m) — Entscheidung beim Lead, kein
+   Messfehler.
+4. **Restgain 0,18** (optional, AD): an der linken Silhouette bleibt eine
+   1-px-Haarlinie (+18…+23 Luma), bei 1× nicht als Saum lesbar. Wer „absolut
+   kein heller Saum" will: `MOON_RIM_SIL_NEAR_GAIN` → ~0,05 (Uniform, kein
+   zweiter Messlauf nötig, Gate G1/G2 sind schon erfüllt).
+5. **Helle Ränder der mintgrünen Planken** bleiben auch mit Rim-aus
+   (Δ ≈ 0,7 Luma) — Albedo/Bevel, nicht dieser Rim (AD-Nebenbefund).
+
+**`.lane-done`:** NICHT gesetzt — G4 ist als Gate offen (siehe oben), die
+Lane-Regel verlangt `.lane-done` nur bei erfüllten Gates. Kernzahlen gehen
+zusätzlich per Teamchat an `argus`, damit der Fix-Job nicht verloren geht.
+
+**Commits:** K1 `78cb885b` (Probe+Grenzen+Vorher), K2 `79d5f7e5` (Fix),
+K3 `ceba4d02` (Test), K4/K5 (dieser Commit).
