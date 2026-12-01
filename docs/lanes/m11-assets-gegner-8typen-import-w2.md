@@ -76,3 +76,21 @@ bomber/centipede/horror/toad/treant wurden nie geforjt.
 
 **Bedarf** (steht in `~/games/.assetforge/requests.md`, Claude betreut Doms PC):
 8 Schmiede-Bakes mit den unten dokumentierten Hebeln.
+
+### Hebel je Typ (aus den Fehl-Jobs, nicht geraten)
+
+| Typ | Status heute | Hebel für den Bake |
+|---|---|---|
+| wolf | `20261129-070641-wolf-9323` FAIL `NOT_ANIMATED` („Preset moves are for humanoids only") | Vierbeiner-Walk-Preset (analog zum wisp-hover-Fix vom 30.11.) |
+| centipede | nie geforjt | Kriecher-/Vierbeiner-Walk, lang + flach (heightM 0,34) |
+| toad | nie geforjt | Vierbeiner-Walk im Hock-Muster (heightM 0,74) |
+| horror | nie geforjt | `move: hover` — fußloser Schweber, Pfad ist seit dem Worker-Fix vom 30.11. belegt (wisp-hovertest 8×8) |
+| mudling | caf7 + 4d47 FAIL `NOT_ANIMATED` (2 verschiedene Hebel) | Blob ohne Beine → `move: hover`/Squash ohne Rig; Konzept liegt in `20261130-084422-mudling-konzept-392b` |
+| slime | ed76 2/5, 4459 3/5 — beide FAIL | Flanken-Schalen im Bake entfernen oder massiv machen; Farbpin auf Materialfarbe fogBlue (nicht Weiß); Glow-Augen als runde Amber-Scheibe ≥ 8 px |
+| bomber | nie geforjt | Stubby-Walk (kurze Beine, heightM 0,72) |
+| treant | nie geforjt | langsamer Sway-Stand-Walk (heightM 2,1) |
+
+Wichtig für den Import nach dem Bake: die Kette braucht `px 512 / dirs 8 / frames 8`
+(8×8-Bogen). Sobald ein Bake in `.assetforge/done/` liegt, genügt
+`--import --types <typ> --write` (Eintrag in `TYPES` des Skripts), der Rest
+(Union-Bbox, Rand, 384²-Atlas, `sheet.json`) ist hier fertig und getestet.
