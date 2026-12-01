@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 29892,
+  "next": 30164,
   "cards": [
     {
       "id": 1,
@@ -47826,6 +47826,46 @@
       ],
       "created": "2026-12-01T03:06:21Z",
       "updated": "2026-12-01T03:06:58Z"
+    },
+    {
+      "id": 29892,
+      "title": "m11-assets-zellframing-rest-a K1: Vermessung Vorher \u2014 Gate-Probe auf 8 Atlanten + Skript",
+      "description": "Probe-Skript scripts/m11-enemy-zellframing-rest-a.mjs (Mehrtyp-Modus, Exit rc=2 bei Zellkontakt>0) auf abom/lich/voidcaller/bat/reaper_bat/ghoul/imp/gargoyle. Abnahme: Zellkontakt-Zahlen je Typ (TOP/BOT bei cellPx 96/4x4) reproduzieren die Inventar-Messung aus requests.md (abom 13/6, lich 14/14, voidcaller 14/13, bat 12/14, reaper_bat 10/14, ghoul 12/8, imp 9/12, gargoyle 9/8); Abweichung dokumentiert; Zahlen in docs/lanes/m11-assets-zellframing-rest-a.md + JSON-Beleg in ~/games/.evidence/.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-01T03:26:13Z",
+      "updated": "2026-12-01T03:26:13Z"
+    },
+    {
+      "id": 29893,
+      "title": "m11-assets-zellframing-rest-a K2: Import \u2014 Union-Bbox-Randcrop je Typ, Atlanten neu ableiten",
+      "description": "Je Typ Rand-Crop/Union-Bbox-Inset aus der vorhandenen Quelle (sheet.json quelle.doneDir/_albedo.png, 8x8-Kontaktbogen) mit wisp-Parameter-Muster (margin 4 px auf 96er-Zelle), cellPx 96 / 4x4 unveraendert, Zeile 3 = Spiegel von Zeile 1. Kein Forge-Re-Render, keine 512er-Neuforgung. Abnahme: 8 atlas.png neu geschrieben, sheet.json nur quelle/herleitung ergaenzt, Probe zeigt 0/0 Zellkontakt je Typ; git diff nur die 8 Typ-Dirs + Skript.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-01T03:26:13Z",
+      "updated": "2026-12-01T03:26:13Z"
+    },
+    {
+      "id": 29894,
+      "title": "m11-assets-zellframing-rest-a K3: Verifikation \u2014 Probe 0/0 je Typ, Test, Suite gruen",
+      "description": "Probe nachher 8/8 Typen 0/0 Zellkontakt TOP/BOT; tests/render3d-zellframing-rest-a.test.ts pinnt 4x4, cellPx 96, framesSource/dirsSource/worldHeightM je Typ, 0 opake Pixel an y=0/y=95, >=2 px Rand, Spiegel-Vertrag Zeile 3 = Spiegel Zeile 1; kein Test anderer Typen angefasst. Abnahme: npx vitest run tests/render3d-zellframing-rest-a.test.ts gruen, npm test gruen, tsc rc=0, npm run build rc=0.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-01T03:26:13Z",
+      "updated": "2026-12-01T03:26:13Z"
+    },
+    {
+      "id": 29895,
+      "title": "m11-assets-zellframing-rest-a K4: Sicht + Doku \u2014 Kontaktbogen vorher/nachher + In-Game-Shot",
+      "description": "Kontaktbogen shots/abnahme/m11-zellframing-rest-a-kontaktbogen.png (4x-Nearest-Crops, vorher/nachher, 8 Typen) + In-Game-Screenshot mit mehreren dieser Gegner (Renderer-Beleg Mesa Intel RPL-S, kein SwiftShader, 0 JS-Fehler im Boot). Doku-Abschnitt mit Zahlen + art-director-Urteil >=4/5 + .lane-done. Abnahme: Bilder im Spielgeschehen ohne angeschnittene Gliedmassen, AD >=4/5, Lane-Doku vollstaendig, .lane-done committet.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-01T03:26:13Z",
+      "updated": "2026-12-01T03:26:13Z"
     }
   ]
 }
