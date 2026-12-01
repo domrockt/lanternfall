@@ -368,3 +368,18 @@ Silhouetten/Farben); offen war nur Lesbarkeit/Größenparität.
 der Vertrag „keine Waffen-Projektile" gilt weiter (die Probe zählt flail/frost/storm/lantern
 weiter mit 0). Deshalb dort `&& !q.visual` ergänzt (+ Typfeld) und im Commit begründet — die
 Probe-Gates bleiben die schärfere Prüfung. Kein anderer Test betroffen (Suite grün).
+
+### Fremdvertrag blockiert den Tint-Hebel (ehrlicher Rest)
+
+Die von der AD-R2 für flail/lantern vorgeschlagenen **Kern-Tints** (`WEAPON_VFX_CORE_MIX`:
+flail t 0,35 → 0,10; lantern → glow(22) t 0,45) sind in dieser Lane **nicht auslieferbar**, weil
+drei fremde Pins sie exakt festhalten:
+- `tests/render3d-fx-kern-sat.test.ts` – „Fremd-Pins unberührt: WEAPON_VFX_CORE_MIX unverändert"
+  (Map-Gleichheit mit 5 Einträgen),
+- `tests/render3d-weapon-fx-zielbild.test.ts:65` (Kern-Mix-Vertrag exakt) und `:141`
+  („Ketten-Metall warm: flail r−b > 0,2"),
+- `tests/render3d-weapon-storm-sprite.test.ts:152` (`WEAPON_VFX_SPRITE_UNLIT`-Keys exakt `["storm"]`).
+Mit den Tints (lokal, verworfen) war die AD-Note 4/5; ohne sie bleibt nur der freie Hebel
+`WEAPON_VFX_SPRITE_SCALE`. Die Tints sind damit ein **Fremdvertrags-Bedarf** (Besitzer: Lanes
+fx-kern-sat / weapon-fx-zielbild), kein Waffenparitäts-Defekt: die v1-Parität selbst ist
+vollständig und gemessen grün (11/11 Gates).
