@@ -280,3 +280,59 @@ außerhalb der Waffen-Parität; `playerOrbState` wird nicht aufgeräumt (max. 6 
 - Akzeptiert als **offener Punkt** (Folgekarte im Backlog): `effectiveDuration`/Hourglass wirkt
   im Bind-Rebuild nicht auf Freeze/Lantern-Standzeit/thorn-Leben, und die Evolutionen laufen
   über Basis-Level statt eigener Evo-Stufenwerte.
+
+---
+
+## K7 AD-Hebel 1 ohne Fremddatei: Sicht-Schuss je Direkt-Schuss (Fortsetzung 22:35Z)
+
+Die AD-Runde 1 forderte „main.ts verdrahten" (6 Zeilen, fremd geclaimt). Der offene Punkt ist
+jetzt **innerhalb des eigenen Claims** gelöst, ohne `main.ts` anzufassen: der Bind-Pfad gibt dem
+bestehenden Renderer-Vertrag genau das, was er liest.
+
+**Ursache (unverändert gültig):** `feedLiveWeaponVfx()` in `src/render3d/main.ts:1461` speist sich
+ausschließlich aus `weaponShotTracker.detect(projectilePool)` — für flail/frost/storm/lantern, die
+seit K1/K2 ohne Projektil treffen, sah der Renderer daher **nie** einen Schuss.
+
+**Fix (`src/render3d/simSource.ts`, K7):** `spawnShotVisual()` legt je echtem Direkt-Schuss
+(flail/frost/storm/lantern, Rückgabewert > 0) einen **inerten** Pool-Eintrag an
+(`visual = true`, `damage/radius/pierce/knockback = 0`, kein Ziel, Leben `SHOT_VISUAL_LIFE_S = 0,1 s`).
+Die Kollisionsschleife überspringt `visual` vor jedem Treffer-Test. Damit spawnt der vorhandene
+Renderer-Pfad `spawnWeaponFx(weaponVfxPlan(weaponId), …)` pro Schuss — ohne Änderung an main.ts,
+ohne neuen Event-Kanal, ohne Frame-Allokation (`takeProjectileSlot()` wiederverwendet Slots,
+Deckel bleibt 512).
+
+Warum das die Sim nicht verändert: keine Kollision, kein Schaden, kein Treffer-Event, kein RNG-Zug.
+Nachgewiesen durch die **unveränderte** Nachher-Probe (siehe unten) und 4 Pins in
+`tests/render3d-waffenparitaet-v1.test.ts` (Sicht-Eintrag je Frost-Schuss, storm ohne Zielbox
+= kein Sicht-Schuss, Sicht-Schuss trifft nichts, lebt nur 0,1 s). Testdatei jetzt 25 Tests.
+
+### Beleg-Werkzeug (AD-Hebel 4: Frameserie je Waffe)
+
+`scripts/m11-waffenparitaet-frames.mjs` (neu, Werkzeug): je Waffe **ein frischer Lauf** am echten
+Entry (`dist/render3d/index.html?sim=bind&combat=player`), Build = genau diese Waffe L4
+(`rebuildPlayerWeapons`, dokumentierter Debug-Pfad), 8 Gegner im Nahbereich in god mode (Beleg
+zeigt das Waffenbild, nicht die Zeit nach dem Kampf), 8 Frames à 45 ms um den Schuss-Spawn,
+1280×720 und 640×360. Ausgabe: `~/games/.evidence/m11-render3d-waffenparitaet-v1/k7-frames/`.
+
+Erste Serie war unbrauchbar (Befund, ehrlich): ein einziger Lauf für alle 6 Waffen ließ den
+Schwarm auf dem Helden stapeln und `ember` feuerte gar nicht (spawns=0) — der Frame zeigte den
+Level-up-Dialog. Behoben durch einen frischen Lauf je Waffe (`frames.json` jetzt: alle 6 Waffen
+mit `spawns > 0`, `shot=true`, **0 JS-Fehler**).
+
+| Waffe | Sicht-Schuss-Spawns im Messfenster (1280 / 640) | Was im Frame zu sehen ist |
+|---|---|---|
+| flail | 1 / 1 | kleines Zahnrad-/Kettenring-Sprite in Blickrichtung (klein, aber eigene Form) |
+| frost | 2 / 1 | weiß-cyaniger Strahlenkranz/Burst um den Spieler |
+| thorn | 16 / 28 | grünes Spinnennetz-/Fächer-Muster in Blickrichtung |
+| storm | 2 / 3 | blau-weißer Zickzack-Blitz |
+| lantern | 3 / 3 | warme Flamme/Wisp (Farbe nah am Umgebungs-Orange → schwächste Lesbarkeit) |
+| ember | 14 / 12 | rot-orange Kometenspur mit Schweif |
+
+### Nachher-Probe nach K7 (gleiche Gates wie K0/K4)
+
+`node scripts/m11-waffenparitaet-probe.mjs --tag nachher` erneut gelaufen:
+**11/11 Gates PASS, Zahlen identisch zu K4** — Offscreen 3,1 % (0,03125), Gegner im Bild 1:00
+3,33, TTK Erstkontakt 1,475 s, flail/frost/storm/lantern Projektile 0/0/0/0, thorn 912 Projektile
+**0 Homing**, ember 259 Homing, Trefferband flail 67,5 / frost 49 px, 0 JS-Fehler.
+Damit ist belegt: der Sicht-Schuss kostet keine Gate-Parität (er wird vom Probe-Wrapper nicht als
+`spawnProjectile` gezählt und trifft nichts).

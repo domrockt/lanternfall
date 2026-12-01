@@ -38,6 +38,13 @@ const WEAPONS = String(arg("weapons", "flail,frost,thorn,storm,lantern,ember")).
 const LEVEL = Number(arg("level", "4"));
 const FRAMES = Number(arg("frames", "8"));
 const FRAME_MS = Number(arg("frame-ms", "45"));
+/**
+ * Einschwing-Ticks je Waffe (60 Hz): Nahkampf muss den Ring hereinkommen
+ * lassen, Reichweiten-Waffen brauchen Abstand zum Spieler — sonst deckt der
+ * Schwaarm den Schuss-Effekt zu (AD-Befund an der ersten Frameserie).
+ */
+const SETTLE_TICKS = { flail: 70, frost: 70, thorn: 20, storm: 20, lantern: 20, ember: 8 };
+const SPAWN_COUNT = Number(arg("spawn", "8"));
 
 if (!existsSync(`${DIST}/render3d/index.html`)) {
   console.error(`FEHLER: ${DIST}/render3d/index.html fehlt — erst npm run build ausfuehren.`);
@@ -88,22 +95,25 @@ try {
 
   for (const [vw, vh] of VIEWS) {
     const vp = `${vw}x${vh}`;
-    const context = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
-    const page = await context.newPage();
-    page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
-    page.on("console", (m) => {
-      if (m.type() !== "error") return;
-      result.errors.push(`console: ${m.text()}`);
-    });
-    await page.goto(`${base}/render3d/index.html?sim=bind&probe=1&res=host&combat=player`, { waitUntil: "load" });
-    await page.waitForFunction(() => !!window.__lf3d && !!window.__lf3dSimBind, { timeout: 25000 });
-    result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
-    result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
-
     for (const weapon of WEAPONS) {
+      // FRISCHER Lauf je Waffe: Build/Zustand des Vorgaengers (Kamera, Run-
+      // Uhr, Schwarm) wuerden das Bild verfaelschen (Befund der ersten Serie:
+      // der Schwarm aus 6 Waffen deckte den Spieler zu und ember feuerte nie).
+      const context = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
+      const page = await context.newPage();
+      page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
+      page.on("console", (m) => {
+        if (m.type() !== "error") return;
+        result.errors.push(`console: ${m.text()}`);
+      });
+      await page.goto(`${base}/render3d/index.html?sim=bind&probe=1&res=host&combat=player`, { waitUntil: "load" });
+      await page.waitForFunction(() => !!window.__lf3d && !!window.__lf3dSimBind, { timeout: 25000 });
+      result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
+      result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
+
       // 1) Build = genau diese Waffe auf L4 (Debug-Inszenierung, dokumentierter Pfad).
       const setup = await page.evaluate(
-        ({ weapon, level }) => {
+        ({ weapon, level, spawnCount }) => {
           const src = window.__lf3dSimBind.source;
           const build = { weapons: [{ id: weapon, level }], passives: [] };
           src.playerBuild = build;
@@ -112,21 +122,24 @@ try {
           if (layer) layer.build = build;
           // 2) Lebende Gegner im Nahbereich (god mode: der Beleg soll das
           //    Waffenbild zeigen, nicht die Zeit nach dem Kampf).
-          const spawned = window.__lf3dSimBind.debugSpawnEnemyNearPlayer("skeleton", 14, 1337);
+          const spawned = window.__lf3dSimBind.debugSpawnEnemyNearPlayer("skeleton", spawnCount, 1337);
           for (let i = 0; i < src.entities.length; i++) {
             const e = src.entities[i];
             if (e && e.alive !== false) e.hp = 1e9;
           }
           return { spawned, enemies: src.enemyCount?.() ?? -1 };
         },
-        { weapon, level: LEVEL },
+        { weapon, level: LEVEL, spawnCount: SPAWN_COUNT },
       );
       // 3) Kurz laufen lassen, damit die Gegner in Waffenreichweite kommen,
-      //    dann auf den naechsten Schuss-Spawn warten.
-      await page.evaluate(() => {
+      //    dann auf den naechsten Schuss-Spawn warten. Nahkampf (flail/frost)
+      //    braucht Gegner bei 2-3 m, die Reichweiten-Waffen brauchen Abstand,
+      //    sonst stapelt der Schwarm auf dem Helden und deckt den Effekt zu.
+      const settle = SETTLE_TICKS[weapon] ?? 20;
+      await page.evaluate((ticks) => {
         const src = window.__lf3dSimBind.source;
-        for (let i = 0; i < 90; i++) src.stepTick();
-      });
+        for (let i = 0; i < ticks; i++) src.stepTick();
+      }, settle);
       await page.evaluate(() => window.__lf3d.weaponVfx.resetCounters());
       let gotShot = false;
       try {
@@ -152,8 +165,8 @@ try {
       }));
       result.weapons.push({ vp, weapon, setup, gotShot, frames, measure });
       console.log(`[frames] ${vp} ${weapon}: spawns=${measure.spawns} quads=${measure.quads.length} enemies=${measure.enemies} shot=${gotShot}`);
+      await context.close();
     }
-    await context.close();
   }
 } catch (err) {
   result.errors.push(`fatal: ${err instanceof Error ? err.message : String(err)}`);
