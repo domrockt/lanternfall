@@ -54722,21 +54722,33 @@
       "id": 33957,
       "title": "m11-look-paletten-lut K0: Vorher-Shots + lookmetrics, Composite-Pfad lesen, Einbaustelle + Rot-Frage, Gates fixieren",
       "description": "Vorher-Messung 1280x720 / 3 Seeds / Spiel-Kamera, lookmetrics-JSON in Lane-Doku, post.ts-Composite gelesen (Datei:Zeile), Rot-Frage entschieden, Gates fixiert. Nur messen/lesen, keine Produktionsdatei patchen. Zeitbox 20 min.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:32:26Z",
+          "by": "build",
+          "text": "doing → review: K0: Vorher 3 Seeds 1280x720 Welt ohne HUD — palette_pct 0.0 / luma 56.2 / focal 1.19 / warm 5.7 / green 3.9 / steps 5 / edge 1.2 / flat 0.0; drawCalls 38, 1024 Gegner, 0 JS-Fehler, Mesa Intel iGPU. Composite = post.ts:1019-1207 (Einbau nach Körnung Z.1206, kein neuer Pass). Rot-Frage: ein Pass, kein Stencil → Margin-LUT im JS-Bau (K2). Gates fixiert. Commit e35f199b8. Belege ~/games/.evidence/m11-look-paletten-lut/."
+        }
+      ],
       "created": "2026-12-01T21:18:19Z",
-      "updated": "2026-12-01T21:18:19Z"
+      "updated": "2026-12-01T21:32:26Z"
     },
     {
       "id": 33958,
       "title": "m11-look-paletten-lut K1: LUT-Bau (OKLab, Chroma 2.2), Shader-Einbau als letzter Composite-Schritt, Schalter ?lut=0",
       "description": "paletteLut.ts baut 1024x32 LUT (Blut-Band 23-27 ausgeschlossen), post.ts: Bayer4-Dither 0.03 dann LUT-Lookup als LETZTER Schritt, ?lut=0 schaltet aus. tsc grün.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:32:26Z",
+          "by": "build",
+          "text": "todo → doing: Start: LUT-Bau + Shader-Einbau + ?lut=0"
+        }
+      ],
       "created": "2026-12-01T21:18:19Z",
-      "updated": "2026-12-01T21:18:19Z"
+      "updated": "2026-12-01T21:32:26Z"
     },
     {
       "id": 33959,
