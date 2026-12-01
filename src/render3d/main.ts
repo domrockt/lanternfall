@@ -900,6 +900,11 @@ export function pointerAxesFromClient(
 export function createRenderer(options: RendererOptions = {}): void {
   const q = new URLSearchParams(location.search);
   const probe = q.get("probe") === "1";
+  // K2 (Lane m11-render3d-res-stufen-auto): Debug-Status nur mit `?debug=1`.
+  // Default bleibt #lf3d-status unsichtbar (index.html: display none) — K0 maß
+  // 158-1560 px² Ueberlappung mit der linken HUD-Ecke in jedem Roh-Lauf.
+  const statusEl = document.getElementById("lf3d-status");
+  if (statusEl && q.get("debug") === "1") statusEl.style.display = "block";
   const canvas = document.createElement("canvas");
   // K2: Bühne — WebGL-Canvas + HUD-2D-Canvas exakt übereinander (Leitfaden §9:
   // HUD als Pixel-Overlay in derselben Low-Res-Auflösung), ganzzahlige Skalierung.
