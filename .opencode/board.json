@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 31106,
+  "next": 31191,
   "cards": [
     {
       "id": 1,
@@ -49548,6 +49548,62 @@
       ],
       "created": "2026-12-01T07:27:29Z",
       "updated": "2026-12-01T13:02:40Z"
+    },
+    {
+      "id": 31186,
+      "title": "m11-sim-nan-quelle K1: Repro 10-min-Drift, erster NaN gedumpt (vor Fix)",
+      "description": "Probe scripts/m11-sim-nan-quelle-probe.mjs neu; echter ?sim=bind-Entry, Bot, keine Pose-Pins; per Sim-Tick finite-Check auf x/y/vx/vy von Spieler/Gegnern/Bossen + events; beim ersten NaN Stoppen + JSON-Dump (Entitaet, Felder, hp, Tick, letzte 20 Events). Abnahme: ~/games/.evidence/m11-sim-nan-quelle/vorher.json mit Entitaet+Feldern, Commit VOR Fix; kein NaN in 10 min -> 20-min-Lauf, sonst ehrlich 'nicht reproduzierbar'.",
+      "column": "doing",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T13:35:26Z",
+          "by": "build",
+          "text": "backlog → doing: Lane m11-sim-nan-quelle Start: Probe drift/replay bauen, 10-min-Drift, erster NaN."
+        }
+      ],
+      "created": "2026-12-01T13:35:24Z",
+      "updated": "2026-12-01T13:35:26Z"
+    },
+    {
+      "id": 31187,
+      "title": "m11-sim-nan-quelle K2: Rechenkette bis zur Quelle (Datei:Zeile)",
+      "description": "Aus K1-Dump Rechenkette in systems-movement/units/systems-combat/state zurueckverfolgen: wer liefert nicht-finite dx/dy/dt/vx? Kandidaten: Null-Vektor-Normalisierung, Knockback Distanz 0, 0/0, Spawn aus leerem Pool. Abnahme: Datei:Zeile + Rechenkette im Lane-Doku belegt; Hypothese an genau einer Stelle geprueft (max 2 Probe-Edits).",
+      "column": "backlog",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-12-01T13:35:24Z",
+      "updated": "2026-12-01T13:35:24Z"
+    },
+    {
+      "id": 31188,
+      "title": "m11-sim-nan-quelle K3: Fix an der Quelle + Regressionstest",
+      "description": "Kleinster Hebel in src/sim/ (systems-movement.ts oder units.ts). tests/sim-nan-quelle.test.ts: deterministischer Lauf fixer Seed ueber >=5000 Ticks mit erzwungener Randbedingung (0-Abstand-Knockback / 0-Laenge-Richtung), alle Positionen endlich. Abnahme: Test erst rot ohne Fix, dann gruen; Sim-/Determinismus-Pins unveraendert gruen; tsc rc=0.",
+      "column": "backlog",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-12-01T13:35:24Z",
+      "updated": "2026-12-01T13:35:24Z"
+    },
+    {
+      "id": 31189,
+      "title": "m11-sim-nan-quelle K4: Nachher-Drift 10 min, 0 NaN, Guard 0",
+      "description": "Identischer 10-min-Drift wie K1 im echten v2-Entry. Abnahme: 0 NaN-Entitaeten, 0 JS-Fehler, Frame-Loop lebt, Spielerbewegung in px >0, worldfield-Guard-Eingaben nicht-finit = 0 (Zaehler/Samples). Beleg JSON ~/games/.evidence/m11-sim-nan-quelle/nachher.json + Doku-Tabelle.",
+      "column": "backlog",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-12-01T13:35:24Z",
+      "updated": "2026-12-01T13:35:24Z"
+    },
+    {
+      "id": 31190,
+      "title": "m11-sim-nan-quelle K5: Doku, tsc/build/Tests, .lane-done",
+      "description": "docs/lanes/m11-sim-nan-quelle.md mit Vorher/Nachher-Tabelle + Offene Punkte; npm test rc=0, tsc/build rc=0; .lane-done (5-10 Zeilen + Messwerte) committen. Abnahme: Belege referenziert, keine Aenderung an src/render3d/*, tests/render3d-worldfield-nan-halt.test.ts unveraendert.",
+      "column": "backlog",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-12-01T13:35:24Z",
+      "updated": "2026-12-01T13:35:24Z"
     }
   ]
 }
