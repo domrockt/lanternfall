@@ -85,3 +85,84 @@ gleich der HUD-Canvas-Zahl, d. h. 1:1 auf dem Schirm.
    `resize()` (`main.ts`, eigene Datei) auf den exakten Fit klemmen, wenn die
    ganzzahlige Stufe 0 ist. `hudDisplayScale`/`hudDprStep` bleiben unveraendert
    (Bestands-Pins `tests/render3d-hud-dpr.test.ts:54,64`).
+
+---
+
+## K1 (#33779, aa66242a9) — Fix: Anzeige-Skala auf Viewport-Fit klemmen
+
+**Aenderung (2 Dateien, beide Disponent-Dateien):**
+- `src/render3d/hud.ts`: neue reine Funktion `hudShownScale(viewW, viewH, resW,
+  resH, scale)` — gibt `scale` unveraendert zurueck, ausser die Anzeige waere
+  groesser als der Viewport (`fit = min(viewW/resW, viewH/resH)`); dann `fit`.
+  `hudDisplayScale`/`hudDprStep` bleiben unangetastet (Bestands-Pins
+  `tests/render3d-hud-dpr.test.ts:54,64` gruen).
+- `src/render3d/main.ts` (`resize()`, Z. 888-908): `shown = hudShownScale(...)`
+  fuer WebGL-CSS, Stage und HUD-Backing. Szene und HUD behalten EINE Skala
+  (deckungsgleich), der Kern sitzt an der Fenster-Oberkante.
+- Kein `src/render3d/simSource.ts`-Edit (fremder Claim) — war nicht noetig.
+
+**Wirkung (K3-Probe, gleiche Pose/Seed, native = Default):**
+
+| Lauf | HUD-Canvas CSS (vorher → nachher) | sichtbare Kern-Pixel (vorher → nachher) |
+|---|---|---|
+| 1280x720 native | 2560x1600 @(-640,-440) → **1152x720 @(64,0)** | 0/0/0/0/0 → **12672 / 760 / 4572 / 126 / 162** |
+| 640x360 native | 2560x1600 @(-960,-620) → **576x360 @(32,0)** | 0/0/0/0/0 → **2880 / 192 / 572 / 44 / 56** |
+| 1280x720 host | 1280x720 @(0,0) (unveraendert) | 15360/954/5080/168/210 → **unveraendert** |
+| 640x360 host | 1280x720 @(-320,-180) → **640x360 @(0,0)** | 0/0/0/0/0 → **3840 / 212 / 1270 / 36 / 45** |
+
+Reihenfolge der Zonen: Strip / HP (Box inkl. Fuellung) / XP (Track) / Level / Timer.
+
+**Kosten (K3, 2 Laeufe):** Draw-Calls unveraendert (34 bzw. 36 Calls je Lauf,
+gleiche Szene/Tick wie K0 — die Aenderung fasst nur CSS-Groesse an, keinen
+Render-Aufruf). p95 Frame-Zeit nachher 17,0-17,4 ms (Wiederholungslauf
+17,3-17,6 ms); K0 17,3-17,5 ms. Ein erster Nachher-Lauf zeigte 22,7/27,1 ms —
+Wiederholung mit identischem Code: 17,3 ms ⇒ Lastrauschen der geteilten
+Maschine (Probe läuft ohne flock, keine Echtzeit-Messung). Renderer in allen
+Laeufen `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+**0 JS-Fehler**.
+
+## K2 (#33780, ed8b36cde) — Test tests/render3d-entry-hud.test.ts
+
+10 Tests, alle gruen (Datei einzeln + volle Suite 560 Dateien / 6054 Tests gruen):
+1. `hudShownScale`: 1280x720 native → 0,45 (CSS 1152x720 ≤ Fenster), 640x360
+   native → 0,225, host → 0,5; Geraete-Stufe 0,5 (Redmi Pad 1280x800 CSS, dpr 2)
+   und ganzzahlige Stufen (3) bleiben unveraendert; 0-px-Viewport klemmt nicht.
+2. Kernzonen liegen nach dem Klemm-Fit im Viewport (Oberkante >= 0, sichtbare
+   Hoehe >= 1 px, Unterkante <= Fensterhoehe) fuer 1280x720/native, 640x360/
+   native und 640x360/host.
+3. Bind-Entry-Zustand plant Strip, HP, XP, Level und Timer deckend
+   (`opAreaInZone > 0` je Zone, in 1280x800, 640x360, 1280x720), HP-Fuellung
+   > 0, XP-Fuellung > 0, Texte `HP`/`LV n`/`MM:SS` vorhanden, `auditHudOps` = [].
+4. Level-up-Panel (Karten, Slots, Rahmen, Titel) und Boss-Banner (Platte,
+   Titel, Leiste — `active` und Countdown-Phase) ueberlappen KEINE Kernzone
+   (Rechteck-Vergleich, halboffene Intervalle) in allen drei Formaten.
+
+## K3 (#33781) — Nachher-Probe + Belege
+
+- Roh-JSON: `~/games/.evidence/m11-render3d-entry-hud/nachher.json`,
+  `nachher2.json` (p95-Wiederholung); Composite-/HUD-only-Shots
+  `nachher-<stage>-<format>-composite.png` / `-hudonly.png`.
+- Abnahme (git, explizit adden): `shots/abnahme/m11-entry-hud-1280x720.png`,
+  `m11-entry-hud-640x360.png` (Default `res`=native), `…-1280x720-host.png`,
+  `…-640x360-host.png`, Rohdaten `m11-entry-hud-vorher.json` /
+  `m11-entry-hud-nachher.json`.
+- Sicht: HUD-Kern (LV, Herzen/HP-Leiste, Icon-Reihe, XP-Track, Timer, Kills,
+  Boss-Countdown) steht in beiden Aufloesungen oben im Bild; Debug-Status
+  `#lf3d-status` wird fuer die Shots entfernt (Muster
+  `m11-render3d-hudboss-probe`; reines DOM-Element, HUD-Canvas unbeteiligt).
+
+## Offene Punkte
+1. **640x360 mit native-Backing ist eine 0,225-Anzeige** (2560x1600 → 576x360):
+   der HUD-Kern ist messbar (2880/192/572/44/56 px), aber 3-6 CSS-px hoch.
+   Die Lesbarkeit haengt an der Render-Stufe, nicht am HUD: auf dem Zielgeraet
+   (Redmi Pad, 2560x1600 / CSS 1280x800, dpr 2) ist die Stufe 1 → HUD 1:1
+   lesbar; `?res=host` in 1280x720 ebenfalls. Folgekarte empfohlen:
+   automatische Render-Stufen-Wahl, wenn der Viewport kleiner als das Backing
+   ist (Hebel `RES_STAGES`, `main.ts:76-95`) — bewusst NICHT in dieser Lane.
+2. **Debug-Status ueberdeckt die linke HUD-Ecke** in Roh-Laeufen
+   (`#lf3d-status`, fix bei 8,8, z-index 10; `index.html:15-23`, fremde Datei).
+   Abnahme-Shots ohne ihn. Produktseitig: Status nur mit `?debug=1` zeigen
+   oder unter den Topstreifen verschieben (index.html/main.ts) — Folgekarte.
+3. `res`=native auf einem kleineren Host-Fenster zeigt jetzt das GANZE Frame
+   (0,45) statt eines zentrierten Ausschnitts — gewollte Folge des Fixes
+   (vorher war der Ausschnitt ein 2,2x-Zoom ohne HUD).

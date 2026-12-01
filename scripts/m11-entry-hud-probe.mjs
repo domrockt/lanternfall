@@ -261,6 +261,11 @@ async function main() {
         // Pose/Seed fix: bis Tick 240 laufen lassen (gleiche Sim-Sekunde in K0/K3).
         await page.waitForFunction(() => window.__lf3d.simSource.tick() >= 240, null, { timeout: 60000 });
         await new Promise((res) => setTimeout(res, 700)); // Assets/Schatten einschwingen
+        // Debug-Status (#lf3d-status, fixes DOM-Element ueber dem HUD) fuer die
+        // Sicht-Belege ausblenden — Muster m11-render3d-hudboss-probe. Er
+        // ueberdeckt sonst die linke HUD-Ecke (LV/HP); der HUD-Canvas und die
+        // Composite-Messung sind davon unberuehrt (nur DOM, kein Canvas).
+        await page.evaluate(() => document.getElementById("lf3d-status")?.remove());
         const renderer = await page.evaluate(() => window.__lf3d.rendererString);
         result.renderers[key] = renderer;
         const scan = await scanHudCanvas(page);
