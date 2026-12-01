@@ -222,7 +222,8 @@ describe("m11-gegner-harpy-imp-groesse: fremde Sheets unveraendert (c)", () => {
       expect(existsSync(join(ENEMIES, t, "atlas.png")), `${t}: atlas.png fehlt`).toBe(true);
     }
     // Kein unerwartetes Typ-Verzeichnis dazugekommen.
-    const dirs = readdirSync(ENEMIES, { withFileTypes: true })
+    type DirEnt = { name: string; isDirectory: () => boolean };
+    const dirs = (readdirSync(ENEMIES, { withFileTypes: true }) as unknown as DirEnt[])
       .filter((e) => e.isDirectory() && existsSync(join(ENEMIES, e.name, "atlas.png")))
       .map((e) => e.name)
       .sort();
