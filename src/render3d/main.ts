@@ -727,6 +727,96 @@ export const LIVE_EVO_MAX_LIVE = 2;
  *  alle 6 Waffen auf dem Helden übereinander ausbrennen (AD-Befund). */
 export const LIVE_SHOT_MUZZLE_OFFSET_M = 1.0;
 
+// ── Spieler-Eingabe (K2 m11-render3d-entry-spielerinput) ─────────────────────
+
+/**
+ * Anteil der kurzen Bildseite, bei dem ein Zeiger-Drag den VOLLEN Ausschlag
+ * (Achse 1,0) erreicht. Darunter skaliert linear, darüber wird geklemmt.
+ */
+export const POINTER_AXIS_RADIUS_FRACTION = 0.35;
+
+/**
+ * Tasten → Weltachsen des Binds. Die Spielkamera steht bei −z und schaut nach
+ * +z (`hero.ts:63-67`, `main.ts` game-Kamera): **oben am Bildschirm = +z**,
+ * **rechts am Bildschirm = −x** (Kamera-Basis x = −1). Damit „W/D nach oben/
+ * rechts" auch auf dem Schirm oben/rechts heißt, ist die x-Achse gespiegelt.
+ *
+ * Rückgabe in WELT-Achsen (ungeschnitten): W (+z), S (−z), A (+x), D (−x),
+ * Pfeile gleich. Gegenläufige Tasten heben sich auf. Normalisierung/Deadzone
+ * macht der EINE Kanal `SimBindSource.setPlayerInput` (`normalizePlayerInput`).
+ */
+export function playerAxesFromKeys(keys: Iterable<string>): { x: number; z: number } {
+  let x = 0;
+  let z = 0;
+  for (const raw of keys) {
+    switch (raw.toLowerCase()) {
+      case "w":
+      case "arrowup":
+        z += 1;
+        break;
+      case "s":
+      case "arrowdown":
+        z -= 1;
+        break;
+      case "a":
+      case "arrowleft":
+        x += 1;
+        break;
+      case "d":
+      case "arrowright":
+        x -= 1;
+        break;
+      default:
+        break;
+    }
+  }
+  return { x, z };
+}
+
+/** Ist der Tastencode eine Bewegungs-Taste dieser Lane? */
+export function isPlayerMoveKey(key: string): boolean {
+  switch (key.toLowerCase()) {
+    case "w":
+    case "a":
+    case "s":
+    case "d":
+    case "arrowup":
+    case "arrowdown":
+    case "arrowleft":
+    case "arrowright":
+      return true;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Zeiger-Drag → Weltachsen. Client-Pixel werden wie beim Panel-Pick
+ * (`main.ts` pointerdown) über die Anzeige-Skala in die Low-Res-Content-
+ * Auflösung gerechnet; der Vektor zeigt von der Spielfeldmitte zum Zeiger.
+ * Die Bildschirm-Achsen werden auf Welt-Achsen gedreht (oben = +z,
+ * rechts = −x, siehe `playerAxesFromKeys`) und auf ±1 geklemmt.
+ */
+export function pointerAxesFromClient(
+  clientX: number,
+  clientY: number,
+  rect: { left: number; top: number; width: number; height: number },
+  width: number,
+  height: number,
+  radiusFraction = POINTER_AXIS_RADIUS_FRACTION,
+): { x: number; z: number } {
+  if (rect.width <= 0 || rect.height <= 0 || width <= 0 || height <= 0) return { x: 0, z: 0 };
+  const bx = ((clientX - rect.left) * width) / rect.width;
+  const by = ((clientY - rect.top) * height) / rect.height;
+  const r = Math.max(1, Math.min(width, height) * radiusFraction);
+  const clamp1 = (v: number): number => (v < -1 ? -1 : v > 1 ? 1 : v);
+  // Bildschirm: rechts = +, unten = +. Welt: rechts = −x, oben = +z.
+  const x = clamp1(-(bx - width / 2) / r);
+  const z = clamp1(-(by - height / 2) / r);
+  return { x: x === 0 ? 0 : x, z: z === 0 ? 0 : z };
+}
+
+
 export function createRenderer(options: RendererOptions = {}): void {
   const q = new URLSearchParams(location.search);
   const probe = q.get("probe") === "1";
@@ -879,6 +969,79 @@ export function createRenderer(options: RendererOptions = {}): void {
   // Bot/ohne Modus behalten den Sofort-Grant im Ereignis (consumeLevelUp,
   // Angebot 0) — bitgleich.
   const playerCombat = bindSource?.combatMode === "player";
+
+  // K2 (m11-render3d-entry-spielerinput): Eingangsverkabelung des SPIELERMODUS.
+  // Beide Quellen (Tasten + Zeiger-Drag) laufen in EINEN Kanal
+  // (`bindSource.setPlayerInput`) — Normalisierung/Deadzone dort, hier nur
+  // Tastenzustand bzw. Zeigervektor. Ohne Eingabe (0,0) bleibt der Bot-Pfad.
+  //
+  // - Tasten: kontinuierlicher ZUSTAND (Set), keine Flanke — Gedrückthalten
+  //   bewegt, keine Key-Repeat-Abhängigkeit.
+  // - Zeiger: Drag ab pointerdown AUF dem Spielfeld, Vektor von der Mitte
+  //   (Low-Res-Koordinaten wie der Panel-Pick); Loslassen/Abbrechen = 0.
+  // - Panel offen: die Sim steht (`levelupPaused`) — die Eingabe wird im Frame
+  //   auf 0 gesetzt und die Handler ignorieren Presses (kein Doppel-Griff mit
+  //   dem Panel-Pick aus `m11-render3d-levelup-wahl-echt`).
+  const pressedKeys = new Set<string>();
+  const pointerDrag = { active: false, pointerId: -1, x: 0, z: 0 };
+  if (playerCombat && bindSource) {
+    window.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (!isPlayerMoveKey(e.key)) return;
+      if (levelupFeed.open) return; // Panel-Pick gewinnt (eigener Handler)
+      pressedKeys.add(e.key.toLowerCase());
+      e.preventDefault(); // Pfeile sollen die Seite nicht scrollen
+    });
+    window.addEventListener("keyup", (e: KeyboardEvent) => {
+      pressedKeys.delete(e.key.toLowerCase());
+    });
+    // Fokusverlust (Tab-Wechsel, Panel öffnet per Maus): Tasten lösen sich,
+    // sonst liefe der Spieler mit einem „klemmenden" Key weiter.
+    window.addEventListener("blur", () => {
+      pressedKeys.clear();
+      pointerDrag.active = false;
+      pointerDrag.pointerId = -1;
+      pointerDrag.x = 0;
+      pointerDrag.z = 0;
+      bindSource.setPlayerInput(0, 0);
+    });
+    const updatePointer = (e: PointerEvent): void => {
+      const rect = canvas2.getBoundingClientRect();
+      const a = pointerAxesFromClient(e.clientX, e.clientY, rect, lowRes.w, lowRes.h);
+      pointerDrag.x = a.x;
+      pointerDrag.z = a.z;
+    };
+    window.addEventListener("pointerdown", (e: PointerEvent) => {
+      if (levelupFeed.open) return;
+      // Nur Presses auf dem Spielfeld starten einen Drag (HUD-Klickflächen
+      // liegen im selben Rechteck — der Vektor folgt dann dem Zeiger).
+      const rect = canvas2.getBoundingClientRect();
+      if (
+        e.clientX < rect.left || e.clientX > rect.right ||
+        e.clientY < rect.top || e.clientY > rect.bottom
+      ) {
+        return;
+      }
+      pointerDrag.active = true;
+      pointerDrag.pointerId = e.pointerId;
+      updatePointer(e);
+      e.preventDefault();
+    });
+    window.addEventListener("pointermove", (e: PointerEvent) => {
+      if (!pointerDrag.active || e.pointerId !== pointerDrag.pointerId) return;
+      updatePointer(e);
+    });
+    const endDrag = (e: PointerEvent): void => {
+      if (!pointerDrag.active || e.pointerId !== pointerDrag.pointerId) return;
+      pointerDrag.active = false;
+      pointerDrag.pointerId = -1;
+      pointerDrag.x = 0;
+      pointerDrag.z = 0;
+      bindSource.setPlayerInput(0, 0); // Loslassen = sofort Input 0 (kein Nachlauf)
+    };
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+  }
+
   // Zustandsquelle (Seam, K1): MIT echter Sim-Bindung liest das HUD die Boss-
   // Banner-Felder je Frame aus dem BossMirror (liveBossBannerFields, K2) —
   // Name/HP/Countdown sind dann echte Sim-Werte, NICHT Demo-Daten. OHNE
@@ -1429,6 +1592,20 @@ export function createRenderer(options: RendererOptions = {}): void {
       }
     }
     const levelupPaused = playerCombat && levelupFeed.open;
+    // K2: Eingabe in den EINEN Kanal schreiben — Panel offen ⇒ 0 (die Sim steht
+    // ohnehin; so kann ein gehaltener Key nach dem Schließen nicht „nachfeuern",
+    // weil erst der nächste Frame wieder Achsen setzt). Tasten + Drag werden
+    // addiert, `setPlayerInput` normalisiert.
+    if (playerCombat && bindSource) {
+      if (levelupPaused) {
+        bindSource.setPlayerInput(0, 0);
+      } else {
+        const k = playerAxesFromKeys(pressedKeys);
+        const px = pointerDrag.active ? pointerDrag.x : 0;
+        const pz = pointerDrag.active ? pointerDrag.z : 0;
+        bindSource.setPlayerInput(k.x + px, k.z + pz);
+      }
+    }
     // Quelle weiterspielen (K2): bei Injektion gehört der Spieler der Quelle
     // (echter Sim-Takt), der Mock-Fallback behält die Sicht-Hooks.
     if (!levelupPaused) source.advance(dt);
@@ -1711,6 +1888,15 @@ export function createRenderer(options: RendererOptions = {}): void {
     info: renderer.info,
     lowRes,
     resStage: RES_STAGE,
+    /**
+     * K5-Beleg (m11-render3d-entry-spielerinput): Weltpunkt (m) → Pixel in der
+     * Low-Res-Content-Auflösung. Nur Mess-Hook (Probe prüft „rechts am Schirm"
+     * gegen die echte Kamera), kein Spielverhalten.
+     */
+    projectToScreen: (x: number, z: number, y = 0.8) => {
+      const v = new THREE.Vector3(x, y, z).project(camera);
+      return { x: (v.x + 1) * 0.5 * lowRes.w, y: (1 - v.y) * 0.5 * lowRes.h };
+    },
     simSource: {
       kind: source.kind,
       label: source.label,

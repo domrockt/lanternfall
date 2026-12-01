@@ -619,6 +619,14 @@ export class SimBindSource implements SimSource {
    */
   private inputX = 0;
   private inputZ = 0;
+  /**
+   * Übernahme-Latch (K1/B-Kriterium K5b): solange NIE eine echte Eingabe kam,
+   * fährt der Bot-Pfad (Demo/Proben bitgleich). Die erste Eingabe ≠ 0 schaltet
+   * den Autopiloten für diesen Lauf DAUERHAFT ab — Loslassen heißt danach
+   * „stehen bleiben", nicht „Bot übernimmt wieder" (sonst wandert der Spieler
+   * nach dem Loslassen von selbst weiter, K5b „keine Bot-Kreisbahn").
+   */
+  private manualTakeover = false;
   private spawnBudget = 0;
   private lastMinute = -1;
   private nextUid = 1;
@@ -807,8 +815,10 @@ export class SimBindSource implements SimSource {
    * Vertrag:
    * - Nur `combatMode === "player"` liest die Achsen; im Bot-/Mock-Modus ist
    *   `setPlayerInput` wirkungslos (Bot-Pfad bitgleich).
-   * - `(0,0)` schaltet auf den bisherigen Bot-Pfad zurück (exakt gleiche
-   *   Arithmetik wie vor dem Fix, Pin `tests/render3d-entry-spielerinput`).
+   * - Ohne je gesetzte Eingabe läuft der Bot-Pfad bitgleich weiter (K0-Pin).
+   *   Die erste Eingabe ≠ 0 schaltet ihn für diesen Lauf dauerhaft ab
+   *   (`manualTakeover`): `(0,0)` ist danach „stehen bleiben" — kein Nachlauf
+   *   und keine wiederaufgenommene Bot-Kreisbahn (K5b).
    * - Tempo kommt aus `CHARACTERS[aktiver Charakter].speed` (SSOT), nie
    *   hartkodiert; Klemmung/Boden laufen unverändert über
    *   `stepPlayerMovement` (Welt-Clamp) mit `terrainFactor` 1.
@@ -819,6 +829,7 @@ export class SimBindSource implements SimSource {
     const n = normalizePlayerInput(x, z);
     this.inputX = n.x;
     this.inputZ = n.z;
+    if (n.x !== 0 || n.z !== 0) this.manualTakeover = true;
   }
 
   /** Zuletzt gesetzte (normalisierte) Eingabe — Beleg/Test. */
@@ -867,7 +878,7 @@ export class SimBindSource implements SimSource {
     //    (deterministisch, kein Input) über den echten Sim-Kern
     //    (stepPlayerMovement, op-für-op v1-Arithmetik).
     const p = this.playerParams;
-    if (this.combatMode === "player" && (this.inputX !== 0 || this.inputZ !== 0)) {
+    if (this.combatMode === "player" && this.manualTakeover) {
       // K1: Achsen sind bereits normalisiert (Deadzone/Klemme). Tempo aus der
       // Charakter-SSOT (mira 62, kael 59 px/s), nicht BOT_SPEED_PX.
       p.dx = this.inputX;
@@ -881,7 +892,15 @@ export class SimBindSource implements SimSource {
     const res = stepPlayerMovement(this.px, this.py, p);
     this.px = res.x;
     this.py = res.y;
-    this.syncPlayer(res.lookX, res.lookY, p.dx, p.dy);
+    // Im manuellen Stand (Eingabe 0) bleibt die letzte Blickrichtung stehen
+    // (v1: early return in stepPlayerMovement lässt facing unberührt) — der Bot
+    // bewegt sich immer, dort ist res.lookX/Y wie bisher gesetzt.
+    this.syncPlayer(
+      res.moving ? res.lookX : this.lookX,
+      res.moving ? res.lookY : this.lookY,
+      p.dx,
+      p.dy,
+    );
 
     // 2) Wellen-Director: Budget + Spezialwellen/Elite-Pakete am Minutenrand
     //    (Semantik wie simulateEnemyCoverage/Spawner — Lückenliste Nr. „counts“).

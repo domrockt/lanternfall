@@ -16,7 +16,16 @@ import {
   normalizePlayerInput,
 } from "../src/render3d/simSource";
 import { CHARACTERS } from "../src/data/characters";
+import {
+  isPlayerMoveKey,
+  playerAxesFromKeys,
+  pointerAxesFromClient,
+} from "../src/render3d/main";
 import { WORLD_SIZE } from "../src/config";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs/path bereit.
+import { readFileSync } from "node:fs";
+// @ts-ignore
+import { fileURLToPath } from "node:url";
 
 /** Ein fester Sim-Tick = 1/60 s (SIM_TICK_HZ). */
 const TICKS_PER_SECOND = 60;
@@ -85,26 +94,31 @@ describe("K1: Eingabemodell (normalizePlayerInput)", () => {
     expect(mira.view.playerX).toBe(mx0);
   });
 
-  it("Loslassen: Bot-Pfad-Schritt bitgleich, kein Nachlauf der Eingabe", () => {
-    // Der Bot-Pfad ist RELATIV (Drall je Tick) — der Pin vergleicht deshalb den
-    // Positions-ZUWACHS der Ticks nach dem Loslassen mit einem nie gestörten
-    // Bot über dieselben Ticks: gleiche Arithmetik, kein Eingabe-Rest.
+  it("Loslassen (0,0) nach Übernahme: stehen, kein Nachlauf, keine Bot-Bahn", () => {
     const src = createSimBindSource(90210, { combat: "player" });
     src.setPlayerInput(1, 0);
-    stepTicks(src, 120);
+    stepTicks(src, 60);
     src.setPlayerInput(0, 0);
-
-    const clean = createSimBindSource(90210, { combat: "player" });
-    stepTicks(clean, 120);
-    const cx = clean.view.playerX;
-    const cz = clean.view.playerZ;
-    stepTicks(clean, 60);
-
     const sx = src.view.playerX;
     const sz = src.view.playerZ;
-    stepTicks(src, 60);
-    expect(src.view.playerX - sx).toBe(clean.view.playerX - cx);
-    expect(src.view.playerZ - sz).toBe(clean.view.playerZ - cz);
+    stepTicks(src, 120);
+    // Position bleibt EXAKT stehen (kein Inertia-Rest, kein Bot-Pfad).
+    expect(src.view.playerX).toBe(sx);
+    expect(src.view.playerZ).toBe(sz);
+    // Bewegungsrichtung 0 -> Held steht in der Idle-Pose (heroIsMoving false).
+    expect({ x: src.view.playerDirX, z: src.view.playerDirZ }).toEqual({ x: 0, z: 0 });
+  });
+
+  it("(0,0) VOR jeder Eingabe == nie gesetzte Eingabe (Bot-Pfad-Pin)", () => {
+    const untouched = createSimBindSource(90210, { combat: "player" });
+    const zeroed = createSimBindSource(90210, { combat: "player" });
+    zeroed.setPlayerInput(0, 0);
+    stepTicks(untouched, 600);
+    stepTicks(zeroed, 600);
+    expect(zeroed.view.playerX).toBe(untouched.view.playerX);
+    expect(zeroed.view.playerZ).toBe(untouched.view.playerZ);
+    expect(zeroed.view.playerX).toBe(K0_PIN_X_M);
+    expect(zeroed.view.playerZ).toBe(K0_PIN_Z_M);
   });
 
   it("Bot-/Mock-Modus ignoriert Eingabe (Bestands-Pfad unberührt)", () => {
@@ -116,5 +130,71 @@ describe("K1: Eingabemodell (normalizePlayerInput)", () => {
     expect(bot.view.playerX).toBe(botIdle.view.playerX);
     expect(bot.view.playerZ).toBe(botIdle.view.playerZ);
     expect(bot.enemyCount()).toBe(botIdle.enemyCount());
+  });
+});
+
+describe("K2: Verdrahtung (Tasten + Zeiger-Drag → Welt-Achsen)", () => {
+  it("WASD + Pfeile, kontinuierlicher Zustand, Gegen-Tasten heben sich auf", () => {
+    // Kamera steht bei −z, schaut nach +z (hero.ts:63): W = +z (oben am Schirm),
+    // D = −x (rechts am Schirm, x-Achse gespiegelt).
+    expect(playerAxesFromKeys(["w"])).toEqual({ x: 0, z: 1 });
+    expect(playerAxesFromKeys(["ArrowUp"])).toEqual({ x: 0, z: 1 });
+    expect(playerAxesFromKeys(["s"])).toEqual({ x: 0, z: -1 });
+    expect(playerAxesFromKeys(["ArrowDown"])).toEqual({ x: 0, z: -1 });
+    expect(playerAxesFromKeys(["d"])).toEqual({ x: -1, z: 0 });
+    expect(playerAxesFromKeys(["ArrowRight"])).toEqual({ x: -1, z: 0 });
+    expect(playerAxesFromKeys(["a"])).toEqual({ x: 1, z: 0 });
+    // Menge = Zustand: beide Tasten zugleich -> Vektor, nicht Flanke.
+    expect(playerAxesFromKeys(["W", "D"])).toEqual({ x: -1, z: 1 });
+    expect(playerAxesFromKeys(["a", "ArrowRight"])).toEqual({ x: 0, z: 0 });
+    expect(playerAxesFromKeys(["x", "Shift"])).toEqual({ x: 0, z: 0 });
+    expect(playerAxesFromKeys([])).toEqual({ x: 0, z: 0 });
+  });
+
+  it("isPlayerMoveKey: nur Bewegungs-Tasten (Panel-Ziffern nicht)", () => {
+    for (const k of ["w", "A", "s", "D", "ArrowUp", "arrowdown", "ArrowLeft", "ArrowRight"]) {
+      expect(isPlayerMoveKey(k)).toBe(true);
+    }
+    for (const k of ["1", "2", "3", "Enter", " ", "Escape", "Shift"]) {
+      expect(isPlayerMoveKey(k)).toBe(false);
+    }
+  });
+
+  it("Zeiger-Drag: Mitte = 0, rechts am Schirm = −x, oben = +z, geklemmt", () => {
+    const rect = { left: 100, top: 50, width: 1280, height: 720 };
+    const w = 640;
+    const h = 360;
+    // Content-Mitte = Client (100+640, 50+360)
+    const mid = pointerAxesFromClient(740, 410, rect, w, h);
+    expect(mid.x).toBeCloseTo(0, 12);
+    expect(mid.z).toBeCloseTo(0, 12);
+    const right = pointerAxesFromClient(1100, 410, rect, w, h);
+    expect(right.x).toBeLessThan(0); // Schirm rechts -> Welt −x
+    expect(right.z).toBe(0);
+    const up = pointerAxesFromClient(740, 300, rect, w, h);
+    expect(up.z).toBeGreaterThan(0); // Schirm oben -> Welt +z
+    expect(up.x).toBe(0);
+    // Weit außerhalb: auf ±1 geklemmt
+    const far = pointerAxesFromClient(5000, -5000, rect, w, h);
+    expect(far.x).toBe(-1);
+    expect(far.z).toBe(1);
+    // Kaputtes Rechteck (z. B. 0 Höhe) -> keine Eingabe
+    expect(pointerAxesFromClient(10, 10, { left: 0, top: 0, width: 0, height: 0 }, w, h)).toEqual({
+      x: 0,
+      z: 0,
+    });
+  });
+
+  it("Panel offen ⇒ Kanal wird im Frame auf 0 gesetzt (Gate im Quelltext)", () => {
+    const text = readFileSync(
+      fileURLToPath(new URL("../src/render3d/main.ts", import.meta.url)),
+      "utf8",
+    );
+    // Gate: levelupPaused-Zweig schreibt (0,0), sonst Tasten+Drag.
+    expect(text).toMatch(/if \(levelupPaused\) \{\s*bindSource\.setPlayerInput\(0, 0\);/);
+    expect(text).toMatch(/bindSource\.setPlayerInput\(k\.x \+ px, k\.z \+ pz\)/);
+    // Loslassen = 0 (kein Nachlauf)
+    expect(text).toMatch(/pointerup", endDrag/);
+    expect(text).toMatch(/pointercancel", endDrag/);
   });
 });
