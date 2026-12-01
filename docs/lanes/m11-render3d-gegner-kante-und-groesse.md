@@ -207,10 +207,19 @@ neuen Quad-Hoehe (Bodenrand × (quad − Klassenhoehe)), der sichtbare Fuss blei
 
 ## K5 Abnahme (2026-12-01)
 
-- Vorher/Nachher-Kontaktboegen + 4x-Crops: `shots/abnahme/m11-gegner-kante-groesse-vorher-…`,
-  `…-nachher-kontaktbogen.png`; alle Typen weich↔hart in
-  `~/games/.evidence/…/nachher3/kontaktbogen-alle-weich-hart.png`.
-- art-director-Urteil: …
+**Bilder (in git, `shots/abnahme/`):**
+- `m11-gegner-kante-groesse-vorher-kontaktbogen.png` (K1, vor dem Fix)
+- `m11-gegner-kante-groesse-nachher3-kontaktbogen.png` (30 Typen, je Typ hart | weich | frame 0)
+- `m11-gegner-kante-groesse-vorher-nachher.png` (Vorher-Bogen neben Nachher-Bogen, unverzerrt)
+- `m11-gegner-kante-groesse-crops-4x-weich-hart.png` (4x-Nearest: banshee/skeleton/scarecrow/
+  bogzombie je weich links, hart rechts — die harte Kante ist im 4x als Treppe sichtbar)
+- Vollständig: `~/games/.evidence/m11-render3d-gegner-kante-und-groesse/nachher3/`
+  (`kontaktbogen-alle-weich-hart.png`, `crops/*-huell-4x.png` vs `*-huellWeich-4x.png`, `probe.json`)
+
+**Tore:** tsc rc=0 · volle Suite **5272/5272** grün (508 Dateien) · `npm run build` grün ·
+0 JS-Fehler im Messlauf · `git diff main -- src/render3d/sprites.ts src/render3d/chest.ts src/render3d/fx.ts` leer.
+
+**art-director-Urteil (K5):** siehe Absatz unten.
 - **Rest aus m11-render3d-rim-kosmetik** (2 statische 15/19-px-Knochenkanten stehender Skelette,
   Rim-Duty 1,0): Befund + **exakter Patch-Vorschlag** in requests.md (2026-12-01 ~06:2xZ).
   Nicht angewendet, weil der Quell-Pin `tests/render3d-nachtsilhouette.test.ts:109`
