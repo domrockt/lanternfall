@@ -16,7 +16,13 @@ import {
   wrapRowIndex,
 } from "./options-core";
 import { fitTouchListZone, touchRowIndex } from "./touch-targets";
-import { menuRepeatTick, type MenuRepeatState } from "./menu-core";
+import {
+  freshMenuPadNav,
+  menuPadStep,
+  primeMenuPadNav,
+  resetMenuPadNav,
+  type MenuPadNav,
+} from "./menu-core";
 
 // Bestehende Importpfade (Szenen, Tests) bleiben gültig.
 export { hoverRowAllowed };
@@ -41,18 +47,12 @@ export class OptionsMenu {
   /** Zeigerposition beim Öffnen (Hover-Guard, hoverRowAllowed). */
   private openPointer: { x: number; y: number } | null = null;
   /**
-   * M10-gamepad-menu-nav: Repeat-Kanäle für gehaltene Pad-Richtungen
-   * (Erstwiederholung ~200 ms, Folgerepeat ~100 ms, siehe menu.ts).
-   * Confirm ist bewusst KEIN Repeat-Kanal (Toggle-Zeilen sollen beim Halten
-   * nicht durchschalten) — nur Rising-Edge.
+   * M11-ui-gamepad-menues: gemeinsame Pad-Navigation (gehaltene Richtungen).
+   * menuPadStep tickt die Repeat-Kanaele (200/100 ms) und Flanken; Confirm ist
+   * bewusst KEIN Repeat-Kanal (Toggle-Zeilen sollen beim Halten nicht
+   * durchschalten).
    */
-  private readonly padRepeat: Record<"up" | "down" | "left" | "right", MenuRepeatState> = {
-    up: { held: false, fires: 0, lastFireMs: -1 },
-    down: { held: false, fires: 0, lastFireMs: -1 },
-    left: { held: false, fires: 0, lastFireMs: -1 },
-    right: { held: false, fires: 0, lastFireMs: -1 },
-  };
-  private prevConfirmHeld = false;
+  private readonly padNav: MenuPadNav = freshMenuPadNav();
 
   constructor(scene: Phaser.Scene, depth: number, onClose: () => void) {
     this.scene = scene;
@@ -156,12 +156,18 @@ export class OptionsMenu {
     return this.container.visible;
   }
 
-  open(): void {
+  /**
+   * Oeffnet das Overlay. `primeHeld` sind die aktuell gehaltenen Aktionen:
+   * Wird per A geoeffnet, ist A noch gehalten — die Flanke ist damit
+   * verbraucht und darf keine Zeile sofort umschalten (kein Doppel-Trigger).
+   */
+  open(primeHeld?: ActionState): void {
     this.selected = 0;
     this.refresh();
     this.setInputEnabled(true);
     this.container.setVisible(true);
-    this.resetPadRepeat();
+    if (primeHeld) primeMenuPadNav(this.padNav, primeHeld, performance.now());
+    else resetMenuPadNav(this.padNav);
     // M10-options-focus: Zeigerposition beim Öffnen merken — stillstehender
     // Zeiger darf beim Erscheinen des Overlays keine Zeile anwählen.
     const p = this.scene.input.activePointer;
@@ -172,7 +178,7 @@ export class OptionsMenu {
     this.container.setVisible(false);
     this.setInputEnabled(false);
     this.openPointer = null;
-    this.resetPadRepeat();
+    resetMenuPadNav(this.padNav);
     this.onClose();
   }
 
@@ -201,39 +207,28 @@ export class OptionsMenu {
     return true;
   }
 
-  /** M8-input: Gamepad-Navigation (A/B/D-Pad/Stick); true wenn verarbeitet.
-   *  Edge-Aktionen (InputState) — delegiert an handlePadFrame. */
+  /** Gamepad-Navigation (A/B/D-Pad/Stick); true wenn verarbeitet.
+   *  Achtung: `actions` sollten GEHALTENE Aktionen sein (readGamepadMoveActions)
+   *  — Flanken-Actions koennen keinen Repeat-Takt treiben. */
   handlePad(actions: ActionState): boolean {
     return this.handlePadFrame(actions, performance.now());
   }
 
-  /** Repeat-Zustände zurücksetzen (nach Schließen/Öffnen, kein Nachbrennen). */
-  private resetPadRepeat(): void {
-    for (const key of Object.keys(this.padRepeat) as Array<keyof typeof this.padRepeat>) {
-      this.padRepeat[key] = { held: false, fires: 0, lastFireMs: -1 };
-    }
-    this.prevConfirmHeld = false;
-  }
-
   /**
-   * M10-gamepad-menu-nav: Pad-Frame mit GEHALTENEN Richtungen + Zeitstempel.
-   * Repeat-Debounce über menuRepeatTick (200/100 ms), Confirm/Back nur als
-   * Rising-Edge. Priorität back > up > down > left > right > confirm und
-   * Return nach der ersten Aktion → ein Pad-Frame löst maximal EINE Aktion
-   * aus (kein Doppel-Event). true, wenn das Menü sichtbar ist.
+   * M11-ui-gamepad-menues: Pad-Frame mit GEHALTENEN Aktionen + Zeitstempel.
+   * Die gemeinsame Kern-Navigation (menuPadStep) tickt Repeat (200/100 ms) und
+   * Flanken; Prioritaet back > up > down > left > right > confirm, hoechstens
+   * EINE Aktion pro Frame (kein Doppel-Event). true, wenn das Menü sichtbar ist.
    */
   handlePadFrame(a: ActionState, nowMs: number): boolean {
     if (!this.visible) return false;
-    const fire = (dir: keyof typeof this.padRepeat): boolean =>
-      menuRepeatTick(this.padRepeat[dir], a[dir] === true, nowMs);
-    if (a.back === true) { this.close(); return true; }
-    if (fire("up")) { this.moveRow(-1); return true; }
-    if (fire("down")) { this.moveRow(1); return true; }
-    if (fire("left")) { this.apply(this.selected, -1); return true; }
-    if (fire("right")) { this.apply(this.selected, 1); return true; }
-    const confirmEdge = a.confirm === true && !this.prevConfirmHeld;
-    this.prevConfirmHeld = a.confirm === true;
-    if (confirmEdge) {
+    const action = menuPadStep(this.padNav, a, nowMs);
+    if (action === "back") { this.close(); return true; }
+    if (action === "up") { this.moveRow(-1); return true; }
+    if (action === "down") { this.moveRow(1); return true; }
+    if (action === "left") { this.apply(this.selected, -1); return true; }
+    if (action === "right") { this.apply(this.selected, 1); return true; }
+    if (action === "confirm") {
       if (this.selected === OPTION_ROWS.length - 1) this.close();
       else this.apply(this.selected, 1);
     }

@@ -9,6 +9,7 @@
  */
 
 import { C } from "../palette";
+import type { ActionState, GamepadSnapshot } from "../input/InputState";
 
 /** Anteil, auf den der Knopf-Hintergrund im Pressed-Zustand abdunkelt. */
 export const BUTTON_PRESSED_ALPHA = 0.72;
@@ -91,6 +92,142 @@ export function menuRepeatTick(
   s.held = false;
   s.fires = 0;
   return false;
+}
+
+// ---------------------------------------------------------------------------
+// M11-ui-gamepad-menues: gemeinsame Pad-Navigation (gehaltene Richtungen).
+// ---------------------------------------------------------------------------
+
+/** Ausgabe eines Pad-Frames: hoechstens EINE Aktion. */
+export type MenuPadAction = "up" | "down" | "left" | "right" | "confirm" | "back";
+
+export type MenuPadDirection = "up" | "down" | "left" | "right";
+
+/** Zustand der gemeinsamen Pad-Navigation (ein Objekt pro Menue-Szene). */
+export interface MenuPadNav {
+  /** Ein Repeat-Kanal je Richtung (Press-Flanke feuert sofort). */
+  repeat: Record<MenuPadDirection, MenuRepeatState>;
+  /** Confirm/Back sind reine Flanken (kein Repeat). */
+  prevConfirm: boolean;
+  prevBack: boolean;
+}
+
+export function freshMenuPadNav(): MenuPadNav {
+  return {
+    repeat: {
+      up: { held: false, fires: 0, lastFireMs: -1 },
+      down: { held: false, fires: 0, lastFireMs: -1 },
+      left: { held: false, fires: 0, lastFireMs: -1 },
+      right: { held: false, fires: 0, lastFireMs: -1 },
+    },
+    prevConfirm: false,
+    prevBack: false,
+  };
+}
+
+/** Setzt die Navigation komplett zurueck (Szenenwechsel, Overlay auf/zu). */
+export function resetMenuPadNav(nav: MenuPadNav): void {
+  nav.repeat.up = { held: false, fires: 0, lastFireMs: -1 };
+  nav.repeat.down = { held: false, fires: 0, lastFireMs: -1 };
+  nav.repeat.left = { held: false, fires: 0, lastFireMs: -1 };
+  nav.repeat.right = { held: false, fires: 0, lastFireMs: -1 };
+  nav.prevConfirm = false;
+  nav.prevBack = false;
+}
+
+/**
+ * Uebernimmt gehaltene Aktionen ohne zu feuern (z. B. waehrend ein Overlay die
+ * Eingabe konsumiert) — verhindert nachlaufende Flanken/Repeats beim Schliessen.
+ */
+export function syncMenuPadNav(nav: MenuPadNav, held: ActionState): void {
+  resetMenuPadNav(nav);
+  nav.prevConfirm = held.confirm === true;
+  nav.prevBack = held.back === true;
+}
+
+const MENU_PAD_DIRECTIONS = ["up", "down", "left", "right"] as const;
+
+/**
+ * Priming beim "Scharfschalten" einer Szene (padArmed) oder beim Öffnen eines
+ * Overlays: gehaltene Richtungen gelten als bereits gedrueckt (kein sofortiger
+ * Schritt aus einer alten Flanke), Confirm/Back sind als Flanke verbraucht.
+ * Der Repeat-Takt laeuft danach normal weiter (200 ms / 100 ms).
+ */
+export function primeMenuPadNav(nav: MenuPadNav, held: ActionState, nowMs: number): void {
+  resetMenuPadNav(nav);
+  nav.prevConfirm = held.confirm === true;
+  nav.prevBack = held.back === true;
+  for (const dir of MENU_PAD_DIRECTIONS) {
+    if (held[dir] !== true) continue;
+    nav.repeat[dir] = { held: true, fires: 1, lastFireMs: nowMs };
+  }
+}
+
+/**
+ * "Pad wieder scharf"-Gate fuer Menue-Szenen: nur echte Knoepfe/D-Pad
+ * blockieren (A/B/Start sowie 12-15). Analogachsen zaehlen bewusst NICHT:
+ * ein driftender Stick (Bluetooth/Android-TV) darf die Szene nicht dauerhaft
+ * eingabesblind machen. Die Achsen sind im Adapter bereits totzonen-gefiltert
+ * (Gamepad.ts, Engage 0.34), echte Richtungen kommen weiterhin als Aktionen an.
+ */
+export function menuPadArmReady(pad: GamepadSnapshot | null | undefined): boolean {
+  const buttons = pad?.buttons ?? [];
+  const blocked = [0, 1, 9, 12, 13, 14, 15];
+  for (const i of blocked) if (buttons[i] === true) return false;
+  return true;
+}
+
+/**
+ * Ein Pad-Frame der Menue-Navigation. Erwartet GEHALTENE Aktionen
+ * (`readGamepadMoveActions(snapshot)`), nicht die Flanken aus
+ * `InputState.update` — nur so kann der Repeat-Takt greifen.
+ *
+ * - Richtungen laufen ueber `menuRepeatTick`: Press sofort, dann
+ *   `MENU_REPEAT_FIRST_MS`, danach `MENU_REPEAT_NEXT_MS` (driftfrei).
+ * - Confirm/Back feuern nur auf der Press-Flanke.
+ * - Prioritaet back > up > down > left > right > confirm; pro Frame genau
+ *   EINE Aktion (kein Doppel-Event, auch wenn mehrere Achsen/Knoepfe gleich-
+ *   zeitig gehalten werden).
+ * - Alle vier Repeat-Kanaele werden JEDEN Frame gepflegt. Eine Confirm-Flanke,
+ *   die in einem Frame mit Richtungs-Repeat zuruecksteht, wird NICHT verbraucht
+ *   — sie feuert im naechsten ruhigen Frame (sonst ginge jeder ~6. A-Tap
+ *   waehrend gehaltener Richtung verloren).
+ */
+export function menuPadStep(
+  nav: MenuPadNav,
+  held: ActionState,
+  nowMs: number,
+): MenuPadAction | null {
+  const fired = {
+    up: menuRepeatTick(nav.repeat.up, held.up === true, nowMs),
+    down: menuRepeatTick(nav.repeat.down, held.down === true, nowMs),
+    left: menuRepeatTick(nav.repeat.left, held.left === true, nowMs),
+    right: menuRepeatTick(nav.repeat.right, held.right === true, nowMs),
+  };
+  const backEdge = held.back === true && !nav.prevBack;
+  const confirmEdge = held.confirm === true && !nav.prevConfirm;
+  nav.prevBack = held.back === true;
+  if (backEdge) {
+    nav.prevConfirm = held.confirm === true;
+    return "back";
+  }
+  if (fired.up) return "up";
+  if (fired.down) return "down";
+  if (fired.left) return "left";
+  if (fired.right) return "right";
+  nav.prevConfirm = held.confirm === true;
+  if (confirmEdge) return "confirm";
+  return null;
+}
+
+/**
+ * Fokus-Delta einer Navigations-Aktion fuer lineare Fokus-Listen:
+ * up/left = -1, down/right = +1; confirm/back/null = null (kein Schritt).
+ */
+export function menuPadFocusDelta(action: MenuPadAction | null): -1 | 1 | null {
+  if (action === "up" || action === "left") return -1;
+  if (action === "down" || action === "right") return 1;
+  return null;
 }
 
 // ---------------------------------------------------------------------------
