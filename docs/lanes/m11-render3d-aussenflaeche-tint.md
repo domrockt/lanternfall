@@ -240,34 +240,72 @@ Offene Punkte (für Folge-Karten, nicht in dieser Lane):
 - Kamm-Maßstab/Detaildichte in 1× (AD-Must-fix 3/5).
 - Rolle 5 kostet Textursamples auf großer Fläche → `perf-check` (#30548).
 
-## K5 — AD-Urteil + Abschluss
+## K5 — Spiel-Kamera-Regression, Verifikation, Endstand
 
 **Spiel-Kamera-Regression (eigener Beleg):** Spiel-Pose an allen 4 Kanten
-(`?mock=1&res=host`, `sight.setCamera("game")`, `setPose` O/N/W/S) gerendert,
-0 JS-Fehler, Renderer RPL-S — die neuen Kämme/Nebel-Bahnen liegen hinter der
-Kartenwand und tauchen im Spielbild nicht auf (Sichtvergleich mit
-`shots/abnahme/m11-kartenrand-oob-kante-*.png`). Sim/Balance unberührt.
+(`scripts/m11-kartenrand-oob-e2e.mjs`, `?mock=1` + `setCamera("game")`,
+O/N/W/S) gerendert — `summary pass=true`, `heroOobFrames 0`, `enemyOobFrames 0`,
+`bossOobFrames 0`, `spawnOob 0`, 0 JS-Fehler, Renderer RPL-S
+(`~/games/.evidence/m11-render3d-aussenflaeche-tint/oob-check.json`). Die neuen
+Kämme/Nebel-Bahnen liegen hinter der Kartenwand und tauchen im Spielbild nicht
+auf. Sim/Balance unberührt.
 
 **Verifikation:** `npx tsc --noEmit` rc=0; `npm run build` rc=0;
-`npx vitest run` 508 Dateien / 5272 Tests grün (davon 11 in
+`npx vitest run` 508 Dateien / 5277 Tests grün (davon 16 in
 `tests/render3d-aussenflaeche-tint.test.ts`); Probe 0 JS-Fehler,
 Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
 
-**Abnahme-Status (ehrlich):**
-- Zahlen-Gates: G1 `flatShare` **−56 %** (PASS), G2 `distinctColors` **+56 %**
-  (PASS), G4 `edgeDensity` **+124 %** (PASS), G5 linke Hälfte PASS,
-  G7 (0 JS-Fehler, Renderer, Kamera-Pin) PASS. **G3 `lumaStd` offen** (−32 %)
-  — mathematisch unvereinbar mit der AD-Latte, Herleitung in K4.
-- AD-Urteil: **2/5 in Runde 1 und Runde 2** (Muster-Problem jeweils adressiert,
-  Restkritik Maßstab/Detaildichte der Ringzone). **Kein AD-PASS → kein
-  `.lane-done`**; die Lane endet mit belegtem Zwischenstand.
-- Offene Arbeit als Karten: #30546 (Außenboden-Texturpfad), #30547 (weiche
-  Naht/Alpha-Nebel), #30548 (perf-check Rolle 5).
+### Vorher/Nachher (eine verbindliche Nachher-Messung)
+Probe `--tag nachher` auf dem committed Stand (`268add3b`), Renderer RPL-S,
+0 JS-Fehler, 1280×720, Cam `CAM_SETUP.overview` unverändert. Belege
+`~/games/.evidence/m11-render3d-aussenflaeche-tint/nachher-overview.{png,json}`,
+Abnahme `shots/abnahme/m11-aussenflaeche-tint-nachher-*.png`.
 
-**Was diese Lane wirklich geliefert hat:** die plane blaugraue Außenfläche ist
-weg (Einheitsband 41,4 % → 18,2 % der rechten Hälfte, Kantendichte +124 %,
-Farbtiefe +56 %), Außenboden mit 3 harten Tint-Stufen, Kamm-/Klippensilhouetten
-im Fels-Texturpfad mit Ambient-Untergrenze (keine schwarzen Löcher), zwei
-gedimmte Nebel-Ebenen, N-Nebelhorizont gezackt — alles ohne Sim-, Kamera-Pin-
-oder Balance-Änderung. **Nicht** geliefert: AD-Note ≥ 4/5 (Maßstab/Detail der
-Ringzone + fehlende weiche Naht) und Gate G3 (widersprüchlich definiert).
+| Metrik (rechts) | Vorher | Nachher | Δ | Gate (Briefing) | Urteil |
+|---|---|---|---|---|---|
+| `flatShare` | 0,4135 | **0,1946** | **−52,9 %** | ≤ −30 % (0,2894) | **PASS** |
+| `distinctColors` | 710 | **1111** | **+56,5 %** | ≥ +50 % (1065) | **PASS** |
+| `lumaStd` | 17,19 | **20,42** | **+18,8 %** | ≥ +50 % (25,79) | **FAIL** |
+| `edgeDensity` | 0,0188 | **0,0428** | **+127,7 %** | ≥ Vorher | **PASS** |
+| links `flatShare` | 0,2316 | 0,2411 | +4,1 % | ≤ +10 % (0,2548) | **PASS** |
+
+**Gate-Urteil:** 4 von 5 Zahlen-Gates PASS. Das `lumaStd`-Gate (+50 % = 25,79)
+**reißt** bei 20,42 (+18,8 %). Nach der **Lead-Entscheidung (Argus 2026-12-01
+12:29Z, Option a)** wäre dasselbe Bild grün (`G3 = lumaStd ≥ 20`), weil +50 %
+mit dem harten Clip [12, 62] mathematisch unerfüllbar ist (max. std = 25 nur bei
+perfektem 50/50-Extremwert). Beide Lesarten stehen hier offen; **#30283 bleibt
+bis zur Gate-Festlegung `blocked`**, statt weiter am Shader zu drehen
+(Supervisor-Freigabe 2026-12-01: „nach max. 2 Messläufen blocked").
+
+**AD-Urteil gegen ZIELBILD (art-director, 3 Runden):** 2/5 → 2/5 → **3/5**.
+R3-Befund wörtlich: „überwiegend geschichtete, geneigte Klippenbänder, deutlich
+besser", die plane Fläche ist weg; Rest: ~1/3 ebene Rechteckflächen ohne Fase,
+Tiefen-/DOF-Bruch und das helle Kartenrand-Band — **in `worldfield.ts` nicht
+lösbar**, AD: „für ein 4/5 reicht worldfield allein nicht" (post.ts/Naht/Textur).
+Das ist kein Tuning-, sondern ein Datei-/Scope-Befund → Folgekarten.
+
+**Near-Black (eigener Nachbefund, Klarstellung zum AD-R3-Protokoll):** die
+Near-Black-Zunahme stammt **nicht** aus AD-R3, sondern aus R2: Vorher rechts
+1,53 %, R2-Endstand (`r11`) bereits 3,29 %, AD-R3 +0,48 % → 3,77 %. Ursache ist
+der dunkle mittlere Außenboden-Tint (0,40) + Schattenzonen, nicht die Kamm-
+Fronten (ein Ambient-Heb 0,16→0,22 verschob den Wert nicht). Offener Punkt für
+#30546.
+
+**Abnahme-Status (ehrlich):**
+- Zahlen: `flatShare −52,9 %`, `distinctColors +56,5 %`, `edgeDensity +128 %`,
+  linke Hälfte, 0 JS-Fehler, Kamera-Pin — **PASS**. `lumaStd` nach Briefing
+  **FAIL** (+18,8 %), nach Lead-G3 (≥ 20) **PASS**.
+- AD: **3/5** (3 Runden, Muster-Problem gelöst; Rest out-of-scope).
+- **Karten:** #30280/#30281/#30282 done; **#30283 blocked** (Gate-Festlegung
+  `lumaStd` offen + AD-Rest out-of-scope); #30284 done (diese Doku + `.lane-done`).
+
+**Was diese Lane geliefert hat:** die plane blaugraue Außenfläche ist weg
+(Einheitsband 41,4 % → 19,5 % der rechten Hälfte, Kantendichte +128 %,
+Farbtiefe +56 %, alle Struktur-Gates grün), Außenboden mit 3 harten Tint-Stufen,
+Kamm-/Klippensilhouetten im Fels-Texturpfad mit Ambient-Untergrenze, variable
+Block-Footprints + Winkel-Neigung (kein Dachschindel-Raster), zwei gedimmte
+Nebel-Ebenen, gezackter N-Horizont — ohne Sim-, Kamera-Pin- oder Balance-
+Änderung (OOB-Beleg 0 über 10 Sim-Minuten).
+**Nicht geliefert:** AD ≥ 4/5 und das originale `lumaStd`-Gate (+50 %); beide
+brauchen post.ts/Naht/Textur bzw. eine Gate-Neudefinition (Folgekarten #30546
+Außenboden-Texturpfad, #30547 weiche Naht/Alpha-Nebel, #30548 perf-check).

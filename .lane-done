@@ -1,0 +1,19 @@
+# Lane m11-render3d-aussenflaeche-tint — Endstand (2026-12-01)
+
+Ziel: plane blaugraue Overview-Außenfläche → liest als Gelände (AD-Must-fix 5).
+Geliefert: 3 harte Außenboden-Tint-Zonen, Kamm-/Klippensilhouetten im Fels-Pfad
+(Ambient-Untergrenze), variable Block-Footprints + Winkel-Neigung (kein Schindel-
+Raster), 2 gedimmte Nebel-Ebenen, gezackter N-Horizont. Sim/Kamera-Pin/Balance
+unberührt (OOB-Beleg: 0 über 10 Sim-Min, pass=true).
+
+Nachher-Probe (rechts, CAM_SETUP.overview, RPL-S, 0 JS-Fehler):
+  flatShare 0,4135→0,1946 (−52,9 %, Gate −30 % PASS)
+  distinctColors 710→1111 (+56,5 %, Gate +50 % PASS)
+  edgeDensity 0,0188→0,0428 (+127,7 % PASS) · links flat 0,2411 PASS
+  lumaStd 17,19→20,42 (+18,8 %) — Briefing-Gate +50 % (25,79) FAIL;
+  nach Lead-Entscheidung (Argus 12:29Z, G3=lumaStd≥20) PASS.
+Verifikation: tsc rc=0, build rc=0, 508 Dateien/5277 Tests grün (16 eigene).
+
+ehrlich OFFEN: AD 3/5 (2→2→3, Muster-Problem gelöst; Rest = post.ts/Naht/
+Textur, „worldfield allein reicht nicht für 4/5"), lumaStd-Briefing-Gate offen
+(mathematisch unvereinbar mit AD-Clip). #30283 blocked, Folgekarten #30546-48.
