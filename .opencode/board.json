@@ -47545,25 +47545,36 @@
       "id": 29599,
       "title": "m11-assets-zellframing-rest-b K1: Proben-Vorher (Gate 7 Atlanten)",
       "description": "Probe-Skript scripts/m11-enemy-zellframing-rest-b.mjs mit --probe/--import/--contacts/--runtime bauen. Kontaktzahlen je Typ reproduzieren gegen requests.md-Soll (bog_rat 14/16, witchling 14/13, crow 8/8, harpy 8/7, knight 8/3, wraith 7/12, spider 5/6). Abweichung dokumentieren, nicht runden. Exitcode rc=2 bei Kontakt>0. Vorher-JSON nach ~/games/.evidence/m11-assets-zellframing-rest-b/.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T02:51:22Z",
           "by": "build",
           "text": "todo → doing: Start: Probe-Tool bauen + Vorher-Messung der 7 Atlanten"
+        },
+        {
+          "at": "2026-12-01T03:00:18Z",
+          "by": "build",
+          "text": "doing → review: Commit 1c726a77: Probe-Skript + Vorher-Messung; alle 7 Soll-Werte exakt reproduziert (14/16,14/13,8/8,8/7,8/3,7/12,5/6), rc=2."
         }
       ],
       "created": "2026-12-01T02:51:19Z",
-      "updated": "2026-12-01T02:51:22Z"
+      "updated": "2026-12-01T03:00:18Z"
     },
     {
       "id": 29600,
       "title": "m11-assets-zellframing-rest-b K2: Import je Typ (Union-Bbox + Rand)",
       "description": "Atlas je Typ aus 8x8-Forge-Kontaktbogen (Zellgroesse = Bildbreite/8, Zeilen [0,2,4,mirror2], Spalten [0,2,4,6]) mit gemeinsamer Union-Bbox + Rand neu ableiten; cellPx 96 / 4x4 und Frames/Anker unveraendert. sheet.json-Herleitung ergaenzen. Abnahme: Nachher-Probe 0 Kontakt je Typ.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T03:00:18Z",
+          "by": "build",
+          "text": "todo → doing: Start: Union-Bbox-Crop + Rand-Inset je Typ"
+        }
+      ],
       "created": "2026-12-01T02:51:19Z",
-      "updated": "2026-12-01T02:51:19Z"
+      "updated": "2026-12-01T03:00:18Z"
     },
     {
       "id": 29601,
