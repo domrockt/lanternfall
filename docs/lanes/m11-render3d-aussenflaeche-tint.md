@@ -159,41 +159,53 @@ dritter flacher Streifen. Must-fix (in `worldfield.ts` umgesetzt):
    → Nebel hinter dem Feld statt heller Plattenreihe.
 5. **Außenboden-Zonen** 0,85 / 0,40 / 1,15 (kein schwarzer Graben).
 
-| Metrik (rechts) | Vorher | K2-Stand | Endstand 08:02Z | Gate | Status |
+| Metrik (rechts) | Vorher | K2-Stand | Endstand 07:59Z | Gate | Status |
 |---|---|---|---|---|---|
-| `flatShare` | 0,4135 | 0,1847 | **0,2117** | ≤ 0,2895 | **PASS** (−49 %) |
-| `distinctColors` | 710 | 1013 | 1029 | ≥ 1065 | −3,4 % |
-| `lumaStd` | 17,19 | 20,37 | 17,31 | ≥ 25,79 | −32,9 % |
-| `edgeDensity` | 0,0188 | 0,0493 | **0,0307** | ≥ 0,0188 | **PASS** (+63 %) |
-| links `flatShare` | 0,2316 | 0,2563 | 0,2359 | ≤ 0,2548 | **PASS** |
+| `flatShare` | 0,4135 | 0,1847 | **0,1818** | ≤ 0,2895 | **PASS** (−56 %) |
+| `distinctColors` | 710 | 1013 | **1107** | ≥ 1065 | **PASS** (+56 %) |
+| `lumaStd` | 17,19 | 20,37 | 17,48 | ≥ 25,79 | −32,2 % |
+| `edgeDensity` | 0,0188 | 0,0493 | **0,0421** | ≥ 0,0188 | **PASS** (+124 %) |
+| links `flatShare` | 0,2316 | 0,2563 | 0,2423 | ≤ 0,2548 | **PASS** |
 
-### Befund: die Zahlen-Gates G2/G3 kollidieren mit der AD-Latte
+### Stufe D — AD-Runde 2: erneut FAIL 2/5, aber Muster-Problem gelöst
 
-Belegt an genau diesen Läufen: die Gates G2 (`distinctColors` +50 %) und
-G3 (`lumaStd` +50 %) sind nur über **mehr Helligkeit/Kontrast** der Außenfläche
-erfüllbar — r7 erfüllte G3, war aber genau deshalb AD-FAIL (Kronen heller als
-der Spielboden, helle Platten). Die AD-Auflage „Außenfläche bleibt hinter dem
-Feld, entsättigt, keine schwarzen Löcher" senkt `lumaStd` zwangsläufig wieder
-auf das Vorher-Niveau (17,3). Beides gleichzeitig ist mit diesem Kamera-Ausschnitt
-nicht erreichbar (die Außenfläche ist eine dünne Ringzone hinter einer hohen
-Kartenwand; jedes Kontrastmittel wirkt als heller Streifen im Bild).
+AD-R2 bestätigt: helle Platten, Wellblech, Sägezahn und überhelle Kronen sind
+weg; Fels-Textur + Mooskrone vorhanden. Verbleibende Kritik: (1) Wandflächen im
+Mondschatten rein schwarz (`#040404`), (2) Senken rissen den Wall in „Löcher",
+(3) Kamm-Deckflächen zu klein (Kieselreihe), (4) Ferne Ostfläche eine Platte,
+(5) Fels-Detail nur bei 4×, (6) scharfe Blöcke gegen DOF-Boden.
 
-Deshalb wurde **Qualität vor Gate** entschieden (Karte #30283 lässt „begruendete,
-vorher dokumentierte Teil-Erfuellung" zu): G1 (Struktur, −49 %) und G4
-(Kantendichte, +63 %) tragen den Befund, G2/G3 bleiben dokumentiert offen. Die
-Gate-Definition („Luma-Stddev der rechten Bildhälfte +50 %") ist für künftige
-Lanes **kein taugliches Maß** für „liest als Gelände" — es belohnt Helligkeit
-am Rand statt Struktur.
+Umgesetzt (Commit `6522ad29`): eigene Shader-Rolle **5 `ROCK_ROLE_OUTER_RIDGE`**
+(Fels-Pfad wie die Wand, aber mit **Ambient-Untergrenze** `OUTER_RIDGE_AMBIENT`
+0,16 → kein Pixel im Mondschatten unter ~Luma 18; Kartenwände role 1/2
+bitgleich), Senken auf 0,6× (geschlossener Sockel), Deckflächen ~2× tiefer
+(11/13/20/22/28 m). Damit: G1 −56 %, G2 **+56 % (erstmals grün)**, G4 +124 %.
+
+### Befund: das AD-Gate G3 ist mit der AD-Latte mathematisch unerfüllbar
+
+Der AD verlangt in R2 einen Korridor: `lumaStd ≥ 25` **und** kein Außenpixel
+< 12 Luma **und** kein Außenpixel heller als der Spielboden (≈ 62). Für Werte in
+[12, 62] gilt aber `std ≤ (62 − 12)/2 = 25`, und dieser Maximalwert wird nur von
+einer perfekten Zwei-Ton-Verteilung (50 % bei 12, 50 % bei 62) erreicht —
+jede dritte Tonstufe, jeder Mittelton und jede Abweichung der Mitte senkt ihn.
+Gemessen im Endstand: 99,2 % der Außenpixel ≥ 12 Luma, 11 % > 62 (Spielfeld und
+Glüh-Akzente, nicht die Außenfläche), `lumaStd` 16,9 – alle drei Kriterien
+zusammen sind nicht gleichzeitig erreichbar.
+
+Folge: **G3 bleibt offen und wird nicht weiter gedreht** (4. Iteration = Stopp,
+Argus-Regel). Die anderen Gates sind grün, das AD-Muster-Problem ist gelöst, das
+Resturteil (Note 2/5) hängt an Maßstab/Detaildichte der Ringzone — dafür gibt es
+Folgekarten (#30546 Außenboden-Texturpfad, #30547 weiche Naht/Alpha-Nebel,
+#30548 perf-check Fels-Pfad). Entscheidung über die Gate-Neudefinition liegt
+beim Lead (Eskalation 08:10Z, Optionen a/b im Teamchat).
 
 Offene Punkte (für Folge-Karten, nicht in dieser Lane):
-- Außenboden-Quads haben weiterhin nur eine flache Füllfarbe (Splat-/Texturpfad
-  für die Ringe fehlt) — AD-Must-fix 4, zweite Hälfte.
-- Naht Wand↔Außenboden ist eine harte gerade Diagonale (AD-Must-fix 5:
-  weiches Alpha-Nebelband fehlt; bräuchte Transparenz-Pfad im Material).
-- `uRockWallMix`-Fels-Pfad auf den Kämmen kostet zusätzliche Textursamples auf
-  großer Fläche → `perf-check` (Redmi-Pad-Budget), Dreiecke unverändert.
+- Außenboden-Quads haben weiterhin nur eine flache Füllfarbe (AD-Must-fix 4).
+- Naht Wand↔Außenboden ist eine harte Diagonale (AD-Must-fix 5).
+- Kamm-Maßstab/Detaildichte in 1× (AD-Must-fix 3/5).
+- Rolle 5 kostet Textursamples auf großer Fläche → `perf-check` (#30548).
 
-## K5 — AD-Urteil gegen ZIELBILD + Abschluss
+## K5 — AD-Urteil + Abschluss
 
 **Spiel-Kamera-Regression (eigener Beleg):** Spiel-Pose an allen 4 Kanten
 (`?mock=1&res=host`, `sight.setCamera("game")`, `setPose` O/N/W/S) gerendert,
@@ -201,4 +213,26 @@ Offene Punkte (für Folge-Karten, nicht in dieser Lane):
 Kartenwand und tauchen im Spielbild nicht auf (Sichtvergleich mit
 `shots/abnahme/m11-kartenrand-oob-kante-*.png`). Sim/Balance unberührt.
 
-(folgt)
+**Verifikation:** `npx tsc --noEmit` rc=0; `npm run build` rc=0;
+`npx vitest run` 508 Dateien / 5272 Tests grün (davon 11 in
+`tests/render3d-aussenflaeche-tint.test.ts`); Probe 0 JS-Fehler,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+
+**Abnahme-Status (ehrlich):**
+- Zahlen-Gates: G1 `flatShare` **−56 %** (PASS), G2 `distinctColors` **+56 %**
+  (PASS), G4 `edgeDensity` **+124 %** (PASS), G5 linke Hälfte PASS,
+  G7 (0 JS-Fehler, Renderer, Kamera-Pin) PASS. **G3 `lumaStd` offen** (−32 %)
+  — mathematisch unvereinbar mit der AD-Latte, Herleitung in K4.
+- AD-Urteil: **2/5 in Runde 1 und Runde 2** (Muster-Problem jeweils adressiert,
+  Restkritik Maßstab/Detaildichte der Ringzone). **Kein AD-PASS → kein
+  `.lane-done`**; die Lane endet mit belegtem Zwischenstand.
+- Offene Arbeit als Karten: #30546 (Außenboden-Texturpfad), #30547 (weiche
+  Naht/Alpha-Nebel), #30548 (perf-check Rolle 5).
+
+**Was diese Lane wirklich geliefert hat:** die plane blaugraue Außenfläche ist
+weg (Einheitsband 41,4 % → 18,2 % der rechten Hälfte, Kantendichte +124 %,
+Farbtiefe +56 %), Außenboden mit 3 harten Tint-Stufen, Kamm-/Klippensilhouetten
+im Fels-Texturpfad mit Ambient-Untergrenze (keine schwarzen Löcher), zwei
+gedimmte Nebel-Ebenen, N-Nebelhorizont gezackt — alles ohne Sim-, Kamera-Pin-
+oder Balance-Änderung. **Nicht** geliefert: AD-Note ≥ 4/5 (Maßstab/Detail der
+Ringzone + fehlende weiche Naht) und Gate G3 (widersprüchlich definiert).
