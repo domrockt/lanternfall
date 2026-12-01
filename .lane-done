@@ -1,0 +1,22 @@
+m11-assets-zellframing-hoehe-top6 — ABGESCHLOSSEN als Mess-/Uebergabe-Lane (2026-12-01)
+
+BEFUND: Die Zell-Framing-Nebenwirkung sitzt NICHT in den Daten. `public/v2/enemies/*/sheet.json`
+wird zur Laufzeit nicht gelesen — der Renderer nimmt die Hoehen aus `SHEET_CLASSES` in
+src/render3d/billboards.ts (fremd geclaimt: m11-render3d-gegner-klassenband, dort laeuft die
+Fuellungs-Kompensation). Ein worldHeightM-Fix (alt*96/contentH) waere wirkungslos und wuerde mit
+jener Lane DOPPELT kompensieren (skeleton dann +25 % zu gross). Darum: Daten-Diff = 0 Zeilen.
+
+MESSUNG (in-game, 1280x720, echter Renderpfad, ANGLE Mesa RPL-S, 0 JS-Fehler):
+Figuren heute 15–24 % zu klein (banshee 0,96 statt 1,20 / skeleton 0,87 statt 1,10 /
+scarecrow 1,09 statt 1,30 / cultist 0,91 statt 1,10 / bogzombie 0,89 statt 1,05 /
+golem 1,22 statt 1,60 m). Mit kalibriertem Quad: 6/6 innerhalb ±5 % (max 2,12 %).
+Ziel-Quad-Hoehen: 1,531 / 1,433 / 1,533 / 1,330 / 1,233 / 2,073 m (Faktor 1,17–1,30).
+
+GELIEFERT: scripts/m11-zellframing-hoehe.mjs (--probe/--apply/--ingame),
+tests/render3d-zellframing-hoehe-top6.test.ts (37 Tests gruen, Guard Daten↔Renderer↔Fuellung),
+shots/abnahme/m11-zellframing-hoehe-top6-kontaktbogen.png (AD 4/5 PASS),
+docs/lanes/m11-assets-zellframing-hoehe-top6.md. npm test: 503 Dateien / 5150 Tests gruen.
+
+OFFEN (nicht diese Lane): Wirkung im Spiel erst nach Merge von m11-render3d-gegner-klassenband
+(contentFill am GERENDERTEN Block kalibrieren, nicht am Sheet-Median — der unterschaetzt 3–10 %,
+golem −10,5 %). Details in .dispatch/requests.md (2 Eintraege) und in der Lane-Doku.
