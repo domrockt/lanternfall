@@ -226,24 +226,28 @@ try {
       // die Band-Belegfelder mitschreiben und A/B anschliessend aus der Serie
       // nach Phase wählen (A ≈ 0,75 s Glow-Peak, B ≈ 1,15 s ruhige offene
       // Truhe). Kein Wertelauf: die Auswahlregel steht VOR der Messung.
+      // Erfassung moeglichst SCHNELL (AD-Runde 2): rgbOf/screenshot-Kosten
+      // verschieben die Sim-Phase je Aufnahme um ~0,5–0,9 s — die Truhe lebt
+      // 1,6 s, dadurch fiel Frame B (1,15 s) in zwei Laeufen aus dem Fenster.
+      // Ein evaluate pro Aufnahme (statt drei), RGB erst nach der Auswahl.
       const series = [];
       for (let k = 0; k < 12; k++) {
         const shotAbs = resolve(EVIDENCE, `m11-chest-live-optik-${TAG}-${camera}-${v.tag}-serie${k}-1280x720.png`);
         await page.screenshot({ path: shotAbs });
-        const simNow = await page.evaluate(() => window.__lf3d?.simSource?.animTime?.() ?? null);
-        const liveState = await page.evaluate(() => window.__lf3d?.chest?.state?.() ?? null);
-        const rewardHook = await page.evaluate(() => {
+        const snap = await page.evaluate(() => {
           const h = window.__lf3dPost;
-          if (!h) return null;
-          return { on: h.rewardOn, radius: h.rewardRadius, cx: h.rewardCenterX, cy: h.rewardCenterY };
+          return {
+            simNow: window.__lf3d?.simSource?.animTime?.() ?? null,
+            liveState: window.__lf3d?.chest?.state?.() ?? null,
+            reward: h ? { on: h.rewardOn, radius: h.rewardRadius, cx: h.rewardCenterX, cy: h.rewardCenterY } : null,
+          };
         });
         series.push({
           k,
           shot: shotAbs,
-          phaseS: tOpen !== null && simNow !== null ? Number((simNow - tOpen).toFixed(3)) : null,
-          state: liveState,
-          reward: rewardHook,
-          _rgb: rgbOf(shotAbs),
+          phaseS: tOpen !== null && snap.simNow !== null ? Number((snap.simNow - tOpen).toFixed(3)) : null,
+          state: snap.liveState,
+          reward: snap.reward,
         });
       }
       const TARGET = { A: 0.75, B: 1.15 };
@@ -270,16 +274,17 @@ try {
       for (const [key, idx] of [["A", pickA], ["B", pickB]]) {
         if (idx < 0) continue;
         const e = series[idx];
+        const rgb = rgbOf(e.shot); // RGB erst fuer die gewaehlten Frames
         frames[key] = {
           shot: e.shot,
           seriesIndex: e.k,
           state: e.state,
           reward: e.reward,
           phaseS: e.phaseS,
-          whole: stats(e._rgb, 1280, 0, 0, 1280, 720),
-          roi: stats(e._rgb, 1280, ROI.x, ROI.y, ROI.w, ROI.h),
-          playBox: stats(e._rgb, 1280, PLAY_BOX.x, PLAY_BOX.y, PLAY_BOX.w, PLAY_BOX.h),
-          _rgb: e._rgb,
+          whole: stats(rgb, 1280, 0, 0, 1280, 720),
+          roi: stats(rgb, 1280, ROI.x, ROI.y, ROI.w, ROI.h),
+          playBox: stats(rgb, 1280, PLAY_BOX.x, PLAY_BOX.y, PLAY_BOX.w, PLAY_BOX.h),
+          _rgb: rgb,
         };
       }
       // Frame C: nach dem Despawn (kein Reward-Fenster mehr).
