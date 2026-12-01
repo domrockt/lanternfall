@@ -126,3 +126,16 @@ Button-Rahmen in `src/ui/menu.ts` betreffen — außerhalb dieser Lane).
   (m10-gamepad-nav-scenes-r2); diese Lane schließt die verbliebene Lücke
   „gehaltene Richtung wiederholt nicht“ für Titel/Credits/Optionen.
 
+
+## Merge nach main (2026-12-01, Argus)
+
+- Rebase auf `main` (`7538c36c`) vor dem Merge: 6 Lane-Commits neu aufgesetzt, Konflikt nur
+  in `.opencode/board.json` (main-Stand behalten, Lane-Karten danach per `board_add`
+  als #32310-#32314 mit `lane #31146-#31150` neu angelegt).
+- Merge-Commit `c71e3016`, `.lane-done` in `190cf2a5` wieder aus main entfernt.
+- Build rc=0; Tests `5566/5570` im Parallel-Lauf, die 4 Timeout-Fehler
+  (`main-bossmirror-live`, `render3d-simsource-elite`, `worldgen-fels-fuss`,
+  `worldgen/terrain`) laufen einzeln grün (28/28) — Last-Flakes, kein Regress.
+- Kontroll-Shots nach `--wait 4000`: `shots/merge-m11-ui-gamepad-menues-check-960.png`
+  (960x540) und `...-check-1280.png` (1280x720), beide ohne schwarze Flächen im
+  Spielfeld, 0 JS-Fehler.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32310,
+  "next": 32315,
   "cards": [
     {
       "id": 1,
@@ -50102,6 +50102,81 @@
       ],
       "created": "2026-12-01T13:58:27Z",
       "updated": "2026-12-01T13:58:33Z"
+    },
+    {
+      "id": 32310,
+      "title": "m11-ui-gamepad-menues K1 VORHER: Probe fuer Pad-Fokus in Titel/Credits/Optionen",
+      "description": "lane #31146. scripts/m11-ui-gamepad-menues-probe.mjs (Playwright, synthetische navigator.getGamepads): je Szene Fokus-Reaktion auf D-Pad/Stick (Frames bis Fokuswechsel), Doppel-Trigger bei 2 s gehaltenem Stick (Abstand <45 ms = Doppel), A/B-Aktionen, JS-Fehler. JSON+PNGs nach ~/games/.evidence/m11-ui-gamepad-menues/vorher/. Abnahme: 1 Lauf, JSON vorhanden, Befund dokumentiert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T14:05:57Z",
+          "by": "build",
+          "text": "review → done: lane #31146 — Vorher: 1 Schritt/2 s (kein Repeat), sonst Fokus/A/B ok, 0 JS-Fehler; Belege ~/games/.evidence/m11-ui-gamepad-menues/vorher/, Merge c71e3016"
+        }
+      ],
+      "created": "2026-12-01T14:05:49Z",
+      "updated": "2026-12-01T14:05:57Z"
+    },
+    {
+      "id": 32311,
+      "title": "m11-ui-gamepad-menues K2 Fix: gemeinsame Pad-Nav (Repeat-Takt) in menu-core + Title/Credits/Optionen",
+      "description": "lane #31147. menu-core.ts: reine menuPadStep(nav, heldActions, nowMs) mit menuRepeatTick-Kanaelen, back>dir>confirm, max. 1 Aktion/Frame, confirm/back nur Flanke. Title.ts/Credits.ts/options-menu.ts anbinden. Abnahme: tsc rc=0, gamepad-nav-Tests gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T14:05:57Z",
+          "by": "build",
+          "text": "review → done: lane #31147 — menuPadStep (200/100 ms, back>dir>confirm, 1 Aktion/Frame) + Reviewer-Fix (open() primed Held-Zustand, Achsen-Drift-Gate, kein verlorener A-Tap), Merge c71e3016"
+        }
+      ],
+      "created": "2026-12-01T14:05:49Z",
+      "updated": "2026-12-01T14:05:57Z"
+    },
+    {
+      "id": 32312,
+      "title": "m11-ui-gamepad-menues K3 Test: Fokus, Hysterese, Repeat-Takt, A/B, kein Doppel-Trigger",
+      "description": "lane #31148. tests/m11-ui-gamepad-menues.test.ts: Fokus-Schritte je Szene, Sektor-Hysterese, erster Schritt sofort + MENU_REPEAT_FIRST_MS + MENU_REPEAT_NEXT_MS, A=confirm/B=back, genau ein Fokus, ein Frame = eine Aktion. Abnahme: vitest gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T14:05:57Z",
+          "by": "build",
+          "text": "review → done: lane #31148 — tests/m11-ui-gamepad-menues.test.ts 17/17 gruen, Merge c71e3016"
+        }
+      ],
+      "created": "2026-12-01T14:05:49Z",
+      "updated": "2026-12-01T14:05:57Z"
+    },
+    {
+      "id": 32313,
+      "title": "m11-ui-gamepad-menues K4 NACHHER: gleiche Probe --tag nachher gegen Gates",
+      "description": "lane #31149. Probe --tag nachher. Gate: Fokus <=2 Frames, 0 Doppel-Trigger (<45 ms), A/B wirken, 0 JS-Fehler; verify:menus 15/15; Shots 1280x720+640x360. Abnahme: Gates PASS.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T14:05:57Z",
+          "by": "build",
+          "text": "review → done: lane #31149 — Nachher: 19 Schritte/2 s, 0 Doppel-Trigger <45 ms, Fokus 1 Frame, A/B wirken, 0 JS-Fehler; verify:menus 15/15; AD 4/5, Merge c71e3016"
+        }
+      ],
+      "created": "2026-12-01T14:05:49Z",
+      "updated": "2026-12-01T14:05:57Z"
+    },
+    {
+      "id": 32314,
+      "title": "m11-ui-gamepad-menues K5 Doku + .lane-done",
+      "description": "lane #31150. docs/lanes/m11-ui-gamepad-menues.md mit Vorher/Nachher-Tabelle, Belegpfaden, Gates, offenen Punkten; .lane-done. Abnahme: Belege referenziert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T14:05:57Z",
+          "by": "build",
+          "text": "lane #31150 — Doku + .lane-done; .lane-done nach dem Merge aus main entfernt (190cf2a5), Merge c71e3016"
+        }
+      ],
+      "created": "2026-12-01T14:05:49Z",
+      "updated": "2026-12-01T14:05:57Z"
     }
   ]
 }
