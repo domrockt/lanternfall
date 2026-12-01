@@ -1,0 +1,17 @@
+Lane m11-look-gras-cluster (Hebel 5 "Set-Dressing Gras" der Lookdev-Leiter) — Kernzahlen:
+
+VORHER (3 Posen, 1280x720, Spiel-Kamera, Mesa Intel iGPU): green_pct 1,5 / 2,1 / 3,2 %,
+edge_pct 2,8 / 2,4 / 2,1 %, Draw-Calls 34-35, 0 JS-Fehler.
+NACHHER (neue Ebene src/render3d/grass.ts): green_pct 12,2 / 9,9 / 10,1 %,
+edge_pct 7,7 / 6,1 / 5,5 %, Draw-Calls +1 (perf-check unabhaengig: +1,0 / +0,04..0,15 ms),
+0 JS-Fehler. Lookdev Stufe 5 (Abnahme-Ziel): green 31,6 % / edge 8,2 %.
+Budget: 1 InstancedMesh = 1 Draw-Call, <= 4000 Instanzen im 30-m-Fenster, deterministisch je Zelle.
+Suite 6113/6113, tsc rc=0, npm run build rc=0.
+Belege: ~/games/.evidence/m11-look-gras-cluster/ (lookgras-*.json/png),
+shots/abnahme/m11-look-gras-vergleich.png, docs/lanes/m11-look-gras-cluster.md.
+AD: PASS 4/5 (Form 4, Wert 4, Komposition 3 = Terrain/Nebel, Palette 3 = ink-Kontur from post.ts);
+gilt fuer den GRAS-HEBEL, nicht fuer die Szene.
+OFFEN: (1) main.ts ist fremdgeclaimt (m11-render3d-entry-hud) -> 3-Zeilen-Einbau, Bedarf in
+.dispatch/requests.md + teamchat an argus; darum kein APK-Default-Beleg und kein Tablet-fpsMin.
+(2) green-Gate 12-30 nur auf p0 erreicht (AD-Formkorrektur kostet ~2,5 pp, gemessen dokumentiert).
+(3) 1-px-ink-Kontur des Depth-Passes umfahert die Halme (post.ts, fremd) -> Folgekarte #34516.

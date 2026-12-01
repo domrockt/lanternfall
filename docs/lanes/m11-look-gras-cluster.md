@@ -186,8 +186,20 @@ mit hellem Fuß". Zweiter Blocker: die 1-px-`ink`-Kontur des Depth-Passes umfäh
 **Flip-Fix** (Commit 7464cecc8, eine Zeile): `px()` schreibt direkt in `y`. Neue Messung
 (`lookgras-ad10-p0..p2`): green **12,2 / 9,9 / 10,1 %**, edge **7,7 / 6,1 / 5,5 %**, luma 56,1–57,2,
 Draw-Calls +1, 0 JS-Fehler. 8x-Crop: dunkler Fuß unten, helle Spitzen oben, Horst liest als Gras.
-Der **Kontur-Blocker ist NICHT in dieser Lane behebbar** (`post.ts`/Depth-Pass, fremder Claim) →
-Bedarfsmeldung (siehe offene Punkte).
+
+**AD-Runde 4 (Flip-Fix) — PASS 4/5, ausdrücklich NUR für den Gras-Hebel:**
+- Form/Volumen **4**: Horst-Silhouette mit gefülltem Fuß und sich verjüngenden Spitzen, zwei
+  Formfamilien + zwei Größenstufen unterscheidbar, Basis unten (Luma 69–73 vs Boden 56, vorher 83),
+  isolierte Grün-Einzelpixel 0,5–1,1 % (vorher 1,5–2,0 % — Sprenkelkranz praktisch weg).
+- Wert/Farbe **4**: dunkle Moosfamilie, marshLight nur als Spitze, kein Zitronengrün im Laternenkreis.
+- Komposition **3**: Lichtung hält, Cluster gruppieren; ein Rahmen (dichtere Ränder, offene Mitte)
+  fehlt — das ist Hebel 1/6 (Terrain/Nebel), nicht Gras.
+- Palette/Kanten **3**: einziger Restabzug am Gras — die 1-px-`ink`-Kontur des Depth-Passes umfährt
+  jeden Halm (1 231 / 777 / 889 ink-Pixel im 2-px-Umfeld, Lookdev 132). **Nicht in dieser Lane
+  behebbar** (`post.ts`, fremder Claim) → Folgekarte **#34516** (engine-dev, backlog) + Meldung in
+  `.dispatch/requests.md`.
+- Bedingung des AD: dieser PASS gilt für den HEBEL, nicht für die Szene (die bleibt bei
+  „Komposition 3", bis Rahmen/Nebel kommen).
 
 ## K4 — Doku und `.lane-done` (#34214)
 
