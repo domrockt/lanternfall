@@ -87,3 +87,64 @@ Zwei kleine Haertungen am Bake-Skript (Werkzeug, innerhalb der 2-Edit-Grenze):
 2. **`--verify-bind`** (K3-Beleg, s. u.) + Sheet-/Determinismus-Hashes im Manifest (K4-Vertrag).
 
 `git status` nach dem Bake: nur `atlas-combined.json` + `.ktx2` geaendert — **keine per-Typ-`atlas.png`**.
+
+## K3 NACHHER (#32435): ASTC gebunden, Optik/Hoehe unveraendert
+
+### Befund vorab: der vorhandene VRAM-Probe liest das Format zu frueh
+
+`scripts/m11-atlas-vram-probe.mjs` bricht seine Timeline ab, sobald `sheetsReady` **und** Kante 2304
+gemeldet sind (`:127`), und liest `result.atlas` unmittelbar danach (`:133`). Der ASTC-Tausch in
+`sprites.ts` ist aber **asynchron**: `upgradeAtlasToAstc` wartet in 250-ms-Schritten auf den finalen
+Bind (`sprites.ts:807`), holt Manifest+ktx2 und ersetzt erst dann die Textur. Ergebnis dieses Laufs:
+`nachher-vram-probe-race.json` meldet `isCompressedTexture=false` / RGBA8 — 0,6 s spaeter steht im
+selben Tab `[sprites] ASTC-Atlas gebunden (4x4): 7078048 B komprimiert statt 28311552 B RGBA8+Mipmaps`.
+Das ist eine **Probe-Race, kein Guard-Fehler** (K1-Vorherwert war davon unberuehrt: da war der Atlas real stale).
+Fuer K3 daher der Bake-eigene Modus `--verify-bind` (wartet bis 30 s auf
+`__lf3dBillboardAtlas.compressed` + `isCompressedTexture`) — spricht dieselbe Runtime, kein Renderer-Edit.
+
+### Nachher-Messung (Default-Pfad, `?sim=bind`, kein `?noastc=1`)
+
+| Kennzahl | VORHER | NACHHER |
+|---|---|---|
+| Renderer | Mesa Intel RPL-S (OpenGL ES 3.2) | **gleich** |
+| Gebundene Textur | RGBA8 DataTexture | **ASTC 4x4 CompressedTexture** (`compressed.format=ASTC`, `block 4x4`, `levels 12`) |
+| Kante | 2304 x 2304 | 2304 x 2304 |
+| VRAM | 21,23 MB (28,31 MB mit Mips) | **7 078 048 B = 7,08 MB** (6,75 MiB, inkl. gebackener Mip-Kette) |
+| Sheets | 30/30 real, 0 Fallback | **30/30**, 8/8 hardalpha-Typen, 0 Fallback |
+| 404 / JS-Fehler | 0 / 0 | **0 / 0** |
+| `[sprites]`-Log | — | `ASTC-Atlas gebunden (4x4): 7078048 B komprimiert statt 28311552 B RGBA8+Mipmaps` |
+| Bind-Latenz (nach Sheet-Bind) | — | 5 148 ms (Warten auf `compressed`; inkl. ktx2-Fetch/Parse im Probe-Tab) |
+
+Sichtbar-Hoehe (`contentFillForType`, gleiche Messung wie K3 der hardalpha-Lane) — **alle 8 Typen Delta 0,000 %**:
+
+| Typ | fill vorher | fill nachher | Delta | im Band (±2,2 %) |
+|---|---|---|---|---|
+| banshee | 0,875 | 0,875 | 0,000 % | ja |
+| skeleton | 0,84375 | 0,84375 | 0,000 % | ja |
+| scarecrow | 0,864583 | 0,864583 | 0,000 % | ja |
+| bogzombie | 0,864583 | 0,864583 | 0,000 % | ja |
+| cultist | 0,854167 | 0,854167 | 0,000 % | ja |
+| harpy | 0,875 | 0,875 | 0,000 % | ja |
+| imp | 0,875 | 0,875 | 0,000 % | ja |
+| golem | 0,864583 | 0,864583 | 0,000 % | ja |
+
+### Vergleichs-Shot (ohne sichtbare Aenderung)
+
+`shots/abnahme/m11-atlas-ktx2-rebake-vergleich.png` — linke Haelfte VORHER (RGBA8), rechte NACHHER
+(ASTC 4x4), identische Kamera/Licht/Typen (1280x720 je Seite, aus `m11-sheet-hardalpha.mjs --ingame --astc`).
+
+Pixel-Diff der beiden 1280x720-Szenen (ImageMagick, gleiche Quelle):
+
+| Metrik | Wert |
+|---|---|
+| AE (jedes abweichende Byte, auch ±1 LSB) | 749 346 px (81,3 %) |
+| AE **fuzz 1 %** (>2,55/255) | 21 854 px (2,37 %) |
+| AE **fuzz 2 %** (>5,10/255) | **0 px (0,000 %)** → Grenze 0,5 % eingehalten |
+| RMSE / PSNR | 0,43 % / 47,24 dB |
+
+Die AE ohne Fuzz zaehlt das erwartete ASTC-4x4-Quantisierungsrauschen (±1-2 LSB, flaechig, unsichtbar);
+ab >5/255 Kanal-Delta ist **kein** Pixel mehr unterschiedlich. Kante/Hoehe/Silhouette also unveraendert,
+der Unterschied ist reine Speicher-/Verfahrensart.
+
+Belege: `~/games/.evidence/m11-render3d-atlas-ktx2-rebake/nachher-bind.json` (pass=true),
+`nachher-ingame.json`, `nachher-szene.png`, `diff-szene.png`, `nachher-vram-probe-race.json` (Race-Beleg).
