@@ -104,7 +104,7 @@ describe("bone-minsize (m11-render3d-bone-minsize #17893)", () => {
     // abgedeckt; hier wird die Platzierungs-Determinismus-Seite gepinnt.
     const list = placeDetails(FIELD, 1234, MOOR_DETAILS);
     const counts = byType(list);
-    // Pin: Platzierung deterministisch. Zahl 2026-12-01 auf 179 gesetzt
+    // Pin: Platzierung deterministisch. Zahl 2026-12-01 auf 165 gesetzt
     // (Dichte-Tabelle der Lane m11-render3d-boden-stempel-dichte, vorher 528);
     // dieser Test prüft Platzierung/Sprite-Bindung, nicht die Dichte-Politik.
     expect(counts["detail_bone"]).toBe(165);
