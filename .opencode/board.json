@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32920,
+  "next": 32921,
   "cards": [
     {
       "id": 1,
@@ -51752,51 +51752,86 @@
       "id": 32914,
       "title": "m11-render3d-nahband-decals K0: Inventar der Detail-Arten im Nahband (verify-first)",
       "description": "Probe m11-nahband-decals-probe.mjs: DetailLayer.countsByKind je Art + Nahband-Zaehlung (<=20 m um Blickpunkt) + Sicht-Shot. Feststellen, welche der 6 Dekor-Arten (Kiesel, Laub/Halme, Wurzel, Riss, Fussrinne, Moos-Insel) im Nahband vorhanden/dicht sind. AK: JSON + PNG in ~/games/.evidence/m11-render3d-nahband-decals/, Tabelle je Art im Commit; Auftrag fuer K1/K2 = nur fehlende Arten (bereits vorhandene NICHT anfassen).",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T16:32:35Z",
+          "by": "build",
+          "text": "doing → review: Commits eea2da9f4 + d92dd685d: Inventur belegt alle 7 Wunsch-Arten vorhanden+dicht (Nahband r=20), Guard-Test 4/4 gruen, tsc rc=0. Kein Einbau noetig."
+        }
+      ],
       "created": "2026-12-01T16:20:08Z",
-      "updated": "2026-12-01T16:20:08Z"
+      "updated": "2026-12-01T16:32:35Z"
     },
     {
       "id": 32915,
       "title": "m11-render3d-nahband-decals K1: Kachel-/Material-Pruefung im gebundenen Detail-Atlas",
       "description": "Atlas-Bindung lesen (src/worldgen/preview/textures.ts + detail-set.ts): welche Kachel passt fuer die in K0 fehlenden Arten? KEIN Rebake, keine Aenderung an public/v2/**. AK: je fehlender Art Kachel-Index + Begruendung dokumentiert; fehlt eine Kachel: Art zurueckstellen (Resthebel 'Atlas-Kachel noetig').",
-      "column": "backlog",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T16:32:00Z",
+          "by": "build",
+          "text": "backlog → doing: Kachel-Pruefung: Atlas-Bindung fuer die Wunsch-Arten lesen (kein Rebake)."
+        },
+        {
+          "at": "2026-12-01T16:41:50Z",
+          "by": "build",
+          "text": "doing → review: Commit e8c952d3c: alle Wunsch-Arten haben Atlas-Kacheln (8-14, 128 Texel/m), UV-Bindung DETAIL_VERT:636, kein Rebake noetig."
+        }
+      ],
       "created": "2026-12-01T16:20:08Z",
-      "updated": "2026-12-01T16:20:08Z"
+      "updated": "2026-12-01T16:41:50Z"
     },
     {
       "id": 32916,
       "title": "m11-render3d-nahband-decals K2: Einbau fehlender Arten in die Detail-Ebene",
       "description": "Fehlende Arten als Instanzen in der bestehenden Detail-Ebene (src/render3d/details.ts), deterministischer Seed, Agrar-/Wegdichte-Regeln wiederverwenden, kein Kachel-Muster. AK: Draw-Calls/Frame +0 (gleiches Instanz-Mesh), Instanzen je Art in der K0-Tabelle gepinnt, Test pinnt Dichte-Tabelle + Seed-Determinismus.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T16:41:50Z",
+          "by": "build",
+          "text": "backlog → review: Commit 7ab853fbb: kein Einbau noetig (keine Art fehlt); Guard-Test d92dd685d pinnt Dichte-Tabelle/Abdeckung/Determinismus; Draw-Calls +0 strukturell (ein flaches Instanz-Mesh)."
+        }
+      ],
       "created": "2026-12-01T16:20:08Z",
-      "updated": "2026-12-01T16:20:08Z"
+      "updated": "2026-12-01T16:41:50Z"
     },
     {
       "id": 32917,
       "title": "m11-render3d-nahband-decals K3: Messung Vorher/Nachher 640x360 + 1280x720",
       "description": "Probe mit Tick-Stopp, Renderer-String. AK: countsByKind je Art, Draw-Calls/Frame, JS-Frame-Zeit p95, 0 JS-Fehler; Tor: Draw-Calls +0, p95 <= +0,3 ms, neue Arten im Nahband sichtbar (Pixel-Anteil > 0). Mesa Intel gueltig, SwiftShader ungueltig.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T16:41:50Z",
+          "by": "build",
+          "text": "backlog → review: Commits 623fc1189 + ffc05d762: 9->9 Draw-Calls, 77844 Tris, p95 0,30/0,20 ms, 0 JS-Fehler, Mesa Intel, 6/6 PNG sha256-gleich; Attributions-Beleg 1380 px ohne Gras-Schicht."
+        }
+      ],
       "created": "2026-12-01T16:20:08Z",
-      "updated": "2026-12-01T16:20:08Z"
+      "updated": "2026-12-01T16:41:50Z"
     },
     {
       "id": 32918,
       "title": "m11-render3d-nahband-decals K4: Sicht-Abnahme Nahband (art-director)",
       "description": "4x-Crop Nahband + Spiel-Kamera-Shot, art-director (skill scene-review-vs-target) gegen ZIELBILD-Boden >= 4/5: mehr Struktur im Nahband, keine Sprenkel-Wirkung, keine harten Rechteck-Kanten, Palette aus dem Bestand. AK: AD-Urteil schriftlich + Abnahme-PNGs in shots/abnahme/.",
-      "column": "backlog",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T16:41:26Z",
+          "by": "build",
+          "text": "backlog → doing: Sicht-Abnahme Nahband: AD gegen ZIELBILD-Boden auf Abnahme-Shots (4x-Crop, game 640/1280, Realszene)."
+        }
+      ],
       "created": "2026-12-01T16:20:08Z",
-      "updated": "2026-12-01T16:20:08Z"
+      "updated": "2026-12-01T16:41:26Z"
     },
     {
       "id": 32919,
@@ -51807,6 +51842,22 @@
       "notes": [],
       "created": "2026-12-01T16:20:08Z",
       "updated": "2026-12-01T16:20:08Z"
+    },
+    {
+      "id": 32920,
+      "title": "m11-render3d-boden-lesbarkeit: Decal-Ebene beleuchten + Dichte/Varianz entzerren (Resthebel aus nahband-decals K4)",
+      "description": "Befund Lane m11-render3d-nahband-decals (AD FAIL 2/5): alle Wunsch-Arten vorhanden (crack 1177/puddle 487/tritte 1145/rinne 617/moss_isle 315/root 856/pebble 2412/leaf 1103/Tuft 3927), aber der Boden liest als schwarzes Stempel-Raster. Belege ~/games/.evidence/m11-render3d-nahband-decals/ + docs/lanes/m11-render3d-nahband-decals.md K3/K4. Hebel in Reihenfolge: (1) DETAIL_FRAG (src/render3d/details.ts Z.640ff.) hat KEINEN Lichtterm -> Decals bleiben auch im Laternenkreis schwarz; Laternen-/Mond-Term + eigener AD-Lauf ueber alle Detail-Sprites; (2) Jitter-Gitter ~2 m (placeDetails cellSize sqrt(1024/density): clod 200, moss_fleck 180, pebble 260) versetzen/Blue-Noise; (3) 5-6 Silhouetten je Decal-Typ + weitere scaleJitter (assets/world/detail-set.ts, fremder Claim, Bedarf requests.md 16:45Z); (4) SPRITE_CELL 128 T/m gegen 32 T/m Welt auf 32-px-Raster + 1-px-Kontur. AK: AD >= 4/5 auf 4x-Nahband-Crop (keine Sprenkel-Wirkung, Formen einzeln lesbar, Palette aus dem Bestand), Draw-Calls +0, Guard-Test-Dichte-Tabelle angepasst, Vorher/Nachher-Belege.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T16:55:40Z",
+          "by": "build",
+          "text": "Aus K4-AD-Urteil abgeleitet (FAIL 2/5) — Lever-Liste mit Datei:Zeile."
+        }
+      ],
+      "created": "2026-12-01T16:42:49Z",
+      "updated": "2026-12-01T16:55:40Z"
     }
   ]
 }
