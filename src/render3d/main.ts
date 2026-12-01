@@ -21,8 +21,11 @@
  */
 import * as THREE from "three";
 import { debugCreateMockSource, type SimSource } from "./mockSim";
-import { createSimBindSource, SimBindSource } from "./simSource";
+import { createSimBindSource, enableBindCombat, SimBindSource } from "./simSource";
 import { FxLayer } from "./fx";
+// Lane m11-render3d-weapon-vfx-live K2: gemalte Schuss-Signaturen am ECHTEN
+// Waffenfeuer der Bind-Quelle (plan-getriebener Vertrag, siehe fx.ts-Kopf).
+import { weaponVfxPlan } from "./weaponsVfx";
 import { SimEventsBridge } from "./simEventsBridge";
 import { SimEventRing, SIM_EVENT, type SimEvent, type SimEventHandler } from "../sim/events";
 import { pxToM } from "../sim/units";
@@ -520,6 +523,93 @@ export function validResolution(w: unknown, h: unknown): boolean {
     && Number.isFinite(w) && Number.isFinite(h) && w >= 1 && h >= 1;
 }
 
+// ---------------------------------------------------------------------------
+// Waffen-VFX live (Lane m11-render3d-weapon-vfx-live K2)
+// ---------------------------------------------------------------------------
+//
+// K1-Befund: Der SimEventRing trägt KEINE Waffen-Id (src/sim/events.ts) und die
+// 3D-Ereignisbrücke leitet nur SPAWN/DEATH ab (simEventsBridge.ts) — es gibt
+// keinen Waffen-Event. Die einzige beobachtbare Feuer-Quelle der Bind-Quelle ist
+// ihr Projektilsatz (`spawnProjectile`, simSource.ts): jedes aktive Projektil
+// trägt `weaponId` + Ursprung. Der Delta-Detektor hier (Muster SimEventsBridge)
+// erkennt je Frame NEU aktive Projektile und meldet sie als Schuss — der
+// Live-Pfad spawnt dann `weaponVfxPlan(id)` über `fx.spawnWeaponFx(...)`
+// (Muster zielszene.ts:648-650, nur lesend übernommen).
+//
+// Der Projektilsatz ist ein privater Pool der Bind-Quelle; der Sim-Vertrag
+// exponiert ihn nicht. Der Zugriff erfolgt bewusst NUR LESEND über diese
+// strukturelle Teilmenge (defensiv: fehlt der Pool, bleibt der Pfad aus — 0
+// Spawns). Kein Edit an simSource.ts/src/sim/**.
+
+/** Nur-Lese-Form eines Bind-Projektils (Teilmenge von BindProjectile). */
+export interface WeaponProjectileView {
+  active: boolean;
+  weaponId: string;
+  x: number;
+  y: number;
+}
+
+/** Ein neu abgefeuerter Schuss (Slot = Projektilslot, stabil je Seed). */
+export interface LiveWeaponShot {
+  weaponId: string;
+  slot: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * Delta-Detektor über den Projektilsatz: ein Slot, der im vorigen Sample
+ * inaktiv war und jetzt aktiv ist, wurde abgefeuert. Projektile leben ~2 s
+ * (PROJECTILE_LIFE_S), ein Slot wird also nicht innerhalb eines Frames
+ * wiederverwendet — der Vergleich je Frame ist eindeutig. Allokationsfrei:
+ * `prev` ist vorab angelegt, `out` wird mutiert (Android-Regel).
+ */
+export class WeaponShotTracker {
+  private readonly prev: Uint8Array;
+  private baselineDone = false;
+
+  constructor(capacity = 512) {
+    this.prev = new Uint8Array(capacity);
+  }
+
+  /** Baseline neu setzen (Szenen-Reset): der nächste Sample emittiert nicht. */
+  reset(): void {
+    this.prev.fill(0);
+    this.baselineDone = false;
+  }
+
+  /**
+   * Aktuellen Projektilsatz vergleichen; schreibt neue Schüsse in `out`
+   * (vorallokierte Objekte, Mutation) und liefert deren Anzahl. Der ERSTE
+   * Aufruf etabliert nur die Baseline (Anschluss an eine laufende Sim = kein
+   * Feuer-Burst beim Bind).
+   */
+  detect(projectiles: readonly WeaponProjectileView[], out: LiveWeaponShot[]): number {
+    if (!this.baselineDone) {
+      for (let i = 0; i < projectiles.length && i < this.prev.length; i++) {
+        this.prev[i] = projectiles[i].active ? 1 : 0;
+      }
+      this.baselineDone = true;
+      return 0;
+    }
+    let n = 0;
+    for (let i = 0; i < projectiles.length && i < this.prev.length; i++) {
+      const p = projectiles[i];
+      const was = this.prev[i] === 1;
+      if (p.active && !was) {
+        const o = out[n];
+        o.weaponId = p.weaponId;
+        o.slot = i;
+        o.x = p.x;
+        o.y = p.y;
+        n++;
+      }
+      this.prev[i] = p.active ? 1 : 0;
+    }
+    return n;
+  }
+}
+
 export function createRenderer(options: RendererOptions = {}): void {
   const q = new URLSearchParams(location.search);
   const probe = q.get("probe") === "1";
@@ -948,6 +1038,47 @@ export function createRenderer(options: RendererOptions = {}): void {
   // K1 (Attribution): Layer-Name (Fix-Empfehlung 3, endurance-guard).
   fx.group.name = "fx";
 
+  // -------------------------------------------------------------------------
+  // K2 (Lane m11-render3d-weapon-vfx-live): Waffen-VFX am echten Waffenfeuer.
+  // Der FxLayer-Drain (fx.update) verarbeitet nur Ring-Ereignisse (SPAWN/DEATH/
+  // CHEST); gemalte Schuss-Sprites entstehen über den plan-getriebenen
+  // spawnWeaponFx-Vertrag. Ohne diese Verdrahtung blieb spawnWeaponFx in main.ts
+  // ungenutzt (K1-Zähler = 0) — Waffen waren im echten Entry unsichtbar.
+  // ?fx=0 schaltet die Spawns ab (0 Aufrufe), Default = an.
+  // -------------------------------------------------------------------------
+  const FX_WEAPON_ENABLED = q.get("fx") !== "0";
+  const LIVE_PROJECTILE_CAP = 512; // = MAX_PROJECTILES der Bind-Quelle
+  const weaponShotTracker = new WeaponShotTracker(LIVE_PROJECTILE_CAP);
+  const weaponShotBuf: LiveWeaponShot[] = new Array(LIVE_PROJECTILE_CAP);
+  for (let i = 0; i < LIVE_PROJECTILE_CAP; i++) {
+    weaponShotBuf[i] = { weaponId: "", slot: 0, x: 0, y: 0 };
+  }
+  // Nur-Lese-Sicht auf den Projektilsatz der Bind-Quelle (K1: kein Waffen-Event
+  // im Ring; privater Pool, defensiv geprüft). Mock-Pfad → null → Pfad aus.
+  const projectilePool: readonly WeaponProjectileView[] | null = bindSource
+    ? (((bindSource as unknown as { projectiles?: readonly WeaponProjectileView[] }).projectiles) ?? null)
+    : null;
+  let weaponVfxSpawns = 0;
+  let weaponVfxSkipped = 0;
+
+  /** Je Frame nach dem Sim-Schritt: neue Projektile → Waffen-Shot-Sprites. */
+  function feedLiveWeaponVfx(): void {
+    if (!FX_WEAPON_ENABLED || !projectilePool) return;
+    const n = weaponShotTracker.detect(projectilePool, weaponShotBuf);
+    for (let i = 0; i < n; i++) {
+      const s = weaponShotBuf[i];
+      const plan = weaponVfxPlan(s.weaponId);
+      if (!plan) {
+        weaponVfxSkipped++;
+        continue;
+      }
+      // Seed-Salt deterministisch aus dem Projektilslot (Muster zielszene i+1);
+      // identischer Seed + identischer Tick-Folge → identische Quads.
+      fx.spawnWeaponFx(plan, pxToM(s.x), pxToM(s.y), s.slot + 1);
+      weaponVfxSpawns++;
+    }
+  }
+
   /** K1 Dispose-Pfad (Muster fx.ts: Geo/Material disposen, Gruppe aus der Szene). */
   function disposeFx(): void {
     scene.remove(fx.group);
@@ -1153,6 +1284,11 @@ export function createRenderer(options: RendererOptions = {}): void {
     // der echten Kamera (Vorher-Probe K1: Abweichung 0.191, Beleg in
     // docs/lanes/m11-render3d-mond-rim-anbindung.md).
     props.updateMoonRim(camera);
+
+    // K2 (m11-render3d-weapon-vfx-live): neue Projektile dieses Frames als
+    // gemalte Waffen-Shot-Sprites in die bestehende FxLayer schreiben — VOR
+    // dem Drain/Update, damit die Quads im SELBEN Frame mitrendern.
+    feedLiveWeaponVfx();
 
     // K1: Effekt-Ebene nach der Kamera, VOR world.update (Kamera-Uniforms
     // stimmen — Anschluss-Punkt fx-layer-Doku Punkt 3); EIN drain je Frame
@@ -1628,6 +1764,20 @@ export function createRenderer(options: RendererOptions = {}): void {
       }),
       dispose: disposeFx,
     },
+    // K2 (Lane m11-render3d-weapon-vfx-live): Beleg-Hook des Live-Waffen-VFX —
+    // spawns zählt die echten spawnWeaponFx-Aufrufe des Frame-Pfads, projectiles
+    // den beobachteten Projektilsatz, enabled den ?fx=0-Schalter. resetCounters
+    // nullt NUR die Zähler (Baseline der Delta-Erkennung bleibt stehen).
+    weaponVfx: {
+      enabled: () => FX_WEAPON_ENABLED,
+      spawns: () => weaponVfxSpawns,
+      skipped: () => weaponVfxSkipped,
+      projectiles: () => projectilePool?.length ?? 0,
+      resetCounters: () => {
+        weaponVfxSpawns = 0;
+        weaponVfxSkipped = 0;
+      },
+    },
   };
 }
 
@@ -1668,6 +1818,14 @@ if (typeof window !== "undefined") {
       "[lf3d] Keine Quelle beim Boot: ?sim=bind (echte Sim-Kette) oder ?mock=1 (Debug-Mock) erforderlich.",
     );
   } else {
+    // Lane m11-render3d-weapon-vfx-live K2: Im ECHTEN Entry (?sim=bind) den
+    // Waffen-Auto-Bot der Bind-Quelle freischalten. Befund K1: ohne Combat
+    // feuert keine Waffe (bindCombatEnabled=false) — dann gäbe es kein echtes
+    // Waffenfeuer und die gemalten Schuss-Sprites blieben unsichtbar (Dom
+    // 2026-11-30: Zauber/Waffen nicht als Platzhalter). Der Schalter ist der
+    // dokumentierte Opt-in der Quelle (enableBindCombat, simSource.ts) — kein
+    // src-Edit. Mock-Pfad (?mock=1) bleibt unverändert.
+    if (simBind) enableBindCombat();
     createRenderer(simBind ? { simSource: createSimBindSource() } : {});
   }
 }
