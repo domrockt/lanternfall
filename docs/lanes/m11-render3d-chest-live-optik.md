@@ -91,51 +91,99 @@ A/B im selben Build: `?rewardband=0` bzw. `__lf3dPost.setRewardBandEnabled(false
 Probe `--tag=nachher`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
 OpenGL ES 3.2)`, 0 JS-Fehler, `pass = true`.
 
-| Frame | Luma-Max | Anteil > 250 (playBox) | Anteil > 250 (Ganzbild) | playBox p95 | playBox mean | `std` | Reward-Fenster |
-|---|---|---|---|---|---|---|---|
-| Vorher A (Pre-Fix) | 238,3 | 0,000 % | 0,00 % | 204 | 120,0 | 28,20 | – |
-| Vorher C (Pre-Fix, ohne Truhe) | 236,1 | 0,000 % | 0,00 % | 183 | 105,7 | 27,70 | – |
-| **Nachher A** (Truhen-Frame) | **253,0** | 0,017 % | 0,00 % | 209 | 121,8 | 28,82 | on 1, r 0,0269 |
-| **Nachher B** (Frame B) | **254,1** | 1,347 % | 0,05 % | 207 | 121,9 | 28,48 | on 1, r 0,0269 |
-| Nachher C (despawnt) | 238,3 | 0,000 % | 0,00 % | 120 | 96,5 | 21,55 | **on 0, r 0** |
-| Referenz `?post=0` B | 255,0 | 0,839 % | 0,04 % | 154 | 71,9 | 24,64 | – |
+| Frame | Luma-Max | Anteil > 250 (playBox) | playBox p95 | playBox mean | `std` | Reward-Fenster |
+|---|---|---|---|---|---|---|
+| Vorher A (Pre-Fix) | 238,3 | 0,000 % | 204 | 120,0 | 28,20 | – |
+| Vorher C (Pre-Fix, ohne Truhe) | 236,1 | 0,000 % | 183 | 105,7 | 27,70 | – |
+| **Nachher A** (`?rewardband=1`) | **252,9** | 0,019 % | 209 | 122,1 | 30,28 | on 1, r 0,0269 |
+| **Nachher B** (`?rewardband=1`) | **254,1** | 1,075 % | 204 | 125,6 | 29,73 | on 1, r 0,0269 |
+| Nachher C (despawnt) | 237,4 | 0,000 % | 120 | 95,6 | 21,08 | **on 0, r 0** |
+| Referenz `?post=0` A / B | 255 / 255 | 0,942 % / 0,728 % | 194 / 186 | 74,2 / 68,6 | 23,42 / 25,62 | – |
 
 Gates (in der Probe vor der Messung festgelegt):
 `base` (Renderer/0 Fehler/Kette) ✔ · `playFrames` (A **und** B Weißpunkt ≥ 250
-und Kern-Kontrast p95/Bildmittel ≥ 1,5 — A 3,01, B 2,96) ✔ ·
-`std` (|Δ| ≤ 8 gegen Pre-Fix-Baseline je Frame: A +0,62, B +0,28, C −6,15) ✔ ·
+und Kern-Kontrast p95/Bildmittel ≥ 1,5 — A 2,86, B 2,89) ✔ ·
+`std` (|Δ| ≤ 8 gegen Pre-Fix-Baseline je Frame: A +2,08, B +1,53, C −6,62) ✔ ·
 `rewardWindowBound` (A/B `on` = 1, Radius > 0; C `on` = 0, Radius 0) ✔.
 
 Was der Beleg **nicht** zeigt: die 2–3 % > 250 aus dem Brief wären ein großes
 strukturloses Weißfeld (ZIELBILD-Referenz hat 0,015 % > 250 im Ganzbild) — die
-Probe pinnt deshalb 0,2–2,5 % im playBox als Nicht-Weißfeld-Korridor; A liegt
-mit 0,017 % *unter* der Untergrenze, d. h. der Weißpunkt sitzt am Kern und
-nicht als Fläche. Frame B liegt mit 1,347 % im Korridor.
+Probe pinnt deshalb 0,2–2,5 % im playBox als Nicht-Weißfeld-Korridor. A liegt
+mit 0,019 % *unter* der Untergrenze (Weißpunkt sitzt am Kern, keine Fläche),
+B mit 1,075 % im Korridor. Das Gate `playFrames` prüft (wie vor der Messung
+festgelegt) nur Weißpunkt + Kern-Kontrast, der Korridor wird berichtet.
 
 ## K3 (#30668) — Test (Vertrag)
 
-`tests/render3d-chest-live-optik.test.ts`, 17 Tests grün. Gepinnt:
+`tests/render3d-chest-live-optik.test.ts`, 24 Tests grün. Gepinnt:
 (1) Kern erreicht im Band ≥ 250, Deckelfläche wird angehoben und bleibt
 < 250, Gradient Kern > Deckel > Korpus bleibt monoton, Rim clippt nicht;
 (2) `mask = 0` liefert jede Farbe **bitgleich** (Standard-/Boss-Frame),
 Maske ist ausserhalb des Radius exakt 0, nur mit `on > 0` aktiv, Band sitzt
 im Shader nach den Desaturierungs-/Exposure-Termen und vor der Körnung;
 (3) Reward-Fenster: nur offene Truhe/Öffnungs-Glow aktiv, geparkte Slots
-(Skala 0), geschlossene Truhen und fremde Frames liefern keine Instanz.
+(Skala 0), geschlossene Truhen, fremde Frames und fehlendes `aData`
+(fail-closed) liefern keine Instanz; (4) Shader-Formel gepinnt (Rand, Gain-
+Clamp, Mix — Reviewer major 1: kein Drift zwischen TS-Spiegel und GLSL);
+(5) Band-Platzierung `rewardBandView` (Mitte/Radius, Seitenverhältnis,
+hinter der Kamera, ausserhalb des Bildes, Klemmung — Reviewer major 2).
 
-Nachweis: `npx vitest run tests/render3d-chest-live-optik.test.ts` → 17/17
+Nachweis: `npx vitest run tests/render3d-chest-live-optik.test.ts` → 24/24
 grün; `npx tsc --noEmit` sauber; **volle Suite** `npm test` → 513 Dateien /
 5329 Tests grün (2026-12-01 12:40Z, Log `~/tmp/m11-chest-live-optik/test-all.log`).
 
-## AD-Abnahme
+## AD-Abnahme (art-director)
 
-(siehe Nachtrag unten — Runde 1 nach dem Fix)
+**Runde 1: FAIL — 2/5 für A und B** (verlangt ≥ 4/5). Belege
+`~/games/.evidence/m11-render3d-chest-live-optik/ad/`. Kern der Kritik:
+
+- Der Truhen-Deckel ist und bleibt **eine Fläche** (Luma-Streuung 6 Stufen), wird
+  beim Band-An nur heller und **entsättigt** (Sättigung 0,507 → 0,416; Korpus
+  0,352 → 0,253) — die `?post=0`-Referenz hat 0,889. Zitat: „aufgeklebter
+  blasser Fleck, nicht beleuchtetes Holz".
+- Band-Maske: 19-px-Kreis auf der Truhe (die Truhe ist ein 1×1-Billboard, das
+  projiziert ~38 px hoch ist — der Radius deckt genau die Innenkreis-Fläche).
+- Frame B blieb in dieser Runde **unverändert** (Ursache: Band-Mitte lag auf dem
+  Instanz-Ursprung = Truhen-Boden, ~20 px zu tief).
+
+**Runde 2 (gleicher Hebel, Korrektur):** Maske aus der projizierten
+Geometrie-Bounding-Box, Kopfraum entfernt (keine harte 1–2 px Weißkante mehr),
+Ausrichtung auf die Truhen-Mitte. Messung: Weißpunkt erreicht (252,9 / 254,1),
+Gates grün — **aber** im Burst-Moment (`phaseS ≈ 1,08`) verstärkt der Gain die
+ohnehin helle Reward-Glow-Wolke zum **weißen Blob**
+(`~/games/.evidence/m11-render3d-chest-live-optik/ad/r2-nachher-B-3x.png`).
+Deshalb **keine dritte AD-Runde** (Briefing: ein Hebel, max. 2 Runden) —
+der Hebel wird nicht ausgeliefert.
+
+**Befund (gemessen, nicht geschätzt):** der Truhen-Wash ist die
+Post-Kette selbst. `?post=0` zeigt die Truhe scharf und gesättigt (Shot
+`ad/r2-post0-A-3x.png`), Live ist die *ganze* Szene ~2,4× heller (Ganzbild-Mittel
+68 vs 28) und der Deckel entsättigt. Die Differenz Deckel/Korpus lässt sich
+nicht durch **einen** linearen Band-Operator invertieren (Deckel ≈ 0,51·post0 +
+0,47, Korpus passt nicht auf dieselbe Gerade — die Glow-Wolke liegt
+unterschiedlich stark über den Flächen). Jeder multiplikative Gain im Band
+verstärkt außerdem die Glow-Wolke.
+
+## ENTSCHIEDEN: Band ist OPT-IN (`?rewardband=1`), Default AUS
+
+Der Hebel bleibt als getestetes Werkzeug im Code (17 + 7 Tests, `?rewardband=1`,
+Laufzeit-Schalter `__lf3dPost.setRewardBandEnabled`), ist aber **standardmäßig
+deaktiviert**: er hebt den Weißpunkt messbar (238,3 → 253/254), macht die
+Truhe im Burst-Moment aber schlechter (weißer Blob, entsättigter Deckel).
+Die Spieloptik bleibt damit unverändert (kein Regressionsrisiko).
+
+**Hebelliste für den Folge-Job (außerhalb dieser Lane / fremde Dateien):**
+1. Reward-Glow-Wolke selbst (`chest.ts`: Glow-Alpha/Farbe des Öffnungs-Bursts) —
+   sie ist das Objekt, das die Post-Kette zum Blob aufbläst.
+2. Bloom-Anteil auf dem Reward (`post.ts` `uBloom`/`tBloom`; gameplay-dev maß
+   `bloom=0` ohne Wirkung — gegen den Burst-Moment nachmessen).
+3. Globaler Grade/Weißpunkt (in dieser Lane ausgeschlossen, siehe Briefing).
 
 ## Offene Punkte / Risiken
 
-- Das Band hellt **nur** den Bereich um die Truhe auf (playBox-Mittel +1,8 von
-  120,0 auf 121,8). Alles ausserhalb des Reward-Fensters ist bytegleich
-  (Frame C `on` = 0, Radius 0 ⇒ Shader-Zweig nicht betreten).
+- Das Band ist per Default AUS (siehe AD-Abschnitt). Alles ausserhalb des
+  Reward-Fensters ist auch eingeschaltet bytegleich (Frame C `on` = 0, Radius 0
+  ⇒ Shader-Zweig nicht betreten).
 - Der Truhen-Deckel ist im Live-Frame auch nach dem Fix deutlich heller und
   entsättigter als in der `?post=0`-Referenz: die Live-Kette hebt das ganze
   Bild um Faktor ~1,7 (Ganzbild-Mittel 68,4 vs 27,8) und nimmt dabei Sättigung.
@@ -152,6 +200,6 @@ grün; `npx tsc --noEmit` sauber; **volle Suite** `npm test` → 513 Dateien /
 ```bash
 npm run build
 node scripts/m11-chest-live-optik-probe.mjs --tag=vorher   # Pre-Fix-Build
-node scripts/m11-chest-live-optik-probe.mjs --tag=nachher  # aktueller Stand
+node scripts/m11-chest-live-optik-probe.mjs --tag=nachher  # Band an? (Probe setzt &rewardband=1)
 npx vitest run tests/render3d-chest-live-optik.test.ts
 ```

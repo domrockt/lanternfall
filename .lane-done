@@ -1,0 +1,29 @@
+Lane m11-render3d-chest-live-optik — TEILSTAND (ehrlich, AD nicht erreicht)
+
+Ergebnis: Der Truhen-Wash im Live-Frame ist belegt und die Ursache eingegrenzt,
+aber der Fix erreicht die AD-Latte NICHT (Runde 1: 2/5 auf Truhen-Frame und
+Frame B, verlangt >= 4/5). Deshalb ist der Hebel OPT-IN (?rewardband=1) und per
+Default AUS — die Spieloptik bleibt unverändert.
+
+Belege:
+- K1 (#30666, Commit 04d09207): Pre-Fix-Baseline, Live 238,3 / >250 0,00 %,
+  std 28,2, ?post=0 255 / 4,3 %, Renderer Mesa Intel RPL-S, 0 JS-Fehler.
+- K2 (#30667, Commit cc4d33ea): reward-band in post.ts, Fenster an die
+  Truhen-Instanz gebunden (aData Zelle/Glow), BBox-Maske, Default aus.
+- K3 (#30668, Commit 67f86e27 + cc4d33ea): 24/24 Tests, tsc sauber, volle
+  Suite 513 Dateien / 5336 Tests grün (Log ~/tmp/m11-chest-live-optik/test-all2.log).
+- K4 (#30669): Nachher mit Band an: 238,3 -> 252,9 (A) / 254,1 (B), >250
+  playBox 0,019 % / 1,075 %, std-Delta +2,08/+1,53, Frame C on=0.
+  AD R1 FAIL 2/5 (Deckel bleibt Fläche, entsättigt 0,507->0,416); R2-Korrektur
+  (BBox-Maske, kein Kopfraum) trifft den Weißpunkt, bläst aber im Burst-Moment
+  die Reward-Glow-Wolke zum weißen Blob -> keine 3. Runde.
+
+Befund für den Folge-Job (Hebel NICHT in post.ts allein): der Wash ist die
+Post-Kette selbst (?post=0 zeigt die Truhe scharf/gesättigt, live ist die Szene
+~2,4x heller). Die Deckel/Korpus-Differenz ist keinem linearen Band-Operator
+zuzuordnen (Glow-Wolke liegt unterschiedlich stark darüber). Hebel: (1)
+Reward-Glow in chest.ts (fremd), (2) Bloom-Anteil auf dem Reward in post.ts
+gegen den Burst-Moment messen, (3) globaler Grade (im Brief ausgeschlossen).
+
+Doku: docs/lanes/m11-render3d-chest-live-optik.md
+Belege: ~/games/.evidence/m11-render3d-chest-live-optik/{vorher,nachher,ad}/
