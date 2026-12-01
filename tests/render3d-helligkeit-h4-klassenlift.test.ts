@@ -1,25 +1,28 @@
 /**
- * Labe m11-render3d-helligkeit-nachbesser-h3-klassenlift, K2: Pins für den
+ * Lane m11-render3d-helligkeit-nachbesser-h3-klassenlift, K2: Pins für den
  * klassenbedingten Lift (src/render3d/billboards.ts) und die daraus folgende
  * Klassentabelle. Die Albedo-Werte sind die GEMESSENEN Mittel aus
- * ~/games/.evidence/m11-helligkeit-h4-klassenlift/vorher/probe.json (Atlas-
- * Canvas, Alpha-Mittel, 8-bit-sRGB-Luma / 255) — der Test pinnt damit die
- * Datenlage, aus der die Schwelle abgeleitet wird (kein Magic-Wert je Typ).
+ * ~/games/.evidence/m11-helligkeit-h4-klassenlift/vorher/probe.json (Atlas,
+ * Alpha-Mittel, 8-bit-sRGB-Luma / 255) — der Test pinnt damit die Datenlage,
+ * aus der die Schwelle abgeleitet wird (kein Magic-Wert je Typ).
+ *
+ * Vertrag nach AD-Runde 1 (2/5, K4): der multiplikative Defizit-Faktor hob die
+ * Körper-Mediane auf 86…122/255 (bis 2,2× über den Ring, "Selbstbeleuchtung,
+ * kein Licht") und wurde durch einen ZIELKORRIDOR ersetzt — additiver Lift im
+ * sRGB-Luma, pixelweise gekappt. Der Test pinnt jetzt beides: R1 (Körper−Ring
+ * ≥ +8) UND den AD-Korridor (≤ Ring+25, ≤ 110/255) für alle 14 dunklen Klassen.
  */
 import { describe, expect, it } from "vitest";
 import {
-  BILLBOARD_CLASS_ALBEDO_MIN,
-  BILLBOARD_CLASS_FACTOR_MAX,
-  BILLBOARD_CLASS_LIFT_CEIL_LUMA,
+  BILLBOARD_CLASS_DOF_SRGB,
+  BILLBOARD_CLASS_LIFT_CEIL_SRGB,
   BILLBOARD_CLASS_LUMA_MAX,
+  BILLBOARD_CLASS_SRGB_LIFT,
   BILLBOARD_CLASS_THRESHOLD_SPAN,
-  BILLBOARD_MOON_DARK_LIFT,
   BILLBOARD_FRAG,
   billboardClassAlbedoThreshold,
-  billboardClassDeficitFactor,
   billboardClassLiftGate,
-  billboardLiftCeil,
-  billboardMoonClassLift,
+  billboardClassSrgbLift,
   measureBlockAlbedoLuma,
 } from "../src/render3d/billboards";
 
@@ -60,6 +63,29 @@ const GEMESSEN: ReadonlyArray<readonly [string, number]> = [
 const DUNKEL_ERWARTET = [
   "bat", "bog_rat", "bomber", "crow", "horror", "knight", "mudling",
   "reaper_bat", "slime", "spider", "toad", "treant", "voidcaller", "wolf",
+];
+
+/**
+ * K3-Messwerte je dunkler Klasse: Körper-Median VORHER und Ring (aus
+ * `Körper nachher − dMed nachher` der Klassentabelle, 1280×720). Beides in
+ * 8-bit-sRGB. Grundlage des Korridor-Pins unten.
+ */
+const K3_MESSUNG: ReadonlyArray<readonly [string, number, number]> = [
+  // Klasse, Körper VORHER, Ring
+  ["treant", 25.1, 67.1],
+  ["horror", 30.3, 66.1],
+  ["voidcaller", 30.4, 66.1],
+  ["slime", 30.4, 65.0],
+  ["wolf", 29.3, 65.7],
+  ["bat", 28.6, 66.8],
+  ["bomber", 32.2, 65.3],
+  ["spider", 30.2, 64.8],
+  ["knight", 32.4, 65.9],
+  ["crow", 31.7, 66.2],
+  ["reaper_bat", 30.9, 66.1],
+  ["bog_rat", 35.7, 65.7],
+  ["mudling", 31.5, 66.6],
+  ["toad", 31.5, 66.4],
 ];
 
 describe("Klassentabelle / Albedo-Schwelle", () => {
@@ -125,99 +151,69 @@ describe("Klassen-Gate", () => {
   });
 });
 
-describe("klassenbedingter Lift", () => {
+describe("Zielkorridor-Lift (AD-Runde 2)", () => {
   const thr = billboardClassAlbedoThreshold(GEMESSEN.map(([, v]) => v));
 
-  it("helle Klassen exakt 1,0 auf jeder Toon-Stufe (innerStd-Erhalt)", () => {
+  it("helle Klassen: exakt 0 Zusatz auf jedem Basis-Luma (bytegleich)", () => {
     for (const hell of [0.39, 0.5, 0.74, 0.79]) {
-      for (const light of [0.3, 0.3667, 0.5, 0.7, 1.0]) {
-        expect(billboardMoonClassLift(hell, thr, light)).toBe(1);
+      for (const base of [0.02, 0.1, 0.3, 0.8]) {
+        expect(billboardClassSrgbLift(base, hell, thr)).toBe(0);
+        expect(billboardClassSrgbLift(base, hell, thr, 1)).toBe(0);
       }
     }
   });
 
-  it("dunkle Klassen: Defizit-Faktor auf ALLEN Toon-Stufen (h3-Luecke)", () => {
+  it("dunkle Klassen: konstanter Zusatz 52/255 im Messband 25…36/255", () => {
+    expect(BILLBOARD_CLASS_SRGB_LIFT).toBeCloseTo(52 / 255, 6);
     for (const dunkel of [0.12, 0.2, 0.3]) {
-      const f = billboardClassDeficitFactor(dunkel, thr);
-      expect(f).toBeGreaterThanOrEqual(BILLBOARD_MOON_DARK_LIFT);
-      for (const light of [0.3, 0.7, 1.0]) {
-        expect(billboardMoonClassLift(dunkel, thr, light)).toBe(f);
+      for (const base of [25 / 255, 30 / 255, 36 / 255]) {
+        expect(billboardClassSrgbLift(base, dunkel, thr)).toBeCloseTo(BILLBOARD_CLASS_SRGB_LIFT, 9);
       }
     }
   });
 
-  it("Uebergangsklasse: Lift klingt mit dem Gate ab (helle Stufe schwaecher)", () => {
+  it("TOR: R1 (Koerper−Ring >= +8) UND AD-Korridor (<= Ring+25, <= 110) fuer alle 14", () => {
+    for (const [klasse, koerper, ring] of K3_MESSUNG) {
+      const baseSrgb = koerper / 255;
+      const nach = (koerper + billboardClassSrgbLift(baseSrgb, 0.2, thr) * 255);
+      const dMed = nach - ring;
+      expect(dMed, `${klasse}: dMed`).toBeGreaterThanOrEqual(8);
+      expect(dMed, `${klasse}: AD-Korridor`).toBeLessThanOrEqual(25);
+      expect(nach, `${klasse}: AD-Koerperdeckel`).toBeLessThanOrEqual(110);
+    }
+  });
+
+  it("Deckel 88/255: kappt nur die Spitze, dunkelt nie ab", () => {
+    expect(BILLBOARD_CLASS_LIFT_CEIL_SRGB).toBeCloseTo(88 / 255, 6);
+    // base 84 -> nur 4/255 Platz
+    expect(billboardClassSrgbLift(84 / 255, 0.2, thr)).toBeCloseTo(4 / 255, 9);
+    // base ueber dem Deckel -> kein Zusatz (und nie negativ)
+    expect(billboardClassSrgbLift(95 / 255, 0.2, thr)).toBe(0);
+    expect(billboardClassSrgbLift(1, 0.2, thr)).toBe(0);
+    // Deckel bleibt unter dem alten G4-Deckel 140/255 (Neon-Tor strukturell).
+    expect(BILLBOARD_CLASS_LIFT_CEIL_SRGB).toBeLessThan(140 / 255);
+  });
+
+  it("DOF-Randband bekommt genau 4/255 Zusatz (nur dunkle Klassen)", () => {
+    expect(BILLBOARD_CLASS_DOF_SRGB).toBeCloseTo(4 / 255, 6);
+    const f0 = billboardClassSrgbLift(30 / 255, 0.2, thr, 0);
+    const f1 = billboardClassSrgbLift(30 / 255, 0.2, thr, 1);
+    expect(f1 - f0).toBeCloseTo(BILLBOARD_CLASS_DOF_SRGB, 9);
+    expect(billboardClassSrgbLift(1, 0.77, thr, 1)).toBe(0);
+  });
+
+  it("Uebergangsklasse (witchling) bekommt nur den Gate-Anteil", () => {
     const g = billboardClassLiftGate(thr * 1.05, thr);
-    const darkStep = billboardMoonClassLift(thr * 1.05, thr, 0.3);
-    const brightStep = billboardMoonClassLift(thr * 1.05, thr, 0.7);
     expect(g).toBeGreaterThan(0);
     expect(g).toBeLessThan(1);
-    expect(darkStep).toBeGreaterThan(1);
-    expect(brightStep).toBeGreaterThanOrEqual(1);
-    expect(brightStep).toBeLessThan(darkStep);
+    const l = billboardClassSrgbLift(30 / 255, thr * 1.05, thr);
+    expect(l).toBeGreaterThan(0);
+    expect(l).toBeLessThan(BILLBOARD_CLASS_SRGB_LIFT);
+    expect(l).toBeCloseTo(BILLBOARD_CLASS_SRGB_LIFT * g, 9);
   });
 
   it("ist deterministisch", () => {
-    expect(billboardMoonClassLift(0.25, thr, 0.55)).toBe(billboardMoonClassLift(0.25, thr, 0.55));
-  });
-});
-
-describe("Defizit-Faktor (K3-Fix)", () => {
-  const thr = billboardClassAlbedoThreshold(GEMESSEN.map(([, v]) => v));
-
-  it("je dunkler die Albedo, desto mehr Lift; Grenzen eingehalten", () => {
-    const treant = billboardClassDeficitFactor(0.1235, thr);
-    const horror = billboardClassDeficitFactor(0.1438, thr);
-    const bogRat = billboardClassDeficitFactor(0.2943, thr);
-    expect(treant).toBeGreaterThan(horror);
-    expect(horror).toBeGreaterThan(bogRat);
-    expect(bogRat).toBeGreaterThanOrEqual(BILLBOARD_MOON_DARK_LIFT);
-    // Messwerte: treant 27,4 / horror 23,6 / bog_rat 11,5 (auf 0,1 gerundet).
-    expect(treant).toBeCloseTo(27.4, 0);
-    expect(horror).toBeCloseTo(23.6, 0);
-    expect(bogRat).toBeCloseTo(11.5, 0);
-    // Klemmung nach oben (Albedo unter ALBEDO_MIN) und unten.
-    expect(billboardClassDeficitFactor(0.001, thr)).toBe(BILLBOARD_CLASS_FACTOR_MAX);
-    expect(billboardClassDeficitFactor(thr, thr)).toBe(BILLBOARD_MOON_DARK_LIFT);
-    expect(billboardClassDeficitFactor(0, thr)).toBe(1);
-    expect(billboardClassDeficitFactor(0.2, 0)).toBe(1);
-    expect(BILLBOARD_CLASS_ALBEDO_MIN).toBeGreaterThan(0);
-  });
-
-  it("das Defizit-Ziel bleibt unter dem G4-Deckel", () => {
-    // Fast schwarze Klasse (treant): Faktor 27,4 landet bei ~0,10 linear < Deckel.
-    const base = 0.00375; // dunkelste Toon-Stufe, linear
-    const f = billboardClassDeficitFactor(0.1235, thr);
-    expect(billboardLiftCeil(f, base)).toBe(f);
-    expect(base * f).toBeLessThan(BILLBOARD_CLASS_LIFT_CEIL_LUMA);
-  });
-
-  it("DOF-Randband bekommt genau den Zusatz-Lift (nur dunkle Klassen)", () => {
-    const f0 = billboardMoonClassLift(0.1235, thr, 0.7, 0);
-    const f1 = billboardMoonClassLift(0.1235, thr, 0.7, 1);
-    expect(f1).toBeGreaterThan(f0);
-    expect(f1 / f0).toBeCloseTo(1 + 0.35, 1);
-    // helle Klasse bleibt auch im Band exakt 1,0
-    expect(billboardMoonClassLift(0.77, thr, 0.7, 1)).toBe(1);
-  });
-});
-
-describe("G4-Deckel", () => {
-  it("kein Pixel ueber 140/255 (linear)", () => {
-    expect(BILLBOARD_CLASS_LIFT_CEIL_LUMA).toBeCloseTo(Math.pow(140 / 255, 2.2), 6);
-    // Bei kleinem Basis-Luma greift der volle Faktor ...
-    expect(billboardLiftCeil(8, 0.012)).toBe(8);
-    // ... bei hellem Basis-Luma wird er so gekappt, dass Basis*Faktor <= Deckel.
-    for (const base of [0.02, 0.05, 0.1, 0.2, 0.26, 0.5]) {
-      const f = billboardLiftCeil(8, base);
-      expect(f).toBeGreaterThanOrEqual(1);
-      expect(Math.min(f, 8)).toBeLessThanOrEqual(8);
-      if (base > BILLBOARD_CLASS_LIFT_CEIL_LUMA) expect(f).toBe(1);
-      else expect(base * f).toBeLessThanOrEqual(BILLBOARD_CLASS_LIFT_CEIL_LUMA + 1e-9);
-    }
-    // Nie abdunkeln.
-    expect(billboardLiftCeil(1, 0.9)).toBe(1);
-    expect(billboardLiftCeil(0.5, 0.9)).toBe(0.5);
+    expect(billboardClassSrgbLift(0.12, 0.25, thr)).toBe(billboardClassSrgbLift(0.12, 0.25, thr));
   });
 });
 
@@ -255,12 +251,16 @@ describe("Shader-Vertrag", () => {
     expect(BILLBOARD_FRAG).toContain("uClassLuma");
     expect(BILLBOARD_FRAG).toContain("uClassThresh");
     expect(BILLBOARD_FRAG).toContain("lfClassDark");
-    expect(BILLBOARD_FRAG).toContain("lfDarkLift");
+    expect(BILLBOARD_FRAG).toContain("lfAdd");
     // h3-Gate (lfBaseLuma 0,06..0,10) darf den Lift nicht mehr steuern.
     expect(BILLBOARD_FRAG).not.toContain("smoothstep(0.06, 0.10, lfBaseLuma)");
-    // G4-Deckel und Defizit-Faktor sind im Shader verankert.
-    expect(BILLBOARD_FRAG).toContain(Math.pow(140 / 255, 2.2).toFixed(4));
-    expect(BILLBOARD_FRAG).toContain("lfClassFactor");
-    expect(BILLBOARD_FRAG).toContain(String(BILLBOARD_CLASS_FACTOR_MAX.toFixed(1)));
+    // AD-Runde 2: additiver sRGB-Lift + Deckel sind im Shader verankert,
+    // der multiplikative Defizit-Faktor der Fix-Iteration 1/2 ist weg.
+    expect(BILLBOARD_FRAG).toContain(BILLBOARD_CLASS_SRGB_LIFT.toFixed(4));
+    expect(BILLBOARD_FRAG).toContain(BILLBOARD_CLASS_LIFT_CEIL_SRGB.toFixed(4));
+    expect(BILLBOARD_FRAG).toContain("vec3(lfAdd)");
+    expect(BILLBOARD_FRAG).not.toContain("lfClassFactor");
+    // Gate 0 => bytegleich: Branch statt mix ueber den Lift.
+    expect(BILLBOARD_FRAG).toContain("if (lfClassDark > 0.0) {");
   });
 });

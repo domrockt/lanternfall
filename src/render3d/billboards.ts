@@ -486,37 +486,40 @@ export function billboardMoonKeyTerm(ndl: number, rimF: number, isEdge: number):
 // Klassen aus (innerStd skeleton 34,8→26,2, wisp 20,3→17,3) und liess ihn auf
 // den dunklen Klassen an der hellen Toon-Stufe aus (Körper−Ring < 8). Deshalb
 // jetzt eine KLASSEN-Klassifikation aus der gemessenen Albedo-Luma:
-//   dunkle Klasse → Lift auf ALLEN Toon-Stufen (Faktor 8), helle Klasse →
-//   exakt 1,0 (bytegleich zum Vorher-Stand, kein innerStd-Verlust).
+//   dunkle Klasse → Lift, helle Klasse → exakt 1,0 / +0 (bytegleich, kein
+//   innerStd-Verlust).
+// AD-Runde 2 (K4, 2/5): der multiplikative Defizit-Faktor (Fix 1+2) hob die
+// Koerper-Mediane auf 86…122/255 — bis 2,2× ueber den Ring ("Selbstbeleuchtung
+// statt Licht", Neon-Verdacht, Hue-Kippen). Jetzt ein ZIELKORRIDOR statt
+// Maximal-Lift, additiv im sRGB-Luma:
 /** Max. Atlas-Bloecke im Uniform-Array (Atlas heute 6×6 = 36 Bloecke, Reserve). */
 export const BILLBOARD_CLASS_LUMA_MAX = 64;
-/** Obergrenze des Koerper-Pixels nach dem Lift, linear.
- *  G4 verlangt Koerper-Mittel ≤ 140/255 (sRGB); (140/255)^2,2 ≈ 0,258 ist
- *  dieselbe Grenze in linear (Post rechnet 1/2,2). Der Lift wird pixelweise
- *  so gekappt, dass kein Pixel darueber liegt → das Mittel kann das Tor nicht
- *  reissen, egal wie hoch der Faktor ist. */
-export const BILLBOARD_CLASS_LIFT_CEIL_LUMA = Math.pow(140 / 255, 2.2);
 /** Relative Breite des Uebergangs der Klassenschwelle (1,0..1,12 × Schwelle). */
 export const BILLBOARD_CLASS_THRESHOLD_SPAN = 0.12;
 /** Mindest-Relativabstand der beiden Albedo-Cluster (log): darunter gilt die
  *  Verteilung als nicht trennbar → Schwelle 0 = kein Lift (alter Zustand). */
 export const BILLBOARD_CLASS_MIN_SPLIT = 0.15;
-/** Defizit-Gain des Klassen-Lifts: Faktor = LIFT · (Schwelle / Klassen-Albedo)^GAIN,
- *  begrenzt auf [LIFT, FACTOR_MAX]. Damit bekommt die fast schwarze Klasse
- *  (treant Albedo 0,124: Faktor ≈ 22) mehr Lift als die schon mittelhelle
- *  dunkle Klasse (bog_rat 0,294: ≈ 9,2) — der Messbefund K3 ist, dass ein
- *  GLEICHER Faktor die fast schwarzen Klassen nicht ueber den Ring hebt
- *  (treant 57/255 vs Ring 65 ⇒ noch −7), waehrend er die mittleren schon
- *  clip-induziert flach druecken wuerde. */
-export const BILLBOARD_CLASS_GAIN = 1;
-/** Untergrenze der Klassen-Albedo im Nenner (Division/Kappung). */
-export const BILLBOARD_CLASS_ALBEDO_MIN = 0.05;
-/** Obergrenze des Defizit-Faktors (G4-Deckel kappt zusaetzlich pixelweise). */
-export const BILLBOARD_CLASS_FACTOR_MAX = 28;
-/** Zusatz-Lift im DOF-Randband (relativ, nur dunkle Klassen): die Post-
- *  Tilt-Shift-Unschaerfe senkt den Koerper-Median dort um ~4 Luma (K3:
- *  69,8 vs Ring 66,4 ⇒ +3,4 statt +8). Vor der Unschaerfe kompensiert. */
-export const BILLBOARD_CLASS_DOF_LIFT = 0.35;
+/** Klassen-Lift, additiv in sRGB-Luma (52/255). Kalibriert aus den K3-Messwerten,
+ *  nicht gedreht: die Koerper-Mediane ALLER 14 dunklen Klassen liegen VORHER in
+ *  einem engen Band 25,1…35,7/255 (deren Albedo spannt 0,123…0,301 — die
+ *  Koerper-Luma haengt also NICHT monoton an der Albedo, sondern ist fast
+ *  konstant), der Ring liegt bei 64,8…67,1/255. R1 verlangt Koerper ≥ Ring+8
+ *  (⇒ 73…75), der AD-Zielkorridor Koerper ≤ Ring+25 (⇒ 90…92).
+ *  +52 landet jede dunkle Klasse bei 77…88/255 ⇒ dMed +10…+22 fuer alle 14.
+ *  ADDITIV (nicht multiplikativ) ist hier richtig: es erhaelt die inneren
+ *  Luma-Abstaende exakt (innerStd unveraendert, kein Clip unter dem Deckel) —
+ *  genau der G1b/innerStd-Punkt, an dem h3 scheiterte. */
+export const BILLBOARD_CLASS_SRGB_LIFT = 52 / 255;
+/** Harte Obergrenze des Koerper-Pixels nach dem Lift in sRGB-Luma (88/255).
+ *  Zugleich der G4-Nachweis (AD-Korrektur 2): der Per-Pixel-Deckel 140/255
+ *  machte "Koerper-Mittel ≤ 140" konstruktiv immer wahr. 88 liegt 3 Luma unter
+ *  dem AD-Korridor Koerper ≤ Ring+25 ≈ 91 und 22 unter Koerper ≤ 110. */
+export const BILLBOARD_CLASS_LIFT_CEIL_SRGB = 88 / 255;
+/** Zusatz-Lift im Tilt-Shift-Randband (sRGB, nur dunkle Klassen): die
+ *  Post-Unschaerfe senkt den Koerper-Median dort gemessen um ~4 Luma (K3:
+ *  69,8 vs 74,0) — vor der Unschaerfe kompensiert, damit das Band nicht unter
+ *  Ring+8 faellt. */
+export const BILLBOARD_CLASS_DOF_SRGB = 4 / 255;
 
 /**
  * Rein (Test K2): Schwelle dunkel/hell aus den gemessenen Klassen-Albedo-Lumas
@@ -559,45 +562,21 @@ export function billboardClassLiftGate(classAlbedoLuma: number, threshold: numbe
 }
 
 /**
- * Rein (Test K2): Defizit-Faktor einer dunklen Klasse — je kleiner die
- * gemessene Klassen-Albedo, desto staerker der Lift (Referenz = Schwelle).
- * Helle Klassen werden hier nicht aufgerufen (Gate = 0); Rueckgabe ist auf
- * [BILLBOARD_MOON_DARK_LIFT, BILLBOARD_CLASS_FACTOR_MAX] begrenzt.
+ * Rein (Test K2/K4): sRGB-Lift einer dunklen Klasse — GLSL-Spiegel von
+ * `add = min((LIFT + DOF·band) · gate, max(0, CEIL − baseSrgb))`.
+ * Rueckgabe ist der ADDITIVE Zusatz in sRGB-Luma (0 fuer helle Klassen).
+ * Erhaelt die inneren Luma-Abstaende (std), weil der Zusatz fuer alle Pixel
+ * einer Klasse gleich ist und der Deckel nur die Spitze begrenzt.
  */
-export function billboardClassDeficitFactor(classAlbedoLuma: number, threshold: number): number {
-  if (!(threshold > 0) || !(classAlbedoLuma > 0)) return 1;
-  const ratio = threshold / Math.max(classAlbedoLuma, BILLBOARD_CLASS_ALBEDO_MIN);
-  const f = BILLBOARD_MOON_DARK_LIFT * Math.pow(ratio, BILLBOARD_CLASS_GAIN);
-  return Math.min(BILLBOARD_CLASS_FACTOR_MAX, Math.max(BILLBOARD_MOON_DARK_LIFT, f));
-}
-
-/**
- * Rein (Test K2): multiplikativer Klassen-Lift — GLSL-Spiegel von
- * `1 + (LIFT−1)·gate·max(1−smoothstep(0.36,0.50,light), gate)`. Dunkle
- * Klassen: Faktor LIFT auf allen Toon-Stufen (genau die h3-Luecke an der
- * hellen Stufe). Helle Klassen: exakt 1. Zwischenband: nur die dunkle Stufe.
- */
-export function billboardMoonClassLift(
-  classAlbedoLuma: number, threshold: number, light: number, bandF = 0,
+export function billboardClassSrgbLift(
+  baseSrgb: number, classAlbedoLuma: number, threshold: number, bandF = 0,
 ): number {
   const gate = billboardClassLiftGate(classAlbedoLuma, threshold);
-  if (gate <= 0) return 1;
-  const stepDark = 1 - smoothstep01(BILLBOARD_MOON_LIFT_STEP_LO, BILLBOARD_MOON_LIFT_STEP_HI, light);
-  const mask = Math.max(stepDark, gate);
+  if (gate <= 0) return 0;
   const band = Math.min(1, Math.max(0, bandF));
-  const factor = billboardClassDeficitFactor(classAlbedoLuma, threshold)
-    * (1 + BILLBOARD_CLASS_DOF_LIFT * band);
-  return 1 + (factor - 1) * gate * mask;
-}
-
-/**
- * Rein (Test K2): G4-Deckel — begrenzt den Lift so, dass `baseLuma · Faktor`
- * ≤ BILLBOARD_CLASS_LIFT_CEIL_LUMA bleibt (nie unter 1 = kein Abdunkeln).
- */
-export function billboardLiftCeil(factor: number, baseLuma: number): number {
-  if (!(factor > 1)) return factor;
-  const cap = BILLBOARD_CLASS_LIFT_CEIL_LUMA / Math.max(baseLuma, 1e-4);
-  return Math.min(factor, Math.max(1, cap));
+  const want = (BILLBOARD_CLASS_SRGB_LIFT + BILLBOARD_CLASS_DOF_SRGB * band) * gate;
+  const room = Math.max(0, BILLBOARD_CLASS_LIFT_CEIL_SRGB - baseSrgb);
+  return Math.min(want, room);
 }
 
 /**
@@ -1079,39 +1058,32 @@ void main() {
   if (uClassThresh > 0.0) {
     lfClassDark = 1.0 - smoothstep(uClassThresh, uClassThresh * ${(1 + BILLBOARD_CLASS_THRESHOLD_SPAN).toFixed(2)}, lfClassLuma);
   }
-  // AD-Korrektur 3 (h3 K3): Laternenlicht auf die Figur — NUR Farbton (warm)
-  // innerhalb des BESTEHENDEN Kreises (Radius 2,45 m unveraendert) und nur auf
-  // dunklen Klassen (helle bytegleich).
-  float lfLampWarm = clamp(lantern * 5.0, 0.0, 0.6) * lfClassDark;
-  col = mix(col, col * vec3(1.18, 1.0, 0.78), lfLampWarm);
-  // Nacht-Floor-Basis (Vorgaenger-Lane): Körper-Luma VOR Rim/Pools — der Floor
-  // liftet nur, was nach Mond-Toon fast schwarz blieb (siehe Term unten).
+  // AD-Korrektur 3 (h3 K3) + Runde 2: Laternenlicht auf die Figur — NUR Farbton
+  // (warm) innerhalb des BESTEHENDEN Kreises (Radius 2,45 m unveraendert) und nur
+  // auf dunklen Klassen (helle bytegleich). Runde 2 hat den Warm-Anteil von 0,60
+  // auf 0,25 zurueckgenommen und weniger gesaettigt (AD: "Saum wird pink/magenta
+  // statt kuehl", "Hue kippt") — der Koerper selbst traegt jetzt den Klassen-Lift.
+  float lfLampWarm = clamp(lantern * 5.0, 0.0, 0.25) * lfClassDark;
+  col = mix(col, col * vec3(1.12, 1.0, 0.84), lfLampWarm);
+  // Nacht-Floor-Basis (Vorgaenger-Lane): Körper-Luma VOR dem Klassen-Lift.
   float lfBaseLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  // AD-Korrektur 1+2 (h3 K3) + K1 (h4): multiplikativer Lift, KEIN additiver
-  // Floor. Dunkle Albedo-Klassen: Faktor auf ALLEN Toon-Stufen (h3 griff nur
-  // auf der dunkelsten Stufe und verfehlte dort Körper−Ring ≥ 8 an der hellen
-  // Stufe), helle Klassen exakt 1. Ein Faktor erhaelt den Binnenkontrast
-  // (Steigung 1 linear) — anders als ein Floor.
-  float lfStepDark = 1.0 - smoothstep(${BILLBOARD_MOON_LIFT_STEP_LO.toFixed(2)}, ${BILLBOARD_MOON_LIFT_STEP_HI.toFixed(2)}, light);
-  // K3-Fix: Defizit-Faktor — je dunkler die Klassen-Albedo, desto mehr Lift
-  // (Faktor = LIFT·(Schwelle/Albedo), geklemmt [LIFT, FACTOR_MAX]); im
-  // DOF-Randband zusaetzlich CLASS_DOF_LIFT (Kompensation der Post-Unschaerfe).
+  // K1 (h4) + AD-Runde 2 (K4): additiver Klassen-Lift im sRGB-Luma, pixelweise
+  // auf CEIL_SRGB gekappt (Zielkorridor Ring+8…Ring+25, s. Konstante). Additiv
+  // statt multiplikativ: erhaelt die inneren Luma-Abstaende exakt (innerStd)
+  // und kann den Ring nicht um 2x uebersteigen (AD: "Selbstbeleuchtung").
   float lfBand = smoothstep(${BILLBOARD_DOF_BAND_SHARP_NDC.toFixed(2)}, ${BILLBOARD_DOF_BAND_FULL_NDC.toFixed(2)}, abs(vNdcY));
-  float lfClassFactor = clamp(${BILLBOARD_MOON_DARK_LIFT.toFixed(1)}
-    * (uClassThresh / max(lfClassLuma, ${BILLBOARD_CLASS_ALBEDO_MIN.toFixed(2)})), ${BILLBOARD_MOON_DARK_LIFT.toFixed(1)}, ${BILLBOARD_CLASS_FACTOR_MAX.toFixed(1)})
-    * (1.0 + ${BILLBOARD_CLASS_DOF_LIFT.toFixed(2)} * lfBand);
-  float lfDarkLift = 1.0 + (lfClassFactor - 1.0)
-    * lfClassDark * max(lfStepDark, lfClassDark);
-  // G4-Deckel (K1): kein Pixel ueber 140/255 (linear (140/255)^2,2); das
-  // Koerper-Mittel kann das Neon-Tor damit nicht reissen.
-  lfDarkLift = min(lfDarkLift, max(1.0, ${BILLBOARD_CLASS_LIFT_CEIL_LUMA.toFixed(4)} / max(lfBaseLuma, 0.0001)));
-  col *= lfDarkLift;
-  // AD-Korrektur 3 (h3 K3): Laternen-HELLIGKEIT auf der Figur — warmer
-  // Mindest-Lift NUR innerhalb des bestehenden 2,45-m-Kreises (Radius
-  // unveraendert), nur dunkle Klassen. NACH dem Faktor-Lift.
-  float lfLampIn = 1.0 - smoothstep(${(BILLBOARD_LANTERN_RADIUS * 0.92).toFixed(2)}, ${BILLBOARD_LANTERN_RADIUS.toFixed(2)}, distH);
-  col += vec3(1.10, 0.98, 0.82) * max(0.0, ${BILLBOARD_LANTERN_FIGURE_LUMA.toFixed(3)} - lfBaseLuma)
-    * lfLampIn * lfClassDark;
+  float lfBaseSrgb = pow(max(lfBaseLuma, 0.0), 1.0 / 2.2);
+  float lfAddWant = (${BILLBOARD_CLASS_SRGB_LIFT.toFixed(4)} + ${BILLBOARD_CLASS_DOF_SRGB.toFixed(4)} * lfBand) * lfClassDark;
+  float lfAdd = min(lfAddWant, max(0.0, ${BILLBOARD_CLASS_LIFT_CEIL_SRGB.toFixed(4)} - lfBaseSrgb));
+  // Branch statt mix: Gate 0 ⇒ col bytegleich (Erhalt-Pflicht helle Klassen,
+  // Nachtsilhouetten-Vertrag). Innerhalb einer Klasse ist der Branch kohaerent.
+  if (lfClassDark > 0.0) {
+    col = pow(pow(max(col, vec3(0.0)), vec3(1.0 / 2.2)) + vec3(lfAdd), vec3(2.2));
+  }
+  // AD-Runde 2 (K4): der fruehere Laternen-MINDEST-Lift (Ziel 0,05 linear,
+  // also sRGB 61) ist durch den Klassen-Lift (Ziel 77…88) abgeloest — er wuerde
+  // den Koerper im Laternenkreis ueber den Zielkorridor schieben (0,089 + 0,038
+  // linear = sRGB 100 > Ring+25). Entfernt; Radius/Reichweite unveraendert.
 
   // Kühles Rand-Rim NUR außerhalb des Laternenkreises (K2, Nicht-Elites —
   // Elite-Rim bleibt eliteRim.ts): Alpha-Kante (4 Nachbarn), dezenter Zusatz,
