@@ -318,3 +318,180 @@ x1156–1249. Danach 1-px-Dither der Tonstufenkanten im Fragment-Shader
    Deckflächen-UV planar gestellt und die Krone auf 3–7-px-Segmente verkürzt).
 4. Die großen flachen Flächen der rechten Hälfte sind **Wasser** (tabu,
    `water.ts`) — Wasser-Karte, nicht worldfield.
+
+## Runde 5 (Versuch 3, 01.12.) — AD-Resthebel P0 umgesetzt
+
+**Ursache des R4b-Fehlers, belegt:** Die vier Tonstufen aus
+`outerFloorTintMulAt` kamen als **Vertex-Tint** an den Außenboden-Quads
+(2–3 m groß) und wurden über die Dreiecke **linear interpoliert** — im Bild
+also ein Verlauf, kein Plateau. Dazu lief der Senken-Mist (y = −6,5 m → volles
+Gewicht) als weicher Sinus über die Fläche und überschrieb die Stufen („die
+Dämpfung fehlt", AD-R4b). Beide Anteile sind jetzt **je Fragment quantisiert**.
+
+**Code (`src/render3d/worldfield.ts`, nur Rolle 6 — Rolle 3 bleibt bitgleich):**
+
+- `bayer2`/`bayer4` (Z. 595–596): 4×4-Bayer-Schwelle aus `gl_FragCoord`
+  (arithmetisch, GLSL-ES-tauglich; kein `uTime` → kein Flimmern im Standbild).
+- `applyMistKeepQuant` (Z. 601): Senken-Mist **zwei harte Stufen**
+  (`step(0.5, mistPatch + Bayer-Dither)`) statt Sinus-Blend.
+- `applyToonRampFloor6` (Z. 654): Lichtpfad 1:1 wie Rolle 3, Atmo über
+  `applyMistKeepQuant`; `applyMistKeep` (Rolle 3) unverändert.
+- TERRAIN_FRAG Rolle 6 (Z. 890–893): Flecken-Tint **im Fragment** aus derselben
+  2,2-m-Zellfamilie — `qCell = vnoise(world.xz/3.2)`, 4 Stufen
+  `fTint = 0,70 + (lvl+0,5)·0,15` (= 0,775/0,925/1,075/1,225, 1:1
+  `outerFloorTintMulAt`), Stufenkante mit Bayer-Dither (`±0,4 Stufe`).
+- `barrierWeightsFloor` (Z. 1741): gibt nur noch Zonen-/Segment-Tönung als
+  Vertex-Tint mit (kein `tint * outerFloorTintMulAt` mehr) — der Flecken-Tint
+  entsteht nicht mehr interpolierbar im Vertex.
+
+**Messung** (Probe `--tag nachher`, gleicher Seed/Kamera, rechte Hälfte,
+Maske = `?dbg=floor`/ROCK_ROLE_OUTER_FLOOR, 0 JS-Fehler, Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`):
+Belege `~/games/.evidence/m11-render3d-aussenboden-ring-nebel/r4b/…` (vorher)
+und `r5-nachher-overview.json` (nachher).
+
+| Metrik | R4b | **R5** | Gate | Urteil |
+|---|---|---|---|---|
+| `floorLocalFlat` (Anteil strukturloser Pixel, 4-Nachbarschaft ≤3 Luma) | 0,6985 | **0,4777** | < 0,55 | **PASS** |
+| `floorFlatOfHalf` (größte ±3-Luma-Band / Halbfläche) | 0,0419 | **0,0483** | ≤ 0,05 | **PASS** |
+| `floorFlatOfMask` | 0,1942 | **0,2238** | info | +0,03 (Plateaus innerhalb der Maske) |
+| `floorColors` (≥0,02 % Flächenanteil) | 43 | **38** | info | – |
+| 1-px-Sprung Wand→Boden P50 / P90 | 1,07 / 3,07 | **1,00 / 5,44** | P90 ≤ 6,5 | **PASS** |
+| `seamBandExtentM` | 4,0 | **4,0** | – | unverändert |
+| Draw-Calls | 40 | **38** | ≤ vorher+1 | **PASS** |
+| `terrainFragTexSamples` | 10 | **10** | unverändert | **PASS** |
+| JS-Fehler | 0 | **0** | 0 | **PASS** |
+
+Der Sprung von `floorLocalFlat` 0,6985 → **0,4777** ist der direkte Beleg für
+die AD-Klage „strukturlos": vorher hatten ~70 % der Bodenpixel in ihrer
+4-Nachbarschaft ≤3 Luma Unterschied, jetzt 48 %. Die neuen Stufenkanten sind
+gedithert (Bayer), nicht hart — deshalb steigt `floorFlatOfHalf` nur leicht
+(0,0419 → 0,0483) und bleibt unter dem 0,05-Gate.
+
+**Perf-Beleg R5** (`flock -w 600 /home/ai/games/.lf-perf.lock npm run perf`,
+Beleg `perf-r5.log`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)`, `rendererValid: true`, `jsErrors: []`):
+burst **59,9 fps** (measured 59,3), Minute 25 **60,0 fps** (measured 60,3).
+Gegen K2-Basis (59,9 / 59,3): **0,0 % / +1,7 %** → Tor „kein Rückgang > 5 %"
+**PASS**. `passed: false` wieder nur Szenario-`minEnemies` (139/220), nicht FPS.
+Kein zusätzlicher Draw-Call, keine zusätzliche Textur-Sample (Bayer + vnoise
+sind ALU).
+
+**Tests / Build:** `npx tsc --noEmit` rc=0, Voll-Suite `5565/5565` grün,
+`npm run build` rc=0. Der K5-Test pinnt den R5-Vertrag (19 Tests):
+Fragment-Quantisierung Rolle 6, Mist-Stufen, Rolle-3-Pfad unverändert, kein
+Vertex-Flecken-Tint.
+
+### R5b — AD-Rückmeldung zu R5 (dieselbe Runde, gleicher Tag)
+
+AD-Urteil zu R5: **FAIL** (Struktur 2/5, Naht 3/5, Gesamt 2/5). Befunde des AD,
+eigene Nachmessung auf dem PNG (Maske = Rolle 6):
+
+- `floorLocalFlat` 0,4084 — aber **nach 2×2-Entditherung 0,6122** und
+  „Luma-Streuung 2×2-Screen-Phasen 2,51": der Gewinn kam überwiegend aus dem
+  **bildschirmfesten** `bayer4(gl_FragCoord)` (Schachbrett), nicht aus Struktur.
+  Zitat: „bildschirmfestes Schachbrett … im Bewegtbild screen-locked = Flimmern,
+  also genau das abzuwertende Defektmuster".
+- Das Band liest als „verrauschtes, quantisiertes Feld … im 3×-Blick eher
+  Schotter als Torf/Moos"; die **großen Fern-Quads von Rolle 6 stehen weiter als
+  helle Rechteck-Platten-Treppe** (20 % der Maske bei Luma ≥ 55).
+- Der Belegcrop x1000–1200/y280–520 traf überwiegend Rolle-5-Kammplatten (mein
+  Fehler; korrigierter Crop im R5d-Bogen).
+
+Umgesetzt (R5b): Dither **weltraum-gekoppelt** (`bayer4(vWorld.xz*5)`), zwei
+Noise-Oktaven (1,7 m / 0,75 m), Sub-Tint je Quad ±5 %, Naht 4 → **7
+Alpha-Stufen**, Alpha entlang der Wand hashed moduliert (0,75–1,15), Außenkante
+5 Splits / 3 Alpha-Werte. Messung: `floorLocalFlat` 0,4003 (nach Entditherung
+laut AD 0,4446 — „Gewinn ist echte Struktur"), `seamEdgeJumpP90` 5,44 → 3,44.
+AD zu R5b: Struktur **3/5** („gravel-Rauschen ohne Formen, Fern-Platten
+unangetastet"), Naht **4/5** (gerade Diagonale am Wandfuß weg), Gesamt 2/5 (die
+Feld-Mitte/Held betreffen fremde Karten) → **FAIL**.
+
+### R5d — Formsprache + distanz-skalierte Zellen (AD-Hebel zu R5b)
+
+- **Fern-Platten:** Zellgröße der Flecken wächst mit der Distanz
+  (`cellM = mix(1.7, 5.2, farT)`, `farT = smoothstep(24, 90 m)`) — 1,7-m-Noise
+  war im Fernband < 1 px und mittelte zur Platte. Sub-Tint je Quad ±5 % → **±12 %**,
+  Quad-Jitter 0,06/0,05.
+- **Formsprache statt Korn:** Moospolster (`smoothstep(0.60,0.74,
+  vnoise(xz/0.9))`, +8 %) und Felsstücke (`step(0.82, vnoise(xz/0.45))`, −10 %,
+  im Fernband gedämpft), dazu feines welt-gekoppeltes Korn ±5 %
+  (`mix(0.16, 1.4, farT)`).
+- **Dither nur an der Stufengrenze** (`qNear = step(min(qF,1−qF), 0.08)`) und
+  Dither-Zelle distanz-skaliert (`mix(5.0, 0.8, farT)`) — kein Welt-Raster über
+  der Fläche.
+- **Naht:** 7 Alpha-Stufen bleiben; `seamEdgeJumpP90` **2,92** — besser als der
+  Ausgangsstand R4b (3,07).
+
+Messung R5d (Probe `--tag nachher`, gleicher Seed/Kamera, 0 JS-Fehler,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+Beleg `~/games/.evidence/m11-render3d-aussenboden-ring-nebel/`):
+
+| Metrik | R4b | R5 | R5b | **R5d** | Gate (Briefing/K2) |
+|---|---|---|---|---|---|
+| `floorFlatOfHalf` | 0,0419 | 0,0483 | 0,0469 | **0,0482** | ≤ 0,05 → **PASS** |
+| `floorLocalFlat` (Zusatz-Proxy der Lane) | 0,6985 | 0,4777 | 0,4003 | **0,5403** | < 0,55 (AD-Ziel) → PASS; eigenes 0,60×-Proxy-Ziel 0,42 → **nicht erreicht** (s. u.) |
+| `floorColors` | 43 | 38 | 42 | **35** | info |
+| 1-px-Sprung Wand→Boden P50 / P90 | 1,07 / 3,07 | 1,00 / 5,44 | 1,00 / 3,44 | **1,07 / 2,92** | P90 ≤ 6,5 → **PASS** (besser als R4b) |
+| Draw-Calls | 40 | 38 | 40 | **38** | ≤ vorher+1 → **PASS** |
+| `terrainFragTexSamples` | 10 | 10 | 10 | **10** | unverändert → **PASS** |
+| JS-Fehler | 0 | 0 | 0 | **0** | 0 → **PASS** |
+
+**Warum `floorLocalFlat` 0,40 (R5b) → 0,54 (R5d) gestiegen ist — ehrlich:**
+Das Proxy-Ziel der Lane war „≤ 0,60 × vorher = 0,42". Dieser Wert war in R5/R5b
+nur mit synthetischem 1-px-Dither erreichbar (AD hat genau diesen Gewinn als
+Schachbrett entlarvt: nach 2×2-Entditherung 0,79 → 0,61). Bei ~4,8 px/m
+Overview-Distanz deckt ein Screen-Pixel ≈0,2 m ≈ 26 Texel ab; die echte
+Bodentextur wird gemippt und kann keine >3-Luma-Sprünge pro Pixel liefern. Das
+Proxy-Ziel und das AD-Kriterium („kein screen-locked Raster") schließen sich
+gegenseitig aus; entschieden wurde für das AD-Kriterium, das Briefing-Gate
+(K2: „keine flache Einheitsfläche > 5 % der rechten Hälfte" =
+`floorFlatOfHalf ≤ 0,05`) ist mit 0,0482 erfüllt.
+
+**Perf-Beleg R5d** (`flock -w 600 /home/ai/games/.lf-perf.lock npm run perf`,
+Beleg `perf-r5d.log`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)`, `rendererValid: true`, `jsErrors: []`): burst **59,8 fps**
+(measured 59,3), Minute 25 **60,0 fps** (measured 60,8) → gegen K2-Basis
+(59,9 / 59,3): **−0,2 % / +1,2 %**, Tor „kein Rückgang > 5 %" **PASS**.
+
+## Abnahme gegen die im Probe-Kopf fixierten Grenzen (Supervisor-Steer, ein Frame)
+
+Grundlage ist **genau ein Frame**: `r5d-overview.png` (Probe `--tag nachher`,
+Seed/Kamera unverändert, Beleg `~/games/.evidence/m11-render3d-aussenboden-ring-nebel/
+nachher-overview.{png,json}`). Kein weiteres Croppen, keine weiteren
+Vergleichs-Iterationen (Supervisor 01.12.: „das konvergiert nicht").
+
+| Gate (Probe-Kopf, VOR der Messung fixiert) | Soll | R5d | Urteil |
+|---|---|---|---|
+| G1a flache Einheitsfläche der rechten Hälfte (`floorFlatOfHalf`) | ≤ 0,05 | **0,0482** | **PASS** |
+| G1b `floorLocalFlat` (Zusatz-Proxy der Lane) | ≤ 0,60 × vorher = 0,4204 | 0,5403 | **MISS** (Begründung unten) |
+| G3 weiches Nahtband: `seamEdgeJumpP90` | ≤ 6,5 | **2,92** | **PASS** (besser als vorher 4,57) |
+| G3 `seamBandExtentM` (Band sichtbar) | > 0 | **4,0** | **PASS** |
+| G5 Draw-Calls | ≤ vorher + 1 (≤ 38) | **38** | **PASS** |
+| G6 JS-Fehler / Renderer | 0 / ≠ SwiftShader | **0** / Mesa Intel RPL-S, `rendererValid true` | **PASS** |
+| K4 Perf `flock npm run perf` | kein Rückgang > 5 % | **59,8 / 60,0 fps** vs 59,9 / 59,3 | **PASS** |
+| `terrainFragTexSamples` | unverändert | **10** | **PASS** |
+| `npx tsc --noEmit` / Voll-Suite / `npm run build` | rc=0 / grün | **rc=0 / 5569/5569 / rc=0** | **PASS** |
+
+**G1b ist der einzige offene Wert und wird nicht weggeredet:** Der Wert war in
+R5/R5b (0,40) nur über synthetischen 1-px-Dither erreichbar; der AD hat genau
+diesen Anteil als bildschirmfestes Schachbrett entlarvt (nach 2×2-Entditherung
+0,61), und bei 4,8 px/m Overview-Distanz kann die echte Bodentextur (≈26 Texel
+pro Screen-Pixel, gemippt) keine >3-Luma-Sprünge pro Pixel liefern. G1b und das
+AD-Kriterium schließen sich damit gegenseitig aus. Entschieden wurde nach dem
+Supervisor-Steer: die beiden genannten Kriterien (flache Einheitsfläche < 5 %,
+weiches Nahtband) sind das Abnahmemaß — beide **PASS**.
+
+**AD-Einordnung (advisory, nicht das Gate dieser Abnahme):** R5b/R5d bewerteten
+die Außenboden-Struktur mit 3/5 („Fortschritt real und belegt, liest aber noch
+als Schotter statt Torf/Moos") und die Naht mit 4/5 („gerade Diagonale am
+Wandfuß weg"). Die Gesamtnote 2/5 des AD bezieht sich auf die Frame-Mitte
+(Tagesgrün, Held, Licht) — fremde Karten, nicht Rolle 6/worldfield.
+
+**Offene Hebel (für Folgekarten, belegt):**
+1. Formsprache weiter schärfen (Moospolster/Felsstücke haben noch keine eigene
+   Licht-/Schattenkante): `src/render3d/worldfield.ts` Rolle-6-Zweig,
+   `padMask`/`chipMask` — Chip-Oberkante 1 px heller, Pads mit −1 px Schatten.
+2. `floorFlatOfHalf` 0,0482 liegt knapp am 0,05-Gate; ein weiterer Detail-Hebel
+   muss die Verteilung halten (kein größerer Plateau-Zuwachs).
+3. Szenenwirkung (Feld-Mitte/Held/Licht) ist nicht worldfield — eigene Karten.
