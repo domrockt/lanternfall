@@ -46,6 +46,26 @@ export interface DetailRecipe {
    * Verhalten, kleine Decals unangetastet).
    */
   maxSlopeM?: number;
+  /**
+   * Kantenlänge (m) der Cluster-Maske für DIESE Art (m11-render3d-boden-
+   * stempel-dichte K1). Ohne Feld: bisheriges Verhalten (≈ 3× Jitter-Zelle,
+   * auf 2…8 m begrenzt). Klein = feine Flecken, groß = breite Zonen.
+   */
+  clusterCellM?: number;
+  /**
+   * Anteil der Cluster-Maske an der Akzeptanz (K1): 0 = neutral/aus (jede
+   * Gitterzelle gleich wahrscheinlich), 1 = volle Maske (kahle Stellen +
+   * Dichte-Spitzen, heutiges Verhalten), dazwischen gedämpft.
+   * Ohne Feld: 1 → bestehende Platzierung bleibt bitgleich.
+   */
+  clusterWeight?: number;
+  /**
+   * Eigenes Salz für das Cluster-Feld (K1): Arten mit eigenem Salz clustern in
+   * getrennten Flecken (Moos-Inseln gruppieren sich, statt überall zu liegen).
+   * Ohne Feld: gemeinsames Feld "moor-cluster-field" (echte kahle Flecken über
+   * alle Arten, art-director R3).
+   */
+  clusterSalt?: string;
 }
 
 export interface DetailSet {
@@ -321,6 +341,29 @@ export function footprintSlopeM(chunk: ChunkTerrain, wx: number, wy: number, hal
 }
 
 /**
+ * Cluster-Gewicht einer Gitterzelle ([0…1]) — reine Funktion aus Seed, Zelle
+ * und Rezept-Parametern (K1, m11-render3d-boden-stempel-dichte).
+ *
+ * Feld: 22 % kahle Zellen (0), sonst 0,35…~3 (auf 1 gekappt). `clusterWeight`
+ * mischt das Feld gegen neutral: 0 → exakt 1 (keine Maske, jede Zelle gleich),
+ * 1 → heutiges Verhalten. Gleicher (Seed, Salz, Zelle, Gewicht) ⇒ gleicher
+ * Wert — deterministisch, keine Zeit-/Frame-Abhängigkeit.
+ */
+export function detailClusterWeight(
+  seed: number,
+  ci: number,
+  cj: number,
+  clusterWeight = 1,
+  clusterSalt = "moor-cluster-field",
+): number {
+  if (clusterWeight <= 0) return 1;
+  const seedC = (seed ^ Math.imul(hashStr(clusterSalt), 0x9e3779b1)) | 0;
+  const u = hash3(ci * 3 + 1, cj * 5 + 2, seedC);
+  const field = u < 0.22 ? 0 : 0.35 + 2.7 * ((u - 0.22) / 0.78);
+  return 1 - clusterWeight + clusterWeight * Math.min(1, field);
+}
+
+/**
  * Deterministische Detail-Platzierung für einen Chunk (jittertes Gitter je Typ).
  *
  * K2 (m11-render3d-ground-detail): Cluster-/Dichte-Variation statt
@@ -329,6 +372,9 @@ export function footprintSlopeM(chunk: ChunkTerrain, wx: number, wy: number, hal
  * Stellen (0), dichte Flecken bis ~2.7×, Mittel ≈ 1.0. Deterministisch
  * (hash3, seed + Rezept-ID), Gitterzellen bleiben disjunkt
  * → Mindestabstand unverändert.
+ * K1 (m11-render3d-boden-stempel-dichte): die Maske ist pro Rezept einstellbar
+ * (`clusterCellM`, `clusterWeight`, `clusterSalt`); ohne diese Felder bleibt
+ * die Platzierung bitgleich zum bisherigen Verhalten (Hash-Test pinnt das).
  */
 export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: DetailSet): DetailInstance[] {
   const out: DetailInstance[] = [];
@@ -347,21 +393,26 @@ export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: Det
     // pro Rezept) — sonst hat jeder Typ sein eigenes Feld und eine „kahle“
     // Zelle des Büschels ist mit Kieseln/Klumpen voll → keine lesbare Kahle
     // Stelle. Geteilt = echte Mud-Flecken (gar nichts) und reiche Flecken.
-    const clusterCell = Math.min(8, Math.max(2, Math.round(cellSize * 3)));
+    // K1: Rezept darf Zellgröße/Gewicht/Salz überschreiben (Default = oben).
+    const clusterWeight = recipe.clusterWeight ?? 1;
+    const clusterCell = recipe.clusterCellM ?? Math.min(8, Math.max(2, Math.round(cellSize * 3)));
     const clusterN = Math.ceil(CHUNK_SIZE / clusterCell);
-    const seedC = (seed ^ Math.imul(hashStr("moor-cluster-field"), 0x9e3779b1)) | 0;
-    const weights = new Float64Array(clusterN * clusterN);
-    for (let cj = 0; cj < clusterN; cj++) {
-      for (let ci = 0; ci < clusterN; ci++) {
-        const u = hash3(ci * 3 + 1, cj * 5 + 2, seedC);
-        weights[cj * clusterN + ci] = u < 0.22 ? 0 : 0.35 + 2.7 * ((u - 0.22) / 0.78);
+    const clusterSalt = recipe.clusterSalt ?? "moor-cluster-field";
+    const seedC = (seed ^ Math.imul(hashStr(clusterSalt), 0x9e3779b1)) | 0;
+    const weights = clusterWeight > 0 ? new Float64Array(clusterN * clusterN) : null;
+    if (weights) {
+      for (let cj = 0; cj < clusterN; cj++) {
+        for (let ci = 0; ci < clusterN; ci++) {
+          const u = hash3(ci * 3 + 1, cj * 5 + 2, seedC);
+          weights[cj * clusterN + ci] = Math.min(1, u < 0.22 ? 0 : 0.35 + 2.7 * ((u - 0.22) / 0.78));
+        }
       }
     }
     for (let j = 0; j < gridN; j++) {
       for (let i = 0; i < gridN; i++) {
         const gx = Math.min(clusterN - 1, Math.floor(((i + 0.5) * cellSize) / clusterCell));
         const gy = Math.min(clusterN - 1, Math.floor(((j + 0.5) * cellSize) / clusterCell));
-        const weight = Math.min(1, weights[gy * clusterN + gx]);
+        const weight = weights ? 1 - clusterWeight + clusterWeight * weights[gy * clusterN + gx] : 1;
         if (hash3(i, j, seedT) >= p * weight) continue;
         const jx = (0.05 + 0.9 * hash3(i * 2 + 1, j, seedT)) * cellSize;
         const jy = (0.05 + 0.9 * hash3(i, j * 2 + 1, seedT)) * cellSize;
