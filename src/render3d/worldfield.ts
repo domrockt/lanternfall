@@ -894,8 +894,6 @@ void main() {
     if (vRock.x > 4.5) crownMask = 1.0 - smoothstep(0.28, 0.42, dTop);
     float footMask = 1.0 - smoothstep(0.65, 0.875, dBot);
     if (crownMask > 0.001) {
-      // Rolle 5: Kronenband horizontal aus der Weltkoordinate sampeln (schmale
-      // Kante, variierender Ton) statt der gestreckten dTop-Spalte.
       vec2 uvCrown = vRock.x > 4.5
         ? vec2((vWorld.x + vWorld.z) / ${ROCK_TILE_GLSL}, 0.38)
         : vec2(uRock / ${ROCK_TILE_GLSL}, dTop / ${ROCK_TILE_GLSL});
@@ -1470,11 +1468,10 @@ export function outerFloorSplatAt(x: number, z: number): FloorSplat {
 }
 
 /** Reine Funktion: multiplikativer Tint-Flecken des Außenbodens —
- *  AD-R4 (Versuch 2): VIER harte Tonstufen (0,795/0,945/1,095/1,245) aus dem
- *  glatten 4,6-m-Rauschen statt eines weichen Gradienten. Grund: weiche
- *  Gradienten durchlaufen jede ±3-Luma-Band breit (Probe: größte Einheitsband
- *  5,6 % der Halbfläche); harte Stufen mit ~4–5 Luma Sprung zerlegen die
- *  Fläche in Pixel-Art-Terrassen (1–2-px-Kanten) und senken den Flachanteil. */
+ *  AD-R4 P2 (Versuch 2): VIER harte Tonstufen (0,775/0,925/1,075/1,225,
+ *  Sprung 0,15 ≈ 8–10 Luma) auf 2,2-m-Zellen (≈ 26–35 px bei Overview-
+ *  Distanz). Vorher 5,5-m-Zellen mit 0,0967-Sprung: im freien Band (≈ 84 px)
+ *  standen 1–1,3 Zellen, also EINE Platte statt Ringe (AD: 72 % lokal flach). */
 export function outerFloorTintMulAt(x: number, z: number): number {
   const n = clamp01(floorNoise(x, z, 5.5, 0x81a3));
   const level = Math.min(5, Math.floor(n * 6));
@@ -1498,8 +1495,16 @@ export const OUTER_SEAM_FOG = {
    *  Band bei 0 m und lag komplett im Fels — im Bild unsichtbar (AD-R4: „ein
    *  Nebelband am Wandfuß ist nirgends zu sehen", seamRampLuma 2,5). */
   startM: 2.0,
-  widthM: 2.6,
-  alpha: 0.7,
+  /** AD-R4 P1: 1,5 m statt 2,6 m — das breite Band deckte ein Drittel des
+   *  Außenbodens zu und las als Milchstreifen. */
+  widthM: 1.5,
+  /** AD-R4 P1: 0,35 statt 0,7 — Dunst, kein Lichtkeil. */
+  alpha: 0.35,
+  /** AD-R4 P1: 30 % der Segmente fehlen (unregelmäßige Schwaden statt Bahn). */
+  gapRatio: 0.3,
+  /** AD-R4 P1: wellige Bandmitte ±0,3 m, 9-m-Wellenlänge (keine gerade Linie). */
+  waveM: 0.3,
+  waveLenM: 9,
   liftM: 0.06,
   colorPal: 8, // C.mist (PAL 8) — heller Dunst, Palette
 } as const;
@@ -1747,10 +1752,11 @@ void main() {
 
 /**
  * K3 (Lane m11-render3d-aussenboden-ring-nebel, #32212): Geometrie des
- * Naht-Nebelbands — 4 Bodenstreifen am Wandfuß, 2,6 m breit, 3 Stufen
- * (Alpha 0,75 → 0) als Vertex-Alpha. Eigenes Mesh im Transparenz-Pfad
- * (MeshBasicMaterial, Palettenfarbe fogBlue) = 1 zusätzlicher Draw-Call
- * (K4-Budget +0/+1, dokumentiert). KEINE neue Datei.
+ * Naht-Nebelbands — Bodenstreifen AUSSERHALB des Wandfußes, Palettenfarbe
+ * mist, Vertex-Alpha im Transparenz-Pfad = 1 zusätzlicher Draw-Call
+ * (K4-Budget +0/+1). AD-R4 P1: das Band ist in 5-m-Schwaden zerlegt
+ * (30 % Lücken, gehashte Alpha-Dither an der Außenkante), die Bandmitte
+ * wellt ±0,3 m (9-m-Wellenlänge) — kein geschlossener Milchstreifen mehr.
  */
 function buildOuterSeamFogGeometry(): THREE.BufferGeometry {
   const W = OUTER_SEAM_FOG.widthM;
@@ -1761,14 +1767,13 @@ function buildOuterSeamFogGeometry(): THREE.BufferGeometry {
   const c: [number, number, number] = [Math.pow(base[0], 2.2), Math.pow(base[1], 2.2), Math.pow(base[2], 2.2)];
   const pos: number[] = [];
   const col: number[] = [];
-  // Wolken-Profil (4 Stufen, relativ zur Bandbreite): leise vom Wandfuß
-  // aufsteigend, Peak bei 45 %, zum Boden hin auslaufend — keine harte Kante
-  // innen (AD-Must-fix 5: weiche Naht, keine gerade Diagonale).
+  // Wolken-Profil (relativ zur Bandbreite): leise vom Wandfuß aufsteigend,
+  // Peak bei 55 %, zum Boden hin auslaufend — keine harte Kante innen.
   const steps: Array<[number, number, number, number]> = [
-    [0, W * 0.15, OUTER_SEAM_FOG.alpha * 0.12, OUTER_SEAM_FOG.alpha * 0.5],
-    [W * 0.15, W * 0.45, OUTER_SEAM_FOG.alpha * 0.5, OUTER_SEAM_FOG.alpha],
-    [W * 0.45, W * 0.75, OUTER_SEAM_FOG.alpha, OUTER_SEAM_FOG.alpha * 0.45],
-    [W * 0.75, W, OUTER_SEAM_FOG.alpha * 0.45, 0],
+    [0, W * 0.18, OUTER_SEAM_FOG.alpha * 0.1, OUTER_SEAM_FOG.alpha * 0.55],
+    [W * 0.18, W * 0.55, OUTER_SEAM_FOG.alpha * 0.55, OUTER_SEAM_FOG.alpha],
+    [W * 0.55, W * 0.78, OUTER_SEAM_FOG.alpha, OUTER_SEAM_FOG.alpha * 0.5],
+    [W * 0.78, W, OUTER_SEAM_FOG.alpha * 0.5, 0],
   ];
   const quad = (
     a: [number, number, number], b: [number, number, number],
@@ -1782,16 +1787,43 @@ function buildOuterSeamFogGeometry(): THREE.BufferGeometry {
     }
   };
   const F = BARRIER_FACE_M;
-  // Je Seite: Streifen vom Wandfuß nach außen, in 3 Alpha-Stufen.
+  // Je Seite: Schwaden vom Wandfuß nach außen, in Alpha-Stufen.
   const along: Array<(t: number, d: number) => [number, number, number]> = [
     (t, d) => [-d, y, t], // West
     (t, d) => [F + d, y, t], // Ost
     (t, d) => [t, y, F + d], // Nord
     (t, d) => [t, y, -d], // Süd
   ];
-  for (const at of along) {
-    for (const [d0, d1, a0, a1] of steps) {
-      quad(at(-rim, S + d0), at(F + rim, S + d0), at(F + rim, S + d1), at(-rim, S + d1), [a0, a0, a1, a1]);
+  const SEG = 5; // Schwadenlänge (m)
+  const span = F + 2 * rim;
+  const n = Math.ceil(span / SEG);
+  for (let side = 0; side < along.length; side++) {
+    const at = along[side];
+    const phase = hashR(side, 0x7f1, SEED) * Math.PI * 2;
+    for (let s = 0; s < n; s++) {
+      const t0 = -rim + (span * s) / n;
+      const t1 = -rim + (span * (s + 1)) / n;
+      // AD-R4 P1: 30 % Lücken — Dunstschwaden statt durchlaufender Bahn.
+      if (hashR(s, side * 31 + 0x7f2, SEED ^ 0x7e01) < OUTER_SEAM_FOG.gapRatio) continue;
+      // Wellige Bandmitte (keine gerade Linie parallel zur Wand).
+      const wave = OUTER_SEAM_FOG.waveM *
+        Math.sin((t0 / OUTER_SEAM_FOG.waveLenM) * Math.PI * 2 + phase);
+      for (let k = 0; k < steps.length; k++) {
+        const [d0, d1, a0, a1] = steps[k];
+        // Außenkante (letzte Stufe): 1-px-Hash-Dither — jeder ~1-m-Abschnitt
+        // bekommt gehasht Alpha 0 oder 0,6·Rand, damit die Kante nicht als
+        // 1-px-Linie durchläuft.
+        if (k === steps.length - 1) {
+          for (let m = 0; m < 3; m++) {
+            const u0 = t0 + ((t1 - t0) * m) / 3;
+            const u1 = t0 + ((t1 - t0) * (m + 1)) / 3;
+            const aOut = hashR(s * 3 + m, side * 17 + 0x7f3, SEED ^ 0x7e02) < 0.5 ? 0 : a1 * 0.6;
+            quad(at(u0, S + wave + d0), at(u1, S + wave + d0), at(u1, S + wave + d1), at(u0, S + wave + d1), [a0, a0, aOut, aOut]);
+          }
+        } else {
+          quad(at(t0, S + wave + d0), at(t1, S + wave + d0), at(t1, S + wave + d1), at(t0, S + wave + d1), [a0, a0, a1, a1]);
+        }
+      }
     }
   }
   const g = new THREE.BufferGeometry();
