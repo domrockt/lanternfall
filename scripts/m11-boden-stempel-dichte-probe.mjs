@@ -307,6 +307,37 @@ window.__probeRun = async () => {
   for (const m of flat) m.visible = true;
   const ae1280 = await pixelDiff(boden1280, ohneFlach1280);
 
+  // Echte Frame-Rate im rAF-Loop (500-ms-Buckets, 3 s): fpsMin ist das Tor
+  // (>= 55). Kein gl.finish-Tight-Loop — der misst nur CPU-Submit-Zeit.
+  async function realFps(camFn, vw, vh, seconds = 3) {
+    renderer.setSize(vw, vh);
+    camera.aspect = vw / vh;
+    camFn(vh);
+    const renderOnly = () => { // wie frameAt, aber ohne PNG-Encode (der kostet 20-40 ms/Frame)
+      lights.update(focus.x, focus.z, 7.25);
+      camera.updateMatrixWorld();
+      camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      world.update(camera.position, lights.lantern.position, 7.25);
+      details.update(camera.position, camRight, 7.25);
+      renderer.render(scene, camera);
+    };
+    for (let i = 0; i < 10; i++) renderOnly(); // Warmup (Shader/Textur-Upload)
+    const buckets = [];
+    let frames = 0;
+    const start = performance.now();
+    let t0 = start;
+    while (performance.now() - start < seconds * 1000) {
+      await new Promise((res) => requestAnimationFrame(() => { renderOnly(); res(); }));
+      frames++;
+      const el = performance.now() - t0;
+      if (el >= 500) { buckets.push((frames * 1000) / el); frames = 0; t0 = performance.now(); }
+    }
+    const min = Math.min(...buckets);
+    return { buckets: buckets.map((b) => +b.toFixed(1)), fpsMin: +min.toFixed(1), fpsMean: +(buckets.reduce((a, b) => a + b, 0) / buckets.length).toFixed(1) };
+  }
+  const fps640 = await realFps(camGame, VW, VH);
+  const fps1280 = await realFps(camGame, VW_BIG, VH_BIG);
+
   const budget640 = budget(camGame, VW, VH);
   const budget1280 = budget(camGame, VW_BIG, VH_BIG);
 
@@ -324,6 +355,7 @@ window.__probeRun = async () => {
     flatDecalAE: { "640x360": ae640, "1280x720": ae1280 },
     edgePx: { "640x360": edges640 },
     budget: { "640x360": budget640, "1280x720": budget1280 },
+    fpsLoop: { "640x360": fps640, "1280x720": fps1280 },
     anchor,
     determinism: { same: detA === detB, method: "2x frameAt(7.25) game-Kamera, PNG-DataURL-Vergleich" },
     rendererString: (() => {
@@ -377,10 +409,14 @@ try {
   browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
   const context = await browser.newContext({ viewport: { width: VW, height: VH } });
   const page = await context.newPage();
-  page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
+  page.on("pageerror", (e) => {
+    if (/WebSocket/.test(String(e))) return; // HMR-Rauschen des Probe-Servers
+    result.errors.push(`pageerror: ${e}`);
+  });
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     if (/Failed to load resource/.test(m.text())) return;
+    if (/WebSocket|vite\] failed|Failed to send error to Vite/.test(m.text())) return; // HMR-Rauschen des Probe-Servers
     result.errors.push(`console: ${m.text()}`);
   });
   await page.goto(`http://127.0.0.1:${port}/__probe`, { waitUntil: "load" });
@@ -398,7 +434,8 @@ try {
   result.rendererString = probe.rendererString;
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(probe.rendererString));
   if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${probe.rendererString}`);
-  result.fps = { "640x360": probe.budget["640x360"].fpsMin, "1280x720": probe.budget["1280x720"].fpsMin };
+  result.fps = { "640x360": probe.fpsLoop["640x360"].fpsMin, "1280x720": probe.fpsLoop["1280x720"].fpsMin };
+  result.fpsLoop = probe.fpsLoop;
 
   const shots = {
     "game-640x360": probe.shots.game640,
