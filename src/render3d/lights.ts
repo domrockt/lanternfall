@@ -48,6 +48,8 @@ import {
   TOON_POOL_RADIUS_M,
   TOON_BAND_THRESHOLDS,
   TOON_MOON_THRESHOLDS,
+  TOON_POOL_GAIN,
+  TOON_POOL_TINT_GAIN,
   type LanternUniforms,
   type ToonBandUniforms,
 } from "./materials";
@@ -1828,7 +1830,12 @@ float lfToonPool(vec3 world, vec3 n){
       + " float ramp = 0.32 + 0.68 * lfMoonB;",
     );
     out = out.split(POOL_ANCHOR).join("lfToonPool(world, n)");
-    out = out.split(WARM_ANCHOR).join("clamp(lfToonPool(world, n) * 1.4, 0.0, 1.0)");
+    // Iteration 2 (Gate warm_pct 4-12): Band-Gain 2,1 -> 1,95, Ringfarbe
+    // 1,4 -> 1,25 (Material-Konstanten, Test-Pin).
+    out = out.split(`mix(1.0, LANTERN_MULT, lfToonPool(world, n))`)
+      .join(`mix(1.0, ${TOON_POOL_GAIN.toFixed(2)}, lfToonPool(world, n))`);
+    out = out.split(WARM_ANCHOR)
+      .join(`clamp(lfToonPool(world, n) * ${TOON_POOL_TINT_GAIN.toFixed(2)}, 0.0, 1.0)`);
     // Verifikation: kein Anchor mehr uebrig, Band-Term vorhanden, ein main.
     const ok = !out.includes(MOON_ANCHOR) && !out.includes(POOL_ANCHOR) && !out.includes(WARM_ANCHOR)
       && out.includes("lfToonPool(world, n)")

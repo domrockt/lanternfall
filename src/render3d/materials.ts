@@ -57,11 +57,19 @@ export const TOON_BAND_THRESHOLDS = [0.05, 0.2, 0.42] as const;
 export const TOON_BAND_LEVELS = [0, 0.32, 0.62, 1] as const;
 export const TOON_MOON_THRESHOLDS = [0.25, 0.55, 0.78] as const;
 /** Laternen-Lichtpool im Spiel (m) — Lookdev-Wert, kein 12/15-m-Flutlicht. */
-export const TOON_POOL_RADIUS_M = 5.6;
+export const TOON_POOL_RADIUS_M = 5.4;
 /** Laternen-Farbe auf neutralem Albedo (Lookdev uLCol[0]). */
 export const TOON_LANTERN_COLOR = [2.5, 1.55, 0.55] as const;
 /** Mond-Ambient (Lookdev uAmb) — kühles Nacht-Grundlicht. */
 export const TOON_AMBIENT = [0.1, 0.12, 0.19] as const;
+/** Verstärkung des Band-Terms im Boden-Licht (worldfield LANTERN_MULT 2,1 →
+ *  1,95): Iteration 2 der Lane. Die Ringe bleiben (Stufen 0/0,32/0,62/1,0),
+ *  der Pool deckt aber 10 % weniger „warme" Fläche — Gate warm_pct 4–12.
+ *  Begründung/Messung: docs/lanes/m11-look-toon-lichtbaender.md K1. */
+export const TOON_POOL_GAIN = 1.95;
+/** Wie stark die Ringfarbe in die Laternen-Wärme kippt (worldfield 1,4 →
+ *  1,25): die äußeren Ringe bleiben torfig statt orange-gesättigt. */
+export const TOON_POOL_TINT_GAIN = 1.25;
 
 /** Rein/testbar: 4-stufige Quantisierung (Lookdev `band3`, Stufe 2). */
 export function band3(v: number, a: number, b: number, c: number): number {
