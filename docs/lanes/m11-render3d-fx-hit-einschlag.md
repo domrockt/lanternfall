@@ -95,3 +95,66 @@ Vorher/Nachher. Das Vorher-Bild zeigt die Kapsel eindeutig:
 `shots/abnahme/m11-fx-hit-einschlag-1280x720-vorher-readback.png` (weiß-gelber,
 randloser Glow ohne Tonstufen).
 
+## K2 — Fix (`src/render3d/fx.ts`, ein Commit)
+
+- **Atlas exakt aufgefüllt:** `fxHitImpactTiles()` hängt die 5 Basis-Einschlag-
+  Tiles (`ember/flail/frost/thorn/storm-einschlag-f0`) hinter die 59
+  Waffen-/Evo-Frames → Tile 59…63 = **64/64**, Atlas bleibt 1024²/8×8
+  (`FX_SPRITE_ATLAS_TILES` unverändert), **kein** zusätzlicher Draw-Call, keine
+  zweite Textur, kein `weaponsVfx.ts`-Edit. Der Pin
+  `FX_SPRITE_FRAME_COUNT == WEAPON_VFX_SPRITE_FRAMES_TOTAL` (59) bleibt, weil
+  `fxSpriteTiles()` unangetastet ist (Einschlag-Tiles sind eine
+  Renderer-Zugabe, keine Waffen-Signatur).
+- **HIT-Zweig** ruft `writeQuad(… FX_HIT_IMPACT_TILE_DEFAULT, 1)` — Tile +
+  1 Frame, sonst NICHTS geändert (intensity/sizeGain/form/variant/ttl wie
+  vorher). `fxHitImpactTileForWeapon(weaponId)` ist der Zuordnungspunkt
+  (Waffe → Tile) für den Tag, an dem das Sim-Event eine Waffen-ID mitliefert;
+  heute ist die ID unbekannt → neutrales `flail-einschlag` (körperlicher,
+  waffen-neutraler Aufprall mit dunkler Kontur).
+- **Fallback unverändert:** Tile fehlt (-1) oder Atlas nicht bereit →
+  `update()` schreibt `spriteFlag 0` → die bisherige prozedurale Glow-Maske.
+  In node (keine DOM/Atlas) ist genau das der Fall (Test K3 b).
+- **Vertragsänderung (begründet):** `tests/render3d-fx-sprites-bind.test.ts`
+  pinnte „Sim-Events sprite-frei" (`hit.spriteTile === -1`). Dieser Vertrag ist
+  durch das Briefing dieser Lane abgelöst („HIT-Zweig bindet statt der
+  Glow-Maske das `*-einschlag-f0`-Tile"); die Assertion prüft jetzt die Bindung
+  auf das Default-Tile. Die Datei ist von keiner anderen Lane beansprucht
+  (`.dispatch/claims.json` geprüft).
+
+## K3 — Test `tests/render3d-fx-hit-einschlag.test.ts` (11 Pins)
+
+(a) Default-Tile ≥ 0, Name→Index-Map, PNG vorhanden; alle 5 Tiles lückenlos
+59+i, Dateien vorhanden, 59+5 == 64 == Atlas-Kapazität; HIT-Slot trägt genau
+dieses Tile + 1 Frame. (b) Tabelle deckt alle Basiswaffen; `lantern`, leerer
+String, `null`, `undefined`, unbekannte ID → Default (kein Crash); ohne Atlas
+Flag 0 + 1 gerenderter Quad. (c) gleicher Seed → gleiches Tile, Tabelle stabil.
+(d) `FX_TTL.hit 0,12` / `FX_SIZE.hit 1,0` / `FX_HEIGHT.hit 0,9` bitgleich,
+Slot übernimmt sie; Schadens-`sizeGain` bleibt.
+
+## K4 — NACHHER-Probe + Gates
+
+Gleiches Skript, `--tag nachher`, gleicher Entry/Ablauf
+(`~/games/.evidence/m11-render3d-fx-hit-einschlag/m11-fx-hit-einschlag-nachher.json`):
+
+| Metrik | vorher | nachher | Gate | erfüllt |
+|---|---|---|---|---|
+| Atlas geladen | 59/59 | **64/64** | – | ja |
+| HIT-Slot `spriteTile` | −1 (Maske) | **60 (`flail-einschlag`)** | ≥ 0 | ja |
+| semiTexels im Tile | n/a | **0** (16 384 px) | == 0 | ja |
+| hitPixels | 11 367 | 12 738 | ≥ 120 | ja |
+| lumaMax | 216,5 | 216,5 | ≤ 250 | ja (Halt-Gate, s. o.) |
+| shareLuma250 | 0 | 0 | ≤ 2 % | ja (Halt-Gate) |
+| distinctColors | 2 568 | 4 099 | ≥ 5 | ja |
+| edgeShare (informativ) | 0,031 | **0,246** (×8) | – | harte Kante |
+| coreFill (informativ) | 0,37 | 0,38 | – | – |
+| jsErrors | 0 | 0 | 0 | ja |
+| Renderer | Mesa Intel RPL-S | Mesa Intel RPL-S | kein SW | ja |
+
+`tsc --noEmit` rc=0, `npm run build` rc=0, gezielte Suiten (fx-sprites-bind,
+fx-layer, fx-lod-fenster, fx-atlas-pixel) 127/127 grün, neuer Test 11/11 grün.
+
+Shots: `shots/abnahme/m11-fx-hit-einschlag-1280x720-{vorher,nachher}.png`
+(In-Game 1280×720, Treffer live) + `…-{vorher,nachher}-readback.png` (exakt der
+gemessene Frame) + `m11-fx-hit-einschlag-kontaktbogen.png` (3×-Vergrößerung
+Vorher/Nachher).
+
