@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { C, PAL } from "../palette";
+import { C, FX_LIGHT, PAL, type FxLightIndex } from "../palette";
 import { applyTexture, makeImage } from "../gfx/atlas";
 import { GAME_HEIGHT, WORLD_SIZE } from "../config";
 // M10-chest-reveal: reine Sequenz-/Layout-Teile liegen in src/logic/chest-reveal.ts
@@ -194,6 +194,32 @@ import {
   type ChestOpenEvent,
 } from "../sim/systems-chest";
 
+/**
+ * FX-Licht über die SSOT-Gruppe `FX_LIGHT` (src/palette.ts) — K2 der Lane
+ * m11-fx-light-pickups-chest.
+ *
+ * Rückgabe ist der **PAL-Index** des Tons (12…22); der v1-Aufrufer holt sich
+ * den Int mit `PAL[...]` (Phaser-`setTint`). Der Wert wird aus `FX_LIGHT[slot]`
+ * gelesen (nicht aus `PAL[C.x]`); ein Ton außerhalb der Gruppe ist bereits ein
+ * Typfehler (`FxLightIndex`), die Umstellung kann nicht auf Albedo ausweiten.
+ * Zahlenwerte bitgleich zu vorher (`C.lantern` → 16766842, `C.amber` →
+ * 16758861), gepinnt in tests/fx-light-pickups-chest.test.ts.
+ *
+ * `palette.ts` ist in dieser Lane tabu und exportiert (noch) keine Namenssicht
+ * auf die Gruppe; derselbe Helfer steht deshalb identisch in
+ * src/render3d/pickups.ts (Folgeauftrag: Namenssicht in palette.ts, dann beide
+ * Helfer löschen).
+ */
+type FxLightName = {
+  [K in keyof typeof C]: (typeof C)[K] extends FxLightIndex ? K : never;
+}[keyof typeof C];
+
+function fxLightIndex(name: FxLightName): FxLightIndex {
+  const slot = (FX_LIGHT as readonly number[]).indexOf(C[name]);
+  if (slot < 0) throw new Error(`FX_LIGHT: "${name}" ist kein FX-Licht-Ton`);
+  return FX_LIGHT[slot];
+}
+
 export class ChestSystem {
   readonly chests: ChestRuntime[] = [];
   /** M10-Timing-Beleg: jede Spawn-Zeit wird mitgeschrieben (nur Diagnose). */
@@ -221,7 +247,7 @@ export class ChestSystem {
       .setScrollFactor(0)
       .setDepth(92)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(PAL[C.lantern])
+      .setTint(PAL[fxLightIndex("lantern")])
       .setScale(1.35)
       .setVisible(false);
     for (let i = 0; i < CHEST_BURST_POOL; i++) {
@@ -311,7 +337,7 @@ export class ChestSystem {
     const glow = this.scene.add.image(Math.round(x), Math.round(y), "light_radius")
       .setDepth(6)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(PAL[C.amber])
+      .setTint(PAL[fxLightIndex("amber")])
       .setScale(0.34)
       .setAlpha(0.55);
     const chest: ChestRuntime = { x, y, sprite, glow, phase: (this.chests.length % 7) * 0.9, age: 0, opened: false };
@@ -477,7 +503,7 @@ export class ChestSystem {
       p.t = -spec.delayMs / 1000;
       p.img.setTexture(spec.kind === "coin" ? "fx_coin" : "fx_spark")
         .setBlendMode(spec.kind === "spark" ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
-        .setTint(spec.kind === "spark" ? PAL[C.lantern] : PAL[C.amber])
+        .setTint(spec.kind === "spark" ? PAL[fxLightIndex("lantern")] : PAL[fxLightIndex("amber")])
         .setScale(spec.scale)
         .setAlpha(1)
         .setPosition(Math.round(x), Math.round(y))

@@ -49,12 +49,38 @@ import { SeededRng } from "../logic/rng";
 import { PLAYER_BASE_PICKUP_RADIUS } from "../config";
 import { mToPx, pxToM } from "../sim/units";
 import { heightNearest } from "./worldfield";
-import { C, css } from "../palette";
+import { C, css, FX_LIGHT, type FxLightIndex } from "../palette";
 
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import gemRecipeRaw from "../../assets/recipes/pickups/gem-xp.json?raw";
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import heartRecipeRaw from "../../assets/recipes/pickups/lantern-heart.json?raw";
+
+/**
+ * FX-Licht über die SSOT-Gruppe `FX_LIGHT` (src/palette.ts) — K1 der Lane
+ * m11-fx-light-pickups-chest.
+ *
+ * Rückgabe ist der **PAL-Index** des Tons (12…22), also genau das, was
+ * `css(i)` erwartet. Der Wert wird aus `FX_LIGHT[slot]` gelesen (nicht aus
+ * `PAL[C.x]`); ein Ton außerhalb der Gruppe ist bereits ein Typfehler
+ * (`FxLightIndex`), die Umstellung kann also nicht auf Albedo-Farben ausweiten.
+ * Zahlenwerte bitgleich zu vorher (`C.glow` → 22 usw.), gepinnt in
+ * tests/fx-light-pickups-chest.test.ts.
+ *
+ * `palette.ts` ist in dieser Lane tabu und exportiert (noch) keine Namenssicht
+ * auf die Gruppe; derselbe Helfer steht deshalb identisch in
+ * src/systems/ChestSystem.ts (Folgeauftrag: Namenssicht in palette.ts, dann
+ * beide Helfer löschen).
+ */
+type FxLightName = {
+  [K in keyof typeof C]: (typeof C)[K] extends FxLightIndex ? K : never;
+}[keyof typeof C];
+
+function fxLightIndex(name: FxLightName): FxLightIndex {
+  const slot = (FX_LIGHT as readonly number[]).indexOf(C[name]);
+  if (slot < 0) throw new Error(`FX_LIGHT: "${name}" ist kein FX-Licht-Ton`);
+  return FX_LIGHT[slot];
+}
 
 /** Rezept-Skalen (gem-xp.json stages: small/medium/large). */
 const GEM_RECIPE = JSON.parse(gemRecipeRaw) as {
@@ -169,16 +195,17 @@ function drawGem(
  * Elite-Bonus-Kristall (K2): dieselbe Octahedron-Silhouette wie drawGem, aber
  * ~2× Körperhöhe im 32²-Fenster (21 Texel, doppelt so viel Pixeldetail) und
  * EIGENE Farbwelt — Lantern-Gold-Körper (vom karmesinen Standard-Gem trennbar),
- * Glow-Licht, Flame-Schatten. Glow-Halo (C.glow, emissive → im Shader
- * ungedimmt) als eigener Glow-Akzent, Sparkle candleWhite (blinkt phase-
+ * Glow-Licht, Flame-Schatten. Glow-Halo (glow aus `FX_LIGHT`, emissive → im
+ * Shader ungedimmt) als eigener Glow-Akzent, Sparkle candleWhite (blinkt phase-
  * versetzt wie bei den Standard-Gems).
  */
 function drawEliteGem(ctx: CanvasRenderingContext2D, ox: number): void {
-  const body = C.lantern; // Lantern-Gold (0xffd77a) — Elite-Akzent
-  const light = C.glow; // Glow (0xffeeb0, emissive)
+  const body = C.lantern; // Lantern-Gold (0xffd77a) — Elite-Akzent (Albedo)
+  const halo = fxLightIndex("glow"); // Glow/Halo (0xffeeb0, emissive) — FX_LIGHT
+  const light = halo; // Lichtfacette oben links = derselbe Glow-Ton
   const shade = C.flame; // Flamme (0xcf6b26) — nur untere rechte Kante
   const deep = C.emberOrange; // untere Spitze (0xa84a21)
-  const sparkle = C.candleWhite; // blinkender Glanz (Shader-Duty)
+  const sparkle = fxLightIndex("candleWhite"); // blinkender Glanz (Shader-Duty) — FX_LIGHT
   const P = (x: number, y: number, c: number, w = 1) => {
     ctx.fillStyle = css(c);
     ctx.fillRect(ox + x, y, w, 1);
@@ -207,13 +234,13 @@ function drawEliteGem(ctx: CanvasRenderingContext2D, ox: number): void {
   // (art-director K4: losgelöste Blöcke wirkten klebrig/blockig) — Kappe über
   // der Spitze, seitliche Glints an der breitesten Stelle, Glut unter der
   // Spitze. Körperachse x=15, breiteste Reihe y=10 spannt 5..25.
-  P(15, top - 2, C.glow, 1);
-  P(14, top - 1, C.glow, 3);
-  P(4, top + 10, C.glow, 1); // linke Kante, anliegend
-  P(26, top + 10, C.glow, 1); // rechte Kante, anliegend
-  P(9, top + 15, C.glow, 1); // anliegend (Körper 10..20)
-  P(21, top + 15, C.glow, 1);
-  P(14, top + 21, C.glow, 2); // Glut direkt unter der Spitze
+  P(15, top - 2, halo, 1);
+  P(14, top - 1, halo, 3);
+  P(4, top + 10, halo, 1); // linke Kante, anliegend
+  P(26, top + 10, halo, 1); // rechte Kante, anliegend
+  P(9, top + 15, halo, 1); // anliegend (Körper 10..20)
+  P(21, top + 15, halo, 1);
+  P(14, top + 21, halo, 2); // Glut direkt unter der Spitze
 }
 
 /** Herz-Laternchen (lantern-heart.json): 2 Lappen + Kerbe + Spitze + Fassung. */
@@ -222,9 +249,9 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   const hot = C.hotRed; // heisse Kante/Highlight
   const mid = C.emberOrange; // Mittelrot-Stufe (art-director R2: 3 Stufen)
   const dark = C.blood; // Schattenstufe
-  const glow = C.glow; // Laternen-Kern/Glasring (emissive)
-  const flame = C.flameBright; // Deckel/Boden-Ring
-  const white = C.lanternWhite; // Rim-Glints
+  const glow = fxLightIndex("glow"); // Laternen-Kern/Glasring (emissive) — FX_LIGHT
+  const flame = fxLightIndex("flameBright"); // Deckel/Boden-Ring — FX_LIGHT
+  const white = fxLightIndex("lanternWhite"); // Rim-Glints — FX_LIGHT
   const P = (x: number, y: number, c: number, w = 1) => {
     ctx.fillStyle = css(c);
     ctx.fillRect(ox + x, y, w, 1);
@@ -277,7 +304,7 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
 }
 
 /**
- * Pickup-Atlas: 1 Reihe × 4 Zellen (klein/medium/large/Herz), 32² je Zelle,
+ * Pickup-Atlas: 1 Reihe × 5 Zellen (klein/medium/large/Herz/Elite), 32² je Zelle,
  * Palette ausschließlich aus src/palette.ts (Rezept-Farbenrollen gem-xp/
  * lantern-heart). Browser-Pfad (Probe/Entry) — im Node-Test wird stattdessen
  * eine neutrale Textur injiziert (Konstruktor-Option `texture`).
@@ -289,11 +316,11 @@ export function makePickupAtlasTexture(): THREE.Texture {
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
   // klein: bone/boneLight + candleWhite-Sparkle (Rezept Stufe 1)
-  drawGem(ctx, 0, C.bone, C.boneLight, C.fogBlue, C.candleWhite);
+  drawGem(ctx, 0, C.bone, C.boneLight, C.fogBlue, fxLightIndex("candleWhite"));
   // medium: amber + lantern-Glanz + lanternWhite-Sparkle (Stufe 2)
-  drawGem(ctx, 32, C.amber, C.lantern, C.flame, C.lanternWhite);
+  drawGem(ctx, 32, C.amber, C.lantern, C.flame, fxLightIndex("lanternWhite"));
   // large: crimson + hotRed-Kante + candleWhite-Sparkle (Stufe 3)
-  drawGem(ctx, 64, C.crimson, C.hotRed, C.blood, C.candleWhite);
+  drawGem(ctx, 64, C.crimson, C.hotRed, C.blood, fxLightIndex("candleWhite"));
   drawHeart(ctx, 96);
   // Elite-Bonus (K2): Lantern-Gold + Glow-Halo, ~2× Körperdetail der Gems.
   drawEliteGem(ctx, 128);
