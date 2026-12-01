@@ -1663,7 +1663,12 @@ void main() {
   // Kanten-Geometrie (szv/cid/myWater/edgeDist) ist VOR dem Schaum-Term
   // berechnet (K2 Lane m11-render3d-wasser-saum-rest: foamBand nutzt dieselbe
   // landwärtige Zellkante wie die Kontur-Linie).
-  float rim = myWater > 0.5 && edgeDist <= (0.02 + 0.03 * macro) ? 1.0 : 0.0;
+  // K2 Lane m11-render3d-water-rim-kante: die 2-m-Notch (0.03·macro) machte das
+  // Band am S-Ufer 7 px breit. Der Hebel ist eine Konstante: 0,017 m ≥ 1 px im
+  // S-/N-/mp-Viewpoint (Sweep 0,015/0,016/0,017/0,018/0,02 im 1-px-Scan:
+  // 0,017 ist der einzige Wert mit S 3 px UND mp 1 px). RIM_MIX/RIM_LINE_*/
+  // Ripple bleiben unverändert; außerhalb des Saums ändert sich kein Term.
+  float rim = myWater > 0.5 && edgeDist <= 0.017 ? 1.0 : 0.0;
   float wetLo = ${RIM_WET_LO_BASE.toFixed(2)} + ${RIM_WET_LO_NOTCH.toFixed(2)} * macro;
   float wetHi = ${RIM_WET_HI_BASE.toFixed(2)} + ${RIM_WET_HI_NOTCH.toFixed(2)} * macro;
   float wet = blend >= wetLo && blend < wetHi ? 1.0 : 0.0;
