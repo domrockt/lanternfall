@@ -54311,25 +54311,36 @@
       "id": 33721,
       "title": "m11-render3d-fx-licht-ssot-rest K3 NACHHER + Pins + Quell-Scan-Guard",
       "description": "Gleiche Probe wie K0 (gleicher Seed/Regionen) -> NACHHER-JSON/PNG; tests/m11-fx-licht-ssot-rest.test.ts pinnt (a) Pixel-Diff <=0,05 % und |dLuma| <=0,5 gegen VORHER, (b) WISP/MOOR_QUEEN == FX_LIGHT_V2.mushroomMirror, (c) Quell-Scan-Guard: 0 freie Hex-Literale der Licht-Ausnahme in src/render3d/*.ts (Guard einmal absichtlich rot zeigen, dann gruen). Abnahme: npm test gruen, build rc=0, Zahlen in Doku, Commit #K3.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T20:26:54Z",
           "by": "build",
           "text": "backlog → doing: Nachher-Probe + Pins + Quell-Scan-Guard"
+        },
+        {
+          "at": "2026-12-01T20:32:35Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig (Commit 31c4f7ce8): Nachher-Probe rc=0, Frame-Diff 0 px (960x540 + 1280x720), alle 4 Regionen dLuma 0, Draw-Calls 22->22, Mesa RPL-S, 0 JS-Fehler; Guard rot->gruen belegt (3 failed mit 0x59ffe6 in lights.ts, danach 10/10); npm test 560 Dateien/6054 Tests gruen, build rc=0."
         }
       ],
       "created": "2026-12-01T20:19:53Z",
-      "updated": "2026-12-01T20:26:54Z"
+      "updated": "2026-12-01T20:32:35Z"
     },
     {
       "id": 33722,
       "title": "m11-render3d-fx-licht-ssot-rest K4 Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-fx-licht-ssot-rest.md mit Fundstellen-Tabelle vorher/nachher (Datei:Zeile), grep-Zaehlern, Pixel-Beleg (Diff/dLuma/Draw-Calls/Renderer), offenen Punkten; Belege unter ~/games/.evidence/ referenziert. .lane-done mit 5-10 Zeilen + Messwerten. Abnahme: grep-Zaehler 0/0, git status clean, Commit #K4 + .lane-done.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T20:32:35Z",
+          "by": "build",
+          "text": "backlog → doing: Doku + .lane-done"
+        }
+      ],
       "created": "2026-12-01T20:19:53Z",
-      "updated": "2026-12-01T20:19:53Z"
+      "updated": "2026-12-01T20:32:35Z"
     }
   ]
 }
