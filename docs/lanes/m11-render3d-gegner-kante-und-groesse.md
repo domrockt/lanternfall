@@ -218,6 +218,8 @@ neuen Quad-Hoehe (Bodenrand × (quad − Klassenhoehe)), der sichtbare Fuss blei
 - `m11-gegner-kante-groesse-vorher-nachher.png` (Vorher-Bogen neben Nachher-Bogen, unverzerrt)
 - `m11-gegner-kante-groesse-crops-4x-weich-hart.png` (4x-Nearest: banshee/skeleton/scarecrow/
   bogzombie je weich links, hart rechts — die harte Kante ist im 4x als Treppe sichtbar)
+- `m11-gegner-kante-groesse-kontur-vorher-nachher.png` (K5-R2, 4x: cultist und bogzombie je
+  vor dem Kontur-Lift links, danach rechts)
 - Vollständig: `~/games/.evidence/m11-render3d-gegner-kante-und-groesse/nachher3/`
   (`kontaktbogen-alle-weich-hart.png`, `crops/*-huell-4x.png` vs `*-huellWeich-4x.png`, `probe.json`)
 
@@ -236,16 +238,28 @@ dort hatte die dunkle Figur gar keine Kante): `lfDarkEdge = 1 − smoothstep(0,0
 additiv paleMist-Rim (0,09 linear, Kette wie der Nacht-Floor hergeleitet: Ziel ≈ 81/255 an der Kante
 gegen Boden 42/255) auf 1–2 Atlas-Texel (≈ 1 Bild-px, `BILLBOARD_DARK_EDGE_RING2` = 0,65 auf dem
 zweiten Ring). **Koerperfarbe bleibt unangetastet** (nur `isEdge`/`isEdge2`, kein Flaechen-Wash),
-helle Klassen (lfBaseLuma ≥ 0,07) bytegleich.
+ab lfBaseLuma ≥ 0,07 exakt 0; im Uebergang (skeleton/banshee ~0,05) bleibt ein
+abklingender 1-Texel-Ring (gemessen +1,1 / +0,3 Luma im Figuren-Mittel — AD-R2 hat
+das geprueft und fuer unschaedlich erklaert; der alte Satz "helle Klassen bytegleich"
+war so nicht wahr und ist korrigiert).
 Messung (`--tag nachher4`, gleiche Probe/Kamera, 0 JS-Fehler, 4 Typen): Groesse unveraendert im
 Band (cultist −1,78 %, bogzombie −1,7 %, skeleton −0,5 %, banshee −1,5 %); Figuren-Mittel-Luma
 cultist 54,0 → 54,6, bogzombie 67,1 → 68,7, skeleton 91,0 → 92,1, banshee 85,2 → 85,5 — die
-Änderung sitzt sichtbar auf der **Kontur** (4x-Crop `~/tmp/kontur-vorher-nachher.png`: cultist
+Änderung sitzt sichtbar auf der **Kontur** (4x-Crop `shots/abnahme/m11-gegner-kante-groesse-kontur-vorher-nachher.png`: cultist
 bekommt eine geschlossene helle Aussenlinie), nicht auf der Flaeche. Test-Pins:
 `billboardDarkEdgeTerm` (0 fuer helle Klassen, voller Lift am 1. Ring, 0 in der Koerpermitte,
 monoton) + zwei Quell-Pins im FRAG.
 
-**art-director-Urteil R2 (K5):** siehe Absatz unten.
+**art-director-Urteil R2 (K5, 2026-12-01 — 4/5 PASS):** Kriterium 1 = 4/5 (harte Stufe im 4x
+belegt, Rest-AA = Quell-Sheet), **Kriterium 2 = 4/5** (cultist Randtexel 38 → 105, Koerper
+42 → 38 unveraendert, auf Moor-Grund komponiert lesen jetzt Kapuze/Schulter/Mantelsaum/Stiefel als
+Form; bogzombie Rand 100 → 106, Hand-/Fingerkontur), **Kriterium 3 = 4/5** (Groesse unabhaengig
+nachgemessen: cultist −1,78 %, bogzombie −1,46 %, skeleton −0,23 %, banshee −1,54 %).
+AD-Fazit: "Kontur reicht, kein Flaechen-Lift im Sheet noetig"; keine Beanstandung der
+skeleton/banshee-Ringe (+1,1/+0,3 Luma). Reste als documentsierte offene Punkte (requests.md):
+Sheet-Binarisierung/Palettisierung (Asset-Lane), Probe-KPI `anteilWeich` durch den Kontur-Ring
+verfaelscht (nicht am Sampler zurueckdrehen!), kein Bewegungs-GIF (Pixel-Crawl-Risiko bei 1,9x
+Minifikation), Rim-Knochen-Patch (fremder Test-Pin).
 - **Rest aus m11-render3d-rim-kosmetik** (2 statische 15/19-px-Knochenkanten stehender Skelette,
   Rim-Duty 1,0): Befund + **exakter Patch-Vorschlag** in requests.md (2026-12-01 ~06:2xZ).
   Nicht angewendet, weil der Quell-Pin `tests/render3d-nachtsilhouette.test.ts:109`

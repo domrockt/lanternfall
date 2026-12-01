@@ -270,6 +270,13 @@ describe("Kante/Groesse: gemessene Hüllkurve trifft das Sollband", () => {
     expect(mittel).toBeGreaterThan(0);
     expect(mittel).toBeLessThan(BILLBOARD_DARK_EDGE_STRENGTH);
     expect(billboardDarkEdgeTerm(0.05, 1, 0)).toBeLessThan(mittel);
+    // AD-R2-Auflage: für helle Klassen ist der Term GEDECKELT, damit ein
+    // späterer Strength-Bump skeleton/banshee nicht wäscht (dort gemessen
+    // +1,1 / +0,3 Luma im Figuren-Mittel, Ring 1 Texel).
+    expect(billboardDarkEdgeTerm(0.05, 1, 0))
+      .toBeLessThanOrEqual(0.45 * BILLBOARD_DARK_EDGE_STRENGTH);
+    expect(billboardDarkEdgeTerm(0.06, 1, 0))
+      .toBeLessThanOrEqual(0.2 * BILLBOARD_DARK_EDGE_STRENGTH);
     // Der Term steht im Fragment-Shader (Quell-Pin) und nutzt die Basis-Luma
     // (vor Rim/Pools) — helle Pixel bleiben damit unberührt.
     expect(BILLBOARD_FRAG).toContain("float lfDarkEdge = 1.0 - smoothstep(");

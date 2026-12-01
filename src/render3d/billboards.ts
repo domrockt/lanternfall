@@ -228,7 +228,11 @@ export const BILLBOARD_NIGHT_RIM_STRENGTH = 0.06;
 // gekoppelt und im Laternenkreis (distH < BILLBOARD_LANTERN_RADIUS) exakt 0 —
 // dort hatte eine dunkle Figur gar keine abhebende Kante.
 // Hebel: luma-gekoppelter Kontur-Lift (1-2 Texel), der NUR sehr dunkle Körper
-// trifft — helle Klassen (lfBaseLuma >= HI) bleiben bytegleich.
+// voll trifft. Bei lfBaseLuma >= HI ist der Term exakt 0; im Übergang
+// (0,025–0,07, dort liegen skeleton/banshee mit ~0,05) bleibt ein abklingender
+// 1-Texel-Ring — gemessen +1,1 (skeleton) / +0,3 (banshee) Luma im Figuren-
+// Mittel, im 4x als blasser Sprenkelring sichtbar, kein Neon/Detailverlust
+// (AD-R2). Der Körper selbst bleibt in jedem Fall unverändert.
 /** Luma (linear, vor Rim/Pools), ab der der Kontur-Lift aus ist (helle Klassen). */
 export const BILLBOARD_DARK_EDGE_LUMA_HI = 0.07;
 /** Luma, unter der der Lift voll wirkt (cultist ~0,013 / bogzombie ~0,031). */
@@ -243,7 +247,8 @@ export const BILLBOARD_DARK_EDGE_RING2 = 0.65;
 /**
  * Rein (Test K5): Kontur-Lift-Faktor eines Pixels. `luma` = lfBaseLuma
  * (linear, vor Rim), `isEdge`/`isEdge2` = 0/1 wie im Shader (1 bzw. 2 Texel
- * von der Alpha-Kante). 0 für helle Körper (bytegleich), 1 für sehr dunkle.
+ * von der Alpha-Kante). 0 ab HI (helle Körper), 1 für sehr dunkle; dazwischen
+ * klingt der Term ab (skeleton/banshee ~0,05 ⇒ ~40 % Stärke, nur an der Kante).
  */
 export function billboardDarkEdgeTerm(
   luma: number, isEdge: number, isEdge2: number,
@@ -876,7 +881,8 @@ void main() {
     * vec3(${BILLBOARD_NIGHT_FLOOR_TINT.map((v) => v.toFixed(2)).join(", ")});
   // Kontur-Lift sehr dunkler Klassen (Lane gegner-kante-und-groesse, K5):
   // luma-gekoppelt statt rimF-gekoppelt — greift auch IM Laternenkreis, wo der
-  // Rim oben exakt 0 ist. 1-2 Texel, helle Klassen (>= HI) bytegleich.
+  // Rim oben exakt 0 ist. 1-2 Texel; ab lfBaseLuma >= HI exakt 0 (helle Klassen),
+  // im Uebergang nur ein abklingender 1-Texel-Ring (AD-R2: +1,1 Luma im Mittel).
   float lfDarkEdge = 1.0 - smoothstep(${BILLBOARD_DARK_EDGE_LUMA_LO.toFixed(3)}, ${BILLBOARD_DARK_EDGE_LUMA_HI.toFixed(3)}, lfBaseLuma);
   col += lfDarkEdge * max(isEdge, ${BILLBOARD_DARK_EDGE_RING2.toFixed(2)} * isEdge2)
     * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_DARK_EDGE_STRENGTH.toFixed(3)};
