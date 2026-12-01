@@ -98,6 +98,49 @@ describe("boden-stempel-dichte K1: Rezept-Cluster-Maske", () => {
     expect(a.length).toBeGreaterThan(1000);
   });
 
+  it("Cluster-Feld-Formel ist eingefroren (Literal-Hash, kein Selbstbeweis)", () => {
+    // Golden-Hash von `placeDetailsForChunk(synthChunk, 1234, fullDensitySet(1))`
+    // (744/1024 Zellen, 22 % kahle Cluster-Zellen). Unabhängig von der
+    // Dichte-Tabelle: ändert jemand Feldformel/hash3/Jitter-Reihenfolge, wird
+    // dieser Test rot — der reine Selbstvergleich oben würde es nicht merken.
+    const list = placeDetailsForChunk(synthChunk(), 1234, fullDensitySet(1));
+    expect(list.length).toBe(744);
+    expect(listHash(list)).toBe("a1de7af6");
+  });
+
+  it("clusterWeight wird geklemmt (2 ≡ 1, NaN/negativ ⇒ neutrale 1)", () => {
+    expect(detailClusterWeight(1234, 3, 5, 2)).toBe(detailClusterWeight(1234, 3, 5, 1));
+    expect(detailClusterWeight(1234, 3, 5, Number.NaN)).toBe(1);
+    expect(detailClusterWeight(1234, 3, 5, -1)).toBe(1);
+    // Platzierung mit cw = 2 darf nicht verschwinden (p * weight > 0).
+    const wild = placeDetailsForChunk(synthChunk(), 1234, fullDensitySet(2));
+    expect(wild.length).toBe(placeDetailsForChunk(synthChunk(), 1234, fullDensitySet(1)).length);
+  });
+
+  it("eigenes clusterSalt ⇒ anderes Feld (kahle Zellen unterscheiden sich)", () => {
+    let z0 = 0;
+    let zs = 0;
+    for (let ci = 0; ci < 24; ci++) {
+      for (let cj = 0; cj < 24; cj++) {
+        if (detailClusterWeight(1234, ci, cj) === 0) z0++;
+        if (detailClusterWeight(1234, ci, cj, 1, "anderes-salz") === 0) zs++;
+      }
+    }
+    expect(z0).toBeGreaterThan(0);
+    expect(zs).toBeGreaterThan(0);
+    expect(zs).not.toBe(z0);
+  });
+
+  it("clusterCellM 0/NaN wirft nicht, sondern fällt auf den Default zurück", () => {
+    const base = placeDetailsForChunk(synthChunk(), 1234, fullDensitySet(1));
+    for (const bad of [0, -3, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const set = fullDensitySet(1);
+      set.details[0].clusterCellM = bad;
+      const got = placeDetailsForChunk(synthChunk(), 1234, set);
+      expect(got.length, `clusterCellM ${bad}`).toBe(base.length);
+    }
+  });
+
   it("clusterWeight 0 ⇒ keine kahlen Zellen: p=1 füllt jede begehbare Gitterzelle", () => {
     const chunk = synthChunk();
     const uniform = placeDetailsForChunk(chunk, 1234, fullDensitySet(0));

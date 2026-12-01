@@ -381,13 +381,37 @@ export function footprintSlopeM(chunk: ChunkTerrain, wx: number, wy: number, hal
 }
 
 /**
+ * Cluster-Feldwert einer Zelle aus dem Hash u ∈ [0,1): 22 % kahl (0), sonst
+ * 0,35…~3 (auf 1 gekappt). EINZIGE Quelle der Feldformel — auch die
+ * vorgewärmte Tabelle in `placeDetailsForChunk` nutzt sie (keine Formel-Drift).
+ */
+export function clusterFieldValue(u: number): number {
+  return Math.min(1, u < 0.22 ? 0 : 0.35 + 2.7 * ((u - 0.22) / 0.78));
+}
+
+/** Rezept-Gewicht auf [0,1] begrenzen; NaN/Infinity → 1 (Default-Verhalten). */
+function clampClusterWeight(w: number | undefined): number {
+  const v = w ?? 1;
+  if (!Number.isFinite(v)) return 1;
+  return Math.min(1, Math.max(0, v));
+}
+
+/** Cluster-Zellgröße validieren; 0/negativ/NaN → Default aus der Gitterzelle. */
+function validClusterCell(m: number | undefined, fallback: number): number {
+  if (m === undefined) return fallback;
+  if (!Number.isFinite(m) || m < 1) return fallback;
+  return Math.min(CHUNK_SIZE, m);
+}
+
+/**
  * Cluster-Gewicht einer Gitterzelle ([0…1]) — reine Funktion aus Seed, Zelle
  * und Rezept-Parametern (K1, m11-render3d-boden-stempel-dichte).
  *
  * Feld: 22 % kahle Zellen (0), sonst 0,35…~3 (auf 1 gekappt). `clusterWeight`
  * mischt das Feld gegen neutral: 0 → exakt 1 (keine Maske, jede Zelle gleich),
- * 1 → heutiges Verhalten. Gleicher (Seed, Salz, Zelle, Gewicht) ⇒ gleicher
- * Wert — deterministisch, keine Zeit-/Frame-Abhängigkeit.
+ * 1 → heutiges Verhalten. Werte außerhalb [0,1] und NaN werden geklemmt bzw.
+ * als 1 behandelt (kein negatives `p`, kein NaN). Gleicher (Seed, Salz, Zelle,
+ * Gewicht) ⇒ gleicher Wert — deterministisch, keine Zeit-/Frame-Abhängigkeit.
  */
 export function detailClusterWeight(
   seed: number,
@@ -396,11 +420,11 @@ export function detailClusterWeight(
   clusterWeight = 1,
   clusterSalt = "moor-cluster-field",
 ): number {
-  if (clusterWeight <= 0) return 1;
+  const cw = clampClusterWeight(clusterWeight);
+  if (cw <= 0) return 1;
   const seedC = (seed ^ Math.imul(hashStr(clusterSalt), 0x9e3779b1)) | 0;
   const u = hash3(ci * 3 + 1, cj * 5 + 2, seedC);
-  const field = u < 0.22 ? 0 : 0.35 + 2.7 * ((u - 0.22) / 0.78);
-  return 1 - clusterWeight + clusterWeight * Math.min(1, field);
+  return 1 - cw + cw * clusterFieldValue(u);
 }
 
 /**
@@ -434,17 +458,19 @@ export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: Det
     // Zelle des Büschels ist mit Kieseln/Klumpen voll → keine lesbare Kahle
     // Stelle. Geteilt = echte Mud-Flecken (gar nichts) und reiche Flecken.
     // K1: Rezept darf Zellgröße/Gewicht/Salz überschreiben (Default = oben).
-    const clusterWeight = recipe.clusterWeight ?? 1;
-    const clusterCell = recipe.clusterCellM ?? Math.min(8, Math.max(2, Math.round(cellSize * 3)));
-    const clusterN = Math.ceil(CHUNK_SIZE / clusterCell);
+    const clusterWeight = clampClusterWeight(recipe.clusterWeight);
+    const clusterCell = validClusterCell(
+      recipe.clusterCellM,
+      Math.min(8, Math.max(2, Math.round(cellSize * 3))),
+    );
+    const clusterN = Math.max(1, Math.ceil(CHUNK_SIZE / clusterCell));
     const clusterSalt = recipe.clusterSalt ?? "moor-cluster-field";
     const seedC = (seed ^ Math.imul(hashStr(clusterSalt), 0x9e3779b1)) | 0;
     const weights = clusterWeight > 0 ? new Float64Array(clusterN * clusterN) : null;
     if (weights) {
       for (let cj = 0; cj < clusterN; cj++) {
         for (let ci = 0; ci < clusterN; ci++) {
-          const u = hash3(ci * 3 + 1, cj * 5 + 2, seedC);
-          weights[cj * clusterN + ci] = Math.min(1, u < 0.22 ? 0 : 0.35 + 2.7 * ((u - 0.22) / 0.78));
+          weights[cj * clusterN + ci] = clusterFieldValue(hash3(ci * 3 + 1, cj * 5 + 2, seedC));
         }
       }
     }
