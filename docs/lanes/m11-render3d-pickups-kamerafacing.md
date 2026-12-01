@@ -205,3 +205,100 @@ also < 1e-6 relativ — weit unter jeder sichtbaren Abweichung).
 
 `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test` **562 Dateien /
 6071 Tests grün** (4 Pickup-Bestandsdateien unverändert grün).
+
+## K4 — NACHHER-Belege, AD-Urteil, Doku (#33908)
+
+Finaler Lauf der eingefrorenen Probe (Modus `after`, KEIN Skript-Edit nach K0;
+zwei unabhängige Läufe liefern bitgleiche Zahlen). Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler.
+
+| Azimut | Gem H/B (px) | Herz H/B (px) | Elite H/B (px) | vorher (Gem/Herz H) |
+|---|---|---|---|---|
+| 0° | 31 / 32 | 75 / 74 | 104 / 99 | 31 / 75 |
+| 45° | 31 / 32 | 75 / 74 | 104 / 99 | 30 / 73 |
+| **90°** | **31 / 32** | **75 / 74** | **104 / 99** | **0 / 0** |
+| 90° ohne Kamera-Arg (main.ts-Pfad) | 31 / 32 | – | – | 0 |
+
+| Gate | Ergebnis |
+|---|---|
+| Renderer gültig (G1) | PASS — ANGLE Intel, kein SwiftShader/llvmpipe |
+| 0 JS-Fehler (G2) | PASS |
+| Instanz-Zahl je Szene (G3) | PASS — gem 1, heart 1, elite 3, fallback 1 |
+| Seitenhöhe 90° > 0 px + ≥ 80 % frontal (G6) | **PASS — 100 % bei Gem, Herz, Elite; Fallback 31 px** |
+| Draw-Calls / Texturen (G8) | **PASS — 1 → 1 / 1 → 1 (+0)** |
+| p95-CPU-Frame-Zeit (G9) | **PASS — 0,1 → 0,1 ms (Δ 0; Chrome quantisiert auf 0,1 ms)** |
+| Verhaltens-Fingerprint (G10) | **PASS — bitgleich** |
+| 0°/45° Höhe ±1 px (G7) | Gem PASS (0/ +1 px) · **Herz 45° +2 px** — Ursache = Perspektive der flachen Plane vor dem Fix (Rechnung K1), keine Verzerrung; Gate NICHT angepasst |
+| Sanity „frontal ≥ 60 px" (G4) | **FAIL als Spezifikationsfehler** — Schwelle war auf Quad-Höhe geschätzt; Gem-Silhouette ist konstruktiv 31 px (11/32 Texel). Im JSON sichtbar, nicht weggerechnet |
+
+Abnahme-Belege (git): `shots/abnahme/m11-pickups-facing-after.json`,
+`m11-pickups-facing-{gem,heart}-{0,45,90}.png`,
+`m11-pickups-facing-kontaktbogen.png`, `m11-pickups-facing-ad-{gem,heart}-3azimut.png`
+(3× nearest vergrößerte Crops); Vorher: `m11-pickups-facing-before.json` +
+`-before-kontaktbogen.png`. Vollbelege:
+`~/games/.evidence/m11-render3d-pickups-kamerafacing/`.
+
+### AD-Urteil — **FAIL 3,0/5** (Schwelle 3,5) · Fix selbst PASS
+
+AD-Runde auf den 3-Azimut-Crops (`m11-pickups-facing-ad-{gem,heart}-3azimut.png`,
+3× nearest):
+
+| Kriterium | Gem | Herz |
+|---|---|---|
+| Lesbarkeit als Objekt auf #0a0e16 | 4 | 1,5 (liest als Zwiebel/Laterne) |
+| Silhouette unverzerrt | 4,5 | 2 (Rechteck-Deckel oben, flache 15-px-Kante unten) |
+| Winkel-Gleichheit über 3 Azimute | 5 (0 px Diff) | 4 (Körper stabil, Randpixel wandern) |
+| Palette-/Pixeldisziplin | 2,5 | 2 |
+| **Gesamt** | **3,5** | **2,5** |
+
+AD-Liste: „muss neu: — · ok: **Kamerafacing-Quaternion, Größenkonstanz,
+Draw-Call-Budget** · nachbessern: Herz-Silhouette (Deckel/Bodenring fressen die
+Spitze), freistehende Halo-Blöcke, PAL-Nachweis".
+
+**Einordnung (wichtig für den Merge):** Die drei Nachbesserungs-Punkte sind
+**vorbestehende Sprite-Optik**, nicht Folge dieser Lane:
+- Die Herz-Zeichnung (`drawHeart`) ist unverändert — Vorher- und Nachher-Messung
+  bei 0° sind identisch (75 px), und `git diff` dieser Lane berührt nur die
+  Rotations-Zeile + Kamera-Erfassung in `render()`, keine Zeichenfunktion.
+- Die „freistehenden Blöcke" sind die im Atlas gezeichneten Glow-/Glint-Pixel
+  (`drawHeart`: Halo-Ring `P(1/14/0/15, …)` außerhalb der Silhouette, 2 blinkende
+  `lanternWhite`-Glints); bei 3× liest ein 1-px-Atlas-Pixel als 3×3-Block. Die
+  Probe-BBox misst sie mit (Herz 74 px breit, Körper ≈ 57 px) — für den
+  Vorher/Nachher-Vergleich ist das dieselbe Basis.
+- „Keine Farbe ist ein PAL-Wert" betrifft den **Render-Pfad der Probe**, nicht den
+  Atlas: die Zeichenfunktionen schreiben ausschließlich `css(C.*)` /
+  `fxLightIndex(...)` (`drawGem`/`drawEliteGem`/`drawHeart`), der Toon-Shader
+  wendet danach `pow(rgb, 2.2) * light * tint` an (dokumentiert, gilt für alle
+  v2-Billboards inkl. der mit 4,5 abgenommenen Powerups); die Probe rendert ohne
+  Post-Pipeline/Quantisierung.
+
+Damit ist das Lane-Ziel (Sichtbarkeit/Kamerafacing) AD-seitig **bestätigt**
+(alle drei Fix-Kriterien „ok"), die Gesamtnote fällt wegen der Herz-Sprite-Optik.
+Folgekarte für die Herz-Optik: **#33909** (backlog, Pixel-Art, mit den
+AD-Zahlen). Kein Rollback nötig.
+
+### Echter Entry-Pfad (`?r=three&sim=bind`, Ad-hoc-Check in `~/tmp`, nicht committet)
+
+Zusätzlich zum Probe-Fallback im echten Spiel-Entry gemessen (dist-Build dieser
+Karte, 1280×720, Playwright): natürlicher Gem-Drop nach dem Sim-Kampf,
+`__lf3dPickups.mesh.count = 1`, Kamera-Rig des Spiels (Quaternion
+`(0, 0.9096, 0.4155, 0)` — Yaw + Pitch, also NICHT horizontal), pro Instanz
+`|dot(Plane-Normale, Kamera-Blickrichtung)| = 1.000` → das Pickup steht exakt
+frontal, **ohne dass `main.ts` eine Kamera übergibt** (onBeforeRender-Pfad).
+0 JS-Fehler. Beleg: `~/games/.evidence/m11-render3d-pickups-kamerafacing/`
+(`entry-live-check.json`, `entry-live-pickups.png`).
+
+### Nicht gebaut / offen
+
+- Kein In-Game-90°-Shot: die Spielkamera steht fest (kein seitlicher Azimut im
+  laufenden Spiel) — der Defekt-/Fix-Beleg kommt aus der Probe (0→31 px) und dem
+  Entry-Check oben. Kein Entry-/Binding-/Licht-Default berührt,
+  `main.ts`/`hud.ts`/`fx.ts`/`groundFx.ts` unverändert.
+- **Ein Frame Verzug** der `onBeforeRender`-Erfassung (wie billboards.ts „Muss 4"):
+  bei stehender Kamera exakt; bei Kamera-Schwenk richtet sich das Billboard einen
+  Frame später aus (bei 0,1 ms Frame-Zeit nicht sichtbar). Wenn `main.ts` später
+  `pickups.render(..., camera)` übergibt, ist der Verzug weg — Signatur ist dafür
+  schon vorbereitet (optionaler 3. Parameter).
+- Die im Probe-Kopf fixierte Sanity-Schwelle G4 (60 px) und die ±1-px-Toleranz
+  G7 (Herz 45°) bleiben als **dokumentierte Abweichungen** stehen; beide sind
+  Spezifikations-/Toleranzfehler, keine Sichtbefunde (Nachweis oben).

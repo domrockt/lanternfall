@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33909,
+  "next": 33910,
   "cards": [
     {
       "id": 1,
@@ -54559,6 +54559,16 @@
       "notes": [],
       "created": "2026-12-01T21:07:00Z",
       "updated": "2026-12-01T21:07:00Z"
+    },
+    {
+      "id": 33909,
+      "title": "m11-render3d-pickups-herz-optik Herz-Pickup-Silhouette + Halo-Bloecke",
+      "description": "AD-Befund aus Lane m11-render3d-pickups-kamerafacing (AD 3,0/5, Herz 2,5): drawHeart in src/render3d/pickups.ts liest bei 3x als Zwiebel/Laterne — Zeilen 0-4 sind eine 30-px-Rechteckleiste (Deckel), Zeilen 70-74 eine 15-px-flache Kante (flameBright-Bodenring frisst die coneDown-Spitze); 5 freistehende Halo-Bloecke 6-13 px neben dem Koerper; Palette-Nachweis fehlt (Probe rendert ohne Quantisierung). Soll: Deckel <=0,15 m, Bodenring <=0,08 m, Lappen 0,24->0,19 m, zwei Lappen + Kerbe + Spitze im Umriss, Halo 1 px ANLIEGEND, echte Koerperbreite ~57 px statt Mess-BBox 75. Abnahme: 3-Azimut-Crops (Probe scripts/m11-pickups-facing-probe.mjs), art-director >=3,5/5 Herz, Kamerafacing/Groessenkonstanz unveraendert (Gem 0 px Diff), Tests gruen.",
+      "column": "backlog",
+      "assignee": "pixel-artist",
+      "notes": [],
+      "created": "2026-12-01T21:48:39Z",
+      "updated": "2026-12-01T21:48:39Z"
     }
   ]
 }
