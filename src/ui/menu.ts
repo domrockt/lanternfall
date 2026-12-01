@@ -14,14 +14,22 @@ export {
   BUTTON_PRESSED_ALPHA,
   type ButtonVisual,
   type ButtonVisualState,
+  freshMenuPadNav,
   type MenuFocusButton,
   type MenuFocusCallbacks,
   MenuFocus,
   MENU_REPEAT_FIRST_MS,
   MENU_REPEAT_NEXT_MS,
+  type MenuPadAction,
+  type MenuPadDirection,
+  type MenuPadNav,
+  menuPadFocusDelta,
+  menuPadStep,
   type MenuRepeatState,
   menuButtonVisual,
   menuRepeatTick,
+  resetMenuPadNav,
+  syncMenuPadNav,
 } from "./menu-core";
 
 export interface MenuButton extends MenuFocusButton {

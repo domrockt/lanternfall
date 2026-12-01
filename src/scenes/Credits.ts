@@ -2,8 +2,9 @@ import Phaser from "phaser";
 import { C, PAL } from "../palette";
 import { PixelText } from "../gfx/font";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
-import { createMenuButton, MenuFocus, type MenuButton } from "../ui/menu";
-import { InputState, allActionsReleased } from "../input/InputState";
+import { createMenuButton, MenuFocus, freshMenuPadNav, menuPadStep,
+  resetMenuPadNav, type MenuButton, type MenuPadNav } from "../ui/menu";
+import { allActionsReleased, readGamepadMoveActions } from "../input/InputState";
 import { readSceneGamepad } from "../input/Gamepad";
 import { addVignetteBg } from "../gfx/vignette-bg";
 
@@ -28,7 +29,8 @@ export class Credits extends Phaser.Scene {
   private backButton!: MenuButton;
   /** m10-gamepad-nav-scenes-r2 K4: Kern-MenuFocus über dem einzigen Knopf. */
   private focus!: MenuFocus;
-  private pad = new InputState();
+  /** m11-ui-gamepad-menues: gemeinsame Pad-Navigation (Repeat-Takt). */
+  private nav: MenuPadNav = freshMenuPadNav();
   /** Erst nach einem Loslassen aller Pad-Aktionen wieder Eingaben annehmen. */
   private padArmed = false;
   private viewW = 0;
@@ -42,7 +44,7 @@ export class Credits extends Phaser.Scene {
   }
 
   create(): void {
-    this.pad.reset();
+    resetMenuPadNav(this.nav);
     this.padArmed = false;
     const W = GAME_WIDTH;
     const H = GAME_HEIGHT;
@@ -97,13 +99,15 @@ export class Credits extends Phaser.Scene {
   }
 
   update(): void {
-    const a = this.pad.update({ gamepad: readSceneGamepad(this) }).actions;
+    const held = readGamepadMoveActions(readSceneGamepad(this));
     if (!this.padArmed) {
-      if (allActionsReleased(a)) this.padArmed = true;
+      resetMenuPadNav(this.nav);
+      if (allActionsReleased(held)) this.padArmed = true;
       return;
     }
-    if (a.confirm) this.focus.confirm();
-    else if (a.back) this.back();
+    const action = menuPadStep(this.nav, held, performance.now());
+    if (action === "confirm") this.focus.confirm();
+    else if (action === "back") this.back();
   }
 
   private back(): void {
