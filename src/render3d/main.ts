@@ -989,6 +989,17 @@ export function createRenderer(options: RendererOptions = {}): void {
   // Lauf umschaltbar über die Probe-API sight.setHideHero. Default false
   // (bitgleich).
   let sightHideHero = sightHideHeroEnabled(q.get("sightHideHero"), options.sightHideHero);
+  // K3 (Lane m11-render3d-sicht-framing-boss-closeup): Shot-Framing des
+  // Closeups — Fokus-Höhe (Subjekt-Mitte) und Dolly (Blickachse) aus
+  // ?sightFocusY / ?sightDolly bzw. Probe-API. Default null/0 = Bestand
+  // (bitgleich; CAM_SETUP bleibt unverändert).
+  const numParam = (v: string | null): number | null => {
+    if (v === null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  let sightFocusY: number | null = numParam(q.get("sightFocusY"));
+  let sightDollyM: number | null = numParam(q.get("sightDolly"));
   // Scratch für sightCloseupAnchor im Frame-Loop (0 Allokation je Frame).
   const camAnchorScratch = { x: 0, z: 0, fromProp: false };
   void props.ready.then(() => {
@@ -1421,17 +1432,22 @@ export function createRenderer(options: RendererOptions = {}): void {
       const groundY = heightNearest(camAnchorScratch.x, camAnchorScratch.z);
       const tilt = ((setup.tiltDeg ?? 50) * Math.PI) / 180;
       const dist = setup.dist ?? 14;
+      // K3: Shot-Dolly nur an der Sight-Kamera (closeup), 0/null ⇒ dist.
+      const eyeDist = sightCloseupDolly(camName === "closeup" ? sightDollyM : null, dist);
+      const focusY = camName === "closeup" ? sightFocusY : null;
       const texel = (2 * dist * Math.tan((setup.fov * Math.PI) / 360)) / LOW_RES_H;
       const sx = Math.round(camAnchorScratch.x / texel) * texel;
       const sz = Math.round(camAnchorScratch.z / texel) * texel;
-      camera.position.set(sx, groundY + Math.sin(tilt) * dist, sz - Math.cos(tilt) * dist);
+      camera.position.set(sx, groundY + Math.sin(tilt) * eyeDist, sz - Math.cos(tilt) * eyeDist);
       camera.fov = setup.fov;
       camera.updateProjectionMatrix();
       // K1: mit Look-at-Ziel auf die vertikale PROP-MITTE zielen (Zielhöhe aus
       // props.status.loaded; unbekannt → setup.lift wie beim Spieler-Pfad) —
       // nur so sind hohe Props (Ruinen-Wand 3,6 m) mittig geframt. Distanz/
       // Neigung/FOV unverändert.
-      camera.lookAt(sx, groundY + sightLookAtY(lookProp?.heightM, setup.lift ?? 0.6), sz);
+      // K3 (#30443): ohne Look-at-Ziel trägt der Shot-Fokus (Subjekt-Mitte) die
+      // Bildmitte; Default (null) = setup.lift (bitgleich).
+      camera.lookAt(sx, groundY + sightLookAtY(lookProp?.heightM, sightCloseupFocusY(focusY, setup.lift ?? 0.6)), sz);
     }
 
     // K2 (m11-render3d-mond-rim-anbindung): Mond-Rim an Requisiten NACH dem
@@ -1761,6 +1777,18 @@ export function createRenderer(options: RendererOptions = {}): void {
         return sightHideHero;
       },
       hideHero: () => sightHideHero,
+      // K3 (#30443): Shot-Framing des Closeups — Fokus-Höhe (Subjekt-Mitte)
+      // und Dolly auf der Blickachse; null/0 = Bestand (bitgleich).
+      setFocusY: (y: number | null) => {
+        sightFocusY = y !== null && Number.isFinite(y) ? y : null;
+        return sightFocusY;
+      },
+      focusY: () => sightFocusY,
+      setDolly: (m: number | null) => {
+        sightDollyM = m !== null && Number.isFinite(m) && m > 0 ? m : null;
+        return sightDollyM;
+      },
+      dolly: () => sightDollyM,
     },
     // Lane m11-render3d-kamera-zielbild (K1/K3): reines Mess-Hook — projiziert
     // die GERENDERTEN Billboard-Quadrate (Instanz-Matrizen; Position = Füße,

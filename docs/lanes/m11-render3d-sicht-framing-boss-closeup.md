@@ -101,6 +101,31 @@ stille Änderung des Layer-Defaults kann das Framing im Spiel-Entry damit nicht
 mehr verschieben.
 
 
+## K3 (#30443) — Closeup-Framing: Subjekt-Fokus + Dolly (Beleg-Shot)
+
+Zwei reine Helfer in `main.ts` (nur der Sight-/Closeup-Pfad nutzt sie, Default
+bitgleich):
+
+| Hebel | Funktion | Wirkung |
+|---|---|---|
+| Fokus-Höhe | `sightCloseupFocusY(focusY, lift)` | zielt auf die Subjekt-Mitte statt auf den Spieler-Lift 0,8 m (Truhe zu tief) |
+| Dolly | `sightCloseupDolly(dollyM, dist)` | schiebt das Auge auf der Blickachse zum Ziel (hier 3,2 m), geklemmt auf ≥ dist/3 |
+
+Verdrahtung: `?sightFocusY=` / `?sightDolly=` (URL) und Probe-API
+`sight.setFocusY/setDolly`; `CAM_SETUP` (dist/tilt/fov/lift), der Prop-LookAt-
+Pfad (`sightLookAtY`/`sightCloseupAnchor`) und alle anderen Kameras bleiben
+unverändert. Ohne Parameter: exakt der alte Ausdruck (Bitgleichheits-Pins in
+`tests/render3d-sicht-framing-boss.test.ts`).
+
+Nachher-Messung (gleiche Probe, `--focus=0.4 --dolly=3.2`):
+
+| Kennzahl | Vorher | Nachher | Grenze |
+|---|---|---|---|
+| Hintergrund-Anteil zentraler 40 %-ROI (640×360) | 82,91 % | **41,35 %** | ≤ 55 % **PASS** |
+| Hintergrund-Anteil zentraler 40 %-ROI (1280×720) | 82,97 % | **41,23 %** | ≤ 55 % **PASS** |
+| Subjekt-Mitte gegen Bildmitte (y, 640) | +38,4 px | **−2,1 px** | nahe 0 |
+| Subjekt-BBox im ROI (640) | 17,1 % | **58,7 %** | — |
+
 ## Offene Punkte / Bedarf
 
-- (K5) Nachher-Beleg + AD-Sichtprüfung.
+- (K5) Nachher-Beleg + art-director-Sichtprüfung.

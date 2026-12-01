@@ -45,6 +45,9 @@ const FOCUS_ARG = process.argv.find((a) => a.startsWith("--focus="));
 /** K3: Fokus-Höhe des Closeups (Subjekt-Mitte). Ohne Flag: keine Änderung
  *  (Default-Pfad, bitgleich) — Vorher-Lauf bleibt reproduzierbar. */
 const FOCUS = FOCUS_ARG ? Number(FOCUS_ARG.slice(8)) : null;
+/** K3: Dolly auf der Blickachse (m) — nur für den Nachher-Lauf (0 = Bestand). */
+const DOLLY_ARG = process.argv.find((a) => a.startsWith("--dolly="));
+const DOLLY = DOLLY_ARG ? Number(DOLLY_ARG.slice(8)) : 0;
 
 const DIST = resolve("dist");
 const EVIDENCE = resolve(homedir(), "games/.evidence/m11-render3d-sicht-framing-boss-closeup");
@@ -161,10 +164,11 @@ function overlapPx(r, b) {
 function bossRects(entries, cam) {
   const { px, pz, groundY, tiltDeg, dist, fov, lift, lowResW, lowResH } = cam;
   const tilt = (tiltDeg * Math.PI) / 180;
+  const effDist = Math.max(dist / 3, dist - (cam.dolly ?? 0));
   const texel = (2 * dist * Math.tan((fov * Math.PI) / 360)) / lowResH;
   const sx = Math.round(px / texel) * texel;
   const sz = Math.round(pz / texel) * texel;
-  const eye = [sx, groundY + Math.sin(tilt) * dist, sz - Math.cos(tilt) * dist];
+  const eye = [sx, groundY + Math.sin(tilt) * effDist, sz - Math.cos(tilt) * effDist];
   const target = [sx, groundY + lift, sz];
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -369,7 +373,7 @@ try {
       page.on("console", (m) => {
         if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(`console: ${m.text()}`);
       });
-      await page.goto(`${distBase}/render3d/index.html?r=three&sim=bind&res=host&sightHideHero=1`, { waitUntil: "load" });
+      await page.goto(`${distBase}/render3d/index.html?r=three&sim=bind&res=host&sightHideHero=1${FOCUS !== null ? `&sightFocusY=${FOCUS}` : ""}${DOLLY > 0 ? `&sightDolly=${DOLLY}` : ""}`, { waitUntil: "load" });
       await page.waitForFunction(
         () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
         { timeout: 30000 },
@@ -427,7 +431,7 @@ try {
         const rects = bossRects([{ boss: "chest", m: { x: m[12], y: m[13], z: m[14] }, s: { x: sx, y: sy, z: 1 } }], {
           px: chest.x, pz: chest.z, groundY: chest.groundY,
           tiltDeg: 36, dist: 7.5, fov: 25,
-          lift: FOCUS ?? 0.8, lowResW: W, lowResH: H,
+          lift: FOCUS ?? 0.8, dolly: DOLLY, lowResW: W, lowResH: H,
         });
         subjectRect = rects.chest ?? null;
       }
