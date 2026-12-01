@@ -60,3 +60,18 @@ das ist der eigentliche Zweck: der Test darf keine Landmine für die worldfield-
   Sonderfall-Kommentar dazu bleibt im Test erhalten.
 - Kein Produktionscode geändert; Diff gegen main: nur `tests/m11-decal-lichtterm.test.ts`,
   diese Doku, `.lane-done` und `.opencode/board.json`.
+- Guard bewusst als Substring `decal-lichtterm` (wie im Briefing): damit läuft die Diff-Prüfung
+  auch auf diesem Test-Lane-Branch (grün, kein `src/` im Diff). Präziser wäre
+  `m11-render3d-decal-lichtterm`; dann würde nur die Original-Lane prüfen. Beides erfüllt die
+  Abnahme (fremde Lane grün, Original-Lane-Branch rot) — Substring ist die briefing-treue Variante.
+
+## Merge-Hinweis (Reviewer-Befund, kein Lane-Fehler)
+
+main ist nach dem Branch-Punkt weitergelaufen (`f4dcebe1b` → `10b2e8fa9`) und hat dort neue Karten
+`#34605–#34613` (m11-render3d-waffenparitaet-v1) bekommen. Der Board-Diff dieser Lane gegen ihre
+Basis enthält **nur** die drei eigenen Karten (`#34583–#34585`, 0 entfernt); die neun main-Karten
+fehlen nur, weil sie nach dem Branch-Punkt entstanden sind. Beim Merge main-Board behalten und die
+drei Lane-Karten per `board_add` ergänzen (AGENTS.md-Mergeregel), nicht das Lane-Board kopieren.
+- Reviewer-Lauf unter Parallellast sah 2 Fünf-Sekunden-Timeouts in nicht angefassten Dateien
+  (`tests/render3d-nah-fog.test.ts`, `src/worldgen/terrain.test.ts`), einzeln grün. Der Lane-Beleg
+  (`npm test` 6120/6120, rc=0) ist davon unberührt.
