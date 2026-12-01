@@ -79,3 +79,29 @@ einen Satz in `herleitung`; Layout-Felder unverändert.
   geladen, **0 JS-Fehler**.
   Beleg: `~/games/.evidence/m11-assets-zellframing-rest-b/runtime.json`.
 
+## K4 Sicht + Doku (#29602)
+
+**Kontaktbogen vorher/nachher** (4× Nearest, 7 Typen, Reihen 0 = Front):
+`shots/abnahme/m11-zellframing-rest-b-kontaktbogen.png`.
+Rohbild aus `node scripts/m11-enemy-zellframing-rest-b.mjs --contacts`
+(3488×3034 erst nach dem Labeln); Labels mit
+`convert <roh> -background '#121018' -gravity West -splice 320x0 -gravity North -splice 0x90
+ -gravity NorthWest -font /usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf
+ -pointsize 46 -fill '#f0e8d8' -draw "text …"`.
+Linke Spalte = VORHER (Alt-Atlas, 64 TOP/75 BOT Zellen mit Kantenkontakt),
+rechte Spalte = NACHHER (0/0). Im Vorher-Bild sind Kopf (bog_rat, witchling,
+knight), Flügel (crow, harpy) und Körper (wraith, spider) an der Zellkante
+abgeschnitten; nachher steht jede Figur vollständig mit Rand in der Zelle.
+
+**In-Game-Beleg** `shots/abnahme/m11-zellframing-rest-b-ingame.png`
+(neuer Modus `--ingame` im Lane-Skript): echter Renderer, Closeup-Kamera,
+7 Typen als gepinnte Billboard-Instanzen (`__lf3dBillboards.setInstanceOverride`,
+Reihen vor der Kamera), Sim-Zeit eingefroren. Renderer-String
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (kein
+SwiftShader), **7/7 Typen im Frustum**, **0 JS-Fehler**.
+Beleg: `~/games/.evidence/m11-assets-zellframing-rest-b/ingame.json`.
+Im Bild sichtbar und vollständig: knight (links), wraith (Mitte oben),
+witchling (Mitte), harpy (rechts), spider (unten Mitte), crow (klein, Mitte),
+bog_rat (klein, links unten) — keine angeschnittenen Gliedmaßen.
+
+

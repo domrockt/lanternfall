@@ -719,27 +719,50 @@ async function runIngame(args) {
       await settle(6);
     }
 
-    // Spieler-Pose + Game-Kamera; 7 Typen auf zwei Ringen pinnen.
-    const placements = await page.evaluate((types) => {
+    // Spieler-Pose + Closeup-Kamera (Figuren groß genug, um Zell-Framing zu
+    // beurteilen); Held ausblenden, damit die Figuren nicht hinter ihm liegen.
+    const camName = String(args.cam ?? "closeup");
+    await page.evaluate(({ camName }) => {
       const p = window.__lf3d.sight.player();
       window.__lf3d.setResolution(1280, 720);
-      window.__lf3d.sight.setCamera("game");
+      window.__lf3d.sight.setCamera(camName);
       window.__lf3d.sight.setPose(p.x, p.z);
+      try { window.__lf3d.sight.setHideHero?.(true); } catch { /* optional */ }
+    }, { camName });
+    await settle(4);
+
+    // 7 Typen in zwei Reihen VOR der Kamera (Blickachse aus der Kamera-
+    // Matrix abgeleitet, auf den Boden projiziert) — saubere, überlappungs-
+    // freie Reihe, alle ganz im Bild.
+    const placements = await page.evaluate((types) => {
+      const T = window.__lf3dBillboardAtlasDebug.THREE;
+      const cam = window.__lf3dBillboardAtlasDebug.camera();
+      const fwd = new T.Vector3();
+      cam.getWorldDirection(fwd);
+      fwd.y = 0;
+      if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+      fwd.normalize();
+      const right = new T.Vector3(-fwd.z, 0, fwd.x); // 90° rechts der Blickachse
+      const p = window.__lf3d.sight.player();
+      const rows = [
+        { depth: 0.6, lat: [-1.9, -0.63, 0.63, 1.9], ids: types.slice(0, 4) },
+        { depth: 1.9, lat: [-1.26, 0, 1.26], ids: types.slice(4) },
+      ];
       const list = [];
-      const n = types.length;
-      types.forEach((t, i) => {
-        [3.0, 5.2].forEach((r, ring) => {
-          const a = (i / n) * Math.PI * 2 + (ring ? Math.PI / n : 0);
+      for (const row of rows) {
+        row.ids.forEach((t, i) => {
+          const dx = fwd.x * row.depth + right.x * row.lat[i];
+          const dz = fwd.z * row.depth + right.z * row.lat[i];
           list.push({
-            x: +(p.x + Math.cos(a) * r).toFixed(3),
-            z: +(p.z + Math.sin(a) * r).toFixed(3),
+            x: +(p.x + dx).toFixed(3),
+            z: +(p.z + dz).toFixed(3),
             type: t.type,
             id: t.id,
             facing: 0,
             frame: 1,
           });
         });
-      });
+      }
       window.__lf3dBillboards.setInstanceOverride(list);
       return { pose: p, list };
     }, TYPES.map((t) => ({ id: t.id, type: SIM_TYPE[t.id] })));
