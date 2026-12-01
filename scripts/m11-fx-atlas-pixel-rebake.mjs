@@ -570,6 +570,9 @@ if (MODE.measure) {
 }
 
 if (MODE.bake) {
+  // Nicht in-place backen: SRC muss die 512er-Quelle sein, sonst entsteht ein
+  // gemischter Ordner (Re-Bake ist nicht idempotent) und die Quelle ist weg.
+  if (SRC === DST) throw new Error(`--bake braucht --src=<512er-Quelle> != --dst (${SRC})`);
   const files = listSprites(SRC);
   if (files.length !== 83) throw new Error(`erwartet 83 Sprites in ${SRC}, gefunden ${files.length}`);
   mkdirSync(DST, { recursive: true });
