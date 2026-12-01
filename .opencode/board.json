@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 29752,
+  "next": 29916,
   "cards": [
     {
       "id": 1,
@@ -47179,11 +47179,17 @@
       "id": 28204,
       "title": "m11-render3d-gegner-klassenband K5: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-gegner-klassenband.md mit Vorher/Nachher-Zahlen je Klasse, Mapping-Ursache, offenen Punkten; .lane-done mit Messwerten. Abnahme: Doku committed, .lane-done im Worktree-Wurzel, git status --ignored ohne eigene Reste.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T03:26:15Z",
+          "by": "build",
+          "text": "todo \u2192 doing: todo \u2192 doing: K5 Abschluss \u2014 Doku-Endstand + Erhalt-Belege (tsc/build/Suite bereits gr\u00fcn: 5042/5042, BUILD rc=0), AD-R2-Urteil eintragen, .lane-done ersetzen (alter Marker von fremder gemergter Lane) und committen."
+        }
+      ],
       "created": "2026-11-30T21:42:56Z",
-      "updated": "2026-11-30T21:42:56Z"
+      "updated": "2026-12-01T03:26:15Z"
     },
     {
       "id": 29439,

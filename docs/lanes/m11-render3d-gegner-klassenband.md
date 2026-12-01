@@ -99,7 +99,7 @@ macht die Kette ohne WebGL testbar.
 
 ## K3 (#28202): Tests (Mapping-Tabelle + Erhalt)
 
-`tests/render3d-gegner-klassenband.test.ts` (10 Tests) pinnt:
+`tests/render3d-gegner-klassenband.test.ts` (10 Tests in K3, 14 nach K4b) pinnt:
 
 - **Mapping-Tabelle**: 30 Klassen in ENEMY_LIST-Reihenfolge, `heightM` =
   `HEIGHT_BY_CLASS`, `fill` (Zellfüllung) und die gemessene Hüllkurve
@@ -264,7 +264,10 @@ Nicht angefasst: `main.ts`, `worldfield.ts`, `bosses.ts`, Atlas-Erzeugung
   `render3d-billboard-atlas` (Block-0/Zell-UV/Spiegelung),
   `render3d-zielgroesse-klassen`.
 - `npx tsc --noEmit` rc=0, `npm run build` rc=0 (nur die bekannte
-  Chunk-Größen-Warnung), volle Suite **5038/5038** grün.
+  Chunk-Größen-Warnung), volle Suite **5042/5042** grün (Endstand nach K4b,
+  496 Dateien; die 5 billboards-/Zielgrößen-Pin-Dateien einzeln 54/54 grün).
+- K4b-Erhalt gegengeprüft: `nachher2.json` 30/30 im Band, Bodenklassen
+  |Fuß| ≤ 2,7 px, Flieger > 0; Renderer iGPU, `errors: []`.
 - Bosse unberührt (`bosses.ts` nicht im Diff, Bosse ≥ 15 % bleiben wie sie
   sind), Gegner-Band unverändert 6–8 % × h/1,1 ± 0,3 pp.
 
@@ -291,5 +294,8 @@ Nicht angefasst: `main.ts`, `worldfield.ts`, `bosses.ts`, Atlas-Erzeugung
    nahe, aber die Zahl war methodisch falsch. Vermerk für Board-Hygiene.
 
 **Belege:** `~/games/.evidence/m11-render3d-gegner-klassenband/`
-(`vorher.json`, `nachher.json`, `vorher-kontaktbogen.png`,
-`nachher-kontaktbogen.png`, `debug*.json/png` aus dem WIP-Probe).
+(`vorher.json`, `nachher.json`, `nachher2.json` (K4b + Fußspalte),
+`vorher-kontaktbogen.png`, `nachher-kontaktbogen.png`,
+`nachher2-kontaktbogen.png`, `debug*.json/png` aus dem WIP-Probe).
+Abnahme-Bilder in git: `shots/abnahme/m11-gegner-klassenband-nachher.png`
+(K4b-Stand) und `shots/abnahme/m11-gegner-klassenband-vorher-nachher.png`.
