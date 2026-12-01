@@ -244,3 +244,13 @@ Probe-Harness `scripts/m11-fx-strichel-probe.mjs` und der Guard-Test
 `tests/render3d-fx-strichel-lesbarkeit.test.ts` (beides bewusst Deliverables:
 der Harness ist der Belegpfad für `--tag nachher2`).
 
+
+## Merge nach main (2026-12-01)
+
+- Rebase auf main `6703cfdb` (Lane war 101 Commits hinter der Basis), Konflikte nur in `.opencode/board.json` und `.lane-done`;
+  Board = main-Fassung, `.lane-done` nicht uebernommen (bleibt geloescht).
+- Merge-Commit `264ea9b1` (`git merge-base --is-ancestor` rc=0), Karten auf main: #29619-#29622 (lane #28244-#28247).
+- Build rc=0, `npm test` 5073/5073 gruen (500 Dateien).
+- Kontroll-Shots auf main: `shots/merge-m11-render3d-fx-strichel-lesbarkeit-check-960.png` und
+  `...-check-1280.png` — Spielfeld voll gerendert (Gelaende, Props, Wasser, Held, HUD), kein schwarzer Canvas, 0 JS-Fehler
+  (Meta: Mesa Intel RPL-S, Sidecar-JSONs mitgespeichert).
