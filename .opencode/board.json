@@ -47940,17 +47940,22 @@
       "id": 30168,
       "title": "m11-render3d-gegner-klassenband K5: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-gegner-klassenband.md mit Vorher/Nachher-Zahlen je Klasse, Mapping-Ursache, offenen Punkten; .lane-done mit Messwerten. Abnahme: Doku committed, .lane-done im Worktree-Wurzel, git status --ignored ohne eigene Reste. (lane #28204)",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T04:23:53Z",
           "by": "build",
           "text": "Merge 7f8ce392 (lane #28204) in main uebernommen; .lane-done entfernt, Lane-Karte geschlossen."
+        },
+        {
+          "at": "2026-12-01T04:24:09Z",
+          "by": "build",
+          "text": "doing → done: lane #28204, Merge 7f8ce392"
         }
       ],
       "created": "2026-12-01T04:20:28Z",
-      "updated": "2026-12-01T04:23:53Z"
+      "updated": "2026-12-01T04:24:09Z"
     },
     {
       "id": 30169,
