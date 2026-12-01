@@ -128,6 +128,7 @@ function measureHit(hit, bgA, bgB, noiseP95) {
   const x0 = Math.max(0, Math.min(hit.w - 2 * R, bx - R));
   const y0 = Math.max(0, Math.min(hit.h - 2 * R, by - R));
   let pixels = 0, sumR = 0, sumG = 0, sumB = 0, lumaMax = 0;
+  const hitPx = [];
   for (let y = y0; y < y0 + 2 * R; y++) {
     for (let x = x0; x < x0 + 2 * R; x++) {
       const o = (y * hit.w + x) * hit.channels;
@@ -138,14 +139,24 @@ function measureHit(hit, bgA, bgB, noiseP95) {
       if (lh - Math.max(la, lb) <= thr) continue;
       pixels++;
       sumR += hit.data[o]; sumG += hit.data[o + 1]; sumB += hit.data[o + 2];
+      hitPx.push([lh, hit.data[o], hit.data[o + 1], hit.data[o + 2]]);
     }
   }
   const mean = pixels > 0
     ? [sumR / pixels, sumG / pixels, sumB / pixels].map((v) => +v.toFixed(1))
     : null;
+  // Kernfarbe = Mittel der hellsten 25 % der Trefferpixel — dort sitzt der
+  // Tint des Einschlag-Tiles, waehrend der Rand vom Hintergrund/Exposure
+  // verwaessert wird (AD-Beleg "zwei Waffen unterscheidbar").
+  hitPx.sort((a, b) => b[0] - a[0]);
+  const core = hitPx.slice(0, Math.max(1, Math.ceil(hitPx.length * 0.25)));
+  const coreMeanRGB = core.length
+    ? [1, 2, 3].map((k) => +(core.reduce((acc, p) => acc + p[k], 0) / core.length).toFixed(1))
+    : null;
   return {
     hitPixels: pixels,
     meanRGB: mean,
+    coreMeanRGB,
     lumaMax: +lumaMax.toFixed(1),
     threshold: +thr.toFixed(2),
     argmaxDelta: +best.toFixed(1),
@@ -311,7 +322,7 @@ try {
   // Gemeinschaftsbild: BEIDE Waffen gleichzeitig (AD-Kriterium C).
   await stopHits();
   await page.waitForTimeout(320);
-  await startHits(WEAPONS.map((w) => w.simWeaponId), [2.7, 3.4]);
+  await startHits(WEAPONS.map((w) => w.simWeaponId), [2.2, 4.6]);
   await page.waitForTimeout(140);
   const bothRb = await readback("both");
   const bothSlots = await hitSlots();

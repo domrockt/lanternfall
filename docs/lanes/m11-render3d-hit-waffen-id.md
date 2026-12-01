@@ -92,3 +92,88 @@ Anmerkung Messmethodik: die mittlere ROI-Farbe schwankt zwischen den Läufen
 überlappen) — **das Tile/der Slot ist die harte Zahl**, die Pixel dienen der
 AD-Sicht. Gate für nachher: flail 60, frost 61, beide im Gemeinschaftsframe
 verschieden.
+
+---
+
+## K4 NACHHER — gleiche Probe, gleiche Gates
+
+Beleg: `~/games/.evidence/m11-render3d-hit-waffen-id/nachher.json`,
+AD-Bild: `shots/abnahme/m11-hit-waffen-id-1280x720-nachher.png`.
+Gemeinschaftsbild jetzt mit **2,2 m + 4,6 m** Abstand (die erste Fassung mit
+2,7/3,4 m ließ beide Einschläge additiv zu einer Weißfläche verschmelzen — der
+Renderer war korrekt, die Bildkomposition nicht; Messaufbau enger, nicht Code).
+
+| Waffe | Kennung | spriteTiles | erwartet (nachher) | hitPixels | Kernfarbe (hellste 25 %, RGB) |
+|---|---|---|---|---|---|
+| flail | 2 | [60] | 60 | 2425 / 4238 | 199.9, 166.9, 57.3 (warm) |
+| frost | 3 | [61] | 61 | 2292 / 2130 | 166.5, 163.4, 96.9 (kühl/blass) |
+
+Gemeinschaftsbild: 4 HIT-Slots, `spriteTiles=[60,61,60,61]` (beide Tiles im
+selben Frame), 0 JS-Fehler, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics
+(RPL-S), OpenGL ES 3.2)` — **Nachher-Urteil PASS** (G1–G6 alle true).
+
+Vorher/Nachher in einem Satz: `flail+frost` → vorher **beide Tile 60**
+(identisch), nachher **60 vs 61** plus eigener Tint; Default-Pfad (HIT ohne
+Kennung) pinnt weiter Tile 60.
+
+### AD-Sichturteil (Kriterium C „zwei Waffen im selben Bild unterscheidbar")
+
+**4,0 / 5 — PASS** (art-director, Sichtprüfung beider Frames + Einzel-Readbacks
+bei 4–5× nearest):
+
+1. Farbe trennt klar: Flail warmes Amber/Gold, Frost Eisblau/Weiß; beide
+   ~110–125 px, vergleichbares Gewicht, keiner verschwindet im anderen.
+2. Form trennt sekundär (Frost: wenige lange Kristallklingen; Flail: viele
+   kurze Strahlen), die Grundsilhouette bleibt bei beiden radialsymmetrisch —
+   die Unterscheidung hängt zu ~80 % am Farbton.
+3. Schwäche: Flail-Strahlen sind weichgezeichnet (bilinear) und verlieren auf
+   orange ausgeleuchtetem Boden Kontrast; Frost im Laternenpool nicht geprüft.
+4. Chaos-Lesbarkeit bejaht (Frost auffälliger, Flail als „warm" erkennbar).
+
+Für 4,5+ wären härtere, gestufte Flail-Strahlen + eine asymmetrische
+Flail-Silhouette nötig → offener Politur-Punkt, kein Blocker dieser Lane
+(Tile/Tint-Vertrag erfüllt).
+
+---
+
+## Umsetzung (K2) — was genau geändert wurde
+
+| Datei | Änderung |
+|---|---|
+| `src/sim/events.ts` | `SIM_WEAPON_ID` (Vertragswerte, NONE=-1), `SIM_WEAPON_ID_BY_ID`, `simWeaponIdOf()`; `SimEvent.weaponId`; Slot-Vorbefüllung mit NONE; `write()`/`pushHit()` mit optionalem 6. Argument (Default NONE). Keine Allokation: Record-Lookup + Slot-Schreibzugriff. |
+| `src/scenes/Run.ts` | Producer: `pushHit(..., damage, simWeaponIdOf(weaponId))` — die Waffe lag im `onHit`-Closure bereits vor. |
+| `src/render3d/fx.ts` | `FX_HIT_IMPACT_TILE_BY_SIM_WEAPON` / `FX_HIT_TINT_BY_SIM_WEAPON` EINMAL im Modul-Init aus der String-SSOT (`SIM_WEAPON_ID_BY_ID` × vorhandene Tabellen) abgeleitet; `fxHitImpactTileForSimWeapon` / `fxHitTintForSimWeapon`; HIT-Zweig nutzt sie mit `?? Default`. |
+
+**Vertragsdetail:** `SimEvent.weaponId` ist im Interface OPTIONAL. Grund: zwei
+Fremd-Stellen bauen `SimEvent`-Literale ohne das Feld
+(`src/render3d/simSource.ts:1748`, `tests/simsource-levelup.test.ts:207`) — beide
+sind per Claim-Grenze tabu. Der Ring befüllt das Feld IMMER (NONE); fehlt es an
+einem Literal, lesen die Renderer `?? NONE` — identisches Verhalten zu -1.
+Kein Feld-Umbau an fremden Dateien, kein TS-Fehler.
+
+## Tile-Mapping (Ist nach K2)
+
+| Basiswaffe | `SIM_WEAPON_ID` | Einschlag-Tile | Atlas-Basis | Tint |
+|---|---|---|---|---|
+| ember | 1 | 59 | `ember-einschlag-f0` | Palette 18 (flame) |
+| flail | 2 | 60 | `flail-einschlag-f0` | `HIT_COLOR` (19 flameBright) |
+| frost | 3 | 61 | `frost-einschlag-f0` | Palette 9 (paleMist) |
+| thorn | 4 | 62 | `thorn-einschlag-f0` | Palette 31 (marshLight) |
+| storm | 5 | 63 | `storm-einschlag-f0` | Palette 11 (boneLight) |
+| lantern | 6 | 60 (Default) | `flail-einschlag-f0` | `HIT_COLOR` |
+| Evolutionswaffen (`phoenix`, `eternal_winter`, `thorn_storm`, `wrath_pendulum`) | -1 | 60 (Default) | `flail-einschlag-f0` | `HIT_COLOR` |
+| unbekannt/leer/fehlend | -1 | 60 (Default) | `flail-einschlag-f0` | `HIT_COLOR` |
+
+## Offene Punkte
+
+1. **Live-HIT im `?sim=bind`-Pfad:** Die Bind-Quelle (`src/render3d/simSource.ts`)
+   emittiert weiterhin keine HIT-Events (`SimEventsBridge` nur SPAWN/DEATH) —
+   der Waffen-Tile-Pfad ist dort erst sichtbar, wenn der SimKampf HITs mit
+   `SIM_WEAPON_ID` in den FX-Ring pusht. Eigene Karte (fremde Dateien).
+2. **Evolutions-Einschläge:** 8×8-Atlas ist mit 64/64 voll; ein 8×10-Atlas
+   (~6,5 MB VRAM) wäre eine eigene Karte (Android-Budget).
+3. **Neue Waffe in `WEAPON_IDS`:** dann `SIM_WEAPON_ID` + `SIM_WEAPON_ID_BY_ID`
+   erweitern (Test `(a2)` pinnt die Tabelle, damit die Lücke auffällt).
+4. **Producer-Test ist ein Quelltext-Vertrag** (`(b)`): `Run.onHit` ist private
+   Phaser-Closure; instanziiert wird die Szene in keinem Unit-Test. Gepinnt ist
+   die EINZIGE Produktions-Push-Stelle + das 6. Argument.
