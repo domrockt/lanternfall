@@ -79,7 +79,8 @@ Bosse) **+** `lights.ts` `patchTerrainBands` (WorldField-TERRAIN: Boden — der 
 |---|---|---|---|
 | Iteration 1 (R 5,6, Gain 2,1, Tint 1,4) | 13,0 / 12,3 / 11,5 | 35,5 | ja |
 | Iteration 2 (Gain 1,95, Tint 1,25) | 12,4 / 9,7 / 10,9 | 35,2 | ja |
-| **Iteration 2b (R 5,4)** — Stand der Abnahme | **11,8 / 9,6 / 10,4** | **34,9** | ja |
+| **Iteration 2b (R 5,4)** — Stand der Abnahme (vor Isophoten-Bruch) | **11,8 / 9,6 / 10,4** | **34,9** | ja |
+| nach AD-Korrektur 2 (Weltraum-Noise am Radius, K3) | **11,2 / 8,7 / 10,0** | **34,7** | ja, gebrochen |
 
 Gate warm_pct 4-12 → mit Iteration 2b in **allen drei Posen** erfüllt. Die R-Abweichung (5,4 statt 5,6)
 ist die kleinste Stellschraube, die alle Posen unter 12 bringt; Schwellen bleiben die Lookdev-Werte.
@@ -116,16 +117,27 @@ focal_ratio 1,27-1,39 (Lookdev 1,38) — der Held bleibt der hellste Fokus.
 **Kontaktbogen:** `shots/abnahme/m11-look-toon-lichtbaender-vergleich.png`
 (VORHER p0 | NACHHER p0 | Lookdev Stufe 2, je Vollbild 1280x720 → 640x360 + 1,5x-Crop auf den Pool).
 
-**lookmetrics (1280x720, Spiel-Kamera, 3 Posen):**
+**lookmetrics (1280x720, Spiel-Kamera, 3 Posen, Stand der Abnahme):**
 
 | Metrik | Vorher (p0/p1/p2) | Nachher (p0/p1/p2) | Lookdev Stufe 2 | Gate |
 |---|---|---|---|---|
-| warm_pct | 16,9 / 18,7 / 16,1 | **11,8 / 9,6 / 10,4** | 3,3 | 4-12 ✔ |
-| luma_mean | 58,4 / 58,1 / 59,0 | **34,9 / 33,7 / 35,7** | 33,6 | – |
-| focal_ratio | 1,22 / 1,26 / 1,27 | **1,27 / 1,39 / 1,22** | 1,38 | ≥ o. Vorher ✔ |
+| warm_pct | 16,9 / 18,7 / 16,1 | **11,2 / 8,7 / 10,0** | 3,3 | 4-12 ✔ |
+| luma_mean | 58,4 / 58,1 / 59,0 | **34,7 / 33,3 / 35,5** | 33,6 | – |
+| focal_ratio | 1,22 / 1,26 / 1,27 | **1,24 / 1,38 / 1,20** | 1,38 | ≥ o. Vorher ✔ |
 | value_steps | 6 / 6 / 6 | **5 / 5 / 5** | 3 | 5..9 ✔ |
-| edge_pct | 4,3 / 3,9 / 3,3 | **6,7 / 5,7 / 5,4** | 2,8 | Detail + ✔ |
+| edge_pct | 4,3 / 3,9 / 3,3 | **6,6 / 5,6 / 5,4** | 2,8 | Detail + ✔ |
 | flat_run_pct | 0,0 | **0,0** | 8,6 | 0 ✔ |
+
+**AD-Runde 1 (Note 3/5, Gate 2 FAIL):** Ringe vorhanden, aber „perfekte Kreise, Airbrush-Scheibe"
+(Isophoten 268 vs 269 px Radius = kein Relief-Bruch) und Kanten ohne Plateau. Umgesetzt (AD-Korrektur 2,
+Commit c799dcdec): Weltraum-Noise verformt den Pool-Radius vor der Quantisierung — große 2,5-m-Loben
+plus 0,35-m-Jitter; die Isophoten brechen jetzt organisch, die drei Stufen bleiben. Messwerte danach:
+warm 11,2 / 8,7 / 10,0 (Gate gehalten), luma 34,7 / 33,3 / 35,5, focal 1,20-1,38.
+
+**Grenze dieses Hebels (belegt, fremder Claim):** Die Kantenweichheit von 20-40 px stammt NICHT aus
+dem Band-Shader (der quantisiert hart: 4 Werte, kein smoothstep), sondern aus der Post-Kette
+(`post.ts`: Bloom + DoF, Claim `m11-look-paletten-lut`). AD-Korrektur 1 („Quantisierung nach
+Fog/Tonemap") ist deshalb ein Post-Hebel, kein Band-Hebel → offener Punkt für die Post-Lane.
 
 **Technik:**
 - Draw-Calls/Frame (Probe, Frame-60-Mittel): 37 / 38 / 39 → **37 / 38 / 39** (+0, Gate +2 ✔).
@@ -133,7 +145,12 @@ focal_ratio 1,27-1,39 (Lookdev 1,38) — der Held bleibt der hellste Fokus.
   vorher 19,0 (fpsAvg 29,3) / nachher **27,1** (fpsAvg 39,9) → +8,1 (Gate „höchstens 2 unter Vorher" ✔).
   Renderer beider Läufe: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`, gültig.
 - 0 JS-Fehler in Probe und Perf-Lauf.
-- `npm run build`, `tsc --noEmit`, `npm test` grün.
+- `npm run build` rc=0, `tsc --noEmit` rc=0, `npm test`: 6095/6103 grün; die 8 roten Tests aus dem
+  Vollauf sind **lastbedingte Flakes**, nicht dieser Lane geschuldet: dieselben 6 Dateien
+  (`m4b-terrain`, `main-bossmirror-live`, `render3d-groundtex-feinschliff`, `render3d-nah-fog`,
+  `worldgen-fels-fuss`, `worldgen/terrain`) laufen isoliert auf DIESEM Branch und auf dem Basis-Commit
+  740322569 je 60/60 grün. Ein echter Bruch war `render3d-shader-wrap-rest` (Format-Pin auf die
+  Import-Zeile) — im Commit b70b41b02 behoben, ohne Assertion zu ändern.
 
 ---
 
