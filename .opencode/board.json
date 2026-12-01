@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33309,
+  "next": 33371,
   "cards": [
     {
       "id": 1,
@@ -52851,6 +52851,62 @@
       ],
       "created": "2026-12-01T17:49:09Z",
       "updated": "2026-12-01T17:51:33Z"
+    },
+    {
+      "id": 33366,
+      "title": "m11-render3d-fx-licht-ssot K0: Inventar + Vorher-Probe (Gates fixiert)",
+      "description": "Alle v2-FX-Lichtfarben in src/render3d/** inventarisieren (grep 0x-RGB, Aufrufer+Wirkung). Probe scripts/m11-fx-licht-ssot-probe.mjs mit VORAB fixierten Gates anlegen: 960x540 und 1280x720, Regionen Pilz-Kappe/Wasser-Spiegelung/Geroell, je Region Pixel-Diff + Mittel-Luma; Vorher-JSON+Shots nach ~/games/.evidence/m11-render3d-fx-licht-ssot/. Abnahme: probe --tag=vorher rc=0, Renderer-String gueltig (kein SwiftShader), 0 JS-Fehler, determinism 2x bitgleich, JSON+PNG vorhanden, Commit.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T18:49:50Z",
+          "by": "build",
+          "text": "todo → doing: Start: Inventory + Vorher-Probe mit vorab fixierten Gates"
+        }
+      ],
+      "created": "2026-12-01T18:49:45Z",
+      "updated": "2026-12-01T18:49:50Z"
+    },
+    {
+      "id": 33367,
+      "title": "m11-render3d-fx-licht-ssot K1: SSOT-Modul src/render3d/fxLights.ts",
+      "description": "Neues Modul fxLights.ts mit FX_LIGHT_V2 (pilzEmissive, mushroomMirror, geroellLicht) und dokumentierter PAL-Ableitung (Basiston + benannte Hue/Sat/Level-Konstanten, geroellGain). props.ts/water.ts/propsGltf.ts importieren von dort, lokale Literale + water.ts-Kommentar entfallen. Abnahme: Werte numerisch identisch (0x59ffe6, {3.2,3.5,3.9}), npx tsc --noEmit rc=0, bestehende Pins (render3d-props-farben, -water-ufer-mondpfad, -geroell-wandfuss) gruen, grep 0x59ffe6 in props/water/propsGltf = 0, Commit.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T18:49:45Z",
+      "updated": "2026-12-01T18:49:45Z"
+    },
+    {
+      "id": 33368,
+      "title": "m11-render3d-fx-licht-ssot K2: Guard-Test tests/m11-fx-licht-ssot.test.ts",
+      "description": "(a) Werte-Pin hex/Gain exakt, (b) Quell-Scan src/render3d/**: jedes 0x-RGB-Literal ausserhalb fxLights.ts muss in begruendeter Allowlist stehen (lights.ts:266/387 als Folgebedarf), (c) Ableitungs-Test PAL-Ton+Gain = gepinnter Wert, (d) Determinismus (keine Zufallsquelle). Abnahme: Test gruen, Rotlauf belegt (Literal testweise eingefuegt -> rot, im Commit-Text dokumentiert, wieder entfernt), Commit.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T18:49:45Z",
+      "updated": "2026-12-01T18:49:45Z"
+    },
+    {
+      "id": 33369,
+      "title": "m11-render3d-fx-licht-ssot K3: Nachher-Probe + Bitgleichheits-Tore",
+      "description": "Gleiche Probe/Gates wie K0 nach dem Refactor: Pixel-Diff <= 0,05 % je Region UND |dLuma| <= 0,5, 0 JS-Fehler, Draw-Calls +0, npx tsc --noEmit rc=0, npm run build rc=0. Belege nach shots/abnahme/m11-fx-licht-ssot-*.png + ~/games/.evidence/. Abweichung = Import-Fehler suchen, Gates NICHT lockern. Abnahme: Gate-JSON pass=true, Commit.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T18:49:45Z",
+      "updated": "2026-12-01T18:49:45Z"
+    },
+    {
+      "id": 33370,
+      "title": "m11-render3d-fx-licht-ssot K4: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-fx-licht-ssot.md: Inventar vorher, SSOT-Stand, Ableitungstabelle PAL->Wert, Allowlist mit Grund, Vorher/Nachher-Diff, offene Punkte inkl. lights.ts-Folgebedarf (266 GLOW_SCREEN_BLEND, 387 FIREFLY_LIGHT_COLOR, 805 WISP_LIGHT_COLOR) und der Abweichung zur Abnahme-Zeile grep=1. Abnahme: Doku vorhanden, npm test gruen, .lane-done committet.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T18:49:45Z",
+      "updated": "2026-12-01T18:49:45Z"
     }
   ]
 }
