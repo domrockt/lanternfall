@@ -6,25 +6,25 @@
   "blocks": 6,
   "levelCount": 12,
   "compressedBytes": 7078048,
-  "checksum": 2445819691,
-  "bakedAt": "2026-12-01T14:26:03.857Z",
+  "checksum": 3268502120,
+  "bakedAt": "2026-12-01T15:32:31.723Z",
   "quality": {
     "gate": "maxDiff<=16 && pctDiffOver8<=0.1 && psnr>=50 (Level 0) → 6x6, sonst 4x4",
     "candidates": {
       "6x6": {
         "maxDiff": 221,
-        "pctDiffOver8": 1.8746,
-        "psnrDb": 39.42
+        "pctDiffOver8": 1.8732,
+        "psnrDb": 39.43
       },
       "4x4": {
         "maxDiff": 69,
-        "pctDiffOver8": 0.2882,
+        "pctDiffOver8": 0.2879,
         "psnrDb": 48.06
       }
     },
     "chainL0": {
       "maxDiff": 56,
-      "pctDiffOver8": 0.2648,
+      "pctDiffOver8": 0.2645,
       "psnrDb": 48.38
     },
     "perBlock": [
@@ -86,7 +86,7 @@
       {
         "block": 11,
         "maxDiff": 37,
-        "pctOver8": 0.349
+        "pctOver8": 0.337
       },
       {
         "block": 12,
@@ -121,7 +121,7 @@
       {
         "block": 18,
         "maxDiff": 36,
-        "pctOver8": 0.111
+        "pctOver8": 0.112
       },
       {
         "block": 19,
@@ -181,7 +181,7 @@
     ],
     "chainL1": {
       "maxDiff": 56,
-      "pctDiffOver8": 0.6638,
+      "pctDiffOver8": 0.6635,
       "psnrDb": 44.81
     }
   },
@@ -196,8 +196,8 @@
     "gargoyle": "bb7cbb1a160b7465e074a77552f40cf596ccc6efbc897752296f023ee1a4d619",
     "ghoul": "3834ec77cfc1567580b7fbcd0b760cb71f55df6ab39391db892b0a47dfb25e5f",
     "golem": "533cba9f02d3d27d9b249d9b70dff0872e9ab44e9da6824a08e7512f5f099b76",
-    "harpy": "d89cdabccf6410c7716c575b07875d3e001b72ca9ded35884f235fb05a986cdd",
-    "imp": "427821c3f64ce070a4a54da2619f6e08b5b78ee5eeb8d54f263cce47f460bbbf",
+    "harpy": "f48db91859ff89b5e0153bbb938920c3b45c5e3c1c19c9d522e77b61cd2520ba",
+    "imp": "dc046c745026f4093e75aa49913bf7a7994db2f01a9be1085c4c751a94a6b3d9",
     "knight": "15b30eea02892c2705792b73ec9e0042f52a9f2d86f5a2ffee8bce9d15a9c12f",
     "lich": "34ef82afca1ed96406efe8b6851e7d14df6804180d26c36f912c947cdae1c33a",
     "moor-queen": "0a72b25489790f8c564097da4f25706424d01a32bc427542601ba3835e8a886c",
@@ -210,7 +210,7 @@
     "witchling": "bfcde4c19770d1655686c27fdea337d14ce101e02d077cc1537ace5a7b8bb6fd",
     "wraith": "28eaabd35dfdd9b15e0a6318a961c3b72320385a2b2f221f930fe6407fb84a2b"
   },
-  "sheetSetSha256": "31c2b993448f695977f616de9114b39739ba48077d5b24666e1339f23af3c431",
-  "ktx2Sha256": "947663dcc3cd7f03d446ff1a731e4a8f8331c8f4212208eb61bfd2698c669577",
-  "payloadSha256": "d244fbbc920ed8657eeb036f03861c95a3e4b7018d4de9175b8572fbb47001b2"
+  "sheetSetSha256": "300e07f0ce0c3a7f887021561a3bbeeff639435866333f833b4e8d704d745e5c",
+  "ktx2Sha256": "4e193f73115f7641857e237e583f2c4e5a99cc1a4cd9ffe7b8f90463e8e5d832",
+  "payloadSha256": "a4bea08bef363978cfc58d93099ed5b5be9564319f5e9c40156960b57bb5c109"
 }

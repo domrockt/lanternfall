@@ -40,12 +40,16 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { inflateSync, deflateSync } from "node:zlib";
 import { createHash } from "node:crypto";
+// Kontur-/Paletten-Pass der hardalpha-Lane: nach dem Zuschnitt werden die neu
+// freigelegten Silhouetten-Kanten einmal gehaertet, damit das committete PNG
+// unter `hardenSheet` idempotent bleibt (Test render3d-sheet-hardalpha).
+import { hardenSheet } from "./m11-sheet-hardalpha.mjs";
 
 const CELL = 96;
 const COLS = 4;
 const ROWS = 4;
 const ALPHA = 128; // Shader-Alpha-Test (BILLBOARD_ALPHA_TEST_BYTE)
-const MIN_ROW_PX = 3; // Silhouettenboden der frozen Probe
+const MIN_ROW_PX = 4; // 3-px-Boden der Probe + 1 px Reserve gegen Subpixel-Flicker (K4: 3-texel-Spitzen kippen zwischen Laeufen)
 const FILL_MIN = 0.7;
 const FILL_MAX = 0.9;
 const TYPES = ["harpy", "imp"];
@@ -343,6 +347,10 @@ function main() {
     if (doApply) {
       const changes = trimFringeRows(m.img);
       eintrag.aenderungen = changes;
+      // 1-px-Kontur auf die neu freigelegten Randzeilen (Alpha bleibt unberuehrt,
+      // Fill unveraendert); macht das PNG unter hardenSheet idempotent.
+      const hardened = hardenSheet(m.img.rgba, m.img.width, m.img.height, CELL, COLS, ROWS);
+      m.img.rgba = hardened.rgba;
       eintrag.nachher = { ...reportOf({ ...m, ...statsOf(m.img) }), sha256NachherPng: null };
       if (doWrite) {
         const png = encodePngRgba(m.img.width, m.img.height, m.img.rgba);

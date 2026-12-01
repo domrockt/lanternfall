@@ -7,7 +7,8 @@
  * Schwanz-/Hornspitze), die `computeContentFill` als Fuellung zaehlte, die der
  * gezeichnete Frame (96 Texel -> ~50 Bild-px, Nearest) aber unter dem 3-px-
  * Silhouettenboden der Probe nicht zeigt. Der Zuschnitt entfernt genau diese
- * Randzeilen (Regel MIN_ROW_PX = 3, siehe scripts/m11-gegner-harpy-imp-groesse.mjs).
+ * Randzeilen (Regel MIN_ROW_PX = 4, siehe scripts/m11-gegner-harpy-imp-groesse.mjs;
+ * 3-Texel-Spitzen kippen bei 96 -> ~47 Bild-px zwischen Laeufen, 5–8 Texel sind stabil).
  *
  * Gepinnt (Briefing K3):
  *  a) alle 16 Zellen beider Sheets beruehren die Zell-Ober-/Unterkante NICHT,
@@ -44,12 +45,13 @@ const CELL = 96;
 
 const TYPES = ["harpy", "imp"] as const;
 
-/** K1-Median `fillRender` (figurM/quadM) der frozen Probe, 3 Laeufe (noastc=1). */
-const FIGUR_GEMESSEN: Record<string, number> = { harpy: 0.8421, imp: 0.8262 };
+/** K4-Median `fillRender` (figurM/quadM) der frozen Probe, 2 stabile Laeufe (noastc=1,
+ *  1280x720): harpy 1,1599/1,4169 bzw. imp 0,8968/1,0812. */
+const FIGUR_GEMESSEN: Record<string, number> = { harpy: 0.8187, imp: 0.8294 };
 /** Erlaubter Ueberschuss des Sheets gegenueber der gezeichneten Figur. */
 const FILL_UEBERSCHUSS_MAX = 0.05;
-/** Fill nach dem Zuschnitt (exakt 82/96 bzw. 81/96, Schwelle 127). */
-const FILL_NACHHER: Record<string, number> = { harpy: 82 / 96, imp: 81 / 96 };
+/** Fill nach dem Zuschnitt (exakt 79/96 bzw. 80/96, Schwelle 127). */
+const FILL_NACHHER: Record<string, number> = { harpy: 79 / 96, imp: 80 / 96 };
 
 /**
  * c) sha256-16 der uebrigen Typ-Verzeichnisse (Stand K2-Commit 4c397a2f0).
@@ -138,7 +140,7 @@ describe("m11-gegner-harpy-imp-groesse: Zell-Bleed (a)", () => {
     }
   });
 
-  it("Randzeilen der Alpha-BBox haben >= 3 deckende Texel (Zuschnitt-Mechanik)", () => {
+  it("Randzeilen der Alpha-BBox haben >= 4 deckende Texel (Zuschnitt-Mechanik)", () => {
     for (const s of sheets) {
       for (let row = 0; row < 4; row++) {
         for (let col = 0; col < 4; col++) {
@@ -154,8 +156,8 @@ describe("m11-gegner-harpy-imp-groesse: Zell-Bleed (a)", () => {
           let bottom = CELL - 1;
           while (bottom > top && n[bottom] === 0) bottom--;
           if (top < 0) continue;
-          expect(n[top], `${s.type} r${row}c${col} obere Randzeile`).toBeGreaterThanOrEqual(3);
-          expect(n[bottom], `${s.type} r${row}c${col} untere Randzeile`).toBeGreaterThanOrEqual(3);
+          expect(n[top], `${s.type} r${row}c${col} obere Randzeile`).toBeGreaterThanOrEqual(4);
+          expect(n[bottom], `${s.type} r${row}c${col} untere Randzeile`).toBeGreaterThanOrEqual(4);
         }
       }
     }
