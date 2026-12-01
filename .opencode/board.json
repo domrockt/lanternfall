@@ -48247,21 +48247,33 @@
       "id": 30239,
       "title": "m11-render3d-fx-atlas-pixel K1: Vorher-Messung + Kontaktbogen + In-Game-Shot (1 Lauf, festschreiben)",
       "description": "Je Sprite (83): Farbanzahl, Anteil halbtransparenter Pixel, Kantenpixel 128<luma<255, Anteil Pixel >250, Alpha-BBox px. Mess-JSON + Kontaktbogen 83 Sprites + 4x-Nearest-Crops der 6 Waffen + In-Game-Shot M25 1280x720 echter Renderpfad. Belege nach ~/games/.evidence/m11-render3d-fx-atlas-pixel/, Vorher-Commit VOR dem Rebake. Akzeptanz: JSON mit 83 Eintraegen, alle genannten Felder, PNGs vorhanden, 0 JS-Fehler.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T05:29:14Z",
+          "by": "build",
+          "text": "doing → review: K1: 83/83 gemessen (max 50.815 RGBA-Farben, 30,9 % Halbtransparenz, 3.286 Near-White-Pixel, maxLuma 255), sheet-83 + 6 4x-Crops + In-Game M25 1280x720 (Atlas 59/59, 0 JS-Fehler, iGPU). Commit 335297b9."
+        }
+      ],
       "created": "2026-12-01T05:18:18Z",
-      "updated": "2026-12-01T05:18:18Z"
+      "updated": "2026-12-01T05:29:14Z"
     },
     {
       "id": 30240,
       "title": "m11-render3d-fx-atlas-pixel K2: scripts/m11-fx-atlas-pixel-rebake.mjs (512->128, <=8 Toene, harte Alpha, Luma<=250)",
       "description": "Skript: Quelle 512 -> Ziel 128 (Area-Downsample), Quantisierung <=8 Toene aus Sprite-Palette (Kern-Toene erhalten, keine Interpolation), alpha>=128->255 sonst 0, Luma-Deckel 250 fuer Palettentoene, RGBA8 PNG, Dateinamen/Raster unveraendert. Akzeptanz: Skript laeuft deterministisch, 2 Modi (measure/bake), keine Aenderung an fx.ts.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T05:29:14Z",
+          "by": "build",
+          "text": "todo → doing: Rebake-Skript geschrieben, Probelauf auf Temp-Kopie: 83/83, 0 Verstoesse, 8 Farben, 0 Halbtransparenz, luma<=250, BBox-Delta 0,00 %."
+        }
+      ],
       "created": "2026-12-01T05:18:18Z",
-      "updated": "2026-12-01T05:18:18Z"
+      "updated": "2026-12-01T05:29:14Z"
     },
     {
       "id": 30241,
