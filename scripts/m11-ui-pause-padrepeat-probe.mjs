@@ -34,7 +34,7 @@
 import { mkdirSync, writeFileSync, copyFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { ensureBuild, startServer, loadPlaywright, waitForScene, startRun } from "./harness.mjs";
+import { ensureBuild, startServer, loadPlaywright, waitForScene } from "./harness.mjs";
 
 const argv = process.argv.slice(2);
 const tag = (() => {
@@ -137,10 +137,21 @@ function countSteps(events, field, baseline) {
   return steps;
 }
 
+/** Titel + CharSelect per Tastatur (grosszuegige Timeouts: Parallel-Lanes-Last). */
+async function enterRun(page) {
+  await page.waitForFunction(() => Boolean(window.__lf), { timeout: 20000 });
+  await waitForScene(page, "title", 30000);
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Enter");
+  await waitForScene(page, "charselect", 20000);
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Enter");
+  await waitForScene(page, "run", 20000);
+}
+
 /** Titel + CharSelect per Tastatur, dann Pad-Start -> Pause, Fokus OPTIONEN, A. */
 async function openPauseOptions(page) {
-  await page.waitForFunction(() => Boolean(window.__lf), { timeout: 8000 });
-  await startRun(page);
+  await enterRun(page);
   await page.waitForTimeout(600);
   await press(page, BTN.start, 100);
   await page.waitForFunction(() => {
@@ -216,8 +227,8 @@ async function probePauseOptions(page, out) {
 /** Kontrolle Titel-Optionen: gleicher 1,2-s-Stick (Repeat dort bereits gemergt). */
 async function probeTitleOptions(page, out) {
   await page.goto(`http://127.0.0.1:${server.port}/?seed=7`);
-  await page.waitForFunction(() => Boolean(window.__lf), { timeout: 8000 });
-  await waitForScene(page, "title");
+  await page.waitForFunction(() => Boolean(window.__lf), { timeout: 20000 });
+  await waitForScene(page, "title", 30000);
   await page.waitForTimeout(500);
   await startRecorder(page);
   await press(page, BTN.right); // START -> OPTIONEN

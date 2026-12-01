@@ -50612,27 +50612,38 @@
       "id": 32463,
       "title": "m11-ui-pause-padrepeat K1: Vorher-Probe Pause-Optionen Repeat",
       "description": "scripts/m11-ui-pause-padrepeat-probe.mjs bauen: synthetisches Gamepad (navigator.getGamepads-Mock), Spiel starten, Pause oeffnen, Pausen-OPTIONEN oeffnen, Stick 1,2 s gedrueckt halten und Fokus-Wechsel im Pausen-Optionsmenue zaehlen; Kontrolle Titel-Optionen (>=3). 1280x720 + 640x360 Screenshots, 0 JS-Fehler. Grenzen VOR Messung im Skriptkopf festschreiben (K1-Gate: Pausenmenue Ist=1; Titel Ist>=3). Belege nach ~/games/.evidence/m11-ui-pause-padrepeat/vorher/. Abnahme: JSON + 2 Shots vorhanden, Messung dokumentiert, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "ui-dev",
       "notes": [
         {
           "at": "2026-12-01T14:25:08Z",
           "by": "build",
           "text": "todo → doing: Start: Vorher-Probe bauen (Grenzen im Skriptkopf vor Messung)."
+        },
+        {
+          "at": "2026-12-01T14:27:18Z",
+          "by": "build",
+          "text": "doing → review: Vorher belegt: Pausen-Optionsmenue 1 Fokus-Wechsel in 1,2 s gehaltenem Stick (Repeat fehlt), Titel-Optionen 11 (Kontrolle), Tap 1, simTimeDelta 0, 0 JS-Fehler. Beleg ~/games/.evidence/m11-ui-pause-padrepeat/vorher/probe-vorher.json, Commit c6dc7dd1."
         }
       ],
       "created": "2026-12-01T14:25:06Z",
-      "updated": "2026-12-01T14:25:08Z"
+      "updated": "2026-12-01T14:27:18Z"
     },
     {
       "id": 32464,
       "title": "m11-ui-pause-padrepeat K2: Fix UI.ts Pause-Options mit Repeat",
       "description": "In src/scenes/UI.ts handlePad den Options-Pfad auf gehaltene Aktionen umstellen: snapshot einmal lesen, readGamepadMoveActions(snapshot) an options.handlePadFrame(held, now) (API aus Title.ts abgeschrieben). Options-Pfad muss VOR dem 'keine Aktion'-Fruehreturn liegen, damit gehaltene Richtung jeden Frame tickt. Keine Aenderung an Options-Logik/Layout/Sound/Pause-Gate/anderen Szenen. Abnahme: npx tsc --noEmit rc=0, Diff nur UI.ts, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "ui-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:27:18Z",
+          "by": "build",
+          "text": "todo → doing: Fix in src/scenes/UI.ts: readGamepadMoveActions(snapshot) an options.handlePadFrame; Options-Pfad vor dem Fruehreturn."
+        }
+      ],
       "created": "2026-12-01T14:25:06Z",
-      "updated": "2026-12-01T14:25:06Z"
+      "updated": "2026-12-01T14:27:18Z"
     },
     {
       "id": 32465,
