@@ -84,7 +84,7 @@ mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | treant | W | 1 | 20261201-131405-treant-0c99 | failed | – | – | technisch: RuntimeError step 'animated' | nein |
 | treant | W | 2 | 20261201-131830-treant-b3c5 | done | 29,19 | 10-10/4-5/6-9/4-5 | AD 2/5 FAIL (Krone Noise, Palette 6/3/8 px, Arme 1-2 px, Augen nicht lesbar); 2x -> Proc bleibt | nein |
 | centipede | W | 1 | 20261201-131754-centipede-2fc8 | done | 1,02 | 4-12/7-10/8-12/7-10 | AD 2/5 FAIL (Weiss-/Grau-Drift statt bone, 0 Amber-Augen, Kopf zu gross, 1-px-Haarbeine) | nein |
-| centipede | W | 2 | 20261201-134129-centipede-f66e | queue | | | Beschreibung korrigiert (bone-Clamp, Amber-Augen mit Socket, Segmentplatten, dickere Beine) + cleanup rebuild | nein |
+| centipede | W | 2 | 20261201-134129-centipede-f66e | done | 0,02 | 4-8/4-9/4-7/4-9 | AD-Urteil ausstehend (Bake done, Dry-Run 0/16) | nein |
 
 **Zwischenfall 12:27-12:34Z:** 6 Picture-Submits (122701/122702) schlugen sofort mit Worker-seitigem `ModuleNotFoundError: No module named 'requests'` fehl (D:/assetfurnace Venv, forge_worker.py:195 -> mcp_server.py:108). Kein Rezept-/AD-Fehler; Retry 122836-wolf-konzept-9dfa lief 34 s sauber durch (Venv wieder da), danach die 5 uebrigen neu eingereicht. IDs der Fehlschlaege: horror-56f3, wolf-d21a, toad-7755, bomber-f51a, treant-1984, centipede-98a6 (1. Welle). Einzeln ok: slime 122553, wolf 122836, horror 123034. Danach wieder alle failed: toad bb78/950c, bomber 665e, treant c65f, centipede 27ab. **Erholung 12:35-12:39Z:** nach der Eskalation liefen toad/bomber/treant/centipede 86db/cc7f/6802/2d5a einzeln (submit+wait) sauber durch — Worker wieder ok. **Eskalation 12:34Z:** Zeile in ~/games/.dispatch/requests.md + teamchat-Post an claude (Venv D:/assetfurnace, mcp_server.py:108).
 

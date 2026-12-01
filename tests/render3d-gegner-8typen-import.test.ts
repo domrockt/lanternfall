@@ -35,7 +35,7 @@ const ENEMIES = join(ROOT, "public/v2/enemies");
 /** Typen des Briefings ohne Schmiede-Dir; Grund = K1-Beleg (Job-Id/Urteil). */
 const OFFLINE_BAKE: Record<string, string> = {
   bomber: "2x technisch gescheitert (20261201-130908-bomber-a192, 20261201-131830-bomber-a1dd) — Rig-Schritt animated exit 1, kein Bake",
-  centipede: "A1 art-director 2/5 FAIL (20261201-131754-centipede-2fc8: Weiss-/Grau-Drift, 0 Amber-Augen); A2 20261201-134129-centipede-f66e ohne PASS",
+  centipede: "A1 2/5 FAIL (20261201-131754-centipede-2fc8: Weiss-/Grau-Drift, 0 Amber-Augen); A2 (20261201-134129-centipede-f66e, image-Pfad, pin 0,02 %) ohne PASS",
   horror: "A1 3/5, A2 3/5 FAIL (20261201-124651-horror-5390, 20261201-131830-horror-8d16) — Bein-Tentakel, Profil-Auge, Koerper zu hell",
   mudling: "A1 2/5, A2 3/5 FAIL (20261201-125135-mudling-bd19, 20261201-131830-mudling-e13b) — Koerper graubraun statt mossNight/marsh",
   slime: "A1 2/5, A2 2/5 FAIL (20261201-123946-slime-37a2, 20261201-131830-slime-6559) — Weiss-Drift, Kuppel-Navy, 2-px-Augen; alt 4459 3/5, ed76 2/5",

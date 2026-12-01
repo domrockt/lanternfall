@@ -48,7 +48,7 @@ export const TYPES = [
   { id: "bomber", rezept: "bomber-prop.json", forge: null, failed: [], urteil: null,
     hinweis: "nie geforjt (nur Proc-Rezept-Bake)" },
   { id: "centipede", rezept: "centipede-prop.json",
-    forge: { doneDir: "20261201-131754-centipede-2fc8", albedo: "centipede_albedo.png" },
+    forge: { doneDir: "20261201-134129-centipede-f66e", albedo: "centipede_albedo.png" },
     failed: [], urteil: "2/5 FAIL (20261201-131754-centipede-2fc8)",
     hinweis: "A1 2/5 FAIL: Weiss-/Grau-Drift, 0 Amber-Augen, Kopf zu gross; A2 20261201-134129-centipede-f66e laeuft" },
   { id: "horror", rezept: "horror-prop.json",
