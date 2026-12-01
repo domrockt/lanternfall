@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33954,
+  "next": 33957,
   "cards": [
     {
       "id": 1,
@@ -54681,6 +54681,42 @@
       ],
       "created": "2026-12-01T20:28:41Z",
       "updated": "2026-12-01T20:50:41Z"
+    },
+    {
+      "id": 33954,
+      "title": "m11-fx-atlas-rebake-84-guard K0: IST-Beleg 83-vs-84 (Skript bricht ab)",
+      "description": "Reproduziere den harten Abbruch von scripts/m11-fx-atlas-pixel-rebake.mjs (erwartet 83, Snapshot hat 84 inkl. lantern-einschlag-f0). Beleg: rc!=0 + Fehlertext + Liste der 84 Dateien + betroffene Zeile, nach .evidence geschrieben. Nur lesen, keine Produktionsdatei patchen. Abnahme: Log mit Fehlertext und 84er-Zaehlung liegt vor, Zeilennummer dokumentiert.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T21:07:31+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33954, Merge branch m11-fx-atlas-rebake-84-guard (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T20:40:24Z",
+      "updated": "2026-12-01T20:40:24Z"
+    },
+    {
+      "id": 33955,
+      "title": "m11-fx-atlas-rebake-84-guard K1: abgeleitete Erwartung + Guard-Test",
+      "description": "Erwartung im Skript aus Dateiliste (Repo-Verzeichnis public/v2/fx) statt 83 ableiten; bake vergleicht Sets und nennt fehlende/ueberzaehlige Namen. Guard-Test tests/m11-fx-atlas-rebake-count.test.ts: jede FX-Quelle ist entweder im Atlas-Slot (fxSpriteTiles/fxHitImpactTiles/fxHitImpactEvoTiles) oder in einer begruendeten Nicht-Atlas-Liste; neue Datei ohne Zuordnung = rot. Abnahme: Test rot auf Ist-Stand (vor Fix), gruen danach, npx tsc --noEmit rc=0, npm test gruen.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T20:40:24Z",
+      "updated": "2026-12-01T20:40:24Z"
+    },
+    {
+      "id": 33956,
+      "title": "m11-fx-atlas-rebake-84-guard K2: --check-Dry-Run + Doku + .lane-done",
+      "description": "Neuer Modus --check: voller In-Memory-Lauf (decode+bake+Vertrag) ohne jeden Schreibzugriff. Abnahme: 84/84 Dateien erkannt, 0 Verstoesse, rc=0, git status --short vor/nach identisch (nur vorgelagerte board.json-Aenderung), JSON-Beleg in .evidence; docs/lanes/m11-fx-atlas-rebake-84-guard.md + .lane-done.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T20:40:24Z",
+      "updated": "2026-12-01T20:40:24Z"
     }
   ]
 }
