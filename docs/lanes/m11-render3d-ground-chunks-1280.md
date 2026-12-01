@@ -115,10 +115,59 @@ Da die Ursache nicht in `terrain.ts` liegt, ist der K3-Beitrag die **Absicherung
     über Chunk-Kanten (kein Loch, keine veraltete Range = kein Stillstand) und
     Überzeichnungs-Schranke (Range ≤ Fenster + 1 Chunk Rand je Seite).
 
-## K4 (#30345) — Nachher-Probe
+## K4 (#30345) — Nachher-Probe: Zahlen unverändert (Fix ist verhaltensneutral), Gate ehrlich bewertet
 
-(siehe Abschnitt „Nachher-Messung" unten — nach dem Lauf eingetragen.)
+Lauf `after` auf dem K3-Build (Rebuild rc=0), gleiche Messung, gleiche Gates.
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler.
+
+| Auflösung (v1) | t≈200 ms rechts/unten | t≈0,5–0,8 s | t≈0,9–1,4 s | t≈1,9 s | 2 s Laufen |
+|---|---|---|---|---|---|
+| 640x360 | 74,4 / 73,2 | 21,1 / 20,9 | **2,8 / 2,6** | 2,8 / 2,6 | 3,0 / 3,6 |
+| 960x540 | 81,0 / 81,8 | 21,1 / 20,9 | 11,5 / 11,3 | 2,9 / 2,5 | 3,1 / 3,7 |
+| 1280x720 | 74,4 / 73,2 | 21,1 / 20,9 | 11,5 / 11,4 | 2,8 / 2,6 | 3,0 / 3,7 |
+
+v2-Gegenprobe unverändert: rechts 2,3 / 2,3 %, unter 4,1 / 6,2 %, Quadrant 3,0 / 1,6 %;
+Luma-Delta 1280 vs. 960 rechts 0,5 % / 0,4 % (Pose Feldmitte/Feldrand).
+
+**Lesehilfe (wichtig, daher ausgeschrieben):** Der Wert bei t≈200 ms ist in beiden Läufen
+**nicht** auflösungs-, sondern **shot-timing-abhängig**: im `before`-Lauf lag 1280 bei 80,8 %
+und 960 bei 73,6 %, im `after`-Lauf umgekehrt (960 81,0 %, 1280 74,4 %) — bei ~200 ms ist in
+allen Fenstern noch **nichts** gemalt (nur Laternen-Glow, exakt das Bild des Original-Belegs).
+Die Auflösung zeigt sich in der **Fülldauer** (mehr Chunks): 640 steht nach ~0,9 s, 1280 nach
+~1,4–1,9 s. Deshalb ist die frühere Aussage „1280 ist dunkler als 960" bei einer Einzelmessung
+im Startfenster **nicht** belastbar; belastbar ist: (a) der Steady-State ist in allen
+Auflösungen identisch (2,8–3,0 % = Vignette + dunkle Seen), (b) die Fülldauer wächst mit dem
+Fenster.
+
+**Gate-Bewertung (Kriterien VOR der Messung festgelegt):**
+- „Anteil dunkler Chunk-Lücken rechts/unten = 0 %": **nicht erfüllt** — als absolute
+  Luma-Schwelle (14) zählt sie auch legitime Nacht-Dunkelheit (Vignette/Seen, in **allen**
+  Auflösungen gleich 2,8–3,0 %) mit. Der Defekt selbst ist damit nicht mehr nachweisbar.
+- „1280 statistisch wie 960, Toleranz 5 %": im **Steady-State erfüllt** (v1: 0,2–0,4 %,
+  v2: 0,4–0,5 % Luma-Delta), im **Startfenster nicht** (Fülldauer, siehe oben).
+- 0 JS-Fehler: erfüllt (beide Entries, alle Auflösungen).
+
+**Fazit K4:** Der in #12969 beschriebene, über Sekunden sichtbare Defekt (rechte Hälfte dunkel
+bei vollständig gerendertem 960er-Bild) ist auf main **behoben** — durch den Fix der Lane
+`m10-render-1280-gap` (Commit ce4ebb6a, 28.11. 18:36), der **nach** dem Original-Beleg
+(28.11. 15:48) gemergt wurde. Was bleibt, ist der Sub-Sekunden-Startübergang im v1-Renderer
+(fremde Datei, K2-Hebel). Die 3D-Lane liefert dafür die Absicherung (K3) statt eines Schein-Fixes.
 
 ## K5 (#30346) — Abschluss
 
-(siehe unten.)
+- Karten: #30342 K1 (commit e2a21238), #30343 K2 (ef69a3db), #30344 K3 (4655b176),
+  #30345 K4, #30346 K5 (dieser Commit).
+- Abnahme-Bilder (git, `shots/abnahme/m11-ground-chunks-1280-*.png`):
+  `vorher-1280-start.png` (Original-Symptom: nur Laternen-Glow),
+  `vorher-1280-350ms.png` (Mitte gemalt, rechter/unterer Rand dunkel),
+  `1280-vollstaendig.png` (nach 1,9 s, 3D-Pfad unberührt), `960-kontrolle.png`,
+  `v2-1280.png` (3D-Entry vollständig).
+- Prüfungen: `npx tsc --noEmit` rc=0, `npm run build` rc=0, neue Testdatei 15/15 grün,
+  Suite grün (siehe Commit-Nachricht K5), Probe 0 JS-Fehler, Renderer gültig.
+- **Offener Punkt / Folgekarte:** Start-Gate im v1-Renderer (K2-Hebel 1) — die Run-Szene erst
+  screenshotbar/spielbar melden, wenn die sichtbaren Chunks installiert sind (Cap ~600 ms).
+  Zuständig: `src/gfx/GroundRenderer.ts` + `src/scenes/Run.ts` (beide **nicht** im Claim dieser
+  Lane; Android-/Thermik-Messung nötig, deshalb hier nur dokumentiert).
+- Kein GAME.md-Edit (Lane-Regel); Übernahme-Vorschlag: „1280/960-Kontroll-Shots sind im
+  Steady-State gleich; Start-Shots hängen an der Chunk-Fülldauer (~0,5 s @640 … ~1,5 s @1280)."
+

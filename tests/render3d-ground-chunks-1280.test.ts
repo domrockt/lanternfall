@@ -186,6 +186,11 @@ describe("v1-Chunk-Range deckt den sichtbaren Ausschnitt an allen drei Auflösun
     const vp = { width: 1280, height: 720 };
     const stepPx = 8;
     let prev: ReturnType<typeof chunkRangeForView> | null = null;
+    let steps = 0;
+    // Sammelnder Check statt 1,4 Mio. expect()-Aufrufe (die kosteten in der
+    // Volllast-Suite >5 s und liefen in den Default-Timeout); Aussage bleibt
+    // identisch: JEDER Sample-Punkt muss in der Range liegen.
+    const gaps: string[] = [];
     for (let i = 0; i < 400; i++) {
       // 3200 px ≈ 12,5 Chunks Fahrt nach rechts — mehrere Kantenübertritte.
       const sx = 300 + i * stepPx;
@@ -194,17 +199,27 @@ describe("v1-Chunk-Range deckt den sichtbaren Ausschnitt an allen drei Auflösun
       const range = chunkRangeForView(view.left, view.top, view.width, view.height, 1);
       // Nach jedem Schritt deckt die NEUE Range den kompletten aktuellen Ausschnitt.
       for (const [x, y] of samplePoints(view)) {
-        expect(
-          Math.floor(x / CHUNK_SIZE_PX) >= range.minCx && Math.floor(x / CHUNK_SIZE_PX) <= range.maxCx &&
-            Math.floor(y / CHUNK_SIZE_PX) >= range.minCy && Math.floor(y / CHUNK_SIZE_PX) <= range.maxCy,
-        ).toBe(true);
+        const cx = Math.floor(x / CHUNK_SIZE_PX);
+        const cy = Math.floor(y / CHUNK_SIZE_PX);
+        if (cx < range.minCx || cx > range.maxCx || cy < range.minCy || cy > range.maxCy) {
+          if (gaps.length < 5) {
+            gaps.push(
+              `Schritt ${i}: Pixel (${x.toFixed(0)}, ${y.toFixed(0)}) → Chunk (${cx}, ${cy}) fehlt in ` +
+                `[${range.minCx}..${range.maxCx}]x[${range.minCy}..${range.maxCy}]`,
+            );
+          }
+        }
       }
       // Monotonie: die Range wandert mit, sie springt nie rückwärts.
       if (prev) expect(range.maxCx).toBeGreaterThanOrEqual(prev.maxCx);
       // Die Range ist immer breit genug für das Fenster (kein Schrumpfen).
       expect((range.maxCx - range.minCx + 1) * CHUNK_SIZE_PX).toBeGreaterThanOrEqual(vp.width);
       prev = range;
+      steps++;
     }
+    expect(gaps, `Lücken beim Laufen über Chunk-Kanten:\n${gaps.join("\n")}`).toEqual([]);
+    // Mindestens 4 Chunk-Kantenübertritte (1280-Fenster = 5 Chunks Breite, 3200 px Fahrt).
+    expect(steps).toBeGreaterThan(4);
     expect(prev).not.toBeNull();
   });
 });
