@@ -72,3 +72,7 @@ Zweit-/Satelliten-Art dokumentiert:
 
 Zählprobe (kein Produktcode, `~/tmp/…/k0-classify.mjs`): 84 Dateien,
 69 gebundene Namen, 15 ungebunden, 0 gebundene Namen ohne Datei.
+
+Beleg-Integrität (sha256 der Logs, 6c109efed-Stand):
+    381db42c461dbbaab6b6047057a420916173f17ee7b2ce3287c5774246aa91aa  k0-84.log
+    f8dc532bd83767cd1c6b908c1a001424982fc696b1f59f386085a9198ff5ad6c  k0-83.log
