@@ -54,6 +54,7 @@ import {
   demoHudCoreState,
   hudContentScaleStep,
   hudDisplaySize,
+  hudShownScale,
   hudViewModelWithBoss,
   LevelupPanelFeed,
   type LevelupPanelFields,
@@ -888,11 +889,25 @@ export function createRenderer(options: RendererOptions = {}): void {
   function resize(): void {
     const { w: rw, h: rh } = lowRes;
     const { scale } = hudDisplaySize(window.innerWidth, window.innerHeight, rw, rh);
-    canvas2.style.width = `${rw * scale}px`;
-    canvas2.style.height = `${rh * scale}px`;
+    // K1 (m11-render3d-entry-hud): Ist die ganzzahlige Geraete-Stufe 0 — also
+    // das Backing GROESSER als der Viewport (z. B. Default `res`=native
+    // 2560x1600 in einem 1280x720-Fenster) — liefert hudDisplaySize bewusst
+    // die Legacy-CSS-Stufe 1 (hud.ts hudDprStep/hudDisplayScale, Bestands-Pin).
+    // Die Buehne waere dann groesser als das Fenster; `body` zentriert sie
+    // (index.html: flex center), und der oben am Frame verankerte HUD-Kern
+    // (Strip y=0, HP y=15, Level/Timer y=1) liegt komplett AUSSERHALB des
+    // Viewports (K0-Befund: 0 sichtbare Pixel, obwohl 61440 Strip-Pixel
+    // gezeichnet werden). Deshalb wird die Anzeige hier auf den exakten
+    // Viewport-Fit geklemmt: Szene und HUD behalten EINE Skala und bleiben
+    // deckungsgleich, der Kern sitzt an der Fenster-Oberkante. Ganzzahlige
+    // Stufen (>= 1, Geraetegroesse) sind unveraendert — der Pfad greift nur
+    // im Stufe-0-Fall.
+    const shown = hudShownScale(window.innerWidth, window.innerHeight, rw, rh, scale);
+    canvas2.style.width = `${rw * shown}px`;
+    canvas2.style.height = `${rh * shown}px`;
     stage.style.width = canvas2.style.width;
     stage.style.height = canvas2.style.height;
-    hudOverlay.resize(rw, rh, scale);
+    hudOverlay.resize(rw, rh, shown);
   }
   window.addEventListener("resize", resize);
   resize();

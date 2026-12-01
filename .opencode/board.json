@@ -54256,27 +54256,38 @@
       "id": 33778,
       "title": "m11-render3d-entry-hud K0: Verify-first — HUD-Kern im Bind-Entry messen (keine Produktdatei aendern)",
       "description": "Probe ?sim=bind&combatMode=player bei 1280x720 und 640x360 (native + res=host), 0 JS-Fehler. Tabelle: Herzen/HP, XP, Level, Timer, Boss-Banner, Level-up-Panel sichtbar? Pixel-Scan der HUD-Canvas-Zonen + Composite-Shots. Kette Quelle->VM->draw->Canvas belegen. Abnahme: Baseline-Zahlen + Datei:Zeile in docs/lanes/m11-render3d-entry-hud.md, kein src/-Edit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T20:28:44Z",
           "by": "build",
           "text": "todo → doing: K0 gestartet: Probe-Skript scripts/m11-entry-hud-probe.mjs (native+host, 1280x720/640x360)"
+        },
+        {
+          "at": "2026-12-01T20:36:45Z",
+          "by": "build",
+          "text": "doing → review: K0 fertig (2493ef6b7): HUD-Kern geplant+gezeichnet (61440/3816/25440/672/840 HUD-Pixel), auf dem Schirm 0/0/0/0/0 px — Buehne 2560x1600 @ y=-440 (1280) bzw. y=-620 (640) zentriert, Kern oben ausserhalb. Ursache hud.ts:829 (Stufe 0 -> CSS 1) + main.ts:888-896."
         }
       ],
       "created": "2026-12-01T20:28:41Z",
-      "updated": "2026-12-01T20:28:44Z"
+      "updated": "2026-12-01T20:36:45Z"
     },
     {
       "id": 33779,
       "title": "m11-render3d-entry-hud K1: Fix — HUD-Kern im Bind-Entry sichtbar (main.ts/hud.ts)",
       "description": "Ursache aus K0 beheben, ohne simSource.ts zu editieren. Abnahme: HUD-Canvas-Zonen (Strip/HP/XP/Level/Timer) im 1280er und 640er Composite-Shot per Pixel-Scan > 0, 0 JS-Fehler, Draw-Calls +0 gegen K0, p95 +0,0 ms.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T20:36:45Z",
+          "by": "build",
+          "text": "todo → doing: Fix: CSS-Anzeige in resize() auf Viewport-Fit klemmen (Stufe 0)"
+        }
+      ],
       "created": "2026-12-01T20:28:41Z",
-      "updated": "2026-12-01T20:28:41Z"
+      "updated": "2026-12-01T20:36:45Z"
     },
     {
       "id": 33780,
