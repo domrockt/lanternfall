@@ -54319,37 +54319,54 @@
       "id": 33661,
       "title": "m11-render3d-waffenparitaet-v1 K3 ember: Homing nur im Bild +10 %",
       "description": "ember bleibt Homing-Projektil, Zielwahl nur im sichtbaren Bereich +10 % Rand. Abnahme: Test pinnt Rand (Ziel bei 1,05x Halbbreite erlaubt, 1,15x nicht), Probe-Offscreen-Anteil, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T20:43:33Z",
           "by": "build",
           "text": "todo → doing: K3 angelaufen: ember-Zielwahl nur im Bild +10 %."
+        },
+        {
+          "at": "2026-12-01T21:04:48Z",
+          "by": "build",
+          "text": "doing → review: K3 commit 65935cd40: ember bleibt Homing, Zielwahl im Sichtanker mit +10 % Rand (EMBER_VIEW_MARGIN 1.1), andere Projektile unveraendert. Tests: 1,05x anvisiert, 1,15x nicht."
         }
       ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T20:43:33Z"
+      "updated": "2026-12-01T21:04:48Z"
     },
     {
       "id": 33662,
       "title": "m11-render3d-waffenparitaet-v1 K4 NACHHER + Pins: gleiche Probe, gleiche Gates, Tests",
       "description": "Gleiche Probe wie K0 (3 Seeds, 2 min, 640x360+1280x720) fuer den Nachher-JSON; Gates: Offscreen-Kills <=30 %, Gegner im Bild 1:00 >=3, TTK T0 +/-25 % v1, 30-min-Guard gruen, 0 JS-Fehler, Mesa-Renderer. Tests tests/render3d-waffenparitaet-v1.test.ts pinnen Nahbereich vs. Projektil, SSOT-Werte, Stufen, Determinismus. Abnahme: npm run build rc=0, npx tsc --noEmit rc=0, npm test gruen, Commit.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:04:48Z",
+          "by": "build",
+          "text": "todo → review: K4 commit f7e545b6a: Nachher-Probe 11/11 Gates gruen (Offscreen 3,1 %, view60 3,33, TTK Erstkontakt 1,475 s, thorn 912/0 Homing, flail/frost/storm/lantern 0 Projektile). Probe-Messfehler behoben (Wrapper schluckte spec/aimMargin). build rc=0, tsc rc=0, 6059 Tests. Belegshots 1280/640 in shots/abnahme, Renderer Mesa RPL-S, 0 JS-Fehler. Offen/fremd: main.ts spawnt Schuss-VFX nur aus Projektilen -> 4 Direktwaffen ohne Schuss-Effekt, Bedarf in .dispatch/requests.md."
+        }
+      ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T20:22:25Z"
+      "updated": "2026-12-01T21:04:48Z"
     },
     {
       "id": 33663,
       "title": "m11-render3d-waffenparitaet-v1 K5 Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-waffenparitaet-v1.md: Waffen-Tabelle SSOT->Bind, Vorher/Nachher je Gate, AD-Urteil (skill scene-review-vs-target, >=4/5), offene Punkte. .lane-done mit Kernzahlen. Abnahme: Doku committed, Belege unter ~/games/.evidence/ referenziert, .lane-done committed.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:04:48Z",
+          "by": "build",
+          "text": "todo → doing: K5 angelaufen: Doku + AD-Urteil + .lane-done."
+        }
+      ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T20:22:25Z"
+      "updated": "2026-12-01T21:04:48Z"
     }
   ]
 }

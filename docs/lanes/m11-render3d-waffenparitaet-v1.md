@@ -159,3 +159,77 @@ Schuss-Effekt**, nur die (je Waffe eigenen) Treffer-Einschläge. `main.ts` ist i
 fremd geclaimt; der 6-Zeilen-Bedarf (simSource-Fire-Ring → `fx.spawnWeaponFx`) steht in
 `/home/ai/games/.dispatch/requests.md`. Belegbilder:
 `shots/abnahme/m11-waffenparitaet-1280x720.png`, `…-640x360.png`.
+
+---
+
+## K5 Waffen-Tabelle: v1-SSOT → Bind-Pfad (Endstand)
+
+| Waffe | v1-SSOT (Datei:Zeile) | Bind-Pfad (nach dieser Lane) | Werte-Quelle |
+|---|---|---|---|
+| flail | `CombatSystem.fireFlail` (halfArc `π/2.2`, dur 0,24, Sektor um `baseAngle`, `count>=2` = zweiter Bogen um +π), Fundstelle `src/systems/CombatSystem.ts:395-560` | `fireDirectWeapon()` + `flailHitsArc()`: Sektor ±`FLAIL_HALF_ARC_RAD` um `lookAngle`, beidseitig ab `count>=2`; Radius/Knockback/Cooldown aus dem Build | `weapons.ts` 56→94 px, kb 55→88 |
+| frost | `fireFrost` (`radius`+Gegnerradius, `slow`, `slowTimer 1,4`, `freeze`) `CombatSystem.ts:603-660` | `fireDirectWeapon()`: Kreis um den Spieler, `slowTimer = FROST_SLOW_TIME_S` (1,4 s), Freeze aus der Stufe | `weapons.ts` 38→78 px, slow 0,25→0,60, freeze 0,3→1,1 |
+| thorn | `fireThorn` (Fächer 0,85 rad, kein Ziel, Leben 1,2 s, `effRadius(4)`, Pierce) `CombatSystem.ts:667-710` | `fireThornFan()` + `THORN_SPEC`: `count` Dornen, Spanne 0,85 rad in Blickrichtung, kein Homing, Leben 1,2 s, r 4 px | `weapons.ts` count 3→7, pierce 0→4, speed 240→280 |
+| storm | `fireStorm` (Zielbox 290/190, `rng.pick`, `count` Blitze; Kette: `chain`, 110 px, 0,75×) `CombatSystem.ts:930-987` | `fireStorm()`: Zielbox 290/190, ein `combatRng`-Zug je Blitz, Kette ≤110 px / 0,75× / max 8 | `weapons.ts` count 1→5, chain 0→6, cd 2,20→1,45 |
+| lantern | `fireLantern` + `updateOrbs` (Orbit `radius`, 2,1 rad/s, Treffer `e.radius+9`, 0,3 s je Gegner, `duration`) `CombatSystem.ts:987-1120` | `fireLanternOrbs()` + `stepLanternOrbits()`: kreisende Lichter, Zustand je Slot (`playerOrbState`, überlebt Rebuild) | `weapons.ts` Radius 34→62, Dauer 2,4→5,2, count 1→5 |
+| ember | `fireEmber` (Homing auf nächsten Gegner, `speed`, Pierce) `CombatSystem.ts:352-402` | unverändert Homing-Projektil; **Zielwahl nur im Sichtanker +10 %** (`EMBER_VIEW_MARGIN`) | `weapons.ts` dmg 10→28, cd 0,90→0,50, count 1→4, pierce 0→3 |
+
+Abweichungen (begründet, keine neuen Spielzahlen):
+1. **storm ohne Bild-Ziel feuert nicht** (v1 fällt auf alle Gegner zurück) — sonst Offscreen-Kills,
+   gegen das Gate ≤ 30 %.
+2. **storm-Kettenziel** darf wie in v1 auch Gegner außerhalb der Box treffen (Sprung ≤ 110 px);
+   der Startpunkt liegt immer in der Box.
+3. **Trefferradius der Projektil-Waffen:** thorn nutzt den v1-Wert 4 px; ember behält den
+   Bind-Interim-Radius 8 px (`weapons.ts` definiert keinen Projektil-Radius, K3 ist eine
+   Reichweiten-Karte) — als offener Punkt notiert.
+4. **Dauer-Mods** (`effectiveDuration`, z. B. Hourglass) werden im Bind-Rebuild weiterhin nicht
+   auf Freeze/Lantern-Standzeit angewandt (Build-Mathe, nicht Waffenverhalten) — offener Punkt.
+
+---
+
+## AD-Abnahme (art-director, Runde 1 — FAIL)
+
+Skill `scene-review-vs-target`, Beleg `shots/abnahme/m11-waffenparitaet-1280x720.png` (60 s,
+6 Waffen L4, Mesa RPL-S, 0 JS-Fehler) + `…-640x360.png`.
+
+**Gate „jede Waffe liest sich als ihre eigene Form": (a) Ist-Zustand 1/5 — FAIL.**
+(b) Prognose MIT main.ts-Verdrahtung: **3/5 (max. 3,5)** — die Formen wären unterscheidbar,
+aber im Bild nicht ablesbar (warme Effekte verschwinden im 50-%-Orange-Lichtkreis, Effekte
+bleiben bei diesem Zoom 1–3 Screen-px).
+
+Kern der Begründung (wörtlich zusammengefasst): keine der 6 Waffen ist als Form erkennbar —
+flail/frost/storm/lantern haben bekannt keinen Schuss-Effekt, aber auch ember/thorn erscheinen
+nur als 1-px-Striche; ein Spieler würde nicht erkennen, dass 6 Waffen auf L4 laufen. Dazu
+Szenen-Befunde außerhalb dieser Lane (Boden > 50 % einförmig, nur 1 Gegner sichtbar, Held
+15 %/33 % statt 8–10 %, Laternen-Glow als Rechteck-Klotz, Cyan-Kante statt dunkler Kontur).
+
+**Hebel, den die AD für die Wiederabnahme fordert:**
+1. **main.ts verdrahten** (fremd geclaimt, Bedarf in `.dispatch/requests.md`): Schuss-Effekt für
+   flail/frost/storm/lantern aus einem Sim-Fire-Event statt nur aus dem Projektil-Pool.
+2. Mindestgröße der Schuss-Effekte ~10–16 Screen-px + Screen-Space-Skalierung (`weaponsVfx.ts`,
+   greift erst nach 1.).
+3. Laternen-Kopf-Glow (Rechteck-Klotz) und Laternen-Bodenkreis (55 % → 25–30 % Breite, harte
+   3-Stufen-Kanten) — `post.ts`/`props.ts`, fremd.
+4. Für die Wiederabnahme **GIF/Frameserie 1–3 s um die Auslösung je Waffe** (zwei Stills ohne
+   Bewegungsbeleg reichen der AD nicht).
+
+## Status der Lane (ehrlich)
+
+- **SIM-Parität vollständig und gemessen grün:** 11/11 Gates, 6059 Tests, build/tsc rc=0,
+  0 JS-Fehler, Mesa-Renderer. Die Briefing-Zahlen sind erfüllt (Kills außerhalb 70,6 %/68,2 %
+  → **3,1 %**; Gegner im Bild 1:00 **3,33**; TTK Erstkontakt 2,32 → **1,475 s**).
+- **AD-Gate rot (1/5)** aus einem Grund, der in dieser Lane strukturell nicht heilbar ist:
+  der Schuss-VFX-Trigger liegt in `src/render3d/main.ts` (`feedLiveWeaponVfx()` speist sich
+  ausschließlich aus `weaponShotTracker.detect(projectilePool)`, `main.ts:1466-1485`), und
+  `main.ts` ist fremd geclaimt. Zusätzlich fremde Szenenhebel (Punkt 3/4 oben).
+- **Deshalb endet die Lane OHNE `.lane-done`** — der Lead/Disponent entscheidet über einen
+  Merge-Job (Sim-Parität ist ein Netto-Gewinn: 4 Waffen töten nicht mehr als Homing-Geschosse)
+  und legt den Verdrahtungs-Job mit der belegten Datei an. Kein Blind-Fix, kein viertes
+  Verify-Spiel.
+
+Kernzahlen für die Übergabe:
+| Kennzahl | Vorher | Nachher | Hebel |
+|---|---|---|---|
+| Kills außerhalb des Bildes (640×360, 3 Seeds, 2 min) | 70,6 % (Briefing) / 68,2 % (6-Waffen-Build) | **3,1 %** | `src/render3d/simSource.ts` fireDirectWeapon/fireStorm/fireThornFan |
+| Gegner im Bild bei 1:00 | 0,15 | **3,33** | dito (Nahbereich statt Homing) |
+| TTK Tier-0 ab Erstkontakt | 2,317 s | **1,475 s** | dito |
+| Schuss-Optik je Waffe (AD) | – | **1/5 FAIL** | `src/render3d/main.ts:1466` (fremd) |
