@@ -7,8 +7,10 @@ moss_isle 315/34, root 856/85, pebble 2412/228, leaf 1103/107, tuft 3927/373. Ke
 gegenstandslos, keine bestehende Art angefasst, kein Rebake (Kacheln 8-14 gebunden, 128 Texel/m).
 Geaendert: nur beobachtende Helfer in details.ts (KIND_BY_SPRITE 8-14, NEARBAND_R, countDetailsByKindNear,
 detailInventory) + Guard-Test (Dichte-Tabelle, Arten-Abdeckung, Seed-Determinismus) 4/4.
-MESSUNG (K3): render-neutral, 6/6 Standbilder sha256-gleich; Draw-Calls 9->9 (+0), Dreiecke 77844 identisch,
-JS-p95 0,30->0,30 ms (640) / 0,10->0,20 ms (1280); 0 JS-Fehler; Renderer Mesa Intel (RPL-S), kein SwiftShader.
+MESSUNG (K3): render-neutral, 5/5 Standbilder sha256-gleich; Draw-Calls 9->9 (+0), Dreiecke 77844 identisch,
+JS-p95 0,30->0,30 ms (640) / 0,10->0,20 ms (1280) im Vorher/Nachher-Paar derselben Sitzung; p95 ist host-lastabhaengig
+(Einzellauf unter Fremdlast 2,1/1,6 ms bei bitgleichem Bild) -> Aussage stuetzt sich auf 5/5 sha256-gleiche Bilder
++ identische Dreiecke. 0 JS-Fehler; Renderer Mesa Intel (RPL-S), kein SwiftShader.
 SICHT (K4): art-director FAIL 2/5 (Struktur 2, Sprenkel 1, Kanten 2, Palette 2) — Menge da, Lesbarkeit nicht.
 Ursache belegt: DETAIL_FRAG (details.ts Z.640ff.) hat KEINEN Lichtterm (Decals schwarz im Laternenkreis),
 ~1,2 flache Stempel/m² auf ~2-m-Jitter-Gitter, 1 Atlas-Silhouette je Typ, 128 T/m gegen 32 T/m Welt.

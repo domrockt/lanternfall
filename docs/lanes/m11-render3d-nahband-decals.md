@@ -63,6 +63,9 @@ mit Rand) sind **alle** bereits als Instanzen vorhanden und im Nahband dicht
 (Sprite 8–14) bereits in `assets/world/detail-set.ts` angelegt; `DetailLayer`
 platziert die komplette `MOOR_DETAILS`-Liste.
 
+`detailInventory()` scannt das ganze 96×96-m-Feld — nur für Init/Probe gedacht,
+nie im Frame-Pfad (der Konstruktor ruft es einmal).
+
 Nur der Probe-Zähler war blind: `KIND_BY_SPRITE` kannte die Indizes 8–14 nicht
 und zählte sie als `sprite8`…`sprite14`. Diese Lane ergänzt die Namen
 (beobachtend, kein Renderpfad) und exportiert `countDetailsByKindNear` /
@@ -141,8 +144,16 @@ Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
 | Dreiecke/Frame | 77 844 | 77 844 | unverändert ✔ |
 | JS-Frame-Zeit p95 640×360 | 0,30 ms | 0,30 ms | ≤ +0,3 ms ✔ |
 | JS-Frame-Zeit p95 1280×720 | 0,10 ms | 0,20 ms | ≤ +0,3 ms ✔ (Timer-Granularität 0,1 ms) |
+
+Hinweis zur p95-Messung: sie ist host-lastabhängig (`gl.finish()` misst die
+GPU-Abarbeitung mit). Ein späterer Einzellauf unter paralleler Fremdlast ergab
+2,1 ms (640) / 1,6 ms (1280) bei **bitgleichem** Bild — deshalb gilt das Tor für
+das Vorher/Nachher-Paar derselben Sitzung (0,30 → 0,30 / 0,10 → 0,20); die
+Aussage „+0" stützt sich auf die Render-Neutralität (5/5 Bilder sha256-gleich,
+Dreiecke identisch), nicht auf eine Einzelzahl. Varianten-Beleg:
+`nahband-decals-final.json`.
 | countsByKind / Nahband | – | identisch | ✔ |
-| PNG-Standbilder (5 Dateien) | – | **6/6 sha256-gleich** | Render-neutral ✔ |
+| PNG-Standbilder (5 Dateien) | – | **5/5 sha256-gleich** | Render-neutral ✔ |
 | neue Arten im Nahband sichtbar | – | – | entfällt: keine neue Art (K0) |
 
 Die „after"-Läufe dienen als Render-Neutralitäts-Beleg für die K0-Helfer
@@ -260,7 +271,7 @@ gleichförmig.
 
 **Geändert (nur `details.ts`, beobachtend):** `KIND_BY_SPRITE` 8–14,
 `NEARBAND_R`, `countDetailsByKindNear`, `detailInventory` (+ Konstruktor nutzt
-`detailInventory()` als eine Quelle). Render-Neutralität belegt: 6/6 Standbilder
+`detailInventory()` als eine Quelle). Render-Neutralität belegt: 5/5 Standbilder
 sha256-gleich, Draw-Calls 9 → 9, Dreiecke 77 844 → 77 844.
 
 **Tore:** `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test`
