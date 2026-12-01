@@ -401,11 +401,12 @@ function spritePlaceholderTexture(): THREE.DataTexture {
 
 /**
  * Runtime-Atlas laden (nur Browser-Kontext): lädt alle gebundenen Frames,
- * blittet sie auf 128-px-Tiles (Downsample 512→128, geglättet — eine
- * Pixelgröße) in eine 1024×1280-Canvas und erzeugt die Atlas-Textur. `null` in
- * node (kein DOM — FxLayer-Konstruktor bleibt node-fähig für fx-layer-Tests;
- * dort rendert alles prozedural). Ein fehlgeschlagener Frame → `failed`
- * (dauerhaft prozedural), keine Ausnahme.
+ * blittet sie 1:1 auf 128-px-Tiles (die Rebake-Quellen in `public/v2/fx/`
+ * sind exakt 128 px — keine Skalierung, deshalb pixel-exakt) in eine
+ * 1024×1280-Canvas und erzeugt die Atlas-Textur. `null` in node (kein DOM —
+ * FxLayer-Konstruktor bleibt node-fähig für fx-layer-Tests; dort rendert alles
+ * prozedural). Ein fehlgeschlagener Frame → `failed` (dauerhaft prozedural),
+ * keine Ausnahme.
  */
 export function loadFxSpriteAtlas(baseUrl: string = FX_SPRITE_BASE_URL): FxSpriteAtlasStatus | null {
   if (typeof document === "undefined") return null;
@@ -420,8 +421,10 @@ export function loadFxSpriteAtlas(baseUrl: string = FX_SPRITE_BASE_URL): FxSprit
     canvas.width = FX_SPRITE_ATLAS_PX;
     canvas.height = FX_SPRITE_ATLAS_HEIGHT_PX;
     const ctx = canvas.getContext("2d")!;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
+    // Quellen sind 128 px und Tiles sind 128 px → 1:1-Blit: Smoothing hat hier
+    // KEINE Wirkung (kein Resample). Bewusst aus, damit auch ein künftig
+    // größerer Quell-Frame nicht bilinear verschmiert wird.
+    ctx.imageSmoothingEnabled = false;
     const jobs = tiles.map((t) =>
       new Promise<void>((resolveTile, rejectTile) => {
         const img = new Image();
