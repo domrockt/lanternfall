@@ -99,9 +99,78 @@ Skriptversion) ergeben **byte-identische** 83 Dateien:
 `diff <(sha256sum …/dst/*.png|sort) <(sha256sum public/v2/fx/*.png|sort)` = 0
 Zeilen. Kein RNG, stabile Sortier-Tiebreaker (r,g,b), Median-Cut deterministisch.
 
-## K3-Nachweis (nach Bake)
+## K3-Ergebnis (nach Bake, gemessen mit demselben Werkzeug)
 
-Siehe `## K3-Ergebnis` unten (nach dem Lauf ergänzt).
+`--bake` + `--measure --tag=nachher` → **83/83 im Korridor, 0 Verstöße**
+(`~/games/.evidence/m11-render3d-fx-atlas-pixel/fx-atlas-nachher2.json` = Stand nach der
+Korrektur-Runde, `sheet-83-nachher2.png`,
+`fx-atlas-bake-report.json`):
+
+| Kennzahl | Vorher | Nachher |
+|---|---|---|
+| Dateien | 83 | 83 (keine gelöscht/umbenannt/neu) |
+| Bildmaße | 83/83 128×128 | 83/83 128×128 |
+| max. sichtbare Farben je Sprite | 3 011 | **8** |
+| halbtransparente Pixel (max./Sprite) | 8 237 (50,3 %) | **0** |
+| Pixel mit luma > 250 (max./Sprite) | 3 286 | **0** |
+| max. luma | 255,0 | **250,0** |
+| Alpha-BBox-Delta (max., 83 Sprites) | – | **0,00 %** (Ursprung + Größe identisch) |
+| Summe Dateibytes | 13 455 684 | 181 087 (1,3 %) |
+| Farben je Sprite (Ø / min) | – | 7,4 / ≤ 8 (24 Sprites haben < 8, weil ihre Cluster nach dem Downsample weniger distinct Töne haben) |
+| geänderte Pfade `git status public/v2/fx` | – | 83 × `M`, 0 `D`/`??` |
+| `git diff main -- src/render3d/fx.ts` | – | **0 Zeilen** |
+| `npx tsc --noEmit` / `npm test` | – | rc=0 / 508 Dateien · 5 346 Tests grün |
+
+Der Byte-Rückgang ist die härtere Rasterung (8 Töne statt ~50 815 RGBA-Werte,
+harte Alpha) — Bild-px bleiben 128×128, `drawImage` bleibt 1:1.
+
+**Korrektur-Runde (1×, Befund aus der ersten Nachher-Messung):** 7 Sprites
+hatten **doppelte Palettentöne** (mehrere Median-Cut-Boxen fielen auf
+`(250,250,250)`; `flail-einschlag-f0` hatte effektiv nur **3** Töne,
+`storm-blitz-f0` nur 4). Ursache: Palettenaufnahme ohne Mindestabstand. Fix im
+Skript: Aufnahme mit Mindestabstand 14 (RGB-Euklid), restliche Plätze mit
+häufigen, aber deutlich verschiedenen Tönen auffüllen (Score `count ×
+Abstand²`, stabiler Tiebreaker) — kein Hand-Tuning, keine neuen Farben.
+Ergebnis: 0 Duplikate, `flail-einschlag-f0` 8 distinct Töne, `storm-blitz-f0`
+7; Messung `fx-atlas-nachher2.json`, alle Korridore erneut grün (BBox 0,00 %).
+
+**Bindungs-Befund (wichtig für „Treffer als weiße Kapsel“):** Der Runtime-Atlas
+bindet nur **59 der 83** Frames (`WEAPON_VFX_SPRITES`, Haupt-Flipbooks). Die
+**24 ungebundenen** Dateien sind alle `*-einschlag-f0`, `flail-schwung-f0..f5`,
+`lantern-orbit-aura-f0..f5`, `eternal-winter-eisspitzen-f0`,
+`soul-beacon-aura-f0`, `thunder-seal-kettenblitz-f0`. `SIM_EVENT.HIT` rendert
+in `src/render3d/fx.ts` (`onSimEvent`) die prozedurale Glow-Maske ohne
+Sprite-Frame. Der „weiße Kapsel“-Treffer ist damit **nicht** durch den Rebake
+behebbar; die Einschlag-Sprites liegen zwar jetzt spielgerecht vor, sind aber
+im Spielpfad ungenutzt. Hebel (fremder Claim, `fx.ts`): HIT auf die
+`*-einschlag`-Tiles binden (Tile-Lookup + iSprite-Flag im HIT-Zweig). Als
+Zeile in `~/games/.dispatch/requests.md` gemeldet.
+
+## K5 — Nachher-In-Game (gleicher Aufbau wie Vorher)
+
+`node scripts/m11-fx-zielbild-ad-probe.mjs --tag=nachher` (gleiche Zielszene
+m25, 1280×720, echter Renderpfad, gleicher Kamera-Moment):
+
+- Renderer `ANGLE (Intel, Mesa Graphics (RPL-S))` (iGPU), **0 JS-Fehler**,
+  Sprite-Atlas ready **59/59**, 30 echte Gegner-Sheets, alle 9 Probe-Tore PASS.
+- `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/gruppe-nachher-waffen.png`
+  (+ `-evo`), `sheet-nachher-*`, `still-nachher-<id>.png`,
+  `m11-fx-zielbild-ad-nachher.json`.
+- Gleicher Moment, 3×-nearest Vorher|Nachher je Signatur:
+  `~/games/.evidence/m11-render3d-fx-atlas-pixel/ingame-crops/vergleich-<id>.png`.
+- Messbare Wirkung im Spielgeschehen (Diff-Fläche `effectPx`, Stand nach der
+  Korrektur-Runde): der weiche additive Saum fällt weg — Ember 2 370 → 2 073,
+  Frost 5 947 → 4 996, Flail 4 969 → 2 887, Storm 7 465 → 6 349,
+  Phoenix 34 351 → 31 831, Thorn-Storm 51 613 → 38 691. Sichtbar: Frost-
+  Kristalle und Flail-Bogen haben harte, blockige Kanten statt Leucht-Schliere;
+  Near-White bleibt 0 % (Gate `nearWhiteGroups`), FX-JS-p95 unverändert 0,1 ms.
+- Das ist die gewollte Richtung (weniger Wasch-Halo), kostet aber
+  Leuchtfläche: der Flail-Bogen und der Storm-Blitz sind im Chaos dünner
+  (AD-Urteil unten).
+
+## Art-Director-Abnahme
+
+(siehe `## AD-Urteil` am Ende)
 
 ## K4 — Test-Pin
 
