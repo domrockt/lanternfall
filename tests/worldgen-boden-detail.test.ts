@@ -60,7 +60,7 @@ const MIN_PER_TYPE: Record<string, number> = {
   detail_tritte: 180,
   detail_rinne: 110,
   detail_moss_isle: 60,
-  detail_moss_fleck: 280,
+  detail_moss_fleck: 180, // Ist 282 (vorher 835; Dichte-Tabelle 2026-12-01)
   detail_root: 140,
 };
 

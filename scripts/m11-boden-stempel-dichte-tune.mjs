@@ -15,19 +15,19 @@ const require = createRequire(import.meta.url);
 
 /** Ziel-Instanzen auf dem 4×4-Renderfeld (K0-Ist = 16 755 placeDetails). */
 const TARGET = {
-  detail_tuft: 1850,
-  detail_pebble: 780,
-  detail_leaf: 390,
-  detail_clod: 480,
+  detail_tuft: 1720,
+  detail_pebble: 700,
+  detail_leaf: 360,
+  detail_clod: 430,
   detail_mushlight: 204,
-  detail_bone: 360,
-  detail_crack: 1200,
-  detail_puddle: 500,
-  detail_tritte: 620,
-  detail_rinne: 700,
-  detail_moss_isle: 340,
-  detail_moss_fleck: 600,
-  detail_root: 900,
+  detail_bone: 330,
+  detail_crack: 1360,
+  detail_puddle: 560,
+  detail_tritte: 600,
+  detail_rinne: 720,
+  detail_moss_isle: 380,
+  detail_moss_fleck: 520,
+  detail_root: 1020,
 };
 
 const vite = await import("vite");
