@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32667,
+  "next": 32689,
   "cards": [
     {
       "id": 1,
@@ -50988,77 +50988,67 @@
       "updated": "2026-12-01T14:25:06Z"
     },
     {
-      "id": 32662,
-      "title": "m11-render3d-weapon-storm-sprite K1: Vorher-Probe (640x360, 2 Seeds) + Sprite-Kopie",
-      "description": "Probe scripts/m11-weapon-storm-sprite-probe.mjs bauen (Grenzen im Skriptkopf fixiert: G3 ratio>=1.25, G4 b-r>=+30, G5 Diff>=25/255), VORHER mit aktuellem Stand messen (2 Seeds, 640x360, >=2 Gegner im Bild), Original-Sprites nach ~/games/.evidence/m11-render3d-weapon-storm-sprite/vorher/ kopieren, JSON+PNG als Beleg committen (nur Probe+Doku). AK: probe-vorher-seed*.json vorhanden, Vorher-Zahlen dokumentiert, 0 JS-Fehler.",
+      "id": 32682,
+      "title": "m11-render3d-entry-sicht-dichte K1: VORHER-Probe 3 Seeds x 640/1280 x 0:00-3:00 + Sicht-Shot 1:00",
+      "description": "Vorher-Messung VOR jedem Fix. Probe-Skript scripts/m11-entry-sicht-dichte-probe.mjs (Werkzeug, max 2 Edit-Iterationen) misst 3 Seeds (101/202/404), Modi bot/off/player, 0:00-3:00, Sichtfeld 640x360 und 1280x720: Ø Gegner im Bild, Offscreen-Kill-Anteil, TTK Tier-0, Kills/min, JS-Fehler, Bot-Fingerprint (Bitgleich-Basis). Ergebnis nach ~/games/.evidence/m11-render3d-entry-sicht-dichte/vorher.json + Sicht-Shot 1:00. AKZEPTANZ: JSON existiert mit allen Kennzahlen fuer beide Sichtfelder + 3 Seeds; Commit VOR dem ersten Fix-Commit. (lane #32214)",
       "column": "review",
-      "notes": [
-        {
-          "at": "2026-12-01T14:57:05Z",
-          "by": "build",
-          "text": "todo → doing: Start: Vorher-Probe 640x360 + Sprite-Kopie"
-        },
-        {
-          "at": "2026-12-01T15:24:00Z",
-          "by": "build",
-          "text": "doing → review: Commit 8e8c2d133. Vorher-Probe 640x360/2 Seeds: Ratio 1,232/1,239, Kern b-r -23,6/-16,0, Diff 61/68, 0 JS-Fehler, deterministisch. Belege ~/games/.evidence/m11-render3d-weapon-storm-sprite/probe-vorher-seed*.json."
-        }
-      ],
-      "created": "2026-12-01T14:56:59Z",
-      "updated": "2026-12-01T15:24:00Z"
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
     },
     {
-      "id": 32663,
-      "title": "m11-render3d-weapon-storm-sprite K2: Blitz-Sprite kalt+hart + unlit-additiver Pass",
-      "description": "public/v2/fx/storm-blitz-f0..f3.png (128x128) neu: Zickzack/Aeste, harter kalter Kern (b-r>=+30), kalter Saum, keine reine Glow-Scheibe. Sprite-Pfad fuer storm unlit-additiv (weaponsVfx.ts, Struktur nutzen, kein neues Beleuchtungsmodell); mixT 0.25/gain 1.5 bleibt. AK: 4 Frames 128x128 RGBA, Kontaktbogen zeigt Blitzform, tsc rc=0.",
-      "column": "doing",
-      "notes": [
-        {
-          "at": "2026-12-01T15:24:00Z",
-          "by": "build",
-          "text": "todo → review: Commit 72fb21949. 5 Sprites kalt neu (Kern 170,235,255 Luma ~228 b-r +85, Saum b-r +158); WEAPON_VFX_SPRITE_UNLIT storm [1.05,1.25,1.45]; mixT 0.25/gain 1.5 erhalten. tsc/build rc=0."
-        },
-        {
-          "at": "2026-12-01T15:39:45Z",
-          "by": "build",
-          "text": "review → doing: AD-R1 3/5: Saum filzig, Kern flach, additive Durchsicht. Form-Iteration 2 (harte getaperte Segmente, 1-px-Kern-Highlight, 6 Toene, Aeste als Keile, Einschlag=Gabeln) laeuft; Gates vor Commit gemessen."
-        }
-      ],
-      "created": "2026-12-01T14:56:59Z",
-      "updated": "2026-12-01T15:39:45Z"
-    },
-    {
-      "id": 32664,
-      "title": "m11-render3d-weapon-storm-sprite K3: Test render3d-weapon-storm-sprite",
-      "description": "tests/render3d-weapon-storm-sprite.test.ts: Sprite-Form (4 Frames 128x128, Blitz-Silhouette schmal, harter kalter Kern b-r>=+30, <=10 Toene), Mod-Pin (storm mixT<=0.25/gain>=1.5, andere Mods bitgleich), Nachher-JSON-Vertrag (ratio>=1.25, b-r>=+30, Diff>=25, Determinismus). AK: npx vitest run tests/render3d-weapon-storm-sprite.test.ts gruen, tsc rc=0.",
+      "id": 32683,
+      "title": "m11-render3d-entry-sicht-dichte K2: Waffenmodell je Waffe (flail Halbkreis, frost Puls = Direkttreffer)",
+      "description": "src/render3d/simSource.ts, nur combatMode==='player': flail trifft als Halbkreis im Radius um den Spieler (count>=2 = beidseitig), frost als Puls; Schaden/Cooldown aus derselben v1-Stufe; kein Projektil. Alle anderen Waffen bleiben Homing-Projektil. AKZEPTANZ: Bot- und Off-Modus-Fingerprint aus K1 bitgleich; Test tests/render3d-entry-sicht-dichte.test.ts gruen; tsc rc=0. IST: 6 Tests + Suite 5537 gruen; Zwischenmessung imBild 3,96, TTK 6,1 s. (lane #32215)",
       "column": "review",
-      "notes": [
-        {
-          "at": "2026-12-01T15:24:00Z",
-          "by": "build",
-          "text": "todo → review: Commit 80315a596. tests/render3d-weapon-storm-sprite.test.ts 22/22 grün (Sprite-Form, Mod-Pin, Nachher-Gates beide Seeds, Vorher-Beleg). Bestehende fx-sprites-bind/weapon-vfx/zielbild/evo-shape 45/45 grün."
-        }
-      ],
-      "created": "2026-12-01T14:56:59Z",
-      "updated": "2026-12-01T15:24:00Z"
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
     },
     {
-      "id": 32665,
-      "title": "m11-render3d-weapon-storm-sprite K4: Nachher 2 Seeds + Gates + art-director",
-      "description": "Nachher-Probe 2 Seeds (640x360): G3 ratio>=1.25, G4 b-r>=+30, G5 Diff>=25/255, 0 JS-Fehler, Renderer!=SwiftShader; Vorher/Nachher-JSONs in ~/games/.evidence/m11-render3d-weapon-storm-sprite/. art-director >=4/5 auf Spiel-Shot + Kontaktbogen (1 Runde, 1280x720 Kontroll-Shot). AK: alle Gates belegt, AD-Urteil in Doku + shots/abnahme/.",
-      "column": "todo",
+      "id": 32684,
+      "title": "m11-render3d-entry-sicht-dichte K3: Spawn-Ring an das Sichtfeld binden",
+      "description": "src/render3d/simSource.ts: Spawn-Ring = min(380, halbe Bilddiagonale - Rand) aus der live gebundenen GAME_WIDTH/GAME_HEIGHT; Boss-Ring mit derselben Formel. AKZEPTANZ: Test pinnt Ringformel (640x360 -> 351, 1280x720 -> 380); Bot-/Off-Fingerprint bitgleich; kein Waffen-Treffer ausserhalb des Bildes. IST: outside 72,7 % -> 2,5 %, imBild 0,13 -> 4,18, at180 12. (lane #32216)",
+      "column": "review",
       "notes": [],
-      "created": "2026-12-01T14:56:59Z",
-      "updated": "2026-12-01T14:56:59Z"
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
     },
     {
-      "id": 32666,
-      "title": "m11-render3d-weapon-storm-sprite K5: Doku + .lane-done",
-      "description": "docs/lanes/m11-render3d-weapon-storm-sprite.md mit Vorher/Nachher-Tabelle, Hebeln (Datei:Zeile), Gates, AD-Urteil, offenen Punkten. build+tests einmal vor Commit. AK: tsc+build rc=0, Tests gruen, .lane-done mit Kernzahlen, git status sauber.",
-      "column": "todo",
+      "id": 32685,
+      "title": "m11-render3d-entry-sicht-dichte K4: NACHHER-Probe + Gates + AD >= 3,5",
+      "description": "Gleiche Probe mit --tag nachher. Gates: Offscreen-Kill-Anteil < 40 %, Ø Gegner im Bild >= 2,0 und bei 3:00 >= 3, 0 JS-Fehler, tsc/build/Suite gruen, art-director >= 3,5/5 auf dem 3:00-Shot. IST: 5/6 PASS (offscreen 2,48 %, imBild 4,18, at180 12, Kills/min 17,9, 0 JS); TTK 7,58 s und AD 2/5 (0 Gegner im 3:00-Frame) offen -> Lead-Entscheidung 01.12.: kein Merge-Blocker, Folgekarte. (lane #32217)",
+      "column": "review",
       "notes": [],
-      "created": "2026-12-01T14:56:59Z",
-      "updated": "2026-12-01T14:56:59Z"
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
+    },
+    {
+      "id": 32686,
+      "title": "m11-render3d-entry-sicht-dichte K5: Lane-Doku (ohne .lane-done)",
+      "description": "docs/lanes/m11-render3d-entry-sicht-dichte.md mit Vorher/Nachher-Tabelle, Bot-Bitgleichheitsbeleg, Grenzen/Hebel, AD-Urteil. AKZEPTANZ: alle K4-Gates mit Ist-Werten und Belegpfaden. IST: Doku final (280 Z.), .lane-done bewusst NICHT gesetzt (TTK + AD rot). (lane #32218)",
+      "column": "review",
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
+    },
+    {
+      "id": 32687,
+      "title": "m11-render3d-entry-sicht-dichte Folge: Dichte am 3:00-Moment",
+      "description": "Belegt (Lane #32214-#32218, ohne .lane-done): offscreen 72,7 %->2,5 %, imBild 0,13->4,18, aber AD 3:00-Shot 2/5 (0 Gegner im Frame, Entry-Seed 90210, 19 leben). Zusatzbefund: 4 von 6 in-view-Gegnern im Render unsichtbar (billboards.ts/eliteRim.ts, fremde Datei). AKZEPTANZ: 3:00-Shot mit >= 3 sichtbaren Gegnern + Messung 12 Gegner/3 Seeds belegt. (lane #32219)",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
+    },
+    {
+      "id": 32688,
+      "title": "m11-render3d-entry-ttk-sichtbarkeit",
+      "description": "Aus Merge m11-render3d-entry-sicht-dichte (Kernfix drin, TTK nicht Merge-Blocker). (a) TTK Tier-0 ab Spawn 7,58 s vs Gate 1,2-2,2 s: bei Ring 351 px + Nahkampf-Reichweite 56 px ist die Anlaufzeit >= 3,2 s, Gate strukturell unerreichbar; Hebel: Rand verkleinern (351->247), BOT_SPEED nur im Spielermodus senken, oder TTK-Vertrag auf Erstkontakt->Tod umstellen (Treffer bis Tod 1,69). (b) Gegner-Sichtbarkeit: 4 von 6 'im Bild'-Gegnern im Render unsichtbar, AD-3:00-Shot 0 Gegner (billboards.ts/eliteRim.ts). AKZEPTANZ: Entscheidung Lead/Dom zu (a) dokumentiert + Nachher-Messung mit denselben Gates + 3:00-Shot mit >= 3 sichtbaren Gegnern. Beleg: ~/games/.evidence/m11-render3d-entry-sicht-dichte/nachher.json",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
     }
   ]
 }
