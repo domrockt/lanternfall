@@ -398,6 +398,9 @@ export const ROCK_ROLE_Z = 2;
 export const BACKDROP_FOG_KEEP = 0.35;
 export const ROCK_ROLE_BACKDROP = 3;
 export const ROCK_ROLE_FOG_BANK = 4;
+/** AD-Runde 2: Außenring-Kämme — Fels-Pfad wie die Wand, aber mit
+ *  Ambient-Untergrenze (kein Pixel im Mondschatten unter ~Luma 18). */
+export const ROCK_ROLE_OUTER_RIDGE = 5;
 /**
  * K3 (kulisse-fix-sued, G6): Nebelhorizont-Bahn hinter dem N-Backdrop — flache
  * uFog-Bahn OHNE Distanznebel (sie selbst IST der Horizont), deckt die
@@ -475,6 +478,10 @@ const palVecGLSL = (hex: number): string => {
   const b = (hex & 255) / 255;
   return `${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)}`;
 };
+/** Ambient-Untergrenze des Außenring-Felses (Albedo). 0.16 × Mondlicht-Rampe
+ *  ≈ Luma 18–22 im Schatten (ZIELBILD-Schattenhang #1a2333). */
+const OUTER_RIDGE_AMBIENT = 0.16;
+const OUTER_RIDGE_AMBIENT_GLSL = OUTER_RIDGE_AMBIENT.toFixed(2);
 const ROCK_CROWN_TINT_GLSL = palVecGLSL(ROCK_CROWN_BAND.tintHex);
 const ROCK_FOOT_TINT_GLSL = palVecGLSL(ROCK_FOOT_BAND.tintHex);
 const ROCK_CROWN_TINT_A_GLSL = ROCK_CROWN_BAND.tintAlpha.toFixed(2);
@@ -782,7 +789,7 @@ void main() {
   if (uDbg > 2.5) { gl_FragColor = vec4(clamp(vPath, 0.0, 1.0), 0.0, 0.0, 1.0); return; } // dbg=path: Pfadmaske (Probe K3)
   if (uDbg > 1.5) { gl_FragColor = vec4(clamp(vW0.z, 0.0, 1.0), clamp(vW0.w, 0.0, 1.0), clamp(vW1.y, 0.0, 1.0), 1.0); return; }
   if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
-  if (vRock.x > 3.5) {
+  if (vRock.x > 3.5 && vRock.x < 4.5) {
     // K3 (kulisse-fix-sued): Nebelhorizont-Bahn (role 4) — flache uFog-Bahn
     // ohne Distanznebel/Mist/Toon (sie selbst IST der Horizont hinter dem
     // Backdrop-Waldrand, heller als der vernebelte Himmel → G6-Referenz).
@@ -869,6 +876,11 @@ void main() {
     float tintUse = mix(vTint, min(vTint, ${WALL_CROWN_CAP_GLSL}), crownMask);
     float tintDamped = tintUse > 1.0 ? 1.0 + (tintUse - 1.0) * uWallFaceDamp : tintUse;
     tintUse = mix(tintDamped, tintUse, crownMask);
+    // AD-Runde 2 (Must-fix 1): die Kämme des Außenrings (role 5) liegen mit
+    // ihrer Rückseite im Mondschatten und fielen auf #040404 („schwarze
+    // Löcher"). Ambient-Untergrenze NUR für role 5 — die Kartenwände
+    // (role 1/2) bleiben bitgleich.
+    if (vRock.x > 4.5) rock = max(rock, vec3(${OUTER_RIDGE_AMBIENT_GLSL}));
     gl_FragColor = vec4(toLinear(applyToonRamp(rock * tintUse, nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
     return;
   }
@@ -1371,11 +1383,11 @@ export const OUTER_FOG_BANK = {
  * Farben. Die Nebelbank (OUTER_FOG_BANK) steht zwischen Reihe 16 und 34.
  */
 export const OUTER_RIDGE_ROWS = [
-  { distM: 8, hMinM: 2, hMaxM: 6, depthM: 5, faceTint: 0.8, crestTint: 1.2 },
-  { distM: 16, hMinM: 3, hMaxM: 8, depthM: 6, faceTint: 0.78, crestTint: 1.25 },
-  { distM: 34, hMinM: 6, hMaxM: 13, depthM: 10, faceTint: 0.76, crestTint: 1.2 },
-  { distM: 62, hMinM: 8, hMaxM: 17, depthM: 14, faceTint: 0.74, crestTint: 1.15 },
-  { distM: 120, hMinM: 10, hMaxM: 21, depthM: 18, faceTint: 0.72, crestTint: 1.1 },
+  { distM: 8, hMinM: 2, hMaxM: 6, depthM: 11, faceTint: 0.8, crestTint: 1.2 },
+  { distM: 16, hMinM: 3, hMaxM: 8, depthM: 13, faceTint: 0.78, crestTint: 1.25 },
+  { distM: 34, hMinM: 6, hMaxM: 13, depthM: 20, faceTint: 0.76, crestTint: 1.2 },
+  { distM: 62, hMinM: 8, hMaxM: 17, depthM: 22, faceTint: 0.74, crestTint: 1.15 },
+  { distM: 120, hMinM: 10, hMaxM: 21, depthM: 28, faceTint: 0.72, crestTint: 1.1 },
 ] as const;
 
 /** K2 (kulisse-fix-sued): Vertikal-Gradient der Felswände — Fuß-Faktor,
@@ -1883,7 +1895,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     // AD-Runde 1, Must-fix 4 („keine Oberflächenstruktur"): die Kämme laufen
     // über den FELS-Pfad (Rolle 1/2, triplanar Wandtextur + Mooskrone + AO-Fuß)
     // statt als flache GULF-Füllfläche — Stein-/Schichtstruktur statt Pappe.
-    const ridgeRole = axis === "x" ? ROCK_ROLE_Z : ROCK_ROLE_X;
+    const ridgeRole = ROCK_ROLE_OUTER_RIDGE;
     for (let s = 0; s < n; s++) {
       const t0 = from + ((to - from) * s) / n;
       const t1 = from + ((to - from) * (s + 1)) / n;
@@ -1891,7 +1903,9 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       // zerlegt — ~1/3 der Segmente sind Senken (Höhe ×0,35), die Kamm-Linie
       // bricht damit auf und läuft nicht als Sägezahn durch.
       const hh = hashR(s, salt, SEED ^ 0x6b1c);
-      const hNotch = hh < 0.34 ? 0.35 : 1;
+      // AD-Runde 2 (Must-fix 2): Senken bis 0,4× statt 0,35× der Reihe — der
+      // Sockel bleibt geschlossen, die Kette reißt nicht in schwarze Lücken.
+      const hNotch = hh < 0.34 ? 0.6 : 1;
       const h = (row.hMinM + (row.hMaxM - row.hMinM) * hh) * hNotch;
       const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 10;
       const depth = row.depthM * (0.6 + 1.0 * hashR(s, salt ^ 0x88, SEED ^ 0x6b1f));
