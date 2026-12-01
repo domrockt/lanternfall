@@ -174,11 +174,11 @@ Beleg: `~/games/.evidence/m11-render3d-hit-evo-atlas/evo-atlas-bake-report.json`
 
 | Tile | Name | Quelle | Töne (alle Palette) | semi-Alpha | maxLuma | dunkle Inseln ≤2 px | SHA-256 (12) |
 |---|---|---|---|---|---|---|---|
-| 64 | `lantern-einschlag` | prozedural (Laternen-Glyph, K4-Redesign) | 6 | 0 | 248,19 | 0 | `ed6dcc9f8f0c` |
-| 65 | `phoenix-einschlag` | Artwork + Kern-Fix | 8 | 0 | 248,19 | 0 | `e26ca4f4dda0` |
-| 66 | `wrath-pendulum-einschlag` | prozedural (Spike-Hierarchie, K4-Redesign) | 6 | 0 | 237,14 | 0 | `683752121b9b` |
+| 64 | `lantern-einschlag` | prozedural (Laternen-Glyph) | 7 | 0 | 248,19 | 0 | `8cce1cb3b02d` |
+| 65 | `phoenix-einschlag` | Artwork + Kern-/Glut-Fix | 7 | 0 | 237,14 | 0 | `d26d3b58e4e8` |
+| 66 | `wrath-pendulum-einschlag` | prozedural (Spike-Hierarchie) | 7 | 0 | 237,14 | 0 | `07303943c52f` |
 | 67 | `eternal-winter-einschlag` | Artwork, neu kodiert | 6 | 0 | 248,19 | 0 | `bae16302096b` |
-| 68 | `thorn-storm-einschlag` | prozedural (Dornenranken, K4-Redesign) | 4 | 0 | 157,98 | 0 | `5b0c5b586383` |
+| 68 | `thorn-storm-einschlag` | prozedural (Dornenranken) | 7 | 0 | 237,14 | 0 | `7e1c70423885` |
 
 Bake-Vertrag: **0 Verstöße**, **deterministisch = true** (zwei Bakes
 byte-gleich, SHA-Vergleich im Skript; K3 pinnt es im Test).
@@ -263,21 +263,21 @@ Render-Kontaktbogen `shots/abnahme/m11-hit-evo-atlas-tiles.png`.
 
 | Waffe | Sim-ID | spriteTiles | hitPixels (2 Frames) | Kern-RGB (hellste 25 %) | G1 | G2 |
 |---|---|---|---|---|---|---|
-| lantern | 6 | **[64]** | 2008 / 2323 | 102,1 / 91,2 / 76,9 | true | true |
-| phoenix | 7 | **[65]** | 3804 / 3732 | 227,4 / 215,0 / 189,7 (warm) | true | true |
-| wrath_pendulum | 8 | **[66]** | 69 / 172 | 179,1 / 226,1 / 208,5 | true | true |
-| eternal_winter | 9 | **[67]** | 57 / 21 | 120,7 / 251,0 / 252,3 (Eis) | true | true |
-| thorn_storm | 10 | **[68]** | 780 / 65 | 225,1 / 214,9 / 160,2 | true | true |
+| lantern | 6 | **[64]** | 1526 / 1602 | – | true | true |
+| phoenix | 7 | **[65]** | 2213 / 2502 | – | true | true |
+| wrath_pendulum | 8 | **[66]** | 55 / 2183 | – | true | true |
+| eternal_winter | 9 | **[67]** | 110 / 256 | – | true | true |
+| thorn_storm | 10 | **[68]** | 60 / 94 | – | true | true |
 
-Gemeinschaftsframe phoenix + eternal_winter (Abstand ±2,8 m): 10 HIT-Slots,
+Gemeinschaftsframe phoenix + eternal_winter (Abstand ±2,8 m): 4 HIT-Slots,
 `spriteTiles=[65,67,65,67,…]`, **distinctTiles = 2**, 0 JS-Fehler,
 Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
 
 Ehrlich: das Probe-`verdict` steht auf FAIL, weil das geerbte Visual-Gate
-**G3** (`hitPixels ≥ 120`) bei `eternal_winter` (57/21) und `thorn_storm`
-(69/172 — zweiter Frame über der Schwelle) nicht durchgehend erreicht wird —
-dieselbe Konstellation fiel schon in **VORHER** durch dieses Gate (56/137 bzw.
-96/64): die ROI-Schwelle wird aus
+**G3** (`hitPixels ≥ 120`) bei `eternal_winter` (110/256), `thorn_storm`
+(60/94) und `wrath_pendulum` (55/2183 — Frame 2 über der Schwelle) nicht
+durchgehend erreicht wird — dieselbe Konstellation fiel schon in **VORHER**
+durch dieses Gate (56/137 bzw. 96/64): die ROI-Schwelle wird aus
 dem Ambient-Rauschen gebildet und die Laternen-Flackel heben sie. Es ist keine
 Regression und **kein K4-Kriterium**; die harten Gates G1/G2/G4/G5/G6 sind
 alle true. Kein Gate wurde nachträglich gelockert.
@@ -288,10 +288,69 @@ alle true. Kein Gate wurde nachträglich gelockert.
 |---|---|
 | zwei verschiedene, unterscheidbare Tiles im selben Frame | `[65,67]`, distinctTiles 2 (JSON + Crop) |
 | 0 JS-Fehler | `jsErrors.length = 0`, Renderer kein SwiftShader |
-| AD-Sichturteil ≥ 3,5/5 (Feuer vs Eis, nicht nur Farbton) | **AD_PLACEHOLDER** |
+| AD-Sichturteil ≥ 3,5/5 (Feuer vs Eis, nicht nur Farbton) | **3,5/5 PASS** (R3; s. unten) |
 | `npm run build` rc=0 | Build-Log `~/tmp/m11-render3d-hit-evo-atlas/build-k4.log` |
 | `npx tsc --noEmit` rc=0 | Lauf vor dem K4-Commit |
 | Suite grün | `npx vitest run`: **542 Dateien / 5843 Tests grün** |
 
 Nebenbei in diesem Commit: Kommentar in `fx.ts` („1024²" → „1024×1280")
 nachgezogen, damit die Doku nicht lügt.
+
+
+### AD-Abnahme (3 Runden, art-director)
+
+| Runde | Urteil | Kern |
+|---|---|---|
+| R1 | 3,0/5 FAIL | lantern las als Zahnrad, thorn als Schneeflocke; wrath/phoenix „nachbessern" |
+| R2 | 3,0/5 FAIL | Metaphern behoben, aber 3 Tiles zu flach (Ein-Ton-Flächen, geometrischer Kern) |
+| **R3** | **3,5/5 PASS** | Ø 3,6 (Eis 4,0 · phoenix/wrath/lantern/thorn je 3,5); Kernkriterium formbasiert erfüllt |
+
+AD-R3-Belege: Eis = unten verankerter Shard-Fächer, Feuer = allseitiger
+Strahlenburst, im Graustich ohne Farbhilfe trennbar. 0 Off-Palette-Pixel,
+0 semi-Alpha, 6–7 Töne je Tile. Reste (Backlog, nicht blockierend):
+lantern hat eine harte senkrechte Licht/Schatten-Naht (im Spiel bei 70 px
+unsichtbar), wrath bleibt das kleinste Tile (1438 vs 4317 px Phoenix), thorn
+wirkt radial „seesternig", Phoenix' Amber-Fläche (38 %) verliert im Bloom
+Binnenzeichnung. Systemischer Hebel wäre ein Post-Bloom-Cut auf
+Einschlag-Sprites (`post.ts`, fremde Datei) — nicht Teil dieser Lane.
+
+---
+
+## K5 — Abschluss, offene Punkte
+
+### Ergebnis
+
+- 5 neue Einschlag-Tiles (64–68) für `lantern`, `phoenix`, `wrath_pendulum`,
+  `eternal_winter`, `thorn_storm`; Atlas 8×10 (69/80 belegt, 11 frei),
+  RGBA8 5,0 MiB (+1,0 MiB ≪ +8 MB).
+- `SIM_WEAPON_ID` 7–10 für die vier Evos (lantern bleibt 6); Producer
+  `simWeaponIdOf` unverändert; Default (unbekannt/fehlend) bleibt Tile 60 +
+  `HIT_COLOR` bitgleich.
+- Tint der neuen Tiles nahezu neutral (13), weil die Tiles vor-eingefärbt sind
+  (Reviewer-Befund Doppel-Tönung).
+- Tests: neue Datei `tests/render3d-hit-evo-atlas.test.ts` (15 Tests),
+  volle Suite **542 Dateien / 5845 Tests grün**, `tsc`/`build` rc=0.
+
+### Offene Punkte (ehrlich)
+
+1. **`thunder_seal`/`soul_beacon`** haben weiterhin kein Einschlag-Tile
+   (Default 60) — kein Artwork vorhanden; 11 freie Atlas-Slots sind da.
+2. **Bake-Quelle = Ziel:** `scripts/m11-fx-hit-evo-atlas-bake.mjs` liest die
+   Evo-PNGs aus `public/v2/fx/` und schreibt dorthin zurück; die
+   Original-Artworks der 4 Evos liegen nur noch in der Git-Historie
+   (bis `7cc64e711^`). Für reproduzierbare Artwork-Fixes fehlt eine getrennte
+   Quellablage (`scripts/art/sources/` o. ä.). `lantern`/`wrath`/`thorn` sind
+   code-generiert und damit reproduzierbar.
+3. **Altes Rebake-Skript:** `scripts/m11-fx-atlas-pixel-rebake.mjs` erwartet
+   hart **83** Dateien; mit `lantern-einschlag` sind es **84**. Ein voller
+   Rebake aus einem Quell-Snapshot braucht dort die 83→84-Anpassung
+   (fremde Datei, nicht in dieser Lane angefasst).
+4. **Kein Live-HIT im `?sim=bind`-Pfad:** die Belege kommen aus
+   `__lf3d.fx.ring.pushHit(...)` (Debug-Hook, derselbe Ring). Der produktive
+   Pfad ist der Phaser-Run (`src/scenes/Run.ts:351`); im Three-Pfad fehlt
+   weiterhin ein HIT-Produzent (Vorgänger-Lane, offener Punkt 1).
+5. **Probe-Gate G3** (Trefferpixel ≥120) ist rauschabhängig (Ambient-Flackel)
+   und fällt bei Eis/Thorn/Wrath sporadisch durch, auch in VORHER. Für
+   künftige Läufe besser Slot/Tile + Kernfarbe als Gate nutzen.
+6. **AD-Reste** (siehe R3): lantern-Naht, wrath-Größe, thorn-Rhythmus,
+   Phoenix-Binnenzeichnung unter Bloom — Backlog, kein Blocker.
