@@ -196,3 +196,43 @@ Kostenseite fest, damit sie nicht unbemerkt wächst:
 bei 2560×1600 (4,1 MP); 1280×800 und 780×360 sind sauber (0 Long-Frames). Damit
 ist es Fill/Bandwidth der Host-iGPU, kein FX-/JS-Posten — auf dem Zielgerät
 läuft derselbe Pfad mit 120 FPS (m11-proto-device-r2).
+
+## K4 — Erhalt-Beleg (Sicht, Zahlen, Suite)
+
+**Kein src-Edit an `fx.ts`/`eliteRim.ts`** (K3) — Sicht und FX-Zahlen sind
+zwischen K1 und K4 daher **identisch**; die Shots belegen, dass FX und Gegner
+im Messfenster wirklich sichtbar sind (kein „leeres Feld"-Messartefakt).
+
+Abnahme-Bilder (in git, `shots/abnahme/`):
+- `m11-perf-endgame-burst-780-ruhig.png` — ruhige Szene (Minute 0, 2 Gegner,
+  0 FX, 33 Calls).
+- `m11-perf-endgame-burst-780-m25.png` — Minute 25 im Spiel: Boss-HP
+  (HEXENZIRKEL), Gegner-Billboards, Truhe/Spieler, **FX sichtbar** (gelbe
+  XP-Kristalle, rote/orange Treffer-/Tod-Glows), 37 Calls / 742 336 Tris.
+- `m11-perf-endgame-burst-780-burst.png` — 500-Gegner-Burst, geschlossener
+  Gegner-Teppich + FX, 35 Calls / 611 348 Tris.
+- `m11-perf-endgame-burst-native-{m25,burst}.png` — dieselben Phasen bei
+  2560×1600.
+
+**Zahlen-Metrik im Messfenster** (`clean-780`-Lauf, gleicher Build):
+
+| Kennzahl | ruhig | m25 | burst 500 |
+|---|---|---|---|
+| Gegner (Min–Max) | 2 | 12–121 | 403–500 |
+| FX live / gerendert (Mittel) | 0 / 0 | 7,0 / 4,4 | 30,6 / 24,5 |
+| FX-Cap 64 / Ring-Cap 12 eingehalten | ja | ja (`capSkipped 0`) | ja (`capSkipped 0`) |
+| Draw-Calls | 33 | 36,6 | 36,0 |
+| JS-Fehler | 0 | 0 | 0 |
+| Elite (alive im Frame) | 0 | 0 | 0 |
+
+**Elite-Rim-Sichtbarkeit:** 0 im Messfenster (keine lebende Elite zum
+M25-Zeitpunkt der Probe) und `EliteRimLayer` ist im Spiel-Entry nicht
+instanziiert — der Spielpfad zeichnet keinen Elite-Rim (offener Punkt der
+Rim-Lane, nicht diese Karte). Kein Erhalt-Risiko, weil nichts geändert wurde.
+
+**Suite/Build (einmal, vor dem Commit):**
+- `npm test` → **5166/5166 grün** in 504 Dateien (43,1 s), inkl. 6 neuer
+  Budget-Pins.
+- `npm run build` → **rc=0** (tsc + beide Entries, v2-Entry gebaut).
+- Probe-Läufe: **0 JS-Fehler** in allen K1/K3/K4-Belegen; Renderer überall
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
