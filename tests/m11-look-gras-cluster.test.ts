@@ -2,8 +2,8 @@
  * tests/m11-look-gras-cluster.test.ts — Lane m11-look-gras-cluster (K1/K2).
  *
  * Vertrag (SOLL aus dem Briefing / dem Lookdev-Vorbild, kein Ist-Verhalten):
- *  1. Rampe nach uv.y: 4 gleich hohe Bänder mossNight → mossDark → marsh →
- *     marshLight (Lookdev `buildGrass`: `floor(uv.y * 3.99)`).
+ *  1. Rampe nach Halm-Höhe (G-Kanal der Textur, AD-R1): mossNight → mossDark →
+ *     marsh → marshLight, wobei marshLight NUR die Spitze (>= 0,80) ist.
  *  2. Wind wird auf Welt-Texel gesnappt (1/32 m) — kein Sub-Pixel-Verschmieren.
  *  3. Halm-Textur ist 16x16, nur Alpha 0/255, deterministisch aus dem Seed.
  *  4. Cluster: 4–16 Büschel, Radius 0,25–0,75 m; Platzierung deterministisch
@@ -22,6 +22,7 @@ import {
   GRASS_PROP_RING_COUNT,
   GRASS_RAMP_PALETTE,
   GRASS_TEXTURE_PX,
+  GRASS_VARIANTS,
   GRASS_VIEW_RADIUS_M,
   GRASS_WIND_TEXEL_M,
   GrassField,
@@ -47,13 +48,14 @@ const open: GrassSampler = {
 };
 
 describe("Gras-Shader-Grundlagen", () => {
-  it("Rampe nach uv.y: 4 Bänder, Spitze am hellsten (mossNight→marshLight)", () => {
-    // Bandgrenzen des Vorbilds: floor(uv.y * 3.99) → 0,2506 / 0,5013 / 0,7519.
+  it("Rampe nach Halm-Höhe: 4 Bänder, marshLight nur auf der Spitze", () => {
+    // AD-R1-Korrektur: Bänder 0,18 / 0,45 / 0,80 — Fuß dunkel, Spitze hell.
     expect(grassRampIndex(0)).toBe(0);
-    expect(grassRampIndex(0.24)).toBe(0);
-    expect(grassRampIndex(0.26)).toBe(1);
-    expect(grassRampIndex(0.51)).toBe(2);
-    expect(grassRampIndex(0.76)).toBe(3);
+    expect(grassRampIndex(0.17)).toBe(0);
+    expect(grassRampIndex(0.2)).toBe(1);
+    expect(grassRampIndex(0.5)).toBe(2);
+    expect(grassRampIndex(0.79)).toBe(2);
+    expect(grassRampIndex(0.81)).toBe(3);
     expect(grassRampIndex(1)).toBe(3);
     // Quellreihenfolge des Lookdev, aus der Palette (keine freien Farben).
     expect([...GRASS_RAMP_PALETTE]).toEqual([PAL[28], PAL[29], PAL[30], PAL[31]]);
@@ -70,21 +72,29 @@ describe("Gras-Shader-Grundlagen", () => {
     }
   });
 
-  it("Halm-Textur: 16x16, Alpha nur 0/255, deterministisch, nicht leer", () => {
+  it("Halm-Atlas: 4 Varianten à 16x16, Alpha 0/255, G-Kanal = Höhe, deterministisch", () => {
     const a = buildGrassTextureData(1234);
     const b = buildGrassTextureData(1234);
     const c = buildGrassTextureData(4321);
-    expect(a.length).toBe(GRASS_TEXTURE_PX * GRASS_TEXTURE_PX * 4);
+    expect(a.length).toBe(GRASS_TEXTURE_PX * GRASS_VARIANTS * GRASS_TEXTURE_PX * 4);
     expect([...a]).toEqual([...b]);
     expect([...a]).not.toEqual([...c]);
     let filled = 0;
-    for (let i = 3; i < a.length; i += 4) {
-      expect(a[i] === 0 || a[i] === 255).toBe(true);
-      if (a[i] === 255) filled++;
+    let gMin = 255;
+    let gMax = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      expect(a[i + 3] === 0 || a[i + 3] === 255).toBe(true);
+      if (a[i + 3] === 255) {
+        filled++;
+        gMin = Math.min(gMin, a[i + 1]);
+        gMax = Math.max(gMax, a[i + 1]);
+      }
     }
-    // 7 Halme à 7–15 px: sichtbar, aber kein voller Block.
-    expect(filled).toBeGreaterThan(40);
-    expect(filled).toBeLessThan(GRASS_TEXTURE_PX * GRASS_TEXTURE_PX);
+    // sichtbar, aber kein voller Block; Höhen-Gradient Wurzel dunkel → Spitze hell.
+    expect(filled).toBeGreaterThan(80);
+    expect(filled).toBeLessThan(GRASS_TEXTURE_PX * GRASS_VARIANTS * GRASS_TEXTURE_PX);
+    expect(gMin).toBeLessThan(60);
+    expect(gMax).toBeGreaterThan(230);
   });
 });
 
@@ -131,8 +141,9 @@ describe("Cluster-Platzierung (K2)", () => {
     expect(ring).toHaveLength(GRASS_PROP_RING_COUNT);
     for (const t of ring) {
       const d = Math.hypot(t.x - 40, t.z - 40);
-      expect(d).toBeGreaterThanOrEqual(0.55 * 1.1 - 1e-9);
-      expect(d).toBeLessThanOrEqual(1.1 + 1e-9);
+      // AD-R1: Ring beginnt am Objektradius R und endet bei R + 0,2·R.
+      expect(d).toBeGreaterThanOrEqual(1.1 - 1e-9);
+      expect(d).toBeLessThanOrEqual(1.1 * 1.2 + 1e-9);
     }
   });
 
@@ -190,14 +201,22 @@ describe("Chunk-Ring (K2)", () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 
-  it("Prop-Ringe machen die Gras-Ebene near den Requisiten dichter", () => {
-    const bare = new GrassField({ seed: 1234, props: [] });
-    const ringed = new GrassField({
-      seed: 1234,
-      props: [{ x: 64, z: 64 }, { x: 67, z: 66 }, { x: 62, z: 68 }],
-    });
-    bare.update({ x: 64, z: 64 }, 0, undefined, true);
-    ringed.update({ x: 64, z: 64 }, 0, undefined, true);
-    expect(ringed.count).toBeGreaterThan(bare.count);
+  it("Prop-Ringe legen Büschel um die Requisite (und nur mit Prop)", () => {
+    // Reine Platzierung prüfen (die Gras-Ebene deckelt bei 4000 — Zählung am Cap
+    // wäre nicht aussagekräftig): Ring-Anker bei (64,64), Zelle 8/8.
+    const cell = { cx: 8, cy: 8 };
+    const near = (list: { x: number; z: number }[]) =>
+      list.filter((t) => Math.hypot(t.x - 64, t.z - 64) <= 1.4).length;
+    const without = placeGrassChunk(cell.cx, cell.cy, 1234, open, []);
+    const withProp = placeGrassChunk(cell.cx, cell.cy, 1234, open, [{ x: 64, z: 64 }]);
+    expect(withProp.length).toBeGreaterThan(without.length);
+    // Der Ring selbst steht AUSSERHALB des Objektradius (R … 1,2·R).
+    const ring = grassRingTufts({ x: 64, z: 64 }, 7, open);
+    for (const t of ring) {
+      const d = Math.hypot(t.x - 64, t.z - 64);
+      expect(d).toBeGreaterThanOrEqual(1.1 - 1e-9);
+      expect(d).toBeLessThanOrEqual(1.1 * 1.2 + 1e-9);
+    }
+    expect(near(withProp)).toBeGreaterThan(0);
   });
 });
