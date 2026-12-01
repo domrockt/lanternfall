@@ -73,6 +73,11 @@ gedreht), isolierter Blitz +20/+23 Luma. G5 war schon vorher über der Grenze
 | G8 Gegner im Bild | ≥ 2 | 240 / 248 | **PASS** |
 | G9 Determinismus | 2× gleich | RGB exakt gleich | **PASS** |
 | G6 AD (art-director) | ≥ 4/5 | siehe unten | K4 |
+| Kontroll-Shot 1280×720 | (G3–G9) | Ratio 1,360 / Kern b−r +57,0 / Diff 65,3 | PASS |
+
+Kontroll-Lauf `--res=1280x720` (Seed 90211): Ratio 1,360, Kern Luma 232,8,
+b−r +57,0, isoliert 219,7 / +60,9 — die Lesbarkeit skaliert mit der Auflösung
+(kein 640-only-Effekt). Beleg `probe-kontroll1280.json`.
 
 ## Technik / Erhalt
 
