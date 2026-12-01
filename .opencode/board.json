@@ -47871,31 +47871,49 @@
       "id": 30164,
       "title": "m11-render3d-gegner-klassenband K1: Pixel-Probe + Mapping-Kette + Vorher-Zahlen",
       "description": "Probe scripts/m11-gegner-klassenband-probe.mjs rendert je Klasse (30 Typen, Seed fix, bekannte Kamera-Distanz) einen Frame und misst die Silhouette in PIXELN (Bildhöhen-% = px/Framebuffer-Höhe, kein Weltmaß). Mapping-Kette Klasse→Atlas-Zelle→Weltgröße→Billboard-Scale offenlegen (welche Stufe verliert Info, welche Klassen falsch). Bandgrenze 6–8 %·h/1,1 ±0,3 pp + Boss separat VOR Messung fixieren; Vorher-JSON nach ~/games/.evidence/m11-render3d-gegner-klassenband/vorher.json. Abnahme: 30/30 Klassen gemessen, Ursache benannt (Datei+Zeile), Beleg-JSON vorhanden. (lane #28200)",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T04:23:34Z",
+          "by": "build",
+          "text": "review → done: lane #28200, Merge 7f8ce392"
+        }
+      ],
       "created": "2026-12-01T04:20:28Z",
-      "updated": "2026-12-01T04:20:28Z"
+      "updated": "2026-12-01T04:23:34Z"
     },
     {
       "id": 30165,
       "title": "m11-render3d-gegner-klassenband K2: Fix in billboards.ts (Silhouetten-Band)",
       "description": "Klassen-Mapping in src/render3d/billboards.ts korrigieren, sodass je Klasse die GERENDERTE Silhouette im Band 6–8 %·h/1,1 ±0,3 pp liegt; Bosse separat, Gegner-Band unverändert, keine Atlas-/Zellwahl- oder Rezept-Änderung. Abnahme: Nachher-Pixelmessung je Klasse im Band, 30/30 real gerendert (0 Mock-Fallback, 0 v1-Sprites), tsc rc=0. (lane #28201)",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T04:23:35Z",
+          "by": "build",
+          "text": "review → done: lane #28201, Merge 7f8ce392"
+        }
+      ],
       "created": "2026-12-01T04:20:28Z",
-      "updated": "2026-12-01T04:20:28Z"
+      "updated": "2026-12-01T04:23:35Z"
     },
     {
       "id": 30166,
       "title": "m11-render3d-gegner-klassenband K3: Tests Mapping-Tabelle + Erhalt-Pins",
       "description": "tests/render3d-gegner-klassenband.test.ts pinnt Mapping (Klasse→Weltgröße→erwarteter Bildhöhen-Anteil) und ergänzt (nicht lockert) die bisherigen billboards-Pins (Scale-Fix, Tint-Abnahme, Block-0/Atlas-Selektion). Abnahme: npx vitest run auf neue + bestehende billboards-Tests grün, kein bestehender Pin gelockert. (lane #28202)",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T04:23:35Z",
+          "by": "build",
+          "text": "review → done: lane #28202, Merge 7f8ce392"
+        }
+      ],
       "created": "2026-12-01T04:20:28Z",
-      "updated": "2026-12-01T04:20:28Z"
+      "updated": "2026-12-01T04:23:35Z"
     },
     {
       "id": 30167,
@@ -47903,9 +47921,15 @@
       "description": "--tag vorher|nachher Probe; Kontaktbogen 'alle Klassen nebeneinander' (Vergleichsleiste) im echten Frame; art-director-Sichtprüfung ≥4/5 (Größenverhältnisse plausibel, keine Riesen-Zwerge-Ausreißer), 0 JS-Fehler, Renderer iGPU (kein SwiftShader). Abnahme: AD-Urteil in Karte + nachher.json. (lane #28203)",
       "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T04:23:53Z",
+          "by": "build",
+          "text": "Merge 7f8ce392 (lane #28203) in main uebernommen; Lane-Karte geschlossen."
+        }
+      ],
       "created": "2026-12-01T04:20:28Z",
-      "updated": "2026-12-01T04:20:28Z"
+      "updated": "2026-12-01T04:23:53Z"
     },
     {
       "id": 30168,
@@ -47913,19 +47937,31 @@
       "description": "docs/lanes/m11-render3d-gegner-klassenband.md mit Vorher/Nachher-Zahlen je Klasse, Mapping-Ursache, offenen Punkten; .lane-done mit Messwerten. Abnahme: Doku committed, .lane-done im Worktree-Wurzel, git status --ignored ohne eigene Reste. (lane #28204)",
       "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T04:23:53Z",
+          "by": "build",
+          "text": "Merge 7f8ce392 (lane #28204) in main uebernommen; .lane-done entfernt, Lane-Karte geschlossen."
+        }
+      ],
       "created": "2026-12-01T04:20:28Z",
-      "updated": "2026-12-01T04:20:28Z"
+      "updated": "2026-12-01T04:23:53Z"
     },
     {
       "id": 30169,
       "title": "m11-render3d-gegner-klassenband K4b: Fußpunkt-Ausgleich (AD-Befund)",
       "description": "AD R1 (#28203) FAIL 3/5: nach dem Füllungs-Fix schweben Gegner, weil der leere Zell-Bodenrand mit-skaliert (bat 1,40 m, centipede 0,83 m). Fix in billboards.ts: Bodenrand je Block + Flieger-Flag (procFlyFlap/procHover), reine Funktion billboardGroundOffsetM; Bodenklassen Fuß auf Grund, Flieger behalten eingebackene Schwebehöhe. Probe um feetOffPx + Bodenlinie erweitert. Abnahme: nachher2.json 30/30 im Band, Bodenklassen |Fuß| ≤ 3 px, Flieger > 0, tsc+Suite grün, neuer Kontaktbogen + AD-R2 ≥ 4/5. (lane #29439)",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T04:23:35Z",
+          "by": "build",
+          "text": "review → done: lane #29439, Merge 7f8ce392"
+        }
+      ],
       "created": "2026-12-01T04:20:28Z",
-      "updated": "2026-12-01T04:20:28Z"
+      "updated": "2026-12-01T04:23:35Z"
     }
   ]
 }
