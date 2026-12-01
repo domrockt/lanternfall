@@ -1,0 +1,4360 @@
+{
+  "lane": "m11-helligkeit-h4-klassenlift",
+  "tag": "nachher5",
+  "erzeugtAm": "2026-12-01T23:21:27.697Z",
+  "methode": "dist/, ?sim=bind, Kamera game; setInstanceOverride 4 Staende/Klasse; A/B/C-Diff-Maske; Ring 31..45 px um Koerper, fremde Masken aus; Luma 8-bit sRGB; dEdge = P90(Koerper) - Ring-Mittel.",
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "extColorBufferFloat": true,
+  "stwRender": {
+    "laternenkreis": {
+      "kind": "lantern"
+    },
+    "lichtrand": {
+      "kind": "rim"
+    },
+    "dunkel": {
+      "kind": "dark"
+    },
+    "dof-oben": {
+      "kind": "dof"
+    }
+  },
+  "jsErrors": [],
+  "klassen": {},
+  "klassenListe": [
+    {
+      "classId": "bog_rat",
+      "type": 0,
+      "block": 25,
+      "quadM": 0.842,
+      "hover": false
+    },
+    {
+      "classId": "mudling",
+      "type": 2,
+      "block": 33,
+      "quadM": 1.181,
+      "hover": false
+    },
+    {
+      "classId": "crow",
+      "type": 3,
+      "block": 26,
+      "quadM": 1.018,
+      "hover": false
+    },
+    {
+      "classId": "toad",
+      "type": 5,
+      "block": 31,
+      "quadM": 0.896,
+      "hover": false
+    },
+    {
+      "classId": "bat",
+      "type": 7,
+      "block": 24,
+      "quadM": 1.241,
+      "hover": false
+    },
+    {
+      "classId": "slime",
+      "type": 10,
+      "block": 1,
+      "quadM": 0.953,
+      "hover": false
+    },
+    {
+      "classId": "wolf",
+      "type": 12,
+      "block": 32,
+      "quadM": 0.862,
+      "hover": false
+    },
+    {
+      "classId": "spider",
+      "type": 15,
+      "block": 28,
+      "quadM": 0.741,
+      "hover": false
+    },
+    {
+      "classId": "bomber",
+      "type": 17,
+      "block": 6,
+      "quadM": 0.883,
+      "hover": false
+    },
+    {
+      "classId": "knight",
+      "type": 18,
+      "block": 10,
+      "quadM": 1.674,
+      "hover": false
+    },
+    {
+      "classId": "treant",
+      "type": 22,
+      "block": 7,
+      "quadM": 2.514,
+      "hover": false
+    },
+    {
+      "classId": "horror",
+      "type": 24,
+      "block": 30,
+      "quadM": 1.696,
+      "hover": true
+    },
+    {
+      "classId": "reaper_bat",
+      "type": 27,
+      "block": 27,
+      "quadM": 1.345,
+      "hover": false
+    },
+    {
+      "classId": "voidcaller",
+      "type": 29,
+      "block": 23,
+      "quadM": 1.635,
+      "hover": false
+    }
+  ],
+  "klassenAlbedo": {
+    "bog_rat": {
+      "block": 25,
+      "srgb": 0.2943,
+      "lin": 0.0948,
+      "pixels": 44357
+    },
+    "wisp": {
+      "block": 29,
+      "srgb": 0.7706,
+      "lin": 0.61443,
+      "pixels": 28902
+    },
+    "mudling": {
+      "block": 33,
+      "srgb": 0.2962,
+      "lin": 0.1034,
+      "pixels": 74583
+    },
+    "crow": {
+      "block": 26,
+      "srgb": 0.2798,
+      "lin": 0.06739,
+      "pixels": 29963
+    },
+    "bogzombie": {
+      "block": 13,
+      "srgb": 0.4755,
+      "lin": 0.22448,
+      "pixels": 38267
+    },
+    "toad": {
+      "block": 31,
+      "srgb": 0.3008,
+      "lin": 0.10539,
+      "pixels": 45936
+    },
+    "skeleton": {
+      "block": 12,
+      "srgb": 0.7503,
+      "lin": 0.62532,
+      "pixels": 29965
+    },
+    "bat": {
+      "block": 24,
+      "srgb": 0.2063,
+      "lin": 0.0481,
+      "pixels": 39418
+    },
+    "ghoul": {
+      "block": 8,
+      "srgb": 0.5309,
+      "lin": 0.28434,
+      "pixels": 31175
+    },
+    "witchling": {
+      "block": 14,
+      "srgb": 0.3722,
+      "lin": 0.15265,
+      "pixels": 40641
+    },
+    "slime": {
+      "block": 1,
+      "srgb": 0.1891,
+      "lin": 0.03923,
+      "pixels": 55246
+    },
+    "scarecrow": {
+      "block": 15,
+      "srgb": 0.5794,
+      "lin": 0.36223,
+      "pixels": 40621
+    },
+    "wolf": {
+      "block": 32,
+      "srgb": 0.1974,
+      "lin": 0.03579,
+      "pixels": 43358
+    },
+    "banshee": {
+      "block": 16,
+      "srgb": 0.7073,
+      "lin": 0.56904,
+      "pixels": 39935
+    },
+    "golem": {
+      "block": 17,
+      "srgb": 0.4322,
+      "lin": 0.18479,
+      "pixels": 45886
+    },
+    "spider": {
+      "block": 28,
+      "srgb": 0.2172,
+      "lin": 0.05193,
+      "pixels": 38234
+    },
+    "cultist": {
+      "block": 9,
+      "srgb": 0.3771,
+      "lin": 0.15148,
+      "pixels": 40218
+    },
+    "bomber": {
+      "block": 6,
+      "srgb": 0.2131,
+      "lin": 0.07343,
+      "pixels": 34742
+    },
+    "knight": {
+      "block": 10,
+      "srgb": 0.2772,
+      "lin": 0.07366,
+      "pixels": 34251
+    },
+    "harpy": {
+      "block": 18,
+      "srgb": 0.4732,
+      "lin": 0.22965,
+      "pixels": 34878
+    },
+    "lich": {
+      "block": 19,
+      "srgb": 0.4032,
+      "lin": 0.17615,
+      "pixels": 38647
+    },
+    "wraith": {
+      "block": 20,
+      "srgb": 0.791,
+      "lin": 0.64535,
+      "pixels": 43796
+    },
+    "treant": {
+      "block": 7,
+      "srgb": 0.1235,
+      "lin": 0.01705,
+      "pixels": 21466
+    },
+    "imp": {
+      "block": 11,
+      "srgb": 0.4621,
+      "lin": 0.23412,
+      "pixels": 42448
+    },
+    "horror": {
+      "block": 30,
+      "srgb": 0.1438,
+      "lin": 0.01926,
+      "pixels": 62027
+    },
+    "centipede": {
+      "block": 3,
+      "srgb": 0.5019,
+      "lin": 0.22559,
+      "pixels": 6264
+    },
+    "gargoyle": {
+      "block": 21,
+      "srgb": 0.5267,
+      "lin": 0.28106,
+      "pixels": 44157
+    },
+    "reaper_bat": {
+      "block": 27,
+      "srgb": 0.2799,
+      "lin": 0.13104,
+      "pixels": 36109
+    },
+    "abom": {
+      "block": 22,
+      "srgb": 0.5153,
+      "lin": 0.30134,
+      "pixels": 43483
+    },
+    "voidcaller": {
+      "block": 23,
+      "srgb": 0.1509,
+      "lin": 0.03606,
+      "pixels": 36726
+    }
+  },
+  "albedoSchwelle": {
+    "srgb": 0.3386,
+    "centroidDunkel": 0.2179,
+    "centroidHell": 0.5261,
+    "klassenDunkel": [
+      "bat",
+      "bog_rat",
+      "bomber",
+      "crow",
+      "horror",
+      "knight",
+      "mudling",
+      "reaper_bat",
+      "slime",
+      "spider",
+      "toad",
+      "treant",
+      "voidcaller",
+      "wolf"
+    ],
+    "klassenHell": [
+      "abom",
+      "banshee",
+      "bogzombie",
+      "centipede",
+      "cultist",
+      "gargoyle",
+      "ghoul",
+      "golem",
+      "harpy",
+      "imp",
+      "lich",
+      "scarecrow",
+      "skeleton",
+      "wisp",
+      "witchling",
+      "wraith"
+    ]
+  },
+  "fallbackKlassen": [],
+  "aufloesungen": {
+    "1280x720": {
+      "entry": "http://127.0.0.1:8483/render3d/index.html?res=host&sim=bind",
+      "viewport": "1280x720",
+      "buffer": "1280x720",
+      "methode": "query-host",
+      "stand": {
+        "bog_rat": {
+          "type": 0,
+          "plan": {
+            "dofDepth": 6.15,
+            "dofUvY": 0.8488,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 173,
+            "y": 38,
+            "width": 731,
+            "height": 409
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 336.8982139428291,
+              "fy": 350.8445934110739,
+              "hx": 333.5068409071704,
+              "hy": 314.9293382846924,
+              "hPx": 35.91525512638151,
+              "ndc": {
+                "x": -0.2033,
+                "y": -0.0801
+              },
+              "uvYCenter": 0.4849,
+              "distH": 2,
+              "pixels": 667,
+              "ringPixels": 4487,
+              "bodyMed": 72.1134,
+              "bodyMean": 64.5543,
+              "bodyP90": 85.2242,
+              "bodyMax": 120.9196,
+              "ringMed": 69.0298,
+              "ringMean": 69.0031,
+              "dMed": 3.0836,
+              "dEdge": 16.2211,
+              "dLuma": 4.4489,
+              "dChroma": 0.0748,
+              "dSep": 16.2211,
+              "innerStd": 24.0851,
+              "within10": 0.5562,
+              "edgeLuma": 71.9872,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 652.9259242930035,
+              "fy": 352.63736183945014,
+              "hx": 657.7659989404493,
+              "hy": 316.81672532800246,
+              "hPx": 35.820636511447674,
+              "ndc": {
+                "x": 0.2905,
+                "y": -0.0851
+              },
+              "uvYCenter": 0.4823,
+              "distH": 2.88,
+              "pixels": 671,
+              "ringPixels": 4514,
+              "bodyMed": 71.2174,
+              "bodyMean": 68.3054,
+              "bodyP90": 97.5886,
+              "bodyMax": 131.011,
+              "ringMed": 66.8406,
+              "ringMean": 66.8941,
+              "dMed": 4.3768,
+              "dEdge": 30.6945,
+              "dLuma": 1.4113,
+              "dChroma": 0.0506,
+              "dSep": 30.6945,
+              "innerStd": 18.7203,
+              "within10": 0.5768,
+              "edgeLuma": 84.1744,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 77.62974957760787,
+              "fy": 350.73610898311733,
+              "hx": 67.47918599722925,
+              "hy": 314.81512416449664,
+              "hPx": 35.920984818620695,
+              "ndc": {
+                "x": -0.6084,
+                "y": -0.0798
+              },
+              "uvYCenter": 0.485,
+              "distH": 6,
+              "pixels": 666,
+              "ringPixels": 4497,
+              "bodyMed": 71.2174,
+              "bodyMean": 70.3154,
+              "bodyP90": 108.8486,
+              "bodyMax": 134.1982,
+              "ringMed": 56.0614,
+              "ringMean": 57.1061,
+              "dMed": 15.156,
+              "dEdge": 51.7425,
+              "dLuma": 13.2093,
+              "dChroma": 0.2259,
+              "dSep": 51.7425,
+              "innerStd": 17.2369,
+              "within10": 0.2823,
+              "edgeLuma": 82.8936,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 533.0305564213879,
+              "fy": 92.85166774449425,
+              "hx": 534.5109085897697,
+              "hy": 56.17846750353,
+              "hPx": 36.67320024096425,
+              "ndc": {
+                "x": 0.1032,
+                "y": 0.6365
+              },
+              "uvYCenter": 0.8437,
+              "distH": 6.15,
+              "pixels": 619,
+              "ringPixels": 4445,
+              "bodyMed": 72.2334,
+              "bodyMean": 73.4417,
+              "bodyP90": 99.1272,
+              "bodyMax": 125.2246,
+              "ringMed": 67.0704,
+              "ringMean": 65.7904,
+              "dMed": 5.163,
+              "dEdge": 33.3368,
+              "dLuma": 7.6513,
+              "dChroma": 0.0935,
+              "dSep": 33.3368,
+              "innerStd": 11.3482,
+              "within10": 0.706,
+              "edgeLuma": 77.4532,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/bog_rat-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/bog_rat-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/bog_rat-1280x720-C.png"
+          }
+        },
+        "mudling": {
+          "type": 2,
+          "plan": {
+            "dofDepth": 5.95,
+            "dofUvY": 0.8489,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 163,
+            "y": 30,
+            "width": 750,
+            "height": 417
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 346.8918732585814,
+              "fy": 358.7774444156557,
+              "hx": 342.0854027500321,
+              "hy": 307.87605056812066,
+              "hPx": 50.90139384753502,
+              "ndc": {
+                "x": -0.2033,
+                "y": -0.0799
+              },
+              "uvYCenter": 0.4954,
+              "distH": 2,
+              "pixels": 2064,
+              "ringPixels": 5395,
+              "bodyMed": 70.612,
+              "bodyMean": 63.4873,
+              "bodyP90": 122.553,
+              "bodyMax": 130.2312,
+              "ringMed": 63.885,
+              "ringMean": 66.3553,
+              "dMed": 6.727,
+              "dEdge": 56.1977,
+              "dLuma": 2.868,
+              "dChroma": 0.0816,
+              "dSep": 56.1977,
+              "innerStd": 37.6013,
+              "within10": 0.2592,
+              "edgeLuma": 57.1776,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 662.9349738501379,
+              "fy": 360.57038748051707,
+              "hx": 669.7945388782535,
+              "hy": 309.8038180788568,
+              "hPx": 50.76656940166026,
+              "ndc": {
+                "x": 0.2905,
+                "y": -0.0849
+              },
+              "uvYCenter": 0.4928,
+              "distH": 2.88,
+              "pixels": 1988,
+              "ringPixels": 5394,
+              "bodyMed": 70.6842,
+              "bodyMean": 71.2563,
+              "bodyP90": 122.4126,
+              "bodyMax": 123.4126,
+              "ringMed": 67.7002,
+              "ringMean": 68.2915,
+              "dMed": 2.984,
+              "dEdge": 54.1211,
+              "dLuma": 2.9648,
+              "dChroma": 0.0933,
+              "dSep": 54.1211,
+              "innerStd": 30.4571,
+              "within10": 0.3632,
+              "edgeLuma": 70.6842,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 87.61077160435906,
+              "fy": 358.6689494127582,
+              "hx": 73.22473204490007,
+              "hy": 307.7593910888919,
+              "hPx": 50.90955832386629,
+              "ndc": {
+                "x": -0.6084,
+                "y": -0.0796
+              },
+              "uvYCenter": 0.4955,
+              "distH": 6,
+              "pixels": 2010,
+              "ringPixels": 5387,
+              "bodyMed": 71.7564,
+              "bodyMean": 73.2196,
+              "bodyP90": 122.4126,
+              "bodyMax": 123.4126,
+              "ringMed": 56.0614,
+              "ringMean": 56.0817,
+              "dMed": 15.695,
+              "dEdge": 66.3309,
+              "dLuma": 17.1379,
+              "dChroma": 0.1151,
+              "dSep": 66.3309,
+              "innerStd": 30.051,
+              "within10": 0.2338,
+              "edgeLuma": 74.756,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 541.1564329279169,
+              "fy": 108.09810923279815,
+              "hx": 543.2011395548149,
+              "hy": 56.19524161244263,
+              "hPx": 51.90286762035552,
+              "ndc": {
+                "x": 0.1002,
+                "y": 0.6164
+              },
+              "uvYCenter": 0.8442,
+              "distH": 5.95,
+              "pixels": 1926,
+              "ringPixels": 5317,
+              "bodyMed": 74.0268,
+              "bodyMean": 75.6303,
+              "bodyP90": 116.334,
+              "bodyMax": 129.559,
+              "ringMed": 66.8476,
+              "ringMean": 66.0798,
+              "dMed": 7.1792,
+              "dEdge": 50.2542,
+              "dLuma": 9.5505,
+              "dChroma": 0.0045,
+              "dSep": 50.2542,
+              "innerStd": 23.9146,
+              "within10": 0.4424,
+              "edgeLuma": 71.7084,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/mudling-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/mudling-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/mudling-1280x720-C.png"
+          }
+        },
+        "crow": {
+          "type": 3,
+          "plan": {
+            "dofDepth": 6.05,
+            "dofUvY": 0.849,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 170,
+            "y": 40,
+            "width": 738,
+            "height": 413
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 340.42541979604863,
+              "fy": 354.42779895154695,
+              "hx": 336.3389842391467,
+              "hy": 311.1517057466773,
+              "hPx": 43.27609320486965,
+              "ndc": {
+                "x": -0.2025,
+                "y": -0.0956
+              },
+              "uvYCenter": 0.4822,
+              "distH": 2,
+              "pixels": 497,
+              "ringPixels": 4488,
+              "bodyMed": 63.6068,
+              "bodyMean": 61.2395,
+              "bodyP90": 80.1736,
+              "bodyMax": 121.977,
+              "ringMed": 70.9438,
+              "ringMean": 70.6502,
+              "dMed": -7.337,
+              "dEdge": 9.5234,
+              "dLuma": 9.4107,
+              "dChroma": 0.1371,
+              "dSep": 9.5234,
+              "innerStd": 18.749,
+              "within10": 0.4547,
+              "edgeLuma": 71.3942,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 655.1734809781203,
+              "fy": 356.2060772914159,
+              "hx": 661.0055507611617,
+              "hy": 313.0438397176697,
+              "hPx": 43.16223757374621,
+              "ndc": {
+                "x": 0.2893,
+                "y": -0.1006
+              },
+              "uvYCenter": 0.4797,
+              "distH": 2.88,
+              "pixels": 485,
+              "ringPixels": 4452,
+              "bodyMed": 64.3942,
+              "bodyMean": 66.7518,
+              "bodyP90": 86.969,
+              "bodyMax": 125.001,
+              "ringMed": 66.9128,
+              "ringMean": 69.6849,
+              "dMed": -2.5186,
+              "dEdge": 17.2841,
+              "dLuma": 2.9331,
+              "dChroma": 0.1163,
+              "dSep": 17.2841,
+              "innerStd": 13.574,
+              "within10": 0.4536,
+              "edgeLuma": 77.965,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 82.20770157102478,
+              "fy": 354.32019199005606,
+              "hx": 69.97678079632863,
+              "hy": 311.0372042045418,
+              "hPx": 43.28298778551425,
+              "ndc": {
+                "x": -0.6059,
+                "y": -0.0953
+              },
+              "uvYCenter": 0.4824,
+              "distH": 6,
+              "pixels": 489,
+              "ringPixels": 4481,
+              "bodyMed": 67.322,
+              "bodyMean": 69.1452,
+              "bodyP90": 107.7002,
+              "bodyMax": 135.7082,
+              "ringMed": 56.0614,
+              "ringMean": 57.1325,
+              "dMed": 11.2606,
+              "dEdge": 50.5677,
+              "dLuma": 12.0127,
+              "dChroma": 0.0794,
+              "dSep": 50.5677,
+              "innerStd": 12.5329,
+              "within10": 0.4601,
+              "edgeLuma": 80.8928,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 534.8661241270294,
+              "fy": 100.22543798140677,
+              "hx": 536.6292322776774,
+              "hy": 56.0181488339459,
+              "hPx": 44.20728914746087,
+              "ndc": {
+                "x": 0.1014,
+                "y": 0.6105
+              },
+              "uvYCenter": 0.8359,
+              "distH": 6.05,
+              "pixels": 590,
+              "ringPixels": 4580,
+              "bodyMed": 68.8646,
+              "bodyMean": 70.3303,
+              "bodyP90": 99.4022,
+              "bodyMax": 128.1294,
+              "ringMed": 67.252,
+              "ringMean": 65.4721,
+              "dMed": 1.6126,
+              "dEdge": 33.9301,
+              "dLuma": 4.8583,
+              "dChroma": 0.0206,
+              "dSep": 33.9301,
+              "innerStd": 12.6502,
+              "within10": 0.5593,
+              "edgeLuma": 69.299,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/crow-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/crow-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/crow-1280x720-C.png"
+          }
+        },
+        "toad": {
+          "type": 5,
+          "plan": {
+            "dofDepth": 6.15,
+            "dofUvY": 0.8504,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 171,
+            "y": 34,
+            "width": 734,
+            "height": 412
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 338.8104076574766,
+              "fy": 353.91470893449923,
+              "hx": 335.18931573011014,
+              "hy": 315.5666891088988,
+              "hPx": 38.34801982560043,
+              "ndc": {
+                "x": -0.2034,
+                "y": -0.0775
+              },
+              "uvYCenter": 0.4879,
+              "distH": 2,
+              "pixels": 794,
+              "ringPixels": 4678,
+              "bodyMed": 71.3994,
+              "bodyMean": 67.8149,
+              "bodyP90": 122.4808,
+              "bodyMax": 123.553,
+              "ringMed": 69.1834,
+              "ringMean": 68.7719,
+              "dMed": 2.216,
+              "dEdge": 53.7089,
+              "dLuma": 0.9571,
+              "dChroma": 0.0621,
+              "dSep": 53.7089,
+              "innerStd": 34.1608,
+              "within10": 0.4018,
+              "edgeLuma": 58.3902,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 655.0512429901161,
+              "fy": 355.7098977352088,
+              "hx": 660.2191451851619,
+              "hy": 317.4630607462076,
+              "hPx": 38.246836989001224,
+              "ndc": {
+                "x": 0.2907,
+                "y": -0.0825
+              },
+              "uvYCenter": 0.4853,
+              "distH": 2.88,
+              "pixels": 772,
+              "ringPixels": 4659,
+              "bodyMed": 71.3994,
+              "bodyMean": 74.35,
+              "bodyP90": 122.4126,
+              "bodyMax": 123.4126,
+              "ringMed": 66.9128,
+              "ringMean": 67.333,
+              "dMed": 4.4866,
+              "dEdge": 55.0796,
+              "dLuma": 7.0169,
+              "dChroma": 0.055,
+              "dSep": 55.0796,
+              "innerStd": 29.6735,
+              "within10": 0.4106,
+              "edgeLuma": 76.1776,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 79.3669411248361,
+              "fy": 353.806078018091,
+              "hx": 68.52881377371261,
+              "hy": 315.45193098387637,
+              "hPx": 38.354147034214634,
+              "ndc": {
+                "x": -0.6088,
+                "y": -0.0772
+              },
+              "uvYCenter": 0.488,
+              "distH": 6,
+              "pixels": 801,
+              "ringPixels": 4708,
+              "bodyMed": 71.969,
+              "bodyMean": 76.9918,
+              "bodyP90": 122.4126,
+              "bodyMax": 123.4126,
+              "ringMed": 56.0614,
+              "ringMean": 57.0525,
+              "dMed": 15.9076,
+              "dEdge": 65.3601,
+              "dLuma": 19.9393,
+              "dChroma": 0.1295,
+              "dSep": 65.3601,
+              "innerStd": 28.2245,
+              "within10": 0.2609,
+              "edgeLuma": 105.0532,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 535.0690174722445,
+              "fy": 95.8988608045895,
+              "hx": 536.6489712337102,
+              "hy": 56.75820096481712,
+              "hPx": 39.14065983977238,
+              "ndc": {
+                "x": 0.1032,
+                "y": 0.6392
+              },
+              "uvYCenter": 0.8468,
+              "distH": 6.15,
+              "pixels": 717,
+              "ringPixels": 4536,
+              "bodyMed": 75.3838,
+              "bodyMean": 79.0992,
+              "bodyP90": 114.3288,
+              "bodyMax": 128.6272,
+              "ringMed": 67.1798,
+              "ringMean": 65.9349,
+              "dMed": 8.204,
+              "dEdge": 48.3939,
+              "dLuma": 13.1643,
+              "dChroma": 0.0052,
+              "dSep": 48.3939,
+              "innerStd": 20.8158,
+              "within10": 0.5397,
+              "edgeLuma": 93.6128,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/toad-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/toad-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/toad-1280x720-C.png"
+          }
+        },
+        "bat": {
+          "type": 7,
+          "plan": {
+            "dofDepth": 5.95,
+            "dofUvY": 0.8508,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 161,
+            "y": 27,
+            "width": 754,
+            "height": 420
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 348.90905964546585,
+              "fy": 361.9594513677562,
+              "hx": 343.8500058657571,
+              "hy": 308.3831548984917,
+              "hPx": 53.57629646926449,
+              "ndc": {
+                "x": -0.2033,
+                "y": -0.0804
+              },
+              "uvYCenter": 0.497,
+              "distH": 2,
+              "pixels": 1514,
+              "ringPixels": 5316,
+              "bodyMed": 40.788,
+              "bodyMean": 42.5394,
+              "bodyP90": 66.7,
+              "bodyMax": 87.4076,
+              "ringMed": 60.4144,
+              "ringMean": 65.6277,
+              "dMed": -19.6264,
+              "dEdge": 1.0723,
+              "dLuma": 23.0883,
+              "dChroma": 0.0014,
+              "dSep": 23.0883,
+              "innerStd": 19.5825,
+              "within10": 0.3804,
+              "edgeLuma": 65.3614,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 664.910444993315,
+              "fy": 363.7519217187876,
+              "hx": 672.1304690334948,
+              "hy": 310.31765146767043,
+              "hPx": 53.4342702511172,
+              "ndc": {
+                "x": 0.2905,
+                "y": -0.0854
+              },
+              "uvYCenter": 0.4944,
+              "distH": 2.88,
+              "pixels": 1493,
+              "ringPixels": 5298,
+              "bodyMed": 49.7302,
+              "bodyMean": 51.5442,
+              "bodyP90": 70.9126,
+              "bodyMax": 128.9918,
+              "ringMed": 67.8406,
+              "ringMean": 68.7369,
+              "dMed": -18.1104,
+              "dEdge": 2.1757,
+              "dLuma": 17.1927,
+              "dChroma": 0.0491,
+              "dSep": 17.1927,
+              "innerStd": 14.3736,
+              "within10": 0.3235,
+              "edgeLuma": 71.826,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 89.66221128746798,
+              "fy": 361.8509850269781,
+              "hx": 74.52017363421882,
+              "hy": 308.2660879561637,
+              "hPx": 53.58489707081441,
+              "ndc": {
+                "x": -0.6083,
+                "y": -0.0801
+              },
+              "uvYCenter": 0.4971,
+              "distH": 6,
+              "pixels": 1515,
+              "ringPixels": 5332,
+              "bodyMed": 51.8798,
+              "bodyMean": 57.5466,
+              "bodyP90": 105.9758,
+              "bodyMax": 129.7792,
+              "ringMed": 56.0614,
+              "ringMean": 56.2844,
+              "dMed": -4.1816,
+              "dEdge": 49.6914,
+              "dLuma": 1.2623,
+              "dChroma": 0.1525,
+              "dSep": 49.6914,
+              "innerStd": 9.5426,
+              "within10": 0.5267,
+              "edgeLuma": 106.7632,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 543.1490856295272,
+              "fy": 111.28461317946201,
+              "hx": 545.3007654053793,
+              "hy": 56.66633733571703,
+              "hPx": 54.61827584374498,
+              "ndc": {
+                "x": 0.1002,
+                "y": 0.6159
+              },
+              "uvYCenter": 0.8459,
+              "distH": 5.95,
+              "pixels": 1475,
+              "ringPixels": 5195,
+              "bodyMed": 61.5058,
+              "bodyMean": 64.6897,
+              "bodyP90": 99.032,
+              "bodyMax": 119.6218,
+              "ringMed": 66.3472,
+              "ringMean": 65.4105,
+              "dMed": -4.8414,
+              "dEdge": 33.6215,
+              "dLuma": 0.7208,
+              "dChroma": 0.0499,
+              "dSep": 33.6215,
+              "innerStd": 10.3948,
+              "within10": 0.5139,
+              "edgeLuma": 80.5844,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/bat-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/bat-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/bat-1280x720-C.png"
+          }
+        },
+        "slime": {
+          "type": 10,
+          "plan": {
+            "dofDepth": 6.1,
+            "dofUvY": 0.8496,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 169,
+            "y": 33,
+            "width": 738,
+            "height": 413
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 340.74859404829914,
+              "fy": 354.2600916097313,
+              "hx": 336.8878114227525,
+              "hy": 313.3737038470026,
+              "hPx": 40.8863877627287,
+              "ndc": {
+                "x": -0.2035,
+                "y": -0.0757
+              },
+              "uvYCenter": 0.4905,
+              "distH": 2,
+              "pixels": 957,
+              "ringPixels": 4860,
+              "bodyMed": 33.8378,
+              "bodyMean": 43.6214,
+              "bodyP90": 99.121,
+              "bodyMax": 131.159,
+              "ringMed": 70.678,
+              "ringMean": 71.2129,
+              "dMed": -36.8402,
+              "dEdge": 27.9081,
+              "dLuma": 27.5916,
+              "dChroma": 0.1095,
+              "dSep": 27.9081,
+              "innerStd": 30.3914,
+              "within10": 0.0533,
+              "edgeLuma": 67.1226,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 657.139464545191,
+              "fy": 356.0569837851146,
+              "hx": 662.6494253324888,
+              "hy": 315.27862457979126,
+              "hPx": 40.77835920532334,
+              "ndc": {
+                "x": 0.2908,
+                "y": -0.0807
+              },
+              "uvYCenter": 0.488,
+              "distH": 2.88,
+              "pixels": 948,
+              "ringPixels": 4828,
+              "bodyMed": 44.1908,
+              "bodyMean": 53.9174,
+              "bodyP90": 94.5462,
+              "bodyMax": 134.9336,
+              "ringMed": 66.9128,
+              "ringMean": 67.5412,
+              "dMed": -22.722,
+              "dEdge": 27.005,
+              "dLuma": 13.6238,
+              "dChroma": 0.1006,
+              "dSep": 27.005,
+              "innerStd": 24.0327,
+              "within10": 0.0422,
+              "edgeLuma": 73.4034,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 81.18192999045135,
+              "fy": 354.1513575095309,
+              "hx": 69.62639265238613,
+              "hy": 313.2584279687503,
+              "hPx": 40.892929540780585,
+              "ndc": {
+                "x": -0.6091,
+                "y": -0.0754
+              },
+              "uvYCenter": 0.4907,
+              "distH": 6,
+              "pixels": 921,
+              "ringPixels": 4841,
+              "bodyMed": 48.3312,
+              "bodyMean": 58.8208,
+              "bodyP90": 97.3376,
+              "bodyMax": 152.5622,
+              "ringMed": 56.0614,
+              "ringMean": 56.8342,
+              "dMed": -7.7302,
+              "dEdge": 40.5034,
+              "dLuma": 1.9866,
+              "dChroma": 0.091,
+              "dSep": 40.5034,
+              "innerStd": 21.8611,
+              "within10": 0.3985,
+              "edgeLuma": 73.6882,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 536.6279379949635,
+              "fy": 98.05088513731562,
+              "hx": 538.3018062795213,
+              "hy": 56.33433848383116,
+              "hPx": 41.71654665348446,
+              "ndc": {
+                "x": 0.1025,
+                "y": 0.636
+              },
+              "uvYCenter": 0.847,
+              "distH": 6.1,
+              "pixels": 1051,
+              "ringPixels": 4991,
+              "bodyMed": 57.2366,
+              "bodyMean": 66.1944,
+              "bodyP90": 93.7588,
+              "bodyMax": 142.4218,
+              "ringMed": 66.9672,
+              "ringMean": 65.9607,
+              "dMed": -9.7306,
+              "dEdge": 27.7981,
+              "dLuma": 0.2338,
+              "dChroma": 0.0337,
+              "dSep": 27.7981,
+              "innerStd": 18.5975,
+              "within10": 0.3102,
+              "edgeLuma": 69.6366,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/slime-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/slime-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/slime-1280x720-C.png"
+          }
+        },
+        "wolf": {
+          "type": 12,
+          "plan": {
+            "dofDepth": 6.15,
+            "dofUvY": 0.8494,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 172,
+            "y": 35,
+            "width": 733,
+            "height": 411
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 337.76522138236794,
+              "fy": 352.43617809118655,
+              "hx": 334.2847212359237,
+              "hy": 315.5770507074981,
+              "hPx": 36.859127383688474,
+              "ndc": {
+                "x": -0.2035,
+                "y": -0.0762
+              },
+              "uvYCenter": 0.4875,
+              "distH": 2,
+              "pixels": 671,
+              "ringPixels": 4450,
+              "bodyMed": 36.5558,
+              "bodyMean": 42.704,
+              "bodyP90": 62.1398,
+              "bodyMax": 118.7314,
+              "ringMed": 68.1834,
+              "ringMean": 68.6383,
+              "dMed": -31.6276,
+              "dEdge": -6.4985,
+              "dLuma": 25.9343,
+              "dChroma": 0.0321,
+              "dSep": 25.9343,
+              "innerStd": 19.0789,
+              "within10": 0.3025,
+              "edgeLuma": 57.4796,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 654.1157337319416,
+              "fy": 354.2326118275408,
+              "hx": 659.0829905034434,
+              "hy": 317.4707202800838,
+              "hPx": 36.76189154745697,
+              "ndc": {
+                "x": 0.2908,
+                "y": -0.0812
+              },
+              "uvYCenter": 0.4849,
+              "distH": 2.88,
+              "pixels": 677,
+              "ringPixels": 4475,
+              "bodyMed": 47.7644,
+              "bodyMean": 54.1267,
+              "bodyP90": 72.8418,
+              "bodyMax": 119.0936,
+              "ringMed": 66.9128,
+              "ringMean": 67.3018,
+              "dMed": -19.1484,
+              "dEdge": 5.54,
+              "dLuma": 13.1751,
+              "dChroma": 0.0452,
+              "dSep": 13.1751,
+              "innerStd": 13.9628,
+              "within10": 0.2969,
+              "edgeLuma": 71.914,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 78.23169641022383,
+              "fy": 352.3274717513633,
+              "hx": 67.81436831059631,
+              "hy": 315.46245617324786,
+              "hPx": 36.86501557811545,
+              "ndc": {
+                "x": -0.609,
+                "y": -0.0759
+              },
+              "uvYCenter": 0.4876,
+              "distH": 6,
+              "pixels": 663,
+              "ringPixels": 4466,
+              "bodyMed": 50.7644,
+              "bodyMean": 58.5571,
+              "bodyP90": 73.9048,
+              "bodyMax": 119.0936,
+              "ringMed": 56.0614,
+              "ringMean": 57.1155,
+              "dMed": -5.297,
+              "dEdge": 16.7893,
+              "dLuma": 1.4416,
+              "dChroma": 0.1332,
+              "dSep": 16.7893,
+              "innerStd": 12.5882,
+              "within10": 0.6169,
+              "edgeLuma": 73.9048,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 534.0888073205602,
+              "fy": 94.40860106401902,
+              "hx": 535.6074977772947,
+              "hy": 56.78563511480853,
+              "hPx": 37.622965949210496,
+              "ndc": {
+                "x": 0.1033,
+                "y": 0.6405
+              },
+              "uvYCenter": 0.8464,
+              "distH": 6.15,
+              "pixels": 655,
+              "ringPixels": 4405,
+              "bodyMed": 57.4572,
+              "bodyMean": 63.4349,
+              "bodyP90": 90.9048,
+              "bodyMax": 110.623,
+              "ringMed": 67.0796,
+              "ringMean": 65.9836,
+              "dMed": -9.6224,
+              "dEdge": 24.9212,
+              "dLuma": 2.5487,
+              "dChroma": 0.0023,
+              "dSep": 24.9212,
+              "innerStd": 11.1902,
+              "within10": 0.3771,
+              "edgeLuma": 71.8864,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/wolf-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/wolf-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/wolf-1280x720-C.png"
+          }
+        },
+        "spider": {
+          "type": 15,
+          "plan": {
+            "dofDepth": 6.25,
+            "dofUvY": 0.8507,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 176,
+            "y": 38,
+            "width": 725,
+            "height": 409
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 333.85693524997214,
+              "fy": 350.4074445720487,
+              "hx": 330.8794249876638,
+              "hy": 318.87507122714715,
+              "hPx": 31.532373344901544,
+              "ndc": {
+                "x": -0.2033,
+                "y": -0.0789
+              },
+              "uvYCenter": 0.4824,
+              "distH": 2,
+              "pixels": 391,
+              "ringPixels": 4084,
+              "bodyMed": 54.4154,
+              "bodyMean": 50.0625,
+              "bodyP90": 71.8366,
+              "bodyMax": 137.0556,
+              "ringMed": 69.745,
+              "ringMean": 70.4482,
+              "dMed": -15.3296,
+              "dEdge": 1.3884,
+              "dLuma": 20.3857,
+              "dChroma": 0.0555,
+              "dSep": 20.3857,
+              "innerStd": 29.7024,
+              "within10": 0.2353,
+              "edgeLuma": 61.3942,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 649.9848380859507,
+              "fy": 352.20135005938715,
+              "hx": 654.2342732060504,
+              "hy": 320.75194443991035,
+              "hPx": 31.449405619476806,
+              "ndc": {
+                "x": 0.2906,
+                "y": -0.0839
+              },
+              "uvYCenter": 0.4799,
+              "distH": 2.88,
+              "pixels": 380,
+              "ringPixels": 4042,
+              "bodyMed": 58.5558,
+              "bodyMean": 61.4364,
+              "bodyP90": 105.9288,
+              "bodyMax": 131.6428,
+              "ringMed": 66.7002,
+              "ringMean": 63.869,
+              "dMed": -8.1444,
+              "dEdge": 42.0598,
+              "dLuma": 2.4326,
+              "dChroma": 0.058,
+              "dSep": 42.0598,
+              "innerStd": 23.9215,
+              "within10": 0.4237,
+              "edgeLuma": 69.973,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 74.50620045976103,
+              "fy": 350.2988912905834,
+              "hx": 65.59435241148174,
+              "hy": 318.7614937940642,
+              "hPx": 31.53739749651919,
+              "ndc": {
+                "x": -0.6086,
+                "y": -0.0786
+              },
+              "uvYCenter": 0.4826,
+              "distH": 6,
+              "pixels": 374,
+              "ringPixels": 4084,
+              "bodyMed": 60.4744,
+              "bodyMean": 62.9055,
+              "bodyP90": 107.9168,
+              "bodyMax": 132.6428,
+              "ringMed": 56.0614,
+              "ringMean": 56.1204,
+              "dMed": 4.413,
+              "dEdge": 51.7964,
+              "dLuma": 6.7851,
+              "dChroma": 0.1053,
+              "dSep": 51.7964,
+              "innerStd": 21.7077,
+              "within10": 0.4545,
+              "edgeLuma": 70.6922,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 530.9812608941709,
+              "fy": 88.77018128144422,
+              "hx": 532.2968000374036,
+              "hy": 56.56235304594911,
+              "hPx": 32.207828235495114,
+              "ndc": {
+                "x": 0.1047,
+                "y": 0.6479
+              },
+              "uvYCenter": 0.8463,
+              "distH": 6.25,
+              "pixels": 460,
+              "ringPixels": 4211,
+              "bodyMed": 65.8182,
+              "bodyMean": 67.6354,
+              "bodyP90": 101.1896,
+              "bodyMax": 120.8606,
+              "ringMed": 67.279,
+              "ringMean": 66.1551,
+              "dMed": -1.4608,
+              "dEdge": 35.0345,
+              "dLuma": 1.4803,
+              "dChroma": 0.033,
+              "dSep": 35.0345,
+              "innerStd": 17.5602,
+              "within10": 0.4826,
+              "edgeLuma": 68.0732,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/spider-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/spider-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/spider-1280x720-C.png"
+          }
+        },
+        "bomber": {
+          "type": 17,
+          "plan": {
+            "dofDepth": 6.15,
+            "dofUvY": 0.85,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 171,
+            "y": 35,
+            "width": 734,
+            "height": 411
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 338.80647592293707,
+              "fy": 352.8730711531069,
+              "hx": 335.2421018292398,
+              "hy": 315.1257034660438,
+              "hPx": 37.747367687063104,
+              "ndc": {
+                "x": -0.2034,
+                "y": -0.0774
+              },
+              "uvYCenter": 0.4875,
+              "distH": 2,
+              "pixels": 457,
+              "ringPixels": 4507,
+              "bodyMed": 52.4076,
+              "bodyMean": 51.3958,
+              "bodyP90": 90.3394,
+              "bodyMax": 129.0908,
+              "ringMed": 68.8316,
+              "ringMean": 69.4946,
+              "dMed": -16.424,
+              "dEdge": 20.8448,
+              "dLuma": 18.0989,
+              "dChroma": 0.0721,
+              "dSep": 20.8448,
+              "innerStd": 34.7386,
+              "within10": 0.3042,
+              "edgeLuma": 59.6564,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 655.0568544341282,
+              "fy": 354.66836831450576,
+              "hx": 660.1438133051486,
+              "hy": 317.0205802243647,
+              "hPx": 37.647788090141034,
+              "ndc": {
+                "x": 0.2907,
+                "y": -0.0824
+              },
+              "uvYCenter": 0.4849,
+              "distH": 2.88,
+              "pixels": 463,
+              "ringPixels": 4514,
+              "bodyMed": 57.2896,
+              "bodyMean": 61.6807,
+              "bodyP90": 108.0176,
+              "bodyMax": 145.2696,
+              "ringMed": 66.8406,
+              "ringMean": 65.6517,
+              "dMed": -9.551,
+              "dEdge": 42.3659,
+              "dLuma": 3.971,
+              "dChroma": 0.0424,
+              "dSep": 42.3659,
+              "innerStd": 25.511,
+              "within10": 0.2916,
+              "edgeLuma": 76.0962,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 79.35517325281774,
+              "fy": 352.7644336750185,
+              "hx": 68.68680581359678,
+              "hy": 315.01103586718676,
+              "hPx": 37.75339780783173,
+              "ndc": {
+                "x": -0.6088,
+                "y": -0.0771
+              },
+              "uvYCenter": 0.4877,
+              "distH": 6,
+              "pixels": 451,
+              "ringPixels": 4505,
+              "bodyMed": 61.8796,
+              "bodyMean": 64.7912,
+              "bodyP90": 118.1674,
+              "bodyMax": 154.2186,
+              "ringMed": 56.0614,
+              "ringMean": 57.079,
+              "dMed": 5.8182,
+              "dEdge": 61.0884,
+              "dLuma": 7.7123,
+              "dChroma": 0.2099,
+              "dSep": 61.0884,
+              "innerStd": 23.3328,
+              "within10": 0.3126,
+              "edgeLuma": 70.1092,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 535.0707394930517,
+              "fy": 94.85620067598234,
+              "hx": 536.6260257485718,
+              "hy": 56.32663622574751,
+              "hPx": 38.52956445023483,
+              "ndc": {
+                "x": 0.1032,
+                "y": 0.6393
+              },
+              "uvYCenter": 0.8464,
+              "distH": 6.15,
+              "pixels": 428,
+              "ringPixels": 4513,
+              "bodyMed": 68.5768,
+              "bodyMean": 72.7672,
+              "bodyP90": 108.4388,
+              "bodyMax": 140.2484,
+              "ringMed": 67.1346,
+              "ringMean": 65.7188,
+              "dMed": 1.4422,
+              "dEdge": 42.72,
+              "dLuma": 7.0485,
+              "dChroma": 0.0701,
+              "dSep": 42.72,
+              "innerStd": 18.4266,
+              "within10": 0.5117,
+              "edgeLuma": 79.268,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/bomber-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/bomber-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/bomber-1280x720-C.png"
+          }
+        },
+        "knight": {
+          "type": 18,
+          "plan": {
+            "dofDepth": 5.65,
+            "dofUvY": 0.8487,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 151,
+            "y": 25,
+            "width": 776,
+            "height": 428
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 359.44116399505174,
+              "fy": 369.59453287259015,
+              "hx": 352.58226576231664,
+              "hy": 296.9575574280068,
+              "hPx": 72.63697544458336,
+              "ndc": {
+                "x": -0.2024,
+                "y": -0.0961
+              },
+              "uvYCenter": 0.5024,
+              "distH": 2,
+              "pixels": 2435,
+              "ringPixels": 5976,
+              "bodyMed": 67.8206,
+              "bodyMean": 65.0678,
+              "bodyP90": 102.2562,
+              "bodyMax": 122.9754,
+              "ringMed": 66.1152,
+              "ringMean": 67.9094,
+              "dMed": 1.7054,
+              "dEdge": 34.3468,
+              "dLuma": 2.8417,
+              "dChroma": 0.1423,
+              "dSep": 34.3468,
+              "innerStd": 29.6371,
+              "within10": 0.3437,
+              "edgeLuma": 72.322,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 674.1510102862052,
+              "fy": 371.37237937266127,
+              "hx": 683.9396087041553,
+              "hy": 298.92849132829843,
+              "hPx": 72.44388804436284,
+              "ndc": {
+                "x": 0.2893,
+                "y": -0.101
+              },
+              "uvYCenter": 0.4998,
+              "distH": 2.88,
+              "pixels": 2426,
+              "ringPixels": 5967,
+              "bodyMed": 69.612,
+              "bodyMean": 70.9105,
+              "bodyP90": 110.8446,
+              "bodyMax": 127.4274,
+              "ringMed": 67.8406,
+              "ringMean": 67.2527,
+              "dMed": 1.7714,
+              "dEdge": 43.5919,
+              "dLuma": 3.6578,
+              "dChroma": 0.123,
+              "dSep": 43.5919,
+              "innerStd": 24.2964,
+              "within10": 0.324,
+              "edgeLuma": 106.985,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 101.25482468600276,
+              "fy": 369.4869520605013,
+              "hx": 80.72574038278265,
+              "hy": 296.838283860283,
+              "hPx": 72.64866820021831,
+              "ndc": {
+                "x": -0.6059,
+                "y": -0.0958
+              },
+              "uvYCenter": 0.5026,
+              "distH": 6,
+              "pixels": 2424,
+              "ringPixels": 6006,
+              "bodyMed": 70.1736,
+              "bodyMean": 72.9932,
+              "bodyP90": 116.8298,
+              "bodyMax": 137.1346,
+              "ringMed": 56.0614,
+              "ringMean": 56.6149,
+              "dMed": 14.1122,
+              "dEdge": 60.2149,
+              "dLuma": 16.3783,
+              "dChroma": 0.0705,
+              "dSep": 60.2149,
+              "innerStd": 23.2037,
+              "within10": 0.3007,
+              "edgeLuma": 110.8446,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 550.0833301271159,
+              "fy": 130.15665027919655,
+              "hx": 552.8883952319829,
+              "hy": 56.15392678057739,
+              "hPx": 74.00272349861916,
+              "ndc": {
+                "x": 0.0954,
+                "y": 0.569
+              },
+              "uvYCenter": 0.8359,
+              "distH": 5.65,
+              "pixels": 2660,
+              "ringPixels": 5944,
+              "bodyMed": 70.5798,
+              "bodyMean": 76.042,
+              "bodyP90": 108.9128,
+              "bodyMax": 130.4154,
+              "ringMed": 65.6412,
+              "ringMean": 65.3382,
+              "dMed": 4.9386,
+              "dEdge": 43.5746,
+              "dLuma": 10.7038,
+              "dChroma": 0.054,
+              "dSep": 43.5746,
+              "innerStd": 19.3474,
+              "within10": 0.5237,
+              "edgeLuma": 70.471,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/knight-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/knight-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/knight-1280x720-C.png"
+          }
+        },
+        "treant": {
+          "type": 22,
+          "plan": {
+            "dofDepth": 5.15,
+            "dofUvY": 0.8492,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 123,
+            "y": 0,
+            "width": 830,
+            "height": 449
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 387.06760816932547,
+              "fy": 390.6385089719942,
+              "hx": 376.4197525516896,
+              "hy": 277.8757880812847,
+              "hPx": 112.76272089070949,
+              "ndc": {
+                "x": -0.203,
+                "y": -0.0851
+              },
+              "uvYCenter": 0.5358,
+              "distH": 2,
+              "pixels": 2758,
+              "ringPixels": 6899,
+              "bodyMed": 24.1836,
+              "bodyMean": 32.6899,
+              "bodyP90": 69.8192,
+              "bodyMax": 126.9504,
+              "ringMed": 57.0614,
+              "ringMean": 61.9852,
+              "dMed": -32.8778,
+              "dEdge": 7.834,
+              "dLuma": 29.2953,
+              "dChroma": 0.0784,
+              "dSep": 29.2953,
+              "innerStd": 19.6073,
+              "within10": 0.1983,
+              "edgeLuma": 67.9098,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 702.6841608029521,
+              "fy": 392.4266156691284,
+              "hx": 717.8794372393953,
+              "hy": 279.96874805999016,
+              "hPx": 112.45786760913825,
+              "ndc": {
+                "x": 0.2901,
+                "y": -0.0901
+              },
+              "uvYCenter": 0.5331,
+              "distH": 2.88,
+              "pixels": 2756,
+              "ringPixels": 6822,
+              "bodyMed": 35.6272,
+              "bodyMean": 46.2645,
+              "bodyP90": 89.898,
+              "bodyMax": 122.5292,
+              "ringMed": 67.2658,
+              "ringMean": 67.3082,
+              "dMed": -31.6386,
+              "dEdge": 22.5898,
+              "dLuma": 21.0437,
+              "dChroma": 0.1425,
+              "dSep": 22.5898,
+              "innerStd": 17.0738,
+              "within10": 0.1894,
+              "edgeLuma": 84.4386,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 128.13675459969386,
+              "fy": 390.53030686751043,
+              "hx": 96.26701134225061,
+              "hy": 277.74912435889877,
+              "hPx": 112.78118250861166,
+              "ndc": {
+                "x": -0.6076,
+                "y": -0.0848
+              },
+              "uvYCenter": 0.5359,
+              "distH": 6,
+              "pixels": 2791,
+              "ringPixels": 7002,
+              "bodyMed": 43.5682,
+              "bodyMean": 57.7793,
+              "bodyP90": 111.0898,
+              "bodyMax": 122.5954,
+              "ringMed": 55.9828,
+              "ringMean": 57.0599,
+              "dMed": -12.4146,
+              "dEdge": 54.0299,
+              "dLuma": 0.7194,
+              "dChroma": 0.0545,
+              "dSep": 54.0299,
+              "innerStd": 13.2382,
+              "within10": 0.0408,
+              "edgeLuma": 110.3746,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 573.4154318460037,
+              "fy": 169.8053445736774,
+              "hx": 577.458271633309,
+              "hy": 55.37262498007921,
+              "hPx": 114.43271959359818,
+              "ndc": {
+                "x": 0.0881,
+                "y": 0.5283
+              },
+              "uvYCenter": 0.8436,
+              "distH": 5.15,
+              "pixels": 2694,
+              "ringPixels": 6989,
+              "bodyMed": 59.3636,
+              "bodyMean": 66.5494,
+              "bodyP90": 105.5884,
+              "bodyMax": 121.451,
+              "ringMed": 63.1662,
+              "ringMean": 63.4917,
+              "dMed": -3.8026,
+              "dEdge": 42.0967,
+              "dLuma": 3.0577,
+              "dChroma": 0.062,
+              "dSep": 42.0967,
+              "innerStd": 19.4998,
+              "within10": 0.4001,
+              "edgeLuma": 84.8218,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/treant-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/treant-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/treant-1280x720-C.png"
+          }
+        },
+        "horror": {
+          "type": 24,
+          "plan": {
+            "dofDepth": 5.65,
+            "dofUvY": 0.8494,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 147,
+            "y": 15,
+            "width": 782,
+            "height": 430
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 362.6808664430664,
+              "fy": 371.5428439948402,
+              "hx": 355.64151784096646,
+              "hy": 296.99486643245854,
+              "hPx": 74.54797756238167,
+              "ndc": {
+                "x": -0.2036,
+                "y": -0.0737
+              },
+              "uvYCenter": 0.5149,
+              "distH": 2,
+              "pixels": 3112,
+              "ringPixels": 6062,
+              "bodyMed": 14.032,
+              "bodyMean": 22.2796,
+              "bodyP90": 57.3902,
+              "bodyMax": 110.115,
+              "ringMed": 57.274,
+              "ringMean": 64.6477,
+              "dMed": -43.242,
+              "dEdge": -7.2575,
+              "dLuma": 42.3681,
+              "dChroma": 0.0995,
+              "dSep": 42.3681,
+              "innerStd": 16.3068,
+              "within10": 0.1121,
+              "edgeLuma": 57.3902,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 679.2361264507622,
+              "fy": 373.3416041192666,
+              "hx": 689.282081653276,
+              "hy": 298.99305870800043,
+              "hPx": 74.34854541126617,
+              "ndc": {
+                "x": 0.291,
+                "y": -0.0787
+              },
+              "uvYCenter": 0.5123,
+              "distH": 2.88,
+              "pixels": 3112,
+              "ringPixels": 6055,
+              "bodyMed": 35.4544,
+              "bodyMean": 38.0045,
+              "bodyP90": 64.7684,
+              "bodyMax": 115.8446,
+              "ringMed": 67.7724,
+              "ringMean": 70.8207,
+              "dMed": -32.318,
+              "dEdge": -6.0523,
+              "dLuma": 32.8162,
+              "dChroma": 0.1295,
+              "dSep": 32.8162,
+              "innerStd": 14.3676,
+              "within10": 0.0697,
+              "edgeLuma": 72.8374,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 102.97921796275449,
+              "fy": 371.43399678253405,
+              "hx": 81.9100134405171,
+              "hy": 296.87394208304266,
+              "hPx": 74.56005469949139,
+              "ndc": {
+                "x": -0.6094,
+                "y": -0.0734
+              },
+              "uvYCenter": 0.5151,
+              "distH": 6,
+              "pixels": 3145,
+              "ringPixels": 6137,
+              "bodyMed": 39.1054,
+              "bodyMean": 46.5455,
+              "bodyP90": 72.9048,
+              "bodyMax": 115.8446,
+              "ringMed": 56.0614,
+              "ringMean": 56.3597,
+              "dMed": -16.956,
+              "dEdge": 16.5451,
+              "dLuma": 9.8142,
+              "dChroma": 0.0993,
+              "dSep": 16.5451,
+              "innerStd": 10.1979,
+              "within10": 0.0502,
+              "edgeLuma": 106.0532,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 554.3961207890048,
+              "fy": 131.9046632488267,
+              "hx": 557.2702168092703,
+              "hy": 56.0807785457001,
+              "hPx": 75.8238847031266,
+              "ndc": {
+                "x": 0.0959,
+                "y": 0.5919
+              },
+              "uvYCenter": 0.8486,
+              "distH": 5.65,
+              "pixels": 2816,
+              "ringPixels": 5851,
+              "bodyMed": 48.2984,
+              "bodyMean": 53.54,
+              "bodyP90": 82.9306,
+              "bodyMax": 107.2658,
+              "ringMed": 65.7306,
+              "ringMean": 65.2454,
+              "dMed": -17.4322,
+              "dEdge": 17.6852,
+              "dLuma": 11.7054,
+              "dChroma": 0.0322,
+              "dSep": 17.6852,
+              "innerStd": 9.5962,
+              "within10": 0.0881,
+              "edgeLuma": 97.3982,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/horror-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/horror-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/horror-1280x720-C.png"
+          }
+        },
+        "reaper_bat": {
+          "type": 27,
+          "plan": {
+            "dofDepth": 5.85,
+            "dofUvY": 0.8489,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 159,
+            "y": 28,
+            "width": 759,
+            "height": 421
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 351.1035090798108,
+              "fy": 363.0187061209931,
+              "hx": 345.61878883577833,
+              "hy": 304.93452464344784,
+              "hPx": 58.08418147754526,
+              "ndc": {
+                "x": -0.203,
+                "y": -0.0862
+              },
+              "uvYCenter": 0.4973,
+              "distH": 2,
+              "pixels": 1536,
+              "ringPixels": 5505,
+              "bodyMed": 32.1122,
+              "bodyMean": 50.2653,
+              "bodyP90": 121.3272,
+              "bodyMax": 203.694,
+              "ringMed": 61.4814,
+              "ringMean": 67.1537,
+              "dMed": -29.3692,
+              "dEdge": 54.1735,
+              "dLuma": 16.8883,
+              "dChroma": 0.0981,
+              "dSep": 54.1735,
+              "innerStd": 32.8061,
+              "within10": 0.1263,
+              "edgeLuma": 69.679,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 666.6329220776496,
+              "fy": 364.8058254722956,
+              "hx": 674.4604327511863,
+              "hy": 306.87564152891207,
+              "hPx": 57.930183943383554,
+              "ndc": {
+                "x": 0.2901,
+                "y": -0.0911
+              },
+              "uvYCenter": 0.4947,
+              "distH": 2.88,
+              "pixels": 1521,
+              "ringPixels": 5465,
+              "bodyMed": 45.6068,
+              "bodyMean": 60.7749,
+              "bodyP90": 121.2578,
+              "bodyMax": 192.8556,
+              "ringMed": 66.9432,
+              "ringMean": 65.8014,
+              "dMed": -21.3364,
+              "dEdge": 55.4564,
+              "dLuma": 5.0266,
+              "dChroma": 0.0915,
+              "dSep": 55.4564,
+              "innerStd": 25.2889,
+              "within10": 0.1275,
+              "edgeLuma": 105.8406,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 92.24420772857837,
+              "fy": 362.91056380406457,
+              "hx": 75.82812560788304,
+              "hy": 304.8170567815975,
+              "hPx": 58.093507022467065,
+              "ndc": {
+                "x": -0.6074,
+                "y": -0.0859
+              },
+              "uvYCenter": 0.4974,
+              "distH": 6,
+              "pixels": 1525,
+              "ringPixels": 5506,
+              "bodyMed": 47.8968,
+              "bodyMean": 64.1145,
+              "bodyP90": 121.0424,
+              "bodyMax": 192.5708,
+              "ringMed": 56.0614,
+              "ringMean": 56.5199,
+              "dMed": -8.1646,
+              "dEdge": 64.5225,
+              "dLuma": 7.5947,
+              "dChroma": 0.0845,
+              "dSep": 64.5225,
+              "innerStd": 22.8835,
+              "within10": 0.3889,
+              "edgeLuma": 108.2016,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 544.1221307568173,
+              "fy": 116.0770314817934,
+              "hx": 546.4257026157484,
+              "hy": 56.863180905051976,
+              "hPx": 59.21385057674142,
+              "ndc": {
+                "x": 0.0986,
+                "y": 0.5998
+              },
+              "uvYCenter": 0.841,
+              "distH": 5.85,
+              "pixels": 1785,
+              "ringPixels": 5644,
+              "bodyMed": 64.8154,
+              "bodyMean": 69.9567,
+              "bodyP90": 112.0714,
+              "bodyMax": 198.2138,
+              "ringMed": 65.5598,
+              "ringMean": 64.7937,
+              "dMed": -0.7444,
+              "dEdge": 47.2777,
+              "dLuma": 5.163,
+              "dChroma": 0.0347,
+              "dSep": 47.2777,
+              "innerStd": 22.367,
+              "within10": 0.4622,
+              "edgeLuma": 69.5684,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/reaper_bat-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/reaper_bat-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/reaper_bat-1280x720-C.png"
+          }
+        },
+        "voidcaller": {
+          "type": 29,
+          "plan": {
+            "dofDepth": 5.7,
+            "dofUvY": 0.8501,
+            "lantern": {
+              "x": 67.13167179752115,
+              "y": 1.7,
+              "z": 64.1981855948366
+            }
+          },
+          "clip": {
+            "x": 152,
+            "y": 24,
+            "width": 774,
+            "height": 429
+          },
+          "stands": {
+            "laternenkreis": {
+              "name": "laternenkreis",
+              "fx": 358.4209983277326,
+              "fy": 370.38097480069894,
+              "hx": 351.7248375031644,
+              "hy": 299.4674180043935,
+              "hPx": 70.91355679630544,
+              "ndc": {
+                "x": -0.2025,
+                "y": -0.0955
+              },
+              "uvYCenter": 0.5015,
+              "distH": 2,
+              "pixels": 2027,
+              "ringPixels": 5457,
+              "bodyMed": 20.33,
+              "bodyMean": 37.9193,
+              "bodyP90": 121.2024,
+              "bodyMax": 161.6702,
+              "ringMed": 57.0614,
+              "ringMean": 64.5908,
+              "dMed": -36.7314,
+              "dEdge": 56.6116,
+              "dLuma": 26.6715,
+              "dChroma": 0.0977,
+              "dSep": 56.6116,
+              "innerStd": 39.5549,
+              "within10": 0.1041,
+              "edgeLuma": 60.2538,
+              "nearWhite": 0
+            },
+            "lichtrand": {
+              "name": "lichtrand",
+              "fx": 673.1797914568106,
+              "fy": 372.1593744242413,
+              "hx": 682.7361527361481,
+              "hy": 301.43423717044385,
+              "hPx": 70.72513725379747,
+              "ndc": {
+                "x": 0.2893,
+                "y": -0.1004
+              },
+              "uvYCenter": 0.4989,
+              "distH": 2.88,
+              "pixels": 2045,
+              "ringPixels": 5462,
+              "bodyMed": 36.318,
+              "bodyMean": 52.5004,
+              "bodyP90": 121.0296,
+              "bodyMax": 161.6702,
+              "ringMed": 67.1254,
+              "ringMean": 65.8937,
+              "dMed": -30.8074,
+              "dEdge": 55.1359,
+              "dLuma": 13.3933,
+              "dChroma": 0.0908,
+              "dSep": 55.1359,
+              "innerStd": 31.2754,
+              "within10": 0.1369,
+              "edgeLuma": 84.1174,
+              "nearWhite": 0
+            },
+            "dunkel": {
+              "name": "dunkel",
+              "fx": 100.19446791192746,
+              "fy": 370.2733604950585,
+              "hx": 80.15246769155891,
+              "hy": 299.3483936250127,
+              "hPx": 70.92496687004581,
+              "ndc": {
+                "x": -0.6059,
+                "y": -0.0952
+              },
+              "uvYCenter": 0.5017,
+              "distH": 6,
+              "pixels": 2026,
+              "ringPixels": 5443,
+              "bodyMed": 41.8286,
+              "bodyMean": 58.2616,
+              "bodyP90": 120.9164,
+              "bodyMax": 183.8608,
+              "ringMed": 56.0614,
+              "ringMean": 56.4761,
+              "dMed": -14.2328,
+              "dEdge": 64.4403,
+              "dLuma": 1.7854,
+              "dChroma": 0.0891,
+              "dSep": 64.4403,
+              "innerStd": 28.9957,
+              "within10": 0.0637,
+              "edgeLuma": 106.985,
+              "nearWhite": 0
+            },
+            "dof-oben": {
+              "name": "dof-oben",
+              "fx": 549.567409178182,
+              "fy": 129.07799334792563,
+              "hx": 552.3243631969747,
+              "hy": 56.823319914907444,
+              "hPx": 72.25467343301818,
+              "ndc": {
+                "x": 0.0962,
+                "y": 0.5748
+              },
+              "uvYCenter": 0.8376,
+              "distH": 5.7,
+              "pixels": 1980,
+              "ringPixels": 5434,
+              "bodyMed": 59.5398,
+              "bodyMean": 66.7993,
+              "bodyP90": 111.9674,
+              "bodyMax": 170.5892,
+              "ringMed": 65.7546,
+              "ringMean": 65.7356,
+              "dMed": -6.2148,
+              "dEdge": 46.2318,
+              "dLuma": 1.0636,
+              "dChroma": 0.0256,
+              "dSep": 46.2318,
+              "innerStd": 22.3697,
+              "within10": 0.351,
+              "edgeLuma": 75.8836,
+              "nearWhite": 0
+            }
+          },
+          "pngs": {
+            "a": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/voidcaller-1280x720-A.png",
+            "b": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/voidcaller-1280x720-B.png",
+            "c": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/voidcaller-1280x720-C.png"
+          }
+        }
+      },
+      "szene": {
+        "png": "/home/ai/games/.evidence/m11-helligkeit-h4-klassenlift/nachher5/szene-1280x720-nachher5.png",
+        "w": 1280,
+        "h": 720,
+        "lumaMean": 55.75,
+        "nearWhitePct": 0.02,
+        "p02": 13,
+        "p98": 103,
+        "michelson": 0.7759
+      },
+      "kontaktbogen": "/home/ai/games/lf-lanes/m11-render3d-helligkeit-nachbesser-h3-klassenlift/shots/abnahme/m11-helligkeit-h4-nachher5-kontaktbogen.png"
+    }
+  },
+  "m25": {},
+  "gates": {
+    "G1": [
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "lichtrand",
+        "dMed": 4.3768,
+        "dMedVorher": -31.144,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "lichtrand",
+        "dEdge": 30.6945,
+        "dEdgeVorher": -1.3723,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "dunkel",
+        "dMed": 15.156,
+        "dMedVorher": -20.437,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "dunkel",
+        "dEdge": 51.7425,
+        "dEdgeVorher": 6.1316,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "lichtrand",
+        "dMed": 2.984,
+        "dMedVorher": -35.5996,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "lichtrand",
+        "dEdge": 54.1211,
+        "dEdgeVorher": 4.3304,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "dunkel",
+        "dMed": 15.695,
+        "dMedVorher": -23.5404,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "dunkel",
+        "dEdge": 66.3309,
+        "dEdgeVorher": 16.4572,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "lichtrand",
+        "dMed": -2.5186,
+        "dMedVorher": -35.2458,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "lichtrand",
+        "dEdge": 17.2841,
+        "dEdgeVorher": 4.4333,
+        "pass": false,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "dunkel",
+        "dMed": 11.2606,
+        "dMedVorher": -23.4626,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "dunkel",
+        "dEdge": 50.5677,
+        "dEdgeVorher": 47.0568,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "lichtrand",
+        "dMed": 4.4866,
+        "dMedVorher": -35.3196,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "lichtrand",
+        "dEdge": 55.0796,
+        "dEdgeVorher": 8.4752,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "dunkel",
+        "dMed": 15.9076,
+        "dMedVorher": -23.5356,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "dunkel",
+        "dEdge": 65.3601,
+        "dEdgeVorher": 15.7767,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "lichtrand",
+        "dMed": -18.1104,
+        "dMedVorher": -38.5712,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "lichtrand",
+        "dEdge": 2.1757,
+        "dEdgeVorher": -5.6816,
+        "pass": false,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "dunkel",
+        "dMed": -4.1816,
+        "dMedVorher": -25.2764,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "dunkel",
+        "dEdge": 49.6914,
+        "dEdgeVorher": 45.6911,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "lichtrand",
+        "dMed": -22.722,
+        "dMedVorher": -36.4624,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "lichtrand",
+        "dEdge": 27.005,
+        "dEdgeVorher": -6.0392,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "dunkel",
+        "dMed": -7.7302,
+        "dMedVorher": -23.964,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "dunkel",
+        "dEdge": 40.5034,
+        "dEdgeVorher": 6.0778,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "lichtrand",
+        "dMed": -19.1484,
+        "dMedVorher": -37.5266,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "lichtrand",
+        "dEdge": 5.54,
+        "dEdgeVorher": -2.6943,
+        "pass": false,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "dunkel",
+        "dMed": -5.297,
+        "dMedVorher": -23.7514,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "dunkel",
+        "dEdge": 16.7893,
+        "dEdgeVorher": 5.3606,
+        "pass": false,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "lichtrand",
+        "dMed": -8.1444,
+        "dMedVorher": -36.5266,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "lichtrand",
+        "dEdge": 42.0598,
+        "dEdgeVorher": 23.603,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "dunkel",
+        "dMed": 4.413,
+        "dMedVorher": -23.7434,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "dunkel",
+        "dEdge": 51.7964,
+        "dEdgeVorher": 49.0298,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "lichtrand",
+        "dMed": -9.551,
+        "dMedVorher": -34.6494,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "lichtrand",
+        "dEdge": 42.3659,
+        "dEdgeVorher": 27.7952,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "dunkel",
+        "dMed": 5.8182,
+        "dMedVorher": -23.798,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "dunkel",
+        "dEdge": 61.0884,
+        "dEdgeVorher": 49.9301,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "lichtrand",
+        "dMed": 1.7714,
+        "dMedVorher": -34.6068,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "lichtrand",
+        "dEdge": 43.5919,
+        "dEdgeVorher": 7.0494,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "dunkel",
+        "dMed": 14.1122,
+        "dMedVorher": -22.8918,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "dunkel",
+        "dEdge": 60.2149,
+        "dEdgeVorher": 44.135,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "lichtrand",
+        "dMed": -31.6386,
+        "dMedVorher": -41.9416,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "lichtrand",
+        "dEdge": 22.5898,
+        "dEdgeVorher": 17.7229,
+        "pass": false,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "dunkel",
+        "dMed": -12.4146,
+        "dMedVorher": -24.4012,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "dunkel",
+        "dEdge": 54.0299,
+        "dEdgeVorher": 48.3833,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "lichtrand",
+        "dMed": -32.318,
+        "dMedVorher": -37.4624,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "lichtrand",
+        "dEdge": -6.0523,
+        "dEdgeVorher": -17.9565,
+        "pass": false,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "dunkel",
+        "dMed": -16.956,
+        "dMedVorher": -24.615,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "dunkel",
+        "dEdge": 16.5451,
+        "dEdgeVorher": 5.0512,
+        "pass": false,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "lichtrand",
+        "dMed": -21.3364,
+        "dMedVorher": -36.0436,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "lichtrand",
+        "dEdge": 55.4564,
+        "dEdgeVorher": 34.132,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "dunkel",
+        "dMed": -8.1646,
+        "dMedVorher": -23.6792,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "dunkel",
+        "dEdge": 64.5225,
+        "dEdgeVorher": 49.2127,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "lichtrand",
+        "dMed": -30.8074,
+        "dMedVorher": -36.6068,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "lichtrand",
+        "dEdge": 55.1359,
+        "dEdgeVorher": 24.5242,
+        "pass": true,
+        "art": "dEdge"
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "dunkel",
+        "dMed": -14.2328,
+        "dMedVorher": -23.8236,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "dunkel",
+        "dEdge": 64.4403,
+        "dEdgeVorher": 42.481,
+        "pass": true,
+        "art": "dEdge"
+      }
+    ],
+    "G1b": [
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "lichtrand",
+        "std": 18.7203,
+        "stdVorher": 11.1733,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "dunkel",
+        "std": 17.2369,
+        "stdVorher": 10.1567,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "lichtrand",
+        "std": 30.4571,
+        "stdVorher": 22.2672,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "dunkel",
+        "std": 30.051,
+        "stdVorher": 21.6868,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "lichtrand",
+        "std": 13.574,
+        "stdVorher": 6.5586,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "dunkel",
+        "std": 12.5329,
+        "stdVorher": 5.8711,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "lichtrand",
+        "std": 29.6735,
+        "stdVorher": 19.2778,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "dunkel",
+        "std": 28.2245,
+        "stdVorher": 18.1787,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "lichtrand",
+        "std": 14.3736,
+        "stdVorher": 6.7305,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "dunkel",
+        "std": 9.5426,
+        "stdVorher": 2.0531,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "lichtrand",
+        "std": 24.0327,
+        "stdVorher": 18.5238,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "dunkel",
+        "std": 21.8611,
+        "stdVorher": 15.7825,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "lichtrand",
+        "std": 13.9628,
+        "stdVorher": 9.6945,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "dunkel",
+        "std": 12.5882,
+        "stdVorher": 7.8012,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "lichtrand",
+        "std": 23.9215,
+        "stdVorher": 23.4333,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "dunkel",
+        "std": 21.7077,
+        "stdVorher": 21.8652,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "lichtrand",
+        "std": 25.511,
+        "stdVorher": 23.0622,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "dunkel",
+        "std": 23.3328,
+        "stdVorher": 26.6639,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "lichtrand",
+        "std": 24.2964,
+        "stdVorher": 17.0331,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "dunkel",
+        "std": 23.2037,
+        "stdVorher": 14.9847,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "lichtrand",
+        "std": 17.0738,
+        "stdVorher": 18.1867,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "dunkel",
+        "std": 13.2382,
+        "stdVorher": 14.4537,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "lichtrand",
+        "std": 14.3676,
+        "stdVorher": 11.6552,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "dunkel",
+        "std": 10.1979,
+        "stdVorher": 5.7716,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "lichtrand",
+        "std": 25.2889,
+        "stdVorher": 22.6585,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "dunkel",
+        "std": 22.8835,
+        "stdVorher": 20.773,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "lichtrand",
+        "std": 31.2754,
+        "stdVorher": 22.779,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "dunkel",
+        "std": 28.9957,
+        "stdVorher": 20.967,
+        "pass": true
+      }
+    ],
+    "G1c": [],
+    "G1d": [
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "laterne": 72.1134,
+        "lichtrand": 71.2174,
+        "laterneVorher": 37.0496,
+        "lichtrandVorher": 35.6966,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "laterne": 70.612,
+        "lichtrand": 70.6842,
+        "laterneVorher": 29.3814,
+        "lichtrandVorher": 31.5258,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "laterne": 63.6068,
+        "lichtrand": 64.3942,
+        "laterneVorher": 25.4544,
+        "lichtrandVorher": 31.667,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "laterne": 71.3994,
+        "lichtrand": 71.3994,
+        "laterneVorher": 30.3814,
+        "lichtrandVorher": 31.521,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "laterne": 40.788,
+        "lichtrand": 49.7302,
+        "laterneVorher": 15.932,
+        "lichtrandVorher": 28.5542,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "laterne": 33.8378,
+        "lichtrand": 44.1908,
+        "laterneVorher": 10.663,
+        "lichtrandVorher": 30.3782,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "laterne": 36.5558,
+        "lichtrand": 47.7644,
+        "laterneVorher": 12.1644,
+        "lichtrandVorher": 29.314,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "laterne": 54.4154,
+        "lichtrand": 58.5558,
+        "laterneVorher": 19.3902,
+        "lichtrandVorher": 30.2458,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "laterne": 52.4076,
+        "lichtrand": 57.2896,
+        "laterneVorher": 34.3316,
+        "lichtrandVorher": 32.1912,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "laterne": 67.8206,
+        "lichtrand": 69.612,
+        "laterneVorher": 29.2418,
+        "lichtrandVorher": 32.4464,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "laterne": 24.1836,
+        "lichtrand": 35.6272,
+        "laterneVorher": 8.8858,
+        "lichtrandVorher": 25.1116,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "laterne": 14.032,
+        "lichtrand": 35.4544,
+        "laterneVorher": 5.0802,
+        "lichtrandVorher": 30.31,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "laterne": 32.1122,
+        "lichtrand": 45.6068,
+        "laterneVorher": 10.1564,
+        "lichtrandVorher": 30.8692,
+        "pass": null
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "laterne": 20.33,
+        "lichtrand": 36.318,
+        "laterneVorher": 6.0842,
+        "lichtrandVorher": 30.4464,
+        "pass": null
+      }
+    ],
+    "G2": [
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "lichtrand",
+        "bodyMed": 71.2174,
+        "ringMed": 66.8406,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "dunkel",
+        "bodyMed": 71.2174,
+        "ringMed": 56.0614,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "dof-oben",
+        "bodyMed": 72.2334,
+        "ringMed": 67.0704,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "lichtrand",
+        "bodyMed": 70.6842,
+        "ringMed": 67.7002,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "dunkel",
+        "bodyMed": 71.7564,
+        "ringMed": 56.0614,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "dof-oben",
+        "bodyMed": 74.0268,
+        "ringMed": 66.8476,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "lichtrand",
+        "bodyMed": 64.3942,
+        "ringMed": 66.9128,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "dunkel",
+        "bodyMed": 67.322,
+        "ringMed": 56.0614,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "dof-oben",
+        "bodyMed": 68.8646,
+        "ringMed": 67.252,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "lichtrand",
+        "bodyMed": 71.3994,
+        "ringMed": 66.9128,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "dunkel",
+        "bodyMed": 71.969,
+        "ringMed": 56.0614,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "dof-oben",
+        "bodyMed": 75.3838,
+        "ringMed": 67.1798,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "lichtrand",
+        "bodyMed": 49.7302,
+        "ringMed": 67.8406,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "dunkel",
+        "bodyMed": 51.8798,
+        "ringMed": 56.0614,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "dof-oben",
+        "bodyMed": 61.5058,
+        "ringMed": 66.3472,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "lichtrand",
+        "bodyMed": 44.1908,
+        "ringMed": 66.9128,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "dunkel",
+        "bodyMed": 48.3312,
+        "ringMed": 56.0614,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "dof-oben",
+        "bodyMed": 57.2366,
+        "ringMed": 66.9672,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "lichtrand",
+        "bodyMed": 47.7644,
+        "ringMed": 66.9128,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "dunkel",
+        "bodyMed": 50.7644,
+        "ringMed": 56.0614,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "dof-oben",
+        "bodyMed": 57.4572,
+        "ringMed": 67.0796,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "lichtrand",
+        "bodyMed": 58.5558,
+        "ringMed": 66.7002,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "dunkel",
+        "bodyMed": 60.4744,
+        "ringMed": 56.0614,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "dof-oben",
+        "bodyMed": 65.8182,
+        "ringMed": 67.279,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "lichtrand",
+        "bodyMed": 57.2896,
+        "ringMed": 66.8406,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "dunkel",
+        "bodyMed": 61.8796,
+        "ringMed": 56.0614,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "dof-oben",
+        "bodyMed": 68.5768,
+        "ringMed": 67.1346,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "lichtrand",
+        "bodyMed": 69.612,
+        "ringMed": 67.8406,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "dunkel",
+        "bodyMed": 70.1736,
+        "ringMed": 56.0614,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "dof-oben",
+        "bodyMed": 70.5798,
+        "ringMed": 65.6412,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "lichtrand",
+        "bodyMed": 35.6272,
+        "ringMed": 67.2658,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "dunkel",
+        "bodyMed": 43.5682,
+        "ringMed": 55.9828,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "dof-oben",
+        "bodyMed": 59.3636,
+        "ringMed": 63.1662,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "lichtrand",
+        "bodyMed": 35.4544,
+        "ringMed": 67.7724,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "dunkel",
+        "bodyMed": 39.1054,
+        "ringMed": 56.0614,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "dof-oben",
+        "bodyMed": 48.2984,
+        "ringMed": 65.7306,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "lichtrand",
+        "bodyMed": 45.6068,
+        "ringMed": 66.9432,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "dunkel",
+        "bodyMed": 47.8968,
+        "ringMed": 56.0614,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "dof-oben",
+        "bodyMed": 64.8154,
+        "ringMed": 65.5598,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "lichtrand",
+        "bodyMed": 36.318,
+        "ringMed": 67.1254,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "dunkel",
+        "bodyMed": 41.8286,
+        "ringMed": 56.0614,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "dof-oben",
+        "bodyMed": 59.5398,
+        "ringMed": 65.7546,
+        "pass": false
+      }
+    ],
+    "G3": null,
+    "G4": [
+      {
+        "res": "1280x720",
+        "nearWhitePct": 0.02,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "laternenkreis",
+        "nearWhiteFigur": 0,
+        "nearWhiteVorher": 0,
+        "pass": true
+      },
+      {
+        "res": "silLumaMax",
+        "silLumaMax": 0.31,
+        "pass": true
+      }
+    ],
+    "G5": [
+      {
+        "res": "1280x720",
+        "lumaMean": 55.75,
+        "lumaMeanVorher": 55.69,
+        "michelson": 0.7759,
+        "michelsonVorher": 0.7759,
+        "pass": true
+      }
+    ],
+    "fails": [
+      "G1",
+      "G1b",
+      "G1d",
+      "G2",
+      "G3",
+      "R1dunkel"
+    ],
+    "R1": [
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "lichtrand",
+        "dMed": 4.3768,
+        "bodyMed": 71.2174,
+        "ringMed": 66.8406,
+        "albedoSrgb": 0.2943,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "stand": "dof-oben",
+        "dMed": 5.163,
+        "bodyMed": 72.2334,
+        "ringMed": 67.0704,
+        "albedoSrgb": 0.2943,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "lichtrand",
+        "dMed": 2.984,
+        "bodyMed": 70.6842,
+        "ringMed": 67.7002,
+        "albedoSrgb": 0.2962,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "stand": "dof-oben",
+        "dMed": 7.1792,
+        "bodyMed": 74.0268,
+        "ringMed": 66.8476,
+        "albedoSrgb": 0.2962,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "lichtrand",
+        "dMed": -2.5186,
+        "bodyMed": 64.3942,
+        "ringMed": 66.9128,
+        "albedoSrgb": 0.2798,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "stand": "dof-oben",
+        "dMed": 1.6126,
+        "bodyMed": 68.8646,
+        "ringMed": 67.252,
+        "albedoSrgb": 0.2798,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "lichtrand",
+        "dMed": 4.4866,
+        "bodyMed": 71.3994,
+        "ringMed": 66.9128,
+        "albedoSrgb": 0.3008,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "stand": "dof-oben",
+        "dMed": 8.204,
+        "bodyMed": 75.3838,
+        "ringMed": 67.1798,
+        "albedoSrgb": 0.3008,
+        "dunkel": true,
+        "pass": true
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "lichtrand",
+        "dMed": -18.1104,
+        "bodyMed": 49.7302,
+        "ringMed": 67.8406,
+        "albedoSrgb": 0.2063,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "stand": "dof-oben",
+        "dMed": -4.8414,
+        "bodyMed": 61.5058,
+        "ringMed": 66.3472,
+        "albedoSrgb": 0.2063,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "lichtrand",
+        "dMed": -22.722,
+        "bodyMed": 44.1908,
+        "ringMed": 66.9128,
+        "albedoSrgb": 0.1891,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "stand": "dof-oben",
+        "dMed": -9.7306,
+        "bodyMed": 57.2366,
+        "ringMed": 66.9672,
+        "albedoSrgb": 0.1891,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "lichtrand",
+        "dMed": -19.1484,
+        "bodyMed": 47.7644,
+        "ringMed": 66.9128,
+        "albedoSrgb": 0.1974,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "stand": "dof-oben",
+        "dMed": -9.6224,
+        "bodyMed": 57.4572,
+        "ringMed": 67.0796,
+        "albedoSrgb": 0.1974,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "lichtrand",
+        "dMed": -8.1444,
+        "bodyMed": 58.5558,
+        "ringMed": 66.7002,
+        "albedoSrgb": 0.2172,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "stand": "dof-oben",
+        "dMed": -1.4608,
+        "bodyMed": 65.8182,
+        "ringMed": 67.279,
+        "albedoSrgb": 0.2172,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "lichtrand",
+        "dMed": -9.551,
+        "bodyMed": 57.2896,
+        "ringMed": 66.8406,
+        "albedoSrgb": 0.2131,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "stand": "dof-oben",
+        "dMed": 1.4422,
+        "bodyMed": 68.5768,
+        "ringMed": 67.1346,
+        "albedoSrgb": 0.2131,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "lichtrand",
+        "dMed": 1.7714,
+        "bodyMed": 69.612,
+        "ringMed": 67.8406,
+        "albedoSrgb": 0.2772,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "stand": "dof-oben",
+        "dMed": 4.9386,
+        "bodyMed": 70.5798,
+        "ringMed": 65.6412,
+        "albedoSrgb": 0.2772,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "lichtrand",
+        "dMed": -31.6386,
+        "bodyMed": 35.6272,
+        "ringMed": 67.2658,
+        "albedoSrgb": 0.1235,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "stand": "dof-oben",
+        "dMed": -3.8026,
+        "bodyMed": 59.3636,
+        "ringMed": 63.1662,
+        "albedoSrgb": 0.1235,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "lichtrand",
+        "dMed": -32.318,
+        "bodyMed": 35.4544,
+        "ringMed": 67.7724,
+        "albedoSrgb": 0.1438,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "stand": "dof-oben",
+        "dMed": -17.4322,
+        "bodyMed": 48.2984,
+        "ringMed": 65.7306,
+        "albedoSrgb": 0.1438,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "lichtrand",
+        "dMed": -21.3364,
+        "bodyMed": 45.6068,
+        "ringMed": 66.9432,
+        "albedoSrgb": 0.2799,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "stand": "dof-oben",
+        "dMed": -0.7444,
+        "bodyMed": 64.8154,
+        "ringMed": 65.5598,
+        "albedoSrgb": 0.2799,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "lichtrand",
+        "dMed": -30.8074,
+        "bodyMed": 36.318,
+        "ringMed": 67.1254,
+        "albedoSrgb": 0.1509,
+        "dunkel": true,
+        "pass": false
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "stand": "dof-oben",
+        "dMed": -6.2148,
+        "bodyMed": 59.5398,
+        "ringMed": 65.7546,
+        "albedoSrgb": 0.1509,
+        "dunkel": true,
+        "pass": false
+      }
+    ],
+    "R1klassen": [
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0.5
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      }
+    ],
+    "R1dunkel": [
+      {
+        "res": "1280x720",
+        "cls": "bog_rat",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "mudling",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "crow",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "toad",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0.5
+      },
+      {
+        "res": "1280x720",
+        "cls": "bat",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "slime",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "wolf",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "spider",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "bomber",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "knight",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "treant",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "horror",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "reaper_bat",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      },
+      {
+        "res": "1280x720",
+        "cls": "voidcaller",
+        "dunkel": true,
+        "checks": 2,
+        "pass": false,
+        "quote": 0
+      }
+    ],
+    "R1hell": [],
+    "silLumaMaxP98": 79.0992,
+    "summary": {
+      "G1": false,
+      "G1b": false,
+      "G1c": true,
+      "G1d": false,
+      "G2": false,
+      "G3": null,
+      "G4": true,
+      "G5": true,
+      "R1dunkel": false
+    }
+  },
+  "klassenZahl": 14,
+  "atlasKlassenZahl": 30,
+  "bindRest": {
+    "echteKlassen": [
+      "bog_rat",
+      "wisp",
+      "mudling",
+      "crow",
+      "bogzombie",
+      "toad",
+      "skeleton",
+      "bat",
+      "ghoul",
+      "witchling",
+      "slime",
+      "scarecrow",
+      "wolf",
+      "banshee",
+      "golem",
+      "spider",
+      "cultist",
+      "bomber",
+      "knight",
+      "harpy",
+      "lich",
+      "wraith",
+      "treant",
+      "imp",
+      "horror",
+      "centipede",
+      "gargoyle",
+      "reaper_bat",
+      "abom",
+      "voidcaller"
+    ],
+    "fallback": []
+  },
+  "pass": false
+}
