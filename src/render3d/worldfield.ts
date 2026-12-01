@@ -1824,7 +1824,7 @@ function buildOuterSeamFogGeometry(): THREE.BufferGeometry {
           for (let m = 0; m < 3; m++) {
             const u0 = t0 + ((t1 - t0) * m) / 3;
             const u1 = t0 + ((t1 - t0) * (m + 1)) / 3;
-            const aOut = hashR(s * 3 + m, side * 17 + 0x7f3, SEED ^ 0x7e02) < 0.5 ? 0 : a1 * 0.6;
+            const aOut = hashR(s * 3 + m, side * 17 + 0x7f3, SEED ^ 0x7e02) < 0.5 ? 0 : a0 * 0.6;
             quad(at(u0, S + wave + d0), at(u1, S + wave + d0), at(u1, S + wave + d1), at(u0, S + wave + d1), [a0, a0, aOut, aOut]);
           }
         } else {
