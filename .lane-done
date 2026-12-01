@@ -16,3 +16,9 @@ MESSWERTE (ein Abnahme-Frame r5d-overview, gleicher Seed/Kamera, Maske ?dbg=floo
 OFFEN (dokumentiert in docs/lanes/m11-render3d-aussenboden-ring-nebel.md)
 - floorLocalFlat-Proxy 0,5403 (eigenes 0,60×-Ziel 0,42 verfehlt): in R5/R5b nur über synthetischen 1-px-Dither erreichbar, den der AD als screen-locked Schachbrett belegt hat — Gate und AD-Kriterium schließen sich bei 4,8 px/m aus; entschieden nach Supervisor-Steer für die zwei genannten Kriterien (beide PASS).
 - AD-Einordnung: Struktur 3/5, Naht 4/5 (advisory; Gesamtnote 2/5 betrifft Frame-Mitte/Held = fremde Karten).
+
+HANDOVER (nicht committet, Datei-Claim ging 16:30 an m11-render3d-kartenrand-r3)
+- AD-R6b-Hebel gebaut + gemessen, als Patch abgelegt: ~/games/.evidence/m11-render3d-aussenboden-ring-nebel/r6b-handover/worldfield-r6b.patch
+  (per-Quad-Sub-Tint 0,12 -> 0,03 gegen Plattenkanten; formMul -> farbiges vec3 formTint Moos/Fels; Korn 0,10 -> 0,06).
+- Mit Patch gemessen (ein Frame, 0 JS-Fehler): floorFlatOfHalf 0,0459, seamEdgeJumpP90 2,86, floorLocalFlat 0,5531, floorColors 14, Draw-Calls 38.
+- Bedarf an Disponent: /home/ai/games/.dispatch/requests.md (Eintrag 16:33Z). Arbeitsbaum danach auf den geprüften R5d-Stand zurückgesetzt (Tests 20/20).

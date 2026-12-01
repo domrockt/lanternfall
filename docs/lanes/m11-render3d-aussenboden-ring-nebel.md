@@ -495,3 +495,31 @@ Wandfuß weg"). Die Gesamtnote 2/5 des AD bezieht sich auf die Frame-Mitte
 2. `floorFlatOfHalf` 0,0482 liegt knapp am 0,05-Gate; ein weiterer Detail-Hebel
    muss die Verteilung halten (kein größerer Plateau-Zuwachs).
 3. Szenenwirkung (Feld-Mitte/Held/Licht) ist nicht worldfield — eigene Karten.
+
+### R6b — AD-Hebel nach der Abnahme (Handover, nicht in diesem Branch)
+
+AD-Review zu R5d bestätigte die Gate-Zahlen (und die Attributions-Notiz HUD
+`calls 40` vs. JSON `38` = anderer Ablesezeitpunkt) und legte zwei Hebel nach:
+(1) das ±12-%-Quad-Sub-Tint erzeugt gerade Plattenkanten (objektiv 8 Zeilen mit
+76–80 % 2-Luma-Sprung, R4b max. 60 %), (2) die Flecken tragen nur Helligkeit,
+keine Farbe. Beides gebaut und mit derselben Probe gemessen — **Commit am
+Disponenten gesperrt**: `src/render3d/worldfield.ts` ging um 16:30 an die Lane
+`m11-render3d-kartenrand-r3`, diese Lane ist mit `.lane-done` freigegeben.
+Deshalb Änderung als Handover gesichert und der geprüfte R5d-Stand
+wiederhergestellt (`git status` clean, Tests 20/20 grün).
+
+- Patch: `~/games/.evidence/m11-render3d-aussenboden-ring-nebel/r6b-handover/worldfield-r6b.patch`
+  (36 Zeilen, anwendbar mit `git apply`, enthält Shader- und Teständerung)
+- Belege: `r5e-nachher.json/.png`, `r4b-vs-r5e-band4x.png` im selben Ordner
+- Bedarf an den Disponenten: `/home/ai/games/.dispatch/requests.md` (Eintrag 16:33Z)
+
+Inhalt: (1) `barrierWeightsFloor` per-Quad-Sub-Tint 0,12 → **0,03**
+(Plattenkanten weg, Fragment-Stufen aus `qCell` unverändert); (2) `formMul`
+skalar → `vec3 formTint` (Moos `(+0.02,+0.14,−0.10)·padMask`, Fels/Torf
+`(+0.08,−0.04,−0.14)·chipMask`), Feinkorn 0,10 → 0,06.
+
+Messung mit Patch (ein Frame, gleiche Probe/Kamera/Seed, 0 JS-Fehler,
+Draw-Calls 38): `floorFlatOfHalf` **0,0459** (Gate PASS), `seamEdgeJumpP90`
+**2,86** (PASS), `floorLocalFlat` 0,5531, `floorColors` **14** (Rückgang durch
+den farbigen statt skalaren Tint — beim Übernehmen gegen das AD-Kriterium
+„Flecken farblich benennen" abzuwägen).
