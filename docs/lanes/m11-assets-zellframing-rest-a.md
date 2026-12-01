@@ -39,3 +39,39 @@ Sheet-Metadaten vorher (`--sheets`, Beleg `sheets-vorher.json`): alle 8 `cellPx 
 
 Belege (ausserhalb git): `~/games/.evidence/m11-assets-zellframing-rest-a/probe-vorher.json`,
 `sheets-vorher.json`.
+
+## K2 — Import (Union-Bbox + 4 px Rand je Typ)
+
+`node scripts/m11-enemy-zellframing-rest-a.mjs --import --margin 4 --note-sheets --out …/import.json`
+
+Quelle ist **die vorhandene Bestandsquelle je Typ** (kein Forge-Re-Render, kein neues 512er-Sheet):
+`sheet.json.quelle.doneDir/<typ>_albedo.png` — der 8x8-Kontaktbogen der Schmiede
+(2200–2368 px Kantenlaenge, Zellen 274–296 px). Neu ist nur das Crop-Fenster: **ein gemeinsames
+quadratisches Fenster aus der Union-Bbox aller 16 Zellen + 4 px Rand** (Margin im 96er-Atlasraum,
+ueber Quell-/Atlaszellverhaeltnis in Quellpixel umgerechnet) statt festem Inset je Zelle; Lanczos,
+Zeile 3 = Spiegel von Zeile 1, Zeilen/Spalten-Konvention unveraendert. Fenster ausserhalb der
+Quellzelle wird transparent gepolstert (kein Nachbar-Bleed).
+
+| Typ | Quelle (Zellen px) | Fenster in Quellzelle | TOP vorher -> nachher | BOT vorher -> nachher |
+|---|---|---|---|---|
+| abom | 2368 (296) | x0 0, y0 -4, side 299 | 13 -> 0 | 6 -> 0 |
+| lich | 2240 (280) | x0 -8, y0 -10, side 299 | 14 -> 0 | 14 -> 0 |
+| voidcaller | 6600 (825, Retouch-Bogen) | x0 -29, y0 -34, side 887 | 14 -> 0 | 13 -> 0 |
+| bat | 2256 (282) | x0 -13, y0 -13, side 308 | 12 -> 0 | 14 -> 0 |
+| reaper_bat | 2192 (274) | x0 -8, y0 -6, side 292 | 10 -> 0 | 14 -> 0 |
+| ghoul | 2216 (277) | x0 -29, y0 -12, side 299 | 12 -> 0 | 8 -> 0 |
+| imp | 2224 (278) | x0 -5, y0 -9, side 291 | 9 -> 0 | 12 -> 0 |
+| gargoyle | 2224 (278) | x0 -4, y0 -7, side 285 | 9 -> 0 | 8 -> 0 |
+
+**Befund bei voidcaller (wichtig):** dessen Atlas stammte nicht vom rohen Albedo-Bogen, sondern vom
+Paletten-Retouch-Bogen `voidcaller_contact_night.png` (Robe-Rampe auf die Spielpalette). Ein Import
+aus dem rohen Albedo verliert den Retouch (Robe grau statt nightSlate; MAD 42,9 gegen den HEAD-Atlas,
+mit Retouch-Bogen 22,2). Deshalb ist im Skript `voidcaller_contact_night.png` als Quelle eingetragen
+(`SRC_OVERRIDE`, mit Begruendung im Skriptkopf). Die uebrigen 7 Typen kommen unveraendert aus ihrer
+`sheet.json.quelle`.
+
+Alle 8 Atlanten: 16/16 Zellen mit Inhalt, mindestens 3 px transparenter Rand oben und unten,
+Spiegel-Vertrag (Reihe 3 = Spiegel von Reihe 1) eingehalten. `sheet.json`: **nur `herleitung`
+ergaenzt** (1 Zeile je Datei, Fenster/Quelle dokumentiert); `cellPx/cols/rows/framesSource/
+dirsSource/worldHeightM` unveraendert (`--sheets` vorher/nachher identisch).
+

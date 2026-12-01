@@ -43,9 +43,15 @@ const MIRROR_ROW = 3;
 const SHEET_COLS = [0, 2, 4, 6];
 
 // Quelle je Typ, falls sheet.json kein quelle.doneDir/Albedo traegt (voidcaller:
-// Herleitung nennt die neueste repost-Fassung, quelle-Block fehlt).
+// Herleitung nennt den Paletten-Retouch-Kontaktbogen "voidcaller_contact_night.png"
+// (Robe-Rampe auf die Spielpalette gezogen). Der rohe Albado-Bogen wuerde diesen
+// Retouch verlieren (belegt: MAD 42,9 vs. 22,2 gegen den HEAD-Atlas, Robe grau statt
+// nightSlate) — deshalb hier die Retouch-Fassung als Quelle.
 const SRC_OVERRIDE = {
-  voidcaller: { doneDir: "20261129-081012-voidcaller-8c6b", albedo: "voidcaller_albedo.png" },
+  voidcaller: {
+    path: "~/games/.evidence/m11-atlas-rezeptbakes-reabnahme/voidcaller-r2/voidcaller_contact_night.png",
+    herkunft: "Retouch-Kontaktbogen voidcaller_contact_night.png (Palette-Erhalt)",
+  },
 };
 
 // ---------- Minimaler PNG-Decoder (8-bit RGB/RGBA, non-interlaced) ----------
@@ -381,6 +387,9 @@ function sourceFor(type) {
   const sheet = readSheet(type);
   const q = sheet.quelle ?? {};
   const ov = SRC_OVERRIDE[type] ?? {};
+  if (ov.path) {
+    return { path: expandHome(ov.path), doneDir: null, albedo: ov.path, sheet, herkunft: ov.herkunft ?? "SRC_OVERRIDE" };
+  }
   const doneDir = q.doneDir ?? ov.doneDir;
   const albedo = q.albedo ?? ov.albedo;
   if (!doneDir || !albedo) throw new Error(`Quelle fuer ${type} unbekannt (sheet.json.quelle leer)`);
@@ -487,6 +496,7 @@ function runImport(args) {
   };
   for (const it of items) {
     const srcInfo = sourceFor(it.type);
+    let sheetNoted = false;
     const explicit = args.src ? expandHome(String(args.src)) : srcInfo.path;
     const srcBuf = readFileSync(explicit);
     const src = decodePng(srcBuf);
@@ -497,6 +507,23 @@ function runImport(args) {
     const atlasBuf = readFileSync(it.atlas);
     const img = decodePng(atlasBuf);
     const rep = edgeReport(it.atlas, atlasCell, img);
+    if (args["note-sheets"] !== undefined) {
+      const sheetPath = join("public/v2/enemies", it.type, "sheet.json");
+      const raw = readFileSync(sheetPath, "utf8");
+      const indentMatch = raw.match(/^\{\r?\n( +)"/m);
+      const indent = indentMatch ? indentMatch[1].length : 2;
+      const sheet = JSON.parse(raw);
+      const note =
+        `ZELLFRAMING (m11-assets-zellframing-rest-a): Zellen neu aus derselben Quelle (${srcInfo.herkunft}: ${srcInfo.albedo}) ` +
+        `abgeleitet, aber mit GEMEINSAMEM quadratischem Crop-Fenster aus der Union-Bbox aller 16 Zellen + ${marginPx}px Rand ` +
+        `(${JSON.stringify(built.geometry.window)} in Quell-Zell-Koordinaten, Lanczos, Zeile 3 = Spiegel von Zeile 1) ` +
+        `statt festem Inset je Zelle — Figur beruehrt keine Zellkante mehr (Probe 0/16 TOP/BOT), ` +
+        `Zell-Layout cellPx 96 / 4x4 und Richtungs-/Frame-Konvention unveraendert.`;
+      const alt = String(sheet.herleitung ?? "");
+      if (!alt.includes("ZELLFRAMING (m11-assets-zellframing-rest-a)")) sheet.herleitung = `${alt} ${note}`.trim();
+      writeFileSync(sheetPath, JSON.stringify(sheet, null, indent) + "\n");
+      sheetNoted = true;
+    }
     report.typen[it.type] = {
       src: { path: explicit, herkunft: srcInfo.herkunft, width: src.width, height: src.height, srcCell, sha256_16: createHash("sha256").update(srcBuf).digest("hex").slice(0, 16) },
       window: built.geometry.window,
@@ -507,6 +534,7 @@ function runImport(args) {
       topZellen: rep.topZellen,
       bottomZellen: rep.bottomZellen,
       pass: rep.pass,
+      sheetNote: sheetNoted,
     };
     console.log(`${it.type.padEnd(11)} Fenster ${JSON.stringify(built.geometry.window)} TOP ${rep.ist.zellenTopBelegt} BOT ${rep.ist.zellenBottomBelegt} ${rep.pass ? "PASS" : "KONTAKT"}`);
   }
