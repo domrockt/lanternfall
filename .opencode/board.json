@@ -54400,9 +54400,15 @@
       "description": "Offener Punkt aus K6 (Reviewer): (1) `effectiveDuration` (Hourglass/durationPct) wirkt im Bind-Rebuild nicht auf frost-Freeze, lantern-Standzeit und thorn-Leben (v1: CombatSystem.ts:655/990 angewandt). (2) Die Evolutionen laufen generell ueber Basis-Level (`rebuildPlayerWeapons` EVOLUTIONS.baseWeapon); eigene Evo-Stufenwerte (evolution-weapons.ts) sind nicht abgebildet — thorn_storm-Spec wurde in K6 nachgezogen, die Level-Kurve nicht. Abnahme: v1-Formel aus der Build-SSOT, Test pinnt Dauer mit/ohne Hourglass, Probe-Gates unveraendert.",
       "column": "backlog",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:36:23Z",
+          "by": "build",
+          "text": "Hinweis von vfx-artist (21:29Z, Lane m11-vfx-rezepte-restwaffen): fuer die Bind-Lane storm-Scheibe (>16 px^2) mit MAX statt add blenden, Laternen-Flackern je Instanz phasenversetzt, public/v2/fx/* NICHT nutzen (alte off-palette Sprites, u.a. blauer storm-blitz). Gehoert mit in die main.ts-Verdrahtung (fire-event -> spawnWeaponFx) und die danach noetige AD-Runde."
+        }
+      ],
       "created": "2026-12-01T21:34:36Z",
-      "updated": "2026-12-01T21:34:36Z"
+      "updated": "2026-12-01T21:36:23Z"
     }
   ]
 }
