@@ -125,3 +125,43 @@ die Art wird nur über `iMeta.y` (Sprite-Index) im selben Draw gewählt. Eine
 zusätzliche flache Art kostet also 0 Draw-Calls; in dieser Lane wurde ohnehin
 keine hinzugefügt. Messung: 9 Calls/Frame bei 640×360 **und** 1280×720
 (`nahband-decals-{before,after}.json`).
+
+---
+
+## K3 (#32917) — Messung: Render-neutral, Budget-Tore gehalten
+
+Probe-Läufe `--label before` (16:23:55Z) und `--label after` (16:36Z), beide
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+0 JS-Fehler, `pass: true`.
+
+| Größe | before | after | Tor |
+|---|---:|---:|---|
+| Draw-Calls/Frame 640×360 | 9 | 9 | **+0** ✔ |
+| Draw-Calls/Frame 1280×720 | 9 | 9 | **+0** ✔ |
+| Dreiecke/Frame | 77 844 | 77 844 | unverändert ✔ |
+| JS-Frame-Zeit p95 640×360 | 0,30 ms | 0,30 ms | ≤ +0,3 ms ✔ |
+| JS-Frame-Zeit p95 1280×720 | 0,10 ms | 0,20 ms | ≤ +0,3 ms ✔ (Timer-Granularität 0,1 ms) |
+| countsByKind / Nahband | – | identisch | ✔ |
+| PNG-Standbilder (5 Dateien) | – | **6/6 sha256-gleich** | Render-neutral ✔ |
+| neue Arten im Nahband sichtbar | – | – | entfällt: keine neue Art (K0) |
+
+Die „after"-Läufe dienen als Render-Neutralitäts-Beleg für die K0-Helfer
+(`KIND_BY_SPRITE` 8–14, `detailInventory`, `countDetailsByKindNear`): alle
+Standbilder sind bitgleich, Zähler und Budget unverändert.
+
+Belege: `~/games/.evidence/m11-render3d-nahband-decals/nahband-decals-{before,after,nachher}.json`
++ PNGs; `realscene/boden-detail-probe-lane.json` (echte Szene inkl. Post,
+`frameTimeMsMedian 16,7` / `fpsMedian 59,9`, 4 Kameras, 0 Fehler).
+
+### Zusatzbefund (Attribution „Sprenkel"-Wirkung)
+
+Dieselbe Nahband-Ansicht mit **ausgeblendeter aufrechter Detail-Ebene**
+(Büschel/Schilf, `uFlat = 0`) unterscheidet sich nur in **1 380 von 230 400
+Pixeln (0,6 %)** — der dunkle Stempel-Teppich im Nahband ist also NICHT das
+Gras, sondern die **flache Decal-Ebene selbst**: ~11 000 flache Instanzen
+(crack 1177, tritte 1145, moss_fleck 1662, clod 1790, pebble 2412, leaf 1103,
+root 856, rinne 617, moss_isle 315) auf 96×96 m ≈ **1,2 Stempel/m²**, alle
+dunkel auf dunklem Grund, jede Art mit EINER Atlas-Silhouette. Beleg:
+`shots/abnahme/m11-nahband-decals-decal-ohne-tuft.png` +
+`~/games/.evidence/…/nahband-decals-nachher-boden-ohne-tuft-640x360.png`
+(compare AE = 1380 px).
