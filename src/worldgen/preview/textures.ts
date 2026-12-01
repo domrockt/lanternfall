@@ -187,6 +187,124 @@ export function makeGroundTiles(): Uint8Array {
   return out;
 }
 
+// --- 4-m-Kachelsatz (Lane m11-worldgen-weltkachel-4m-satz K1) ---------------
+//
+// Der sichtbare Boden (WorldField-TERRAIN_FRAG) sampelt die Untergrund-Kacheln
+// mit 1-m-Weltperiode (uv = vWorld.xz). Messung der Vorlane: rep(1 m) = 0,45 —
+// die 1-m-Serienwiederholung IST die sichtbare Wiederholung. Diese Kacheln
+// decken 4 × 4 m bei UNVERAENDERTER Texeldichte (512 px / 4 m = 128 Texel/m)
+// und liefern je Layer 4 Varianten (unterschiedliche Riss-/Patch-Verteilung).
+//
+// Statistik-Erhalt: alle Maler werden mit der Flaechenskalierung aufgerufen
+// (Speckle/Blades ×16 Anzahl, Risse/Wurzeln ×4 Anzahl UND ×4 Laenge) — Deckung
+// je Quadratmeter, Korngroesse und Farbmischung bleiben damit gleich; die
+// ±2-Luma-/±0,02-Chroma-Baender aus K0 gelten weiter (Test pinnt sie).
+
+/** Kantenlaenge einer 4-m-Kachel in Pixeln: 512 px / 4 m = 128 Texel/m. */
+export const GROUND_TILE4M_PX = 512;
+/** Weltkante einer 4-m-Kachel in Metern (Shader: uv = vWorld.xz / 4). */
+export const GROUND_TILE4M_M = 4;
+/** Varianten je Layer; im Shader als 2x2-Pack EINER Textur (1024²) gewaehlt. */
+export const GROUND_TILE4M_VARIANTS = 4;
+
+/** Flaechenfaktor 128² → 512² (Anzahl kurzer Sprenkel/Halme). */
+const AREA4M = (GROUND_TILE4M_PX / GROUND_TILE_PX) ** 2;
+/** Laengenfaktor 128 → 512 (Risse/Wurzeln: Anzahl UND Schritte). */
+const LEN4M = GROUND_TILE4M_PX / GROUND_TILE_PX;
+
+/** Eine 512×512-Kachel (4 m) je Untergrund und Variante — gleiche Farben und
+ *  gleiche Deckung je m² wie `paintGroundTile`, andere Verteilung je Variante. */
+function paintGroundTile4m(layer: number, variant: number): Tile {
+  const t = new Tile(GROUND_TILE4M_PX);
+  const rand = mulberry32(0x4a11ce + layer * 0x1000 + variant * 0x9e37 + 0x5a17);
+  switch (layer) {
+    case LAYER_SILT: {
+      t.fill(rgb(PAL[3])); // nightMid
+      speckle(t, rand, 2600 * AREA4M, [rgb(PAL[2]), rgb(PAL[4])], 2);
+      speckle(t, rand, 220 * AREA4M, [rgb(PAL[5]), rgb(PAL[10])], 1);
+      cracks(t, rand, 6 * LEN4M, 24 * LEN4M, [rgb(PAL[2])]);
+      break;
+    }
+    case LAYER_MUD: {
+      t.fill(rgb(PAL[14])); // emberShadow
+      speckle(t, rand, 2200 * AREA4M, [rgb(PAL[2]), rgb(PAL[15])], 2);
+      cracks(t, rand, 14 * LEN4M, 26 * LEN4M, [rgb(PAL[2]), rgb(PAL[23])]);
+      speckle(t, rand, 140 * AREA4M, [rgb(PAL[5])], 2);
+      speckle(t, rand, 90 * AREA4M, [rgb(PAL[29])], 1);
+      break;
+    }
+    case LAYER_MOSS: {
+      t.fill(rgb(PAL[30])); // marsh
+      speckle(t, rand, 1500 * AREA4M, [rgb(PAL[29]), rgb(PAL[28])], 3);
+      speckle(t, rand, 700 * AREA4M, [rgb(PAL[31])], 2);
+      speckle(t, rand, 250 * AREA4M, [rgb(PAL[16])], 1);
+      break;
+    }
+    case LAYER_GRASS: {
+      t.fill(rgb(PAL[30])); // marsh
+      speckle(t, rand, 900 * AREA4M, [rgb(PAL[29])], 2);
+      blades(t, rand, 1400 * AREA4M, [rgb(PAL[31]), rgb(PAL[30]), rgb(PAL[29])], 2, 6);
+      blades(t, rand, 180 * AREA4M, [rgb(PAL[16])], 2, 4);
+      break;
+    }
+    case LAYER_STONE: {
+      t.fill(rgb(PAL[5])); // blueGrey
+      speckle(t, rand, 1200 * AREA4M, [rgb(PAL[4]), rgb(PAL[6])], 3);
+      cracks(t, rand, 18 * LEN4M, 30 * LEN4M, [rgb(PAL[1]), rgb(PAL[3])]);
+      speckle(t, rand, 320 * AREA4M, [rgb(PAL[8]), rgb(PAL[9])], 2);
+      speckle(t, rand, 160 * AREA4M, [rgb(PAL[29])], 2);
+      break;
+    }
+    default: {
+      t.fill(rgb(PAL[28])); // mossNight
+      speckle(t, rand, 1400 * AREA4M, [rgb(PAL[2]), rgb(PAL[29])], 2);
+      roots(t, rand, 26 * LEN4M, [rgb(PAL[16]), rgb(PAL[14])]);
+      speckle(t, rand, 120 * AREA4M, [rgb(PAL[31]), rgb(PAL[10])], 1);
+      break;
+    }
+  }
+  return t;
+}
+
+/** Ein 4-m-Kachelsatz EINER Variante: 6 Layer × 512 × 512 RGBA (Layer 0 unten).
+ *  Layout wie `makeGroundTiles`, nur 512 px je Kante → 128 Texel/m bei 4 m. */
+export function makeGroundTiles4m(variant: number): Uint8Array {
+  const v = ((variant % GROUND_TILE4M_VARIANTS) + GROUND_TILE4M_VARIANTS) % GROUND_TILE4M_VARIANTS;
+  const px = GROUND_TILE4M_PX;
+  const out = new Uint8Array(GROUND_LAYERS * px * px * 4);
+  for (let l = 0; l < GROUND_LAYERS; l++) {
+    const tile = paintGroundTile4m(l, v);
+    out.set(tile.data, l * px * px * 4);
+  }
+  return out;
+}
+
+/**
+ * Alle 4 Varianten je Layer in EINER 1024²-Textur (2x2-Quadranten), damit der
+ * Shader mit den bestehenden 6 Samplern auskommt (kein Texture-Array, +0
+ * Samples): Variante v liegt bei (v%2, v>>1) in der linken oberen Ecke ihres
+ * 512²-Quadranten. 6 Layer × 1024² × 4 B = 24 MB Basis, mit Mips 32 MB.
+ */
+export function makeGroundTiles4mPacked(): Uint8Array {
+  const px = GROUND_TILE4M_PX;
+  const w = px * 2;
+  const out = new Uint8Array(GROUND_LAYERS * w * w * 4);
+  for (let v = 0; v < GROUND_TILE4M_VARIANTS; v++) {
+    const set = makeGroundTiles4m(v);
+    const qx = v % 2;
+    const qy = (v / 2) | 0;
+    for (let l = 0; l < GROUND_LAYERS; l++) {
+      const layerOff = l * w * w * 4;
+      const srcOff = l * px * px * 4;
+      for (let y = 0; y < px; y++) {
+        const dst = layerOff + ((qy * px + y) * w + qx * px) * 4;
+        out.set(set.subarray(srcOff + y * px * 4, srcOff + (y + 1) * px * 4), dst);
+      }
+    }
+  }
+  return out;
+}
+
 // --- Detail-Sprites ----------------------------------------------------------
 
 export interface SpriteAtlas {

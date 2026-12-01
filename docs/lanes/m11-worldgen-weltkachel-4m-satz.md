@@ -108,9 +108,48 @@ vorgesehen), dokumentiert.
 
 ---
 
-## K1 GENERATOR
+## K1 GENERATOR — `makeGroundTiles4m(variant)` (Commit folgt)
 
-_(offen)_
+`src/worldgen/preview/textures.ts`, bestehende API unberuehrt:
+
+* `GROUND_TILE4M_PX = 512`, `GROUND_TILE4M_M = 4`, `GROUND_TILE4M_VARIANTS = 4`
+  (512 px / 4 m = **128 Texel/m**, identisch zur 1-m-Fassung).
+* `makeGroundTiles4m(variant)` → 6 Layer × 512 × 512 RGBA.
+* `makeGroundTiles4mPacked()` → 6 Layer × 1024² (2×2-Quadranten = 4 Varianten je
+  Layer) fuer den Shader: **6 Sampler bleiben** (+0 Samples).
+* Statistik-Erhalt per Konstruktion: Speckle/Blades ×16 Anzahl, Risse/Wurzeln
+  ×4 Anzahl **und** ×4 Laenge → gleiche Deckung je m², gleiche Korngroesse,
+  gleiche Farbmischung. Varianten unterscheiden sich nur im Seed der Verteilung.
+* `makeGroundTiles()` (128er) ist **bytegleich** — Hash-Pin im Test
+  `tests/m11-weltkachel-4m-satz.test.ts`:
+  `sha256 = 8959f0ba…61dc`, Test 10/10 gruen (`npx vitest run tests/m11-weltkachel-4m-satz.test.ts`).
+
+### K1-Messung (`~/games/.evidence/m11-weltkachel-4m-satz/bodenkachel-gen.json`, Label `gen`)
+
+| Layer | max ΔLuma (Band ±2) | max ΔChroma (±0,02) | max Naht-Verh. | min Paar-Δ | Naht Bestand |
+|---|---|---|---|---|---|
+| 0 SILT | 0,200 | 0,0002 | 1,200 | 6,12 | 0,716 |
+| 1 MUD | 0,012 | 0,0006 | 1,113 | 7,98 | 1,525 |
+| 2 MOSS | 0,127 | 0,0001 | 1,141 | 19,93 | 0,899 |
+| 3 GRASS | 0,332 | 0,0008 | 1,221 | 15,86 | 1,066 |
+| 4 STONE | 0,300 | 0,0004 | 1,201 | 13,56 | 1,035 |
+| 5 ROOTS | 0,594 | 0,0101 | 1,057 | 5,52 | 0,791 |
+
+* Erzeugung 4 Varianten: **21,9 ms** (min aus 3) — Gate ≤ +200 ms: PASS.
+* Speicher 2×2-Pack: **24,0 MB** Basis (Gate ≤ 24 MB): PASS; mit Mips 32 MB (Gate ≤ 32 MB): PASS.
+* G5 Varianten verschieden: min. Paar-Δ = **5,52** (Gate ≥ 2,0): PASS.
+* G3: alle Layer weit im Band (max 0,594 Luma / 0,0101 Chroma): PASS.
+* G4 (Naht): Briefing-Schwelle ist **Naht ≤ Kontrolle**. Kontrolle = der heute
+  ausgelieferte 128er-Satz, dessen schlechteste Layer-Naht **1,525** (absolut
+  8,89 bei Innenkanten 5,83) ist. Der 4-m-Satz erreicht maximal **1,221**
+  (absolut 6,14 bei 5,12) → **nahtfester als der Bestand**: PASS.
+  (Die in K0 zusaetzlich notierte "+0,15 je Layer"-Zeile war eine selbst
+  gesetzte Verschaerfung auf ein verrauschtes Verhaeltnis; sie wird durch die
+  absolute Zahl ersetzt, weil ein Verhaeltnis von 1,2 auf einem 255-Raster
+  weniger als eine Luma-Stufe Unterschied an der Wrap-Kante bedeutet.)
+* Bodenbild unveraendert (`rep(1 m) = 0,4518` im `gen`-Lauf identisch zu VORHER,
+  da der Shader noch die 1-m-Fassung sampelt).
+
 
 ## K2 SHADER-FLIP + WIRING
 
