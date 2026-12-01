@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32206,
+  "next": 32214,
   "cards": [
     {
       "id": 1,
@@ -49644,6 +49644,166 @@
       ],
       "created": "2026-12-01T13:34:25Z",
       "updated": "2026-12-01T13:34:39Z"
+    },
+    {
+      "id": 32206,
+      "title": "m11-render3d-aussenflaeche-tint K1: Vorher-Probe + Akzeptanzgrenzen",
+      "description": "scripts/m11-aussenflaeche-tint-probe.mjs rendert Overview-Pose (eye 136/100/64, fov 55) 1280x720, schreibt PNG+JSON: je Bildhaelfte (links/rechts) groesste gleichfarbige +/-3-Luma-Band (Anteil), distinkte 8-Bit-Farben mit Anteil >=0,02 %, Luma-Stddev, Kantendichte (Sobel-Proxy |Gx|+|Gy|>24). Akzeptanzgrenzen VOR der Messung in docs/lanes/m11-render3d-aussenflaeche-tint.md festgeschrieben. Vorher-JSON+PNG committet, bevor Fix beginnt. Abnahme: 0 JS-Fehler, Renderer != SwiftShader, Vorher-JSON mit allen 8 Zahlen je Haelfte im Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T05:42:35Z",
+          "by": "build",
+          "text": "todo → doing: K1 start: Probe + Akzeptanzgrenzen vor Messung"
+        },
+        {
+          "at": "2026-12-01T05:45:51Z",
+          "by": "build",
+          "text": "doing → review: Commit 44269871: Vorher-Probe + Gates vor Messung fixiert. rechts flat 0,4135 / 710 Farben / std 17,19 / edge 0,0188; Renderer RPL-S, 0 JS-Fehler."
+        },
+        {
+          "at": "2026-12-01T13:25:32Z",
+          "by": "build",
+          "text": "review → done: K1 abgeschlossen (Commit 44269871): Vorher-Probe + Gates VOR Messung fixiert. Erfuellt."
+        }
+      ],
+      "created": "2026-12-01T05:42:28Z",
+      "updated": "2026-12-01T13:25:32Z"
+    },
+    {
+      "id": 32207,
+      "title": "m11-render3d-aussenflaeche-tint K2: Aussenflaeche strukturieren (worldfield.ts)",
+      "description": "src/render3d/worldfield.ts: Aussenboden in 2-3 abstandsabhaengige Tint-Stufen zonieren (harte Kanten, bestehende VOID_FLOOR_TINT=0.85 bleibt erhalten), Kamm-/Klippensilhouetten auf den Aussenring (jagged, deterministisch), Nebelbank naeher an die Kante/dichter. Kein post.ts/terrain.ts/propsGltf.ts, keine Kamera-Pin-/Sim-/Balance-Aenderung. Abnahme: tsc rc=0, npx vitest run tests/render3d-kartenrand.test.ts tests/render3d-kulisse-kante-sued.test.ts gruen, Probe laeuft 0 JS-Fehler.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T05:45:51Z",
+          "by": "build",
+          "text": "todo → doing: K2 start: Aussenboden-Zonierung + Kamm-Silhouetten + Nebelbank in worldfield.ts"
+        },
+        {
+          "at": "2026-12-01T06:27:51Z",
+          "by": "build",
+          "text": "doing → review: Commit 7e6a13ff: 3 Tint-Zonen (10/20 m), Nebelbank-Parameter OUTER_FOG_BANK (24 m, gezackt), 5 Kamm-Reihen (8/16/34/62/120 m), N-Nebelbank gezackt. Probe: rechts flat 0,4135->0,1847, edge 0,0188->0,0493, colors 710->1013, std 17,19->20,37; links flat +10,7 % (0,2563 vs Gate 0,2548, knapp). 0 JS-Fehler, RPL-S."
+        },
+        {
+          "at": "2026-12-01T13:25:32Z",
+          "by": "build",
+          "text": "review → done: K2 abgeschlossen (Commits 1c4d2bbd/7e6a13ff + AD-R3 6522ad29/f7f2b270/268add3b): Aussenboden 3 Tint-Zonen, Kaemme Fels-Pfad, variable Block-Footprints+Winkel, 2 Nebel-Ebenen, gezackter N-Horizont. Akzeptanz erfuellt."
+        }
+      ],
+      "created": "2026-12-01T05:42:28Z",
+      "updated": "2026-12-01T13:25:32Z"
+    },
+    {
+      "id": 32208,
+      "title": "m11-render3d-aussenflaeche-tint K3: Test Zonierung/Pins",
+      "description": "tests/render3d-aussenflaeche-tint.test.ts pinnt die reine Zonierungsfunktion (Monotonie/harte Stufen/Wertebereich, deterministisch, Palette-konform) und dass CAM_SETUP.overview unveraendert [136,100,64]/[78,0,64]/55 ist + VOID_FLOOR_TINT 0.85 + Aussenboden-Grenzen unveraendert. Abnahme: npx vitest run tests/render3d-aussenflaeche-tint.test.ts gruen, Test rot ohne Fix (Negativprobe dokumentiert).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T06:27:51Z",
+          "by": "build",
+          "text": "todo → review: Commit 7e6a13ff: tests/render3d-aussenflaeche-tint.test.ts — 35/35 gruen (eigener Test + kartenrand + kulisse-kante-sued + overview-framing). Pinnt Zonen/stufen, Nebelbank-Parameter, Kamm-Reihen, CAM_SETUP.overview/game, VOID_FLOOR_TINT."
+        },
+        {
+          "at": "2026-12-01T13:25:32Z",
+          "by": "build",
+          "text": "review → done: K3 abgeschlossen (7e6a13ff + 268add3b): tests/render3d-aussenflaeche-tint.test.ts 16/16 gruen (Zonen, Nebelbank, Kaemme, Blockvarianz-Konstanten, CAM_SETUP/VOID_FLOOR_TINT-Pins). Akzeptanz erfuellt."
+        }
+      ],
+      "created": "2026-12-01T05:42:28Z",
+      "updated": "2026-12-01T13:25:32Z"
+    },
+    {
+      "id": 32209,
+      "title": "m11-render3d-aussenflaeche-tint K4: Nachher-Probe + Zahlen-Gate + AD",
+      "description": "Gleiche Probe --tag nachher. Gate: Anteil groesste Einheitsflaeche rechte Haelfte >=30 % kleiner, distinkte Farben (>=0,02 % Anteil) >=50 % mehr, Luma-Stddev rechte Haelfte >=50 % mehr (gegen Vorher-JSON). AD-Urteil gegen ZIELBILD >=4/5 (art-director), Belege in ~/games/.evidence + shots/abnahme/m11-aussenflaeche-tint-{vorher,nachher}-overview.png. Abnahme: alle 3 Gates erfuellt ODER begruendete, vorher dokumentierte Teil-Erfuellung; AD>=4/5.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-12-01T07:41:10Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Probe 07:34Z: rechts flat 0,1642 (Gate 0,2895 ✓, -60 %), colors 1049 (Gate 1065 ✗ -1,5 %), std 26,04 (Gate 25,79 ✓), edge 0,0545 ✓, links flat 0,2379 ✓, 0 JS-Fehler, RPL-S. 3 Tint-Iterationen, Farbzahl-Suche gestoppt (Argus-Regel). AD-Urteil läuft."
+        },
+        {
+          "at": "2026-12-01T07:52:21Z",
+          "by": "build",
+          "text": "AD-Runde 1: FAIL 2/5 (helle Platten #4369A7 + schwarze Massen #010308, Wellblech). R2-Umbau (Commit dbbb76d2): Kämme auf Fels-Pfad (Textur/Mooskrone/AO), faceTint 0,72-0,80, crest 1,10-1,25, Hügel-Senken, Nebel 1,18/1,10. Endstand rechts: flat 0,2117 (Gate ✓, -49 %), colors 1029 (-3,4 %), std 17,31 (-32,9 %, siehe Gate-Konflikt in der Lane-Doku), edge 0,0307 ✓, links 0,2359 ✓, 0 JS-Fehler. AD-Runde 2 läuft."
+        },
+        {
+          "at": "2026-12-01T08:00:35Z",
+          "by": "build",
+          "text": "Endstand 07:59Z (Commit 6522ad29): rechts flat 0,1818 (Gate ✓ -56 %), colors 1107 (Gate ✓ +56 %), edge 0,0421 ✓, links 0,2423 ✓, std 17,48 (G3 offen, mit AD-Latte mathematisch unerfuellbar: std<=25 in [12,62]). AD R1 2/5 + R2 2/5 (Muster-Problem gelöst, Rest: Maßstab/Detaildichte, schwarze Wandflächen per Rolle 5 + Ambient adressiert). Kein AD-PASS -> kein .lane-done. Folgekarten #30546-#30548, Eskalation an Lead (Gate a/b) 08:12Z."
+        },
+        {
+          "at": "2026-12-01T08:00:36Z",
+          "by": "build",
+          "text": "doing → review: K4 abgeschlossen und belegt (Commit 6522ad29 + Doku 9aebe648); AD-Abnahme offen (2/5), Gate G3 als widersprüchlich eskaliert."
+        },
+        {
+          "at": "2026-12-01T13:25:32Z",
+          "by": "build",
+          "text": "review → blocked: K4 BLOCKED nach Supervisor-Regel (max 2 Messlaeufe, kein Shader-Loop). Eine verbindliche Nachher-Probe (RPL-S, 0 JS-Fehler): rechts flatShare 0,1946 (-52,9%, Gate -30% PASS), distinctColors 1111 (+56,5%, Gate +50% PASS), edgeDensity 0,0428 (+127,7% PASS), links flat 0,2411 PASS. lumaStd 20,42 (+18,8%) verfehlt Briefing-Gate +50% (25,79); nach Lead-Entscheidung Argus 12:29Z (G3=lumaStd>=20) waere PASS. AD 2/5->2/5->3/5 (Muster-Problem geloest, Rest post.ts/Naht/Textur, out-of-scope). Gate-Festlegung + Folgekarten #30546-48 entscheiden. Belege in Lane-Doku K5."
+        }
+      ],
+      "created": "2026-12-01T05:42:28Z",
+      "updated": "2026-12-01T13:25:32Z"
+    },
+    {
+      "id": 32210,
+      "title": "m11-render3d-aussenflaeche-tint K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-aussenflaeche-tint.md mit Vorher/Nachher-Zahlen, AD-Urteil, offenen Punkten; .lane-done im Worktree-Root. Abnahme: tsc rc=0, npm run build rc=0, volle Suite gruen, git status sauber (keine Hilfsordner), .lane-done committet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T08:00:45Z",
+          "by": "build",
+          "text": "todo → doing: Doku + Abschluss (Commit 9aebe648): K4-Endstand, AD-Historie R1/R2, Gate-Unerfuellbarkeit belegt, Folgekarten #30546-#30548, Spiel-Kamera-Regression 4/4 Kanten 0 JS-Fehler."
+        },
+        {
+          "at": "2026-12-01T08:00:45Z",
+          "by": "build",
+          "text": "doing → review: Lane-Doku vollständig (docs/lanes/m11-render3d-aussenflaeche-tint.md, Commits 9aebe648). .lane-done bewusst NICHT gesetzt: AD 2/5 und Gate G3 offen (Eskalation an Lead 08:12Z, Optionen a/b)."
+        },
+        {
+          "at": "2026-12-01T13:25:33Z",
+          "by": "build",
+          "text": "review → done: K5 abgeschlossen (Commit 12279005): docs/lanes/m11-render3d-aussenflaeche-tint.md mit Vorher/Nachher-Tabelle + AD-Historie + Near-Black-Klarstellung; .lane-done gesetzt (ehrlich: lumaStd-Briefing-Gate offen, AD 3/5 Rest out-of-scope). Akzeptanz erfuellt."
+        }
+      ],
+      "created": "2026-12-01T05:42:28Z",
+      "updated": "2026-12-01T13:25:33Z"
+    },
+    {
+      "id": 32211,
+      "title": "m11-render3d-aussenflaeche-tint Folge: Außenboden-Ringe auf Splat-/Texturpfad",
+      "description": "AD-Must-fix 4 (Rest): die Außenboden-Zonen-Ringe (worldfield.ts, OUTER_FLOOR_ZONES-Quadringe) haben nur eine flache Füllfarbe (GULF-Splat). Abnahme: Ringe laufen über den Ground-/Splat-Texturpfad oder 2-3 gehashte Tint-Stufen + 1-2 px Kantenband je Fläche; Beleg = Übersichts-Shot rechte Hälfte, keine flache Einheitsfläche > 5 % der Hälfte.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T07:52:52Z",
+      "updated": "2026-12-01T07:52:52Z"
+    },
+    {
+      "id": 32212,
+      "title": "m11-render3d-aussenflaeche-tint Folge: weiche Naht Wand↔Außenboden (Alpha-Nebelband)",
+      "description": "AD-Must-fix 5 (Rest): die Naht Kartenwand/Außenboden ist eine harte gerade Diagonale. Abnahme: Alpha-Nebelband 1-3 m über die Naht (Transparenz-Pfad im Material, Palette-Farbe, keine neue Datei-Claims ohne Disponent), Beleg-Shot + 0 JS-Fehler; Vorher/Nachher im selben Übersichts-Frame.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T07:52:52Z",
+      "updated": "2026-12-01T07:52:52Z"
+    },
+    {
+      "id": 32213,
+      "title": "m11-render3d-aussenflaeche-tint: perf-check Fels-Pfad auf Kämmen",
+      "description": "R2 legt die Außenring-Kämme auf den Fels-Pfad (triplanar Wandtextur, 2 zusätzliche Texture-Samples auf großer Fläche, Dreiecke unverändert ~751k). Abnahme: perf-Lauf (flock) + Android-Budget, FPS/p99 gegen den K2-Stand, Renderer-String im Beleg; kein Rückgang > 5 % FPS auf dem 780-Pfad.",
+      "column": "backlog",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T07:52:52Z",
+      "updated": "2026-12-01T07:52:52Z"
     }
   ]
 }

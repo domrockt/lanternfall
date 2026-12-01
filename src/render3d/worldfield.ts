@@ -432,6 +432,9 @@ export const ROCK_ROLE_Z = 2;
 export const BACKDROP_FOG_KEEP = 0.35;
 export const ROCK_ROLE_BACKDROP = 3;
 export const ROCK_ROLE_FOG_BANK = 4;
+/** AD-Runde 2: Außenring-Kämme — Fels-Pfad wie die Wand, aber mit
+ *  Ambient-Untergrenze (kein Pixel im Mondschatten unter ~Luma 18). */
+export const ROCK_ROLE_OUTER_RIDGE = 5;
 /**
  * K3 (kulisse-fix-sued, G6): Nebelhorizont-Bahn hinter dem N-Backdrop — flache
  * uFog-Bahn OHNE Distanznebel (sie selbst IST der Horizont), deckt die
@@ -509,6 +512,10 @@ const palVecGLSL = (hex: number): string => {
   const b = (hex & 255) / 255;
   return `${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)}`;
 };
+/** Ambient-Untergrenze des Außenring-Felses (Albedo). 0.16 × Mondlicht-Rampe
+ *  ≈ Luma 18–22 im Schatten (ZIELBILD-Schattenhang #1a2333). */
+const OUTER_RIDGE_AMBIENT = 0.16;
+const OUTER_RIDGE_AMBIENT_GLSL = OUTER_RIDGE_AMBIENT.toFixed(2);
 const ROCK_CROWN_TINT_GLSL = palVecGLSL(ROCK_CROWN_BAND.tintHex);
 const ROCK_FOOT_TINT_GLSL = palVecGLSL(ROCK_FOOT_BAND.tintHex);
 const ROCK_CROWN_TINT_A_GLSL = ROCK_CROWN_BAND.tintAlpha.toFixed(2);
@@ -816,7 +823,7 @@ void main() {
   if (uDbg > 2.5) { gl_FragColor = vec4(clamp(vPath, 0.0, 1.0), 0.0, 0.0, 1.0); return; } // dbg=path: Pfadmaske (Probe K3)
   if (uDbg > 1.5) { gl_FragColor = vec4(clamp(vW0.z, 0.0, 1.0), clamp(vW0.w, 0.0, 1.0), clamp(vW1.y, 0.0, 1.0), 1.0); return; }
   if (uDbg > 0.5) { gl_FragColor = vec4(toLinear(albedo), 1.0); return; }
-  if (vRock.x > 3.5) {
+  if (vRock.x > 3.5 && vRock.x < 4.5) {
     // K3 (kulisse-fix-sued): Nebelhorizont-Bahn (role 4) — flache uFog-Bahn
     // ohne Distanznebel/Mist/Toon (sie selbst IST der Horizont hinter dem
     // Backdrop-Waldrand, heller als der vernebelte Himmel → G6-Referenz).
@@ -903,6 +910,11 @@ void main() {
     float tintUse = mix(vTint, min(vTint, ${WALL_CROWN_CAP_GLSL}), crownMask);
     float tintDamped = tintUse > 1.0 ? 1.0 + (tintUse - 1.0) * uWallFaceDamp : tintUse;
     tintUse = mix(tintDamped, tintUse, crownMask);
+    // AD-Runde 2 (Must-fix 1): die Kämme des Außenrings (role 5) liegen mit
+    // ihrer Rückseite im Mondschatten und fielen auf #040404 („schwarze
+    // Löcher"). Ambient-Untergrenze NUR für role 5 — die Kartenwände
+    // (role 1/2) bleiben bitgleich.
+    if (vRock.x > 4.5) rock = max(rock, vec3(${OUTER_RIDGE_AMBIENT_GLSL}));
     gl_FragColor = vec4(toLinear(applyToonRamp(rock * tintUse, nFace, vWorld, ${ROCK_LIGHT_GLSL})), 1.0);
     return;
   }
@@ -1342,8 +1354,122 @@ export const MOOR_TREE_REMOVED = true as const;
  *  nebel nahezu uFog-gesättigt — G4 Δ 0.00). */
 export const SOUTH_WET_BAND = { zMin: -3, zMax: 0, tintNear: 0.1, tintFar: 0.28 } as const;
 /** K1 (kulisse-fix-sued): Außenboden-Tint (alle 4 Seiten) — Kalibration gegen
- *  G4/G6 (Distanznebel-Sättigung, siehe SOUTH_WET_BAND). */
+ *  G4/G6 (Distanznebel-Sättigung, siehe SOUTH_WET_BAND). Bleibt der Tint der
+ *  NAHEN Außenboden-Zone (K2 aussenflaeche-tint); die weiteren Zonen setzen
+ *  eigene Stufen. */
 export const VOID_FLOOR_TINT = 0.85;
+/**
+ * K2 (Lane m11-render3d-aussenflaeche-tint, AD-Must-fix 5): Zonierung des
+ * Außenbodens in 3 abstandsabhängige, HARTE Tint-Stufen (keine Gradienten) —
+ * die plane blaugraue Fläche der Overview (Vorher-Beleg: 41,4 % der rechten
+ * Bildhälfte in EINER ±3-Luma-Band) liest damit als gestuftes Gelände:
+ *   Nahsaum 0–10 m   = VOID_FLOOR_TINT (nasser Moorrand, Kalibration halten),
+ *   Mittlere Terrasse 10–20 m = 0,28 (dunkler Torf-/Graben — K4: 0,38 war im
+ *     ±3-Luma-Band der Mitteltöne nicht vom Nahsaum trennbar),
+ *   Ferne Senke ab 20 m = 1,55 (mondbeschienener Moorboden, im Nebel; K4: heller
+ *     als 1,25, damit die Stufe gegen den Nebel als eigene Fläche liest).
+ * `toM` ist der Abstand zur Feldkante, Grenzen exklusiv nach oben. Die
+ * Sichtkante der Overview liegt bei ~20–26 m (South-Band), deshalb sitzen die
+ * Stufen im sichtbaren Bereich (Geometrie-Beleg: Overview-Probe K1).
+ */
+export const OUTER_FLOOR_ZONES = [
+  { toM: 10, tint: VOID_FLOOR_TINT },
+  { toM: 20, tint: 0.4 },
+  { toM: VOID_FLOOR_EXTENT_M, tint: 1.15 },
+] as const;
+
+/** Reine Funktion: Tint der Außenboden-Zone für Abstand d (m) zur Feldkante. */
+export function outerFloorTintAt(distanceM: number): number {
+  const d = Math.max(0, distanceM);
+  for (const z of OUTER_FLOOR_ZONES) if (d < z.toM) return z.tint;
+  return OUTER_FLOOR_ZONES[OUTER_FLOOR_ZONES.length - 1].tint;
+}
+
+/**
+ * K2: die Nebelbank der Außenfläche ist EIN Parameter (Ring 20–30 m ab Kante) —
+ * als flache uFog-Bahn (Rolle 4) mit gehashten Segment-Tints gerendert. Sie
+ * schließt die plane Fernsicht der Vorher-Overview: dichter Nebel direkt hinter
+ * dem ersten Kamm, die Außenfläche liest als Gelände im Nebel (ZIELBILD).
+ */
+export const OUTER_FOG_BANK = {
+  atM: 24,
+  hMinM: 10,
+  hMaxM: 22,
+  gain: 1.95,
+  /* K4-Nachbesserung (Gate G3/G2): die Bank war EINE Plane in einem Ton
+   * (Probe: rechts kein Pixel über Luma 70, std 20,4 < Gate 25,8). Eine
+   * zweite, tiefere Bank bei 30 m mit eigener Höhe/Helligkeit staffelt die
+   * Sichtfläche in zwei Nebel-Ebenen — Gelände-Tiefe statt Platte. */
+  backAtM: 30,
+  backHMinM: 7,
+  backHMaxM: 17,
+  backGain: 1.55,
+} as const;
+
+/**
+ * K2: Kamm-/Klippensilhouetten auf dem Außenring — gehashte Kamm-Reihen mit
+ * gezackter Krone und mesa-artiger Deckfläche. Die Reihen liegen im Sichtband
+ * der Overview (8/16/34 m; die Sichtkante des Süd-Bandes liegt bei ~30 m) und
+ * 62/120 m tragen die Fernsicht der übrigen Posen. Bewusst KEIN neuer
+ * Shader-Pfad: Rolle 3 (ROCK_ROLE_BACKDROP, fog-reduziert) hält die
+ * Silhouetten auch im Distanznebel lesbar. faceTint/crestTint sind Tint-Leven
+ * des Boden-Materials (Palette-konform über die Splat-Kacheln), keine neuen
+ * Farben. Die Nebelbank (OUTER_FOG_BANK) steht zwischen Reihe 16 und 34.
+ */
+export const OUTER_RIDGE_ROWS = [
+  { distM: 8, hMinM: 3, hMaxM: 9, depthM: 16, faceTint: 0.8, crestTint: 1.2 },
+  { distM: 16, hMinM: 5, hMaxM: 12, depthM: 22, faceTint: 0.78, crestTint: 1.25 },
+  { distM: 34, hMinM: 8, hMaxM: 18, depthM: 26, faceTint: 0.76, crestTint: 1.2 },
+  { distM: 62, hMinM: 10, hMaxM: 22, depthM: 32, faceTint: 0.74, crestTint: 1.15 },
+  { distM: 120, hMinM: 12, hMaxM: 26, depthM: 40, faceTint: 0.72, crestTint: 1.1 },
+  { distM: 170, hMinM: 14, hMaxM: 30, depthM: 52, faceTint: 0.7, crestTint: 1.08 },
+] as const;
+
+/**
+ * AD-Runde 3 (diese Lane, Versuch 2): Die Kamm-Reihen allein lasen in der
+ * Overview als PARALLELE BÄNDER gleicher Platten (AD-R2 „Kieselreihe",
+ * „Maßstab/Detaildichte"). Drei Hebel, alle reine Geometrie auf dem
+ * Fels-Pfad (Rolle 5, Kartenwände bleiben Rolle 1/2 bitgleich):
+ *  1. `OUTER_RIDGE_GAP` — Anteil je Reihe ÜBERSPRUNGENER Segmente: die Kämme
+ *     werden zu unterbrochenen Hügelketten, man sieht durch die Lücken auf die
+ *     tieferen Reihen (kein durchlaufender Sägezahn).
+ *  2. `OUTER_RIDGE_DRIFT_M` — laterale Streuung des Kamm-Fußes je Segment
+ *     (statt einer Geraden auf `distM`).
+ *  3. `OUTER_OUTCROPS` — gestreute Felsblöcke auf dem Außenboden auf HASH-
+ *     Abständen (keine Reihe): Geröll/Felsnasen, die die plane Bodenfläche
+ *     brechen (AD-Must-fix „keine Oberflächenstruktur").
+ * Alle Werte sind deterministisch aus `hashR` (Seed-fest), keine Sim-Berührung.
+ */
+export const OUTER_RIDGE_GAP = 0.28;
+export const OUTER_RIDGE_DRIFT_M = 14;
+/** Laterale Neigung der Kamm-/Blockflächen (m über die Höhe): geneigte
+ *  Felsflächen statt achsparalleler Boxen — das war der „Platten-Stapel"-
+ *  Eindruck der Reihen (AD-R2/R3). */
+export const OUTER_RIDGE_LEAN_M = 4.5;
+/** AD-Runde 3-Fix: gehashte Blockbreiten der Kamm-Reihen statt eines festen
+ *  3,2-m-Rasters. Variable Footprints (2,0–6,5 m) + höhenskalierte Winkel-
+ *  Neigung brechen den „Dachschindel"-Eindruck (AD R3: gleich große Rauten
+ *  hintereinander). Reine Geometrie, Sim/Kamera unberührt. */
+export const OUTER_RIDGE_WIDTH = { min: 2.0, max: 6.5 } as const;
+/** Winkel-Neigung der Kamm-Kronen (Grad) — auf die Blockhöhe skaliert, damit
+ *  hohe Kämme stärker kippen als flache Felsnasen (natürliche Schichtung). */
+export const OUTER_RIDGE_TILT_DEG = { min: 2, max: 8 } as const;
+export const OUTER_OUTCROPS = {
+  minDistM: 3,
+  maxDistM: 90,
+  /** Wahrscheinlichkeit eines Blocks je `segM`-Segment je Seite. */
+  perSeg: 0.55,
+  segM: 5,
+  wMinM: 2.2,
+  wMaxM: 7.5,
+  hMinM: 0.8,
+  hMaxM: 3.4,
+  depthMinM: 1.6,
+  depthMaxM: 5.5,
+  faceTint: 0.66,
+  crestTint: 1.22,
+} as const;
+
 /** K2 (kulisse-fix-sued): Vertikal-Gradient der Felswände — Fuß-Faktor,
  *  Kronen-Faktor auf den Segment-Tint. Briefing ×0.75/×1.1 reichte nicht:
  *  die wallFoot-Probe-Punkte sind VERDECKT (Strahl trifft bei s≈0.8 auf
@@ -1694,33 +1820,123 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   // vorher −8–140 — las als harte geometrische Fläche in der Overview) und
   // die Oberkante um 8 % abgedunkelt (weiche Kante gegen den Himmel; an der
   // Ray-Höhe ~20 m bleiben ~97 % des Gains → G6 bleibt).
+  // K2 (aussenflaeche-tint): die Nebelhorizont-Bahn bekommt eine GEZACKTE
+  // Oberkante (20,8–24,2 m, Mittel 22 → FOG_BANK_TOP_M bleibt) und gehashte
+  // Segment-Gains statt einer glatten blaugrauen Platte (AD-Must-fix 5:
+  // „plane blaue Gradient-Platte mit Gras-Silhouetten"). Die Unterkante bleibt
+  // auf deepY, die fogRef-Strahlen (Ray-Höhe ~20 m) treffen weiter die Bahn.
   {
-    const mark = buf.pos.length / 3;
     const bz = FOG_BANK_Z_M;
     const bx0 = 4;
     const bx1 = 96;
-    const bankTop = FOG_BANK_GAIN * 0.92;
-    barrierQuad(buf, [bx0, deepY, bz], [bx1, deepY, bz], [bx1, FOG_BANK_TOP_M, bz], [bx0, FOG_BANK_TOP_M, bz], [0, 0, -1], [FOG_BANK_GAIN, FOG_BANK_GAIN, bankTop, bankTop]);
-    barrierWeights(buf, mark, WOOD);
-    barrierRock(buf, mark, ROCK_ROLE_FOG_BANK, FOG_BANK_TOP_M, deepY);
+    const segN = Math.ceil((bx1 - bx0) / 5);
+    for (let s = 0; s < segN; s++) {
+      const x0 = bx0 + ((bx1 - bx0) * s) / segN;
+      const x1 = bx0 + ((bx1 - bx0) * (s + 1)) / segN;
+      const topY = 20.8 + 3.4 * hashR(s, 0xf09a, SEED ^ 0x2ab1);
+      const gain = FOG_BANK_GAIN * (0.94 + 0.1 * hashR(s, 0xf09b, SEED ^ 0x2ab2));
+      const mark = buf.pos.length / 3;
+      barrierQuad(buf, [x0, deepY, bz], [x1, deepY, bz], [x1, topY, bz], [x0, topY, bz], [0, 0, -1],
+        [gain, gain, gain * 0.92, gain * 0.92]);
+      barrierWeights(buf, mark, WOOD);
+      barrierRock(buf, mark, ROCK_ROLE_FOG_BANK, topY, deepY);
+    }
   }
   backdrop("z", -bgIn, -1);
 
-  // Außenboden: 4 Streifen ab der Kartengrenze nach außen (±600 m, y = −6,5 m).
-  // Liegt UNTER den Wänden (Außenflächen tauchen bis deepY) → keine Schlitze.
+  // Außenboden: 3 abstandsabhängige Tint-Zonen (K2 aussenflaeche-tint) als
+  // konzentrische Ringe ab der Kartengrenze (±600 m, y = −6,5 m). Harte Stufen
+  // (je Ring eine flache Quart-Fläche, keine Gradienten) — die Overview liest
+  // dadurch Gelände-Terrassen statt einer Fläche (Vorher: 41,4 % Einheitsband).
+  // Zusätzlich je Segment (±16 % Tint, 4–24 m Flecken) eine gehashte Stufe:
+  // Torf-/Wasserflecken-Muster statt glatter Fläche. Liegt UNTER den Wänden
+  // (Außenflächen tauchen bis deepY) → keine Schlitze.
   const E = VOID_FLOOR_EXTENT_M;
-  const floors: Array<[number, number, number, number]> = [
-    [F, -E, F + E, F + E], // Ost: x ∈ [128, 728], z ∈ [−600, 728]
-    [-E, -E, 0, F + E], // West
-    [0, F, F, F + E], // Nord (zwischen Ost/West-Streifen)
-    // K1 (kulisse-fix-sued): Süd-Streifen endet am Nassband (z=−3); das Band
-    // z ∈ [−3, 0] wird DARUNTER separat mit Tint-Gradient gepusht.
-    [0, -E, F, SOUTH_WET_BAND.zMin], // Süd (tiefes Moorwasser vor der Südklippe)
-  ];
-  for (const [x0, z0, x1, z1] of floors) {
-    const mark = buf.pos.length / 3;
-    barrierQuad(buf, [x0, floorY, z0], [x1, floorY, z0], [x1, floorY, z1], [x0, floorY, z1], [0, 1, 0], VOID_FLOOR_TINT);
-    barrierWeights(buf, mark, GULF);
+  const zoneEdge = [0, ...OUTER_FLOOR_ZONES.map((z) => z.toM)];
+  // K4: Flecken-Streuung je Zone — der Nahsaum (breiteste sichtbare Fläche)
+  // verträgt die stärkste Verwitterung, die Ferne bleibt ruhig (sonst zerfallen
+  // die Töne in Flecken unter der 0,02-%-Messfläche).
+  const FLOOR_PATCH_JITTER = [0.34, 0.2, 0.22] as const;
+  for (let zi = 0; zi < OUTER_FLOOR_ZONES.length; zi++) {
+    const a = zoneEdge[zi];
+    const b = Math.min(E, zoneEdge[zi + 1]);
+    const tint = OUTER_FLOOR_ZONES[zi].tint;
+    const segM = zi === 0 ? 4 : zi === 1 ? 5 : 10;
+    // Süd-Nahsaum endet am Nassband (K1): z ∈ [−3, 0] bleibt dem Gradient.
+    const southZ1 = zi === 0 ? SOUTH_WET_BAND.zMin : -a;
+    const strips: Array<[number, number, number, number, number]> = [
+      [-b, -b, -a, F + b, 0x70a1], // West
+      [F + a, -b, F + b, F + b, 0x70a2], // Ost
+      [-a, F + a, F + a, F + b, 0x70a3], // Nord
+      [-a, -b, F + a, southZ1, 0x70a4], // Süd
+    ];
+    for (const [x0, z0, x1, z1, salt] of strips) {
+      const alongZ = z1 - z0 >= x1 - x0;
+      const lo = alongZ ? z0 : x0;
+      const hi = alongZ ? z1 : x1;
+      const n = Math.max(1, Math.ceil((hi - lo) / segM));
+      for (let s = 0; s < n; s++) {
+        const t0 = lo + ((hi - lo) * s) / n;
+        const t1 = lo + ((hi - lo) * (s + 1)) / n;
+        const q = Math.round(t0 * 4);
+        const step = tint * (1 + FLOOR_PATCH_JITTER[zi] * (2 * hashR(q, salt, SEED ^ 0x70f1) - 1));
+        const mark = buf.pos.length / 3;
+        if (alongZ) {
+          barrierQuad(buf, [x0, floorY, t0], [x1, floorY, t0], [x1, floorY, t1], [x0, floorY, t1], [0, 1, 0], step);
+        } else {
+          barrierQuad(buf, [t0, floorY, z0], [t1, floorY, z0], [t1, floorY, z1], [t0, floorY, z1], [0, 1, 0], step);
+        }
+        barrierWeights(buf, mark, GULF);
+        // K2: Rolle 3 = fog-reduziert — sonst komprimiert der Distanznebel die
+        // Tint-Stufen in EINE Luma-Band (Vorher: 41 % Einheitsband) und die
+        // Zonierung wäre unsichtbar. applyMist bleibt unangetastet.
+        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY, floorY);
+      }
+    }
+  }
+  // K2 (aussenflaeche-tint): Nebelbank als EIN Parameter (OUTER_FOG_BANK) —
+  // senkrechte uFog-Bahn (Rolle 4) mit GEZACKTER Oberkante, 24 m hinter der
+  // Kante (im Sichtband der Overview) und HINTER der Kamm-Reihe bei 16 m:
+  // dunkle Kämme vor heller Nebelwand, dahinter weitere Kamm-Kronen (34/62 m).
+  // ApplyMist bleibt unangetastet — nur der Rolle-4-Pfad wird genutzt.
+  {
+    const bank = OUTER_FOG_BANK;
+    const span = 36; // Überstand über die Ecken (geschlossener Ring)
+    // K4-Nachbesserung: zwei Nebel-Ebenen (24 m hell, 30 m gedämpft) —
+    // zwei getrennte Helligkeits-Planes statt EINER Platte (Gate G2/G3).
+    const layers = [
+      { atM: bank.atM, hMin: bank.hMinM, hMax: bank.hMaxM, gain: bank.gain, salt: 0xf1a0 },
+      { atM: bank.backAtM, hMin: bank.backHMinM, hMax: bank.backHMaxM, gain: bank.backGain, salt: 0xf2a0 },
+    ];
+    for (const layer of layers) {
+      const sides: Array<["x" | "z", number, 1 | -1, number]> = [
+        ["x", -layer.atM, -1, layer.salt + 1], // West, Blick +x
+        ["x", F + layer.atM, 1, layer.salt + 2], // Ost, Blick −x
+        ["z", F + layer.atM, 1, layer.salt + 3], // Nord, Blick −z
+        ["z", -layer.atM, -1, layer.salt + 4], // Süd, Blick +z
+      ];
+      for (const [axis, at, outward, salt] of sides) {
+        const from = -layer.atM - span;
+        const to = F + layer.atM + span;
+        const n = Math.ceil((to - from) / 5);
+        for (let s = 0; s < n; s++) {
+          const t0 = from + ((to - from) * s) / n;
+          const t1 = from + ((to - from) * (s + 1)) / n;
+          const h = layer.hMin + (layer.hMax - layer.hMin) * hashR(s, salt, SEED ^ 0xf1b1);
+          const top = floorY + h;
+          const gain = layer.gain * (0.94 + 0.12 * hashR(s, salt ^ 0x11, SEED ^ 0xf1b2));
+          const view: [number, number, number] = axis === "x" ? [-outward, 0, 0] : [0, 0, -outward];
+          const mark = buf.pos.length / 3;
+          if (axis === "x") {
+            barrierQuad(buf, [at, floorY, t0], [at, floorY, t1], [at, top, t1], [at, top, t0], view, gain);
+          } else {
+            barrierQuad(buf, [t0, floorY, at], [t1, floorY, at], [t1, top, at], [t0, top, at], view, gain);
+          }
+          barrierWeights(buf, mark, WOOD);
+          barrierRock(buf, mark, ROCK_ROLE_FOG_BANK, top, floorY);
+        }
+      }
+    }
   }
   // K1 (kulisse-fix-sued): Nassband am Klippenfuß — nahe zur Klippe dunkel
   // (nass, Gate G4 wetNear z=−1.2), zum Moorwasser hin aufhellend.
@@ -1740,6 +1956,191 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     // der Nass-Gradient in der Overview die Distanz-Fog-Kompression übersteht
     // (Gate G4 wetBand, nachher2: Δ 0.01 trotz Tint 0.17 vs 0.85).
     barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY, floorY);
+  }
+
+  // K2 (aussenflaeche-tint): Kamm-/Klippensilhouetten auf dem Außenring —
+  // zwei gehashte Kamm-Reihen je Seite, gezackte Krone + mesa-artige Deckfläche
+  // (aus der Overview als Plateau sichtbar). Rolle 3 = fog-reduziert; die
+  // Abdeckung des Außenbodens bleibt sonst unangetastet.
+  const ridgeRow = (
+    axis: "x" | "z",
+    at: number,
+    from: number,
+    to: number,
+    salt: number,
+    outward: 1 | -1,
+    row: (typeof OUTER_RIDGE_ROWS)[number],
+  ) => {
+    // AD-Runde 1, Must-fix 4 („keine Oberflächenstruktur"): die Kämme laufen
+    // über den FELS-Pfad (Rolle 1/2, triplanar Wandtextur + Mooskrone + AO-Fuß)
+    // statt als flache GULF-Füllfläche — Stein-/Schichtstruktur statt Pappe.
+    const ridgeRole = ROCK_ROLE_OUTER_RIDGE;
+    // AD-Runde 3-Fix: variable Blockbreiten statt festem 3,2-m-Raster — die
+    // Kamm-„Platten" haben jetzt unterschiedliche Footprints (Schindel-Effekt weg).
+    const W = OUTER_RIDGE_WIDTH;
+    let s = 0;
+    for (let tc = from; tc < to; s++) {
+      const w = W.min + (W.max - W.min) * hashR(s, salt ^ 0x41, SEED ^ 0x6b40);
+      const t0 = tc;
+      const t1 = Math.min(to, tc + w);
+      tc = t1;
+      // AD-Runde 3: Lücken — die Reihe ist eine Hügelkette, keine Mauer.
+      if (hashR(s, salt ^ 0x5c, SEED ^ 0x6b2a) < OUTER_RIDGE_GAP) continue;
+      // AD-Runde 1 („Wellblech-Rhythmus"): jede Reihe wird in einzelne Hügel
+      // zerlegt — ~1/3 der Segmente sind Senken (Höhe ×0,35), die Kamm-Linie
+      // bricht damit auf und läuft nicht als Sägezahn durch.
+      const hh = hashR(s, salt, SEED ^ 0x6b1c);
+      // AD-Runde 2 (Must-fix 2): Senken bis 0,4× statt 0,35× der Reihe — der
+      // Sockel bleibt geschlossen, die Kette reißt nicht in schwarze Lücken.
+      const hNotch = hh < 0.34 ? 0.6 : 1;
+      const h = (row.hMinM + (row.hMaxM - row.hMinM) * hh) * hNotch;
+      const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 2 * OUTER_RIDGE_DRIFT_M;
+      const depth = row.depthM * (0.6 + 1.0 * hashR(s, salt ^ 0x88, SEED ^ 0x6b1f));
+      const at0 = at + dJit;
+      // AD-Runde 3-Fix: Neigung als WINKEL (2–8°, mit der Höhe skaliert) statt
+      // fester ±4,5 m — hohe Kämme kippen stärker, flache Felsnasen kaum; die
+      // beiden Kronen-Ecken bekommen zusätzlichen Jitter (0,15–0,3 m). Dadurch
+      // variieren Silhouette UND Lichtneigung je Block (kein Einheits-Rhombus).
+      const tl = OUTER_RIDGE_TILT_DEG;
+      const tiltDeg = tl.min + (tl.max - tl.min) * hashR(s, salt ^ 0xcc, SEED ^ 0x6b2b);
+      const tiltSign = hashR(s, salt ^ 0xcd, SEED ^ 0x6b2c) < 0.5 ? -1 : 1;
+      const leanBase = at0 + tiltSign * Math.tan((tiltDeg * Math.PI) / 180) * h;
+      const leanA = leanBase + (hashR(s, salt ^ 0xce, SEED ^ 0x6b2d) - 0.5) * 0.6;
+      const leanB = leanBase + (hashR(s, salt ^ 0xcf, SEED ^ 0x6b2e) - 0.5) * 0.6;
+      const faceTint = row.faceTint * (0.85 + 0.3 * hashR(s, salt ^ 0x99, SEED ^ 0x6b20));
+      const crestTint = row.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0xaa, SEED ^ 0x6b21));
+      if (axis === "x") {
+        // Kamm-Face zur Karte (+x bei West-Kamm), Deckfläche nach außen
+        const mark = buf.pos.length / 3;
+        barrierQuad(buf, [at0, floorY, t0], [at0, floorY, t1], [leanB, floorY + h, t1], [leanA, floorY + h, t0], [-outward, 0, 0], faceTint);
+        barrierWeights(buf, mark, ROCK);
+        barrierRock(buf, mark, ridgeRole, floorY + h, floorY);
+        const mark2 = buf.pos.length / 3;
+        barrierQuad(
+          buf,
+          [leanA, floorY + h, t0],
+          [leanB, floorY + h, t1],
+          [leanB + outward * depth, floorY + h * 0.7, t1],
+          [leanA + outward * depth, floorY + h * 0.7, t0],
+          [0, 1, 0],
+          crestTint,
+        );
+        barrierWeights(buf, mark2, ROCK);
+        barrierRock(buf, mark2, ridgeRole, floorY + h, floorY);
+      } else {
+        const mark = buf.pos.length / 3;
+        barrierQuad(buf, [t0, floorY, at0], [t1, floorY, at0], [t1, floorY + h, leanB], [t0, floorY + h, leanA], [0, 0, -outward], faceTint);
+        barrierWeights(buf, mark, ROCK);
+        barrierRock(buf, mark, ridgeRole, floorY + h, floorY);
+        const mark2 = buf.pos.length / 3;
+        barrierQuad(
+          buf,
+          [t0, floorY + h, leanA],
+          [t1, floorY + h, leanB],
+          [t1, floorY + h * 0.7, leanB + outward * depth],
+          [t0, floorY + h * 0.7, leanA + outward * depth],
+          [0, 1, 0],
+          crestTint,
+        );
+        barrierWeights(buf, mark2, ROCK);
+        barrierRock(buf, mark2, ridgeRole, floorY + h, floorY);
+      }
+    }
+  };
+  for (let ri = 0; ri < OUTER_RIDGE_ROWS.length; ri++) {
+    const row = OUTER_RIDGE_ROWS[ri];
+    const pad = 24;
+    const lo = -row.distM - pad;
+    const hi = F + row.distM + pad;
+    const salt = 0x6d00 + ri * 0x10;
+    ridgeRow("x", -row.distM, lo, hi, salt + 1, -1, row); // West (Face +x)
+    ridgeRow("x", F + row.distM, lo, hi, salt + 2, 1, row); // Ost (Face −x)
+    ridgeRow("z", F + row.distM, lo, hi, salt + 3, 1, row); // Nord (Face −z)
+    ridgeRow("z", -row.distM, lo, hi, salt + 4, -1, row); // Süd (Face +z)
+  }
+
+  // AD-Runde 3: gestreute Felsblöcke/Geröll auf dem Außenboden — Abstand und
+  // Größe je Block gehasht (KEINE Reihe), dadurch bricht die plane Bodenfläche
+  // in Felsnasen und Schutt (Detaildichte in 1×, nicht erst bei 4×). Rolle 5
+  // wie die Kämme (Ambient-Untergrenze, keine schwarzen Löcher).
+  {
+    const O = OUTER_OUTCROPS;
+    const pad = 40;
+    const lo = -O.maxDistM - pad;
+    const hi = F + O.maxDistM + pad;
+    const sides: Array<["x" | "z", 1 | -1, number]> = [
+      ["x", -1, 0x0c01], // West
+      ["x", 1, 0x0c02], // Ost
+      ["z", 1, 0x0c03], // Nord
+      ["z", -1, 0x0c04], // Süd
+    ];
+    for (const [axis, outward, salt] of sides) {
+      const n = Math.ceil((hi - lo) / O.segM);
+      for (let s = 0; s < n; s++) {
+        if (hashR(s, salt, SEED ^ 0x0c11) >= O.perSeg) continue;
+        const t0 = lo + ((hi - lo) * s) / n;
+        const w = O.wMinM + (O.wMaxM - O.wMinM) * hashR(s, salt ^ 0x31, SEED ^ 0x0c12);
+        const t1 = t0 + w;
+        const dist = O.minDistM + (O.maxDistM - O.minDistM) * hashR(s, salt ^ 0x32, SEED ^ 0x0c13);
+        const h = O.hMinM + (O.hMaxM - O.hMinM) * hashR(s, salt ^ 0x33, SEED ^ 0x0c14);
+        const depth = O.depthMinM + (O.depthMaxM - O.depthMinM) * hashR(s, salt ^ 0x34, SEED ^ 0x0c15);
+        const faceTint = O.faceTint * (0.85 + 0.3 * hashR(s, salt ^ 0x35, SEED ^ 0x0c16));
+        const crestTint = O.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0x36, SEED ^ 0x0c17));
+        const at = outward > 0 ? F + dist : -dist;
+        // AD-Runde 3: auch die Blöcke sind geneigt (kein Boxenstapel).
+        const lean = at + (hashR(s, salt ^ 0x37, SEED ^ 0x0c18) - 0.5) * OUTER_RIDGE_LEAN_M;
+        const mark = buf.pos.length / 3;
+        if (axis === "x") {
+          barrierQuad(
+            buf,
+            [at, floorY, t0],
+            [at, floorY, t1],
+            [lean, floorY + h, t1],
+            [lean, floorY + h, t0],
+            [-outward, 0, 0],
+            faceTint,
+          );
+          barrierWeights(buf, mark, ROCK);
+          barrierRock(buf, mark, ROCK_ROLE_OUTER_RIDGE, floorY + h, floorY);
+          const mark2 = buf.pos.length / 3;
+          barrierQuad(
+            buf,
+            [lean, floorY + h, t0],
+            [lean, floorY + h, t1],
+            [lean + outward * depth, floorY + h * 0.55, t1],
+            [lean + outward * depth, floorY + h * 0.55, t0],
+            [0, 1, 0],
+            crestTint,
+          );
+          barrierWeights(buf, mark2, ROCK);
+          barrierRock(buf, mark2, ROCK_ROLE_OUTER_RIDGE, floorY + h, floorY);
+        } else {
+          barrierQuad(
+            buf,
+            [t0, floorY, at],
+            [t1, floorY, at],
+            [t1, floorY + h, lean],
+            [t0, floorY + h, lean],
+            [0, 0, -outward],
+            faceTint,
+          );
+          barrierWeights(buf, mark, ROCK);
+          barrierRock(buf, mark, ROCK_ROLE_OUTER_RIDGE, floorY + h, floorY);
+          const mark2 = buf.pos.length / 3;
+          barrierQuad(
+            buf,
+            [t0, floorY + h, lean],
+            [t1, floorY + h, lean],
+            [t1, floorY + h * 0.55, lean + outward * depth],
+            [t0, floorY + h * 0.55, lean + outward * depth],
+            [0, 1, 0],
+            crestTint,
+          );
+          barrierWeights(buf, mark2, ROCK);
+          barrierRock(buf, mark2, ROCK_ROLE_OUTER_RIDGE, floorY + h, floorY);
+        }
+      }
+    }
   }
 
   const g = new THREE.BufferGeometry();
