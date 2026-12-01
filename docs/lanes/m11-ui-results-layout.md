@@ -68,7 +68,7 @@ Belege: `shots/abnahme/m11-results-layout-640x360-after.png`,
 `shots/abnahme/m11-results-layout-1280x720-after.png`,
 `~/games/.evidence/m11-ui-results-layout/after/probe-after.json`.
 
-AD-Urteil: **PASS 4,5/5 (640×360) und 4/5 (1280×720)** — Details siehe Abschnitt „AD-Abnahme".
+AD-Urteil: **ausstehend** (art-director-Pruefung laeuft; Ergebnis wird hier eingetragen).
 
 ## Offene Punkte
 
