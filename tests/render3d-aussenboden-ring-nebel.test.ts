@@ -189,12 +189,15 @@ describe("aussenboden-ring-nebel: Bodenstruktur je Fragment (AD-R5, #32211)", ()
     // ein Verlauf statt Plateaus (AD-R4b: 70 % lokal flach). Der Fix muss im
     // TERRAIN_FRAG liegen, sonst ist die AD-Klage nicht adressiert.
     expect(SRC).toContain("if (vRock.x > 5.5) {");
-    expect(SRC).toContain("float qLvl = clamp(floor(qCell * 4.0");
+    expect(SRC).toContain("float qRaw = qCell * 4.0;");
+    expect(SRC).toContain("float qLvl = clamp(floor(qRaw + (bayer4(vWorld.xz * mix(5.0, 0.8, farT))");
     expect(SRC).toContain("float fTint = 0.70 + (qLvl + 0.5) * 0.15;");
     expect(SRC).toContain("applyToonRampFloor6(");
     // 4x4-Bayer (Pixel-Art-Dither der Stufenkanten, kein uTime → kein Flimmern)
     expect(SRC).toContain("float bayer4(vec2 p)");
-    expect(SRC).toContain("bayer4(gl_FragCoord.xy)");
+    // AD-R5: Dither im WELTRAUM (kein screen-locked gl_FragCoord) und nur
+    // NAHE der Stufengrenze (sonst Welt-Raster über der ganzen Fläche).
+    expect(SRC).toContain("float qNear = step(min(qF, 1.0 - qF), 0.08);");
   });
 
   it("Rolle 6 bekommt die gequantelte Mist-Atmo, Rolle 3 bleibt bitgleich", () => {
@@ -202,8 +205,18 @@ describe("aussenboden-ring-nebel: Bodenstruktur je Fragment (AD-R5, #32211)", ()
     // Tonstufen auf dem Außenboden (AD: „die Dämpfung fehlt").
     expect(SRC).toContain("vec3 applyMistKeepQuant(vec3 col, vec3 world, float keep)");
     expect(SRC).toContain("float mistQ = step(0.5, mistPatch");
+    expect(SRC).toContain("bayer4(world.xz * mistDither)");
     expect(SRC).toContain("vec3 applyToonRampKeep(vec3 albedo, vec3 n, vec3 world, float mid, float low, float keep)");
     expect(SRC).toContain("return applyMistKeep(albedo * light * warm, world, keep);");
+  });
+
+  it("R6: Formsprache (Moospolster + Felsstücke) mit distanz-skalierter Zellgröße", () => {
+    // AD-R5b/R6: reines Korn las als Schotter; die großen Fern-Quads als
+    // Rechteck-Treppe (1,7-m-Noise < 1 px im Fernband). Beleg-Pins:
+    expect(SRC).toContain("float cellM = mix(1.7, 5.2, farT);");
+    expect(SRC).toContain("float padMask = smoothstep(0.60, 0.74");
+    expect(SRC).toContain("float chipMask = step(0.82");
+    expect(SRC).toContain("float grain = (vnoise(vWorld.xz / mix(0.16, 1.4, farT) + 3.1) - 0.5) * 0.10;");
   });
 
   it("kein interpolierter Flecken-Tint mehr an den Außenboden-Vertices", () => {
