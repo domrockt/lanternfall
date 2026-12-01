@@ -16,6 +16,8 @@
  * scripts/m11-aussenboden-ring-nebel-probe.mjs + docs/lanes/…).
  */
 import { describe, expect, it } from "vitest";
+// @ts-ignore — Node-Typen fehlen im Repo; Vitest liefert fs
+import { readFileSync } from "node:fs";
 import {
   OUTER_FLOOR_ZONES,
   OUTER_RIDGE_ROWS,
@@ -176,6 +178,38 @@ describe("aussenboden-ring-nebel: Perf-/Draw-Call-Gate (c)", () => {
   it("das Naht-Band kostet genau 1 Draw-Call (im K4-Budget)", () => {
     expect(SEAM_FOG_DRAW_CALLS).toBe(1);
     expect(SEAM_FOG_DRAW_CALLS).toBeLessThanOrEqual(PERF_GATE.drawCallsExtraMax);
+  });
+});
+
+describe("aussenboden-ring-nebel: Bodenstruktur je Fragment (AD-R5, #32211)", () => {
+  const SRC = readFileSync(new URL("../src/render3d/worldfield.ts", import.meta.url), "utf8");
+
+  it("Rolle 6 quantisiert den Flecken-Tint im Fragment (4 Stufen, Bayer-Dither)", () => {
+    // Der Vertex-Tint wird über die 2–3-m-Quads linear interpoliert → im Bild
+    // ein Verlauf statt Plateaus (AD-R4b: 70 % lokal flach). Der Fix muss im
+    // TERRAIN_FRAG liegen, sonst ist die AD-Klage nicht adressiert.
+    expect(SRC).toContain("if (vRock.x > 5.5) {");
+    expect(SRC).toContain("float qLvl = clamp(floor(qCell * 4.0");
+    expect(SRC).toContain("float fTint = 0.70 + (qLvl + 0.5) * 0.15;");
+    expect(SRC).toContain("applyToonRampFloor6(");
+    // 4x4-Bayer (Pixel-Art-Dither der Stufenkanten, kein uTime → kein Flimmern)
+    expect(SRC).toContain("float bayer4(vec2 p)");
+    expect(SRC).toContain("bayer4(gl_FragCoord.xy)");
+  });
+
+  it("Rolle 6 bekommt die gequantelte Mist-Atmo, Rolle 3 bleibt bitgleich", () => {
+    // applyMistKeep (Rolle 3) UNVERÄNDERT — der weiche Sinus überschrieb die
+    // Tonstufen auf dem Außenboden (AD: „die Dämpfung fehlt").
+    expect(SRC).toContain("vec3 applyMistKeepQuant(vec3 col, vec3 world, float keep)");
+    expect(SRC).toContain("float mistQ = step(0.5, mistPatch");
+    expect(SRC).toContain("vec3 applyToonRampKeep(vec3 albedo, vec3 n, vec3 world, float mid, float low, float keep)");
+    expect(SRC).toContain("return applyMistKeep(albedo * light * warm, world, keep);");
+  });
+
+  it("kein interpolierter Flecken-Tint mehr an den Außenboden-Vertices", () => {
+    // Vertex-Tint trägt nur noch Zonen-/Segment-Tönung; die Flecken-Stufen
+    // entstehen im Fragment. Ein Rückbau hier würde AD-R4b wiederholen.
+    expect(SRC).not.toContain("tint * outerFloorTintMulAt(x, z)");
   });
 });
 
