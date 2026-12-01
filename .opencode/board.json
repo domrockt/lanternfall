@@ -47302,7 +47302,7 @@
     {
       "id": 28668,
       "title": "m11-render3d-propsgltf-extras-tint K1: Vorher-Isolationsprobe + Baseline + fixierte Akzeptanzgrenze",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "description": "Probe scripts/m11-propsgltf-extras-tint-probe.mjs (statischer dist-Server, KEIN flock): Nahframe je Extra (moor-totholzast/moor-wurzel) via sight.setPose/closeup/hideHero, Extras-Gruppe isoliert (alle anderen Meshes hidden), Messung mean-RGB/Luma/Chroma der Extras-Pixel + Kontaktbogen-Pixel; Baseline JSON nach ~/games/.evidence/m11-render3d-propsgltf-extras-tint/extras-tint-vorher.json. Akzeptanz VOR dem Fix im Skript+Doku fixiert: Extras-Luma +>=8, hue im Bronze-Korridor ~#7a4a2a +-25 deg, Twig-Decals-Pixel-Delta 0, Renderer != SwiftShader, 0 JS-Fehler. Beleg existiert + commit mit #28668.",
       "notes": [
@@ -47320,15 +47320,20 @@
           "at": "2026-12-01T02:29:17Z",
           "by": "build",
           "text": "doing → review: K1 done, Commits 2ff58137 + 852ed729. Probe + Baseline: ~/games/.evidence/m11-render3d-propsgltf-extras-tint/extras-tint-vorher.json. Root Cause belegt: alle 170880 Atlas-4-Vertices = PROP_NIGHT_TINT (typ=null, props.ts-Eintraege fehlen auf main); Solid-Atlas rendert die Extras korrekt (56960 Tris = 20x1498+18x1500). Akzeptanzkorridor vor dem Fix fixiert: Luma +25, Chroma >=20, r-b >=25, Bronze #7a4a2a +-20%, Bogen <=0,80. Renderer Mesa RPL-S, 0 JS-Fehler."
+        },
+        {
+          "at": "2026-12-01T05:18:10Z",
+          "by": "build",
+          "text": "review → done: K1 abgeschlossen (2ff58137/852ed729): Baseline + fixierte Akzeptanzgrenze, A/B-Maske, Root Cause PROP_NIGHT_TINT/kein PROP_ZIEL_TYP."
         }
       ],
       "created": "2026-12-01T00:30:00Z",
-      "updated": "2026-12-01T02:29:17Z"
+      "updated": "2026-12-01T05:18:10Z"
     },
     {
       "id": 28669,
       "title": "m11-render3d-propsgltf-extras-tint K2: Fix propsGltf.ts (Extras-Gruppe Bronze-Boost + 1-2px Kontaktbogen)",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "description": "src/render3d/propsGltf.ts: die 2 Kleindeko-Extras (moor-totholzast/moor-wurzel) bekommen eine EIGENE Atlas-Back-Gruppe mit benanntem Bronze-Licht >1 (Herleitung aus K1-Baseline, Ziel ~#7a4a2a) und einen dunklen 1-2px Kontaktring am Fuss; Vertex-Color der Extras neutral. Erhalt: Bestands-Bindings bitgleich, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK unveraendert, KEINE neuen Draw-Calls (Gruppenzahl vorher/nachher gleich). tests/render3d-propsgltf-extras-tint.test.ts pinnt Gruppe/Konstanten/Kontaktring. npx tsc --noEmit rc=0, npm test 0 fail, npm run build rc=0; commit mit #28669.",
       "notes": [
@@ -47346,15 +47351,20 @@
           "at": "2026-12-01T03:24:08Z",
           "by": "build",
           "text": "doing → review: Fix committed dbe223e4: Bronze-Emissive 0x7a4a2a (1,15) nur fuer extras-only Atlas-4-Gruppe + Shader-Kontaktbogen (unterste 0,07 m auf 35%), Program-Cache-Key getrennt, Night-Ambient-Patch verkettet. 22/22 Tests gruen, tsc rc=0. Nachher-Messung folgt in K3."
+        },
+        {
+          "at": "2026-12-01T05:18:10Z",
+          "by": "build",
+          "text": "review → done: K2 abgeschlossen (bd7854c8/dbe223e4) + AD-Hebel 602f014d: Bronze-Emissive + Kontaktbogen (aBaseY) + Albedo/Obenlicht-Modulation, 22/22 bzw. 10/10 gezielte Tests, tsc rc=0."
         }
       ],
       "created": "2026-12-01T00:30:00Z",
-      "updated": "2026-12-01T03:24:08Z"
+      "updated": "2026-12-01T05:18:10Z"
     },
     {
       "id": 28670,
       "title": "m11-render3d-propsgltf-extras-tint K3: Nachher mit unveraenderter Probe (gleiche Kamera/Seed)",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "description": "Unveraenderte Probe aus K1 erneut (Label nachher): Extras-Luma/Chroma-Verschiebung im K1-Korridor belegt (Zahl im JSON), Kontaktbogen vorhanden (Dicke 1-2px), Differenz zu Twig-Decals sichtbar (Delta in Doku), keine neuen Draw-Calls/Tris (Zahl vorher/nachher), Twig-/Boden-Pixel ausserhalb Extras-Maske bitgleich. JSON nach ~/games/.evidence/.../extras-tint-nachher.json; commit mit #28670.",
       "notes": [
@@ -47372,15 +47382,20 @@
           "at": "2026-12-01T03:55:41Z",
           "by": "build",
           "text": "doing → review: Commit 8f772147: Nachher-Messung unveraenderte Probe — Luma 28,4->66,4 / 38,1->65,7 (Grenze 53/63), Chroma 56,4/61 (>=20), r-b 50/53,9 (>=25), Instanz-mean #684225/#633c22 im Bronze-Korridor, Twig-Delta max 0,8 (<=1,0), Atlas-4 56960 Tris + 44 Calls unveraendert, 0 JS-Fehler, Renderer RPL-S. Befund: K2-Bogen war No-op (Welt-Y statt aBaseY) — gefixt, Wurzel-Bogen 0,80; totholzast-Bogenmetrik durch eigene Albedo-Lichtkante verfaelscht (8x-Crop zeigt Saum). tsc rc=0, 5050/5050 Tests gruen."
+        },
+        {
+          "at": "2026-12-01T05:18:10Z",
+          "by": "build",
+          "text": "review → done: K3 abgeschlossen (Commit 8f772147) + in K4-Runde 2 bestaetigt: Nachher-Messung/Probe unveraendert, kein neuer Draw, Atlas-4 56960 Tris."
         }
       ],
       "created": "2026-12-01T00:30:00Z",
-      "updated": "2026-12-01T03:55:41Z"
+      "updated": "2026-12-01T05:18:10Z"
     },
     {
       "id": 28671,
       "title": "m11-render3d-propsgltf-extras-tint K4: AD-Abnahme >=4/5 + Doku + .lane-done",
-      "column": "doing",
+      "column": "blocked",
       "assignee": "art-director",
       "description": "art-director bewertet 4x-Nearest-Crop (vorher/nachher) + Spiel-Shot der 2 Extras, Note >=4/5 (Extras lesbar/gesaettigt Bronze, Kontaktbogen sichtbar, Twig-Decals unveraendert). Doku docs/lanes/m11-render3d-propsgltf-extras-tint.md mit Zahlen; .lane-done mit Zusammenfassung; commit mit #28671.",
       "notes": [
@@ -47393,10 +47408,15 @@
           "at": "2026-12-01T03:55:41Z",
           "by": "build",
           "text": "todo → doing: AD-Abnahme laeuft: 8x-Nearest-Crops + Spiel-Shots (nachher) + Messwerte aus extras-tint-nachher.json."
+        },
+        {
+          "at": "2026-12-01T05:18:10Z",
+          "by": "build",
+          "text": "doing → blocked: AD-Runde 2 = FAIL 3,5/5 (Commit f9366a8f). JA: Schattierung (p10/p50/p90 67/78/85 statt 67/69/73), Kontaktbogen an beiden Extras (0,77/0,71, im Schatten 0,64), lesbar im Schatten (Objekt 79 vs Boden 108). OFFEN (Grund): Highlight-Clipping der Wurzel — 33,4 % Objektpixel >=150 Luma, p90 217, mean #6e4933 bimodal; Ursache linearer Albedo-Faktor x1,55. Resthebel (1 Lauf, kein Re-Forge): clamp(albedo/mean,0.45,1.25) + Intensity 1,55->1,25, Maske haerten (Insel <=4 % Frame), Wurzel-Typ-Shot unverdeckt. Mess-Maske des letzten Laufs ungueltig (427504 px = 46 % Frame, Boden statt Wurzel) — nicht verwenden. Branch commit-fest: tsc rc=0, 5050/5050 Tests, 0 JS-Fehler."
         }
       ],
       "created": "2026-12-01T00:30:00Z",
-      "updated": "2026-12-01T03:55:41Z"
+      "updated": "2026-12-01T05:18:10Z"
     }
   ]
 }
