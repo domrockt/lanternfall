@@ -572,17 +572,268 @@ export function applyChestDetail(data: Uint8ClampedArray, w: number, h: number, 
   }
 }
 
-/** Part-Baum eines States (Konvention sprites.ts buildBakedClass + rotDeg/pivotM). */
-function buildChestState(recipe: ChestRecipe, state: "closed" | "open"): THREE.Object3D {
+// ── Finish-Pass (Karte #31019, Lane m11-render3d-chest-closeup-optik) ──────
+//
+// AD-Befund am Closeup (Truhe = Doms Kern-Loop, 2/5): flacher
+// Farbverlaufs-Quad, Deckel wirkte durchscheinend und war 6 px breiter als der
+// Korpus, Innenlicht ein harter gelb/weißer Vollblock, keine 1-px-Kontur,
+// kein sichtbarer Kontaktschatten.
+//
+// Ursache (K1 gemessen): Alpha ist bereits 255 (das „Durchscheinende" ist der
+// `lidLitMix`-Wash Richtung flameBright, nicht echte Transparenz), der
+// Deckel-Überstand kommt aus dem Rezept (0,60 m vs 0,56 m ≈ 6 px), der
+// Holzkorpus hat 5 Luma-Stufen ohne Kontur, das Innenlicht enthält einen
+// soliden 3×3-Block ≥ 240 Luma.
+//
+// Hebel: ein zweiter deterministischer Pixel-Pass auf der gebackenen Zelle,
+// der die Teile über eine MASKEN-BAKE (gleiche Kamera, Teile als
+// Klassifikationsfarben) sauber trennt — Deckel/Korpus/emissiv/Beschlag.
+// Damit: Deckel opak auf Korpusbreite + 2 px, Korpus/Deckel in 3 Holzstufen
+// aus der Palette, 1-px-ink-Kontur an allen Außenkanten, Innenlicht als
+// Dither-Glint (kein Vollblock), Fugen als 1-px-Schnitt zwischen den Stufen.
+export const CHEST_FINISH = {
+  /** 1-px-Außenkontur (dunkelste Palettenfarbe = höchster Kantenkontrast). */
+  contour: PAL[C.ink],
+  /** Korpus-Holzstufen unten → oben (3 Luma-Bänder: 45 / 69 / 97). */
+  woodBands: [PAL[C.emberDark], PAL[C.emberBrown], PAL[C.emberOrange]],
+  /** Deckel-Holzstufen unten → oben (Deckel liest als Material, nicht als Glow). */
+  lidBands: [PAL[C.emberBrown], PAL[C.emberOrange]],
+  /** 1-px-Fuge zwischen den Holzstufen (Planken-Lesbarkeit). */
+  seam: PAL[C.emberShadow],
+  /** Lichtkante 1 px unter der Oberkante (Licht von oben, Rim bleibt). */
+  topLight: PAL[C.lantern],
+  /** Innenlicht-Dither: zwei Palettenwerte im 1-px-Schachbrett (kein Vollblock). */
+  glintHi: PAL[C.lanternWhite],
+  glintLo: PAL[C.lantern],
+  /** Deckelbreite = Korpusbreite + 2 px (AD-Vorgabe, ±1 px Toleranz im Probe-Gate). */
+  lidWidthPlusPx: 2,
+  /** Ab dieser Luma wird ein Pixel als „Lichtkern" gedithert. */
+  hotLuma: 240,
+  /** Kontaktschatten: zusätzlicher dunkler Kern direkt unter dem Korpus. */
+  contactAlphaCenter: 0.62,
+  contactAlphaMid: 0.42,
+  /** Kontakt-Ellipse (Anteil der Truhen-Quad-Kante, wie die weiche Ellipse). */
+  contactScaleX: 0.42,
+  contactScaleZ: 0.3,
+  contactLiftM: 0.055,
+} as const;
+
+/** Masken-Klassen der sichtbaren Truhen-Oberfläche (Finish-Pass). */
+export const CHEST_MASK = { none: 0, body: 1, lid: 2, emissive: 3, trim: 4 } as const;
+/** Klassifikationsfarben der Masken-Bake (nur im Masken-Render). */
+export const CHEST_MASK_COLORS = { body: 0xff0000, lid: 0x00ff00, emissive: 0x0000ff, trim: 0xffff00 } as const;
+
+/**
+ * Klasse eines Rezept-Teils (Vertrag, testbar ohne WebGL): Deckel = im
+ * open-State alles, was um den Scharnier-Pivot rotiert (rotDeg/pivotM), im
+ * closed-State die Rollen mit „Deckel"; emissive Teile bleiben unangetastet
+ * (Glint/Dither), alles andere ist Korpus-Holz oder Beschlag (Metall/Gold).
+ */
+export function chestPartClass(p: ChestPartJson, state: "closed" | "open"): number {
+  if (chestPartEmissive(p.colorRole)) return CHEST_MASK.emissive;
+  const isLid = state === "open" ? !!(p.rotDeg && p.pivotM) : p.colorRole.includes("Deckel");
+  if (isLid) return CHEST_MASK.lid;
+  const role = p.colorRole;
+  if (role.includes("Holz") || role.includes("Front-Panel") || role.includes("Koerper")) return CHEST_MASK.body;
+  return CHEST_MASK.trim;
+}
+
+/** Deckelbreite in Zell-px = Korpusbreite + 2 px (reine Formel, K3 pinned). */
+export function chestLidWidthPx(bodyWidthPx: number): number {
+  return bodyWidthPx + CHEST_FINISH.lidWidthPlusPx;
+}
+
+/** Band-Index einer Zeile in [y0..y1] auf `bands` gleich hohe Stufen (0 = unten). */
+export function chestBandIndex(y: number, y0: number, y1: number, bands: number): number {
+  const hgt = Math.max(1, y1 - y0 + 1);
+  const rel = (y1 - y) / hgt; // 0 unten … 1 oben
+  return Math.min(bands - 1, Math.max(0, Math.floor(rel * bands)));
+}
+
+/**
+ * Finish-Pass auf einer gebackenen Zelle (`data` RGBA, `w`×`h`) mit der
+ * Teile-Maske `mask` (gleiche Maße, CHEST_MASK). Rein, deterministisch,
+ * node-testbar ohne WebGL. Nur Pixel der Truhe (Alpha > 127) werden gepflegt;
+ * Beschlag (trim) bleibt unangetastet, die Silhouette wächst nie — der Deckel
+ * wird auf Korpusbreite + 2 px GEKÜRZT (Rezept-Überstand 6 px → 2 px).
+ */
+export function applyChestFinish(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  mask: Uint8Array,
+): void {
+  const alpha = (x: number, y: number) => data[(y * w + x) * 4 + 3] > 127;
+  const cls = (x: number, y: number) => mask[y * w + x] ?? CHEST_MASK.none;
+
+  // 1) Silhouette + Korpus-Oberkante aus der Maske.
+  let minX = w, maxX = -1, minY = h, maxY = -1;
+  let bodyTop = h;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!alpha(x, y)) continue;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+      if (cls(x, y) === CHEST_MASK.body && y < bodyTop) bodyTop = y;
+    }
+  }
+  if (maxX < 0) return;
+  if (bodyTop >= maxY) bodyTop = minY + Math.round((maxY - minY) * 0.5);
+
+  // 2) Korpus-Extent (Zeilen ab Korpus-Oberkante) für die Deckelbreite.
+  let bx0 = w, bx1 = -1;
+  for (let y = bodyTop; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (!alpha(x, y)) continue;
+      if (x < bx0) bx0 = x;
+      if (x > bx1) bx1 = x;
+    }
+  }
+  if (bx1 < bx0) return;
+  const bodyWidth = bx1 - bx0 + 1;
+  const lidWidth = chestLidWidthPx(bodyWidth);
+  const cx = (bx0 + bx1) / 2;
+  const lx0 = Math.round(cx - (lidWidth - 1) / 2);
+  const lx1 = lx0 + lidWidth - 1;
+
+  // 3) Deckelzeilen (über der Korpus-Oberkante) auf Korpusbreite + 2 px kürzen
+  //    UND opak setzen (Alpha-Verlauf/„Durchscheinen" gibt es nicht mehr).
+  for (let y = minY; y < bodyTop; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (!alpha(x, y)) continue;
+      const i = (y * w + x) * 4;
+      if (x < lx0 || x > lx1) {
+        data[i + 3] = 0;
+      } else {
+        data[i + 3] = 255;
+      }
+    }
+  }
+
+  // 4) Holzfarben: Korpus 3 Stufen, Deckel 2 Stufen (Beschlag/emissiv bleiben).
+  const put = (x: number, y: number, hex: number) => {
+    const i = (y * w + x) * 4;
+    data[i] = (hex >> 16) & 255;
+    data[i + 1] = (hex >> 8) & 255;
+    data[i + 2] = hex & 255;
+    data[i + 3] = 255;
+  };
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (!alpha(x, y)) continue;
+      const c = cls(x, y);
+      if (c === CHEST_MASK.body) {
+        const b = chestBandIndex(y, bodyTop, maxY, CHEST_FINISH.woodBands.length);
+        put(x, y, CHEST_FINISH.woodBands[b]);
+      } else if (c === CHEST_MASK.lid) {
+        const b = chestBandIndex(y, minY, bodyTop - 1, CHEST_FINISH.lidBands.length);
+        put(x, y, CHEST_FINISH.lidBands[b]);
+      }
+    }
+  }
+
+  // 5) Fugen: 1 px zwischen den Holzstufen (Korpus 2, Deckel 1) — Planken lesen.
+  const seamRowsCorpus = [1, 2].map((k) => bodyTop + Math.round((k * (maxY - bodyTop + 1)) / 3));
+  const seamRowLid = minY + Math.round((bodyTop - minY) / 2);
+  for (const y of [...seamRowsCorpus, seamRowLid]) {
+    if (y <= minY || y >= maxY) continue;
+    for (let x = minX; x <= maxX; x++) {
+      if (!alpha(x, y)) continue;
+      const c = cls(x, y);
+      if (c === CHEST_MASK.body || c === CHEST_MASK.lid) put(x, y, CHEST_FINISH.seam);
+    }
+  }
+  // 6) Lichtkante 1 px unter der Deckel-Oberkante (Licht von oben).
+  for (let x = minX; x <= maxX; x++) {
+    const y = minY + 1;
+    if (y < bodyTop && alpha(x, y) && cls(x, y) === CHEST_MASK.lid) put(x, y, CHEST_FINISH.topLight);
+  }
+
+  // 7) Innenlicht als Dither-Glint: jeder Lichtkern-Pixel ab hotLuma und jedes
+  //    emissive Teil wechselt im 1-px-Schachbrett zwischen zwei Palettenwerten
+  //    → kein solider 3×3-Block ≥ 240 Luma (Probe-Gate), Wirkung bleibt hell.
+  const lum = (i: number) => 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (!alpha(x, y)) continue;
+      const i = (y * w + x) * 4;
+      if (cls(x, y) === CHEST_MASK.emissive || lum(i) >= CHEST_FINISH.hotLuma) {
+        put(x, y, (x + y) % 2 === 0 ? CHEST_FINISH.glintLo : CHEST_FINISH.glintHi);
+      }
+    }
+  }
+
+  // 8) 1-px-Außenkontur an ALLEN vier Kanten (ink = 7 Luma → Kantenkontrast).
+  const edge = new Uint8Array(w * h);
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (!alpha(x, y)) continue;
+      const out =
+        x <= 0 || x >= w - 1 || y <= 0 || y >= h - 1 ||
+        !alpha(x - 1, y) || !alpha(x + 1, y) || !alpha(x, y - 1) || !alpha(x, y + 1);
+      if (out) edge[y * w + x] = 1;
+    }
+  }
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (edge[y * w + x]) put(x, y, CHEST_FINISH.contour);
+    }
+  }
+}
+
+/**
+ * Klassifikations-Maske eines States (eigene Bake, gleiche Kamera/Geometrie):
+ * sichtbare Oberfläche je Teil als Farbcode → Uint8Array CHEST_MASK.
+ */
+function bakeChestMask(recipe: ChestRecipe, state: "closed" | "open", renderer: THREE.WebGLRenderer): Uint8Array {
+  const scene = new THREE.Scene();
+  scene.add(buildChestState(recipe, state, true));
+  const worldHeight = chestBakeWorldHeight(recipe);
+  const half = worldHeight / 2;
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 50);
+  cam.position.set(0, half, 10);
+  cam.lookAt(0, half, 0);
+  const gl = renderer.getContext();
+  const buf = new Uint8Array(CHEST_CELL_PX * CHEST_CELL_PX * 4);
+  renderer.render(scene, cam);
+  gl.readPixels(0, 0, CHEST_CELL_PX, CHEST_CELL_PX, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+  const out = new Uint8Array(CHEST_CELL_PX * CHEST_CELL_PX);
+  for (let y = 0; y < CHEST_CELL_PX; y++) {
+    const src = CHEST_CELL_PX - 1 - y; // GL liest bottom-up (gleicher Flip wie die Bake)
+    for (let x = 0; x < CHEST_CELL_PX; x++) {
+      const i = (src * CHEST_CELL_PX + x) * 4;
+      const r = buf[i], g = buf[i + 1], b = buf[i + 2];
+      let c: number = CHEST_MASK.none;
+      if (b > r && b > g) c = CHEST_MASK.emissive;
+      else if (g > r) c = CHEST_MASK.lid;
+      else if (r > g) c = CHEST_MASK.body;
+      else c = CHEST_MASK.trim;
+      out[y * CHEST_CELL_PX + x] = c;
+    }
+  }
+  return out;
+}
+
+/** Part-Baum eines States (Konvention sprites.ts buildBakedClass + rotDeg/pivotM).
+ *  `mask = true` rendert die Teile als Klassifikationsfarben (Finish-Pass). */
+function buildChestState(recipe: ChestRecipe, state: "closed" | "open", mask = false): THREE.Object3D {
   const s = recipe.states[state];
   const root = new THREE.Object3D();
   const gradient = chestToonGradient();
   for (const p of s.parts) {
     const hex = chestRoleColorHex(p.colorRole);
     const emissive = chestPartEmissive(p.colorRole);
+    const cls = chestPartClass(p, state);
+    const maskHex =
+      cls === CHEST_MASK.body ? CHEST_MASK_COLORS.body
+      : cls === CHEST_MASK.lid ? CHEST_MASK_COLORS.lid
+      : cls === CHEST_MASK.emissive ? CHEST_MASK_COLORS.emissive
+      : CHEST_MASK_COLORS.trim;
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(p.sizeM[0], p.sizeM[1], p.sizeM[2]),
-      emissive ? new THREE.MeshBasicMaterial({ color: hex }) : new THREE.MeshToonMaterial({ color: hex, gradientMap: gradient }),
+      mask
+        ? new THREE.MeshBasicMaterial({ color: maskHex })
+        : emissive ? new THREE.MeshBasicMaterial({ color: hex }) : new THREE.MeshToonMaterial({ color: hex, gradientMap: gradient }),
     );
     mesh.position.set(p.offsetM[0], p.offsetM[1], p.offsetM[2]);
     if (p.rotDeg && p.pivotM) {
@@ -601,7 +852,12 @@ function buildChestState(recipe: ChestRecipe, state: "closed" | "open"): THREE.O
 }
 
 /** Rendert einen State in CELL²-Pixel (Ortho-Front von +z, flipY=false-Vertrag). */
-function bakeChestCell(recipe: ChestRecipe, state: "closed" | "open", renderer: THREE.WebGLRenderer): ImageData {
+function bakeChestCell(
+  recipe: ChestRecipe,
+  state: "closed" | "open",
+  renderer: THREE.WebGLRenderer,
+  mask: Uint8Array,
+): ImageData {
   const scene = new THREE.Scene();
   scene.add(buildChestState(recipe, state));
   scene.add(new THREE.AmbientLight(0xffffff, 0.55));
@@ -627,6 +883,9 @@ function bakeChestCell(recipe: ChestRecipe, state: "closed" | "open", renderer: 
   // K2/K3: Detail-Pass (Rim/Fase, Fugen, Baender, gestufter Kern) — reine
   // Pixelregeln auf der gebackenen Zelle, deterministisch.
   applyChestDetail(img.data, CHEST_CELL_PX, CHEST_CELL_PX, state);
+  // K2 #31019: Finish-Pass (Deckel opak + Korpusbreite + 2 px, 3 Holzstufen,
+  // 1-px-Kontur, Innenlicht-Dither) — ebenfalls nur Pixelregeln.
+  applyChestFinish(img.data, CHEST_CELL_PX, CHEST_CELL_PX, mask);
   return img;
 }
 
@@ -645,7 +904,10 @@ function bakeChestAtlas(recipe: ChestRecipe): { texture: THREE.Texture; baked: b
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(CHEST_CELL_PX, CHEST_CELL_PX, false);
     try {
-      const cells = [bakeChestCell(recipe, "closed", renderer), bakeChestCell(recipe, "open", renderer)];
+      const cells = [
+        bakeChestCell(recipe, "closed", renderer, bakeChestMask(recipe, "closed", renderer)),
+        bakeChestCell(recipe, "open", renderer, bakeChestMask(recipe, "open", renderer)),
+      ];
       for (let c = 0; c < 2; c++) {
         for (let y = 0; y < CHEST_CELL_PX; y++) {
           data.set(cells[c].data.subarray(y * CHEST_CELL_PX * 4, (y + 1) * CHEST_CELL_PX * 4), (y * width + c * CHEST_CELL_PX) * 4);
@@ -723,6 +985,32 @@ void main() {
 }
 `;
 
+// ── Kontaktschatten ────────────────────────────────────────────────────────
+
+/**
+ * Dunkler Kontakt-Kern direkt unter dem Korpus (Karte #31019): die weiche
+ * makeShadowTexture-Ellipse allein ist im Closeup vom Boden-Bloom weggewaschen
+ * (K1: 0 px Schatten bei 1280). Diese zweite, kleinere und dunklere Ellipse
+ * liegt 1 px höher und direkt unter dem Korpus → sichtbare Kontaktkante.
+ */
+function makeChestContactTexture(): THREE.Texture {
+  const s = 32;
+  const cv = document.createElement("canvas");
+  cv.width = s;
+  cv.height = s;
+  const ctx = cv.getContext("2d")!;
+  const g = ctx.createRadialGradient(s / 2, s / 2, 1, s / 2, s / 2, s / 2);
+  g.addColorStop(0, `rgba(0,0,0,${CHEST_FINISH.contactAlphaCenter})`);
+  g.addColorStop(0.55, `rgba(0,0,0,${CHEST_FINISH.contactAlphaMid})`);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
 export interface ChestStageOptions {
   /** SimEventRing: bei Deckel-Moment wird ein CHEST-Ereignis gepusht →
    *  FxLayer rendert den FX_CHEST_RAMP-Glow-Puls. Optional (Test ohne Ring). */
@@ -737,6 +1025,8 @@ export interface ChestStageOptions {
 export class ChestStage {
   readonly mesh: THREE.InstancedMesh;
   readonly shadows: THREE.InstancedMesh;
+  /** Dunkler Kontakt-Kern unter dem Korpus (Karte #31019). */
+  readonly contact: THREE.InstancedMesh;
   readonly logic: ChestStageLogic;
   /** false = WebGL-Bake fehlgeschlagen → Mock-Zellen (Status-Flag, kein Crash). */
   readonly baked: boolean;
@@ -797,6 +1087,18 @@ export class ChestStage {
     this.shadows.renderOrder = 1;
     this.shadows.count = CHEST_STAGE_CAPACITY;
     scene.add(this.shadows);
+
+    const contactGeo = new THREE.PlaneGeometry(1, 1);
+    contactGeo.rotateX(-Math.PI / 2);
+    this.contact = new THREE.InstancedMesh(
+      contactGeo,
+      new THREE.MeshBasicMaterial({ map: makeChestContactTexture(), transparent: true, depthWrite: false }),
+      CHEST_STAGE_CAPACITY,
+    );
+    this.contact.frustumCulled = false;
+    this.contact.renderOrder = 2; // direkt unter dem Korpus, vor dem Billboard
+    this.contact.count = CHEST_STAGE_CAPACITY;
+    scene.add(this.contact);
 
     this.parkAll();
   }
@@ -866,11 +1168,13 @@ export class ChestStage {
     for (let i = 0; i < CHEST_STAGE_CAPACITY; i++) {
       this.mesh.setMatrixAt(i, this.mat4);
       this.shadows.setMatrixAt(i, this.mat4);
+      this.contact.setMatrixAt(i, this.mat4);
       (this.data.array as Float32Array)[i * 2] = 0;
       (this.data.array as Float32Array)[i * 2 + 1] = 0;
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     this.shadows.instanceMatrix.needsUpdate = true;
+    this.contact.instanceMatrix.needsUpdate = true;
     this.data.needsUpdate = true;
   }
 
@@ -881,6 +1185,7 @@ export class ChestStage {
       this.mat4.compose(this.pos.set(s?.x ?? 0, 0, s?.z ?? 0), this.q, this.scale.set(0, 0, 0));
       this.mesh.setMatrixAt(slot, this.mat4);
       this.shadows.setMatrixAt(slot, this.mat4);
+      this.contact.setMatrixAt(slot, this.mat4);
       (this.data.array as Float32Array)[slot * 2] = 0;
       (this.data.array as Float32Array)[slot * 2 + 1] = 0;
     } else {
@@ -900,11 +1205,18 @@ export class ChestStage {
       this.scale.set(size * 0.55, 1, size * 0.3);
       this.mat4.compose(this.pos, this.q, this.scale);
       this.shadows.setMatrixAt(slot, this.mat4);
+      // Dunkler Kontakt-Kern (Karte #31019): 1 px höher, kleiner, dunkler —
+      // macht den Kontaktschatten im Closeup sichtbar (K1: 0 px bei 1280).
+      this.pos.set(s.x, gy + CHEST_FINISH.contactLiftM, s.z);
+      this.scale.set(size * CHEST_FINISH.contactScaleX, 1, size * CHEST_FINISH.contactScaleZ);
+      this.mat4.compose(this.pos, this.q, this.scale);
+      this.contact.setMatrixAt(slot, this.mat4);
       (this.data.array as Float32Array)[slot * 2] = s.closed ? 0 : 1;
       (this.data.array as Float32Array)[slot * 2 + 1] = glow;
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     this.shadows.instanceMatrix.needsUpdate = true;
+    this.contact.instanceMatrix.needsUpdate = true;
     this.data.needsUpdate = true;
   }
 }
