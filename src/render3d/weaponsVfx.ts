@@ -521,27 +521,36 @@ export const WEAPON_VFX_SPRITE_SCALE: Readonly<Record<string, number>> = {
  * gebackene Sprite trägt seine Farbe selbst (kalt blau) und wird ADDITIV ohne
  * Plan-/Modulator-Einfärbung gezeichnet. Grund: `storm` hat den kühlen
  * SSOT-Kern PAL[7] (fog, dunkel) — die Modulator-Kette multipliziert den
- * heißen Sprite-Kern mit einer ~0,6-Intensität und drückt Blitz UND Saum auf
- * Knochen-Luma. Der Unlit-Pfad nimmt die Sprite-RGB unverändert (Modulator
- * = Weiß, KEIN neues Beleuchtungsmodell — fx.ts zeichnet ohnehin
- * AdditiveBlending), damit der harte kalte Kern die Knochen-Top-Pixel schlägt.
+ * Sprite-Kern mit einer ~0,6-Intensität, drückt Blitz UND Saum auf Knochen-
+ * Luma und nimmt dem Kern das Blau. Der Unlit-Pfad nimmt die Sprite-RGB
+ * unverändert (kein Mix/Sat aus der Planfarbe, KEIN neues Beleuchtungsmodell —
+ * fx.ts zeichnet ohnehin AdditiveBlending) und hebt sie mit einem kalten
+ * Kanal-Gain über den Knochen-Boden (PAL[7] → ~0,6 Absenkung kompensiert,
+ * g/b über den Kern, r bleibt niedrig → Blitz bleibt cyan statt weiß).
  * Nur `storm` steht hier; alle anderen Ids behalten ihre Modulator-Kette
  * (ember/lantern/frost/… unverändert, Pin-Kompatibilität).
  */
-export const WEAPON_VFX_SPRITE_UNLIT: ReadonlySet<string> = new Set(["storm"]);
+export const WEAPON_VFX_SPRITE_UNLIT: Readonly<Record<string, readonly [number, number, number]>> = {
+  // Kanal-Gain (r,g,b): kalt (b>g>r), Gain > 1 gegen die Intensitäts-/LOD-
+  // Dämpfung. Der Sprite-Kern (170,235,255) clip't nur g/b, r bleibt ~0,6 →
+  // gerenderter Kern ~(152,255,255) Luma ~233, b−r +103 (Probe-nachher).
+  storm: [1.05, 1.25, 1.45],
+};
 
 /**
  * Sprite-Modulator-Farbe (pure, Konstruktor-Zeit/Spawn — kein Hot-Path-Alloc:
  * Rückgabe in ein vorgegebenes Ziel-Triple). `out` enthält die Modulator-Farbe
  * MIT gain multipliziert; Identität (kein Eintrag) = Eingabe bitgleich.
- * Unlit-Ids (WEAPON_VFX_SPRITE_UNLIT) liefern Weiß → Sprite-RGB unverändert.
+ * Unlit-Ids (WEAPON_VFX_SPRITE_UNLIT) liefern ihren festen Kanal-Gain —
+ * der Sprite-RGB bleibt das kalte Blitzmaterial, nicht die Planfarbe.
  */
 export function weaponVfxSpriteModColor(
   id: string, r: number, g: number, b: number, out: [number, number, number],
 ): number {
-  if (WEAPON_VFX_SPRITE_UNLIT.has(id)) {
-    out[0] = 1; out[1] = 1; out[2] = 1;
-    return 1;
+  const unlit = WEAPON_VFX_SPRITE_UNLIT[id];
+  if (unlit) {
+    out[0] = unlit[0]; out[1] = unlit[1]; out[2] = unlit[2];
+    return Math.max(unlit[0], unlit[1], unlit[2]);
   }
   const mod = WEAPON_VFX_SPRITE_MOD[id];
   if (!mod) {
