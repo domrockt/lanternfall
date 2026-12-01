@@ -95,6 +95,9 @@ K4 (AD-Abnahme des Ist-Stands, skill `scene-review-vs-target`) läuft auf den Be
   Bandlinien + %-Werte + Fußzeile; 21 Forge-Typen darin)
 - `shots/abnahme/m11-gegner-hoehe-zellkompensation-ingame.png` (beleuchteter Frame, 8 Typen)
 - Werkzeug: `scripts/m11-gegner-hoehe-zellkompensation-probe.mjs` (Zellinhalt + Band-Urteil; `--ingame`)
+- Vertragstest: `tests/render3d-gegner-hoehe-zellkompensation.test.ts` (8 Tests) — pinnt die 21er-Tabelle
+  (heightM, Alpha-BBox-Füllung th127, gerenderte Bildhöhe), die Kette `Quad = heightM·1,06/fill`,
+  die Bandgrenzen 6–8 %·h/1,1 ±0,3 pp, Alpha-Test 0,5/Byte 127 und die Streuung ≤ 0,5 pp.
 
 ## Pins (SSOT, nicht nachträglich ändern)
 
