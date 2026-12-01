@@ -1,17 +1,21 @@
 /**
  * Tests Lane m11-assets-zellframing-hoehe-top6 (K3).
  *
- * Die 6 bereits gemergten Typen werden daten-only ueber `worldHeightM`
- * kompensiert (`worldHeightM_neu = round3(alt * 96 / contentH)`, contentH =
- * Median der Alpha-BBox-Hoehen der 16 Zellen). Gepinnt wird:
- *  (a) Faktor je Typ = 96/contentH (live aus atlas.png gemessen) +-0,5 %,
- *  (b) `worldHeightM_neu >= worldHeightM_alt` (nur hochskaliert, nie geschrumpft),
+ * Befund K2: `sheet.json` ist NICHT der Renderpfad — die Billboard-Hoehe kommt
+ * aus `SHEET_CLASSES`/`HEIGHT_BY_CLASS` in src/render3d/billboards.ts, `sheet.json`
+ * traegt die **Soll-Welthoehe der Figur** (Pin in render3d-atlas-humanoid.test.ts).
+ * Die Zellfuellung (contentH/96 ≈ 0,80–0,86 nach dem Neu-Crop) muss im
+ * Billboard-Scale kompensiert werden (Lane m11-render3d-gegner-klassenband).
+ *
+ * Dieser Test haelt die drei Groessen zusammen und pinnt:
+ *  (a) Daten-Soll-Welthoehe == Renderer-Klassen-heightM (HEIGHT_BY_CLASS),
+ *  (b) Zellfuellung (contentH live aus atlas.png) == K1-Baseline und
+ *      benoetigte Quad-Hoehe = Soll * 96/contentH >= Soll (nur hochskalieren),
  *  (c) `cellPx` 96, `cols/rows` 4x4 und alle uebrigen Keys unveraendert.
  *
- * Kein Selbstbezug: die ALT-Werte und die contentH-Baseline stehen als
- * committete Kopie in BASELINE hier im Test, das Sheet liefert nur den NEU-Wert.
- * Die uebrigen Keys sind als SHA-256 ueber die kanonische Rest-JSON gepinnt
- * (Beleg des byte-gleichen `git diff -U0` aus K2).
+ * Kein Selbstbezug: die Baseline (Soll-Welthoehe + contentH) steht als
+ * committete Kopie in BASELINE hier im Test, das Sheet liefert nur den Ist-Wert.
+ * Die uebrigen Keys sind als SHA-256 ueber die kanonische Rest-JSON gepinnt.
  */
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
 import { readFileSync } from "node:fs";
@@ -22,22 +26,23 @@ import { fileURLToPath } from "node:url";
 // @ts-ignore
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { HEIGHT_BY_CLASS } from "../src/render3d/billboards";
 // @ts-ignore — JS-Werkzeug ohne Typdeklarationen (bewusst dasselbe Messverfahren wie --probe).
 import { messeTyp } from "../scripts/m11-zellframing-hoehe.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CELL_PX = 96;
-const ZELLE_VOLL = 92; // ab hier unveraendert lassen
+const ZELLE_VOLL = 92; // ab hier braucht der Billboard-Scale keinen Aufschlag
 const FAKTOR_TOLERANZ = 0.005; // 0,5 %
 
-/** Baseline-Kopie (K1-Probe, commit c3233d4d) — alt + contentH VOR der Aenderung. */
-const BASELINE: Record<string, { alt: number; contentH: number; neu: number }> = {
-  banshee: { alt: 1.2, contentH: 79.5, neu: 1.449 },
-  skeleton: { alt: 1.1, contentH: 77, neu: 1.371 },
-  scarecrow: { alt: 1.3, contentH: 83, neu: 1.504 },
-  cultist: { alt: 1.1, contentH: 82, neu: 1.288 },
-  bogzombie: { alt: 1.05, contentH: 80, neu: 1.26 },
-  golem: { alt: 1.6, contentH: 81.5, neu: 1.885 },
+/** Baseline-Kopie (K1-Probe, commit c3233d4d) — Soll-Welthoehe + contentH. */
+const BASELINE: Record<string, { soll: number; contentH: number; quad: number }> = {
+  banshee: { soll: 1.2, contentH: 79.5, quad: 1.449 },
+  skeleton: { soll: 1.1, contentH: 77, quad: 1.371 },
+  scarecrow: { soll: 1.3, contentH: 83, quad: 1.504 },
+  cultist: { soll: 1.1, contentH: 82, quad: 1.288 },
+  bogzombie: { soll: 1.05, contentH: 80, quad: 1.26 },
+  golem: { soll: 1.6, contentH: 81.5, quad: 1.885 },
 };
 
 /** Erwartete Key-Menge je Sheet (13 Keys, unveraendert seit dem Zellframing-Import). */
@@ -83,7 +88,7 @@ function runde3(v: number) {
   return Number(v.toFixed(3));
 }
 
-describe("m11-zellframing-hoehe: Kompensation der 6 gemergten Typen", () => {
+describe("m11-zellframing-hoehe: Daten ↔ Renderer ↔ Zellfuellung", () => {
   it("deckt genau die 6 Lane-Typen ab", () => {
     expect(TYPEN.sort()).toEqual(["banshee", "bogzombie", "cultist", "golem", "scarecrow", "skeleton"]);
   });
@@ -105,37 +110,36 @@ describe("m11-zellframing-hoehe: Kompensation der 6 gemergten Typen", () => {
         expect(restSha(sheet)).toBe(REST_SHA[typ]);
       });
 
-      it("alle 16 Zellen sind gefuellt und messbar (contentH 1..96)", () => {
+      it("(a) worldHeightM (Daten) == Soll-Welthoehe der Renderer-Klasse", () => {
+        const hRender = HEIGHT_BY_CLASS.get(typ);
+        expect(hRender, `HEIGHT_BY_CLASS ohne ${typ}`).toBeTypeOf("number");
+        expect(sheet.worldHeightM).toBeCloseTo(hRender as number, 6);
+        expect(sheet.worldHeightM).toBeCloseTo(base.soll, 6);
+      });
+
+      it("alle 16 Zellen sind gefuellt und messbar (contentH 1..96, stabil zur K1-Probe)", () => {
         const m = messeTyp(typ);
         expect(m).not.toBeNull();
         expect(m.zellenMitInhalt).toBe(16);
         expect(m.cellPx).toBe(CELL_PX);
         expect(m.contentH).toBeGreaterThan(1);
         expect(m.contentH).toBeLessThanOrEqual(CELL_PX);
-        // contentH ist seit der K1-Probe stabil (Atlas unveraendert).
         expect(m.contentH).toBeCloseTo(base.contentH, 6);
       });
 
-      it("(a) worldHeightM = round3(alt * 96 / contentH), Faktor +-0,5 %", () => {
+      it("(b) benoetigte Quad-Hoehe = Soll * 96/contentH, Faktor +-0,5 %, nur hochskalieren", () => {
         const m = messeTyp(typ);
         const faktor = CELL_PX / m.contentH;
-        const erwartet = runde3(base.alt * faktor);
-        expect(sheet.worldHeightM).toBeCloseTo(erwartet, 9);
-
-        const istFaktor = sheet.worldHeightM / base.alt;
-        expect(Math.abs(istFaktor - faktor) / faktor).toBeLessThanOrEqual(FAKTOR_TOLERANZ);
-      });
-
-      it("(b) worldHeightM ist nur hochskaliert, nie geschrumpft", () => {
-        expect(sheet.worldHeightM).toBeGreaterThanOrEqual(base.alt);
-      });
-
-      it("contentH < 92 → Typ wurde tatsaechlich kompensiert", () => {
-        const m = messeTyp(typ);
+        const quad = runde3(base.soll * faktor);
+        expect(quad).toBeCloseTo(base.quad, 3);
+        // Der Faktor ist die Zellfuellung — er darf sich ohne neuen Crop nicht aendern.
+        expect(Math.abs(quad / base.soll - base.quad / base.soll) / (base.quad / base.soll))
+          .toBeLessThanOrEqual(FAKTOR_TOLERANZ);
+        // Nur hochskalieren, nie schrumpfen (contentH < 92 ist genau der Crop-Fall).
+        expect(quad).toBeGreaterThanOrEqual(base.soll);
         expect(m.contentH).toBeLessThan(ZELLE_VOLL);
-        expect(sheet.worldHeightM).toBeGreaterThan(base.alt);
-        // Sichtbare Figur trifft jetzt die Soll-Welthoehe (Billboard an voller Zelle).
-        expect(m.figurHoeheIstM).toBeCloseTo(base.alt, 6);
+        // Sichtbare Figur bei gesetztem Quad-Faktor trifft die Soll-Welthoehe.
+        expect(quad * (m.contentH / CELL_PX)).toBeCloseTo(base.soll, 3);
       });
     });
   }

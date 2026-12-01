@@ -109,3 +109,27 @@ bleibt als Notfall-Hebel im Werkzeug (dann darf die Renderer-Seite die Fuellung 
 zusaetzlich kompensieren), ist auf diesem Branch aber **nicht** angewendet. Der Daten-Diff
 dieser Lane ist damit 0 Zeilen.
 
+## K3 Unit-Test: Guard fuer Daten ↔ Renderer ↔ Zellfuellung (2026-12-01)
+
+`tests/render3d-zellframing-hoehe-top6.test.ts` — 37 Tests, `npx vitest run …` gruen,
+`npx tsc --noEmit` sauber. Der Test pinnt den **Zusammenhang** statt einer Wert-Aenderung:
+
+- Baseline-Kopie im Testfile (`BASELINE`: Soll-Welthoehe + contentH aus der K1-Probe) —
+  kein Selbstbezug.
+- (a) `worldHeightM` (Daten) **==** Klassen-heightM aus `HEIGHT_BY_CLASS`
+  (`src/render3d/billboards.ts`) — Daten und Renderer-SSOT duerfen nicht auseinanderlaufen.
+- (b) `contentH` live aus `atlas.png` == K1-Baseline; daraus Faktor `96/contentH` ==
+  Baseline-Faktor (±0,5 %) und `benoetigte Quad-Hoehe >= Soll-Welthoehe` (nur hochskalieren).
+- (c) `cellPx` 96, `cols/rows` 4x4, exakt 13 Keys und SHA-256 ueber die kanonische Rest-JSON
+  (Sheet ohne `worldHeightM`) = Baseline → alle uebrigen Keys byte-gleich.
+- Sichtbare Figur (`Quad * contentH/96`) trifft bei gesetztem Faktor die Soll-Welthoehe
+  (±0,5 %).
+
+Der Test schlaegt damit fehl, wenn (i) die Datenseite ohne Renderer verschoben wird,
+(ii) die Renderer-Klasse ohne Datenangleich wandert oder (iii) ein neuer Atlas-Crop die
+Fuellung aendert, ohne dass der Quad-Faktor nachgezogen wird.
+
+Das Skript exportiert `messeTyp()` und `cli()`; die CLI laeuft nur bei direktem Aufruf
+(`process.argv[1] === fileURLToPath(import.meta.url)`), der Import aus dem Test hat keine
+Nebenwirkungen. **Hinweis:** `--apply` ist nicht idempotent (ein zweiter Lauf wuerde doppelt
+kompensieren) — Eingabe ist immer der unkompensierte Stand.
