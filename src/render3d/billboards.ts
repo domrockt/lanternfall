@@ -93,10 +93,15 @@ export const SHEET_CLASSES: { classId: string; heightM: number; hover?: true }[]
   { classId: "reaper_bat", heightM: 1.15 },
   { classId: "spider", heightM: 0.59 },
   { classId: "wisp", heightM: 0.95, hover: true }, // Flamme ohne Beine (Rezept move "hover")
+  // Enforced Forge-Sheets Runde 3 (Lane m11-assets-enforced-sheets-import-ad):
+  // 96-px-Zellen, Palette-Re-Snap, harte Alpha; heightM = -prop-Rezept (SSOT).
+  { classId: "horror", heightM: 1.35, hover: true }, // schweber, move "hover"
+  { classId: "toad", heightM: 0.74 },
+  { classId: "wolf", heightM: 0.72 },
+  { classId: "mudling", heightM: 0.94 },
 ];
 export const RECIPE_CLASS_IDS = [
-  "wolf", "slime", "toad", "centipede", "mudling", // quadrupede + Blobs
-  "horror", // schweber
+  "slime", "centipede", // quadrupede + Blobs
   "bomber", "treant", // sonderformen
 ];
 
@@ -1129,6 +1134,11 @@ export class BillboardLayer {
       // Billboard-Höhe (Quad-Scale) je Sim-Typ.
       contentFillForType: (type: number) => this.contentFillForType(type),
       billboardHeightForType: (type: number) => this.billboardHeightFor(type),
+      // K0/K2 (Lane m11-assets-enforced-sheets-bind): Klassenhöhe direkt aus
+      // dem Atlas-Lookup (SHEET_CLASSES-heightM bzw. Rezept-heightM) — der
+      // Belegwert der Bindung, nicht die um Hüllkurve/Füllung skalierte
+      // Quad-Höhe. Mess-Hook, kein Frame-Pfad.
+      worldHeightForType: (type: number) => this.atlas.worldHeightForType(type),
       // K4b (Fußpunkt-Beleg): Bodenrand, Schwebe-Flag und effektive
       // Vertikal-Verschiebung je Sim-Typ.
       bottomPadForType: (type: number) => this.contentBottomPadForType(type),

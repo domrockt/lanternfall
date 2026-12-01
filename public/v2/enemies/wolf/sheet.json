@@ -1,0 +1,73 @@
+{
+  "id": "wolf",
+  "familie": "nicht-humanoid (Laeufer-Klasse, Wolfsmensch)",
+  "cellPx": 96,
+  "cols": 4,
+  "rows": 4,
+  "worldHeightM": 0.72,
+  "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
+  "framesSource": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "dirsSource": [
+    0,
+    2,
+    4,
+    "mirror(2)"
+  ],
+  "herleitung": "Enforced Forge-Sheet (Runde 3) 20261201-131830-wolf-a3f4/wolf_albedo.png (8x8-Kontaktbogen, 283px-Quellzellen) -> Union-Bbox-Crop + 4 px Rand -> LANCZOS auf 96-px-Zellen (4x4, Zeile 3 = Spiegel Zeile 1), danach Palette-Re-Snap auf result.json.palette_out (#06070c, #101724, #17202e, #1e2a3a, #2a3547, #3a4a5c, #4e5f6e, #ef9130, #ffb84d, #ffd77a) und harte Alpha (Schwelle 128). Lane m11-assets-enforced-sheets-import-ad.",
+  "quelle": {
+    "doneDir": "20261201-131830-wolf-a3f4",
+    "albedo": "wolf_albedo.png",
+    "albedoSha256_16": "e2230a3fd135ad29",
+    "bakeId": "wolf-a3f4",
+    "atlasSha256": "c4d24aa54de80a482aa73db36060176cec85f94e1a045b66382aa39aa3cfdd8e",
+    "paletteReSnap": {
+      "colors": [
+        "#06070c",
+        "#101724",
+        "#17202e",
+        "#1e2a3a",
+        "#2a3547",
+        "#3a4a5c",
+        "#4e5f6e",
+        "#ef9130",
+        "#ffb84d",
+        "#ffd77a"
+      ],
+      "exactBeforePct": 35.64,
+      "snappedPx": 27904,
+      "hardAlphaByte": 128
+    },
+    "nachpass": {
+      "art": "AD-R1: 1-px-Kontur im dunkelsten Palettenton auf allen Randtexeln + Alpha-Speckle-Cleanup (8-Nachbarn)",
+      "darkHex": "#06070c",
+      "boundaryDarkPct": 100,
+      "contourPx": 3831,
+      "specklesRemoved": 0
+    }
+  },
+  "zellframing": {
+    "lane": "m11-assets-enforced-sheets-import-ad",
+    "art": "Union-Bbox-Crop + Rand-Inset aus dem 8x8-Forge-Kontaktbogen, 384²/4×4 à 96 px",
+    "srcCell": 283,
+    "window": {
+      "x0": -3,
+      "y0": -3,
+      "side": 290
+    },
+    "marginPx": 4,
+    "quelle": "20261201-131830-wolf-a3f4/wolf_albedo.png",
+    "beruehrt": {
+      "top": 0,
+      "bottom": 0
+    },
+    "zellen": {
+      "gefuellt": 16,
+      "gesamt": 16
+    }
+  }
+}

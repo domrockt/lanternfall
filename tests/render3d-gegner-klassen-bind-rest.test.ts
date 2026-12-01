@@ -2,10 +2,15 @@
  * tests/render3d-gegner-klassen-bind-rest.test.ts — Lane
  * m11-render3d-gegner-klassen-bind-rest (K2 Teil 1, K3-Pins, K5 Teil 2).
  *
- * Vertrag: 22 Sheet-Klassen (16 Humanoide + 6 Forge-Sheets) + 8 Proc-Klassen
+ * Vertrag: 26 Sheet-Klassen (16 Humanoide + 10 Forge-Sheets) + 4 Proc-Klassen
  * = alle 30 ENEMY_LIST-Ids, disjunkt; Höhen-SSOT HEIGHT_BY_CLASS unverändert;
- * genau ein Sheet-Schweber (wisp); die 6 Forge-Sheets liegen als 384x384-RGBA
+ * zwei Sheet-Schweber (wisp, horror); die Forge-Sheets liegen als 384x384-RGBA
  * am Laufzeitpfad und sind NICHT mehr im Proc-Bake.
+ *
+ * Pin-Nachzug 2026-12-01 (Lane m11-assets-enforced-sheets-bind): horror, toad,
+ * wolf, mudling sind mit den enforced Forge-Sheets Runde 3 von RECIPE_CLASS_IDS
+ * nach SHEET_CLASSES gewandert (22→26 Sheets, 8→4 Proc, Hover-Liste um horror,
+ * FILL-Pin um die 4 gemessenen Zell-Füllungen). Test-Vertrag unverändert.
  *
  * Rein ohne WebGL (PNG-Header/Bytes via fs), Muster
  * tests/render3d-zellframing-rest-b.test.ts.
@@ -35,8 +40,8 @@ const HUMANOID_16 = [
   "abom", "voidcaller",
 ] as const;
 const FORGE_6 = ["bat", "bog_rat", "crow", "reaper_bat", "spider", "wisp"] as const;
-const SHEET_22 = [...HUMANOID_16, ...FORGE_6] as const;
-const PROC_8 = ["wolf", "slime", "toad", "centipede", "mudling", "horror", "bomber", "treant"] as const;
+const SHEET_22 = [...HUMANOID_16, ...FORGE_6, "horror", "toad", "wolf", "mudling"] as const;
+const PROC_8 = ["slime", "centipede", "bomber", "treant"] as const;
 
 /** E1: Rezept-heightM der -prop.json = HEIGHT_BY_CLASS der 6. */
 const E1_HEIGHT: Record<string, number> = {
@@ -115,8 +120,8 @@ function decodePng(path: string): { w: number; h: number; rgba: Uint8Array } {
   return { w, h, rgba: out };
 }
 
-describe("Klassen-Bindung: 22 Sheets + 8 Proc (Teil 1)", () => {
-  it("SHEET_CLASSES = 22, RECIPE_CLASS_IDS = 8, disjunkt, Vereinigung = alle 30", () => {
+describe("Klassen-Bindung: 26 Sheets + 4 Proc (Teil 1)", () => {
+  it("SHEET_CLASSES = 26, RECIPE_CLASS_IDS = 4, disjunkt, Vereinigung = alle 30", () => {
     expect(SHEET_CLASSES.map((s) => s.classId).sort()).toEqual([...SHEET_22].sort());
     expect([...RECIPE_CLASS_IDS].sort()).toEqual([...PROC_8].sort());
     const sheet = new Set(SHEET_CLASSES.map((s) => s.classId));
@@ -145,17 +150,28 @@ describe("Klassen-Bindung: 22 Sheets + 8 Proc (Teil 1)", () => {
     }
   });
 
-  it("Hover: genau wisp in SHEET_CLASSES; Rezept-move konsistent", () => {
-    expect(SHEET_CLASSES.filter((s) => s.hover).map((s) => s.classId)).toEqual(["wisp"]);
+  it("Hover: genau wisp + horror in SHEET_CLASSES; Rezept-move konsistent", () => {
+    expect(SHEET_CLASSES.filter((s) => s.hover).map((s) => s.classId)).toEqual(["wisp", "horror"]);
     const move = (file: string) =>
       JSON.parse(readFileSync(`${ROOT}assets/recipes/enemies/${file}`, "utf8")).move;
     expect(move("wisp.json")).toBe("hover");
     expect(move("bat.json")).toBe("walk");
     expect(move("crow.json")).toBe("walk");
     expect(move("reaper-bat.json")).toBe("walk");
+    expect(move("horror.json")).toBe("hover");
+    expect(move("toad.json")).toBe("walk");
+    expect(move("wolf.json")).toBe("walk");
+    // Bewusste Divergenz (Lane m11-assets-enforced-sheets-bind): das Basis-
+    // Rezept mudling.json traegt move "hover" (= Proc-Anim-Kind procHover der
+    // ALTEN Runtime-Bake). Im Sheet-Pfad entscheidet die hover-Marke in
+    // SHEET_CLASSES; laut Briefing/AD ist nur horror ein Schweber, mudling
+    // bleibt Bodenklasse (Kriechtier). Hier gepinnt, damit die Abweichung
+    // sichtbar bleibt statt still zu verschwinden.
+    expect(move("mudling.json")).toBe("hover");
+    expect(SHEET_CLASSES.find((s) => s.classId === "mudling")?.hover ?? false).toBe(false);
   });
 
-  it("22 Sheets: atlas.png 384x384 RGBA (= CELL*ATLAS_COLS)", () => {
+  it("26 Sheets: atlas.png 384x384 RGBA (= CELL*ATLAS_COLS)", () => {
     const edge = CELL * ATLAS_COLS;
     expect(edge).toBe(384);
     for (const s of SHEET_CLASSES) {
@@ -184,7 +200,7 @@ describe("Klassen-Bindung: 22 Sheets + 8 Proc (Teil 1)", () => {
   });
 });
 
-describe("Drift-Pin: Zell-Fuellung der 22 Sheets == Engine-Fill (Teil 2)", () => {
+describe("Drift-Pin: Zell-Fuellung der 26 Sheets == Engine-Fill (Teil 2)", () => {
   // Erwartung aus den PNG-Bytes (Huelle ueber 16 Zellen, Alpha-Schwelle 127 =
   // BILLBOARD_ALPHA_TEST_BYTE, wie computeContentFill). Die 6 Forge-Sheets aus
   // dem K5-Lauf (bindrest-nachher-rgba2), die 16 Humanoiden aus dem Live-Atlas.
@@ -195,10 +211,12 @@ describe("Drift-Pin: Zell-Fuellung der 22 Sheets == Engine-Fill (Teil 2)", () =>
     wraith: 0.9063, gargoyle: 0.8646, abom: 0.8854, voidcaller: 0.875,
     bat: 0.8542, bog_rat: 0.9063, crow: 0.8854, reaper_bat: 0.9063,
     spider: 0.8438, wisp: 0.8438,
+    // enforced Forge-Sheets Runde 3 (aus den PNG-Bytes gemessen, 127er-Schwelle)
+    horror: 0.8438, toad: 0.875, wolf: 0.8854, mudling: 0.8438,
   };
 
-  it("22 Sheet-Dateien: max. Zell-Fuellung == gepinnter Fill (+-0,00005)", () => {
-    expect(SHEET_CLASSES).toHaveLength(22);
+  it("26 Sheet-Dateien: max. Zell-Fuellung == gepinnter Fill (+-0,00005)", () => {
+    expect(SHEET_CLASSES).toHaveLength(26);
     for (const s of SHEET_CLASSES) {
       // Jede Sheet-Datei ist 4x4 Zellen (384², 96 px) — nicht der kombinierte
       // Atlas; der Bake kopiert diesen Block 1:1 in den Laufzeit-Atlas.

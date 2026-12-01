@@ -14,5 +14,32 @@
  "advanced": {
   "cleanup": "rebuild"
  },
- "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W, AD-FAIL): Abzuege Anlauf 1 (20261201-125812-wolf-7f77, AD 2/5): Profil ohne Auge (dunkler Schlitz), Arme als duenne flache Klingen, weisse Gesichts-/Bauchflaeche off-palette, Beine/Pfoten nicht getrennt. Beschreibung korrigiert um genau diese Punkte + advanced cleanup rebuild (Briefing). Kein advanced.height_m."
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W, AD-FAIL): Abzuege Anlauf 1 (20261201-125812-wolf-7f77, AD 2/5): Profil ohne Auge (dunkler Schlitz), Arme als duenne flache Klingen, weisse Gesichts-/Bauchflaeche off-palette, Beine/Pfoten nicht getrennt. Beschreibung korrigiert um genau diese Punkte + advanced cleanup rebuild (Briefing). Kein advanced.height_m.",
+ "_import": {
+  "lane": "m11-assets-enforced-sheets-import-ad",
+  "bakeId": "wolf-a3f4",
+  "doneDir": "20261201-131830-wolf-a3f4",
+  "atlas": "public/v2/enemies/wolf/atlas.png",
+  "atlasSha256": "fe276aad0ca2e81ffb09c471dd194c8e528e0ad8e830094fa3691f4734f9efe0",
+  "paletteReSnap": [
+   "#06070c",
+   "#101724",
+   "#17202e",
+   "#1e2a3a",
+   "#2a3547",
+   "#3a4a5c",
+   "#4e5f6e",
+   "#ef9130",
+   "#ffb84d",
+   "#ffd77a"
+  ],
+  "zellmetrik": {
+   "gefuellt": "16/16",
+   "topEdge": 0,
+   "bottomEdge": 0,
+   "softAlphaPx": 0,
+   "farben": 10
+  },
+  "hinweis": "Anzeige-Sheet im 3D-Pfad = Import dieses Bakes (96-px-Zellen, Palette-Re-Snap). Dieses Rezept bleibt Bake-Eingabe fuer einen spaeteren Re-Forge."
+ }
 }

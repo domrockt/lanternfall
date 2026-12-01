@@ -223,14 +223,29 @@ describe("m11-gegner-harpy-imp-groesse: fremde Sheets unveraendert (c)", () => {
     for (const t of ["bat", "spider", "crow", "bog_rat", "reaper_bat"]) {
       expect(existsSync(join(ENEMIES, t, "atlas.png")), `${t}: atlas.png fehlt`).toBe(true);
     }
-    // Kein unerwartetes Typ-Verzeichnis dazugekommen.
+    // Kein unerwartetes Typ-Verzeichnis dazugekommen. Ausnahme: die vier
+    // enforced Runde-3-Sheets (horror, toad, wolf, mudling) der Lane
+    // m11-assets-enforced-sheets-import-ad — deren Hashes pinnt
+    // tests/m11-enforced-sheets-import.test.ts (hier nur Existenz).
     type DirEnt = { name: string; isDirectory: () => boolean };
     const dirs = (readdirSync(ENEMIES, { withFileTypes: true }) as unknown as DirEnt[])
       .filter((e) => e.isDirectory() && existsSync(join(ENEMIES, e.name, "atlas.png")))
       .map((e) => e.name)
       .sort();
     expect(dirs).toEqual(
-      [...TYPES, ...Object.keys(ANDERE_SHEETS), "bat", "spider", "crow", "bog_rat", "reaper_bat"].sort(),
+      [
+        ...TYPES,
+        ...Object.keys(ANDERE_SHEETS),
+        "bat",
+        "spider",
+        "crow",
+        "bog_rat",
+        "reaper_bat",
+        "horror",
+        "toad",
+        "wolf",
+        "mudling",
+      ].sort(),
     );
   });
 });

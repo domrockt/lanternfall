@@ -14,5 +14,32 @@
   "#E4574D"
  ],
  "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe H): Anlauf 1 mit description+konzept_bild war AD-FAIL (slime 2/5 Weiss-Drift/Profil-Auge/Flanken-Rect, mudling 2/5 Creme-Koerper aus Augen-Pin, horror 3/5 Profil-Auge/Kontrast). Hebel gemaess Briefing: 'image' = K1-Wahl statt description (art-director). Kein hover_amp (slime/mudling), horror hover_amp 0.06; slime advanced cleanup rebuild.",
- "hover_amp": 0.06
+ "hover_amp": 0.06,
+ "_import": {
+  "lane": "m11-assets-enforced-sheets-import-ad",
+  "bakeId": "horror-5390",
+  "doneDir": "20261201-124651-horror-5390",
+  "atlas": "public/v2/enemies/horror/atlas.png",
+  "atlasSha256": "e53cd6366769e78c912050694066788b231dfe206b992003fb4636c887f58969",
+  "paletteReSnap": [
+   "#06070c",
+   "#0a0e16",
+   "#101724",
+   "#17202e",
+   "#1e2a3a",
+   "#2a3547",
+   "#3a4a5c",
+   "#b8303f",
+   "#e4574d",
+   "#ff8a6b"
+  ],
+  "zellmetrik": {
+   "gefuellt": "16/16",
+   "topEdge": 0,
+   "bottomEdge": 0,
+   "softAlphaPx": 0,
+   "farben": 10
+  },
+  "hinweis": "Anzeige-Sheet im 3D-Pfad = Import dieses Bakes (96-px-Zellen, Palette-Re-Snap). Dieses Rezept bleibt Bake-Eingabe fuer einen spaeteren Re-Forge."
+ }
 }

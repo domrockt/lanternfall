@@ -1,0 +1,74 @@
+{
+  "id": "horror",
+  "familie": "nicht-humanoid (Schweber-Klasse, Augenhorror)",
+  "cellPx": 96,
+  "cols": 4,
+  "rows": 4,
+  "worldHeightM": 1.35,
+  "hover": true,
+  "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
+  "framesSource": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "dirsSource": [
+    0,
+    2,
+    4,
+    "mirror(2)"
+  ],
+  "herleitung": "Enforced Forge-Sheet (Runde 3) 20261201-124651-horror-5390/horror_albedo.png (8x8-Kontaktbogen, 274px-Quellzellen) -> Union-Bbox-Crop + 4 px Rand -> LANCZOS auf 96-px-Zellen (4x4, Zeile 3 = Spiegel Zeile 1), danach Palette-Re-Snap auf result.json.palette_out (#06070c, #0a0e16, #101724, #17202e, #1e2a3a, #2a3547, #3a4a5c, #b8303f, #e4574d, #ff8a6b) und harte Alpha (Schwelle 128). Lane m11-assets-enforced-sheets-import-ad.",
+  "quelle": {
+    "doneDir": "20261201-124651-horror-5390",
+    "albedo": "horror_albedo.png",
+    "albedoSha256_16": "d73642cd3f22a4b9",
+    "bakeId": "horror-5390",
+    "atlasSha256": "53945f5f379c2b9c836ccf8caf26832c536baeb15191bc4dc3f3a02061c6eec2",
+    "paletteReSnap": {
+      "colors": [
+        "#06070c",
+        "#0a0e16",
+        "#101724",
+        "#17202e",
+        "#1e2a3a",
+        "#2a3547",
+        "#3a4a5c",
+        "#b8303f",
+        "#e4574d",
+        "#ff8a6b"
+      ],
+      "exactBeforePct": 52.6,
+      "snappedPx": 29401,
+      "hardAlphaByte": 128
+    },
+    "nachpass": {
+      "art": "AD-R1: 1-px-Kontur im dunkelsten Palettenton auf allen Randtexeln + Alpha-Speckle-Cleanup (8-Nachbarn)",
+      "darkHex": "#06070c",
+      "boundaryDarkPct": 100,
+      "contourPx": 3517,
+      "specklesRemoved": 0
+    }
+  },
+  "zellframing": {
+    "lane": "m11-assets-enforced-sheets-import-ad",
+    "art": "Union-Bbox-Crop + Rand-Inset aus dem 8x8-Forge-Kontaktbogen, 384²/4×4 à 96 px",
+    "srcCell": 274,
+    "window": {
+      "x0": -8,
+      "y0": -6,
+      "side": 293
+    },
+    "marginPx": 4,
+    "quelle": "20261201-124651-horror-5390/horror_albedo.png",
+    "beruehrt": {
+      "top": 0,
+      "bottom": 0
+    },
+    "zellen": {
+      "gefuellt": 16,
+      "gesamt": 16
+    }
+  }
+}

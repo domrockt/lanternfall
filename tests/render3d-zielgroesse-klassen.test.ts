@@ -93,7 +93,8 @@ describe("m11-render3d-zielgroesse-klassen: Klassen-Mapping (K1-Fix)", () => {
     const humanoidTypes = TYPE_CLASS_IDS
       .map((c, t) => (SHEET_CLASSES.some((s) => s.classId === c) ? t : -1))
       .filter((t) => t >= 0);
-    expect(humanoidTypes).toHaveLength(22);
+    // 26 Sheet-Klassen seit dem enforced-Sheet-Bind (horror/toad/wolf/mudling).
+    expect(humanoidTypes).toHaveLength(26);
     for (const t of humanoidTypes) {
       const expected = SHEET_CLASSES.find((s) => s.classId === TYPE_CLASS_IDS[t])!.heightM;
       // fallbackH = was der Atlas-Lookup pre-bind liefert (Mock-Tabelle → 1):
