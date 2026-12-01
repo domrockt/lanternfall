@@ -187,9 +187,15 @@ export class Results extends Phaser.Scene {
       this.add.rectangle(bar.x, bar.y + bar.h / 2, bar.w, bar.h, PAL[C[RESULTS_INK.trackSurface]], RESULTS_INK.trackSurfaceAlpha)
         .setOrigin(0, 0.5).setDepth(1);
       if (RESULTS_INK.trackRim) {
-        // 1-px-Kante: die Track-Tinte allein erreicht auf dem Panel keine 3:1.
-        this.add.rectangle(bar.x + bar.w / 2, bar.y + bar.h / 2, bar.w + 2, bar.h + 2)
-          .setStrokeStyle(1, PAL[C[RESULTS_INK.trackRim]]).setDepth(1);
+        // 1-px-Kante oben/unten/rechts: die Track-Tinte allein erreicht auf dem
+        // Panel keine 3:1 (nightMid 1,09; zwischen fog 2,73 und mist 4,15 gibt
+        // es keine Palettenfarbe), und eine helle Track-FLAECHE wuerde die
+        // paleMist-Fuellung unter 4,5:1 druecken. Deshalb dunkle Flaeche +
+        // helle Kante; als 1-px-Rechtecke ganzzahlig auf dem Pixelraster.
+        const rim = PAL[C[RESULTS_INK.trackRim]];
+        this.add.rectangle(bar.x, bar.y - 1, bar.w + 1, 1, rim).setOrigin(0, 0).setDepth(1);
+        this.add.rectangle(bar.x, bar.y + bar.h, bar.w + 1, 1, rim).setOrigin(0, 0).setDepth(1);
+        this.add.rectangle(bar.x + bar.w, bar.y - 1, 1, bar.h + 2, rim).setOrigin(0, 0).setDepth(1);
       }
       const fill = row.barFill;
       const fillColorKey = row.isEvolution ? RESULTS_INK.fillEvolution : RESULTS_INK.fillBasis;

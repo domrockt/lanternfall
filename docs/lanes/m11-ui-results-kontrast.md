@@ -63,3 +63,39 @@ die Szene liest nur noch diese Werte, `proof().contrast` liefert den Report, die
 Probe rechnet ihn mit eigener WCAG-Implementierung nach (Delta 0,00). Beweis,
 dass K1 nichts umgestellt hat: `compare -metric AE` des 640er-Shots gegen
 `shots/abnahme/m11-results-politur-640x360.png` = **0**.
+
+## K2 — Fixes (#32364, Commit 2)
+
+Nur Tinte/Alpha in `RESULTS_INK` (Szene liest diese Werte); alle Layout-Masse aus
+`RESULTS_GRID` (Kopfblock 8-px-Raster, Wertspalte, Name→Balken, Legende,
+Zeilenpitch 16) bleiben unveraendert, die Balkengeometrie (`barBg` 56x5,
+Fuellung, Icons) ebenfalls.
+
+| Punkt | vorher | nachher | Ratio vorher → nachher | Gate |
+|---|---|---|---|---|
+| Fusszeile | `fog` | **`mist`** | 2,73 / 2,93 → **4,16 / 4,46** | >= 3 PASS |
+| Spaltentrennlinie | `nightMid` | **`mist`** | 1,10 → **4,16** | >= 3 PASS |
+| Balken-Track | nur Flaeche `nightMid` @ 0,9 | Flaeche unveraendert + **1-px-Kante `mist`** (oben/unten/rechts) | 1,09 → **4,16** (Kante) | >= 3 PASS |
+| Balkenfuellung | `lantern` / `paleMist` @ 0,95 | unveraendert | 10,95 / 5,64 | >= 4,5 PASS |
+
+**Warum Kante statt „Track-Tinte anheben" (Rechnung, vor der Umsetzung geprueft):**
+Auf dem Panel (`night` @ 0,96 → #101724, L 0,0083) verlangt 3:1 eine Track-Leuchtdichte
+**L >= 0,1249**. `fog` (L 0,109) ergibt 2,73, `mist` (L 0,193) 4,16 — zwischen beiden
+liegt **keine** Palettenfarbe. Gleichzeitig verlangt die 4,5:1-Grenze fuer die
+`paleMist`-Fuellung (L 0,308) eine Track-Flaeche mit **L <= 0,0296**; nur
+`nightMid` (0,0135), `nightSlate` (0,0206) und `ink` liegen darunter. Beide
+Forderungen an EINE Flaeche sind damit unerfuellbar:
+
+| Track-Flaeche | Track/Panel | paleMist-Fuellung/Track |
+|---|---|---|
+| `nightMid` (Ist) | 1,09 | 5,64 |
+| `blueGrey` | 1,39 | 4,46 (knapp unter 4,5) |
+| `fog` | 2,45 (alpha 0,9) | 2,60 |
+| `mist` | 3,61 (alpha 0,9) | 1,79 |
+
+Deshalb: dunkle Track-FLAECHE (Fuellung bleibt 5,6–11:1) + helle 1-px-Kante als
+sichtbare Tracklaenge (4,16 >= 3). Die Kante wird als drei 1-px-Rechtecke
+(oben/unten/rechts) gezogen — ganzzahlig auf dem Pixelraster, kein
+halbtransparenter Stroke (der wuerde bei 640 unscharf). Die Fusszeile liegt unter
+dem Panel auf dem Backdrop; sie wird gegen beide Flaechen gemessen (4,16 / 4,46).
+

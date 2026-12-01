@@ -243,7 +243,10 @@ try {
       ? Math.max(...Object.values(deltas).filter((d) => d != null))
       : null;
     const banner = measureBanner(items, proof);
-    const rimRects = items.filter((it) => it.kind === "rect" && it.stroke != null && Math.round(it.h) === 7);
+    const rimHex = proof?.contrast?.spec?.trackRim ?? null;
+    const rimInt = rimHex ? parseInt(String(rimHex).replace("#", ""), 16) : null;
+    const rimRects = rimInt == null ? [] : items.filter((it) => it.kind === "rect" &&
+      it.fill === rimInt && (Math.round(it.h) === 1 || Math.round(it.w) === 1));
     const barTracks = items.filter((it) => it.kind === "rect" && Math.round(it.h) === 5);
     results.push({
       view: v.view, shot: pic, renderer, cameraBg, canvas,
@@ -292,6 +295,9 @@ const gates = {
   bannerFits: results.every((r) => r.banner.found && r.banner.overflowsBox === false &&
     r.banner.textW <= BANNER_BOX_W),
   bannerWithinContract: results.every((r) => r.banner.found && r.banner.chars <= BANNER_MAX_CHARS),
+  // Ist eine Track-Kante konfiguriert, muss sie auch gezeichnet sein (12 Zeilen
+  // x mind. 1 Kante) — sonst misst der Report eine Tinte, die nicht im Bild ist.
+  trackRimDrawn: results.every((r) => (r.contrast?.spec?.trackRim == null) || r.rimDraws >= 12),
   errors: errors.length === 0,
   renderer: results.every((r) => r.renderer && !/swiftshader|software|llvmpipe/i.test(String(r.renderer))),
 };

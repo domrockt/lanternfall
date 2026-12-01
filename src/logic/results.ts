@@ -113,13 +113,13 @@ export interface ResultsInkSpec {
 }
 
 export const RESULTS_INK: ResultsInkSpec = {
-  footer: "fog",
+  footer: "mist",
   footerAlpha: 1,
-  divider: "nightMid",
+  divider: "mist",
   dividerAlpha: 1,
   trackSurface: "nightMid",
   trackSurfaceAlpha: 0.9,
-  trackRim: null,
+  trackRim: "mist",
   fillBasis: "lantern",
   fillEvolution: "paleMist",
   fillAlpha: 0.95,
