@@ -27,7 +27,7 @@
   3
  ],
  "directions": 16,
- "notes": "v1 = Styleguide 4.4: F1 voller Faechter (7 Dornen, 12 Grad Abstand = 72 Grad) ohne Ausholen + 4x4 bone Spawn-Flash, F2/F3 Flug 14->24->34 px (Dornen selbst formstabil, die Salve wandert), F4 Einschlag-Blast 100 ms, F5 Splitter, F6 Stummel-Decal 2x3 als Rest (< 35 %). Dornen deckend alpha, 1-px ink-Umriss Pflicht, 1-px ink-Schlagschatten (eigene Layer, um 1 px versetzt). KEIN additives Element, kein Licht (Dorn bleibt dunkel, das ist seine Identitaet).",
+ "notes": "v1 = Styleguide 4.4: F1 voller Faechter (7 Dornen, 12 Grad Abstand = 72 Grad) ohne Ausholen + 4x4 bone Spawn-Flash, F2/F3 Flug 14->24->34 px (Dornen selbst formstabil, die Salve wandert), F4 Einschlag-Blast 100 ms, F5 Splitter, F6 Stummel-Decal 2x3 als Rest (< 35 %). Dornen deckend alpha, 1-px ink-Umriss Pflicht, 1-px ink-Schlagschatten (eigene Layer, um 1 px versetzt). KEIN additives Element, kein Licht (Dorn bleibt dunkel, das ist seine Identitaet). R3 (vfx-check): F1-F3 beginnen am Handgelenk (r0 3, stagger 0.30) - vorher Loch in der Mitte, las als zwei Zapfen; F6-Stummel sitzen jetzt am Einschlagpunkt (r 26, 4 Stueck, 30 Grad) statt als Bogen um den Helden.",
  "blends": [
   "alpha"
  ],
@@ -38,6 +38,12 @@
   "thorn-f3.png",
   "thorn-f4.png",
   "thorn-f5.png",
+  "thorn-d00-f0.png",
+  "thorn-d00-f1.png",
+  "thorn-d00-f2.png",
+  "thorn-d00-f3.png",
+  "thorn-d00-f4.png",
+  "thorn-d00-f5.png",
   "thorn-d01-f0.png",
   "thorn-d01-f1.png",
   "thorn-d01-f2.png",
@@ -133,7 +139,7 @@
   "offpalette_pct": 0.0,
   "additive_outside_fx_light": [],
   "coverage_pct_per_frame": [
-   1.6,
+   1.2,
    2.3,
    2.4,
    0.7,
@@ -141,9 +147,9 @@
    0.2
   ],
   "silhouette_delta_pct": [
+   98.4,
+   88.0,
    97.6,
-   82.5,
-   97.4,
    100.0,
    100.0
   ],
@@ -151,7 +157,7 @@
   "empty_frames": [],
   "peak_frame": 2,
   "last_frame_coverage_pct": 0.2,
-  "last_frame_vs_peak_pct": 9.8,
+  "last_frame_vs_peak_pct": 6.9,
   "pass": true
  },
  "tool": "vfxforge.py"

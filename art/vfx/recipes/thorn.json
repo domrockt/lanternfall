@@ -27,7 +27,7 @@
   3
  ],
  "directions": 16,
- "notes": "v1 = Styleguide 4.4: F1 voller Faechter (7 Dornen, 12 Grad Abstand = 72 Grad) ohne Ausholen + 4x4 bone Spawn-Flash, F2/F3 Flug 14->24->34 px (Dornen selbst formstabil, die Salve wandert), F4 Einschlag-Blast 100 ms, F5 Splitter, F6 Stummel-Decal 2x3 als Rest (< 35 %). Dornen deckend alpha, 1-px ink-Umriss Pflicht, 1-px ink-Schlagschatten (eigene Layer, um 1 px versetzt). KEIN additives Element, kein Licht (Dorn bleibt dunkel, das ist seine Identitaet).",
+ "notes": "v1 = Styleguide 4.4: F1 voller Faechter (7 Dornen, 12 Grad Abstand = 72 Grad) ohne Ausholen + 4x4 bone Spawn-Flash, F2/F3 Flug 14->24->34 px (Dornen selbst formstabil, die Salve wandert), F4 Einschlag-Blast 100 ms, F5 Splitter, F6 Stummel-Decal 2x3 als Rest (< 35 %). Dornen deckend alpha, 1-px ink-Umriss Pflicht, 1-px ink-Schlagschatten (eigene Layer, um 1 px versetzt). KEIN additives Element, kein Licht (Dorn bleibt dunkel, das ist seine Identitaet). R3 (vfx-check): F1-F3 beginnen am Handgelenk (r0 3, stagger 0.30) - vorher Loch in der Mitte, las als zwei Zapfen; F6-Stummel sitzen jetzt am Einschlagpunkt (r 26, 4 Stueck, 30 Grad) statt als Bogen um den Helden.",
  "layers": [
   {
    "type": "thorn",
@@ -36,8 +36,8 @@
    "count": 7,
    "spread_deg": 72,
    "angle_deg": 0,
-   "r0": 8,
-   "r1": 30,
+   "r0": 3,
+   "r1": 26,
    "t0": 0.0,
    "t1": 0.55,
    "len": 12,
@@ -52,7 +52,7 @@
     "ink"
    ],
    "cut": 0.2,
-   "stagger": 0.42
+   "stagger": 0.3
   },
   {
    "type": "thorn",
@@ -60,8 +60,8 @@
    "count": 7,
    "spread_deg": 72,
    "angle_deg": 0,
-   "r0": 8,
-   "r1": 30,
+   "r0": 3,
+   "r1": 26,
    "t0": 0.0,
    "t1": 0.55,
    "len": 12,
@@ -81,7 +81,7 @@
    ],
    "cut": 0.12,
    "outline": "ink",
-   "stagger": 0.42
+   "stagger": 0.3
   },
   {
    "type": "core",
@@ -141,11 +141,11 @@
   {
    "type": "thorn",
    "part": "shaft",
-   "count": 7,
-   "spread_deg": 72,
+   "count": 4,
+   "spread_deg": 30,
    "angle_deg": 0,
-   "r0": 16,
-   "r1": 16,
+   "r0": 26,
+   "r1": 26,
    "len": 3,
    "half_wid": 1.2,
    "barb_len": 0,
