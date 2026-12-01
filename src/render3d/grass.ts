@@ -1,0 +1,697 @@
+/**
+ * Gras als VOLUMEN (Hebel 5 der Lookdev-Leiter, Lane m11-look-gras-cluster).
+ *
+ * Vorbild: `~/games/.lookdev/lookdev.js` `grassTexture` / `buildGrass` /
+ * `addClump` (goldene Lookdev-Szene, Stufe 5). Portiert wird der HEBEL, nicht
+ * der Code: Kreuz-Quads als EIN InstancedMesh, 16x16-Pixelhalm-Textur mit
+ * Alpha-Test, Rampe nach uv.y (mossNight → mossDark → marsh → marshLight),
+ * Toon-Licht wie der Boden, Wind auf Welt-Texel (1/32 m) gesnappt.
+ *
+ * Platzierung (Briefing): Cluster mit 4–16 Büscheln, Radius 0,25–0,75 m;
+ * dichter Ring um Props und Steine; NIE auf Pfad oder Lichtung (trampelnde
+ * Fläche um den Spawn-Anker). Budget: ≤ 4000 Instanzen im Sichtfeld,
+ * 1 Draw-Call.
+ *
+ * Öffentliche API (Einbau in main.ts, fremder Claim):
+ *   const grass = createGrassField({ props: props.status.samples });
+ *   scene.add(grass.group);
+ *   // im Frame-Block neben details.update(...):
+ *   grass.update(camera.position, tSec, { x: lantern.x, y: lantern.y, z: lantern.z });
+ *
+ * Die Platzierung ist je Zelle (8 m) deterministisch aus (seed, cx, cy) — zwei
+ * Läufe erzeugen dieselben Büschel (Test pins).
+ */
+import * as THREE from "three";
+import { PAL } from "../palette";
+import { SIM_SIZE_M, heightNearest, walkableAt } from "./worldfield";
+import { pathWeight } from "../worldgen/worldfield";
+
+// --- Konstanten (Test-Vertrag) ---------------------------------------------
+
+/** Halm-Textur je Variante 16x16 px (Lookdev `grassTexture`). */
+export const GRASS_TEXTURE_PX = 16;
+/** 4 Halm-Varianten im Atlas (AD-R1: eine Variante je Instanz statt EINER Textur). */
+export const GRASS_VARIANTS = 4;
+/** Kantenlänge eines Kreuz-Quads in Metern (Briefing: 0,5 m). */
+export const GRASS_QUAD_M = 0.5;
+/** Platzierungs-Zelle (m) — Chunk-Raster der Gras-Ebene. */
+export const GRASS_CELL_M = 8;
+/** Instanz-Budget im Sichtfeld (Briefing: 4000, 1 Draw-Call). */
+export const GRASS_MAX_INSTANCES = 4000;
+/** Sicht-Radius (m) um die Kamera, in dem Gras gezeichnet wird. */
+export const GRASS_VIEW_RADIUS_M = 30;
+/** Mittlere Büscheldichte in bewachsenen Zellen (Büschel/m²). */
+export const GRASS_DENSITY_PER_M2 = 8.0;
+/** Cluster-Grenzen (Briefing: 4–16 Büschel, 0,25–0,75 m Radius). */
+export const GRASS_CLUMP_MIN = 4;
+export const GRASS_CLUMP_MAX = 16;
+export const GRASS_CLUSTER_RADIUS_MIN_M = 0.25;
+export const GRASS_CLUSTER_RADIUS_MAX_M = 0.75;
+/** Dichter Ring um Props/Steine: Halmzahl + Ringradius (m). */
+export const GRASS_PROP_RING_COUNT = 10;
+export const GRASS_PROP_RING_RADIUS_M = 1.1;
+/** Zuschlag auf den Objektradius, innerhalb dessen kein Gras wächst (m). */
+export const GRASS_PROP_CLEAR_M = 0.2;
+/** Angenommener Objekt-Fußradius, wenn der Prop keine Größe liefert (m) —
+ *  Steine/Wurzeln/Wurzelstöcke des Moors; Bäume sind größer, Gras darunter ist ok. */
+export const GRASS_PROP_FOOT_R_M = 0.55;
+/** Lichtkreis des Helden (Laterne): darin wächst kein Gras (AD-R1: Büschel
+ *  standen im Laternenpool und im Steinsockel) — dynamisch um die Kamera. */
+export const GRASS_LANTERN_CLEAR_R_M = 2.5;
+/** Lichtung: innerhalb dieses Radius um den Spawn-Anker wächst kein Gras. */
+export const GRASS_CLEARING_R_M = 3.2;
+/** Pfad-Gewicht über diesem Wert gilt als „auf dem Pfad" (0..1). */
+export const GRASS_PATH_MAX = 0.15;
+/** Wind-Snap: Welt-Texel 1/32 m (32 Texel/m wie Boden/Props). */
+export const GRASS_WIND_TEXEL_M = 1 / 32;
+/** Rampe nach uv.y (Palette-Indizes, Quellreihenfolge des Lookdev). */
+export const GRASS_RAMP_PALETTE = [PAL[28], PAL[29], PAL[30], PAL[31]] as const;
+
+// --- deterministische PRNG (kein Math.random, kein Time) --------------------
+
+/** 32-bit-Hash (identisch zum Muster der Welt-Platzierung). */
+export function grassHash(a: number, b: number, seed: number): number {
+  let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1) ^ Math.imul(seed | 0, 0x9e3779b1);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** 0..1-Stream aus einem Seed. */
+export function grassRng(seed: number): () => number {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// --- reine Shader-/Textur-Helfer (testbar ohne WebGL) -----------------------
+
+/**
+ * Rampe nach Halm-Höhe (G-Kanal der Textur): AD-R1-Korrektur — `marshLight`
+ * NUR auf der Spitze (>= 0,80), Fuß bleibt `mossNight`. Die Bänder folgen dem
+ * einzelnen Halm (0,12…1,0), nicht dem ganzen Quad.
+ */
+export function grassRampIndex(heightT: number): number {
+  const v = Math.min(1, Math.max(0, heightT));
+  if (v < 0.18) return 0; // mossNight
+  if (v < 0.45) return 1; // mossDark
+  if (v < 0.8) return 2; // marsh
+  return 3; // marshLight (nur Spitze)
+}
+
+/**
+ * Wind-Offset auf Welt-Texel snappen: 1/32 m. Damit verschmiert die
+ * Verschiebung nie sub-pixel auf dem 32-Texel/m-Raster (Lookdev: `floor(sway*32)/32`).
+ */
+export function snapGrassWind(offsetM: number): number {
+  return Math.floor(offsetM / GRASS_WIND_TEXEL_M) * GRASS_WIND_TEXEL_M;
+}
+
+/**
+ * 16x16-Halm-Textur als RGBA-Puffer (weiß + Alpha). 7 Halme, 1 px breit, mit
+ * Neigung und dünner werdender Spitze — wie `grassTexture()` im Lookdev.
+ * Determinismus: gleicher Seed ⇒ gleiche Pixel (Test).
+ */
+export function buildGrassTextureData(seed: number): Uint8Array {
+  const n = GRASS_TEXTURE_PX;
+  const W = n * GRASS_VARIANTS;
+  const data = new Uint8Array(W * n * 4);
+  const rng = grassRng(seed);
+  const r = (a: number, b: number) => a + Math.floor(rng() * (b - a + 1));
+  // AD-R2: ZWEI Formfamilien statt einer Sternfamilie:
+  //   Variante 0/2 = breiter, niedriger HORST (gemeinsame gefüllte Basis, keine Arme)
+  //   Variante 1/3 = schmaler, hoher TUSSOCK (max 2 Arme je Seite, kontinuierliche Spalte)
+  // G-Kanal = Halm-Höhe 0..1 → dunkler Fuß, helle Spitze. Keine freistehenden Pixel:
+  // jede Spalte hängt an der gefüllten Basis, beim Lehnen wird das Zwischenpixel mitgesetzt.
+  const FORM = [
+    { baseW: 6, blades: 9, hMin: 6, hMax: 10, width: 3 },  // breiter Horst, niedrig
+    { baseW: 3, blades: 6, hMin: 12, hMax: 15, width: 2 }, // schmaler Tussock, hoch
+    { baseW: 5, blades: 8, hMin: 7, hMax: 12, width: 3 },  // mittlerer Horst
+    { baseW: 4, blades: 6, hMin: 10, hMax: 15, width: 2 }, // mittlerer Tussock
+  ];
+  for (let v = 0; v < GRASS_VARIANTS; v++) {
+    const f = FORM[v];
+    const baseX = r(1, n - f.baseW - 2);
+    // DataTexture mit flipY=false: Datenzeile 0 = v=0 = Quad-UNTERKANTE.
+    // Also direkt in y schreiben (AD-R3-Befund: vorher war die Textur vertikal
+    // invertiert — dunkle Basis oben, helle Spitze unten).
+    const px = (x: number, y: number, h: number): void => {
+      const o = (y * W + v * n + (((x % n) + n) % n)) * 4;
+      data[o] = 255;
+      data[o + 1] = h;
+      data[o + 2] = 255;
+      data[o + 3] = 255;
+    };
+    // gemeinsame gefüllte Basis (3 px hoch): der Horst steht auf einem Fuß
+    for (let y = 0; y < 2; y++) {
+      for (let w = 0; w < f.baseW; w++) px(baseX + w, y, Math.round(255 * (0.14 + 0.05 * y)));
+    }
+    for (let b = 0; b < f.blades; b++) {
+      let x = baseX + r(0, f.baseW - 1);
+      const height = r(f.hMin, f.hMax);
+      const leanDir = rng() < 0.5 ? -1 : 1;
+      let arms = 0;
+      for (let y = 2; y < height; y++) {
+        const t = height > 1 ? y / (height - 1) : 0;
+        if (t > 0.55 && arms < 2 && rng() < 0.4) {
+          // Lehnen: Zwischenpixel setzen (keine abgelösten Sprenkel)
+          px(x, y, Math.round(255 * (0.12 + 0.88 * t)));
+          x += leanDir;
+          arms++;
+        }
+        const wNow = t > 0.82 ? 1 : (t < 0.3 ? f.width : 2);
+        for (let w = 0; w < wNow; w++) px(x + w, y, Math.round(255 * (0.12 + 0.88 * t)));
+      }
+    }
+  }
+  return data;
+}
+
+// --- Platzierung (reine Funktionen, Sampler injiziert) ---------------------
+
+export interface GrassTuft {
+  x: number;
+  z: number;
+  rot: number;
+  scaleXZ: number;
+  scaleY: number;
+}
+
+/** Umgebung, die die Platzierung braucht (im Spiel aus worldfield.ts). */
+export interface GrassSampler {
+  height(x: number, z: number): number;
+  walkable(x: number, z: number): boolean;
+  /** Pfad-Gewicht 0..1 (worldgen pathWeight). */
+  path(x: number, z: number): number;
+  /** true = innerhalb der trampelnden Lichtung (kein Gras). */
+  clearing(x: number, z: number): boolean;
+  /** true = innerhalb einer Requisiten-/Stein-Grundfläche (AD-R2: kein
+   *  Grassplitter im Sockel-Mesh). */
+  propBlocked?: (x: number, z: number) => boolean;
+}
+
+export interface GrassPropAnchor {
+  x: number;
+  z: number;
+  radiusM?: number;
+}
+
+const MIN_SCALE = 0.85;
+const MAX_SCALE = 1.8;
+
+/** Ein Büschel (4–16 Halme in 0,25–0,75 m) an einem Anker — Lookdev `addClump`. */
+export function grassClusterTufts(
+  cx: number,
+  cz: number,
+  seed: number,
+  sampler: GrassSampler,
+): GrassTuft[] {
+  const rng = grassRng(seed);
+  const total = GRASS_CLUMP_MIN + Math.floor(rng() * (GRASS_CLUMP_MAX - GRASS_CLUMP_MIN + 1));
+  const radius = GRASS_CLUSTER_RADIUS_MIN_M + rng() * (GRASS_CLUSTER_RADIUS_MAX_M - GRASS_CLUSTER_RADIUS_MIN_M);
+  const out: GrassTuft[] = [];
+  // Zwei Größenstufen (AD-R2): ein großer Horst + 1–2 kleine Satelliten < 0,3 m,
+  // damit Büschel überlappen statt als Einzelstern zu stehen.
+  const mainN = Math.max(3, Math.round(total * 0.7));
+  for (let k = 0; k < mainN; k++) {
+    const a = rng() * Math.PI * 2;
+    const d = Math.sqrt(rng()) * radius;
+    const x = cx + Math.cos(a) * d;
+    const z = cz + Math.sin(a) * d;
+    if (!grassAllowed(x, z, sampler)) continue;
+    out.push(makeTuft(x, z, rng));
+  }
+  let rest = total - mainN;
+  while (rest > 0) {
+    const satN = Math.min(rest, 2 + Math.floor(rng() * 2));
+    const sa = rng() * Math.PI * 2;
+    const sd = 0.4 + rng() * 0.6;
+    const sx = cx + Math.cos(sa) * sd;
+    const sz = cz + Math.sin(sa) * sd;
+    const sr = 0.15 + rng() * 0.15; // < 0,3 m
+    for (let k = 0; k < satN; k++) {
+      const a = rng() * Math.PI * 2;
+      const d = Math.sqrt(rng()) * sr;
+      const x = sx + Math.cos(a) * d;
+      const z = sz + Math.sin(a) * d;
+      if (!grassAllowed(x, z, sampler)) continue;
+      out.push(makeTuft(x, z, rng));
+    }
+    rest -= satN;
+  }
+  return out;
+}
+
+/** Dichter Ring um eine Requisite/einen Stein (Briefing: „dichter Ring"). */
+export function grassRingTufts(
+  anchor: GrassPropAnchor,
+  seed: number,
+  sampler: GrassSampler,
+): GrassTuft[] {
+  const rng = grassRng(seed);
+  const radius = anchor.radiusM ?? GRASS_PROP_RING_RADIUS_M;
+  const out: GrassTuft[] = [];
+  for (let k = 0; k < GRASS_PROP_RING_COUNT; k++) {
+    // Ring AUSSEN um das Objekt (AD-R1: vorher standen Halme im Steinsockel):
+    // R … R + 0,2·R, nie innerhalb des Objektradius.
+    const a = rng() * Math.PI * 2;
+    const d = radius * (1.0 + 0.2 * rng());
+    const x = anchor.x + Math.cos(a) * d;
+    const z = anchor.z + Math.sin(a) * d;
+    if (!grassAllowed(x, z, sampler)) continue;
+    out.push(makeTuft(x, z, rng));
+  }
+  return out;
+}
+
+function makeTuft(x: number, z: number, rng: () => number): GrassTuft {
+  const k = MIN_SCALE + rng() * (MAX_SCALE - MIN_SCALE);
+  return {
+    x,
+    z,
+    rot: rng() * Math.PI,
+    scaleXZ: k,
+    scaleY: k * (0.8 + rng() * 0.5),
+  };
+}
+
+/** Gemeinsame Verbote: Pfad, Lichtung, nicht begehbar. */
+export function grassAllowed(x: number, z: number, sampler: GrassSampler): boolean {
+  if (!sampler.walkable(x, z)) return false;
+  if (sampler.clearing(x, z)) return false;
+  if (sampler.path(x, z) > GRASS_PATH_MAX) return false;
+  if (sampler.propBlocked?.(x, z)) return false;
+  return true;
+}
+
+/**
+ * Alle Büschel EINER 8-m-Zelle. Determinismus: nur (cx, cy, seed, sampler,
+ * props) — zwei Aufrufe liefern identische Listen (Test).
+ *
+ * Cluster-Regel: Cluster-Anker auf einem groben Dichtefeld (~4 m); unter
+ * Schwelle bleibt die Stelle kahl (Kahle Flecken, Art-Director-Regel aus dem
+ * Lookdev). Dichte 2,2 Büschel/m² in bewachsenen Zellen, ~50 % kahl.
+ */
+export function placeGrassChunk(
+  cx: number,
+  cy: number,
+  seed: number,
+  sampler: GrassSampler,
+  props: GrassPropAnchor[] = [],
+): GrassTuft[] {
+  const out: GrassTuft[] = [];
+  const ox = cx * GRASS_CELL_M;
+  const oz = cy * GRASS_CELL_M;
+  const cellSeed = grassHash(cx + 1, cy + 1, seed);
+  const rng = grassRng(cellSeed);
+
+  const area = GRASS_CELL_M * GRASS_CELL_M;
+  // Cluster-Anker: Dichte / (Büschel je Cluster · Trefferquote des Dichtefelds).
+  const clusters = Math.max(1, Math.round((area * GRASS_DENSITY_PER_M2) / (10 * 0.55)));
+  for (let c = 0; c < clusters; c++) {
+    const ax = ox + rng() * GRASS_CELL_M;
+    const az = oz + rng() * GRASS_CELL_M;
+    // Grobes Dichtefeld (4-m-Raster, Wert 0..1): < 0.38 = kahl.
+    const field = grassValueNoise(ax / 4, az / 4, seed);
+    if (field < 0.30) continue;
+    out.push(...grassClusterTufts(ax, az, grassHash(c + 7, cy * 131 + cx, seed), sampler));
+  }
+
+  // Dichter Ring um Requisiten, deren Mittelpunkt in/an dieser Zelle liegt.
+  for (let i = 0; i < props.length; i++) {
+    const p = props[i];
+    if (p.x < ox - GRASS_PROP_RING_RADIUS_M || p.x > ox + GRASS_CELL_M + GRASS_PROP_RING_RADIUS_M) continue;
+    if (p.z < oz - GRASS_PROP_RING_RADIUS_M || p.z > oz + GRASS_CELL_M + GRASS_PROP_RING_RADIUS_M) continue;
+    out.push(...grassRingTufts(p, grassHash(i + 3, cellSeed, seed), sampler));
+  }
+  return out;
+}
+
+/** Weiches Wert-Rauschen 0..1 auf einem Gitter (deterministisch, bilinear). */
+export function grassValueNoise(x: number, y: number, seed: number): number {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const xf = x - xi;
+  const yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const h = (ix: number, iy: number) => grassHash(ix, iy, seed) / 4294967296;
+  const a = h(xi, yi);
+  const b = h(xi + 1, yi);
+  const c = h(xi, yi + 1);
+  const d = h(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+/** Zelle eines Sichtfensters (Mittelpunkt in m, Abstand zur Kamera). */
+export interface GrassWindowCell {
+  cx: number;
+  cy: number;
+  d: number;
+}
+
+/**
+ * Zellen-Ring um die Kamera-Zelle innerhalb GRASS_VIEW_RADIUS_M, sortiert
+ * nach Abstand. Rein und deterministisch (Test pinnt Grenzen/Budget): die
+ * Kamera-Position bestimmt nur das Fenster, nie das Platzierungs-Muster.
+ */
+export function grassWindowCells(
+  ccx: number,
+  ccy: number,
+  cameraPos: { x: number; z: number },
+): GrassWindowCell[] {
+  const r = Math.ceil(GRASS_VIEW_RADIUS_M / GRASS_CELL_M);
+  const cells: GrassWindowCell[] = [];
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const cx = ccx + dx;
+      const cy = ccy + dy;
+      if (cx < 0 || cy < 0) continue;
+      if (cx * GRASS_CELL_M >= SIM_SIZE_M || cy * GRASS_CELL_M >= SIM_SIZE_M) continue;
+      const px = (cx + 0.5) * GRASS_CELL_M;
+      const pz = (cy + 0.5) * GRASS_CELL_M;
+      const d = Math.hypot(px - cameraPos.x, pz - cameraPos.z);
+      if (d > GRASS_VIEW_RADIUS_M + GRASS_CELL_M) continue;
+      cells.push({ cx, cy, d });
+    }
+  }
+  cells.sort((a, b) => a.d - b.d || a.cx - b.cx || a.cy - b.cy);
+  return cells;
+}
+
+// --- Shader ---------------------------------------------------------------
+
+const VERT = /* glsl */ `
+  uniform float uTime;
+  attribute float aVariant;      // 0..3 — Halm-Varianten im Atlas
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  varying vec3 vNormal;
+  varying float vTint;
+  void main() {
+    // Atlas: jede Instanz sampelt ihre 16-px-Spalte (AD-R1: Varianten).
+    vUv = vec2((uv.x + aVariant) * ${(1 / 4).toFixed(4)}, uv.y);
+    vNormal = normalize(mat3(modelMatrix * instanceMatrix) * normal);
+    vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+    // Wind: Welt-Texel-Snap 1/32 m (Lookdev buildGrass) — keine Sub-Pixel-Schmiere.
+    float ph = fract(sin(dot(w.xz, vec2(12.9898, 78.233))) * 43758.5453);
+    float sway = sin(uTime * 1.6 + w.x * 0.9 + w.z * 0.6 + ph * 6.283) * 0.06 * uv.y;
+    w.x += floor(sway * 32.0) / 32.0;
+    vTint = ph;
+    vWorld = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`;
+
+const FRAG = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform vec3 uRamp[4];
+  uniform vec3 uMoonDir;
+  uniform vec3 uMoonCol;
+  uniform vec3 uAmb;
+  uniform vec3 uLanternPos;
+  uniform vec2 uLanternParams; // x gain, y radius
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  varying vec3 vNormal;
+  varying float vTint;
+
+  // 3 harte Toon-Stufen (Lookdev band3) — dieselbe Bandung wie der Boden.
+  float band3(float x, float a, float b, float c) {
+    return x < a ? 0.0 : (x < b ? 1.0 : (x < c ? 2.0 : 3.0));
+  }
+
+  void main() {
+    vec4 tex = texture2D(uMap, vUv);
+    if (tex.a < 0.5) discard;                    // Alpha-Test, kein Blend
+    float k = tex.g;                             // Halm-Höhe 0..1 (je Halm, AD-R1)
+    vec3 alb = k < 0.18 ? uRamp[0] : (k < 0.45 ? uRamp[1] : (k < 0.8 ? uRamp[2] : uRamp[3]));
+    alb *= 0.92 + 0.16 * vTint;                  // gleicher Farbton, Wert-Jitter
+
+    // AD-R1: echte Ebenen-Normale -> die drei Quads bekommen UNTERSCHIEDLICHE
+    // Toon-Bänder (Tiefe statt flacher Aufkleber). Etwas nach oben gemischt,
+    // damit die Halme nicht ins Schwarze kippen.
+    vec3 n = normalize(mix(vNormal, vec3(0.0, 1.0, 0.0), 0.55));
+    float ndl = 0.5 + 0.5 * max(0.0, dot(n, normalize(uMoonDir)));
+    float moon = band3(ndl * 0.5 + 0.5, 0.25, 0.55, 0.78);
+    float base = 0.24 + 0.12 * moon;
+    // Laterne: 3 harte Ringe wie der Boden, aber im Gras schwächer (AD-R1:
+    // das Gras war heller als der Held) — Mult 1,6 statt 2,1, wärmer Ton gedämpft.
+    vec3 d = uLanternPos - vWorld;
+    float dist = length(d);
+    float lr = max(1.0, uLanternParams.y);
+    float att = clamp(1.0 - dist / lr, 0.0, 1.0);
+    float ld = clamp(dot(n, normalize(d + vec3(0.0, 0.2, 0.0))) * 0.5 + 0.5, 0.0, 1.0);
+    float lan = band3(att * att * (0.35 + 0.65 * ld), 0.05, 0.2, 0.42) / 3.0;
+    float light = base * mix(1.0, 1.6, pow(lan, 0.75));
+    vec3 warm = mix(vec3(1.02, 1.0, 0.93), vec3(1.15, 1.0, 0.78), clamp(lan * 1.4, 0.0, 1.0));
+
+    gl_FragColor = vec4(alb * light * warm, 1.0);
+  }
+`;
+
+// --- Szene-Ebene ----------------------------------------------------------
+
+export interface GrassLantern {
+  x: number;
+  y: number;
+  z: number;
+  gain?: number;
+  radius?: number;
+}
+
+export interface GrassFieldOptions {
+  /** Requisiten/Steine für den dichten Ring (props.status.samples). */
+  props?: GrassPropAnchor[];
+  seed?: number;
+  maxInstances?: number;
+  /** Lichtung-Zentrum (Default: Spawn-Anker der Welt). */
+  clearing?: { x: number; z: number };
+}
+
+export class GrassField {
+  readonly group = new THREE.Group();
+  readonly mesh: THREE.InstancedMesh;
+  readonly material: THREE.ShaderMaterial;
+  private readonly props: GrassPropAnchor[];
+  private readonly seed: number;
+  private readonly maxInstances: number;
+  private readonly clearing: { x: number; z: number };
+  private readonly chunks = new Map<string, GrassTuft[]>();
+  private readonly sampler: GrassSampler;
+  private readonly matrix = new THREE.Matrix4();
+  private readonly quat = new THREE.Quaternion();
+  private readonly axisY = new THREE.Vector3(0, 1, 0);
+  private readonly pos = new THREE.Vector3();
+  private readonly scl = new THREE.Vector3();
+  private lastCellKey = "";
+  private readonly variants: Float32Array;
+  private readonly variantAttr: THREE.InstancedBufferAttribute;
+  private lastClearX = Number.NaN;
+  private lastClearZ = Number.NaN;
+  /** Anzahl aktuell instanzierter Büschel (≤ maxInstances). */
+  count = 0;
+
+  constructor(opts: GrassFieldOptions = {}) {
+    this.props = opts.props ?? [];
+    this.seed = opts.seed ?? 1234;
+    this.maxInstances = Math.min(GRASS_MAX_INSTANCES, opts.maxInstances ?? GRASS_MAX_INSTANCES);
+    this.clearing = opts.clearing ?? { x: 0, z: 0 };
+    this.group.name = "grass";
+
+    this.sampler = {
+      height: (x, z) => heightNearest(x, z),
+      walkable: (x, z) => walkableAt(x, z),
+      path: (x, z) => pathWeight(x, z, this.seed, SIM_SIZE_M),
+      clearing: (x, z) => Math.hypot(x - this.clearing.x, z - this.clearing.z) < GRASS_CLEARING_R_M,
+      // AD-R2: echte Prop-Grundfläche ausschließen (R + 0,2 m), nicht nur den Ring.
+      propBlocked: (x, z) => {
+        for (const p of this.props) {
+          const r = GRASS_PROP_FOOT_R_M + GRASS_PROP_CLEAR_M;
+          if (Math.hypot(x - p.x, z - p.z) < r) return true;
+        }
+        return false;
+      },
+    };
+
+    const texture = new THREE.DataTexture(
+      buildGrassTextureData(this.seed),
+      GRASS_TEXTURE_PX * GRASS_VARIANTS,
+      GRASS_TEXTURE_PX,
+      THREE.RGBAFormat,
+    );
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+    texture.needsUpdate = true;
+
+    this.material = new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: texture },
+        uRamp: { value: GRASS_RAMP_PALETTE.map((v) => new THREE.Color(v)) },
+        uMoonDir: { value: new THREE.Vector3(-0.55, 0.75, -0.35) },
+        uMoonCol: { value: new THREE.Vector3(0.42, 0.5, 0.68) },
+        uAmb: { value: new THREE.Vector3(0.1, 0.12, 0.19) },
+        uLanternPos: { value: new THREE.Vector3(0, 1.1, 0) },
+        uLanternParams: { value: new THREE.Vector2(1, 5.6) },
+        uTime: { value: 0 },
+      },
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      side: THREE.DoubleSide,
+    });
+
+    const geometry = this.crossGeometry();
+    // AD-R1: Variante je Instanz (0..3) — InstancedBufferAttribute, im update() gesetzt.
+    this.variants = new Float32Array(this.maxInstances);
+    this.variantAttr = new THREE.InstancedBufferAttribute(this.variants, 1);
+    geometry.setAttribute("aVariant", this.variantAttr);
+    this.mesh = new THREE.InstancedMesh(geometry, this.material, this.maxInstances);
+    this.mesh.name = "grass-mesh";
+    this.mesh.frustumCulled = false; // Instanzfenster folgt der Kamera
+    this.mesh.castShadow = false;
+    this.mesh.receiveShadow = false;
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.count = 0;
+    this.group.add(this.mesh);
+  }
+
+  /** Kreuz aus zwei 0,5-m-Quads, Fußpunkt bei y=0 (Lookdev buildGrass). */
+  private crossGeometry(): THREE.BufferGeometry {
+    // Drei Quads à 60° (Briefing/AD: Volumen; zwei Quads lesen sich als X).
+    const base = new THREE.PlaneGeometry(GRASS_QUAD_M, GRASS_QUAD_M);
+    base.translate(0, GRASS_QUAD_M / 2, 0);
+    const parts: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 3; i++) {
+      const q = base.clone();
+      q.rotateY((i * Math.PI) / 3);
+      parts.push(q.toNonIndexed());
+    }
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const nor: number[] = [];
+    for (const part of parts) {
+      pos.push(...part.attributes.position.array);
+      uv.push(...part.attributes.uv.array);
+      nor.push(...part.attributes.normal.array);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(uv), 2));
+    geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(nor), 3));
+    return geo;
+  }
+
+  private chunk(cx: number, cy: number): GrassTuft[] {
+    const key = `${cx}:${cy}`;
+    const cached = this.chunks.get(key);
+    if (cached) return cached;
+    const tufts = placeGrassChunk(cx, cy, this.seed, this.sampler, this.props);
+    this.chunks.set(key, tufts);
+    return tufts;
+  }
+
+  /**
+   * Instanzfenster um die Kamera neu aufbauen. Nur wenn die Kamera eine neue
+   * 8-m-Zelle betritt (oder force) — kein Matrix-Schreiben pro Frame.
+   */
+  update(cameraPos: { x: number; z: number }, tSec: number, lantern?: GrassLantern, force = false): void {
+    this.material.uniforms.uTime.value = tSec;
+    if (lantern) {
+      const u = this.material.uniforms.uLanternPos.value as THREE.Vector3;
+      u.set(lantern.x, lantern.y, lantern.z);
+      const p = this.material.uniforms.uLanternParams.value as THREE.Vector2;
+      p.set(lantern.gain ?? 1, lantern.radius ?? 5.6);
+    }
+
+    const ccx = Math.floor(cameraPos.x / GRASS_CELL_M);
+    const ccy = Math.floor(cameraPos.z / GRASS_CELL_M);
+    // Neu bauen bei Zellwechsel ODER wenn der Spieler/Laternenkreis sich > 1 m
+    // bewegt hat (dynamischer Ausschluss im Lichtkreis, AD-R1: kein Gras am
+    // Helden/Sockel — 8-m-Zellen allein ließen Büschel in den Pool wandern).
+    const moved = !Number.isFinite(this.lastClearX)
+      || Math.hypot(cameraPos.x - this.lastClearX, cameraPos.z - this.lastClearZ) >= 1;
+    const key = `${ccx}:${ccy}`;
+    if (!force && !moved && key === this.lastCellKey) return;
+    this.lastCellKey = key;
+    this.lastClearX = cameraPos.x;
+    this.lastClearZ = cameraPos.z;
+
+    // Ring von Zellen im Sichtradius (reine Funktion, Test pinnt Determinismus).
+    const cells = grassWindowCells(ccx, ccy, cameraPos);
+
+    let n = 0;
+    // Gleichmäßige Budget-Verteilung über das GANZE Sichtfenster: bei
+    // Überhang (mehr als maxInstances) wird gleichmäßig ausgedünnt (Stride)
+    // statt „nächste Zellen zuerst" — sonst ist der Fernbereich kahl.
+    const all: GrassTuft[] = [];
+    for (const cell of cells) all.push(...this.chunk(cell.cx, cell.cy));
+    const stride = Math.max(1, Math.ceil(all.length / this.maxInstances));
+    const start = all.length > 0 ? grassHash(ccx, ccy, this.seed) % stride : 0;
+    for (let i = start; i < all.length; i += stride) {
+      const t = all[i];
+      // Lichtkreis des Helden (Laterne) bleibt frei.
+      if (Math.hypot(t.x - cameraPos.x, t.z - cameraPos.z) < GRASS_LANTERN_CLEAR_R_M) continue;
+      this.pos.set(t.x, heightNearest(t.x, t.z) - 0.02, t.z);
+      this.variants[n] = grassHash(Math.round(t.x * 8), Math.round(t.z * 8), this.seed) % GRASS_VARIANTS;
+      this.quat.setFromAxisAngle(this.axisY, t.rot);
+      this.scl.set(t.scaleXZ, t.scaleY, t.scaleXZ);
+      this.matrix.compose(this.pos, this.quat, this.scl);
+      this.mesh.setMatrixAt(n, this.matrix);
+      n++;
+    }
+    this.count = n;
+    this.mesh.count = n;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.variantAttr.needsUpdate = true;
+  }
+}
+
+/** Fabrik — der Einbaupunkt in main.ts. */
+export function createGrassField(opts: GrassFieldOptions = {}): GrassField {
+  return new GrassField(opts);
+}
+
+// --- Probe-Anbindung (NUR Messpfad, kein Spielverhalten) -------------------
+
+/**
+ * Hängt die Gras-Ebene für die Lane-Probe in die LAUFENDE Szene, ohne
+ * `src/render3d/main.ts` zu editieren (fremder Claim). Die Szene kommt über
+ * den öffentlichen Truhen-Hook (`__lf3d.chest.stage.mesh.parent`); Requisiten
+ * über `__lf3d.sceneInfo().propSamples`. Ein rAF-Loop aktualisiert Fenster,
+ * Wind und Laterne aus dem Spielerstand.
+ */
+export function attachGrassProbe(lf3d: {
+  chest?: { stage?: { mesh?: THREE.Object3D } };
+  sceneInfo?: () => { propSamples?: { name: string; x: number; z: number }[] };
+  simSource?: { player?: () => { x: number; z: number } };
+}): { attached: boolean; count: number; props: number } {
+  const mesh = lf3d?.chest?.stage?.mesh;
+  const scene = mesh?.parent;
+  if (!scene) return { attached: false, count: 0, props: 0 };
+  const samples = lf3d.sceneInfo?.().propSamples ?? [];
+  const field = createGrassField({
+    props: samples.map((s) => ({ x: s.x, z: s.z })),
+    clearing: { x: lf3d.simSource?.player?.().x ?? 0, z: lf3d.simSource?.player?.().z ?? 0 },
+  });
+  scene.add(field.group);
+  // Vorab alloziert: kein Objekt-Literal je Frame (perf-check-Randbefund 1).
+  const cam = { x: 0, z: 0 };
+  const lamp: GrassLantern = { x: 0, y: 1.1, z: 0, gain: 1, radius: 5.6 };
+  const tick = (): void => {
+    const p = lf3d.simSource?.player?.() ?? cam;
+    cam.x = p.x;
+    cam.z = p.z;
+    lamp.x = p.x;
+    lamp.z = p.z;
+    // Kein force: Fenster wird nur bei Zellwechsel/Bewegung > 1 m neu geschrieben
+    // (Wind/Laterne aktualisiert update() immer) — kein Matrix-Rewrite pro Frame.
+    field.update(cam, performance.now() / 1000, lamp);
+    requestAnimationFrame(tick);
+  };
+  field.update({ x: 0, z: 0 }, 0, undefined, true);
+  requestAnimationFrame(tick);
+  return { attached: true, count: field.count, props: samples.length };
+}

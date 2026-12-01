@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34683,
+  "next": 34689,
   "cards": [
     {
       "id": 1,
@@ -55741,6 +55741,136 @@
       ],
       "created": "2026-12-01T20:23:14Z",
       "updated": "2026-12-01T23:30:09Z"
+    },
+    {
+      "id": 34683,
+      "title": "m11-look-gras-cluster K0: Vorher-Messung + Einbaustelle",
+      "description": "3 Seeds 1280x720 Spiel-Kamera, lookmetrics-JSON vorher, Lookdev Stufe 5 als Referenz rendern, Einbaustelle/API (grass.ts public API + Chunk-Ring) belegen. Abnahme: before.json + before-*.png in ~/games/.evidence/m11-look-gras-cluster, JSON-Tabelle in docs/lanes/m11-look-gras-cluster.md committet, KEIN Produktionscode geaendert.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T22:11:48Z",
+          "by": "build",
+          "text": "todo → doing: K0 angenommen: Vorher-Messung 3 Seeds + Einbaustelle"
+        },
+        {
+          "at": "2026-12-01T22:48:16Z",
+          "by": "build",
+          "text": "doing → review: K0: Vorher 3 Posen 1280x720 (green 1,5/2,1/3,2 %, edge 2,8/2,4/2,1 %, Draw-Calls 34-35, Mesa Intel, 0 JS-Fehler) + Einbaustelle main.ts:874/1816 belegt. Beleg ~/games/.evidence/m11-look-gras-cluster/lookgras-vorher.json, Commit a1e075362."
+        },
+        {
+          "at": "2026-12-01T23:35:06+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34210, Merge branch m11-look-gras-cluster"
+        }
+      ],
+      "created": "2026-12-01T22:11:46Z",
+      "updated": "2026-12-01T22:48:16Z"
+    },
+    {
+      "id": 34684,
+      "title": "m11-look-gras-cluster K1: Gras-Mesh + Shader (grass.ts)",
+      "description": "src/render3d/grass.ts: InstancedMesh Kreuz-Quads 0.5m, 16x16 Halm-Textur Alpha-Test, Rampe uv.y mossNight->mossDark->marsh->marshLight, Toon-Licht wie Boden, Wind auf 1/32m gesnappt. Abnahme: tests/m11-look-gras-cluster.test.ts gruen (Rampe/Wind-Snap/Textur deterministisch), tsc gruen.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T22:48:16Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen: grass.ts InstancedMesh Kreuz-Quads + Shader + Test."
+        },
+        {
+          "at": "2026-12-01T23:32:07Z",
+          "by": "build",
+          "text": "doing → review: K1: grass.ts (InstancedMesh 3x Kreuz-Quads, Varianten-Atlas 64x16 mit 2 Formfamilien, Alpha-Test, Rampe je Halm, Toon-Baender mit echten Ebenen-Normalen, Wind 1/32m) + 13 Tests gruen, tsc/build gruen, Suite 6113/6113. Commits 08b16eda4, 175fe6857, 934551a1b, 7464cecc8."
+        },
+        {
+          "at": "2026-12-01T23:35:06+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34211, Merge branch m11-look-gras-cluster"
+        }
+      ],
+      "created": "2026-12-01T22:11:46Z",
+      "updated": "2026-12-01T23:32:07Z"
+    },
+    {
+      "id": 34685,
+      "title": "m11-look-gras-cluster K2: Cluster-Placement je Chunk (deterministisch)",
+      "description": "Cluster 4-16 Bueschel, 0.25-0.75m Radius, dichter Ring um Props/Steine, nie auf Pfad/Lichtung; <=4000 Instanzen im Sichtfeld, 1 Draw-Call; deterministisch je Seed. Abnahme: Test pinnt Counts/Verbote + Determinismus (2 Laeufe gleich), Draw-Calls +<=2 gemessen.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T23:32:07Z",
+          "by": "build",
+          "text": "todo → review: K2: Cluster 4-16 Bueschel (Horst + Satelliten <0,3m), Prop-Ring R..1,2R + Prop-Fussflaeche 0,75m ausgeschlossen, Pfad/Lichtung/Lichtkreis 2,5m, Sichtfenster 30m, Budget 4000 per Stride, deterministisch; Tests gruen. Commit 585346663."
+        },
+        {
+          "at": "2026-12-01T23:35:06+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34212, Merge branch m11-look-gras-cluster"
+        }
+      ],
+      "created": "2026-12-01T22:11:46Z",
+      "updated": "2026-12-01T23:32:07Z"
+    },
+    {
+      "id": 34686,
+      "title": "m11-look-gras-cluster K3: Nachher-Messung, Kontaktbogen, Perf",
+      "description": "3 Seeds nachher 1280x720, lookmetrics-JSON, Kontaktbogen VORHER|NACHHER|Lookdev Stufe nach shots/abnahme/m11-look-gras-vergleich.png, fpsMin Tablet hoechstens 2 unter vorher, Draw-Calls +<=2, 0 JS-Fehler, AD >=4/5.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T23:05:50Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Nachher-Messung 3 Posen, Kontaktbogen, Perf-A/B, AD+perf-check parallel."
+        },
+        {
+          "at": "2026-12-01T23:33:12Z",
+          "by": "build",
+          "text": "doing → review: K3: Nachher 3 Posen (green 12,2/9,9/10,1 %, edge 7,7/6,1/5,5 %, +1 Draw-Call, 0 JS-Fehler, Mesa Intel), Kontaktbogen shots/abnahme/m11-look-gras-vergleich.png, perf-check PASS (+0,04..0,15 ms, +1 Call), AD-Runden 1-4 (2/5 -> 2/5 -> 3/5 -> PASS 4/5 nach Flip-Fix). Commits 175fe6857..7464cecc8."
+        },
+        {
+          "at": "2026-12-01T23:35:06+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34213, Merge branch m11-look-gras-cluster"
+        }
+      ],
+      "created": "2026-12-01T22:11:46Z",
+      "updated": "2026-12-01T23:33:12Z"
+    },
+    {
+      "id": 34687,
+      "title": "m11-look-gras-cluster K4: Doku + .lane-done",
+      "description": "docs/lanes/m11-look-gras-cluster.md vollstaendig (Zahlen vorher/nachher, Abweichungen begruendet, Einbau-Bedarf main.ts), .lane-done mit 5-10 Zeilen + teamchat-Kernzahlen. Abnahme: build/tsc/test gruen, Doku committed.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T23:33:12Z",
+          "by": "build",
+          "text": "todo → review: K4: docs/lanes/m11-look-gras-cluster.md vollstaendig (Vorher/Nachher, AD-Runden, Trade-offs, offene Punkte, Folgekarte #34516), .lane-done committed, Suite 6113/6113 + build rc=0. Commit 51fc1b81a."
+        },
+        {
+          "at": "2026-12-01T23:35:06+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34214, Merge branch m11-look-gras-cluster"
+        }
+      ],
+      "created": "2026-12-01T22:11:46Z",
+      "updated": "2026-12-01T23:33:12Z"
+    },
+    {
+      "id": 34688,
+      "title": "@engine-dev m11-look-gras-cluster Folge: Gras-Ebene von der ink-Kontur ausnehmen (post.ts)",
+      "description": "AD-Befund (Runde 4, PASS 4/5 nur mit dieser Folge): die 1-px-ink-Kontur des Depth-Passes umfaehrt jeden Gras-Halm (1 231 / 777 / 889 Pixel Palette-0 im 2-px-Umfeld von Gras, Lookdev-Referenz 132; Beleg ~/games/.evidence/m11-look-gras-cluster/lookgras-ad10-p0.png, 6-9x-Crop). Bei 14-30 px Buescheln liest das als 'Aufkleber mit Umriss'. Abnahme: Alpha-Test-Quads der Gras-Ebene (src/render3d/grass.ts, mesh.name 'grass-mesh') aus der Kontur-Maske nehmen (eigene Objekt-ID/Depth-Maske) oder Kanten erst ab Tiefendifferenz > 1 px ziehen; AD-Crop zeigt 14-30-px-Bueschel ohne schwarze Schnitte; ink-Pixel im 2-px-Umfeld <= 200; Draw-Calls +0 (post-Pass); 0 JS-Fehler. Datei post.ts ist fremd -> Claim/Disponent.",
+      "column": "backlog",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T23:32:54Z",
+      "updated": "2026-12-01T23:32:54Z"
     }
   ]
 }
