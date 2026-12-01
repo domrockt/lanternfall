@@ -1,0 +1,23 @@
+Lane m11-render3d-boden-stempel-dichte (Boden-Stempel-Teppich -> lesbare Struktur)
+Claim: assets/world/detail-set.ts (Rezept-Daten) + eigene Test/Probe/Doku/Shot-Pfade.
+
+Messung (Probe EIN Lauf, Kamera game/boden, Seed 1234, Renderer Mesa Intel RPL-S, gates 8/8):
+- DetailLayer.count 16 899 -> 9 011 = 53,3 % (Ziel <= 55 %); flache Decals 11 077 -> 6 939.
+- compareAE flache Decals aus/an 640x360: 6 280 px (2,73 %) -> 5 304 px (2,302 %);
+  Ziel 2,5 % um 0,20 pp verfehlt (Briefing-Baseline 1 380 px war die AUFRECHTE Ebene).
+- Makro halten/steigen: crack 1 177->1 358, root 856->1 045, rinne 617->717, moss_isle 315->386;
+  Masse runter: tuft 3 927->1 724, pebble 2 412->696, moss_fleck 1 662->502.
+- Kanten 8,9-138,4 Bild-px (Ziel >= 6); fpsMin 59,5/59,9 (vsync-gedeckelt); Draw-Calls 9 = 9;
+  0 JS-Fehler; tsc/build rc=0; 5 872/5 872 Tests.
+- Reviewer-FAIL behoben: clusterWeight auf [0,1] geklemmt, clusterCellM validiert,
+  Feldformel eine Quelle, Literal-Hash a1de7af6 gepinnt, Probe-Gates (fpsMin/AE/Kanten),
+  flache Decals rendern w x w (h inert) -> Hoehen zurueckgenommen, Breiten auf 1/32 m.
+- Scope-Wahrheit: VIER fremde Ist-Pins auf das neue Soll gesetzt (ground-detail,
+  nahband-decals, bone-minsize, worldgen-boden-detail), Begruendung in Doku/Commits.
+
+AD: FAIL 1,8/5. Kernbefund: der sichtbare Teppich ist NICHT die flache Decal-Ebene
+(Ausblenden 0-1 411 px/200x200), sondern Bodenkachel (groundtex.ts) + fehlender
+Lichtterm in details.ts DETAIL_FRAG. Folgekarten #33168 (Shader-Lichtterm) und
+#33169 (Bodenkachel-Varianten); requests.md 18:4xZ. Doku: docs/lanes/m11-render3d-boden-stempel-dichte.md;
+Belege ~/games/.evidence/m11-render3d-boden-stempel-dichte/stempel-dichte-{before,after}.json + PNGs;
+shots/abnahme/m11-boden-stempel-dichte-kontakt.png.

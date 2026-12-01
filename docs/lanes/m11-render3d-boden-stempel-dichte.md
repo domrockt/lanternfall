@@ -130,18 +130,19 @@ nicht unter Ist.
 | moss_fleck | 1 662 | 502 | 30 % | 59 | Rand-Füllung |
 | tritte | 1 145 | 618 | 54 % | 74 | Weg-Marke |
 | mushlight | 204 | 204 | 100 % | 22 | Licht-Akzent |
-| crack | 1 177 | 1 361 | 116 % | 282 | **Makro**, eigenes 6-m-Feld |
+| crack | 1 177 | 1 358 | 115 % | 281 | **Makro**, eigenes 6-m-Feld |
 | root | 856 | 1 045 | 122 % | 131 | **Makro**, eigenes 7-m-Feld |
-| rinne | 617 | 727 | 118 % | 114 | **Makro**, eigenes 8-m-Feld |
+| rinne | 617 | 717 | 116 % | 114 | **Makro**, eigenes 8-m-Feld |
 | moss_isle | 315 | 386 | 123 % | 42 | **Makro**, eigenes 5-m-Feld |
 | puddle | 487 | 541 | 111 % | 62 | **Makro**, eigenes 6-m-Feld |
 
-**Gesamt 16 899 → 9 189 (54,4 %)**; flache Decals 11 077 → 6 952 (62,8 %).
+**DetailLayer 16 899 → 9 011 (53,3 %)**; flache Decals 11 077 → 6 939 (62,6 %).
+(`placeDetails` 16 755 → 8 867; `DetailLayer.count` = placeDetails + 144 Schilf.)
 Die Makro-Arten clustern mit eigenem Salz (Risse/Wurzeln/Rinnen/Inseln/Pfützen
 in Feldern statt Fläche), die Masse-Arten bleiben auf dem geteilten Feld
 (echte kahle Flecken über alle Arten).
 
-**Vertragsänderung (begründet):** drei fremde Tests pinnten den alten dichten
+**Vertragsänderung (begründet):** vier fremde Tests pinnten den alten dichten
 Ist-Stand und mussten auf das neue Soll gesetzt werden:
 - `tests/render3d-ground-detail.test.ts` (`MIN_PER_TYPE`: tuft 1800→620,
   pebble 800→260, leaf 400→130, clod 300→150, bone 150→120) — Vertrag von
@@ -151,6 +152,8 @@ Ist-Stand und mussten auf das neue Soll gesetzt werden:
   anderer Lanes den Vertrag nicht falsch rot machen".
 - `tests/render3d-bone-minsize.test.ts` (Knochen-Anzahl 528 → 165) — dessen
   Vertrag ist Platzierung/Sprite-Bindung, nicht die Dichte.
+- `tests/worldgen-boden-detail.test.ts` (`detail_moss_fleck` 280 → 180) —
+  Floor war 55–65 % des alten Ist, das neue Ist (3×3) ist 248.
 Neue Floors liegen bei ~65 % des neuen Ist (fangen „Art verschwunden/zu dünn"
 weiter ab). Der übergeordnete Maßstab ist Doms Briefing (weniger Masse).
 
@@ -163,19 +166,30 @@ Die ≥ 6-Bild-px-Kante war schon vor der Lane erfüllt (kleinste Art Kiesel
 Makro-Decals größer + **engerer** Jitter (die Silhouette schrumpft nicht mehr
 auf 70 %), Masse kleiner (kein Stempel-Look).
 
-| Art | vorher (m) | nachher (m) | Jitter | Kante 640×360 |
-|---|---|---|---:|---:|
-| crack | 1,7 × 0,6 | 2,4 × 0,9 | 0,80–1,25 | 103,5 px |
-| rinne | 1,8 × 0,5 | 2,6 × 0,75 | 0,80–1,25 | 139,1 px |
-| moss_isle | 1,6 × 1,4 | 1,8 × 1,55 | 0,85–1,15 | 103,1 px |
-| root | 1,3 × 0,4 | 2,0 × 0,6 | 0,80–1,25 | 94,8 px |
-| puddle | 1,1 × 0,8 | 1,5 × 1,05 | 0,85–1,25 | 71,8 px |
-| tritte | 1,0 × 0,4 | 1,4 × 0,55 | 0,80–1,20 | 61,5 px |
-| bone | 0,5 × 0,16 | 0,6 × 0,19 | 0,70–1,30 | 43,5 px |
-| clod | 0,55 × 0,34 | 0,7 × 0,42 | 0,60–1,50 | 22,3 px |
-| tuft | 0,55 × 0,4 | 0,45 × 0,34 | 0,60–1,30 | 24,4 px |
-| pebble | 0,22 × 0,13 | unverändert | 0,60–1,40 | 8,4 px |
-| leaf | 0,16 × 0,16 | unverändert | 0,70–1,30 | 8,9 px |
+| Art | Breite vorher | Breite nachher | Jitter | Kante 640×360 (n) |
+|---|---:|---:|---|---:|
+| crack | 1,7 | **2,375** | 0,80–1,25 | 127,7 px (n=12) |
+| rinne | 1,8 | **2,625** | 0,80–1,25 | 138,4 px (n=3) |
+| moss_isle | 1,6 | **1,8125** | 0,85–1,15 | 110,7 px (n=2) |
+| root | 1,3 | **2,0** | 0,80–1,25 | 105,5 px (n=10) |
+| puddle | 1,1 | **1,5** | 0,85–1,25 | 78,7 px (n=6) |
+| tritte | 1,0 | **1,375** | 0,80–1,20 | 63,5 px (n=5) |
+| bone | 0,5 | **0,59375** | 0,70–1,30 | 43,5 px (n=4) |
+| moss_fleck | 0,8 | **0,84375** | 0,75–1,25 | 44,0 px (n=4) |
+| clod | 0,55 | **0,6875** | 0,60–1,50 | 27,1 px (n=3) |
+| tuft | 0,55 | **0,4375** | 0,60–1,30 | 23,8 px (n=16) |
+| pebble | 0,22 | unverändert | 0,60–1,40 | 10,7 px (n=7) |
+| leaf | 0,16 | unverändert | 0,70–1,30 | 8,9 px (n=3) |
+
+**Wichtig (reviewer-Befund):** der Flat-Zweig des Shaders (`details.ts:622`:
+`p = base + (t*cx + b*(uv.y-0.5)) * w`) nutzt **nur die Breite** — flache
+Decals sind Quadrate `Breite × Breite`, `sizeM[1]` wirkt nur bei aufrechten
+Billboards (tuft/mushlight). Die in K3 zunächst mitgesetzten Höhen sind
+wirkungslos und wurden auf die Originalwerte zurückgenommen; die Tabelle
+nennt deshalb nur die Breite. Alle Breiten jetzt in 1/32-m-Schritten
+(32 Texel/m, ganzzahlige Texelbreite). Nebenbefund für Folgebedarf: der
+Shader ignoriert das Seitenverhältnis der Decals (Riss/Rinne könnten
+schmaler sein als breit).
 
 Die 2,2-m-Moos-Insel las laut Vorlane als „grüner Teppich" — deshalb bleibt
 `moss_isle` bei max. 1,8 × 1,15 = **2,07 m**. Alle fünf flachen Groß-Decals
@@ -195,42 +209,115 @@ Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
 
 | Größe | before | after | Tor |
 |---|---:|---:|---|
-| DetailLayer gesamt | 16 899 | 9 189 | **54,4 % ≤ 55 %** ✔ |
-| flache Decals | 11 077 | 6 952 | 62,8 % |
-| compareAE flach 640×360 | 6 280 px (2,73 %) | **5 380 px (2,335 %)** | 2,5 % — **−0,17 pp** ✖ |
-| compareAE flach 1280×720 | 22 063 px (2,39 %) | 21 214 px (2,302 %) | – |
-| Kanten je Art 640×360 | 8,3–98,3 px | 8,4–139,1 px | ≥ 6 px ✔ |
+| DetailLayer.count | 16 899 | 9 011 | **53,3 % ≤ 55 %** ✔ |
+| flache Decals | 11 077 | 6 939 | 62,6 % |
+| compareAE flach 640×360 | 6 280 px (2,73 %) | **5 304 px (2,302 %)** | 2,5 % — **−0,20 pp** ✖ |
+| compareAE flach 1280×720 | 22 063 px (2,39 %) | 21 019 px (2,281 %) | – |
+| Kanten je Art 640×360 | 8,3–98,3 px | 8,9–138,4 px | ≥ 6 px ✔ |
 | Draw-Calls 640/1280 | 9 / 9 | 9 / 9 | +0 ✔ |
-| Dreiecke | 77 844 | 62 094 | ↓ ✔ |
-| fpsMin 640×360 / 1280×720 | s. Hinweis | **59,2 / 59,9** | ≥ 55 ✔ |
+| Dreiecke | 77 844 | 62 068 | ↓ ✔ |
+| fpsMin 640×360 / 1280×720 | s. Hinweis | **59,5 / 59,9** | ≥ 55 ✔ |
+| Probe-Gates (`gates` im JSON) | – | 8/8 true | ✔ |
 | JS-Fehler | 0 | 0 | 0 ✔ |
 | Determinismus | same | same | ✔ |
 
-Hinweis FPS: der `before`-Lauf entstand mit dem alten Tight-Loop (Zahl 106/250,
+Hinweis FPS: der `before`-Lauf entstand mit dem alten Tight-Loop (106/250,
 nicht vergleichbar, weil `gl.finish` die Submit-Zeit misst). Der `after`-Lauf
-misst echt im rAF-Loop (500-ms-Buckets, ohne PNG-Encode); 59,2/59,9 ist ein
-gültiger Min-Wert gegen das Tor 55. Da der after-Stand **weniger** Instanzen
+misst im rAF-Loop (500-ms-Buckets, ohne PNG-Encode) — **vsync-gedeckelt**,
+also ein „keine Drops"-Indikator, kein Rohleistungs-Messwert; 59,5/59,9 gegen
+das Tor 55. Die Probe-Gates prüfen jetzt fpsMin, AE>0 und Kanten mit. Da der after-Stand **weniger** Instanzen
 und identische Draw-Calls hat, ist die Last nicht gestiegen.
 
-Hinweis AE: 2,335 % liegt 0,17 pp unter dem Briefing-Ziel 2,5 %. Das Ziel wurde
+Hinweis AE: 2,302 % liegt 0,20 pp unter dem Briefing-Ziel 2,5 %. Das Ziel wurde
 gegen die falsch zugeordnete 1 380-px-Baseline (aufrechte Ebene) gesetzt; die
-echte flache Baseline war 2,73 %. Mit 62,8 % der Instanzen ist die flache
-Ebene bei 85,7 % der alten AE-Fläche — pro Stempel also +37 % Wirkung. Mehr
+echte flache Baseline war 2,73 %. Mit 62,6 % der Instanzen ist die flache
+Ebene bei 84,5 % der alten AE-Fläche — pro Stempel also +35 % Wirkung. Mehr
 Fläche ginge nur über noch größere Decals (Risiko „grüner Teppich", AD-Grenze
 2,2 m) oder über Kontrast, der nicht datenseitig erreichbar ist (s. unten).
 Rest dokumentiert, kein Nachwürfeln.
 
 ---
 
+### Methoden-Grenzen (ehrlich)
+
+- **Kanten-Statistik:** n je Art ist klein (moss_isle n=2, rinne n=3, leaf n=3,
+  clod n=3) — die Mittelwerte sind Indikatoren, keine harten Messwerte; `n`
+  steht im JSON. Die Projektion ignoriert den Shader-Nahboost
+  (`details.ts:613`, bis +35 % unter 9 m) → gemeldete Kanten sind dort bis
+  ~12 % zu klein (konservativ).
+- **Suchlauf:** die Bisektion unterstellt Monotonie von `count(density)`,
+  obwohl `cellSize`/`gridN` und damit das Maskenschema mit der Dichte springen.
+  Sie ist eine Heuristik über 14 Stichproben; das Ergebnis wurde danach
+  nachgemessen (`--verify`) und gegen die Floors geprüft.
+- **fpsMin** aus 500-ms-rAF-Buckets ist vsync-gedeckelt (≤ ~60) — taugt als
+  „keine Drops"-Indikator, nicht als Rohleistungs-Messwert.
+- **`sizeM[1]`** flacher Decals wird nicht gerendert (Quadrat `w × w`) — der
+  Shader ignoriert Seitenverhältnisse; Riss/Rinne könnten schmaler sein
+  (Folgebedarf `details.ts`, zusammen mit dem Lichtterm).
+
 ## Abnahme (messbar)
 
 | # | Kriterium | Urteil |
 |---|---|---|
-| 1 | Instanzen ≤ 55 % von K0, Determinismus | **PASS** — 9 189 / 16 899 = 54,4 %; Hash-Test + `determinism.same` grün |
-| 2 | compareAE flach ≥ 2,5 % (5 760 px) | **FAIL (knapp)** — 5 380 px = 2,335 %; Baseline-Korrektur + Begründung oben |
-| 3 | 4x-Crop zeigt Einzelstempel mit Kontur; AD ≥ 4/5 | s. „AD-Abnahme" unten |
-| 4 | fpsMin ≥ 55, Calls nicht steigen, 0 Fehler, tsc, Tests | **PASS** — 59,2/59,9; 9 = 9; 0; tsc rc=0; 5 872/5 872 |
-| 5 | nur eigene Dateien, `.lane-done` | PASS bis auf die 3 begründeten Ist-Pin-Updates in fremden Tests (s. K2) |
+| 1 | Instanzen ≤ 55 % von K0, Determinismus | **PASS** — 9 011 / 16 899 = 53,3 %; Literal-Hash-Test + `determinism.same` grün |
+| 2 | compareAE flach ≥ 2,5 % (5 760 px) | **FAIL (knapp)** — 5 304 px = 2,302 %; Baseline-Korrektur + Begründung oben |
+| 3 | 4x-Crop zeigt Einzelstempel mit Kontur; AD ≥ 4/5 | **FAIL 1,8/5** — AD-Urteil unten; Nachbesserungsrunde (K3-R2) gelaufen, Ursache liegt außerhalb der Rezept-Daten |
+| 4 | fpsMin ≥ 55, Calls nicht steigen, 0 Fehler, tsc, Tests | **PASS** — 59,5/59,9; 9 = 9; 0; tsc rc=0; 5 872/5 872 |
+| 5 | nur eigene Dateien, `.lane-done` | PASS bis auf **vier** begründete Ist-Pin-Updates in fremden Tests (s. K2) |
+
+---
+
+## AD-Abnahme (#33167): FAIL 1,8 / 5 — und was das ehrlich bedeutet
+
+Art-Director gegen ZIELBILD (`Wissen/zielbild/ZIELBILD.png`), eigene Pixelprüfung
+unabhängig von der Lane-Probe:
+
+| Kriterium | Note | Befund |
+|---|---:|---|
+| lesbare Struktur im Nahband | 2 | Riss/Pfütze/Rinne/Moos-Insel/Wurzel als Silhouette nicht unterscheidbar (schwarz, kein Saum, keine Innenstufe) |
+| keine Sprenkel/Tapeten-Wirkung | 1 | Teppich unverändert: identische Klecksform, gleichmäßige Dichte, keine kahlen Zonen |
+| keine harten Rechteck-Kanten | 3 | organisch, aber reines Schwarz ohne 1-px-Saum, gerade Steg-Enden synthetisch |
+| Palette / Töne vs ZIELBILD | 2 | keine Fremdfarbe, aber Boden graugrün statt torfig-braun, Lichtkreis rot-orange statt amber, 0 % Türkis vs 9,3 % |
+| Gesamt gegen ZIELBILD-Boden | 1 | „zwei verschiedene Welten" |
+| **Gesamt** | **1,8/5** | **FAIL** (Schwelle ≥ 4) |
+
+**Der entscheidende Messbefund des AD:** der sichtbare schwarze Klecks-Teppich
+ist **nicht** die flache Decal-Ebene. Ausblenden aller flachen Decals
+(`uFlat = 1`) ändert in 200×200-Ausschnitten **0–1 411 px (0–3,5 %)**; der
+Teppich bleibt stehen. Vorher→Nachher unterscheidet sich das Spielbild in
+**8 590 px (3,7 %, 5 % Fuzz)**. Das deckt sich mit meiner eigenen
+ohne-flach-Aufnahme und der AE-Messung (2,3 %): die Dichte-Reduktion trifft
+eine Ebene, die im Bild nur ~2,3 % der Pixel stellt.
+
+**Nachbesserungsrunde (eine, wie im Briefing vorgesehen):** K3-R2 — Makro-Arten
+nochmals +10–20 % größer (crack 2,4 × 0,9 · rinne 2,6 × 0,75 · root 2,0 × 0,6),
+Masse kleiner, Dichte per Suchlauf nachgezogen (Instanzen 9 011, AE 2,302 %).
+Ergebnis: AD bleibt bei 1,8/5 — die Ursache ist datenseitig nicht erreichbar.
+
+**Folgebedarf (belegt, außerhalb des Claims dieser Lane):**
+
+1. **`src/render3d/details.ts` — `DETAIL_FRAG` hat keinen Lichtterm**
+   (Z. 640 ff.): flache Decals bleiben auch im Laternenkreis fast schwarz
+   (`#0B0A09`), jedes Rezept sieht gleich aus. Nötig: Toon-Licht (Schlüssel
+   oben-links, 3 Stufen, warmer Laternen-Falloff, kühler Mondanteil) + 1-px
+   Kantensaum — sonst macht keine Dichte-/Größen-Tabelle die Formen lesbar.
+   Erwarteter Gewinn: Kriterien 1 und 4 (Struktur + Tonlage).
+2. **Bodenkachel als eigentliche Teppich-Quelle** (`src/worldgen/groundtex.ts`
+   bzw. der 3D-Boden-Sampler; laut AD: Nass-Patches + Torfrissnetz + Feinkorn,
+   512 px / 4 m, nur `GROUND_TILE_VARIANTS = 2`). Nötig: Kachel 4 m → 8 m,
+   Varianten 2 → 4–6, Nass-Patches weicher/größer, Risse als 1-px-Linien mit
+   Saum statt „Klecks + Steg". Erwarteter Gewinn: Kriterien 2 und 3.
+   *Attribution noch zu bestätigen* (der AD hat sie über die ohne-flach-Differenz
+   hergeleitet; die Lane konnte Terrain nicht ausblenden — Datei tabu).
+3. **Licht/Post** für den rot-orangen statt amberfarbenen Kegel
+   (`src/render3d/lights.ts` / `post.ts`) — Kriterium 4.
+
+**Was diese Lane trotzdem liefert:** Determinismus, 0 JS-Fehler, gleiche
+Draw-Calls bei 47 % weniger Instanzen (16 899 → 9 011), makro Betonte
+Verteilung mit eigenen Cluster-Feldern, Größen-/Kanten-Korridor 8,4–139 px,
+und die belegte Ursachen-Zuordnung (welche Ebene den Teppich stellt) — als
+Hygiene- und Mess-Grundlage für die beiden Folgekarten, **nicht** als
+Seh-Erfolg.
 
 ---
 
