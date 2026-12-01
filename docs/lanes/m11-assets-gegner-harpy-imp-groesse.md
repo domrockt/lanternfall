@@ -84,3 +84,54 @@ selbst nutzt diesen Pfad fuer die Bake-Extraktion). Drei Laeufe, gleiche Pose/Ka
 - Belege: `~/games/.evidence/m11-assets-gegner-harpy-imp-groesse/vorher/`
   (`probe.json`, `probe-run{1,2,3}.json`, `probe-run*.log`, `harpy-huell.png`, `imp-huell.png`,
   `kontaktbogen-alle-weich-hart.png`).
+
+## K2 FIX — Zell-Zuschnitt/Fill-Neuableitung (2026-12-01)
+
+**Werkzeug:** `scripts/m11-gegner-harpy-imp-groesse.mjs` (neu; Muster
+`m11-wisp-zellbleed-import.mjs`: eigener PNG-Decoder/-Encoder, reine Messfunktionen).
+
+**Befund am Sheet (vor Fix):** Die hoechste Zelle ist bei harpy die Rueckenansicht
+(Reihe 2, `frame 0, dir 2`, 84 px) und bei imp die Seitenansicht (Reihe 1/3, 84 px). Am
+Ober-/Unterrand dieser Zellen stehen **1–2 px breite Fransenzeilen** (Kamm-, Schwanz-,
+Hornspitze), die im 96→~50-px-Nearest-Frame unter dem 3-px-Silhouettenboden der Probe
+liegen. `computeContentFill` zaehlt sie aber als Fuellung (87,5 %), obwohl der gezeichnete
+Frame nur ~84 % (harpy) bzw. ~83 % (imp) zeigt.
+
+**Regel (vorab festgelegt, `MIN_ROW_PX = 3`):** Je Zelle wird die Alpha-BBox am Ober- und
+Unterrand auf Zeilen mit **>= 3 deckenden Texeln** zurueckgeschnitten; nur diese Randzeilen
+werden transparent (RGB=0). Das Innere, die Zell-Zuordnung (0=S, 1=W, 2=N, 3=Spiegel(W)),
+das 96-px/4×4-Layout, binaeres Alpha und die Palette (max. 8 Toene je Zelle) bleiben
+unveraendert. 3 px ist exakt der Silhouettenboden der frozen Probe (`DIFF_FN`:
+"eine Zeile zaehlt nur als Silhouette, wenn sie >= 3 Figurenpixel hat") — damit messen
+Sheet und Renderer dieselbe Figur. Kein Re-Forge, kein Renderer-Eingriff.
+
+**Quelle:** die auf main abgenommene 384²-Ableitung (`atlas.png`), die den 512²-Block-Inhalt
+der Schmiede-Ableitung 1:1 traegt und in `m11-assets-gegner-sheet-hardalpha` binaer/1-px-Kontur
+gehaertet wurde. Ein erneutes 512er-Resampling wuerde diese AD-Abnahme (Palette/Kontur)
+verwerfen; der Zuschnitt ist deshalb ein reiner Rand-Crop der validierten Ableitung.
+Bei imp wurde die Ableitung aus derselben Quelle (`imp_albedo.png`) in
+`m11-assets-zellframing-rest-a` mit Union-Bbox `{x0:-5,y0:-9,side:291}` erzeugt, bei harpy in
+`...-rest-b` mit `{x0:-11,y0:-10,side:296}` — beide Fenster bleiben unangetastet.
+
+**Ergebnis (`--apply --write`, Beleg `~/games/.evidence/.../apply.json`):**
+
+| Typ | Fill vorher | Fill nachher | entfernte Fransenzeilen (Zellen) | Bleed | Alpha binaer | Palette max |
+|---|---|---|---|---|---|---|
+| harpy | 0,8750 (84 px) | **0,8542** (82 px) | 2 (r2c0: 1 oben + 1 unten) | 0/0 | ja | 8 |
+| imp | 0,8750 (84 px) | **0,8438** (81 px) | 3 (r1/r3c3: 2 oben + 1 unten u. a.) | 0/0 | ja | 8 |
+
+Erwartete Quad-/Sichtaenderung: harpy ×0,875/0,8542 = **+2,4 %**, imp ×0,875/0,8438 = **+3,7 %**
+(K4 misst nach). Sheet-sha256 nach Fix: harpy `a582ed7f…cdba`, imp `d4cfd5db…615e`.
+Vorher/Nachher-4x-Kontaktbogen (unverzerrt): `~/games/.evidence/.../{harpy,imp}-vorher-nachher-4x.png`
+— sichtbar nur die 1–2-px-Spitzen kuerzer, Koerper/Silhouette unveraendert.
+
+**Folgen (bewusst, nicht in dieser Karte versteckt):**
+
+- Die per-Typ-Hashes in `public/v2/enemies/atlas-combined.json` sind nach jeder Sheet-Aenderung
+  stale (Test `tests/render3d-atlas-ktx2-rebake.test.ts` verlangt "neu backen"). Der
+  dokumentierte Repo-Schritt `node scripts/m11-atlas-ktx2-bake.mjs` wird deshalb in K4
+  ausgefuehrt (kein Handedit an `atlas-combined.*`).
+- Vier Fremd-Tests pinnen die alten Fills/Outlier (kante-groesse, klassen-bind-rest,
+  klassenband, sheet-hardalpha). Das ist ein **beabsichtigter Vertragswechsel** dieser Lane;
+  die Pins werden mit den K4-Messwerten aktualisiert und im Commit begruendet.
+
