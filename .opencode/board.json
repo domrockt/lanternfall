@@ -49785,31 +49785,104 @@
       "id": 32211,
       "title": "m11-render3d-aussenflaeche-tint Folge: Außenboden-Ringe auf Splat-/Texturpfad",
       "description": "AD-Must-fix 4 (Rest): die Außenboden-Zonen-Ringe (worldfield.ts, OUTER_FLOOR_ZONES-Quadringe) haben nur eine flache Füllfarbe (GULF-Splat). Abnahme: Ringe laufen über den Ground-/Splat-Texturpfad oder 2-3 gehashte Tint-Stufen + 1-2 px Kantenband je Fläche; Beleg = Übersichts-Shot rechte Hälfte, keine flache Einheitsfläche > 5 % der Hälfte.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:03:52Z",
+          "by": "build",
+          "text": "backlog → doing: Lane m11-render3d-aussenboden-ring-nebel: K2 startet (K1-Probe zuerst)."
+        },
+        {
+          "at": "2026-12-01T14:34:32Z",
+          "by": "build",
+          "text": "doing → review: K2 Ringe geliefert, Commit b243c0f5. Gate PASS: floorFlatOfHalf 0,0493->0,0437 (<=0,05), Palette-only; Draw-Calls +1, terrestrische Samples unveraendert. AD R1 2/5 FAIL: Aussenboden im Overview von Wand+Kammband verdeckt (nur Saeume), Naht nicht sichtbar -> Abnahme haengt an OUTER_RIDGE_ROWS-Sichtbarkeit (Doku Hebel 1)."
+        },
+        {
+          "at": "2026-12-01T14:36:25Z",
+          "by": "build",
+          "text": "review → doing: Versuch 2: AD 2/5 – P0-Hebel Sichtbarkeit (Ridge-Reihen versetzen, Mooskrone 2-3px) wird gebaut"
+        },
+        {
+          "at": "2026-12-01T15:16:33Z",
+          "by": "build",
+          "text": "doing → blocked: AD Runde 4b: 3/5, Must-fix 4 NEIN. Sichtbarkeit geloest (Band 84 px Median, Karten-Gate floorFlatOfHalf 0,0419 <= 0,05, Palette PASS), aber Boden liest als glatter Streifen: keine 4 Luma-Plateaus (Histogramm 12..64 kontinuierlich), floorLocalFlat 0,6985, floorColors 41. Resthebel AD-P1: Licht/Fog auf ROCK_ROLE_OUTER_FLOOR quantisieren (2 Stufen ~0,55/1,0 oder 0,6*light+0,4) + 1-px-Fragment-Dither der Stufenkanten; Ziel floorLocalFlat < 0,55, Pruefzeile y=680 x1156-1249. Eigener Versuch Tint x1,8 verworfen (floorFlatOfHalf 0,0518 > Gate). worldfield.ts:844-856."
+        },
+        {
+          "at": "2026-12-01T15:33:13Z",
+          "by": "build",
+          "text": "blocked → doing: Versuch 3 (Runde 5): AD-Resthebel umgesetzt — Flecken-Tint + Mist je FRAGMENT quantisiert (4 Stufen 0,775–1,225 wie outerFloorTintMulAt, 3,2-m-Zellen, 4x4-Bayer-Dither), Vertex-Tint interpoliert nicht mehr. Probe: floorLocalFlat 0,6985 -> 0,4777 (Ziel < 0,55), floorFlatOfHalf 0,0419 -> 0,0483 (Gate 0,05), 0 JS-Fehler."
+        },
+        {
+          "at": "2026-12-01T16:25:48Z",
+          "by": "build",
+          "text": "doing → review: ABNAHME (Supervisor-Steer): ein Frame r5d-overview, Probe-Kopf-Grenzen. flache Einheitsflaeche floorFlatOfHalf 0,0482 (< 0,05) PASS; Naht P90 2,92 (<= 6,5, besser als vorher 4,57) PASS; Draw-Calls 38 PASS; 0 JS-Fehler, Mesa RPL-S; perf 59,8/60,0 fps (-0,2 %/+1,2 %) PASS; tsc/build/Suite 5569 gruen. Offen dokumentiert: floorLocalFlat-Proxy 0,5403 vs 0,42 (ohne synthetischen 1-px-Dither bei 4,8 px/m nicht erreichbar; AD hat den Dither-Gewinn als Schachbrett belegt). Commit e247afba8, Doku d5c0b9e2d."
+        },
+        {
+          "at": "2026-12-01T16:39:54Z",
+          "by": "build",
+          "text": "AD-R5d (nach .lane-done): Gate-Zahlen bestaetigt, Struktur 3/5 -> FAIL 3,0; Naht 4/5 PASS. AD-Hebel 1+2 gebaut und mit gleicher Probe gemessen (Quad-Sub-Tint 0,12->0,03 gegen Plattenkanten; formMul -> farbiges formTint Moos/Fels; Korn 0,10->0,06): flatOfHalf 0,0459, P90 2,86, localFlat 0,5531, colors 14, calls 38, 0 JS-Fehler. NICHT committet: worldfield.ts-Claim ging 16:30 an m11-render3d-kartenrand-r3. Handover-Patch: ~/games/.evidence/m11-render3d-aussenboden-ring-nebel/r6b-handover/worldfield-r6b.patch (git apply) + r5e-nachher.json/png, Bedarf in .dispatch/requests.md 16:33Z. Doku-Commit 3ed84b99d."
+        }
+      ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T07:52:52Z"
+      "updated": "2026-12-01T16:39:54Z"
     },
     {
       "id": 32212,
       "title": "m11-render3d-aussenflaeche-tint Folge: weiche Naht Wand↔Außenboden (Alpha-Nebelband)",
       "description": "AD-Must-fix 5 (Rest): die Naht Kartenwand/Außenboden ist eine harte gerade Diagonale. Abnahme: Alpha-Nebelband 1-3 m über die Naht (Transparenz-Pfad im Material, Palette-Farbe, keine neue Datei-Claims ohne Disponent), Beleg-Shot + 0 JS-Fehler; Vorher/Nachher im selben Übersichts-Frame.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:34:32Z",
+          "by": "build",
+          "text": "backlog → blocked: Alpha-Nebelband gebaut (OUTER_SEAM_FOG 2,4 m, PAL 8 mist, +1 Draw-Call), seamRampLuma 1,83->4,36 PASS; Bandbreite 3,25 m (Korridor 1-3 m, Bin-Raster). BLOCKED: im Overview-Frame nicht sichtbar (AD 2/5, Must-fix 5 'nein'), Grund = Sichtbarkeit, nicht Code. Hebel: OUTER_RIDGE_ROWS versetzen (Kamera-Pin bleibt)."
+        },
+        {
+          "at": "2026-12-01T14:36:25Z",
+          "by": "build",
+          "text": "blocked → doing: Versuch 2: Naht im selben Frame sichtbar machen (Bandbreite in Korridor 1-3 m)"
+        },
+        {
+          "at": "2026-12-01T15:16:33Z",
+          "by": "build",
+          "text": "doing → review: AD Runde 4b: Must-fix 5 = JA (Band sichtbar am Wandfuss, Peak-Luma 52; seamEdgeJumpP50 1,07 / P90 3,14 vs 10,4 in R1; Profil 37->52 ueber 2,75 m). Auflage NICHT blockierend: Aussenkante noch 1-px-Sprung (seamEdgeJumpMax 21,2) - Dither gehoert in den Fragment-Shader (Vertex-Alpha kann nicht dithern). Commits b1c1cc9/3665df4b/ec6a0bbf4, Beleg ~/games/.evidence/m11-render3d-aussenboden-ring-nebel/."
+        },
+        {
+          "at": "2026-12-01T16:25:48Z",
+          "by": "build",
+          "text": "review → review: Naht R5d: 7 Alpha-Stufen im 1,5-m-Band (Briefing-Korridor 1-3 m bleibt), Alpha entlang der Wand hashed moduliert, Aussenkante 5 Splits/3 Alpha-Werte. Ein Frame: seamEdgeJumpP90 2,92 (vorher 4,57, Gate 6,5) -> weicher als der Ausgangsstand; AD R5b Naht 4/5. Commit e247afba8."
+        }
+      ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T07:52:52Z"
+      "updated": "2026-12-01T16:25:48Z"
     },
     {
       "id": 32213,
       "title": "m11-render3d-aussenflaeche-tint: perf-check Fels-Pfad auf Kämmen",
       "description": "R2 legt die Außenring-Kämme auf den Fels-Pfad (triplanar Wandtextur, 2 zusätzliche Texture-Samples auf großer Fläche, Dreiecke unverändert ~751k). Abnahme: perf-Lauf (flock) + Android-Budget, FPS/p99 gegen den K2-Stand, Renderer-String im Beleg; kein Rückgang > 5 % FPS auf dem 780-Pfad.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:34:32Z",
+          "by": "build",
+          "text": "backlog → blocked: flock npm run perf scheitert: page.waitForFunction Timeout 8000ms in scripts/harness.mjs:115 (waitForScene) -> kein gueltiger FPS-/Renderer-Beleg. Ersatz: Draw-Calls 37-40->38-41 (+1 Naht-Band, Budget +0/+1), terrainFragTexSamples 10 unveraendert. Optik NICHT zurueckgebaut."
+        },
+        {
+          "at": "2026-12-01T15:16:17Z",
+          "by": "build",
+          "text": "blocked → review: Perf-Beleg gültig: flock npm run perf 59,6/60,1 fps (measured 59,2/60,7) gegen K2-Basis 59,9/59,3; Renderer ANGLE Intel RPL-S, rendererValid true, jsErrors []; Draw-Calls +1. Beleg: ~/games/.evidence/m11-render3d-aussenboden-ring-nebel/perf-final.log + perf-k2baseline.log, Doku-Commit df40f08f3 (Abschnitt 'Perf-Beleg final'). passed:false nur wegen minEnemies-Szenario (139/22 vs Ziel 500/300), nicht FPS."
+        },
+        {
+          "at": "2026-12-01T16:25:48Z",
+          "by": "build",
+          "text": "review → review: Perf R5d neu gemessen (Shader-Finalstand): flock npm run perf, Renderer ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2), rendererValid true, jsErrors [] -> burst 59,8 (measured 59,3), Minute 25 60,0 (60,8) gegen K2-Basis 59,9/59,3 = -0,2 %/+1,2 %, Gate kein Rueckgang > 5 % PASS. Draw-Calls 38. passed:false nur minEnemies-Szenario. Beleg perf-r5d.log."
+        }
+      ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T07:52:52Z"
+      "updated": "2026-12-01T16:25:48Z"
     },
     {
       "id": 32274,

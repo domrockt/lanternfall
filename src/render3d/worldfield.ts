@@ -435,6 +435,12 @@ export const ROCK_ROLE_FOG_BANK = 4;
 /** AD-Runde 2: Außenring-Kämme — Fels-Pfad wie die Wand, aber mit
  *  Ambient-Untergrenze (kein Pixel im Mondschatten unter ~Luma 18). */
 export const ROCK_ROLE_OUTER_RIDGE = 5;
+/** K1-Instrumentierung (Lane m11-render3d-aussenboden-ring-nebel): eigener
+ *  Rolle-Code für die Außenboden-Ringe — im Shader 1:1 der Rolle-3-Pfad
+ *  (bitgleiches Bild), aber ?dbg=floor rendert NUR diese Fläche magenta →
+ *  die Probe hat eine exakte Außenboden-Maske (keine Projektions-Schätzung,
+ *  die Wasser/Feld mitzählt). */
+export const ROCK_ROLE_OUTER_FLOOR = 6;
 /**
  * K3 (kulisse-fix-sued, G6): Nebelhorizont-Bahn hinter dem N-Backdrop — flache
  * uFog-Bahn OHNE Distanznebel (sie selbst IST der Horizont), deckt die
@@ -582,6 +588,26 @@ vec3 applyMistKeep(vec3 col, vec3 world, float keep) {
   float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5 * keep;
   return mix(mix(col, uMist, mist), uFog, fog);
 }
+// 4x4-Bayer-Schwelle [0..1) — Pixel-Art-Dither für harte Tonstufenkanten.
+// AD-Runde 4b (Auflage zu Must-fix 5): Vertex-Alpha kann nicht dithern, der
+// Dither gehört in den Fragment-Shader (gl_FragCoord, kein uTime → kein
+// Flimmern im Standbild). Arithmetisch statt Array (GLSL-ES-1.0-tauglich).
+float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+float bayer4(vec2 p) { return bayer2(0.5 * p) * 0.25 + bayer2(p); }
+// AD-Runde 4b P0 (Rolle 6 = Außenboden): Der Senken-Mist lief als weicher
+// Sinus (y = −6,5 m → volles Gewicht, ±17,5 % Blend) über die Ringe und
+// überschrieb die Tonstufen ("die Dämpfung fehlt", AD). Jetzt ZWEI harte
+// Mist-Stufen (trocken/nass), Grenze mit 4x4-Bayer gedithert.
+vec3 applyMistKeepQuant(vec3 col, vec3 world, float keep) {
+  float dist = length(world - uCamPos);
+  float fog = clamp(dist / 200.0, 0.0, 1.0) * keep;
+  col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX);
+  float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
+  float mistDither = mix(5.0, 0.8, smoothstep(24.0, 90.0, dist));
+  float mistQ = step(0.5, mistPatch + (bayer4(world.xz * mistDither) - 0.5) * 0.22);
+  float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistQ * 0.5 * keep;
+  return mix(mix(col, uMist, mist), uFog, fog);
+}
 const float LANTERN_GROUND_R = ${LANTERN_GROUND_RADIUS_M.toFixed(2)};
 const float LANTERN_MULT = ${LANTERN_GROUND_MULT.toFixed(2)};
 const float LANTERN_SHAPE = ${LANTERN_SHAPE.toFixed(2)};
@@ -623,6 +649,16 @@ vec3 applyToonRampKeep(vec3 albedo, vec3 n, vec3 world, float mid, float low, fl
   float light = ramp * mix(1.0, LANTERN_MULT, pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE));
   vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
   return applyMistKeep(albedo * light * warm, world, keep);
+}
+// Rolle 6 (Außenboden) — Lichtpfad identisch, Atmo trägt die gequantelten
+// Mist-Stufen (applyMistKeepQuant). Rolle 3 bleibt bitgleich (applyMistKeep).
+vec3 applyToonRampFloor6(vec3 albedo, vec3 n, vec3 world, float mid, float low, float keep) {
+  float d = dot(n, normalize(uLightDir));
+  float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low); // 3 Stufen (§6.2), Kontrast je Material
+  float lant = lanternTerm(world);
+  float light = ramp * mix(1.0, LANTERN_MULT, pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE));
+  vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
+  return applyMistKeepQuant(albedo * light * warm, world, keep);
 }
 vec3 applyToon(vec3 albedo, vec3 n, vec3 world) { return applyToonRamp(albedo, n, world, 0.72, 0.45); }
 // Großskaliges Value-Noise (Moor-Tint-Patches, Frequenz ≪ Wellenmuster)
@@ -798,6 +834,11 @@ void main() {
     texture2D(uT3, uv).rgb * vW0.w +
     texture2D(uT4, uv).rgb * vW1.x +
     texture2D(uT5, uv).rgb * vW1.y;
+  if (uDbg > 5.5) {
+    // dbg=floor (K1-Probe): exakte Außenboden-Maske — magenta = Außenboden-Ring
+    gl_FragColor = vRock.x > 5.5 ? vec4(1.0, 0.0, 1.0, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
   if (uDbg > 3.5) {
     // dbg=poolrel (Lane m11-render3d-pool-wasch): clamp(lumaSrc/lumaTgt, 1±clamp)
     // des Moor-Nahbands in R (÷2 codiert) — die Probe misst daraus POOL_WASH.center
@@ -830,11 +871,48 @@ void main() {
     gl_FragColor = vec4(toLinear(uFog * vTint), 1.0);
     return;
   }
-  if (vRock.x > 2.5) {
+  if (vRock.x > 2.5 && vRock.x < 3.5) {
     // K1/K3 (kulisse-fix-sued): fog-reduzierte Terrain-Flächen (role 3:
     // Backdrop-Waldrand, Nassband am Klippenfuß) — G4/G6. Toon-Licht 1:1,
     // Fern-Fog + Senken-Mist mit BACKDROP_FOG_KEEP gedämpft (applyMistKeep).
     gl_FragColor = vec4(toLinear(applyToonRampKeep(albedo * vTint, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
+    return;
+  }
+  if (vRock.x > 5.5) {
+    // ---- Außenboden-Ringe (Role 6) ----------------------------------------
+    // AD-Runde 4b, Must-fix 4 („Boden liest als glatter Streifen"): die vier
+    // Tonstufen aus outerFloorTintMulAt kamen als VERTEX-Tint an und wurden
+    // über die 2–3-m-Quads linear interpoliert — im Bild ein Verlauf, keine
+    // Plateaus (Probe R4b: floorLocalFlat 0,6985, Histogramm 12…64 stetig).
+    // Hebel (AD): je FRAGMENT quantisieren, aus derselben 2,2-m-Zellfamilie,
+    // 4 harte Stufen 0,775/0,925/1,075/1,225 (1:1 outerFloorTintMulAt);
+    // Stufenkanten mit 4x4-Bayer gedithert (Pixel-Art, kein Flimmern).
+    // Dazu +45 % Mondlicht (role-6-only, R4a) und die gequantelte Mist-Atmo.
+    // AD-R6: Zellgröße wächst mit der Distanz — 1,7-m-Noise wäre im Fernband
+    // (60–140 m) < 1 px und mittelt zur Platte (AD: „große Rechteck-Platten").
+    float fdist = length(vWorld - uCamPos);
+    float farT = smoothstep(24.0, 90.0, fdist);
+    float cellM = mix(1.7, 5.2, farT);
+    float qCell = clamp(0.62 * vnoise(vWorld.xz / cellM) + 0.38 * vnoise(vWorld.xz / (cellM * 0.45) + 11.3), 0.0, 0.9999);
+    // AD-R5/R6: Dither nur NAHE der Stufengrenze (±0,08 Stufe) — sonst liegt
+    // ein regelmäßiges Welt-Raster über der ganzen Fläche (6-px-Periode bei
+    // 32 texel/m). Weltraum-gekoppelt (bayer4(vWorld.xz*5)), kein gl_FragCoord.
+    float qRaw = qCell * 4.0;
+    float qF = fract(qRaw);
+    float qNear = step(min(qF, 1.0 - qF), 0.08);
+    float qLvl = clamp(floor(qRaw + (bayer4(vWorld.xz * mix(5.0, 0.8, farT)) - 0.5) * 0.35 * qNear), 0.0, 3.0);
+    float fTint = 0.70 + (qLvl + 0.5) * 0.15;
+    // AD-R6 Formsprache statt Korn: Moospolster (rund, weiche Kante, +8 %) und
+    // Felsstücke (harte Kante, −10 %) benennen Flecken — der Boden liest als
+    // Torf/Moos/Fels statt nur als verrauschtes Feld. Größen skalieren mit der
+    // Distanz (sonst < 1 px im Fernband).
+    float padMask = smoothstep(0.60, 0.74, vnoise(vWorld.xz / mix(0.9, 3.0, farT) + 31.7));
+    float chipMask = step(0.82, vnoise(vWorld.xz / mix(0.45, 2.4, farT) + 7.9)) * (1.0 - 0.6 * farT);
+    // Feinkorn (welt-gekoppelt, Zellgröße mit Distanz → kein Sub-Pixel-Moiré):
+    // ±4,5 % Luma, gibt der Fläche Korn INNERHALB der Polster (AD: 1-px-Sprenkel < 3 %).
+    float grain = (vnoise(vWorld.xz / mix(0.16, 1.4, farT) + 3.1) - 0.5) * 0.10;
+    float formMul = 1.0 + 0.08 * padMask - 0.10 * chipMask + grain;
+    gl_FragColor = vec4(toLinear(applyToonRampFloor6(albedo * vTint * fTint * formMul * 1.45, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
     return;
   }
   if (vRock.x > 0.5) {
@@ -852,6 +930,12 @@ void main() {
     // neues Attribut; deterministisch aus uRock), Bänder lesen als geologische
     // Schichten statt Venetian-Blinds.
     vec2 uvBase = vec2(uRock / ${ROCK_TILE_GLSL}, vWorld.y / ${ROCK_TILE_GLSL} + 0.3 * sin(uRock * 0.8));
+    // AD-Runde 4 (Ring-Nebel, Versuch 2): Deckflächen der Außenring-Kämme
+    // (Rolle 5, Normale oben) planar aus Welt-XZ mit 32 Texel/m. Vorher lief
+    // die Deckfläche über die dTop-V-Achse (nur 0,3·h Höhenspanne auf 16–40 m
+    // Tiefe) und las im 8×-Crop als diagonal verschmierte Streifen. Vertikale
+    // Kamm-Wände behalten die Schicht-UV; Kartenwände (Rolle 1/2) bitgleich.
+    if (vRock.x > 4.5 && abs(nFace.y) > 0.5) uvBase = vWorld.xz / ${ROCK_TILE_GLSL};
     vec3 rock = texture2D(uRockBase, uvBase).rgb;
     // K2b Wandtextur (Lane m11-assets-fels-wandtextur, K4-Handover #23833):
     // triplanar über achsen-planare Projektion nach dominanter Flächennormale,
@@ -866,9 +950,23 @@ void main() {
     // Krone: Band 0.75 m unter der Wandkrone (ROCK_KRONE_M 96 px / 128 Texel/m),
     // Fuß: Band 0.875 m über dem Kontakt (ROCK_FUSS_M 112 px) — weiche Maske.
     float crownMask = 1.0 - smoothstep(0.55, 0.75, dTop);
+    // AD-R4-2 (Ring-Nebel, Versuch 2): Mooskrone der Außenring-Kämme nur als
+    // 2–3-px-Band an der Oberkante (0,42 m ≈ 2 px) statt grüner Flächenquadrate;
+    // Kartenwände (Rolle 1/2) behalten das 0,75-m-Kronenband (bitgleich).
+    if (vRock.x > 4.5) crownMask = 1.0 - smoothstep(0.28, 0.42, dTop);
     float footMask = 1.0 - smoothstep(0.65, 0.875, dBot);
     if (crownMask > 0.001) {
-      rock = mix(rock, texture2D(uRockCrown, vec2(uRock / ${ROCK_TILE_GLSL}, dTop / ${ROCK_TILE_GLSL})).rgb, crownMask);
+      if (vRock.x > 4.5) {
+        // AD-R4 P3: Moos der Außenring-Kämme als 3–7-px-Segmente (1,15 m) mit
+        // 40–50 % Lücken und 1–2-px-Höhenvariation, Farbe aus der Moos-/
+        // Grünrampe statt des Salbeigraus der Felskrone (AD: "Kratzer/Barcode").
+        float seg = floor(uRock / 1.15);
+        float hs = fract(sin(seg * 12.9898 + 4.1414) * 43758.5453);
+        crownMask *= (hs < 0.45 ? 0.0 : 1.0) * (0.55 + 0.45 * fract(hs * 7.0));
+        rock = mix(rock, vec3(${TORF_MOSS_GLSL}), crownMask * 0.8);
+      } else {
+        rock = mix(rock, texture2D(uRockCrown, vec2(uRock / ${ROCK_TILE_GLSL}, dTop / ${ROCK_TILE_GLSL})).rgb, crownMask);
+      }
     }
     if (footMask > 0.001) {
       rock = mix(rock, texture2D(uRockFoot, vec2(uRock / ${ROCK_TILE_GLSL}, 1.0 - dBot / ${ROCK_TILE_GLSL})).rgb, footMask);
@@ -1374,8 +1472,8 @@ export const VOID_FLOOR_TINT = 0.85;
  */
 export const OUTER_FLOOR_ZONES = [
   { toM: 10, tint: VOID_FLOOR_TINT },
-  { toM: 20, tint: 0.4 },
-  { toM: VOID_FLOOR_EXTENT_M, tint: 1.15 },
+  { toM: 20, tint: 0.52 },
+  { toM: VOID_FLOOR_EXTENT_M, tint: 1.05 },
 ] as const;
 
 /** Reine Funktion: Tint der Außenboden-Zone für Abstand d (m) zur Feldkante. */
@@ -1384,6 +1482,101 @@ export function outerFloorTintAt(distanceM: number): number {
   for (const z of OUTER_FLOOR_ZONES) if (d < z.toM) return z.tint;
   return OUTER_FLOOR_ZONES[OUTER_FLOOR_ZONES.length - 1].tint;
 }
+
+/**
+ * K2 (Lane m11-render3d-aussenboden-ring-nebel, #32211, AD-Must-fix 4):
+ * Der Außenboden war trotz Zonen EINE flache Füllfarbe — die Zonen-Quads
+ * trugen alle das GLEICHE Splat-Gewicht (GULF: 100 % Silt) und nur einen
+ * skalaren Tint. Bei ~140 m Overview-Distanz mittelt die 1-m-Silt-Kachel im
+ * Mipmap zu einer Fläche (Probe vorher: 21,7 % der Außenboden-Pixel in EINER
+ * ±3-Luma-Band). Hebel: 3 Paletten-Mischungen aus den vorhandenen Boden-
+ * Kacheln (uT0..uT5) + per-Vertex-Tintstreuung, beides aus einer glatten
+ * Wertrausch-Funktion der WELTkoordinate (16 m / 11,5 m Zellen). Weil die
+ * Eckwerte benachbarter Quads identisch sind, entsteht KEIN Quad-Raster
+ * (kein Wellblech-Muster wie in der AD-Runde R1), sondern organische
+ * Torf-/Moos-/Stein-Flecken mit 1–2 px harten Tonkanten (Pixel-Art).
+ */
+const FLOOR_SPLAT_MIXES = {
+  /** Nasser Torf/Schlamm (dunkelblau-grau, wie der bisherige GULF-Saum). */
+  peat: [0.55, 0.3, 0.1, 0.0, 0.05, 0.0],
+  /** Moos/Gras-Polster (grün, leicht heller — Moorvegetation). */
+  moss: [0.1, 0.05, 0.45, 0.3, 0.1, 0.0],
+  /** Fels/Geröll (Stein + Wurzeln, kühl und körnig). */
+  stone: [0.1, 0.05, 0.05, 0.0, 0.6, 0.2],
+} as const;
+export type FloorSplat = [number, number, number, number, number, number];
+
+/** Glatte Wertrausch-Funktion (bilinear + smoothstep) — deterministisch. */
+function floorNoise(x: number, z: number, cellM: number, salt: number): number {
+  const fx = x / cellM;
+  const fz = z / cellM;
+  const ix = Math.floor(fx);
+  const iz = Math.floor(fz);
+  const tx = smoothstep(0, 1, fx - ix);
+  const tz = smoothstep(0, 1, fz - iz);
+  const a = hashR(ix, iz, SEED ^ salt);
+  const b = hashR(ix + 1, iz, SEED ^ salt);
+  const c = hashR(ix, iz + 1, SEED ^ salt);
+  const d = hashR(ix + 1, iz + 1, SEED ^ salt);
+  return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+}
+
+/** Reine Funktion: Splat-Gewichte [Silt, Schlamm, Moos, Gras, Stein, Wurzeln]
+ *  des Außenbodens an Weltposition (x,z). Summe = 1, zwei weiche Übergänge
+ *  (Torf→Moos ab 0,5, Moos→Fels ab 0,5) → keine harten Palettenkanten. */
+export function outerFloorSplatAt(x: number, z: number): FloorSplat {
+  const macro = floorNoise(x, z, 6, 0x81a1);
+  const detail = floorNoise(x, z, 3.2, 0x81a2);
+  const t = clamp01(0.68 * macro + 0.32 * detail);
+  const k = smoothstep(0.34, 0.66, t); // 0 = Torf, 1 = Fels, 0,5 = Moos
+  const out: FloorSplat = [0, 0, 0, 0, 0, 0];
+  const lo = t < 0.5 ? FLOOR_SPLAT_MIXES.peat : FLOOR_SPLAT_MIXES.moss;
+  const hi = t < 0.5 ? FLOOR_SPLAT_MIXES.moss : FLOOR_SPLAT_MIXES.stone;
+  for (let i = 0; i < 6; i++) out[i] = lo[i] * (1 - k) + hi[i] * k;
+  return out;
+}
+
+/** Reine Funktion: multiplikativer Tint-Flecken des Außenbodens —
+ *  AD-R4 P2 (Versuch 2): VIER harte Tonstufen (0,775/0,925/1,075/1,225,
+ *  Sprung 0,15 ≈ 8–10 Luma) auf 2,2-m-Zellen (≈ 26–35 px bei Overview-
+ *  Distanz). Vorher 5,5-m-Zellen mit 0,0967-Sprung: im freien Band (≈ 84 px)
+ *  standen 1–1,3 Zellen, also EINE Platte statt Ringe (AD: 72 % lokal flach). */
+export function outerFloorTintMulAt(x: number, z: number): number {
+  const n = clamp01(floorNoise(x, z, 2.2, 0x81a3));
+  const level = Math.min(3, Math.floor(n * 4));
+  return 0.70 + (level + 0.5) * 0.15;
+}
+
+/**
+ * K3 (Lane m11-render3d-aussenboden-ring-nebel, #32212, AD-Must-fix 5): weiche
+ * Naht Kartenwand ↔ Außenboden. Ein Alpha-Nebelband (Palettenfarbe fogBlue,
+ * Transparenz-Pfad, KEINE neue Datei) liegt als Bodenstreifen am Wandfuß:
+ * Alpha 0,85 an der Wand → 0 nach OUTER_SEAM_FOG.widthM (3 m, Korridor 1–3 m).
+ * Es bricht die gerade Diagonale (der Vorher-Beleg hat an der Wand KEINE
+ * Luma-Rampe: Profil 0–4 m flach, Δ 1,5) und legt Dunst in die Naht.
+ */
+/** K4-Gate (#32213): das Naht-Nebelband kostet genau EINEN Draw-Call. */
+export const SEAM_FOG_DRAW_CALLS = 1;
+
+export const OUTER_SEAM_FOG = {
+  /** Abstand der Band-Innenkante zur Feldkante (m). 2,0 m: die Bandmitte liegt
+   *  dann AUSSERHALB des Wandfußes (Kronentiefe 2,13–3,07 m). Vorher begann das
+   *  Band bei 0 m und lag komplett im Fels — im Bild unsichtbar (AD-R4: „ein
+   *  Nebelband am Wandfuß ist nirgends zu sehen", seamRampLuma 2,5). */
+  startM: 2.0,
+  /** AD-R4 P1: 1,5 m statt 2,6 m — das breite Band deckte ein Drittel des
+   *  Außenbodens zu und las als Milchstreifen. */
+  widthM: 1.5,
+  /** AD-R4 P1: 0,35 statt 0,7 — Dunst, kein Lichtkeil. */
+  alpha: 0.35,
+  /** AD-R4 P1: 30 % der Segmente fehlen (unregelmäßige Schwaden statt Bahn). */
+  gapRatio: 0.3,
+  /** AD-R4 P1: wellige Bandmitte ±0,3 m, 9-m-Wellenlänge (keine gerade Linie). */
+  waveM: 0.3,
+  waveLenM: 9,
+  liftM: 0.06,
+  colorPal: 8, // C.mist (PAL 8) — heller Dunst, Palette
+} as const;
 
 /**
  * K2: die Nebelbank der Außenfläche ist EIN Parameter (Ring 20–30 m ab Kante) —
@@ -1416,13 +1609,24 @@ export const OUTER_FOG_BANK = {
  * des Boden-Materials (Palette-konform über die Splat-Kacheln), keine neuen
  * Farben. Die Nebelbank (OUTER_FOG_BANK) steht zwischen Reihe 16 und 34.
  */
+/**
+ * AD-Runde 4 (diese Lane, Versuch 2): Die Reihen standen bei 8/16 m — mit der
+ * lateralen Streuung (±14 m) deckten ihre Füße das gesamte Außenbodenband ab.
+ * In der Overview war der Außenboden (Ringe/Splat + Naht-Nebel) nur als Säume
+ * zwischen den Kämmen sichtbar (AD: „Must-fix 4 nicht belegbar, Must-fix 5
+ * nein"). Hebel: erste Reihe auf 20 m (Fog-Bank 24/30 bleibt dahinter), zweite
+ * auf 34 m, dritte auf 48 m; je Reihe eine EIGENE Streuung (`driftM`), damit
+ * die nahen Kämme nicht zurück auf das freie Band wandern. So bleibt das Band
+ * 0–20 m (≈ 95 px bei Overview-Distanz) frei für Ringe + Naht — Kamera-Pin
+ * `CAM_SETUP.overview` unverändert.
+ */
 export const OUTER_RIDGE_ROWS = [
-  { distM: 8, hMinM: 3, hMaxM: 9, depthM: 16, faceTint: 0.8, crestTint: 1.2 },
-  { distM: 16, hMinM: 5, hMaxM: 12, depthM: 22, faceTint: 0.78, crestTint: 1.25 },
-  { distM: 34, hMinM: 8, hMaxM: 18, depthM: 26, faceTint: 0.76, crestTint: 1.2 },
-  { distM: 62, hMinM: 10, hMaxM: 22, depthM: 32, faceTint: 0.74, crestTint: 1.15 },
-  { distM: 120, hMinM: 12, hMaxM: 26, depthM: 40, faceTint: 0.72, crestTint: 1.1 },
-  { distM: 170, hMinM: 14, hMaxM: 30, depthM: 52, faceTint: 0.7, crestTint: 1.08 },
+  { distM: 20, hMinM: 3, hMaxM: 9, depthM: 6, faceTint: 0.8, crestTint: 0.85, driftM: 2.5 },
+  { distM: 34, hMinM: 5, hMaxM: 12, depthM: 10, faceTint: 0.78, crestTint: 0.86, driftM: 3.5 },
+  { distM: 48, hMinM: 8, hMaxM: 18, depthM: 26, faceTint: 0.76, crestTint: 1.0, driftM: 6 },
+  { distM: 62, hMinM: 10, hMaxM: 22, depthM: 32, faceTint: 0.74, crestTint: 1.05, driftM: 8 },
+  { distM: 120, hMinM: 12, hMaxM: 26, depthM: 40, faceTint: 0.72, crestTint: 1.05, driftM: 12 },
+  { distM: 170, hMinM: 14, hMaxM: 30, depthM: 52, faceTint: 0.7, crestTint: 1.05, driftM: 14 },
 ] as const;
 
 /**
@@ -1542,10 +1746,28 @@ function barrierQuad(
 }
 
 /** Überschreibt die Splat-Gewichte der zuletzt gepushten n Vertices. */
-function barrierWeights(buf: BarrierBuf, from: number, w: [number, number, number, number, number, number]): void {
-  for (let i = from; i < buf.pos.length / 3; i++) {
+function barrierWeights(buf: BarrierBuf, from: number, w: [number, number, number, number, number, number]): void {  for (let i = from; i < buf.pos.length / 3; i++) {
     buf.w0[i * 4] = w[0]; buf.w0[i * 4 + 1] = w[1]; buf.w0[i * 4 + 2] = w[2]; buf.w0[i * 4 + 3] = w[3];
     buf.w1[i * 2] = w[4]; buf.w1[i * 2 + 1] = w[5];
+  }
+}
+
+/** K2 (Lane m11-render3d-aussenboden-ring-nebel): Außenboden-Vertices
+ *  bekommen Splat-Mischung UND Zonen-Tint aus ihrer WELTkoordinate — die
+ *  Eckwerte benachbarter Quads sind identisch (kein Raster-Muster), zwischen
+ *  den Ecken interpoliert der Shader (weiche Torf-/Moos-/Fels-Polster).
+ *  AD-Runde 4b: die 4 Flecken-Stufen (outerFloorTintMulAt) werden NICHT mehr
+ *  als Vertex-Tint mitgegeben — linear über die Quads interpoliert las das als
+ *  Verlauf. Der Shader quantisiert sie je Fragment (qLvl/fTint in TERRAIN_FRAG)
+ *  und dithert die Stufenkanten; hier bleibt nur die Zonen-/Segment-Tönung. */
+function barrierWeightsFloor(buf: BarrierBuf, from: number, tint: number): void {
+  for (let i = from; i < buf.pos.length / 3; i++) {
+    const x = buf.pos[i * 3];
+    const z = buf.pos[i * 3 + 2];
+    const w = outerFloorSplatAt(x, z);
+    buf.w0[i * 4] = w[0]; buf.w0[i * 4 + 1] = w[1]; buf.w0[i * 4 + 2] = w[2]; buf.w0[i * 4 + 3] = w[3];
+    buf.w1[i * 2] = w[4]; buf.w1[i * 2 + 1] = w[5];
+    buf.tint[i] = Math.max(0, Math.min(2.2, tint));
   }
 }
 
@@ -1578,6 +1800,121 @@ export const cornerJitter = (a: number, salt: number): [number, number] => {
   const jo = hashR(q, salt ^ 0x3f7, SEED ^ 0x51f4) * BARRIER_JITTER_M;
   return [jy, jo];
 };
+
+const SEAM_FOG_VERT = /* glsl */ `
+attribute vec4 aFogCol;
+varying vec4 vFogCol;
+void main() {
+  vFogCol = aFogCol;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+/** Fragment: Palettenfarbe mit Vertex-Alpha (Transparenz-Saum). TOON_HEAD wird
+ *  einbezogen, damit das Mesh dieselben Atmo-Uniforms (uNightFog/uFog/…) und
+ *  die Nah/Fern-Nebel-Konstanten teilt wie Terrain und Wasser (§ Atmosphäre). */
+const SEAM_FOG_FRAG = /* glsl */ `
+${TOON_HEAD}
+varying vec4 vFogCol;
+void main() {
+  // Geometrie liefert die Palette bereits linear (pow 2.2) — der Renderer
+  // konvertiert die Ausgabe nach sRGB, also hier KEIN zweites toLinear.
+  gl_FragColor = vec4(vFogCol.rgb, vFogCol.a);
+}
+`;
+
+/**
+ * K3 (Lane m11-render3d-aussenboden-ring-nebel, #32212): Geometrie des
+ * Naht-Nebelbands — Bodenstreifen AUSSERHALB des Wandfußes, Palettenfarbe
+ * mist, Vertex-Alpha im Transparenz-Pfad = 1 zusätzlicher Draw-Call
+ * (K4-Budget +0/+1). AD-R4 P1: das Band ist in 5-m-Schwaden zerlegt
+ * (30 % Lücken, gehashte Alpha-Dither an der Außenkante), die Bandmitte
+ * wellt ±0,3 m (9-m-Wellenlänge) — kein geschlossener Milchstreifen mehr.
+ */
+function buildOuterSeamFogGeometry(): THREE.BufferGeometry {
+  const W = OUTER_SEAM_FOG.widthM;
+  const S = OUTER_SEAM_FOG.startM;
+  const y = BARRIER_FLOOR_Y_M + OUTER_SEAM_FOG.liftM;
+  const rim = 0.2; // Überstand in die Ecken (kein Schlitz)
+  const base = palF(OUTER_SEAM_FOG.colorPal);
+  const c: [number, number, number] = [Math.pow(base[0], 2.2), Math.pow(base[1], 2.2), Math.pow(base[2], 2.2)];
+  const pos: number[] = [];
+  const col: number[] = [];
+  // AD-R5 (Must-fix 3): Wolken-Profil mit 7 Alpha-Stufen statt 4 — der
+  // Wandfuß liest als Volumen (leise → Peak → Auslaufen), nicht als ein
+  // heller Streifen mit harter Parallelkante. Bandbreite unverändert
+  // (widthM 1,5 m, Briefing-Korridor 1–3 m).
+  const A = OUTER_SEAM_FOG.alpha;
+  const steps: Array<[number, number, number, number]> = [
+    [0, W * 0.1, A * 0.08, A * 0.3],
+    [W * 0.1, W * 0.3, A * 0.3, A * 0.7],
+    [W * 0.3, W * 0.48, A * 0.7, A * 1.0],
+    [W * 0.48, W * 0.62, A * 1.0, A * 0.85],
+    [W * 0.62, W * 0.76, A * 0.85, A * 0.45],
+    [W * 0.76, W * 0.9, A * 0.45, A * 0.18],
+    [W * 0.9, W, A * 0.18, 0],
+  ];
+  const quad = (
+    a: [number, number, number], b: [number, number, number],
+    cc: [number, number, number], d: [number, number, number],
+    al: [number, number, number, number],
+  ) => {
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      const p = [a, b, cc, d][i];
+      pos.push(p[0], p[1], p[2]);
+      col.push(c[0], c[1], c[2], al[i]);
+    }
+  };
+  const F = BARRIER_FACE_M;
+  // Je Seite: Schwaden vom Wandfuß nach außen, in Alpha-Stufen.
+  const along: Array<(t: number, d: number) => [number, number, number]> = [
+    (t, d) => [-d, y, t], // West
+    (t, d) => [F + d, y, t], // Ost
+    (t, d) => [t, y, F + d], // Nord
+    (t, d) => [t, y, -d], // Süd
+  ];
+  const SEG = 5; // Schwadenlänge (m)
+  const span = F + 2 * rim;
+  const n = Math.ceil(span / SEG);
+  for (let side = 0; side < along.length; side++) {
+    const at = along[side];
+    const phase = hashR(side, 0x7f1, SEED) * Math.PI * 2;
+    for (let s = 0; s < n; s++) {
+      const t0 = -rim + (span * s) / n;
+      const t1 = -rim + (span * (s + 1)) / n;
+      // AD-R4 P1: 30 % Lücken — Dunstschwaden statt durchlaufender Bahn.
+      if (hashR(s, side * 31 + 0x7f2, SEED ^ 0x7e01) < OUTER_SEAM_FOG.gapRatio) continue;
+      // Wellige Bandmitte (keine gerade Linie parallel zur Wand).
+      const wave = OUTER_SEAM_FOG.waveM *
+        Math.sin((t0 / OUTER_SEAM_FOG.waveLenM) * Math.PI * 2 + phase);
+      for (let k = 0; k < steps.length; k++) {
+        const [d0, d1, a0, a1] = steps[k];
+        // AD-R5: Alpha entlang der Wand hashed moduliert (0,75–1,15) — der
+        // Verlauf der Stufen ist nicht mehr über die ganze Wand gleich,
+        // keine gerade Parallelkante zum Wandfuß.
+        const aMod = 0.75 + 0.4 * hashR(s * 7 + k, side * 13 + 0x7f4, SEED ^ 0x7e03);
+        // Außenkante (letzte Stufe): 1-px-Hash-Dither — jeder ~0,6-m-Abschnitt
+        // bekommt gehasht Alpha 0 / 0,3 / 0,6 des Randes, damit die Kante nicht
+        // als 1-px-Linie durchläuft (AD-R5: 3 → 5 Splits).
+        if (k === steps.length - 1) {
+          for (let m = 0; m < 5; m++) {
+            const u0 = t0 + ((t1 - t0) * m) / 5;
+            const u1 = t0 + ((t1 - t0) * (m + 1)) / 5;
+            const hr = hashR(s * 5 + m, side * 17 + 0x7f3, SEED ^ 0x7e02);
+            const aOut = hr < 0.34 ? 0 : hr < 0.67 ? a0 * 0.3 : a0 * 0.6;
+            quad(at(u0, S + wave + d0), at(u1, S + wave + d0), at(u1, S + wave + d1), at(u0, S + wave + d1), [a0, a0, aOut, aOut]);
+          }
+        } else {
+          quad(at(t0, S + wave + d0), at(t1, S + wave + d0), at(t1, S + wave + d1), at(t0, S + wave + d1), [a0 * aMod, a0 * aMod, a1 * aMod, a1 * aMod]);
+        }
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("aFogCol", new THREE.BufferAttribute(new Float32Array(col), 4));
+  return g;
+}
 
 /**
  * Kartenrand-Barriere + Jenseits-Kulisse als EIN Geometry im Terrain-Material
@@ -1856,20 +2193,36 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   // K4: Flecken-Streuung je Zone — der Nahsaum (breiteste sichtbare Fläche)
   // verträgt die stärkste Verwitterung, die Ferne bleibt ruhig (sonst zerfallen
   // die Töne in Flecken unter der 0,02-%-Messfläche).
-  const FLOOR_PATCH_JITTER = [0.34, 0.2, 0.22] as const;
+  // AD-R4 (Versuch 2): quadweise Streuung fast aus — sie lief als parallele
+  // Ring-Streifen zur Wand ("Wellblech"). Die organischen Flecken kommen aus
+  // outerFloorTintMulAt (gequanteltes 5,5-m-Rauschen, 2-D-Patches).
+  const FLOOR_PATCH_JITTER = [0.06, 0.06, 0.05] as const;
+  // K2-Nachbesserung (Ring-Nebel): RADIALE Unterteilung. Vorher war jede Zone
+  // EIN 580 m tiefer Streifen — die Flecken liefen nur LÄNGS der Kante und
+  // bildeten parallele Bänder (AD-R1-Kritik "Wellblech"). Jetzt liegen die
+  // sichtbaren Ringe (0–20 m) auf 2–3 m und die ferne Ebene (20–600 m) auf
+  // wachsenden Ringen; zusammen mit dem Weltkoordinaten-Rauschen entstehen
+  // 2-D-Flecken auf der ganzen Außenfläche.
+  const zoneRings = [
+    [0, 2, 4, 6, 8, 10], // Nahsaum 0–10 m, 2-m-Ringe
+    [10, 13, 16.5, 20], // Terrasse 10–20 m, 3,5-m-Ringe
+    [20, 26, 34, 45, 60, 80, 105, 140, 185, 245, 325, 430, E], // ferne Senke
+  ] as const;
   for (let zi = 0; zi < OUTER_FLOOR_ZONES.length; zi++) {
-    const a = zoneEdge[zi];
-    const b = Math.min(E, zoneEdge[zi + 1]);
     const tint = OUTER_FLOOR_ZONES[zi].tint;
-    const segM = zi === 0 ? 4 : zi === 1 ? 5 : 10;
-    // Süd-Nahsaum endet am Nassband (K1): z ∈ [−3, 0] bleibt dem Gradient.
-    const southZ1 = zi === 0 ? SOUTH_WET_BAND.zMin : -a;
-    const strips: Array<[number, number, number, number, number]> = [
-      [-b, -b, -a, F + b, 0x70a1], // West
-      [F + a, -b, F + b, F + b, 0x70a2], // Ost
-      [-a, F + a, F + a, F + b, 0x70a3], // Nord
-      [-a, -b, F + a, southZ1, 0x70a4], // Süd
-    ];
+    const segM = zi === 0 ? 2 : zi === 1 ? 3 : 12;
+    const rings = zoneRings[zi];
+    for (let ri = 0; ri < rings.length - 1; ri++) {
+      const a = rings[ri];
+      const b = Math.min(E, rings[ri + 1]);
+      // Süd-Nahsaum endet am Nassband (K1): z ∈ [−3, 0] bleibt dem Gradient.
+      const southZ1 = zi === 0 ? SOUTH_WET_BAND.zMin : -a;
+      const strips: Array<[number, number, number, number, number]> = [
+        [-b, -b, -a, F + b, 0x70a1], // West
+        [F + a, -b, F + b, F + b, 0x70a2], // Ost
+        [-a, F + a, F + a, F + b, 0x70a3], // Nord
+        [-a, -b, F + a, southZ1, 0x70a4], // Süd
+      ];
     for (const [x0, z0, x1, z1, salt] of strips) {
       const alongZ = z1 - z0 >= x1 - x0;
       const lo = alongZ ? z0 : x0;
@@ -1879,19 +2232,33 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         const t0 = lo + ((hi - lo) * s) / n;
         const t1 = lo + ((hi - lo) * (s + 1)) / n;
         const q = Math.round(t0 * 4);
-        const step = tint * (1 + FLOOR_PATCH_JITTER[zi] * (2 * hashR(q, salt, SEED ^ 0x70f1) - 1));
+        const q2 = Math.round(t0 * 8);
+        // K2: zusätzlich je 2–3-m-Quadrat ein gehashter Ton-Splitter (Mottling
+        // wie Kies/Moos, 10–15 px) — bricht die Restfläche unter dem 0,02-%-Raster.
+        const speck = 1 + 0.02 * (2 * hashR(q2, salt ^ 0x5a, SEED ^ 0x70f2) - 1);
+        // AD-R5 (Must-fix 2): je Quad eine zweite, gröbere Sub-Tint-Stufe
+        // (±5 %) — die großen Fern-Quads standen sonst als einfarbige Platten.
+        const sub = 1 + 0.12 * (2 * hashR(q, salt ^ 0x5c, SEED ^ 0x70f3) - 1);
+        // AD-R5: Quad-Jitter 0,02/0,03 → 0,06/0,05 (sichtbare, aber gedämpfte
+        // Tonflecken je Ring-Quad statt einer einfarbigen Zonenfläche).
+        const step = tint * speck * sub * (1 + FLOOR_PATCH_JITTER[zi] * (2 * hashR(q, salt, SEED ^ 0x70f1) - 1));
         const mark = buf.pos.length / 3;
         if (alongZ) {
           barrierQuad(buf, [x0, floorY, t0], [x1, floorY, t0], [x1, floorY, t1], [x0, floorY, t1], [0, 1, 0], step);
         } else {
           barrierQuad(buf, [t0, floorY, z0], [t1, floorY, z0], [t1, floorY, z1], [t0, floorY, z1], [0, 1, 0], step);
         }
-        barrierWeights(buf, mark, GULF);
+        // K2 (Ring-Nebel): Splat-Mischung + Tint-Flecken PRO VERTEX aus der
+        // Weltkoordinate — Torf/Moos/Fels-Polster statt EINER Silt-Füllung.
+        barrierWeightsFloor(buf, mark, step);
         // K2: Rolle 3 = fog-reduziert — sonst komprimiert der Distanznebel die
         // Tint-Stufen in EINE Luma-Band (Vorher: 41 % Einheitsband) und die
         // Zonierung wäre unsichtbar. applyMist bleibt unangetastet.
-        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY, floorY);
+        // K1 (Ring-Nebel): eigene Rolle 6 — Shader-Pfad identisch Rolle 3,
+        // nur die ?dbg=floor-Maske der Probe trennt Außenboden von der Kulisse.
+        barrierRock(buf, mark, ROCK_ROLE_OUTER_FLOOR, floorY, floorY);
       }
+    }
     }
   }
   // K2 (aussenflaeche-tint): Nebelbank als EIN Parameter (OUTER_FOG_BANK) —
@@ -1994,7 +2361,9 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       // Sockel bleibt geschlossen, die Kette reißt nicht in schwarze Lücken.
       const hNotch = hh < 0.34 ? 0.6 : 1;
       const h = (row.hMinM + (row.hMaxM - row.hMinM) * hh) * hNotch;
-      const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 2 * OUTER_RIDGE_DRIFT_M;
+      // Streuung je Reihe (AD-R4): die nahen Reihen bleiben vor dem freien
+      // Außenbodenband, nur die fernen Kämme streuen weit.
+      const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 2 * row.driftM;
       const depth = row.depthM * (0.6 + 1.0 * hashR(s, salt ^ 0x88, SEED ^ 0x6b1f));
       const at0 = at + dJit;
       // AD-Runde 3-Fix: Neigung als WINKEL (2–8°, mit der Höhe skaliert) statt
@@ -2008,7 +2377,11 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       const leanA = leanBase + (hashR(s, salt ^ 0xce, SEED ^ 0x6b2d) - 0.5) * 0.6;
       const leanB = leanBase + (hashR(s, salt ^ 0xcf, SEED ^ 0x6b2e) - 0.5) * 0.6;
       const faceTint = row.faceTint * (0.85 + 0.3 * hashR(s, salt ^ 0x99, SEED ^ 0x6b20));
-      const crestTint = row.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0xaa, SEED ^ 0x6b21));
+      // AD-R4 P3: Deckflächen-Tint nur auf jeder dritten Platte (Hash) — sonst
+      // wiederholt sich die helle Kante auf jeder Platte ("Barcode").
+      const crestTint = hashR(s, salt ^ 0xab, SEED ^ 0x6b22) < 0.34
+        ? row.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0xaa, SEED ^ 0x6b21))
+        : 1;
       if (axis === "x") {
         // Kamm-Face zur Karte (+x bei West-Kamm), Deckfläche nach außen
         const mark = buf.pos.length / 3;
@@ -2319,7 +2692,7 @@ export class WorldField {
         },
         uRockWallMix: { value: 0 },
         uWallFaceDamp: { value: wallFaceDampFromDbg(dbg) },
-        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : 0 },
+        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : dbg === "floor" ? 6 : 0 },
         uMoorNight: { value: [...MOOR_TONE.mossNight] }, // PAL 28 (Uniform-Verdrahtungs-Pin; Tonziel im Shader = TORF_TINT.tone)
         uMoorDark: { value: [...MOOR_TONE.mossDark] }, // PAL 29 (dito)
         uMoorMarsh: { value: [...MOOR_TONE.marsh] },
@@ -2391,6 +2764,25 @@ export class WorldField {
     const water = new THREE.Mesh(waterGeo, waterMat);
     water.position.set(FIELD_M / 2, WATER_PLANE_Y, FIELD_M / 2); // K2 bodenhoehe-heightnearest: SSOT (war 0.02 inline)
     this.group.add(water);
+
+    // K3 (#32212): weiche Naht Wand↔Außenboden — Alpha-Nebelband am Wandfuß
+    // (Transparenz-Pfad, Palettenfarbe mist/PAL 8, Vertex-Alpha 0,85 → 0 über
+    // OUTER_SEAM_FOG.widthM). 1 zusätzlicher Draw-Call (K4-Gate erlaubt +0/+1).
+    // Ans ENDE der Gruppe gehängt: children-Indizes (main.ts-Debug nowater/
+    // noterrain) bleiben unverändert.
+    const seamFog = new THREE.Mesh(
+      buildOuterSeamFogGeometry(),
+      new THREE.ShaderMaterial({
+        vertexShader: SEAM_FOG_VERT,
+        fragmentShader: SEAM_FOG_FRAG,
+        uniforms: { ...this.mood },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    seamFog.renderOrder = 2;
+    this.group.add(seamFog);
   }
 
   /** Pro Frame: Kamera/Laterne/Zeit in die geteilten Uniforms schreiben. */
