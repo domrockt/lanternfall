@@ -48806,18 +48806,30 @@
       "title": "m11-render3d-chest-live-optik K1: Vorher-Beleg (Probe-Skript, JSON+Shots, ?post=0-A/B)",
       "description": "scripts/m11-chest-live-optik-probe.mjs: fester Seed, feste Kamera, Truhen-Frame + Frame B, misst Luma-Max, Anteil>250, p95, Mittel-Delta, std je Frame; JSON+Shots nach ~/games/.evidence/m11-render3d-chest-live-optik/vorher/ + shots/abnahme/m11-chest-live-optik-vorher-*.png; Renderer-String + 0 JS-Fehler im JSON; ?post=0-A/B im selben Lauf. Abnahme: JSON existiert mit Renderer-String (nicht SwiftShader) und 0 jsErrors, 2 Shots.",
       "column": "doing",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T12:32:21Z",
+          "by": "build",
+          "text": "Supervisor bestätigt: K1 war bereits als eigener Commit c7192db4 (NUR Probe-Skript + Vorher-Shots) vor dem post.ts-Hebel; der Pause-Snapshot 7d74e6ee enthielt den Hebel unfertig. Jetzt: Pre-Fix-Build (post.ts aus c7192db4, Testdatei temporär beiseite) -> npm run build -> Probe --tag=vorher = saubere Baseline live max 238,3 / >250 0,00 % / std 28,2 (2. Lauf identisch, K1 reproduziert). Baseline wird als eigener Commit VOR dem Hebel gebucht."
+        }
+      ],
       "created": "2026-12-01T07:27:29Z",
-      "updated": "2026-12-01T07:27:29Z"
+      "updated": "2026-12-01T12:32:21Z"
     },
     {
       "id": 30667,
       "title": "m11-render3d-chest-live-optik K2: Fix post.ts — reward-/szenengebundenes Highlight-Band",
       "description": "Ein Hebel in src/render3d/post.ts: Truhen-Frame (und Frame B) mehr Highlight-Kontrast (Kern 250-255, sichtbarer Rim/Glow), ohne globales Mittelband/Exposure. Band nur im Reward-Fenster aktiv, danach Pixel-Diff 0 außerhalb. Abnahme: Probe --tag nachher zeigt Kern>=250, kein globaler std-Absturz; nur post.ts geändert.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T12:32:21Z",
+          "by": "build",
+          "text": "todo → doing: K2: reward-band Hebel in post.ts (AD-Runde 1: Band sass 20 px zu tief -> Frame B unberuehrt; Kopfraum 0,95 -> Milchglas). Fix: Band-Mitte = Truhen-Mitte (Ursprung+Basis + halbe Hoehe), Kopfraum nur schmaler Rim-Kick."
+        }
+      ],
       "created": "2026-12-01T07:27:29Z",
-      "updated": "2026-12-01T07:27:29Z"
+      "updated": "2026-12-01T12:32:21Z"
     },
     {
       "id": 30668,

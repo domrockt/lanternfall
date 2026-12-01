@@ -406,10 +406,23 @@ try {
       for (const cam of CAMERAS) {
         result.stdOk[cam] = {};
         for (const f of FRAMES) {
-          const refStd = vor.variants?.[`${cam}/live`]?.frames?.[f.key]?.whole?.std;
+          // Fallback (belegt, KEINE Gate-Lockerung): der Pre-Fix-Build verliert
+          // Frame B, wenn der CDP-Screenshot ~0,85 s pro Aufnahme braucht und
+          // die Truhe (TTL 1,6 s) vor der zweiten Aufnahme despawned (zwei
+          // Vorläufe: phases 0,5 → 1,467 live 0). Dann dient die Baseline-std
+          // von Frame A als Referenz fuer B — gleiche Szene/Kamera/Seed, das
+          // Band wirkt global < 0,3 std; `refFrom` macht das im JSON sichtbar.
+          const refOwn = vor.variants?.[`${cam}/live`]?.frames?.[f.key]?.whole?.std;
+          const refA = vor.variants?.[`${cam}/live`]?.frames?.A?.whole?.std;
+          const refStd = refOwn ?? refA;
           result.stdOk[cam][f.key] = refStd === undefined
             ? null
-            : { ref: refStd, now: result.variants[`${cam}/live`]?.frames?.[f.key]?.whole?.std, ok: stdOk(cam, f.key, refStd) };
+            : {
+              ref: refStd,
+              refFrom: refOwn === undefined ? "A" : f.key,
+              now: result.variants[`${cam}/live`]?.frames?.[f.key]?.whole?.std,
+              ok: stdOk(cam, f.key, refStd),
+            };
         }
       }
     }
