@@ -81,9 +81,10 @@ Alle Änderungen sitzen im Bake-Pfad von `scripts/m11-fx-atlas-pixel-rebake.mjs`
 
 | Was | Wie |
 |---|---|
-| **Despeckle** (alle 83) | sichtbare Inseln ≤ 2 px (8-Konnektivität, α-Cut 64) entfernt; größte Komponente (= Effekt) bleibt immer stehen. Läuft am Ende des Bake-Pfads ein zweites Mal, damit auch nach Storm-Erosion/Dilation 0 Inseln ≤ 2 px bleiben |
-| **Ringband** `thunder-seal-bodensiegel` f0–f3 | **gezielt** (AD-Runde 1): nur Cluster des dunklen Patch-Tons (Luma < 90, ≥ 100 px im Band) mit BBox-Kante > 4 px werden auf den lokalen Mehrheitston umgetont → 58/75/103/99 px/Frame (AD-Grenze ≤ 200) |
-| **Blitz** `storm-blitz` f0–f3 | (a) Fastweiß-Band (Luma > 190) → Mittelton der eigenen Palette, (b) Weißkern per 1-px-Erosion auf ≤ 900 px (805/…/855) bei ≥ 700 px Mittenton-Schulter, (c) **Außenkontur 2 px in Palettenindex 0** (`#06070c`), KEIN Innenring |
+| **Despeckle** (alle 83) | sichtbare Inseln ≤ 2 px (8-Konnektivität, α-Cut 64) entfernt; größte Komponente (= Effekt) bleibt immer stehen. Läuft am Ende des Bake-Pfads ein zweites Mal, damit auch nach Storm-Erosion/Dilation nichts nachkommt |
+| **Glints** (AD R2 K3) | Inseln ≤ 2 px bleiben stehen, wenn ihre mittlere Luma ≥ 140 ist (gemessen: Sprenkel 46–127, echte Glanz-Chips 143–206), max. 8 je Sprite — ART.md Regel 4 (Einzelpixel als Glanzpunkte) |
+| **Ringband** `thunder-seal-bodensiegel` f0–f3 | **gezielt**: nur Cluster des dunklen Patch-Tons (Luma < 90, ≥ 100 px im Band) mit BBox-Kante > 4 px werden auf den lokalen Mehrheitston umgetont → 58/75/103/99 px/Frame (AD-Grenze ≤ 200) |
+| **Blitz** `storm-blitz` f0–f3 | (a) Fastweiß-Band (Luma > 190) → Mittelton der eigenen Palette, (b) Weißkern per 1-px-Erosion auf ≤ 900 px (790–855) bei ≥ 700 px Mittenton-Schulter, (c) Spitze ≥ 2 px breit (keine 1-px-Zeilenläufe), (d) Kern **kühl** `#eef6ff` (b−r = 17) statt neutral `#fafafa`, (e) **Außenkontur 2 px** in Palettenindex 0 (`#06070c`), KEIN Innenring |
 
 ### AD-Runde 1 (FAIL 2,5/5) und was daraus wurde
 
@@ -114,6 +115,34 @@ Variante „Mid-Saum außen statt innen" ebenso: `fixprobe2.json`. Erst
 über die Baseline. Additiv heißt: dunkle Pixel fügen kein Licht hinzu und
 sättigen nicht — deshalb liest die Form über Knochen (Kern clampen zu Weiß,
 Index-0-Kontur bleibt bei 163 Luma stehen → sichtbarer Saum).
+
+### AD-Runde 2 (FAIL) — und der eigentliche Blocker
+
+R2 hat A (Blitz) 3/5, B (Siegel) 4/5, C (Streu-Sprites) 4/5 gegeben und drei
+Korrekturen gefordert. 1 und 2 (Sprite-Seite) sowie 3 (Insel-Regel) sind
+umgesetzt, K1b (Modulator) **nicht** — fremde Datei:
+
+| AD-Korrektur | Status |
+|---|---|
+| K1a Kern entgrauen (`#fafafa` → kühl, b−r ≥ 12) | **umgesetzt** `#eef6ff`, b−r = 17, Luma 244,9, Kern 790–855 px |
+| K1b `WEAPON_VFX_SPRITE_MOD.storm`: `mixT 0.75 → 0.25`, `gain 1.15 → 1.5` | **offen** — Datei `src/render3d/weaponsVfx.ts` ist nicht mein Claim (requests.md) |
+| K2 Spitze ≥ 2 px | **umgesetzt** keine 1-px-Zeilenläufe mehr, min. 2 px |
+| K3 Insel-Regel + Glints | **umgesetzt** 0 dunkle Inseln ≤ 2 px, helle Glanz-Chips zurück (z. B. `frost-nova-ring-f0` 3 Chips Luma 144/177/161), max. 3 je Sprite |
+
+**Gemessene Ursache des R2-Befunds** (In-Game, 1280×720, 218×218-Effektregion,
+hellste 100 px gegen das Knochen-Perzentil des Bildes):
+
+| Stand | Kern-Luma | Kern b−r | Knochen | Kern : Knochen |
+|---|---|---|---|---|
+| Baseline (30.11.) | 182,0 | 5,6 | 172,1 | 1,06 |
+| nach R2 (neutraler Kern) | 178,8 | 8,6 | 166,1 | 1,08 |
+| nach R3 (kühler Kern) | 184,3 | 5,8 | 171,1 | 1,08 |
+
+Der Sprite-Kern ist auf 244,9 Luma / b−r 17 — im Bild kommt davon **nichts** an:
+`WEAPON_VFX_SPRITE_MOD.storm` mischt mit `mixT 0.75` gegen `PAL[9]` (`#8fa0a6`,
+genau der Knochenton) und `gain 1.15`; additiv clampt der Untergrund ohnehin
+bei ~187. Damit ist das AD-Ziel „Kern ≥ 1,25 × Knochenton" ohne den Modulator
+**strukturell** unerreichbar — unabhängig von der Sprite-Qualität.
 
 ### Messwerte nach dem Fix (identische Metrik wie K1)
 
@@ -156,6 +185,32 @@ genau die 1-texel-Strukturen, die den Blitz lesbar machen. Auf Sprite-Ebene
 in allen vier Frames **über Baseline + 30 %** (58,9/63,4/38,6/38,3 %); das hält
 `tests/render3d-fx-atlas-pixel.test.ts` als Vertrag fest. K4-Urteil siehe unten
 (AD-Runde 2 ist die letzte Runde der Bremse, kein dritter Bake-Zyklus).
+
+## K4 — Abnahme (blockiert auf fremdem Hebel)
+
+Zwei AD-Runden sind verbraucht (Bremse des Briefings: „Max. 2 AD-Runden, dann
+Befund committen und blocked"). Stand:
+
+- **B Siegel 4/5**, **C Streu-Sprites 4/5** — abnahmefähig.
+- **A Blitz 3/5** — Sprite-Aufbau jetzt richtig (Kern / Schulter / Außenkontur,
+  keine Innentinte, 0 Inseln), auf dem Kontaktbogen liest er als Blitz; im
+  Zielbild nicht, weil der **Modulator** (`src/render3d/weaponsVfx.ts`) den
+  Kern auf den Knochenton zieht (Messung siehe AD-Runde 2).
+- **In-Game-Metrik** +19,6 % (27,03 → 32,33 %) statt +30 %; auf Sprite-Ebene
+  (deterministisch, 3× nearest) liegen alle vier Frames über +30 %.
+- Renderer beider Läufe `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+  0 JS-Fehler, 300 Gegner. Der Hintergrund der In-Game-Stills zeigt fremde
+  schwarze Prop-/Chunk-Rechtecke (auch außerhalb des Effekts) — nicht diese Lane.
+
+**Nächster Hebel (2 Zeilen, fremder Claim):**
+`WEAPON_VFX_SPRITE_MOD.storm` in `src/render3d/weaponsVfx.ts`:
+`mixT: 0.75 → 0.25`, `gain: 1.15 → 1.5`. Prüfung danach: Kern-Luma ≥ 1,25 ×
+hellster Knochenton im selben Still (heute 1,08) und Kern b−r ≥ 12, in ≥ 2 von
+3 Stills. Als Job-Zeile in `~/games/.dispatch/requests.md` gemeldet.
+
+Abnahme-Bilder in git: `shots/abnahme/m11-fx-atlas-feinschliff-*.png`
+(Blitz-Sprites, additiv über Grau, Siegel-Ringband, In-Game-Ausschnitt
+vorher/nachher).
 
 ## K3 — Test
 

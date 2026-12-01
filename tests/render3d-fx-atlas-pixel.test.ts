@@ -307,6 +307,63 @@ function islandSizes(rgba: Uint8Array, w: number, h: number): number[] {
   return sizes;
 }
 
+const MAX_GLINTS = 8;
+/** Glanz-Schwelle (identisch mit dem Rebake-Skript). */
+const GLINT_MIN_LUMA = 140;
+
+/**
+ * Inseln ≤ 2 px (ohne die größte Komponente) klassifiziert: `dark` = mittlere
+ * Luma < GLINT_MIN_LUMA (Dreck), `glints` = helle Glanz-Inseln.
+ */
+function tinyIslands(rgba: Uint8Array, w: number, h: number) {
+  const comps = visibleComponents(rgba, w, h);
+  comps.sort((a, b) => b.length - a.length);
+  const small = comps.slice(1).filter((c) => c.length <= 2);
+  let dark = 0;
+  let glints = 0;
+  for (const c of small) {
+    let s = 0;
+    for (const p of c) s += luma(rgba[p * 4], rgba[p * 4 + 1], rgba[p * 4 + 2]);
+    if (s / c.length >= GLINT_MIN_LUMA) glints++;
+    else dark++;
+  }
+  return { dark, glints };
+}
+
+/** 8-Konnektivitäts-Komponenten sichtbarer Pixel (Größe absteigend). */
+function visibleComponents(rgba: Uint8Array, w: number, h: number): number[][] {
+  const seen = new Uint8Array(w * h);
+  const comps: number[][] = [];
+  const stack: number[] = [];
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || rgba[i * 4 + 3] < ALPHA_CUT) continue;
+    seen[i] = 1;
+    stack.length = 0;
+    stack.push(i);
+    const cells: number[] = [];
+    while (stack.length) {
+      const p = stack.pop() as number;
+      cells.push(p);
+      const x = p % w;
+      const y = (p / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (seen[q] || rgba[q * 4 + 3] < ALPHA_CUT) continue;
+          seen[q] = 1;
+          stack.push(q);
+        }
+      }
+    }
+    comps.push(cells);
+  }
+  return comps;
+}
+
 /** Alpha-BBox (Deckung ≥ ALPHA_CUT) — identisch mit Rebake-/Census-Skript. */
 function alphaBBox(rgba: Uint8Array, w: number, h: number) {
   let minX = w;
@@ -498,11 +555,18 @@ const STORM_BASELINE_CONTRAST: Readonly<Record<string, number>> = {
 const STORM_BASELINE_NEAR_WHITE = 0.35;
 
 describe("m11-fx-atlas-feinschliff — Despeckle, Ringband, Blitz-Kante", () => {
-  it.each(NAMES)("%s: keine Einzelpixel-Inseln (≤ 2 px) mehr", (name) => {
+  /**
+   * K1-Vertrag nach AD-Runde 2 (K3): Die K1-Baseline zählte 391 Inseln ≤ 2 px in
+   * 38/83 Sprites; gemessen sind 46–127 Luma (Sprenkel, tonal gleich ihrer
+   * Umgebung) bzw. 143–206 (echte Glanz-Chips, ART.md Regel 4 erlaubt sie).
+   * Vertrag: keine DUNKLE Insel ≤ 2 px (< 140 mittlere Luma), helle Glanz-Inseln
+   * max. 8 je Sprite.
+   */
+  it.each(NAMES)("%s: keine dunklen Einzelpixel-Inseln (≤ 2 px, Luma < 140)", (name) => {
     const img = decodePng(`${DIR}/${name}.png`);
-    const sizes = islandSizes(img.rgba, img.w, img.h);
-    const tiny = sizes.filter((s) => s <= 2);
-    expect(tiny, `${name}: Inseln ≤ 2 px (K1-Baseline: 38/83 Sprites, 391 gesamt)`).toHaveLength(0);
+    const tiny = tinyIslands(img.rgba, img.w, img.h);
+    expect(tiny.dark, `${name}: dunkle Inseln ≤ 2 px (K1-Baseline 391, davon dunkel)`).toBe(0);
+    expect(tiny.glints, `${name}: helle Glanz-Inseln ≤ 2 px`).toBeLessThanOrEqual(MAX_GLINTS);
   });
 
   it.each(["thunder-seal-bodensiegel-f0", "thunder-seal-bodensiegel-f1", "thunder-seal-bodensiegel-f2", "thunder-seal-bodensiegel-f3"])(
@@ -525,5 +589,46 @@ describe("m11-fx-atlas-feinschliff — Despeckle, Ringband, Blitz-Kante", () => 
     );
     // Fastweiß-Band (Luma > 190) ist der Mittelton-Body gewichen.
     expect(e.nearWhiteShare, `${name}: Fastweiß-Anteil`).toBeLessThanOrEqual(STORM_BASELINE_NEAR_WHITE);
+  });
+
+  /**
+   * AD-Runde 2 (K1a/K2): Der Kern war neutral #fafafa (b−r = 0) — im Bild genau
+   * der Knochenton, daher kein Luma-/Farbabstand. Vertrag: kühles Weiß mit
+   * b−r ≥ 12, Kern ≤ 900 px, und keine 1-px-Zeilenläufe mehr in der Silhouette
+   * (Spitze zerfiel additiv zu einer Punktreihe).
+   */
+  it.each(Object.keys(STORM_BASELINE_CONTRAST))("%s: kühler Kern (b−r ≥ 12) und Spitze ≥ 2 px breit", (name) => {
+    const img = decodePng(`${DIR}/${name}.png`);
+    let bestL = -1;
+    let best: readonly [number, number, number] = [0, 0, 0];
+    let corePx = 0;
+    for (let i = 0; i < img.w * img.h; i++) {
+      if (img.rgba[i * 4 + 3] < ALPHA_CUT) continue;
+      const L = luma(img.rgba[i * 4], img.rgba[i * 4 + 1], img.rgba[i * 4 + 2]);
+      if (L > bestL) {
+        bestL = L;
+        best = [img.rgba[i * 4], img.rgba[i * 4 + 1], img.rgba[i * 4 + 2]];
+      }
+    }
+    for (let i = 0; i < img.w * img.h; i++) {
+      if (img.rgba[i * 4 + 3] < ALPHA_CUT) continue;
+      if (img.rgba[i * 4] === best[0] && img.rgba[i * 4 + 1] === best[1] && img.rgba[i * 4 + 2] === best[2]) corePx++;
+    }
+    expect(best[2] - best[0], `${name}: Kern b−r (${best.join(",")})`).toBeGreaterThanOrEqual(12);
+    expect(bestL, `${name}: Kern-Luma`).toBeGreaterThanOrEqual(240);
+    expect(corePx, `${name}: Kernfläche`).toBeLessThanOrEqual(900);
+    for (let y = 0; y < img.h; y++) {
+      let x = 0;
+      while (x < img.w) {
+        if (img.rgba[(y * img.w + x) * 4 + 3] < ALPHA_CUT) {
+          x++;
+          continue;
+        }
+        let run = 1;
+        while (x + run < img.w && img.rgba[(y * img.w + x + run) * 4 + 3] >= ALPHA_CUT) run++;
+        expect(run, `${name}: 1-px-Zeilenlauf in Zeile ${y}`).toBeGreaterThan(1);
+        x += run;
+      }
+    }
   });
 });

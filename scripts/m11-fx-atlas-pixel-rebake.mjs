@@ -368,6 +368,10 @@ function quantize(rgba, palette) {
  * BBox wird vor/nach gemessen und im Bericht ausgewiesen (Korridor +-15 %).
  */
 const DESPECKLE_MAX_PX = 2;
+/** AD R2 K3: helle Glanz-Inseln ≤ 2 px bleiben stehen, max. 8 je Sprite. */
+const MAX_GLINTS = 8;
+/** Glanz-Schwelle: Inseln ≤ 2 px ab dieser mittleren Luma bleiben stehen. */
+const GLINT_MIN_LUMA = 140;
 
 function visibleComponents(rgba, w, h) {
   const seen = new Uint8Array(w * h);
@@ -402,24 +406,90 @@ function visibleComponents(rgba, w, h) {
   return comps;
 }
 
-function despeckle(rgba, w, h, maxPx = DESPECKLE_MAX_PX) {
+function despeckle(rgba, w, h, maxPx = DESPECKLE_MAX_PX, maxGlints = MAX_GLINTS) {
   const comps = visibleComponents(rgba, w, h);
-  if (comps.length <= 1) return { removed: 0, removedPx: 0, islandsBefore: comps.length };
+  if (comps.length <= 1) return { removed: 0, removedPx: 0, glints: 0, islandsBefore: comps.length };
   comps.sort((a, b) => b.length - a.length);
+  const small = comps.slice(1).filter((c) => c.length <= maxPx);
+  const own = (c) => {
+    let s = 0;
+    for (const p of c) s += luma(rgba[p * 4], rgba[p * 4 + 1], rgba[p * 4 + 2]);
+    return s / c.length;
+  };
+  // Umgebung ohne die Insel selbst (alpha-sichtbar, 8-Konnektivität)
+  const around = (c) => {
+    const self = new Set(c);
+    let s = 0;
+    let n = 0;
+    for (const p of c) {
+      const x = p % w;
+      const y = (p / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (self.has(q) || rgba[q * 4 + 3] < ALPHA_CUT) continue;
+          s += luma(rgba[q * 4], rgba[q * 4 + 1], rgba[q * 4 + 2]);
+          n++;
+        }
+      }
+    }
+    return n ? s / n : null;
+  };
+  /**
+   * AD-Abnahme Runde 2 (K3, löst die Glints-Frage): keine dunklen Inseln
+   * ≤ 2 px; helle Glanz-Inseln bleiben stehen (ART.md Regel 4: Einzelpixel als
+   * Glanzpunkte), max. MAX_GLINTS je Sprite.
+   *
+   * Schwelle gemessen, nicht geraten: die Inseln in den drei benannten Sprites
+   * liegen bei mittlerer Luma 46–127 (Sprenkel, tonal gleich ihrer Umgebung)
+   * bzw. 143–206 (echte Glanz-Chips). Schwelle 140 trennt beides.
+   */
+  const glintCandidates = [];
+  const trash = [];
+  for (const c of small) {
+    const o = own(c);
+    if (o >= GLINT_MIN_LUMA) glintCandidates.push({ c, o });
+    else trash.push(c);
+  }
+  glintCandidates.sort((x, y) => y.o - x.o);
+  const keep = glintCandidates.slice(0, maxGlints).map((g) => g.c);
+  for (const g of glintCandidates.slice(maxGlints)) trash.push(g.c);
   let removed = 0;
   let removedPx = 0;
-  for (let c = 1; c < comps.length; c++) {
-    if (comps[c].length > maxPx) continue;
+  for (const c of trash) {
     removed++;
-    removedPx += comps[c].length;
-    for (const p of comps[c]) {
+    removedPx += c.length;
+    for (const p of c) {
       rgba[p * 4] = 0;
       rgba[p * 4 + 1] = 0;
       rgba[p * 4 + 2] = 0;
       rgba[p * 4 + 3] = 0;
     }
   }
-  return { removed, removedPx, islandsBefore: comps.length };
+  return { removed, removedPx, glints: keep.length, islandsBefore: comps.length };
+}
+
+/**
+ * K3-Vertrag nach AD-Runde 2: Inseln ≤ 2 px dürfen nur als helle Glanz-Inseln
+ * (mittlere Luma ≥ GLINT_MIN_LUMA) stehen bleiben, max. MAX_GLINTS je Sprite.
+ * Dunkle Sprenkel sind immer ein Verstoß.
+ */
+function tinyIslandStats(rgba, w, h) {
+  const comps = visibleComponents(rgba, w, h);
+  comps.sort((a, b) => b.length - a.length);
+  const small = comps.slice(1).filter((c) => c.length <= 2);
+  let dark = 0;
+  let glints = 0;
+  for (const c of small) {
+    let s = 0;
+    for (const p of c) s += luma(rgba[p * 4], rgba[p * 4 + 1], rgba[p * 4 + 2]);
+    if (s / c.length >= GLINT_MIN_LUMA) glints++;
+    else dark++;
+  }
+  return { dark, glints };
 }
 
 /** BBox + Insel-Zensus (8-Konnektivität) eines Rasters — K1/K3-Vertrag. */
@@ -687,6 +757,49 @@ function stormReadability(rgba, w, h) {
     erodePasses++;
     ({ mask } = coreMask());
   }
+  // 2b) Kern entgrauen (AD R2 K1a): hellster Ton neutral #fafafa (b-r = 0) ist
+  //     im Bild genau der Knochenton; kühles Weiß mit b-r >= 12 hebt ihn ab.
+  //     Luma bleibt <= 250 (Near-White-Korridor).
+  const COOL_CORE = [238, 246, 255];
+  for (let p = 0; p < w * h; p++) {
+    if (rgba[p * 4 + 3] < ALPHA_CUT) continue;
+    if (`${rgba[p * 4]},${rgba[p * 4 + 1]},${rgba[p * 4 + 2]}` !== coreKey) continue;
+    rgba[p * 4] = COOL_CORE[0];
+    rgba[p * 4 + 1] = COOL_CORE[1];
+    rgba[p * 4 + 2] = COOL_CORE[2];
+  }
+  // 2c) Spitze verbreitern (AD R2 K2): 1-px-Zeilenläufe der Silhouette bekommen
+  //     einen zweiten Pixel zur BBox-Mitte hin, damit die Spitze additiv nicht
+  //     zu einer Punktreihe zerfällt.
+  let widened = 0;
+  {
+    const bbox = censusRgba(rgba, w, h).alphaBBox;
+    const cx = bbox.x + (bbox.w - 1) / 2;
+    for (let y = 0; y < h; y++) {
+      let x = 0;
+      while (x < w) {
+        if (rgba[(y * w + x) * 4 + 3] < ALPHA_CUT) {
+          x++;
+          continue;
+        }
+        let run = 1;
+        while (x + run < w && rgba[(y * w + x + run) * 4 + 3] >= ALPHA_CUT) run++;
+        if (run === 1) {
+          const side = x < cx ? x + 1 : x - 1;
+          if (side >= 0 && side < w && rgba[(y * w + side) * 4 + 3] < ALPHA_CUT) {
+            const src = (y * w + x) * 4;
+            const dst = (y * w + side) * 4;
+            rgba[dst] = rgba[src];
+            rgba[dst + 1] = rgba[src + 1];
+            rgba[dst + 2] = rgba[src + 2];
+            rgba[dst + 3] = 255;
+            widened++;
+          }
+        }
+        x += run;
+      }
+    }
+  }
   // 3) Außenkontur 2 px in Palettenindex 0 (nur außen, nie innen)
   let grown = 0;
   for (let ring = 0; ring < 2; ring++) {
@@ -714,6 +827,8 @@ function stormReadability(rgba, w, h) {
     grown,
     coreBefore,
     coreAfter: corePx,
+    coreRgb: COOL_CORE,
+    widenedPx: widened,
     erodePasses,
     nearWhitePx,
     midLuma: +mid.L.toFixed(1),
@@ -1100,6 +1215,8 @@ if (MODE.bake) {
         islandsAfter: baked.censusAfter.islands,
         islandsLe2Before: baked.censusBefore.islandsLe2,
         islandsLe2After: baked.censusAfter.islandsLe2,
+        tinyIslands: tinyIslandStats(baked.rgba, TILE, TILE),
+        glintsKept: baked.speckle.glints,
         bboxDelta: {
           x: baked.censusAfter.alphaBBox.x - baked.censusBefore.alphaBBox.x,
           y: baked.censusAfter.alphaBBox.y - baked.censusBefore.alphaBBox.y,
@@ -1117,7 +1234,8 @@ if (MODE.bake) {
       r.maxLuma > LUMA_MAX ||
       r.w !== TILE ||
       r.h !== TILE ||
-      r.post.islandsLe2After !== 0,
+      r.post.tinyIslands.dark !== 0 ||
+      r.post.tinyIslands.glints > MAX_GLINTS,
   );
   const result = {
     script: "scripts/m11-fx-atlas-pixel-rebake.mjs",
