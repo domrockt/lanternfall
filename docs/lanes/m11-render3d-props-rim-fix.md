@@ -66,7 +66,7 @@ Definitionen (in der Probe als `PIN` festgeschrieben):
 |---|---|---|
 | G1 | Strich-Anteil Nahband (`stripeShare`) | **−40 %** relativ |
 | G2 | mittlere Strich-Breite Nahband (`stripeWidth`) | **−30 %** relativ |
-| G3 | Fernband-Rim-Pixel (`far`-Pose, 31–42 m) | **±10 %** (Erhalt) |
+| G3 | Fernband-Rim-Pixel (`far`-Pose) | **±10 %** (Erhalt) |
 | G4 | Silhouetten-Kontrast-Betrag Nahband | **+15 %** relativ zum Vorher-Betrag |
 | G5 | 0 JS-Fehler, tsc rc=0, build rc=0, Suite grün, Renderer kein SwiftShader | hart |
 | G6 | art-director-Urteil Nahband-Shot | **≥ 3,5/5** (dunkle Kontur, kein hellblauer Saum) |
@@ -81,7 +81,7 @@ Stabilitäts-Gate (`refStablePx`, zwei Snapshots ohne Zustandswechsel):
 **239 px nah / 294 px fern** von 921 600 (0,026 / 0,032 %) — reines
 Grain-Rauschen.
 
-| Metrik | NAH (≤24 m) | FERN (`far`-Pose, 31–42 m) | FERN im Nah-Frame (≥27 m) |
+| Metrik | NAH (≤24 m) | FERN (`far`-Pose) | FERN im Nah-Frame (≥27 m) |
 |---|---|---|---|
 | Objekt-Pixel (Band) | 71 397 | 57 849 | 53 722 |
 | Strich-Pixel (Rim-Beitrag ≥25) | 1 470 | 1 022 | 1 231 |
@@ -91,7 +91,7 @@ Grain-Rauschen.
 | Objekt-Luma | 44,66 | 28,35 | 39,41 |
 | Ring-Luma (1–4 px) | 66,88 | 56,50 | 54,39 |
 | **Silhouetten-Kontrast-Betrag** | **15,57** (−15,57) | 24,32 | 12,41 |
-| Kameraabstände im Band | 0,1–23,9 m | 31,1–41,6 m | 27,4–40,9 m |
+| Kameraabstände im Band | 0,1–23,9 m | ab 27,4 m (JSON-Liste gekürzt) | ab 27,2 m |
 | Rezepte (Projektion) | moor-leuchtpilz, moor-mooskissen/-kiesel, ruinen-…, moor-baum-totholz, … | moor-baum-totholz, ruinen-torbogen, moor-laternenpfahl, … | dieselben | 
 
 Belege: volle Nah-/Fern-Frames als PNG in
@@ -150,8 +150,10 @@ unangetastet):
   Fallback), weil er im Fragment-Shader nach `dist` sitzt; `uCamPos` wird
   weiterhin per `updateMoonRim(camera)` geschrieben (kein neues Wiring).
 
-Wirkung: Rim-Beitrag im Nahband ×0,18, Übergang 24–27 m, ab 27 m ×1,0
-(bitgleich). Kein neuer Draw, keine Allokation im Frame, kein Eingriff in
+Wirkung: Rim-Beitrag im Nahband ×0,18, Übergang 24–27 m, **Fragmente**
+ab 27 m ×1,0 (bitgleich). Der Shader rechnet mit der Fragment-Distanz;
+Instanzen, deren Zentrum im Grenzband 24–29 m liegt, können an ihrer
+kamera-nahen Silhouette noch in die Rampe fallen (K4-Übergangsband). Kein neuer Draw, keine Allokation im Frame, kein Eingriff in
 Mesh/Albedo/Post.
 
 ## K4 — NACHHER: Gates + AD
@@ -166,13 +168,13 @@ tsc rc=0, build rc=0, Suite **524 Dateien / 5537 Tests grün**.
 |---|---|---|---|---|---|
 | G1 Strich-Anteil Nahband | 2,059 % | 0,691 % | **−66,4 %** | ≤ −40 % | **PASS** |
 | G2 Strich-Breite Nahband | 2,31 px | 1,51 px | **−34,6 %** | ≤ −30 % | **PASS** |
-| G3 Fernband-Rim-Pixel (`far`-Pose 31–42 m) | 793 | 795 | **+0,3 %** | ±10 % | **PASS** |
+| G3 Fernband-Rim-Pixel (`far`-Pose) | 793 | 795 | **+0,3 %** | ±10 % | **PASS** |
 | G4 Silhouetten-Kontrast-Betrag Nahband | 15,57 | 14,51 | **−6,8 %** | ≥ +15 % | **FAIL** |
 | G5 0 JS / tsc / build / Suite / Renderer | — | 0 Fehler, rc=0, 5537 grün, Intel | — | hart | **PASS** |
 | G6 art-director Nahband | — | **4,0/5 PASS** (Saum 83→6 Blass-Pixel, Streifen-Max 211→163) | — | ≥ 3,5/5 | **PASS** |
 | Kontrollmaß: helle Rim-Pixel (Luma ≥90) | 3,726 % | 2,173 % | −41,7 % | — | Info |
 | Kontrollmaß: helle Rim-Breite | 3,93 px | 5,43 px | +38,2 % | — | Survivorship (nur die hellsten Kanten bleiben) |
-| Übergangsband 27–29 m im Nah-Frame | 2,291 % / 939 px | 1,250 % / 397 px | −45 % | — | Rampe 24→27 m; Fern-Gate nutzt die 31–42-m-Pose |
+| Übergangsband 27–29 m im Nah-Frame | 2,291 % / 939 px | 1,250 % / 397 px | −45 % | — | Rampe 24→27 m; Fern-Gate nutzt die Fern-Pose (dort Fragmente ≥27 m, +0,3 %) |
 
 ### G4-Befund: das Gate widerspricht dem Zielbild (belegt, nicht weggeredet)
 
@@ -198,7 +200,8 @@ blass-cyane Strich am Glasrand der Laterne (moor-laternenpfahl) und die hellen
 Vertikalkanten sind im Nachher-Bild weg; die Laterne liest als massiger Körper
 mit 3 Toon-Stufen. AD-Korrektur zur Objekt-Identität: es ist die Laterne, keine
 Pilzkappe (der „Hut" ist das Laternen-Dach). Der
-Rim-aus-Vergleich (`…-nachher-near-rimOff.png` bzw. `…-vorher-near-rimOff.png`)
+Rim-aus-Vergleich (`~/games/.evidence/m11-render3d-props-rim-fix/m11-props-rim-nachher-near-rimaus.png`
+bzw. `…-vorher-near-rimOff.png`)
 zeigt, dass die Objektkante ohne Rim dunkel bleibt — kein Loch, keine Stufe.
 
 
@@ -226,7 +229,7 @@ Der AD korrigiert die Objekt-Identität: der Crop zeigt die Laterne
 K1) zu 100 % `moonRimSilStatic`; der kleinste Hebel ist der Sil-Shader in
 `eliteRim.ts`. Die distanzbandweise Dämpfung (Weg B) entfernt ihn sichtbar:
 Strich-Anteil **−66,4 %**, Strich-Breite **−34,6 %**, Fernband-Rim
-**+0,3 %** (31–42 m), 0 JS-Fehler, tsc/build/Suite grün. Der AD-Crop
+**+0,3 %** (Fern-Pose), 0 JS-Fehler, tsc/build/Suite grün. Der AD-Crop
 `shots/abnahme/m11-props-rim-fix-near-vergleich.png` zeigt links den hellen
 Saum, rechts die Laterne ohne Saum (Rest: 1 px kühle Haarlinie links).
 
