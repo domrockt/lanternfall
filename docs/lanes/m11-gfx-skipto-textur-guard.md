@@ -67,3 +67,25 @@ zurückführen; sie ist auf dem heutigen Stand (3 Läufe, s. K0) nicht reproduzi
 Wahrscheinlichste Erklärung: Build-/Mess-Artefakt des damaligen Laufs (die QA-Doku führt
 für die 770 Geräte-Meldungen denselben Fall „Build-Stand ohne Fix“); beweisen lässt sich
 das nicht mehr. **Kein Blind-Fix** (Briefing-Vorgabe für den Nicht-Repro-Fall).
+
+## K2 — Entscheidung: kein Produktions-Fix
+
+Da der Befund auf drei Läufen (2× Probe mit Stack-Aufnahme, 1× Original-Harness) bei
+**0** Meldungen liegt und der Code-Audit keine ungeschützte Add-Stelle findet, wird
+`src/gfx/GroundRenderer.ts` / `src/scenes/Run.ts` **nicht** angefasst (Briefing:
+„nur wenn der Befund nicht reproduzierbar ist: K0-Doku mit Beleg, Karte schliessen,
+kein Blind-Fix“).
+
+Verworfene Varianten (und warum):
+
+- `exists()`-Guard zusätzlich in `installOne`/`buildChunkTexture`: bereits vorhanden
+  (`textureKeyInUse` + `acquireChunkCanvas`); ein zweiter Guard wäre toter Code.
+- Textur-Keys umbenennen/versionieren: verboten (Pins/andere Pfade hängen an `chunk_*`),
+  und ohne Repro kein belegbarer Hebel.
+- `textures.remove()` defensiv vor jedem `createCanvas`: würde bei aktiv genutzten
+  Chunk-Images Texturen unter laufenden Images entfernen (schwarze/fehlende Chunks) —
+  Risiko ohne Befund.
+
+**Wenn die Meldung wieder auftritt:** Probe starten (Stack-Aufnahme ist eingebaut);
+`dupErrors.byStack` im JSON nennt dann die konkrete Add-Stelle (`Datei:Zeile`), und der
+Fix ist ein `exists()`-Guard genau dort.
