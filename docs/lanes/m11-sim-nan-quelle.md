@@ -128,7 +128,33 @@ Sim-Positions-NaN bestätigt; seine `heightNearest`-NaN-Aufrufe stammen aus dem
 Probe-Aufbau (Pose-Pin/30×-Shim + Messfenster), nicht aus einer belegten
 Sim-Entität.
 
-## K3 — Regressionstest (folgt in Karte #31188)
+## K3 — Regressionstest (kein src-Fix, weil kein Repro)
+
+`tests/sim-nan-quelle.test.ts` pinnt die Invariante, die der Auftrag fordert:
+
+1. **Erzwungene Randbedingungen einzeln:** 0-Länge-Richtung
+   (`stepPlayerMovement` dx=dy=0 → Position unverändert, `moving=false`),
+   0-Abstand-Knockback (`knockbackVector` → `{0,0}`), 0-Abstand-Separation
+   (`separationPush`/`resolveCrowdSeparation` → UID-Fallback endlich),
+   Projektil mit Ziel exakt auf eigener Position (kein `atan2(0,0)`-NaN).
+2. **Determinismus-Vertrag:** Seed 90210, `combat: true`, **6 000 Ticks**
+   (≥ 5 000), bei Tick 240 ein **400er-`bog_rat`-Burst** am Ring; jede
+   Koordinate von Spieler, Gegnern, Bossen **und** der Meter-Sicht
+   (`simView.enemies`, die Guard-Eingabe von `heightNearest`) muss endlich
+   bleiben. `maxEntities ≥ 360` verhindert einen vakuumen Test (Kampf tötet
+   im Spawn-Tick schon die ersten Treffer: 398 von 400 gemessen).
+
+Der Test ist **grün ohne Codeänderung** (Ist-Zustand = Soll): er ist der
+Regressionsschutz für K4 (Guard-Fälle 0) und schlägt an, sobald eine künftige
+Änderung doch einen nicht-finiten Erst-Erzeuger einführt. Es wurde bewusst
+**keine** Assertion an ein gemessenes Fehlverhalten angepasst und **keine**
+`src/sim/`-Datei geändert (Erhalt: Sim-/Determinismus-Pins unverändert).
+
+```
+$ npx vitest run tests/sim-nan-quelle.test.ts
+Test Files 1 passed | Tests 5 passed   (davon der 6 000-Tick-Burst-Lauf)
+$ npx tsc --noEmit   → rc 0
+```
 
 ## Offene Punkte
 
