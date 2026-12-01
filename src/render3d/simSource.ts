@@ -43,10 +43,19 @@ import {
   type EnemyMoveParams,
 } from "../sim/systems-movement";
 import { advanceSpawnBudget, elitePackCount, pickEnemy, ringSpawnOffsets } from "../sim/systems-waves";
-import { dawnFinished, maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
+import { dawnFinished, enemyHpScale, maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
 import { EVOLUTIONS } from "../data/evolutions";
 import { PASSIVES } from "../data/passives";
 import { WEAPONS } from "../data/weapons";
+import { CHARACTERS } from "../data/characters";
+import {
+  aggregateMods,
+  effectiveCooldown,
+  effectiveDamage,
+  effectivePickupRadius,
+  effectiveRadius,
+  weaponLevel,
+} from "../logic/stats";
 import {
   BOSS_FOCUS_RADIUS_PX,
   damageFor,
@@ -70,13 +79,16 @@ import {
   bossSpeedFor,
   stepBossDirector,
 } from "../sim/systems-boss";
-import type { EnemyId } from "../data/types";
+import type { EnemyId, PassiveId } from "../data/types";
+import type { WeaponDef } from "../data/types";
 import { SeededRng } from "../logic/rng";
 import { SpatialHash } from "../systems/SpatialHash";
 import { SIM_EVENT, SimEventRing, type SimEvent } from "../sim/events";
 import { applyXp, type XpState } from "../sim/systems-waves";
 import {
+  addWeaponSlot,
   applyChestRewardToBuild,
+  applyOneLevelUp,
   chestRewards,
   type ProgressionBuild,
 } from "../sim/systems-progression";
@@ -95,19 +107,54 @@ export const SIM_LEVELUP_EVENT_CAPACITY = 16;
 // ── Kampf/Chest/Dawn-Verdrahtung (K2/K3 m11-render3d-simsource-runsource) ────
 
 /**
+ * Kampf-Modus der Bind-Quelle (K2a m11-render3d-entry-spielerkampf):
+ * - `"bot"`    = Guard-Bot mit 6 Evolutionswaffen auf L8 + Passiv-Mods L5
+ *                (bisheriges Verhalten, bitgleich für Guard/Tests/Probes).
+ * - `"player"` = Spieler-Build (Startwaffe des sichtbaren Helden auf L1,
+ *                Level-ups über die bestehende Grant-Kette, v1-HP-Skalierung).
+ * `null` = Kampf AUS (Bestands-Pins ohne Combat, bitgleich).
+ */
+export type BindCombatMode = "bot" | "player";
+
+/**
  * Opt-in-Schalter des Waffen-Auto-Bots (K2): Standard AUS — alle Bestands-Pins
  * (tests/render3d-simsource-elite.test.ts perMinuteAlive/uid/Endpositionen,
  * sim-humanoid-spawn, clamp, levelup) konstruieren die Quelle ohne Combat und
  * bleiben bitgleich. Der Guard-/Probe-Pfad schaltet den Bot über den
  * Harness-Patch frei (Muster GUARD_PATCH in scripts/m11-v2-fullrun-guard.mjs:
- * Aufruf von `enableBindCombat()` im Modul-Scope von simSource.ts, bevor
- * main.ts die Quelle baut — main.ts selbst ist fremd geclaimt).
+ * Aufruf von `enableBindCombat()` im Modul-Scope von simSource.ts).
+ *
+ * OHNE Argument bleibt der Aufruf der BOT (Guard/Tests/Probes bitgleich); der
+ * Entry übergibt den gewünschten Modus explizit (main.ts: "player" als Default,
+ * `?combat=bot` → Bot, `?combat=0` → aus).
  */
-let bindCombatEnabled = false;
+let bindCombatMode: BindCombatMode | null = null;
 
-/** Schaltet den Waffen-Auto-Bot für alle künftig gebauten Bind-Quellen frei. */
-export function enableBindCombat(): void {
-  bindCombatEnabled = true;
+/** Schaltet den Kampf für alle künftig gebauten Bind-Quellen frei. */
+export function enableBindCombat(mode: BindCombatMode = "bot"): void {
+  bindCombatMode = mode;
+}
+
+/**
+ * Sichtbarer Held des 3D-Entries (SSOT src/render3d/hero.ts `HERO_IDS[0]` =
+ * "kael", der erste registrierte Held wird aktiv). Bewusst als Konstante und
+ * NICHT per hero.ts-Import: simSource bleibt three-frei (Kopfkommentar).
+ */
+export const BIND_PLAYER_CHARACTER = "kael";
+
+/** EIGENER RNG-Salt des Level-up-Angebotsstroms (nie combatRng/Wellen-RNG). */
+export const BIND_LEVELUP_RNG_SALT = 0x5f3a2c11;
+
+/**
+ * Start-Build des Spielermodus — Parität zum v1-Start
+ * (src/systems/LevelUpSystem.ts:21-23 `addWeapon(startWeapon, 1)` für den
+ * gewählten Charakter). Neue Kopie je Aufruf (addWeaponSlot klont).
+ */
+export function playerStartBuild(): ProgressionBuild {
+  return {
+    weapons: addWeaponSlot([], CHARACTERS[BIND_PLAYER_CHARACTER].startWeapon, 1),
+    passives: [],
+  };
 }
 
 /**
@@ -477,10 +524,17 @@ export class SimBindSource implements SimSource {
 
   // ── Kampf/Chest/Dawn (K2/K3 m11-render3d-simsource-runsource) ─────────────
 
-  /** Waffen-Auto-Bot aktiv? (opt-in, siehe `enableBindCombat`/Constructor-Opts) */
+  /** Kampf aktiv? (Mode !== null, siehe `combatMode`; opt-in via `enableBindCombat`) */
   private readonly combatActive: boolean;
+  /**
+   * Kampf-Modus (K2a): "bot" = Guard-Bot-Build, "player" = Spieler-Build,
+   * null = Kampf aus. Öffentlich lesbar (Belege/Tests/Entry-Verdrahtung).
+   */
+  readonly combatMode: BindCombatMode | null;
   /** EIGENER RNG-Strom des Kampfs — der Wellen-Strom bleibt bitgleich. */
   private readonly combatRng: SeededRng;
+  /** EIGENER Level-up-Angebotsstrom (nur "player", nie combat-/Wellen-RNG). */
+  private readonly levelUpRng: SeededRng;
   /** 6 Evo-Waffen (L8-Basis + Passiv-Mods), Feuertimer je Waffe. */
   private readonly weapons: BindWeapon[] = [];
   /** Projektil-Pool (Kapazität MAX_PROJECTILES, Slots werden wiederverwendet). */
@@ -489,8 +543,14 @@ export class SimBindSource implements SimSource {
   private readonly chestDirector = new ChestDirectorSoA();
   /** XP-Gem-Director (Drop/Merge/Sammel, Vertrag systems-chest). */
   private readonly gems = new GemDirectorSoA();
-  /** Aufsammelradius des Bots in px (Basis × Charm, konstant). */
-  private readonly pickupRadiusPx: number;
+  /** Aufsammelradius in px (Bot: Basis × Charm; Spieler: effectivePickupRadius). */
+  private pickupRadiusPx = PICKUP_RADIUS_BASE_PX;
+  /** Spieler-Build (nur "player"): eigener Build, solange kein Ziel registriert.. */
+  private playerBuild: ProgressionBuild | null = null;
+  /** Zuletzt abgeleitete Build-Referenz (Builds sind immutable → Ref-Vergleich). */
+  private lastPlayerBuildRef: ProgressionBuild | null = null;
+  /** Feuertimer je Slot-Id — ein Rebuild darf keinen Sofortschuss auslösen. */
+  private readonly playerSlotTimers = new Map<string, number>();
   /** Hash-Query-Scratch (Combat-Trefferkandidaten, kein Allokat im Hot-Pfad). */
   private readonly combatScratch: BindEnemy[] = [];
   /** Gem-Sammel-Scratch (GemStepResult.collects, wiederverwendet). */
@@ -531,16 +591,34 @@ export class SimBindSource implements SimSource {
   /** Sieg-Grund ("dawn") oder null während des Laufs. */
   private resultReason: string | null = null;
 
-  constructor(seed = SIM_BIND_SEED, opts?: { combat?: boolean }) {
+  constructor(seed = SIM_BIND_SEED, opts?: { combat?: boolean | BindCombatMode }) {
     this.seed = seed;
     this.rng = new SeededRng(seed);
-    this.combatActive = opts?.combat ?? bindCombatEnabled;
+    // K2a: Modus-Auflösung. `true` == "bot", `false`/kein globaler Modus == aus;
+    // ohne Opts gilt der globale Schalter (`enableBindCombat`, Default aus).
+    const requested = opts?.combat;
+    this.combatMode =
+      requested === undefined
+        ? bindCombatMode
+        : requested === true
+          ? "bot"
+          : requested === false
+            ? null
+            : requested;
+    this.combatActive = this.combatMode !== null;
     // EIGENER Combat-RNG-Strom (aus dem Seed abgeleitet): Crit-Rolls und
     // Gem-Würfe berühren den Wellen-Strom NICHT — Wellen-Spawns bleiben
     // bitgleich zum combat-freien Verlauf (ERHALT-Pflicht Bestands-Pins).
     this.combatRng = new SeededRng((seed ^ 0x6d2b79f5) >>> 0);
-    this.pickupRadiusPx = PICKUP_RADIUS_BASE_PX * COMBAT_MODS.pickupRadiusMul;
-    if (this.combatActive) this.buildWeapons();
+    // EIGENER Level-up-Strom (nur "player"): nie combatRng, nie Wellen-RNG.
+    this.levelUpRng = new SeededRng((seed ^ BIND_LEVELUP_RNG_SALT) >>> 0);
+    if (this.combatMode === "player") {
+      this.playerBuild = playerStartBuild();
+      this.rebuildPlayerWeapons(this.playerBuild);
+    } else {
+      this.pickupRadiusPx = PICKUP_RADIUS_BASE_PX * COMBAT_MODS.pickupRadiusMul;
+      if (this.combatActive) this.buildWeapons();
+    }
     this.simView = new RealSimView(this.soa);
     this.label = `REAL (bound, seed=${seed})`;
     this.syncPlayer(0, 0, 0, 1);
@@ -561,6 +639,11 @@ export class SimBindSource implements SimSource {
         evolutionsAccepted: () => this.evolutionsAccepted.map((e) => ({ ...e })),
       };
     }
+  }
+
+  /** Öffentlicher Start-Build des Spielermodus (Kopie, siehe `playerStartBuild`). */
+  playerStartBuild(): ProgressionBuild {
+    return playerStartBuild();
   }
 
   // ── SimSource-Vertrag (K2) ────────────────────────────────────────────────
@@ -818,12 +901,24 @@ export class SimBindSource implements SimSource {
     // systems-movement.ts, keine zweite Wahrheitsquelle).
     const sp = clampSpawnPoint(x, y);
     const def = ENEMIES[id];
+    // K2b: v1-HP-Skalierung NUR im Spielermodus (Parität Spawner.ts:169/481-484/
+    // 512-514 + EnemyPool.ts:189, Elite-Paket ×3 wie Spawner.ts:350/505).
+    // Combat aus und "bot" bleiben bitgleich (hp = def.hp, ERHALT-Pflicht).
+    let hp = def.hp;
+    if (this.combatMode === "player") {
+      const elapsed = this.tick.value * SIM_TICK_STEP;
+      const tier = Math.min(
+        4,
+        Math.floor(waveForMinute(elapsed / 60).minute / 5),
+      );
+      hp = Math.round(def.hp * enemyHpScale(elapsed, tier) * (elite ? 3 : 1));
+    }
     const e: BindEnemy = {
       x: sp.x,
       y: sp.y,
       vx: 0,
       vy: 0,
-      hp: def.hp,
+      hp,
       radius: def.radius,
       speed: def.speed,
       alive: true,
@@ -942,6 +1037,60 @@ export class SimBindSource implements SimSource {
   }
 
   /**
+   * Effektiver Spieler-Build (K2a): das registrierte Annahme-Ziel
+   * (`chestRewardTarget`, im Entry `powerupsLayer.build`) sobald es mindestens
+   * eine Waffe führt — sonst der eigene Build der Quelle. Beide Quellen sind
+   * immutable, der Ref-Vergleich (`lastPlayerBuildRef`) ist der Rebuild-Trigger.
+   */
+  private effectiveBuild(): ProgressionBuild {
+    const target = this.chestRewardTarget?.getBuild() ?? null;
+    if (target && target.weapons.length > 0) return target;
+    return this.playerBuild ?? playerStartBuild();
+  }
+
+  /**
+   * Leitet die Bind-Waffenliste im Modus "player" aus dem Build ab (K2a):
+   * je Slot `weaponLevel(weaponDef(id), level)`, Schaden/Abklingzeit/Radius über
+   * `aggregateMods([CHARAKTER.mods, ...Passiv-Mods])` + effective*-SSOT
+   * (Parität src/scenes/Run.ts:1708-1712). `weaponId` des Projektils = eine
+   * Evolution zeigt auf ihre Basiswaffe (Turn-Rate-Vertrag). COMBAT_MODS
+   * (Bot-Passive L5) gelten hier NICHT. Feuertimer werden je Slot-Id
+   * übernommen (kein Sofortschuss durch Rebuild).
+   */
+  private rebuildPlayerWeapons(build: ProgressionBuild): void {
+    const charMods = CHARACTERS[BIND_PLAYER_CHARACTER].mods;
+    const passiveMods = build.passives.map(
+      (p) => PASSIVES[p.id as PassiveId]?.levels[p.level - 1]?.mods ?? {},
+    );
+    const agg = aggregateMods([charMods, ...passiveMods]);
+    for (const w of this.weapons) this.playerSlotTimers.set(w.id, w.timer);
+    this.weapons.length = 0;
+    for (const slot of build.weapons) {
+      const evo = EVOLUTIONS.find((e) => e.id === slot.id);
+      const weaponId = evo?.baseWeapon ?? slot.id;
+      const def = (WEAPONS as Record<string, WeaponDef | undefined>)[weaponId];
+      if (!def) continue; // unbekannte Id: kein erfundener Slot
+      const l = weaponLevel(def, slot.level);
+      this.weapons.push({
+        id: slot.id,
+        weaponId: def.id,
+        damage: effectiveDamage(l.damage, agg),
+        cooldown: effectiveCooldown(l.cooldown, agg),
+        count: l.count ?? 1,
+        speed: l.speed ?? 220,
+        radius: effectiveRadius(l.radius ?? PROJECTILE_RADIUS_PX, agg),
+        pierce: l.pierce ?? 0,
+        knockback: l.knockback ?? 0,
+        slow: l.slow ?? 0,
+        freeze: l.freeze ?? 0,
+        timer: this.playerSlotTimers.get(slot.id) ?? 0,
+      });
+    }
+    this.pickupRadiusPx = effectivePickupRadius(PICKUP_RADIUS_BASE_PX, agg);
+    this.lastPlayerBuildRef = build;
+  }
+
+  /**
    * Ein Kampf-Schritt (nur mit combatActive), Reihenfolge:
    * 1. Waffen-Timer + Salven (Ziel: nächster lebender Gegner, Boss-Fokus wie
    *    v1 bossNearbyInRadius für das erste Projektil je Salve).
@@ -955,6 +1104,13 @@ export class SimBindSource implements SimSource {
    *    → LEVEL_UP-Ring unverändert).
    */
   private stepCombat(dt: number, elapsed: number): void {
+    // 0) Spielermodus: Build-Ableitung NUR bei geänderter Build-Referenz
+    //    (Builds sind immutable). Bot/aus überspringen den Schritt (bitgleich).
+    if (this.combatMode === "player") {
+      const build = this.effectiveBuild();
+      if (build !== this.lastPlayerBuildRef) this.rebuildPlayerWeapons(build);
+    }
+
     // 1) Waffen feuern (kein Ziel → Timer bleibt 0, Retry nächster Tick).
     for (const w of this.weapons) {
       w.timer -= dt;
@@ -1216,6 +1372,17 @@ export class SimBindSource implements SimSource {
       this.events.pushLevelUp(this.tick.value, l);
       this.levelUpsEmitted++;
     }
+    // K2a (m11-render3d-entry-spielerkampf): OHNE registriertes Annahme-Ziel
+    // wendet der Spielermodus je gewonnener Stufe `applyOneLevelUp` auf den
+    // eigenen Build an (Muster logic/autoplay: erstes Angebot; RNG = eigener
+    // levelUpRng). MIT Ziel granted bereits der Consumer (Entry:
+    // powerupsLayer.consumeLevelUp) — kein Doppel-Grant. Bot/aus: kein Zug.
+    const gained = res.level - before;
+    if (this.combatMode === "player" && !this.chestRewardTarget && gained > 0) {
+      let build = this.playerBuild ?? playerStartBuild();
+      for (let i = 0; i < gained; i++) build = applyOneLevelUp(build, 1, this.levelUpRng);
+      this.playerBuild = build;
+    }
   }
 
   // ── Truhen-Kette: Öffnung + Evolution-Annahme (K2 m11-sim-evo-chest-bind) ──
@@ -1432,7 +1599,7 @@ export class SimBindSource implements SimSource {
 /** Fabrik für main.ts (K2-Injektion) und Tests (K2 runsource: { combat: true }). */
 export function createSimBindSource(
   seed = SIM_BIND_SEED,
-  opts?: { combat?: boolean },
+  opts?: { combat?: boolean | BindCombatMode },
 ): SimBindSource {
   return new SimBindSource(seed, opts);
 }
