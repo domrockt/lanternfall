@@ -1,0 +1,104 @@
+# m11-ui-pause-padrepeat
+
+Bedarf (`.dispatch/requests.md` 13:35Z, Lane `m11-ui-gamepad-menues`): Im
+**Pausen-Optionsmenue** reichte `src/scenes/UI.ts` (`handlePad`) nur die
+Flanken-Actions (`this.pad.update(...).actions`) an `OptionsMenu.handlePad`
+weiter. `menuPadStep` (Kern) tickt seinen Repeat aber aus dem **gehaltenen**
+Zustand — Flanken erzeugen genau einen Schritt pro Stick-Press. Folge: Pad-Spieler
+mussten im Pausenmenue den Stick je Eintrag neu antippen; Titel-/Credits-Optionen
+liefen seit dem Merge der Nachbar-Lane (`c71e3016`) bereits mit Repeat.
+
+## K1 Vorher-Probe (Commit c6dc7dd1)
+
+`scripts/m11-ui-pause-padrepeat-probe.mjs`: synthetisches Gamepad
+(`navigator.getGamepads` gemockt), Spiel per Tastatur starten, Pause per Pad-Start,
+Pausen-Fokus auf OPTIONEN, A oeffnet das Options-Overlay, dann Stick 1,2 s
+gehalten. Grenzen standen VOR der Messung im Skriptkopf.
+
+| Messung | Vorher |
+|---|---|
+| Fokus-Wechsel Pausen-Optionsmenue in 1,2 s gehaltenem Stick | **1** |
+| Kontrolle Titel-Optionsmenue, gleicher Stick | 11 |
+| Einzel-Tap (60 ms) im Pausen-Optionsmenue | 1 |
+| Sim-Zeit-Delta bei offenem Pausen-Optionsmenue | 0 (Pause-Gate haelt) |
+| JS-Fehler | 0 |
+
+Beleg: `~/games/.evidence/m11-ui-pause-padrepeat/vorher/probe-vorher.json`,
+`shots/abnahme/m11-ui-pause-padrepeat-vorher-640x360.png`,
+`shots/abnahme/m11-ui-pause-padrepeat-vorher-1280x720.png`.
+
+## K2 Fix (Commit cdecbf5b)
+
+Nur `src/scenes/UI.ts`:
+
+- `handlePad` liest den Snapshot einmal (`readSceneGamepad`) und bildet daraus
+  `readGamepadMoveActions(snap)` = gehaltene Aktionen (`held`).
+- Der Options-Pfad ruft `this.options.handlePadFrame(held, now)` und liegt jetzt
+  **vor** dem „keine Aktion“-Fruehreturn (`const any = ...`), damit ein
+  gehaltener Stick jeden Frame den Repeat-Kanal tickt.
+- `this.lastPadHeld` wird jeden Frame gepflegt; die drei Oeffnen-Stellen
+  (Pausen-Knopf, `activatePauseButton`, Taste O) primen mit
+  `options.open(this.lastPadHeld)` — wie `Title.ts` (`openOptions` mit
+  `this.lastHeld`). Ohne Prime wuerde ein zum Oeffnen gehaltenes A sofort den
+  ersten Optionswert aendern (Flanke war vorher implizit weg).
+- Options-Logik (`src/ui/options-menu.ts`, `src/ui/menu-core.ts`), Layout, Sound,
+  Pause-Gate und andere Szenen unveraendert.
+
+Probe-Anpassung (Werkzeug, keine Produktwirkung): Timeouts fuer Titel-/
+Szenenwechsel von 8 s auf 20–30 s. Unter Parallel-Lane-Last brauchte der
+Titel-Start gemessen 5–6 s, `startRun` aus `harness.mjs` lief mit 8 s in den
+Timeout (2 Fehlversuche ohne Messung, danach 1 gueltiger Lauf).
+
+## K3 Test (Commit 0e5527b6)
+
+`tests/m11-ui-pause-padrepeat.test.ts` (6 Faelle, gruen):
+
+- (a) gehaltener Stick 1,2 s am `OptionsMenu` ueber
+  `readGamepadMoveActions(Snapshot)` → >= 8 Zeilenwechsel, erster sofort,
+  Folgeschritte >= 3 Frames auseinander (kein Doppel); 2-s-Lauf >= 12 Schritte.
+- (b) Flanken-Action (1 Frame true, dann losgelassen) = genau 1 Wechsel;
+  kurzer Tap (60 ms) = genau 1 Wechsel.
+- (c) Pause-Gate: `UI.ts` nutzt `handlePadFrame(held, now)`, ruft nicht mehr
+  `handlePad(a)`, der Aufruf liegt vor dem Fruehreturn, der Options-Zweig
+  resumt/pausiert nicht; Oeffnen mit gehaltenem A aendert keinen Wert (Prime,
+  3 Oeffnen-Stellen gepinnt).
+- Bestehende Pause-Tests bleiben gruen: `pause-freeze`, `pad-start-pause`,
+  `esc-pause`, `m11-ui-gamepad-menues` (50/50).
+
+## K4 Nachher + Abnahme (dieser Commit)
+
+Gleiche Probe (`--tag nachher`) gegen denselben Stand:
+
+| Messung | Vorher | Nachher |
+|---|---|---|
+| Fokus-Wechsel Pausen-Optionsmenue in 1,2 s | 1 | **12** (Abstand 93–104 ms) |
+| Kontrolle Titel-Optionsmenue | 11 | 11 (unveraendert) |
+| Einzel-Tap im Pausen-Optionsmenue | 1 | 1 |
+| Sim-Zeit-Delta (Pause-Gate) | 0 | 0 |
+| Pausen-Overlay sichtbar hinter Options | ja | ja |
+| JS-Fehler | 0 | 0 |
+
+Belege: `~/games/.evidence/m11-ui-pause-padrepeat/nachher/probe-nachher.json`,
+`shots/abnahme/m11-ui-pause-padrepeat-nachher-640x360.png`,
+`shots/abnahme/m11-ui-pause-padrepeat-nachher-1280x720.png`
+(1280x720 und 640x360: Rahmen zentriert, 8 Zeilen + Footer, kein Clipping).
+
+Gates:
+
+- `npx tsc --noEmit` rc=0
+- `npm run build` rc=0 (Log `~/tmp/m11-ui-pause-padrepeat/k4-build2.log`)
+- `npm test` rc=0: 530 Files, 5595 Tests gruen (Log
+  `~/tmp/m11-ui-pause-padrepeat/k4-test.log`)
+- Probe nachher: alle Gates PASS, 0 JS-Fehler
+- Diff nur `src/scenes/UI.ts` + eigene Test-/Probe-/Doku-/Shot-Dateien
+
+## Offene Punkte / Grenzen
+
+- Der Pausen-Hauptmenue-Pfad (FORTSETZEN/OPTIONEN/AUFGABE) laeuft bewusst
+  weiter ueber Flanken + `menuRepeatTick` (eigene Kanaele, seit m10 unveraendert);
+  dieses Ticket betrifft nur das Options-Overlay. Ein 1,2-s-Stick im
+  Pausen-Hauptmenue wiederholt dort weiterhin nur bei neuem Press — nicht Teil
+  des Auftrags.
+- Nach dem Schliessen des Options-Overlays mit gehaltenem Stick bleibt das
+  Pausen-Hauptmenue bis zum Loslassen still (Flanken-Pfad, unveraendertes
+  Verhalten; der Titel nutzt dort `syncMenuPadNav`, UI nicht).

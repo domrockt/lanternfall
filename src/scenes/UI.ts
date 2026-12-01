@@ -13,7 +13,7 @@ import type { EvolutionDef } from "../data/types";
 import { chooseBestOffer } from "../logic/autoplay";
 import { OptionsMenu, hoverRowAllowed } from "../ui/options-menu";
 import { createMenuButton, MenuFocus, menuRepeatTick, type MenuButton, type MenuRepeatState } from "../ui/menu";
-import { InputState, type ActionState } from "../input/InputState";
+import { InputState, readGamepadMoveActions, type ActionState } from "../input/InputState";
 import { readSceneGamepad } from "../input/Gamepad";
 import { TouchControls } from "../input/TouchControls";
 import type { HudState, Run } from "./Run";
@@ -360,6 +360,8 @@ export class UI extends Phaser.Scene {
     right: { held: false, fires: 0, lastFireMs: -1 },
   };
   private pausePrevConfirmHeld = false;
+  /** m11-ui-pause-padrepeat: letzter GEHALTENER Pad-Zustand (Prime beim Options-Open). */
+  private lastPadHeld: ActionState = readGamepadMoveActions(null);
   private lastPauseShown = false;
 
   private hudIconBg!: Phaser.GameObjects.Rectangle;
@@ -760,7 +762,7 @@ export class UI extends Phaser.Scene {
     this.pauseGroup.add([this.pauseWeaponHead, this.pausePassiveHead]);
 
     const resume = createMenuButton(this, 108 + ox, 201 + oy, 108, "FORTSETZEN", () => this.run.resumeRun(), { height: 20, depth: 1 });
-    const options = createMenuButton(this, cx, 201 + oy, 96, "OPTIONEN", () => this.options.open(), { height: 20, depth: 1 });
+    const options = createMenuButton(this, cx, 201 + oy, 96, "OPTIONEN", () => this.options.open(this.lastPadHeld), { height: 20, depth: 1 });
     const giveUp = createMenuButton(this, 368 + ox, 201 + oy, 92, "AUFGABE", () => this.run.giveUp(), { height: 20, depth: 1 });
     this.pauseButtons = [resume, options, giveUp];
     // m10-gamepad-nav-scenes-r2 K5: Fokus-Kreis der Kern-API; Startfokus auf
@@ -790,7 +792,7 @@ export class UI extends Phaser.Scene {
   private activatePauseButton(): void {
     const i = this.pauseFocus?.currentIndex ?? 0;
     if (i === 0) this.run.resumeRun();
-    else if (i === 1) this.options.open();
+    else if (i === 1) this.options.open(this.lastPadHeld);
     else this.run.giveUp();
   }
 
@@ -1045,7 +1047,14 @@ export class UI extends Phaser.Scene {
    * Fokus entsteht aus dem bestehenden setFocused/selected-Pfad und ist sichtbar.
    */
   private handlePad(s: HudState): void {
-    const a: ActionState = this.pad.update({ gamepad: readSceneGamepad(this) }).actions;
+    const snap = readSceneGamepad(this);
+    const a: ActionState = this.pad.update({ gamepad: snap }).actions;
+    // m11-ui-pause-padrepeat: GEHALTENE Aktionen fuer das Options-Overlay — der
+    // Repeat-Takt (menuPadStep, 200/100 ms) braucht den Held-Zustand, nicht nur
+    // die Flanke (Titel/Credits nutzen denselben Pfad, siehe Title.ts).
+    const held = readGamepadMoveActions(snap);
+    this.lastPadHeld = held;
+    const now = performance.now();
     // K5 (Review-Fix Probe): Confirm-Flanke und Repeat-Kanäle werden JEDEN Frame
     // gepflegt — auch wenn ein Overlay (Options) den Frame konsumiert oder keine
     // Aktion gehalten ist. Sonst bleibt die Flanke/der Kanal „sticky“ (belegt:
@@ -1053,14 +1062,16 @@ export class UI extends Phaser.Scene {
     const confirmEdge = a.confirm === true && !this.pausePrevConfirmHeld;
     this.pausePrevConfirmHeld = a.confirm === true;
     const fire = (dir: "up" | "down" | "left" | "right"): boolean =>
-      menuRepeatTick(this.pausePadRepeat[dir], a[dir] === true, performance.now());
+      menuRepeatTick(this.pausePadRepeat[dir], a[dir] === true, now);
     const fired = { up: fire("up"), down: fire("down"), left: fire("left"), right: fire("right") };
-    const any = a.up || a.down || a.left || a.right || a.confirm || a.back;
-    if (!any) return;
     if (this.options.visible) {
-      this.options.handlePad(a);
+      // Vor dem „keine Aktion“-Frühreturn: gehaltener Stick muss jeden Frame
+      // den Repeat-Kanal ticken (sonst scrollt das Pausen-Optionsmenue nicht).
+      this.options.handlePadFrame(held, now);
       return;
     }
+    const any = a.up || a.down || a.left || a.right || a.confirm || a.back;
+    if (!any) return;
     if (s.levelUpOpen) {
       const count = Math.max(1, s.offers.length);
       if (a.left || a.up) {
@@ -1272,7 +1283,7 @@ export class UI extends Phaser.Scene {
     }
     if (ev.key === "Escape") { this.run.togglePause(); return; }
     if (key === "o" && this.run.getHudState().paused && !this.run.levelUpOpen && !this.run.chestOpen) {
-      this.options.open();
+      this.options.open(this.lastPadHeld);
       return;
     }
     const hud = this.run.getHudState();

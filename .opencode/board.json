@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32578,
+  "next": 32582,
   "cards": [
     {
       "id": 1,
@@ -50908,6 +50908,84 @@
       ],
       "created": "2026-12-01T14:20:21Z",
       "updated": "2026-12-01T14:30:29Z"
+    },
+    {
+      "id": 32578,
+      "title": "m11-ui-pause-padrepeat K1: Vorher-Probe Pause-Optionen Repeat",
+      "description": "scripts/m11-ui-pause-padrepeat-probe.mjs bauen: synthetisches Gamepad (navigator.getGamepads-Mock), Spiel starten, Pause oeffnen, Pausen-OPTIONEN oeffnen, Stick 1,2 s gedrueckt halten und Fokus-Wechsel im Pausen-Optionsmenue zaehlen; Kontrolle Titel-Optionen (>=3). 1280x720 + 640x360 Screenshots, 0 JS-Fehler. Grenzen VOR Messung im Skriptkopf festschreiben (K1-Gate: Pausenmenue Ist=1; Titel Ist>=3). Belege nach ~/games/.evidence/m11-ui-pause-padrepeat/vorher/. Abnahme: JSON + 2 Shots vorhanden, Messung dokumentiert, Commit.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T14:25:08Z",
+          "by": "build",
+          "text": "todo → doing: Start: Vorher-Probe bauen (Grenzen im Skriptkopf vor Messung)."
+        },
+        {
+          "at": "2026-12-01T14:27:18Z",
+          "by": "build",
+          "text": "doing → review: Vorher belegt: Pausen-Optionsmenue 1 Fokus-Wechsel in 1,2 s gehaltenem Stick (Repeat fehlt), Titel-Optionen 11 (Kontrolle), Tap 1, simTimeDelta 0, 0 JS-Fehler. Beleg ~/games/.evidence/m11-ui-pause-padrepeat/vorher/probe-vorher.json, Commit c6dc7dd1."
+        },
+        {
+          "at": "2026-12-01T14:40:59+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32463, Merge branch m11-ui-pause-padrepeat"
+        }
+      ],
+      "created": "2026-12-01T14:25:06Z",
+      "updated": "2026-12-01T14:27:18Z"
+    },
+    {
+      "id": 32579,
+      "title": "m11-ui-pause-padrepeat K2: Fix UI.ts Pause-Options mit Repeat",
+      "description": "In src/scenes/UI.ts handlePad den Options-Pfad auf gehaltene Aktionen umstellen: snapshot einmal lesen, readGamepadMoveActions(snapshot) an options.handlePadFrame(held, now) (API aus Title.ts abgeschrieben). Options-Pfad muss VOR dem 'keine Aktion'-Fruehreturn liegen, damit gehaltene Richtung jeden Frame tickt. Keine Aenderung an Options-Logik/Layout/Sound/Pause-Gate/anderen Szenen. Abnahme: npx tsc --noEmit rc=0, Diff nur UI.ts, Commit.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T14:27:18Z",
+          "by": "build",
+          "text": "todo → doing: Fix in src/scenes/UI.ts: readGamepadMoveActions(snapshot) an options.handlePadFrame; Options-Pfad vor dem Fruehreturn."
+        },
+        {
+          "at": "2026-12-01T14:40:59+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32579, Merge branch m11-ui-pause-padrepeat (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T14:25:06Z",
+      "updated": "2026-12-01T14:27:18Z"
+    },
+    {
+      "id": 32580,
+      "title": "m11-ui-pause-padrepeat K3: Test Pause-Options Repeat/Flanke/Pause-Gate",
+      "description": "tests/m11-ui-pause-padrepeat.test.ts: (a) gehaltener Stick (Snapshot->readGamepadMoveActions->handlePadFrame ueber 1,2 s) erzeugt >1 Fokus-Wechsel im OptionsMenu, (b) Einzel-Flanke bleibt genau 1 Wechsel (kein Doppel-Sprung), (c) Pause-Gate unveraendert: bestehende pause-Tests bleiben gruen und UI.ts-Pfad aendert den Sim-Freeze nicht. Abnahme: npx vitest run tests/m11-ui-pause-padrepeat.test.ts gruen, Commit.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T14:31:59Z",
+          "by": "build",
+          "text": "todo → doing: Test schreiben: Repeat (a), Flanke/Tap (b), Pause-Gate + Prime (c)."
+        },
+        {
+          "at": "2026-12-01T14:40:59+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32580, Merge branch m11-ui-pause-padrepeat (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T14:25:06Z",
+      "updated": "2026-12-01T14:31:59Z"
+    },
+    {
+      "id": 32581,
+      "title": "m11-ui-pause-padrepeat K4: Nachher-Probe + Abnahme + .lane-done",
+      "description": "Gleiche Probe --tag nachher: Pausen-Optionsmenue Repeat >=3 Fokus-Wechsel, Titel unveraendert (>=3), 0 JS-Fehler, Screenshots 1280x720/640x360 ohne Layout-Regress. Gates: npx tsc --noEmit rc=0, Suite gruen, npm run build rc=0. docs/lanes/m11-ui-pause-padrepeat.md (Vorher/Nachher) + .lane-done. Abnahme: alle Gates belegt, Belege in ~/games/.evidence, Commit.",
+      "column": "todo",
+      "assignee": "ui-dev",
+      "notes": [],
+      "created": "2026-12-01T14:25:06Z",
+      "updated": "2026-12-01T14:25:06Z"
     }
   ]
 }
