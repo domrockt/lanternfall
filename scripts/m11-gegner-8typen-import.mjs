@@ -74,7 +74,7 @@ export const TYPES = [
     failed: ["20261201-131405-treant-0c99"], urteil: "offen (AD ausstehend)",
     hinweis: "A1 technisch gescheitert (animated), A2 (image) Bake liegt vor" },
   { id: "wolf", rezept: "wolf-prop.json",
-    forge: { doneDir: "20261201-125812-wolf-7f77", albedo: "wolf_albedo.png" },
+    forge: { doneDir: "20261201-131830-wolf-a3f4", albedo: "wolf_albedo.png" },
     failed: ["20261129-070641-wolf-9323"], urteil: "offen (AD ausstehend)",
     hinweis: "Anlauf 1 (reforge-w3): aufrechter Chibi-walk, Konzept v3, rigged 99,9 s, pin 61,60 %" },
 ];

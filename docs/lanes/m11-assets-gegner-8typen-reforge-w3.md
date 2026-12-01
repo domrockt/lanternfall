@@ -24,7 +24,7 @@ hat damit keine PASS-Typen und ist nicht noetig.
 | slime | 2/5 FAIL (37a2) | 2/5 FAIL (6559) | bleibt Proc; Weiss-Drift + Kuppel-Navy + 2-px-Augen |
 | mudling | 2/5 FAIL (bd19) | 3/5 FAIL (e13b) | bleibt Proc; Korper graubraun statt mossNight/marsh |
 | horror | 3/5 FAIL (5390) | 3/5 FAIL (8d16) | bleibt Proc; Bein-Tentakel, Profil-Auge, Koerper zu hell |
-| wolf | 2/5 FAIL (7f77) | A2 20261201-131830-wolf-a3f4 (AD ausstehend) | |
+| wolf | 2/5 FAIL (7f77) | 2/5 FAIL (a3f4) | bleibt Proc; Fell hellblau/weiss, Profil-Auge, Cape-Arme |
 | toad | 3/5 FAIL (1600) | 3/5 FAIL (de5c) | bleibt Proc; Iris creme, Kite-Membranen, Farb-Ramp |
 | bomber | technisch failed (a192) | technisch failed (a1dd) | bleibt Proc; Rig-Schritt 'animated' exit 1 -> Werkzeug-Hebel (Claude-Zeile 13:26Z) |
 | treant | technisch failed (0c99) | 2/5 FAIL (b3c5) | bleibt Proc; Krone Noise, Palette kaum getroffen, Arme zu duenn |
@@ -76,7 +76,7 @@ mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | horror | H | 1 | 20261201-124651-horror-5390 | done | 1,61 | 6-13/8-15/4-10/8-15 | AD 3/5 FAIL (Profil-Auge, Kontrast) | nein |
 | horror | H | 2 | 20261201-131830-horror-8d16 | done | 2,82 | 6-13/8-15/4-10/8-15 | AD 3/5 FAIL (Bein-Tentakel, Profil-Auge Sichel, Kontrast/Koerper zu hell); 2x -> Proc bleibt | nein |
 | wolf | W | 1 | 20261201-125812-wolf-7f77 | done | 61,60 | 8-11/4-6/6-9/4-6 | AD 2/5 FAIL (Profil ohne Auge, Klingen-Arme, Weissmaske) | nein |
-| wolf | W | 2 | 20261201-131830-wolf-a3f4 | queue | | | Beschreibung korrigiert (Profil-Auge, Arm-Volumen, kein Weiss, Beine getrennt) + cleanup rebuild | nein |
+| wolf | W | 2 | 20261201-131830-wolf-a3f4 | done | 61,37 | 5-10/4-9/8-8/4-9 | AD 2/5 FAIL (Fell hellblau/weiss off-palette, Profil-Auge Schlitz, Cape-Arme, Schwanz Ball); 2x -> Proc bleibt | nein |
 | toad | W | 1 | 20261201-130352-toad-1600 | done | 89,32 | 12-19/7-13/12-14/7-13 | AD 3/5 FAIL (Profil-Auge ohne Pupille, ein Fuss, Kite-Ruecken) | nein |
 | toad | W | 2 | 20261201-131830-toad-de5c | done | 84,89 | 6-14/4-12/9-10/4-12 | AD 3/5 FAIL (Iris creme statt Amber, Kite-Membranen/Dorn, 1 Fuss in Dir 6, Farb-Ramp off-palette); 2x -> Proc bleibt | nein |
 | bomber | W | 1 | 20261201-130908-bomber-a192 | failed | – | – | technisch: RuntimeError step 'animated' (Rig, animate exit 1) | – |

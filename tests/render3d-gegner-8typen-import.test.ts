@@ -41,7 +41,7 @@ const OFFLINE_BAKE: Record<string, string> = {
   slime: "A1 2/5, A2 2/5 FAIL (20261201-123946-slime-37a2, 20261201-131830-slime-6559) — Weiss-Drift, Kuppel-Navy, 2-px-Augen; alt 4459 3/5, ed76 2/5",
   toad: "A1 3/5, A2 3/5 FAIL (20261201-130352-toad-1600, 20261201-131830-toad-de5c) — Iris creme, Kite-Membranen, Farb-Ramp",
   treant: "A1 technisch gescheitert (20261201-131405-treant-0c99, animated); A2 20261201-131830-treant-b3c5 ohne PASS",
-  wolf: "A1 2/5 FAIL (20261201-125812-wolf-7f77: Profil ohne Auge, Klingen-Arme, Weissmaske); A2 20261201-131830-wolf-a3f4 ohne PASS",
+  wolf: "A1 2/5, A2 2/5 FAIL (20261201-125812-wolf-7f77, 20261201-131830-wolf-a3f4) — Fell hellblau/weiss off-palette, Profil-Auge Schlitz, Cape-Arme",
 };
 const TYPEN8 = Object.keys(OFFLINE_BAKE);
 
