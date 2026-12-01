@@ -51096,47 +51096,75 @@
       "id": 32709,
       "title": "m11-palette-fx-licht-gruppe: K1 Inventar FX-Licht-Toene + VORHER-Shot",
       "description": "Alle FX-Licht-Toene in src/palette.ts per grep (FX/LICHT/LIGHT/PAL) inventarisieren, Ist-Anzahl distinkter Toene + Verwendungsstellen (Datei:Zeile) in docs/lanes/m11-palette-fx-licht-gruppe.md; VORHER-Shot 1280x720 (?sim=bind, --wait 4000) nach shots/abnahme/ + lumaMean in Lane-Doku. KEIN Spielcode-Edit. Abnahme: Inventartabelle + Shot + lumaMean im Commit, tsc rc=0.",
-      "column": "doing",
+      "column": "review",
       "assignee": "vfx-artist",
       "notes": [
         {
           "at": "2026-12-01T15:29:01Z",
           "by": "build",
           "text": "todo → doing: Start: Inventar palette.ts + FX-Licht-Verwendungsstellen, VORHER-Shot."
+        },
+        {
+          "at": "2026-12-01T15:43:25Z",
+          "by": "build",
+          "text": "doing → review: Commit f7f2d8be1: Inventar (11 Kandidaten 12-22, FX_LIGHT-Plan 9 Toene 12/13/16-22), Probe deterministisch (virtuelle 60-Hz-Uhr, Stopp Tick 420; before==before2 dLuma 0,00 %), Vorher lumaMean 64,34 / Mesa iGPU / 0 JS-Fehler."
         }
       ],
       "created": "2026-12-01T15:28:57Z",
-      "updated": "2026-12-01T15:29:01Z"
+      "updated": "2026-12-01T15:43:25Z"
     },
     {
       "id": 32710,
       "title": "m11-palette-fx-licht-gruppe: K2 FX_LIGHT-Gruppe in src/palette.ts",
       "description": "Nur src/palette.ts: Export FX_LIGHT (Array von PAL-Indizes, max 10 Eintraege) + FX_LIGHT_MAX; Werte = bestehende Töne unveraendert, keine neuen Farben, kein Tuning. Aenderung ist rein deklarativ (keine Renderpfad-Aenderung). Abnahme: npx tsc --noEmit rc=0, PAL unveraendert (diff zeigt nur additive Zeilen), <='10 Eintraege.",
-      "column": "todo",
+      "column": "review",
       "assignee": "vfx-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T15:43:04Z",
+          "by": "build",
+          "text": "todo → doing: Start: FX_LIGHT-Gruppe in src/palette.ts (nur additiv, Indizes 12/13/16-22, max 10)."
+        },
+        {
+          "at": "2026-12-01T15:45:43Z",
+          "by": "build",
+          "text": "doing → review: Commit b9abf5763: FX_LIGHT (9 Indizes 12/13/16-22) + FX_LIGHT_MAX=10, rein additiv (42 Zeilen), PAL/C unveraendert, tsc rc=0."
+        }
+      ],
       "created": "2026-12-01T15:28:57Z",
-      "updated": "2026-12-01T15:28:57Z"
+      "updated": "2026-12-01T15:45:43Z"
     },
     {
       "id": 32711,
       "title": "m11-palette-fx-licht-gruppe: K3 Test tests/palette-fx-licht-gruppe.test.ts",
       "description": "Test: (a) FX_LIGHT existiert und <=10 eindeutige PAL-Indizes, (b) jeder Wert ist gueltiger 0xRRGGBB aus PAL, (c) Quell-Pin: in palette.ts stehen ausserhalb von PAL/C/FX_LIGHT keine Hex-Farbtoken (0xrrggbb), (d) bestehende tests/palette*.test.ts bleiben unveraendert und gruen. Abnahme: npx vitest run tests/palette-fx-licht-gruppe.test.ts gruen + bestehende Palette-Tests gruen.",
-      "column": "todo",
+      "column": "review",
       "assignee": "vfx-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T15:45:43Z",
+          "by": "build",
+          "text": "todo → review: Commit fbc7c2964: 4 Tests (Existenz/<=10, gueltige eindeutige PAL-Indizes, Hex-Pin negativ geprueft, Rollen-Pin); mit palette-compliance 20/20 gruen."
+        }
+      ],
       "created": "2026-12-01T15:28:57Z",
-      "updated": "2026-12-01T15:28:57Z"
+      "updated": "2026-12-01T15:45:43Z"
     },
     {
       "id": 32712,
       "title": "m11-palette-fx-licht-gruppe: K4 NACHHER-Shot + Pixeldiff + Gates",
       "description": "Gleicher Shot 1280x720 ?sim=bind --wait 4000 nach dem Umbau; Pixeldiff gegen K1: Anteil Pixel mit |dLuma|>2 <= 0,5 %, lumaMean +-0,5. Gates: tsc rc=0, npm run build rc=0, Suite gruen, 0 JS-Fehler, Renderer Mesa iGPU. Abnahme: Diff-JSON/Zahlen in Lane-Doku + Shot committed.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "vfx-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T15:45:43Z",
+          "by": "build",
+          "text": "todo → doing: Start: Nachher-Shot Tick 420 + Pixeldiff gegen K1 (Gate <=0,5 % / lumaMean +-0,5), build+Suite."
+        }
+      ],
       "created": "2026-12-01T15:28:57Z",
-      "updated": "2026-12-01T15:28:57Z"
+      "updated": "2026-12-01T15:45:43Z"
     },
     {
       "id": 32713,

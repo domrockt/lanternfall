@@ -108,3 +108,38 @@ Code-Stand → **Tick 420 == 420, ΔLuma 0,00 % (mean 0,00, max 0,00)**.
 Belege (nicht in git): `~/games/.evidence/m11-palette-fx-licht-gruppe/m11-palette-fx-licht-before.png`
 + `-before.json` (+ `-before2.*` als Determinismus-Beleg).
 Abnahme-Bild in git: `shots/abnahme/m11-palette-fx-licht-before.png`.
+
+---
+
+## K2/K3 — Umbau und Test (Commits `b9abf5763`, `fbc7c2964`)
+
+`src/palette.ts` **rein additiv** (+42 Zeilen, `git diff --stat`): `FX_LIGHT` (9 PAL-Indizes
+12, 13, 16, 17, 18, 19, 20, 21, 22), `FX_LIGHT_MAX = 10`, Typ `FxLightIndex`. `PAL` und `C`
+bytegleich (kein Hex-Wert angefasst), keine neuen Funktionen, kein Import in andere Dateien
+→ kein Renderpfad berührt. `npx tsc --noEmit` rc=0.
+
+`tests/palette-fx-licht-gruppe.test.ts` pinnt (a) Existenz/≤10, (b) gültige, eindeutige
+PAL-Indizes mit echtem 0xRRGGBB, (c) Quell-Pin „kein Hex-Token außerhalb des PAL-Blocks"
+(**negativ geprüft**: eingefügtes `0xff00ff` wird erkannt), (d) Rollen-Pin 12/13/16–22,
+14/15 nicht enthalten. `tests/palette-compliance.test.ts` unverändert; zusammen 20/20 grün.
+
+## K4 — NACHHER-Messung (Tick 420, gleicher Stand + Umbau)
+
+| Metrik | VORHER | NACHHER | Gate |
+|---|---|---|---|
+| Tick / Frames | 420 / 420 | 420 / 420 | gleich |
+| lumaMean | 64,34 | **64,34** | ±0,5 → PASS |
+| Anteil Pixel \|ΔLuma\| > 2 | – | **0,00 %** | ≤ 0,5 % → PASS |
+| mean \|ΔLuma\| / max | – | **0,00 / 0,00** | – |
+| PNG sha256 | `cda599cf…186730a` | `cda599cf…186730a` | **bytegleich** |
+| Renderer | Mesa Intel (RPL-S) | Mesa Intel (RPL-S) | gültig (kein SwiftShader) |
+| JS-Fehler | 0 | **0** | PASS |
+| `npx tsc --noEmit` | rc=0 | rc=0 | PASS |
+| `npm run build` | – | **rc=0** | PASS |
+| `npm test` | – | **536 Dateien / 5656 Tests grün, rc=0** | PASS |
+
+Ergebnis: **Optik unverändert (bitgleich)** — wie erwartet, weil die Änderung rein deklarativ
+ist und von keinem Codepfad gelesen wird. Belege (nicht in git):
+`~/games/.evidence/m11-palette-fx-licht-gruppe/m11-palette-fx-licht-{before,after}.png|.json`
+(+ `-before2.*` als Determinismus-Beleg). Abnahme-Bilder in git:
+`shots/abnahme/m11-palette-fx-licht-before.png`, `…-after.png`.
