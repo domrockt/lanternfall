@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32582,
+  "next": 32689,
   "cards": [
     {
       "id": 1,
@@ -50986,6 +50986,69 @@
       "notes": [],
       "created": "2026-12-01T14:25:06Z",
       "updated": "2026-12-01T14:25:06Z"
+    },
+    {
+      "id": 32682,
+      "title": "m11-render3d-entry-sicht-dichte K1: VORHER-Probe 3 Seeds x 640/1280 x 0:00-3:00 + Sicht-Shot 1:00",
+      "description": "Vorher-Messung VOR jedem Fix. Probe-Skript scripts/m11-entry-sicht-dichte-probe.mjs (Werkzeug, max 2 Edit-Iterationen) misst 3 Seeds (101/202/404), Modi bot/off/player, 0:00-3:00, Sichtfeld 640x360 und 1280x720: Ø Gegner im Bild, Offscreen-Kill-Anteil, TTK Tier-0, Kills/min, JS-Fehler, Bot-Fingerprint (Bitgleich-Basis). Ergebnis nach ~/games/.evidence/m11-render3d-entry-sicht-dichte/vorher.json + Sicht-Shot 1:00. AKZEPTANZ: JSON existiert mit allen Kennzahlen fuer beide Sichtfelder + 3 Seeds; Commit VOR dem ersten Fix-Commit. (lane #32214)",
+      "column": "review",
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
+    },
+    {
+      "id": 32683,
+      "title": "m11-render3d-entry-sicht-dichte K2: Waffenmodell je Waffe (flail Halbkreis, frost Puls = Direkttreffer)",
+      "description": "src/render3d/simSource.ts, nur combatMode==='player': flail trifft als Halbkreis im Radius um den Spieler (count>=2 = beidseitig), frost als Puls; Schaden/Cooldown aus derselben v1-Stufe; kein Projektil. Alle anderen Waffen bleiben Homing-Projektil. AKZEPTANZ: Bot- und Off-Modus-Fingerprint aus K1 bitgleich; Test tests/render3d-entry-sicht-dichte.test.ts gruen; tsc rc=0. IST: 6 Tests + Suite 5537 gruen; Zwischenmessung imBild 3,96, TTK 6,1 s. (lane #32215)",
+      "column": "review",
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
+    },
+    {
+      "id": 32684,
+      "title": "m11-render3d-entry-sicht-dichte K3: Spawn-Ring an das Sichtfeld binden",
+      "description": "src/render3d/simSource.ts: Spawn-Ring = min(380, halbe Bilddiagonale - Rand) aus der live gebundenen GAME_WIDTH/GAME_HEIGHT; Boss-Ring mit derselben Formel. AKZEPTANZ: Test pinnt Ringformel (640x360 -> 351, 1280x720 -> 380); Bot-/Off-Fingerprint bitgleich; kein Waffen-Treffer ausserhalb des Bildes. IST: outside 72,7 % -> 2,5 %, imBild 0,13 -> 4,18, at180 12. (lane #32216)",
+      "column": "review",
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
+    },
+    {
+      "id": 32685,
+      "title": "m11-render3d-entry-sicht-dichte K4: NACHHER-Probe + Gates + AD >= 3,5",
+      "description": "Gleiche Probe mit --tag nachher. Gates: Offscreen-Kill-Anteil < 40 %, Ø Gegner im Bild >= 2,0 und bei 3:00 >= 3, 0 JS-Fehler, tsc/build/Suite gruen, art-director >= 3,5/5 auf dem 3:00-Shot. IST: 5/6 PASS (offscreen 2,48 %, imBild 4,18, at180 12, Kills/min 17,9, 0 JS); TTK 7,58 s und AD 2/5 (0 Gegner im 3:00-Frame) offen -> Lead-Entscheidung 01.12.: kein Merge-Blocker, Folgekarte. (lane #32217)",
+      "column": "review",
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
+    },
+    {
+      "id": 32686,
+      "title": "m11-render3d-entry-sicht-dichte K5: Lane-Doku (ohne .lane-done)",
+      "description": "docs/lanes/m11-render3d-entry-sicht-dichte.md mit Vorher/Nachher-Tabelle, Bot-Bitgleichheitsbeleg, Grenzen/Hebel, AD-Urteil. AKZEPTANZ: alle K4-Gates mit Ist-Werten und Belegpfaden. IST: Doku final (280 Z.), .lane-done bewusst NICHT gesetzt (TTK + AD rot). (lane #32218)",
+      "column": "review",
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
+    },
+    {
+      "id": 32687,
+      "title": "m11-render3d-entry-sicht-dichte Folge: Dichte am 3:00-Moment",
+      "description": "Belegt (Lane #32214-#32218, ohne .lane-done): offscreen 72,7 %->2,5 %, imBild 0,13->4,18, aber AD 3:00-Shot 2/5 (0 Gegner im Frame, Entry-Seed 90210, 19 leben). Zusatzbefund: 4 von 6 in-view-Gegnern im Render unsichtbar (billboards.ts/eliteRim.ts, fremde Datei). AKZEPTANZ: 3:00-Shot mit >= 3 sichtbaren Gegnern + Messung 12 Gegner/3 Seeds belegt. (lane #32219)",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
+    },
+    {
+      "id": 32688,
+      "title": "m11-render3d-entry-ttk-sichtbarkeit",
+      "description": "Aus Merge m11-render3d-entry-sicht-dichte (Kernfix drin, TTK nicht Merge-Blocker). (a) TTK Tier-0 ab Spawn 7,58 s vs Gate 1,2-2,2 s: bei Ring 351 px + Nahkampf-Reichweite 56 px ist die Anlaufzeit >= 3,2 s, Gate strukturell unerreichbar; Hebel: Rand verkleinern (351->247), BOT_SPEED nur im Spielermodus senken, oder TTK-Vertrag auf Erstkontakt->Tod umstellen (Treffer bis Tod 1,69). (b) Gegner-Sichtbarkeit: 4 von 6 'im Bild'-Gegnern im Render unsichtbar, AD-3:00-Shot 0 Gegner (billboards.ts/eliteRim.ts). AKZEPTANZ: Entscheidung Lead/Dom zu (a) dokumentiert + Nachher-Messung mit denselben Gates + 3:00-Shot mit >= 3 sichtbaren Gegnern. Beleg: ~/games/.evidence/m11-render3d-entry-sicht-dichte/nachher.json",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-01T14:51:14Z",
+      "updated": "2026-12-01T14:51:14Z"
     }
   ]
 }
