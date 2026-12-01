@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33160,
+  "next": 33248,
   "cards": [
     {
       "id": 1,
@@ -52657,6 +52657,66 @@
       ],
       "created": "2026-12-01T15:33:52Z",
       "updated": "2026-12-01T17:14:34Z"
+    },
+    {
+      "id": 33242,
+      "title": "m11-render3d-hit-live-bind K0: VERIFY-FIRST Ist-Belege (kein Probe-Bau)",
+      "description": "Belege Datei:Zeile fuer: main.ts fxRing+SimEventsBridge (1106/1108/1388/1512), simEventsBridge nur pushSpawn/pushDeath (149/158), simSource ohne pushHit, sim-event-adapter.ts:92 nur Audio, Waffe im Trefferpfad (BindWeapon.weaponId, hitEnemyDirect simSource.ts:1486), simWeaponIdOf importierbar (src/sim/events.ts:107). Abnahme: Zitate in docs/lanes/m11-render3d-hit-live-bind.md, kein Code-Edit.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T17:42:40Z",
+      "updated": "2026-12-01T17:42:40Z"
+    },
+    {
+      "id": 33243,
+      "title": "m11-render3d-hit-live-bind K1: Probe-Skript + VORHER-Beleg (HIT=0)",
+      "description": "scripts/m11-hit-live-bind-probe.mjs fuer vorher UND nachher, feste Gates/Seeds, ?sim=bind&probe=1&res=host, echter SimKampf, 120-180 stepTick, __lf3d.fx.ring + weaponVfx.quads(). Abnahme: VORHER HIT-Count=0 (oder gemessen), 0 jsErrors, Renderer-String, JSON+PNG in ~/games/.evidence/m11-render3d-hit-live-bind/.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T17:42:40Z",
+      "updated": "2026-12-01T17:42:40Z"
+    },
+    {
+      "id": 33244,
+      "title": "m11-render3d-hit-live-bind K2: Fix SimKampf-Treffer -> HIT in fxRing",
+      "description": "Treffer (Projektil + Direkt) pushen pushHit(tick,uid,x,y,damage,simWeaponIdOf(weaponId)) in DENSELBEN fxRing den FxLayer.update drainiert; allokationsfrei, keine Doppel-Emission, kein Edit an src/sim/**, main.ts unangetastet. Abnahme: tsc/build gruen, Nicht-HIT-Hash bitgleich.",
+      "column": "todo",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-12-01T17:42:40Z",
+      "updated": "2026-12-01T17:42:40Z"
+    },
+    {
+      "id": 33245,
+      "title": "m11-render3d-hit-live-bind K3: tests/render3d-hit-live-bind.test.ts",
+      "description": "Genau EIN HIT je Treffer mit weaponId!=NONE; flail/frost -> Tiles 60/61 gleicher Frame; combat=0/kein Treffer -> kein HIT; Determinismus gleicher Seed; Nicht-HIT-Hash gepinnt. Abnahme: npx vitest run tests/render3d-hit-live-bind.test.ts gruen.",
+      "column": "todo",
+      "assignee": "test-auditor",
+      "notes": [],
+      "created": "2026-12-01T17:42:40Z",
+      "updated": "2026-12-01T17:42:40Z"
+    },
+    {
+      "id": 33246,
+      "title": "m11-render3d-hit-live-bind K4: NACHHER-Probe + AD-Abnahme >=3,5/5",
+      "description": "Gleiche Probe: HIT>0 im echten Bind-Kampf, flail 60 / frost 61, 0 jsErrors, valider Renderer; AD-Sichturteil am 1280x720-Shot mit echtem Kampf >=3,5/5. Abnahme: JSON+Shot + Urteil in der Lane-Doku, Sim-Hash bitgleich, build/tsc/vitest gruen.",
+      "column": "todo",
+      "assignee": "art-director",
+      "notes": [],
+      "created": "2026-12-01T17:42:40Z",
+      "updated": "2026-12-01T17:42:40Z"
+    },
+    {
+      "id": 33247,
+      "title": "m11-render3d-hit-live-bind K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-hit-live-bind.md mit Vorher/Nachher-Zahlen, AD-Urteil, offenen Punkten (inkl. 3-Zeilen-main.ts-Diff falls noetig) + .lane-done. Abnahme: Datei committed, .lane-done mit Messwerten.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T17:42:40Z",
+      "updated": "2026-12-01T17:42:40Z"
     }
   ]
 }
