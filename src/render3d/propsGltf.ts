@@ -59,6 +59,7 @@ import {
   zielMaterialColor,
 } from "./props";
 import { fallbackPropFor, fillMoonRimFromGroup } from "./props";
+import { FX_LIGHT_V2 } from "./fxLights";
 import { createMoonRim, createMoonRimSil, type MoonRimLayer, type MoonRimSilLayer } from "./eliteRim";
 
 /** Worldgen-Rezepte mit Einzel-GLB → Rezeptname + gemessene Dreiecke (K1). */
@@ -1204,7 +1205,7 @@ export function placeWallFootInstances(
  *  3.2/3.5/3.9), nicht im Loop gedreht. Gilt NUR für die Gruppe, deren Keys
  *  genau die 2 Geröll-Typen sind (fail-safe: bei Gruppierungs-Änderungen
  *  greift der Boost nicht). */
-export const PROP_GEROELL_LICHT = { r: 3.2, g: 3.5, b: 3.9 } as const;
+export const PROP_GEROELL_LICHT = FX_LIGHT_V2.geroellLicht;
 
 export class PropFieldGltf {
   readonly group = new THREE.Group();

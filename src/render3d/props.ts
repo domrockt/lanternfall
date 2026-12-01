@@ -12,6 +12,7 @@ import { MOON_RIM_GAIN } from "./eliteRim";
 import { terrainHeight } from "./terrain";
 import { mulberry32 } from "./mockSim";
 import { toonGradientMap } from "./materials";
+import { FX_LIGHT_V2 } from "./fxLights";
 
 const PROP_SEED = 777;
 const COUNT_PER_TYPE = 30; // 5 Typen × 30 = 150 Requisiten
@@ -242,16 +243,17 @@ export const PROP_ZIEL_STEIN = 0x8a948e; // grau-beige, Korrektur 2 (art-directo
 export const PROP_ZIEL_HOLZ = 0xb08868; // warmes Braun, Korrektur 1 (nachher-Messung: 0x8a6f58 blieb in Rampen-Schatten fast schwarz)
 export const PROP_ZIEL_PILZ_HUT = 0x62d6cc; // türkis Hut-Multiplikator
 /**
- * Leuchtfarbe (Lane m11-render3d-tuerkis-korridor K1): 0x3fd0c9 (Briefing,
- * Hue ≈ 177°) → 0x59ffe6 — FLACHE Farbe im sRGB-Raum, exakt die wispTint-AN-
- * Familie der tuerkis-Lane (WISP_TINT_ON = (0.35, 1.0, 0.9) ⇒ Hue 171–173°,
- * gepinnter Farbraum Hue 165–200°). Produkt-Falle (Lane-Doku tuerkis-
- * irrlichter „Umsetzung" Punkt 3): die Farbe wird NICHT mit einem warmen
- * Glow-Sprite-RGB multipliziert — der Emissive-Term ist eine flache
- * Ersatzfarbe, der türkis Hue bleibt erhalten. Licht-Ausnahme der Palette-
- * Regel (Vorgänger: textures.ts „Licht-Ausnahme").
+ * Leuchtfarbe der Pilzkappen — SSOT seit Lane m11-render3d-fx-licht-ssot:
+ * `FX_LIGHT_V2.pilzEmissive` (src/render3d/fxLights.ts). Dort ist die
+ * Licht-Ausnahme der Palette-Regel dokumentiert hergeleitet (Basiston
+ * PAL[C.mist] + benannte Hue/Sat/Level-Konstanten → Türkis der wispTint-AN-
+ * Familie, Hue 165–200°, Vorgänger: textures.ts „Licht-Ausnahme"). Der Wert
+ * ist unverändert die FLACHE Farbe im sRGB-Raum: der Emissive-Term wird NICHT
+ * mit einem warmen Glow-Sprite-RGB multipliziert (Produkt-Falle der
+ * tuerkis-Lane, „Umsetzung" Punkt 3). Der Name bleibt für Pins/Verbraucher,
+ * hier steht KEIN zweiter Farbwert mehr.
  */
-export const PROP_PILZ_EMISSIVE = 0x59ffe6;
+export const PROP_PILZ_EMISSIVE = FX_LIGHT_V2.pilzEmissive;
 /**
  * 0,9 statt 0,5 — tuerkis-korridor K1 (Flächen-Hebel Richtung ZIELBILD:
  * „große weiche türkis Fläche" aus dem Leuchtpilz-Glow, ZIELBILD misst

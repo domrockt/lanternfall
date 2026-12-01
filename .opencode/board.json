@@ -52872,11 +52872,17 @@
       "id": 33367,
       "title": "m11-render3d-fx-licht-ssot K1: SSOT-Modul src/render3d/fxLights.ts",
       "description": "Neues Modul fxLights.ts mit FX_LIGHT_V2 (pilzEmissive, mushroomMirror, geroellLicht) und dokumentierter PAL-Ableitung (Basiston + benannte Hue/Sat/Level-Konstanten, geroellGain). props.ts/water.ts/propsGltf.ts importieren von dort, lokale Literale + water.ts-Kommentar entfallen. Abnahme: Werte numerisch identisch (0x59ffe6, {3.2,3.5,3.9}), npx tsc --noEmit rc=0, bestehende Pins (render3d-props-farben, -water-ufer-mondpfad, -geroell-wandfuss) gruen, grep 0x59ffe6 in props/water/propsGltf = 0, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T19:05:58Z",
+          "by": "build",
+          "text": "todo → doing: Start fxLights.ts + Umstellung der 3 Aufrufer"
+        }
+      ],
       "created": "2026-12-01T18:49:45Z",
-      "updated": "2026-12-01T18:49:45Z"
+      "updated": "2026-12-01T19:05:58Z"
     },
     {
       "id": 33368,
