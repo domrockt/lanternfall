@@ -14,6 +14,7 @@ import {
   weaponVfxPlan,
   weaponVfxQuads,
 } from "../src/render3d/weaponsVfx";
+import { ZIELSZENE_CAM_GAME, ZIELSZENE_RES_H } from "../src/render3d/zielszene";
 
 /**
  * Lane m11-render3d-fx-strichel-lesbarkeit (K3) — Guard fuer die K1/K2-Entscheidung.
@@ -37,8 +38,13 @@ import {
 const STRICHEL_LEN_MAX_PX = 12;
 /** V5-Grenze: minimale FX-Ausdehnung, damit FX NICHT Strichel-Klasse ist. */
 const FX_EXTENT_MIN_PX = 24;
-/** Zielszene-Kamera 14 m Abstand (ZIELSZENE_CAM_GAME) => 116 px/m. */
-const PPM_ZIELSZENE_14M = 116;
+/**
+ * Zielszene-Kamera (ZIELSZENE_CAM_GAME, zielszene.ts) -> px pro Meter bei 720p.
+ * Aus den Kamera-Konstanten abgeleitet (nicht hartkodiert): eine Kamera-Änderung
+ * verschiebt die V5-Grenze automatisch mit, statt sie still falsch zu machen.
+ */
+const PPM_ZIELSZENE_14M =
+  (ZIELSZENE_RES_H / 2) / (ZIELSZENE_CAM_GAME.dist * Math.tan((ZIELSZENE_CAM_GAME.fov * Math.PI) / 360));
 /** V6: TTL-Vertrag. */
 const FX_TTL_MAX_S = 1.5;
 const HIT_TTL_MAX_S = 0.2;
@@ -53,15 +59,18 @@ describe("V5 Strichel-Klasse — FX liegen belegbar ausserhalb", () => {
     for (const id of WEAPON_VFX_IDS) expect(weaponVfxPlan(id), `Plan fehlt: ${id}`).not.toBeNull();
   });
 
-  it("jede Signatur ist bei 14 m / 116 px/m >= 24 px (groesser als die 12-px-Strichel)", () => {
-    const projected = WEAPON_VFX_IDS.map((id) => ({
-      id,
-      px: (weaponVfxPlan(id) as { size: number }).size * PPM_ZIELSZENE_14M,
-    })).sort((a, b) => a.px - b.px);
-    expect(projected[0].px).toBeGreaterThanOrEqual(FX_EXTENT_MIN_PX);
-    // Doppelter Abstand zur Strichel-Klasse: kein Effekt grenzt an 12 px.
-    expect(projected[0].px).toBeGreaterThan(STRICHEL_LEN_MAX_PX * 2);
-    for (const p of projected) expect(p.px, `${p.id} zu klein`).toBeGreaterThanOrEqual(FX_EXTENT_MIN_PX);
+  it("jede Signatur ist bei Zielszene-Kamera >= 24 px (groesser als die 12-px-Strichel)", () => {
+    for (const id of WEAPON_VFX_IDS) {
+      const px = (weaponVfxPlan(id) as { size: number }).size * PPM_ZIELSZENE_14M;
+      expect(px, `${id} ${px.toFixed(0)} px`).toBeGreaterThanOrEqual(FX_EXTENT_MIN_PX);
+    }
+  });
+
+  it("Marge: die kleinste Signatur liegt ueber 2x der Strichel-Grenze (kein Grenzfall)", () => {
+    const smallest = Math.min(
+      ...WEAPON_VFX_IDS.map((id) => (weaponVfxPlan(id) as { size: number }).size * PPM_ZIELSZENE_14M),
+    );
+    expect(smallest).toBeGreaterThan(STRICHEL_LEN_MAX_PX * 2);
   });
 
   it("Code-Vertrag: Shot-Basis >= 24 Referenz-px (Zweitquelle zu V5)", () => {
@@ -122,6 +131,9 @@ describe("V7 Erhalt — Kuehl-Chroma und Farb-SSOT unberuehrt", () => {
   });
 
   it("Warm-Signaturen bleiben Identitaet (kein Kuehl-Push)", () => {
+    // Die Warm-Ids muessen real in WEAPON_VFX_IDS stehen, sonst waere der
+    // Chroma-Check unten vakuos (unbekannte Ids liefern 0).
+    expect(WEAPON_VFX_IDS).toEqual(expect.arrayContaining([...WARM_IDS]));
     for (const id of WARM_IDS) expect(weaponVfxKuehlChroma(id), id).toBe(0);
   });
 

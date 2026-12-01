@@ -52,9 +52,11 @@ SwiftShader. JS-Fehler 0. **Alle 8 Gates PASS.**
 | V7 Erhalt | Kühl-Chroma frost 0.28 / eternal_winter 0.54; Farb-SSOT unberührt | PASS (≥ 0.05) |
 | V8 Beleg | iGPU-String A+B, 0 JS-Fehler, Wiederholungslauf | PASS |
 
-Wiederholbarkeit (Lauf 1 23:19Z vs. Lauf 2 nach Probe-Fix): V1 97.9 → 97.6 %,
-V4 0.085 → 0.088 %, V3 Max 0.813 → 0.688 — gleiche Größenklasse, Gates weit
-innerhalb der Grenzen (die Chaos-Szene animiert, ist also nicht bitgleich).
+Wiederholbarkeit: der Vorher-Lauf wurde während der K1-Arbeit zweimal gefahren
+(Beleg-Datei erst nach dem Probe-Fix geschrieben, at `2026-12-01T00:07:05Z`);
+V1/Fix-Runde lagen 97.9 → 97.6 %, V4 0.085 → 0.088 %, V3 Max 0.813 → 0.688 —
+gleiche Größenklasse. Die belastbare, dateibelegte Wiederholung ist der
+K3-Nachher-Lauf (siehe unten).
 
 ### Strichel-Quellen je Effekt (Teil A, Zielszene-Kamera 14 m / 116 px/m)
 
@@ -74,7 +76,7 @@ innerhalb der Grenzen (die Chaos-Szene animiert, ist also nicht bitgleich).
 | soul_beacon | 0.55 | 272 | 184 | 19338 | 3 (0.02 %) |
 | fx-hit | 0.12 | unter Diff-Schwelle (peak < 10/255) | – | – | – |
 | fx-death | 0.45 | 124 | 117 | 86 (Kern) + 4 (dünn) | 4 |
-| fx-chest | 1.40 | 164 | 158 | 4232 | 0 |
+| fx-chest | 1.40 | 164 | 158 | 4242 | 2 |
 
 **Klassifikation:** Keine Waffen-/Evo-Signatur liegt in der Strichel-Klasse
 (1–12 px). Die kleinsten FX messen 107 px Ausdehnung, der dünne Anteil je Effekt
@@ -149,7 +151,7 @@ flock — keine FPS-Messung). Beleg:
 | V2 Dicke | Med 1 px, Max 3 px | Med 1 px, Max 3 px | PASS, identisch |
 | V3 Duty | Med 0.063, Max 0.688 | Med 0.063, Max 0.813 | PASS (beide < 0.9) |
 | V4 Dichte | 0.088 % | 0.083 % | PASS, gleiche Klasse |
-| V5 FX-Trennung | FX 107–379 px | FX 107–379 px (identisch) | PASS |
+| V5 FX-Trennung | FX 107–379 px | FX 107–379 px (gleiche Spanne, ±2 px AA-Streuung) | PASS |
 | V6 FX-Dauer | Treffer 0.12 s, Sign. ≤ 0.75 s | Treffer 0.12 s, Sign. ≤ 0.75 s | PASS |
 | V7 Erhalt | Kühl-Chroma frost 0.28 / EW 0.54 | Kühl-Chroma min 0.28 ([frost, eternal_winter]) | PASS |
 | V8 Beleg | iGPU, 0 Fehler | iGPU, 0 Fehler | PASS |
@@ -160,7 +162,7 @@ Tracks: white 288 / amber 403 / other 525 (vorher 243/464/494) — die
 white/amber-Aufteilung schwankt mit der Animation, die Größenklasse nicht.
 **Alle 8 Gates PASS, Streuung nur innerhalb der fixierten Grenzen.**
 
-**Guard-Test:** `tests/render3d-fx-strichel-lesbarkeit.test.ts` (11 Tests, grün)
+**Guard-Test:** `tests/render3d-fx-strichel-lesbarkeit.test.ts` (12 Tests, grün)
 pinnt die K1/K2-Entscheidung als Vertrag: V5 (alle 12 Signaturen ≥ 2×12 px und
 ≥ 24 px bei 14 m/116 px/m, `WEAPON_VFX_SHOT_BASE_PX = 24`, `FX_SIZE`-Billboards),
 V6 (TTL-Deckel, Near-White-Intensitäten ≤ 1.0), V7 (Kühl-Chroma ≥ 0.05 für
@@ -192,4 +194,53 @@ weiß/gleichmäßig („Sticker-Outline") → Prop-Rim, `env-artist`/`pixel-arti
 (2) ein isolierter blass-cyaner ~15-px-Strich neben dem Wisp (unter der
 Track-Schwelle, liest als Wisp-Schweif); (3) 2 statische 15/19-px-Knochenkanten
 stehender Skelette (duty 1.0) — Gegner-Rim/`eliteRim`, nicht VFX.
+
+## K4 — Bilanz und offene Punkte
+
+**Ergebnis der Lane: kein Code-Fix, und das ist der belegte richtige Ausgang.**
+Der Auftrag lautete „VFX-Strichel im Chaos prüfen und NUR bei belegter
+Abweichung fixen". Die Messung (K1, vorher) und ihre Wiederholung (K3, nachher)
+zeigen reproduzierbar:
+
+- Waffen-/Treffer-VFX liegen bei **107–379 px**, die hellen Strichel im
+  Chaos-Frame zu **98 % bei ≤ 12 px** (Median 2 px, 1 px dick, Duty 0.063,
+  0.083 % Fläche) — zwei Größenklassen, kein Überlappungsbereich.
+- Die Strichel sitzen zu **87 % auf Gegner-Silhouetten** und zu **13 % auf
+  Boden/Props**, **0 % am Helden**; im Messframe sind nur Waffen-Signatur-Quads
+  live (`quadKinds [101]`), keine HIT-Ringe.
+- Der echte Spiel-Entry spawnt **gar keine** Waffen-VFX (`spawnWeaponFx` nur in
+  `zielszene.ts:650`) — kausal können die Spiel-Strichel nicht aus `fx.ts` /
+  `weaponsVfx.ts` stammen.
+- Erhalt-Pflichten eingehalten: `git diff main -- src/render3d/fx.ts
+  src/render3d/weaponsVfx.ts` **leer**; Kühl-Chroma frost 0.28 / eternal_winter
+  0.54 (≥ 0.05); Farb-SSOT, EW-Scherben-Tint und Grade-/Glow-Gates unberührt;
+  `tests/render3d-palette-kuehl.test.ts` nicht angefasst (kein `toEqual`-Pin
+  angehoben).
+- AD: **PASS 4/5**, Abnahme als dokumentiertes Ok mit Zahlenbeleg.
+
+**Offene Punkte / Folgebedarf (nicht diese Lane, in `requests.md` notiert):**
+
+1. **Prop-Rim-Kosmetik (AD-Befund):** Pilz-Kappen-Oberkanten wirken bei kaltem
+   Glow stellenweise fast weiß und gleichmäßig („Sticker-Outline"); dazu ein
+   isolierter blass-cyaner ~15-px-Strich neben dem Wisp. Hebel: Hut-Albedo-Rim /
+   Wet-Spec etwas dämpfen → `env-artist`/`pixel-artist`, **nicht** FX-SSOT.
+2. **Gegner-Rim:** 2 statische 15/19-px-Knochenkanten stehender Skelette
+   (duty 1.0) → `eliteRim`/Sprite-Rim, kein VFX.
+3. **Re-Messung nach main.ts-Verkabelung:** sobald Waffen-VFX im echten
+   Game-Entry live sind, Probe mit `--tag nachher2` wiederholen — dann ändert
+   sich die Attribution (HIT-Quads live). Die Probe ist dafür bereits
+   parametrisiert (`--tag`, `--out`, `--shots`).
+
+**Lane-Hygiene:** In diesem Worktree lag ein fremdes `.lane-done`
+(m11-assets-gegner-8typen-import, auf main committet per a25831a9) — mit dem
+eigenen Lane-Abschluss überschrieben; `.lane-done` wird getrackt committet
+(53 von 99 Lane-Worktrees tun das), der Merge-Job entfernt es aus main (Beleg:
+Historie „`.lane-done` von main entfernt", z. B. d5518c42/62321210) — ein roher
+`git merge` ergäbe sonst modify/delete, deshalb gehört der Cleanup in den
+Merge-Job.
+Mess-Skripte und Belege liegen außerhalb des Repos (`~/games/.evidence/…`);
+in git liegen `shots/abnahme/m11-fx-strichel-*`, der reproduzierbare
+Probe-Harness `scripts/m11-fx-strichel-probe.mjs` und der Guard-Test
+`tests/render3d-fx-strichel-lesbarkeit.test.ts` (beides bewusst Deliverables:
+der Harness ist der Belegpfad für `--tag nachher2`).
 
