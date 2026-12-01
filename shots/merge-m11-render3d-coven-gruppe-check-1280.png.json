@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5696/?debug=1",
+  "scene": "run",
+  "commands": [],
+  "out": "shots/merge-m11-render3d-coven-gruppe-check-1280.png",
+  "gif": null,
+  "jsErrors": []
+}

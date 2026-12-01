@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 29648,
+  "next": 29654,
   "cards": [
     {
       "id": 1,
@@ -47730,6 +47730,66 @@
       ],
       "created": "2026-12-01T00:26:44Z",
       "updated": "2026-12-01T02:35:33Z"
+    },
+    {
+      "id": 29648,
+      "title": "m11-render3d-coven-gruppe K1: Vorher-Probe Gruppen-Komposition (Game-Kamera + Closeup)",
+      "description": "Probe scripts/m11-coven-gruppe-probe.mjs rendert die Coven-Gruppe (Priesterin+2 Akolythen, forgeParts) im echten Szenen-Kontext (WorldField+LightsRig, Game-Kamera dist25 + Sight-Closeup). Misst je Figur: Bildposition, Silhouetten-Breite/-Hoehe (Bildhoehen-% gegen 2,4-3,0 m und >=15%), Ueberdeckung/Interpenetration der 3 Figuren, Blickrichtung, Bodenkontakt (Fusslinie vs Schatten). Abnahme: JSON in ~/games/.evidence + Vorher-Bild, Probe laeuft durch (rc=0), Renderer-String RPL-S.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T03:06:21Z",
+      "updated": "2026-12-01T03:06:21Z"
+    },
+    {
+      "id": 29649,
+      "title": "m11-render3d-coven-gruppe K2: Fix belegter Gruppenmaengel in bosses.ts",
+      "description": "Nur Gruppen-/Platzierungs-Parameter in src/render3d/bosses.ts (Abstand, Drehung/Facing, minimale Silhouetten-Trennung, Bodenkontakt/AO). Kein Re-Forge, keine Rezept-Aenderung. Abnahme: Vorher/Nachher-Messung zeigt je Figur Silhouetten-Luecke >=8 px bei 1280 Breite, keine Interpenetration, Bildhoehe >=15% (2,4-3,0 m Weltmass). Ist K1 bereits PASS: K2 entfaellt, als 'PASS ohne Aenderung' dokumentieren.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T03:06:21Z",
+      "updated": "2026-12-01T03:06:21Z"
+    },
+    {
+      "id": 29650,
+      "title": "m11-render3d-coven-gruppe K3: Pins tests/render3d-coven-gruppe.test.ts",
+      "description": "Neuer Test pinnt Gruppen-Parameter (3 Figuren, Abstands-Band, Facing-Bezug, Hoehen-Band) und Erhalt der Nachbar-Layer (BellGolem SWAY 0.07 / Kloepel Z_M 0.32 / Glut 0xffb84d, MoorQueen-Konstanten). Abnahme: npx vitest run tests/render3d-coven-gruppe.test.ts gruen (15/15) + bestehende BellGolem-/Moorkoenig-/Spawn-Intro-Pins unveraendert gruen.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T03:06:21Z",
+      "updated": "2026-12-01T03:06:21Z"
+    },
+    {
+      "id": 29651,
+      "title": "m11-render3d-coven-gruppe K4: Nachher-Probe + art-director-Abnahme",
+      "description": "Probe --tag nachher, Kontaktbogen (3 Einzelfiguren + Gruppe, 2x nearest), AD-Sichtpruefung Gruppe gegen ZIELBILD/REF-boss-moorkoenigin. Abnahme: AD-Urteil >=4/5 (Priesterin + 2 Akolythen lesbar, kein Blob, Lesbarkeit gegen Nachthintergrund), Belege in ~/games/.evidence + shots/abnahme/m11-coven-gruppe-*.png.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T03:06:21Z",
+      "updated": "2026-12-01T03:06:21Z"
+    },
+    {
+      "id": 29652,
+      "title": "m11-render3d-coven-gruppe K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-coven-gruppe.md mit Messwerten vorher/nachher, Grenzen, AD-Urteil, Erhalt-Nachweisen; .lane-done mit 5-10 Zeilen Zusammenfassung. Abnahme: npm test gruen, tsc rc=0, git status sauber, .lane-done committed.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T03:06:21Z",
+      "updated": "2026-12-01T03:06:21Z"
+    },
+    {
+      "id": 29653,
+      "title": "@asset-smith m11-coven-gruppe R1: Coven-Sheets Kontrast/Schatten/Kontur nachziehen",
+      "description": "Aus AD-Urteil R1 (Lane m11-render3d-coven-gruppe, K4 FAIL 3/5): (1) dunkelste Robentoene eine Stufe anheben ODER 1-px-Kontur in dunklem Rot, damit die Silhouette bei 1280x720 gegen Nachtgruen steht; (2) grauen Hartschatten quer ueber rechte Wange/Kiefer der Akolythen durch 2-3 gestufte weiche Schatten ersetzen, orange Flecken unter den Augen entfernen; (3) tote Akolythen-Laterne (kein GLOW) reanimieren. Kein Renderer-Fix - Asset-Scope, nicht blockierend fuer die Lane.",
+      "column": "backlog",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-01T03:06:21Z",
+      "updated": "2026-12-01T03:06:21Z"
     }
   ]
 }
