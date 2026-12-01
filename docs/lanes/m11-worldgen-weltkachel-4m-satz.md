@@ -165,8 +165,10 @@ vorgesehen), dokumentiert.
   Repeat, Mips) → **+0 Textur-Samples** (6 `texture2D` wie vorher, 6 Sampler),
   **+0 Draw-Calls** (kein neues Mesh/Material).
 * 128-px-Satz (`makeGroundTiles`, `GROUND_TILE_PX`) bleibt in
-  `textures.ts` **bytegleich erhalten** (Hash-Pin im Test), wird aber vom
-  WorldField nicht mehr geladen.
+  `textures.ts` **bytegleich erhalten** (Hash-Pin im Test), wird vom
+  WorldField nicht mehr geladen. Einziger verbliebener Nutzer ist die
+  Worldgen-Vorschau `src/worldgen/preview/preview.ts:673` (Dev-Seite, nicht der
+  Spiel-Entry) — dort unveraendert.
 * Keine Aenderung an `main.ts`, `terrain.ts`, `groundtex.ts`, `public/v2/**`.
 
 ### Nachher-Messung auf dem echten Boden (`?sim=bind`-Boden = WorldField-TERRAIN_FRAG, `~/games/.evidence/m11-weltkachel-4m-satz/bodenkachel-after.json`)
@@ -275,8 +277,11 @@ Der 1280-Shot zeigt ein schwarzes Klecks-Gitter in ~11-cm-Raster. Es ist
 * Dunkelmaske (Luma < 24) Vorher/Nachher: 58,7 % / 58,7 % Flaechenanteil,
   **IoU 0,876** — die dunkle Struktur steht pixelgleich, obwohl 66,8 % aller
   Pixel fein anders sind.
-* 11 cm entspricht `vnoise(vWorld.xz * 9.0)` (Pfad-/Kiesel-Detailterm NACH der
-  Albedo im selben Fragment-Shader, von dieser Lane nicht beruehrt).
+* 11 cm entspricht zwar der Zellweite von `vnoise(vWorld.xz * 9.0)` (Pfad-/
+  Kiesel-Detailterm NACH der Albedo im selben Fragment-Shader), **isoliert wurde
+  der erzeugende Term hier aber nicht** — Kandidaten sind auch die Detail-Ebene
+  (details.ts) oder der Moor-/Pool-Wash. Bewiesen ist nur: die
+  Kachel-SAMPLING ist es nicht (Albedo-Shot ohne Gitter).
 
 Damit gehoert das Gitter zu den offenen Folgen #33540 (`DETAIL_FRAG`-Lichtterm)
 und #33541 (Kachel-Teppich) — hier nur als Befund notiert, kein Hebel.
@@ -284,4 +289,40 @@ und #33541 (Kachel-Teppich) — hier nur als Befund notiert, kein Hebel.
 
 ## K4 DOKU + AD + .lane-done
 
-_(offen)_
+### Zusammenfassung der Gates
+
+| Gate | Soll | Ist | Urteil |
+|---|---|---|---|
+| G1 rep(1 m) | ≤ 0,27 | −0,1191 (64 px/m), −0,2833 (32 px/m) | **PASS** |
+| G2 rep(4 m) | ≤ 0 und ≤ VORHER + 0,15 | −2,3383 (32 px/m), −2,0336 (16 px/m) | **PASS** |
+| G2b Block-Zwillinge | ≤ 0,2222 | 0,0000 | **PASS** |
+| G3 Luma/Chroma je Layer | ±3 / ±0,02 | max 0,594 / 0,0101 | **PASS** |
+| G4 Naht | ≤ Kontrolle 1,525 | 1,221 | **PASS** |
+| G5 Varianten | ≥ 2,0 | 5,52 | **PASS** |
+| G6 Speicher / Zeit | ≤ 24 MB (32 mit Mips) / ≤ +200 ms | 24,0 / 32,0 MB, 21,9 ms | **PASS** |
+| G7 Technik | Calls/Samples +0, 0 Fehler, Mesa, tsc/build/Suite | 6→6, 6 Samples, 0 Fehler, Mesa, rc=0, 6056/6057 (s. K3) | **PASS** |
+| G8 Sicht | AD ≥ 4/5 | siehe unten | s. u. |
+
+### Kontaktbogen / Abnahme-Bilder (in git)
+
+* `shots/abnahme/m11-weltkachel-4m-vergleich-ortho.png` — Vorher/Nachher der
+  rohen Boden-Albedo, 300 % nearest, mit rep(1 m)-Beschriftung.
+* `shots/abnahme/m11-weltkachel-4m-boden-1280.png` — In-Game-Bodenkamera.
+* `shots/abnahme/m11-weltkachel-4m-boden-crop4x.png` — 4×-Crop derselben Kamera.
+* Alle Roh-Belege (JSONs, ortho-/Albedo-PNGs, `drawbefore`) in
+  `~/games/.evidence/m11-weltkachel-4m-satz/`.
+
+### Offene Punkte / fremder Bedarf (nicht diese Lane)
+
+1. **Schwarzes 11-cm-Klecks-Gitter** im In-Game-Bild: NICHT die Bodenkachel
+   (Attribution in K3, Albedo ohne Gitter, Dunkelmaske IoU 0,876). Gehoert zu
+   #33540 (`DETAIL_FRAG`-Lichtterm) / #33541 (Kachel-Teppich).
+2. **Fremder Suite-Guard** `tests/m11-decal-lichtterm.test.ts:193` schlaegt auf
+   jedem Branch mit `worldfield.ts` fehl (branch-lokaler Diff-Check). Datei ist
+   fremd geclaimt (`merge-m11-render3d-fx-licht-ssot-rest`); Befund in
+   `.dispatch/requests.md` + Teamchat e1a3a9. Auf main ist der Check leer → PASS.
+3. **8-m-Perspektive:** mit 4 Varianten ist rep(4 m) ≪ 0; wenn Dom spaeter eine
+   noch groessere Weltperiode will, ist der Weg identisch (Pack 2×2 → 2×3/3×3,
+   Sampler bleiben 6, Speicher waechst quadratisch — bei 8 m/1024 px waeren es
+   96 MB, also erst mit Mip-/Formatsparmanahme).
+
