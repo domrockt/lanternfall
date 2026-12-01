@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32865,
+  "next": 32869,
   "cards": [
     {
       "id": 1,
@@ -51527,6 +51527,101 @@
       ],
       "created": "2026-12-01T16:06:21Z",
       "updated": "2026-12-01T16:07:27Z"
+    },
+    {
+      "id": 32865,
+      "title": "m11-tests-klassenband-fill-pins K1: Ist-Werte nachmessen",
+      "description": "scripts/m11-gegner-klassenband-probe.mjs auf main laufen lassen, 6 fill-Werte (ghoul/imp/lich/abom/gargoyle/voidcaller) gegen ~/games/.evidence/m11-render3d-gegner-klassenband/nachher4.json abgleichen. Abnahme: Abweichungen mit Zahlen belegt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T16:02:17Z",
+          "by": "build",
+          "text": "doing → review: K1 gemessen auf main 6e83e05d5: 30/30 im Band, fails [], Renderer Mesa RPL-S. Beleg ~/games/.evidence/m11-tests-klassenband-fill-pins/k1-main.json. 5/6 Fills stimmen mit nachher4; voidcaller 0,896 gemessen vs 0,875 gepinnt. Commit 581872a8a."
+        },
+        {
+          "at": "2026-12-01T16:15:40+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32800, Merge branch m11-tests-klassenband-fill-pins"
+        }
+      ],
+      "created": "2026-12-01T15:53:28Z",
+      "updated": "2026-12-01T16:02:17Z"
+    },
+    {
+      "id": 32866,
+      "title": "m11-tests-klassenband-fill-pins K2: Pins + Doku-Tabelle auf Messwerte",
+      "description": "tests/render3d-gegner-klassenband.test.ts und docs/lanes/m11-render3d-gegner-klassenband.md fill-Spalte fuer die 6 Klassen auf gemessene Werte ziehen; nur Zahlen, keine Assertion abschwaechen. Abnahme: Diff zeigt nur Zahlen/Strings.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T16:02:17Z",
+          "by": "build",
+          "text": "todo → doing: K2: voidcaller-Fill-Pin + Doku-Zelle auf 0,896/0,8958; übrige 5 bereits korrekt durch bind-rest K5."
+        },
+        {
+          "at": "2026-12-01T16:03:03Z",
+          "by": "build",
+          "text": "doing → review: K2: voidcaller-Fill 0,875->0,8958 im Test, Doku-Zelle 0,896. Diff nur Zahlen/Kommentar, keine Assertion geaendert. tsc 0, vitest 19/19. Commit dc466eae7."
+        },
+        {
+          "at": "2026-12-01T16:15:40+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32801, Merge branch m11-tests-klassenband-fill-pins"
+        }
+      ],
+      "created": "2026-12-01T15:53:28Z",
+      "updated": "2026-12-01T16:03:03Z"
+    },
+    {
+      "id": 32867,
+      "title": "m11-tests-klassenband-fill-pins K3: Gate suite+build+grep",
+      "description": "npx vitest run tests/render3d-gegner-klassenband.test.ts gruen, npm run build rc=0, grep: fuer die 6 Klassen kein 1,000 mehr in Test und Doku. Abnahme: Befehle + Ausgabe im Commit/Board.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T16:03:03Z",
+          "by": "build",
+          "text": "todo → doing: K3 Gate: vitest + build + grep 1,000."
+        },
+        {
+          "at": "2026-12-01T16:03:47Z",
+          "by": "build",
+          "text": "doing → review: Gate: vitest 19/19 gruen; npm run build rc=0 (Log ~/tmp/m11-tests-klassenband-fill-pins/build-k3.log); grep fuer ghoul/imp/lich/abom/gargoyle/voidcaller kein 1,000 in Test/Doku. Commit 3f7e90041."
+        },
+        {
+          "at": "2026-12-01T16:15:40+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32802, Merge branch m11-tests-klassenband-fill-pins"
+        }
+      ],
+      "created": "2026-12-01T15:53:28Z",
+      "updated": "2026-12-01T16:03:47Z"
+    },
+    {
+      "id": 32868,
+      "title": "m11-tests-klassenband-fill-pins K4: Board + Ergebnis + .lane-done",
+      "description": "Karten auf review/done, Kernzahlen in Lane-Doku und .lane-done. Abnahme: .lane-done committet, Kartenstatus konsistent.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T16:03:47Z",
+          "by": "build",
+          "text": "todo → doing: K4: .lane-done + Abschlussnotizen."
+        },
+        {
+          "at": "2026-12-01T16:04:50Z",
+          "by": "build",
+          "text": "doing → review: K4: .lane-done committet (f7a781ed3). Kernzahlen: 6 Fills gemessen == nachher4 (0,875/0,875/0,875/0,885/0,865/0,896), nur voidcaller-Pin korrigiert; Gate 19/19 + build rc=0. Offen: 24 weitere Fill-Pins weichen von aktueller Messung ab (eigene Folgekarte)."
+        },
+        {
+          "at": "2026-12-01T16:15:40+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32803, Merge branch m11-tests-klassenband-fill-pins"
+        }
+      ],
+      "created": "2026-12-01T15:53:28Z",
+      "updated": "2026-12-01T16:04:50Z"
     }
   ]
 }
