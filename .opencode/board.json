@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33433,
+  "next": 33518,
   "cards": [
     {
       "id": 1,
@@ -53299,6 +53299,106 @@
       ],
       "created": "2026-12-01T17:27:39Z",
       "updated": "2026-12-01T18:43:16Z"
+    },
+    {
+      "id": 33513,
+      "title": "m11-render3d-fx-nearest K0 Verify-first: MagFilter-Stelle + Patch-Apply + Vorher-Messung",
+      "description": "Verify-first, KEIN Commit, harte Zeitbox 20 min. Abnahme: (a) `git apply -p1 --check` Ergebnis fuer review-fix-post-merge.patch dokumentiert (src-Teile rc, Testteile Fehlgrund), (b) `git log --oneline -5 -- src/render3d/fx.ts src/sim/events.ts` zitiert, (c) Ist-Zeile magFilter/minFilter in fx.ts mit Zeilennummer, (d) Vorher-Messung (Linear) der In-Game-Kern/Ring-Metrik fuer storm auf dem neuen main-Stand, Zahl in Lane-Doku. Produktionsdateien nur lesen.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T19:03:53Z",
+          "by": "build",
+          "text": "todo → doing: K0 Verify-first gestartet (Briefing: kein Commit, Zeitbox 20 min)"
+        },
+        {
+          "at": "2026-12-01T19:10:33Z",
+          "by": "build",
+          "text": "doing → done: Commit 4e764d90e (#33513 K0, Doku only). Befunde: Hebel bereits auf main (fx.ts:453/454, cde233250/#30470 K5); Patch-Apply src=OK, 2 Test-Hunks FAIL -> K2 portiert; Bake 128=128 -> imageSmoothing wirkungslos; Vorher/Nachher als A/B in K3."
+        }
+      ],
+      "created": "2026-12-01T19:03:45Z",
+      "updated": "2026-12-01T19:10:33Z"
+    },
+    {
+      "id": 33514,
+      "title": "m11-render3d-fx-nearest K1 MagFilter-Pin: FX-Atlas magFilter=Nearest, minFilter=Linear + Test",
+      "description": "Abnahme: (1) `tests/render3d-fx-sprite-filter.test.ts` pinnt fuer den FX-Sprite-Atlas magFilter=NearestFilter und minFilter=LinearFilter (und Bloom/Additiv-Pfad unveraendert), Test gruen; (2) Befund zu ctx.imageSmoothingEnabled im Bake-Pfad dokumentiert (entfernt ODER kommentiert, warum noetig/wirkungslos); (3) npx tsc --noEmit rc=0. Commit nennt #<Karte>.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T19:09:03Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Test-Pin + Smoothing-Klaerung (Code-Hebel schon auf main seit cde233250)"
+        },
+        {
+          "at": "2026-12-01T19:10:33Z",
+          "by": "build",
+          "text": "doing → review: Commit 3224460a7. tests/render3d-fx-sprite-filter.test.ts: echter Ladepfad mit Stub-DOM -> magFilter Nearest, minFilter Linear, keine Mipmaps, NoColorSpace; Additiv-Pfad 2 Meshes AdditiveBlending/transparent/depthWrite false. imageSmoothingEnabled=false + Doku-Kommentar korrigiert (128=128 1:1). Vitest 2/2 gruen, tsc rc=0."
+        }
+      ],
+      "created": "2026-12-01T19:03:45Z",
+      "updated": "2026-12-01T19:10:33Z"
+    },
+    {
+      "id": 33515,
+      "title": "m11-render3d-fx-nearest K2 Review-Fix: Prototype-Ketten-Ids (simWeaponIdOf/fxHit*)",
+      "description": "Patch review-fix-post-merge.patch anwenden bzw. Testteile von Hand portieren (gleiche Semantik). Abnahme: simWeaponIdOf/fxHitImpactTileForWeapon/fxHitTintForWeapon pruefen eigene Record-Schluessel via hasOwnProperty; 4 neue Assertions fuer 'toString'/'__proto__'/'constructor' gruen; die 2 betroffenen Suiten (sim-events, render3d-fx-hit-einschlag) gruen; tsc rc=0. Commit nennt #<Karte>.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T19:14:11Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Patch-src per apply, Tests portiert"
+        },
+        {
+          "at": "2026-12-01T19:14:11Z",
+          "by": "build",
+          "text": "doing → review: Commit 0cc8eabfc. src-Hunks per git apply (simWeaponIdOf/fxHitImpactTileForWeapon/fxHitTintForWeapon hasOwnProperty-Guard), 2 Test-Hunks portiert: 3 Prototype-Faelle je Suite, Tiles 59-63, Legacy-Destructuring, Produzenten-Strip. Abweichung dokumentiert: lantern=64 statt Default (hit-evo-atlas). sim-events+hit-einschlag 53/53 gruen, tsc rc=0."
+        }
+      ],
+      "created": "2026-12-01T19:03:45Z",
+      "updated": "2026-12-01T19:14:11Z"
+    },
+    {
+      "id": 33516,
+      "title": "m11-render3d-fx-nearest K3 Messung: Probe m11-fx-nearest-probe.mjs + Vorher/Nachher",
+      "description": "Abnahme: scripts/m11-fx-nearest-probe.mjs misst dieselbe Pose/Seed wie Vorlane: Kanten-Anteil je FX-Sprite (3x nearest), Kern/Ring-Kontrast storm, storm-Kern-Luma + b-r gegen Knochenton, Draw-Calls, 0 JS-Fehler. storm Kern/Ring im 1280er-Still >= +15% gegen K0-Vorher; rampMedian/alphaStufen nicht schlechter. Roh-JSON ~/games/.evidence/m11-render3d-fx-nearest/fx-nearest.json, 1x/4x-Crops shots/abnahme/m11-fx-nearest-*.png. Commit nennt #<Karte>.",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T19:14:40Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Probe-Kopie mit Filter-Umschaltung + Vorher/Nachher-Auswertung"
+        },
+        {
+          "at": "2026-12-01T19:26:56Z",
+          "by": "build",
+          "text": "doing → review: Commit bdceeb659. Probe scripts/m11-fx-nearest-probe.mjs (Kopie der Vorlane-Probe + --filter-Umschaltung per Route-Interception + --analyze). Vorher Linear: storm Kern/Ring 18,52%, nachher Nearest 59,55% (+221,5%, Tor +15%). texFilters 1006/1006 -> 1003/1006 belegt, Draw-Calls 30/30, 0 JS-Fehler, Renderer Mesa Intel. Belege ~/games/.evidence/m11-render3d-fx-nearest/ + 1x/4x-Crops shots/abnahme/. Nebenbefund (nicht Abnahme): In-Game-Sobel-Share sinkt bei frost/wrath/ew/thorn; zeitbasierter Still-Frame, offen."
+        }
+      ],
+      "created": "2026-12-01T19:03:45Z",
+      "updated": "2026-12-01T19:26:56Z"
+    },
+    {
+      "id": 33517,
+      "title": "m11-render3d-fx-nearest K4 Doku: Lane-Doku mit Vorher/Nachher + Patch-Herkunft",
+      "description": "Abnahme: docs/lanes/m11-render3d-fx-nearest-und-review-fix.md enthaelt Vorher/Nachher-Zahlen (K0 vs K3), Patch-Herkunft (angewendet vs portiert), Test-/Build-Belege, Restliste; .lane-done mit 5-10 Zeilen + Messwerten; voller Testlauf + npm run build rc=0 dokumentiert. Commit nennt #<Karte>.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T19:27:06Z",
+          "by": "build",
+          "text": "todo → doing: K4 gestartet: volle Suite + build, Doku-Abschluss, .lane-done"
+        }
+      ],
+      "created": "2026-12-01T19:03:45Z",
+      "updated": "2026-12-01T19:27:06Z"
     }
   ]
 }

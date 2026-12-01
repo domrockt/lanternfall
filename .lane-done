@@ -1,0 +1,13 @@
+m11-render3d-fx-nearest-und-review-fix — fertig (K0-K4, Commits 4e764d90e/3224460a7/0cc8eabfc/bdceeb659 + dieser).
+
+1) MagFilter-Hebel lag bereits auf main (fx.ts:453/454, cde233250/#30470 K5) — jetzt per Test gepinnt:
+   tests/render3d-fx-sprite-filter.test.ts laedt den echten Pfad (Stub-DOM): Nearest/Linear, keine Mips; Additiv-Pfad unveraendert.
+   Bake-Smoothing aus (Quellen 128 px = Tile, 1:1-Blit ohne Resample).
+2) Review-Fix aus m11-render3d-hit-waffen-id: src-Hunks per Patch, Test-Hunks portiert; simWeaponIdOf/fxHitImpactTileForWeapon/
+   fxHitTintForWeapon pruefen eigene Schluessel (toString/__proto__/constructor -> NONE/Default/HIT_COLOR). Lantern-Pin 64 (hit-evo-atlas).
+3) Messung A/B (gleicher Build/Seed, nur Filter): storm Kern/Ring 18,52 % (Linear) -> 59,55 % (Nearest) = +221,5 % (Tor +15 %);
+   Kern b-r 16,44 -> 23,26; Kern:Knochen 1,382 -> 1,352; Draw-Calls 30/30; 0 JS-Fehler; texFilters 1006 -> 1003 belegt.
+   Sprite-seitig 3x nearest 58,9/63,4/38,6/38,3 % und rampMedian/alphaStufen unveraendert (Filter sampelt nur).
+4) npx tsc --noEmit rc=0; npx vitest run 553 Dateien / 5964 Tests gruen; npm run build rc=0.
+5) Offen: In-Game-Sobel-Share sinkt bei frost/wrath_pendulum/eternal_winter/thorn (nicht Abnahme, Still-Frame-Hypothese unbelegt).
+Belege: ~/games/.evidence/m11-render3d-fx-nearest/ + shots/abnahme/m11-fx-nearest-*.png; Details docs/lanes/m11-render3d-fx-nearest-und-review-fix.md

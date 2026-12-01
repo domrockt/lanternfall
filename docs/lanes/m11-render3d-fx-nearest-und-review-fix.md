@@ -142,4 +142,36 @@ Stills/Sheets), Abnahme-Bilder in git:
 `shots/abnahme/m11-fx-nearest-{vorher,nachher}-{1x,4x}.png` (Crop 218×218 @
 195,75; 4× per Nearest-Replikation).
 
+---
+
+## K4 — Abnahme
+
+| # | Kriterium | Beleg | Urteil |
+|---|---|---|---|
+| 1 | FX-Atlas lädt mit `magFilter=Nearest`, `minFilter=Linear` | `tests/render3d-fx-sprite-filter.test.ts` (echter Ladepfad, Stub-DOM) + `src/render3d/fx.ts:453/454`; Probe-`texFilters` 1003/1006 (nachher) vs 1006/1006 (vorher) | **PASS** |
+| 2 | storm-Kern/Ring ≥ +15 % gegen Vorher; rampMedian/alphaStufen nicht schlechter | 18,52 % → 59,55 % = **+221,5 %**; Sprite-Census bitgleich (`spritesWithIslandsLe2 = 0`, `maxMidToneShare = 0,726822`) | **PASS** |
+| 3 | Prototype-Ketten-Ids liefern neutrale Werte; 2 Suiten grün | `simWeaponIdOf("toString"/"__proto__"/"constructor") = NONE`; `fxHitImpactTileForWeapon` → Default-Tile, `fxHitTintForWeapon` → HIT_COLOR; 53/53 Tests | **PASS** |
+| 4 | tsc rc=0, volle Suite grün, build rc=0, 0 JS-Fehler | `npx tsc --noEmit` rc=0; `npx vitest run` **553 Dateien / 5964 Tests grün**; `npm run build` rc=0; Probe 0 Fehler, Renderer `Mesa Intel (RPL-S)` | **PASS** |
+| 5 | Nur eigene Pfade, `.lane-done` | `git status --short` vor Commit geprüft (nur Claim-Dateien) | **PASS** |
+
+**Befund zur vollen Suite:** der erste Durchlauf zeigte 2 FAILs in
+`tests/bundle-chunks.test.ts` (ENOENT `dist/assets` / `dist/index.html`), weil
+dieser Test selbst `npm run build` startet und parallel zum Rest der Suite
+`dist/` neu schreibt — isoliert 3/3 grün, `npm run build` rc=0, der zweite
+volle Lauf 5964/5964 grün. Kein Produktfehler dieser Lane.
+
+### Restliste / offene Punkte
+
+1. **In-Game-Sobel-Kantenanteil** sinkt bei `frost` (−0,212), `wrath_pendulum`
+   (−0,032), `eternal_winter` (−0,023), `thorn` (−0,019) im A/B. Nicht Teil der
+   Abnahme; Verdacht ist der zeitbasierte Still-Fang (60 % TTL → ggf. anderer
+   Flipbook-Frame), **nicht belegt**. Falls das stört: Probe auf festen
+   Flipbook-Frame pinnen und A/B wiederholen (eigene Karte).
+2. `WEAPON_VFX_SPRITE_MOD.storm` (`mixT 0.75`, `gain 1.15`) aus der Vorlane
+   bleibt offen — der Kern erreicht im Bild 1,352 × Knochen (Ziel der Vorlane
+   war ≥ 1,25, also erfüllt; ein höherer Modulator ist nicht mehr nötig).
+3. Bake-Pfad: `imageSmoothingEnabled = false` ist bei 128→128 wirkungslos
+   (nur Absicherung für künftige größere Quellen) — im Test mitgepinnt.
+
+
 
