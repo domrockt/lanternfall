@@ -174,8 +174,12 @@ describe("v1-Chunk-Range deckt den sichtbaren Ausschnitt an allen drei Auflösun
       const r = chunkRangeForView(view.left, view.top, view.width, view.height, 1);
       return (r.maxCx - r.minCx + 1) * (r.maxCy - r.minCy + 1);
     };
-    expect(count(1280, 720)).toBeGreaterThanOrEqual(count(960, 540));
-    expect(count(960, 540)).toBeGreaterThanOrEqual(count(640, 360));
+    // Gepinnt (Lane-Doku K2): 30 / 42 / 48 Chunks — wächst mit dem Fenster,
+    // damit kann die Range nicht stillschweigend wieder zu schmal werden.
+    expect(count(640, 360)).toBe(30);
+    expect(count(960, 540)).toBe(42);
+    expect(count(1280, 720)).toBe(48);
+    expect(count(1280, 720)).toBeGreaterThan(count(960, 540));
   });
 
   it("Laufen über Chunk-Kanten: keine Lücke, keine veraltete Range (kein Stillstand)", () => {
