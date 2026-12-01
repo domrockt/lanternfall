@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32874,
+  "next": 32940,
   "cards": [
     {
       "id": 1,
@@ -51747,6 +51747,112 @@
       ],
       "created": "2026-12-01T14:44:36Z",
       "updated": "2026-12-01T16:11:49Z"
+    },
+    {
+      "id": 32934,
+      "title": "m11-ui-pause-hauptmenue-repeat K0 VERIFY: offenen Flanken-Pfad im Pausen-Hauptmenue belegen",
+      "description": "git log src/scenes/UI.ts pruefen (Vorlane cdecbf5b6 drin?), Flanken-Pfad (a[dir]+menuRepeatTick vs syncMenuPadNav) mit Zeilen belegen und in docs/lanes/m11-ui-pause-hauptmenue-repeat.md festhalten. Abnahme: Beleg committed, Zeilennummern genannt.",
+      "column": "review",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:25:31Z",
+          "by": "build",
+          "text": "backlog → doing: K0 VERIFY startet: Vorlane-Merge in src/scenes/UI.ts pruefen + offenen Pfad mit Zeilen belegen"
+        },
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "doing → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 32935,
+      "title": "m11-ui-pause-hauptmenue-repeat K1 Fix: Pausen-Hauptmenue auf MenuPadNav-Repat umstellen",
+      "description": "handlePad Pausen-Zweig nutzt gehaltene Aktionen (menuPadStep(nav, held, now)), Flanken-Pfad (Tastatur/onKey, Pad-Button-Tap) bleibt; keine neuen Magic Numbers (MENU_REPEAT_*). Abnahme: tsc rc=0, bestehende Pause-/Menue-Tests gruen.",
+      "column": "review",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:26:38Z",
+          "by": "build",
+          "text": "backlog → doing: K1 Fix: Pausen-Hauptmenue auf MenuPadNav/menuPadStep(held) umstellen"
+        },
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "doing → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 32936,
+      "title": "m11-ui-pause-hauptmenue-repeat K2 Overlay-Rueckkehr: kein Stillstand, kein Doppel",
+      "description": "Nach Options-Close mit gehaltenem Stick: kein Sofort-Schritt (Flanke konsumiert), Repeat laeuft (primeMenuPadNav) - als Testfall. Abnahme: Test deckt beide Faelle, gruen.",
+      "column": "review",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "backlog → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 32937,
+      "title": "m11-ui-pause-hauptmenue-repeat K3 Probe: Vorher/Nachher JSON",
+      "description": "scripts/m11-ui-pause-hauptmenue-repeat-probe.mjs, Grenzen vorab im Kopf: Wiederholungen in 1,2 s gehaltenem Stick, genau 1 Aktion pro Loslass-Zyklus, 0 Doppel, 0 JS-Fehler, Overlay-Rueckkehr. Abnahme: vorher+nachher JSON in ~/games/.evidence/, Gates nachher PASS.",
+      "column": "review",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "backlog → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 32938,
+      "title": "m11-ui-pause-hauptmenue-repeat K4 Sicht: 2 Shots Pausen-Hauptmenue",
+      "description": "shots/abnahme/m11-ui-pause-hauptmenue-repeat-*.png: markierter Eintrag nach 2 Wiederholungen und nach Overlay-Rueckkehr, Markierung sichtbar mitgelaufen. Abnahme: 2 Shots committed + Sichtpruefung notiert.",
+      "column": "review",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "backlog → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 32939,
+      "title": "m11-ui-pause-hauptmenue-repeat K5 Doku + .lane-done",
+      "description": "docs/lanes/m11-ui-pause-hauptmenue-repeat.md mit Messwerten/Belegen, npm test+build rc=0, .lane-done. Abnahme: Commit mit Doku + .lane-done, Karten review/done.",
+      "column": "review",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "backlog → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
     }
   ]
 }
