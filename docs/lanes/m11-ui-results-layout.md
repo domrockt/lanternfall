@@ -103,6 +103,18 @@ Name endet 5 px vor dem Balken. Ausserhalb Scope (fremder Vertrag/Bestand): A1 B
 „NEUER BESTWERT: ZEIT,…" (26-Zeichen-Vertrag `tests/text-wrap.test.ts`), A2 Footer-Kontrast 2,73:1,
 A3 Untertitel/CHARAKTER 4,16:1, A4 Spaltentrennlinie 1,15:1.
 
+## K5 — Abschluss (#30264)
+
+- Eine Karte = ein Commit: K1 `d63dca9a` (VORHER-Probe), K2 `a01d0a35` (Fix 12 Zeilen/Kopfblock/
+  Trennstrich), K3 `df242bab` (Regressionstest), K4 `9208d01f` (NACHHER-Belege + AD-Urteil).
+- Abnahme erfuellt: 0 Text-Overlaps, 12 Waffen-Zeilen, kein Umbruch ohne Trennstrich, 640×360 **und**
+  1280×720; 0 JS-Fehler im Probelauf; `tsc` rc=0, `build` rc=0, Suite 5271/5271 gruen; AD-PASS 4/5 + 4/5.
+- Belege: `shots/abnahme/m11-results-layout-640x360-after.png`,
+  `shots/abnahme/m11-results-layout-1280x720-after.png`; Mess-JSONs und VORHER-PNGs unter
+  `~/games/.evidence/m11-ui-results-layout/{before,after}/` (ausserhalb git).
+- Folgekarte #30526 (AD-Politur M1–M5) im backlog; A1–A4 betreffen fremde Dateien/Vertraege.
+- Tabu eingehalten: `src/ui/hud-core.ts`, `src/render3d/**`, `GAME.md` unberuehrt.
+
 ## Offene Punkte
 
 - Die 12 Zeilen sind ein dichtes 16-px-Raster (bestehender Stress-Layout-Vertrag aus m10). Wer mehr Luft
