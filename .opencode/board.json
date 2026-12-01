@@ -54347,26 +54347,36 @@
           "at": "2026-12-01T21:04:48Z",
           "by": "build",
           "text": "todo → review: K4 commit f7e545b6a: Nachher-Probe 11/11 Gates gruen (Offscreen 3,1 %, view60 3,33, TTK Erstkontakt 1,475 s, thorn 912/0 Homing, flail/frost/storm/lantern 0 Projektile). Probe-Messfehler behoben (Wrapper schluckte spec/aimMargin). build rc=0, tsc rc=0, 6059 Tests. Belegshots 1280/640 in shots/abnahme, Renderer Mesa RPL-S, 0 JS-Fehler. Offen/fremd: main.ts spawnt Schuss-VFX nur aus Projektilen -> 4 Direktwaffen ohne Schuss-Effekt, Bedarf in .dispatch/requests.md."
+        },
+        {
+          "at": "2026-12-01T21:10:12Z",
+          "by": "build",
+          "text": "review → review: K4 f7e545b6a: 11/11 Gates gruen. AD-Gate (Waffenbild) ist NICHT erfuellt: art-director 1/5 FAIL, Prognose mit Verdrahtung 3/5. Ursache strukturell in fremder Datei: main.ts:1466 feedLiveWeaponVfx feedet nur aus dem Projektil-Pool; flail/frost/storm/lantern haben seit der Paritaet keinen Schuss-Effekt. Bedarf in .dispatch/requests.md. Kein Fix in dieser Lane moeglich."
         }
       ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T21:04:48Z"
+      "updated": "2026-12-01T21:10:12Z"
     },
     {
       "id": 33663,
       "title": "m11-render3d-waffenparitaet-v1 K5 Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-waffenparitaet-v1.md: Waffen-Tabelle SSOT->Bind, Vorher/Nachher je Gate, AD-Urteil (skill scene-review-vs-target, >=4/5), offene Punkte. .lane-done mit Kernzahlen. Abnahme: Doku committed, Belege unter ~/games/.evidence/ referenziert, .lane-done committed.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T21:04:48Z",
           "by": "build",
           "text": "todo → doing: K5 angelaufen: Doku + AD-Urteil + .lane-done."
+        },
+        {
+          "at": "2026-12-01T21:10:12Z",
+          "by": "build",
+          "text": "doing → review: K5 a4b34b3b9: Doku komplett (SSOT-Tabelle, Vorher/Nachher je Gate, AD-Urteil 1/5 + Hebel). Lane endet OHNE .lane-done (Regel: fremde Datei/Entscheidung noetig). Kernzahlen: Offscreen 68,2 %->3,1 %, view60 0,15->3,33, TTK Erstkontakt 2,32->1,475 s; AD 1/5 wegen main.ts-Verdrahtung."
         }
       ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T21:04:48Z"
+      "updated": "2026-12-01T21:10:12Z"
     }
   ]
 }
