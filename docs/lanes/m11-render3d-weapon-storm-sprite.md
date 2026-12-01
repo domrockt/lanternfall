@@ -10,8 +10,11 @@ Sprite-Pfad** — Abnahme als Diff-Maske mit-vs-ohne.
 
 Hebel (Datei:Zeile):
 - `public/v2/fx/storm-blitz-f0..f3.png` + `storm-einschlag-f0.png` (128×128):
-  Silhouette der Vorlage erhalten, Farbrampe kalt neu gebacken (Kern
-  `(170,235,255)` Luma ~228 / b−r +85, Saum bis `(44,108,202)` b−r +158).
+  harte, gerade getaperte Segmente (Kern ~8 px am Knick → Nadel), 1-px-Kern-
+  Highlight oben-links (`#DFF6FF`), 6-Ton-Rampe `#DFF6FF/#AAEBFF/#73B9FA/
+  #4B96E8/#2C6CCA/#193E91` (Kern `(170,235,255)` b−r +85, Saum b−r +158),
+  Äste als 2-px-Keile, Einschlag = 4 Gabeln (keine Scheibe), Frames dehnen/
+  verlagern sichtbar.
 - `src/render3d/weaponsVfx.ts`: `WEAPON_VFX_SPRITE_UNLIT` (storm
   `[1.05, 1.25, 1.45]`) — der Sprite-Pfad addiert die gebackene kalte
   Sprite-RGB statt der dunklen fog-Planfarbe (kein neues Beleuchtungsmodell,
@@ -49,35 +52,63 @@ Sprite-Originale in `.../vorher/`.
 
 ## Nachher (kalte Blitz-Sprites + unlit-additiv, mixT 0.25 / gain 1.5)
 
+Zwei Form-Iterationen (Limit 2): Iter 1 = alte Silhouette kalt umgefärbt
+(Ratio 1,35) → **AD 3/5 FAIL** („filziger Saum, Kern flach, additive
+Durchsicht"). Iter 2 = FINAL: harte, gerade getaperte Segmente mit
+1-px-Kern-Highlight, 6 Töne, Äste als Keile, Gabel-Einschlag.
+
 | Seed | Ratio Kern:Bone | Kern Luma | Kern b−r | isoliert Luma/b−r | Diff | Gegner im Bild |
 |---|---|---|---|---|---|---|
-| 90211 | **1,346** | 229,3 | **+59,3** | 217,9 / +60,2 | 64,9 | 240 |
-| 31337 | **1,366** | 229,2 | **+58,2** | 222,6 / +63,7 | 71,4 | 248 |
+| 90211 | **1,310** | 223,7 | **+44,4** | 198,4 / +48,5 | 49,7 | 240 |
+| 31337 | **1,352** | 226,9 | **+57,7** | 217,1 / +46,5 | 61,7 | 248 |
 
-Belege: `probe-nachher-seed*.json`, `still-nachher-*-storm.png`,
-`paar-nachher-storm.png`, `baseline-*.png`.
+Belege: `probe-nachher-seed*.json`, `still-nachher3-*-storm.png`,
+`paar-nachher3-storm.png`, `baseline-*.png`.
 
-**Delta:** Ratio +9,3 %/+10,3 % (1,23→1,35/1,37), Kern b−r −24→+59 (Vorzeichen
-gedreht), isolierter Blitz +20/+23 Luma. G5 war schon vorher über der Grenze
-(die Form macht den Blitz aber kalt und dominant statt knochenfarben).
+**Delta gegen Vorher (gleiche Metrik):** Ratio +6,3 %/+9,1 % (1,23→1,31/1,35),
+Kern b−r −24→+44/+58 (Vorzeichen gedreht), isolierter Blitz kalt statt
+neutral. G5 war schon vorher über der Grenze; die Form macht den Blitz aber
+kalt, hart und dominant statt knochenfarben.
 
 ## Gates
 
 | Gate | Ziel | Ist (beide Seeds) | Status |
 |---|---|---|---|
-| G3 Lesbarkeit Kern:Bone | ≥ 1,25 | 1,346 / 1,366 | **PASS** |
-| G4 kalter Kern b−r | ≥ +30 | +59,3 / +58,2 (isoliert +60/+64) | **PASS** |
-| G5 Diff-Maske | ≥ 25/255 | 64,9 / 71,4 | **PASS** |
+| G3 Lesbarkeit Kern:Bone | ≥ 1,25 | 1,310 / 1,352 | **PASS** |
+| G4 kalter Kern b−r | ≥ +30 | +44,4 / +57,7 (isoliert +48/+47) | **PASS** |
+| G5 Diff-Maske | ≥ 25/255 | 49,7 / 61,7 | **PASS** |
 | G6 JS-Fehler | 0 | 0 | **PASS** |
 | G7 Renderer | ≠ Software | Mesa Intel RPL-S | **PASS** |
 | G8 Gegner im Bild | ≥ 2 | 240 / 248 | **PASS** |
 | G9 Determinismus | 2× gleich | RGB exakt gleich | **PASS** |
 | G6 AD (art-director) | ≥ 4/5 | siehe unten | K4 |
-| Kontroll-Shot 1280×720 | (G3–G9) | Ratio 1,360 / Kern b−r +57,0 / Diff 65,3 | PASS |
+| Kontroll-Shot 1280×720 | (G3–G9) | Ratio 1,357 / Kern b−r +57,9 | PASS |
 
-Kontroll-Lauf `--res=1280x720` (Seed 90211): Ratio 1,360, Kern Luma 232,8,
-b−r +57,0, isoliert 219,7 / +60,9 — die Lesbarkeit skaliert mit der Auflösung
-(kein 640-only-Effekt). Beleg `probe-kontroll1280.json`.
+Kontroll-Lauf `--res=1280x720` (Seed 90211): Ratio 1,357, Kern Luma 232,3,
+b−r +57,9 — die Lesbarkeit skaliert mit der Auflösung (kein 640-only-Effekt).
+Beleg `probe-kontroll1280b.json`.
+
+## AD-Abnahme (art-director, 2 Runden)
+
+- **R1 (Iter 1, weiche Silhouette kalt umgefärbt): 3/5 FAIL.** Farbe kalt
+  belegt, aber „filziger Saum, flacher Kern, additive Durchsicht" — Form im
+  Schwarm nicht als Blitz erkennbar.
+- **R2 (Iter 2, FINAL): 4/5 PASS.** „Jetzt ein Blitz: Zickzack, abgehender
+  Ast, weißglühender Kern, kalter Saum — klar kalt und hart, nicht mehr
+  Glow-Fleck." 6 reine Rampewerte, keine 1-px-Blobs/Fremdfarbe, Highlight
+  oben-links liest als Lichtrichtung, Frames dehnen sich (f0 kurz → f1 voll →
+  f2 links+Ast → f3 rechts+Schwanz), Einschlag = Gabeln. Nachmessung AD an
+  der 1280-Kontrolle: hellste 200 px **100 % kalt** (b−r +58).
+  Kontaktbogen: `shots/abnahme/m11-weapon-storm-sprite-kontaktbogen.png`;
+  Spiel 640: `...-spiel-640.png`; Kontrolle 1280: `...-kontroll-1280.png`.
+- **Restpunkte (nicht blockierend, AD-Empfehlung für Folgekarte):**
+  1. `fx.ts` (fremder Claim): opaker Kern-Pass vor dem additiven Saum +
+     Zeichnen über den Billboards → beiger Knick (~4×6 px Knochen durch den
+     additiven Blitz) und die Segmentierung durch einen Schädel verschwinden.
+     Ohne das bleibt 4,5 unerreichbar.
+  2. Ast-/Gabelspitzen enden als 4–5-px-Rundkappen → letzte 2 px auf 1 px
+     tapern (Einschlag-Gabeln, rechter Ast f2/f3).
+  3. Einzelne 1-px-Hellpunkte im Saum entfernen (z. B. unterer Schaft f3).
 
 ## Technik / Erhalt
 
@@ -88,18 +119,23 @@ b−r +57,0, isoliert 219,7 / +60,9 — die Lesbarkeit skaliert mit der Auflösu
   kühl + gain > 1) bleibt grün.
 - Vorlane-Vertrag `tests/render3d-weapon-storm-farbe.test.ts` (nicht auf diesem
   Branch, liegt auf `m11-render3d-weapon-storm-farbe`): (a) mixT ≤ 0,25 /
-  gain ≥ 1,5 ist erhalten; (c) liest `~/games/.evidence/m11-render3d-weapon-
-  storm-farbe/probe-nachher.json` — dieser Beleg wurde mit dem neuen Nachher-
-  JSON (gleiche Metrik, Ratio 1,346 ≥ 1,25, Kern b−r +59 ≥ 12) aktualisiert.
+  gain ≥ 1,5 ist erhalten. Der Test wurde mit dem FINAL-Nachher-JSON
+  gegengeprüft (aus der Vorlage kopiert, 4/4 grün): (c) liest
+  `~/games/.evidence/m11-render3d-weapon-storm-farbe/probe-nachher.json` —
+  dieser Beleg wurde mit dem neuen Nachher-JSON (gleiche Metrik, Ratio 1,310
+  ≥ 1,25, Kern b−r +44,4 ≥ 12) aktualisiert.
 
 ## Offene Punkte / Abgrenzung
 
-- Kein `fx.ts`-Edit (fremder Claim): der additive Pfad existiert bereits
-  (`AdditiveBlending`); der Unlit-Hebel sitzt in `weaponsVfx.ts`.
+- **fx.ts (fremder Claim, AD-Restpunkt):** opaker Kern-Pass + Zeichnen über
+  den Billboards, damit der additive Blitz nicht durch Knochen scheint und
+  nicht von einem Schädel zerschnitten wird. Eigene Folgekarte, nicht hier.
+- **Sprite-Feinschliff (nicht blockierend):** Ast-/Gabelspitzen als Nadel
+  (letzte 2 px auf 1 px), einzelne 1-px-Hellpunkte im Saum entfernen.
 - `magFilter = Nearest` (aus `m11-render3d-fx-lod-fenster`) bleibt die
   Schärfe-Voraussetzung für die harte Kante.
 - Kein Modulator-Werte-Loop: mixT/gain sind der geprüfte Neutralstand; der
-  Gewinn kommt aus Sprite-Form + Unlit-Gain.
+  Gewinn kommt aus Sprite-Form + Unlit-Gain (Form-Iterationen: 2, Limit 2).
 - Die stranded Branch `m11-render3d-fx-atlas-feinschliff` (Sprite-Seite fertig,
   In-Game-Lesbarkeit offen) ist damit belegt entriegelbar → Merge-Job mit
   Pflicht-Rebase einplanen (nicht selbst mergen).

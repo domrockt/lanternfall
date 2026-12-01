@@ -50991,34 +50991,56 @@
       "id": 32662,
       "title": "m11-render3d-weapon-storm-sprite K1: Vorher-Probe (640x360, 2 Seeds) + Sprite-Kopie",
       "description": "Probe scripts/m11-weapon-storm-sprite-probe.mjs bauen (Grenzen im Skriptkopf fixiert: G3 ratio>=1.25, G4 b-r>=+30, G5 Diff>=25/255), VORHER mit aktuellem Stand messen (2 Seeds, 640x360, >=2 Gegner im Bild), Original-Sprites nach ~/games/.evidence/m11-render3d-weapon-storm-sprite/vorher/ kopieren, JSON+PNG als Beleg committen (nur Probe+Doku). AK: probe-vorher-seed*.json vorhanden, Vorher-Zahlen dokumentiert, 0 JS-Fehler.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T14:57:05Z",
           "by": "build",
           "text": "todo → doing: Start: Vorher-Probe 640x360 + Sprite-Kopie"
+        },
+        {
+          "at": "2026-12-01T15:24:00Z",
+          "by": "build",
+          "text": "doing → review: Commit 8e8c2d133. Vorher-Probe 640x360/2 Seeds: Ratio 1,232/1,239, Kern b-r -23,6/-16,0, Diff 61/68, 0 JS-Fehler, deterministisch. Belege ~/games/.evidence/m11-render3d-weapon-storm-sprite/probe-vorher-seed*.json."
         }
       ],
       "created": "2026-12-01T14:56:59Z",
-      "updated": "2026-12-01T14:57:05Z"
+      "updated": "2026-12-01T15:24:00Z"
     },
     {
       "id": 32663,
       "title": "m11-render3d-weapon-storm-sprite K2: Blitz-Sprite kalt+hart + unlit-additiver Pass",
       "description": "public/v2/fx/storm-blitz-f0..f3.png (128x128) neu: Zickzack/Aeste, harter kalter Kern (b-r>=+30), kalter Saum, keine reine Glow-Scheibe. Sprite-Pfad fuer storm unlit-additiv (weaponsVfx.ts, Struktur nutzen, kein neues Beleuchtungsmodell); mixT 0.25/gain 1.5 bleibt. AK: 4 Frames 128x128 RGBA, Kontaktbogen zeigt Blitzform, tsc rc=0.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T15:24:00Z",
+          "by": "build",
+          "text": "todo → review: Commit 72fb21949. 5 Sprites kalt neu (Kern 170,235,255 Luma ~228 b-r +85, Saum b-r +158); WEAPON_VFX_SPRITE_UNLIT storm [1.05,1.25,1.45]; mixT 0.25/gain 1.5 erhalten. tsc/build rc=0."
+        },
+        {
+          "at": "2026-12-01T15:39:45Z",
+          "by": "build",
+          "text": "review → doing: AD-R1 3/5: Saum filzig, Kern flach, additive Durchsicht. Form-Iteration 2 (harte getaperte Segmente, 1-px-Kern-Highlight, 6 Toene, Aeste als Keile, Einschlag=Gabeln) laeuft; Gates vor Commit gemessen."
+        }
+      ],
       "created": "2026-12-01T14:56:59Z",
-      "updated": "2026-12-01T14:56:59Z"
+      "updated": "2026-12-01T15:39:45Z"
     },
     {
       "id": 32664,
       "title": "m11-render3d-weapon-storm-sprite K3: Test render3d-weapon-storm-sprite",
       "description": "tests/render3d-weapon-storm-sprite.test.ts: Sprite-Form (4 Frames 128x128, Blitz-Silhouette schmal, harter kalter Kern b-r>=+30, <=10 Toene), Mod-Pin (storm mixT<=0.25/gain>=1.5, andere Mods bitgleich), Nachher-JSON-Vertrag (ratio>=1.25, b-r>=+30, Diff>=25, Determinismus). AK: npx vitest run tests/render3d-weapon-storm-sprite.test.ts gruen, tsc rc=0.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T15:24:00Z",
+          "by": "build",
+          "text": "todo → review: Commit 80315a596. tests/render3d-weapon-storm-sprite.test.ts 22/22 grün (Sprite-Form, Mod-Pin, Nachher-Gates beide Seeds, Vorher-Beleg). Bestehende fx-sprites-bind/weapon-vfx/zielbild/evo-shape 45/45 grün."
+        }
+      ],
       "created": "2026-12-01T14:56:59Z",
-      "updated": "2026-12-01T14:56:59Z"
+      "updated": "2026-12-01T15:24:00Z"
     },
     {
       "id": 32665,
