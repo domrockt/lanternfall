@@ -335,6 +335,163 @@ export interface PropBakeSource {
 }
 
 /**
+ * Bronze-Tint der 2 Kleindeko-Extras (Grafik-Todo 1.16, AD-Folgebedarf).
+ *
+ * Befund (Lane-Doku, K1): der Extras-Pfad malt `propbake:atlas4:solid`, aber
+ * ALLE seine Vertices tragen den kühlen `PROP_NIGHT_TINT` — `propZielTyp(
+ * extra.name)` liefert `null`, weil es für die Kleindeko-Rezeptnamen keinen
+ * `PROP_ZIEL_TYP`-Eintrag auf main gibt (props.ts ist fremder Claim, wird hier
+ * NICHT angefasst). Die Extras lasen deshalb bei Luma 20,7 (#121612) — im
+ * Schatten ununterscheidbar von den Twig-Decals (~#2a1a14).
+ *
+ * Hebel (AD-Vorgabe der Vorlauf-Lane): NICHT abdunkeln, sondern aufhellen/
+ * sättigen Richtung Bronze. Ein Vertex-Color-Multiplikator reicht dafür NICHT:
+ * K3-Messung mit Boost (8; 4; 2,6) linear hob die Extras nur von Luma 20,7 auf
+ * 28,6, weil der Post-Grade (`post.ts`, Kontrast 1,25 um 0,5 + quadratische
+ * Zehen-Kompression unter GRADE_KNEE_LO 0,06) alles unter ~0,2 sRGB zerquetscht
+ * (Muster-Befund der Truhen-Lane: „Post-Composite/Nacht-Exposure, nicht das
+ * Prop-Material"). Der Tint läuft deshalb als EMISSIVE-Term der Atlas-Gruppe:
+ * linear addiert er sich VOR dem Grade, und 0x7a4a2a landet per Konstruktion im
+ * Ziel-Korridor (Ausgang sRGB ≈ 0,48 > Zehen-Ende 0,06). Die Gruppe enthält
+ * nachweislich NUR die 2 Extras (K1: 56 960 Tris = 20×1498 + 18×1500) —
+ * kein anderes Requisit bekommt den Term.
+ */
+export const EXTRA_BRONZE_KEYS: ReadonlySet<string> = new Set(["moor-totholzast", "moor-wurzel"]);
+
+/** sRGB-Ziel der Extras (AD-Vorgabe „Bronze ~#7a4a2a", ± 20 % Korridor). */
+export const EXTRA_BRONZE_ZIEL = 0x7a4a2a;
+
+/**
+ * Emissive-Stärke: kompensiert das Nacht-Exposure-Gate (NIGHT_EXPOSURE 0,85,
+ * post.ts) — ohne Kompensation läse der Zielwert als 0,85 × Bronze (≈ -15 %
+ * auf jedem Kanal, noch im ±20 %-Korridor, aber am Rand).
+ *
+ * K4: 1,15 → 1,55, weil der neue Modulations-Term (Albedo × Oben-Licht, Mittel
+ * ≈ 0,74) sonst den Bronze-Mittelwert aus dem Korridor drückt (K3-Mittel
+ * #684225, Unterkante R 98 — 1,15/0,74 ≈ 1,55 hält den K3-Mittelwert).
+ */
+export const EXTRA_BRONZE_EMISSIVE_INTENSITY = 1.55;
+
+/**
+ * Kontaktbogen am Fuß (AD-Vorgabe „lesbarer Kontaktbogen", 1–2 px): der
+ * Emissive-Term wird in den untersten `heightM` Metern ÜBER DER SOCKEL-
+ * GRUNDLINIE auf `factor` abgesenkt — ein dunkler Saum, der das Teil am Boden
+ * erdet. Als SHADER-Term, weil ein Vertex-Color-Bogen am Emissive-Term
+ * wirkungslos wäre (Emissive kennt keine Vertex-Farbe) und Geometrie-Varianten
+ * den Draw-Vertrag ändern würden.
+ *
+ * K3-Befund (Nachher-Messung): der erste Wurf las `position.y` — die Backe ist
+ * aber WELT-RÄUMLICH (bakePropInstances backt die Instanz-Matrix in die
+ * Geometrie, Fuß liegt bei Terrain-Y ≈ 0,2–3 m). Richtig ist die Sockel-
+ * Grundlinie aus dem `aBaseY`-Attribut (dieselbe Semantik wie eliteRim.ts
+ * `MOON_SIL_VERT`): `position.y - aBaseY` ist die Höhe über dem eigenen Fuß.
+ *
+ * K4-AD (FAIL 3/5): 0,07 m reichten am LIEGENDEN totholzast nicht (die
+ * untersten 7 cm liegen auf der von oben unsichtbaren Unterseite) → Band auf
+ * 0,14 m verbreitert, Faktor 0,30. Messziel: Fußband/Mittelband ≤ 0,80.
+ */
+export const EXTRA_KONTAKTBOGEN = { heightM: 0.14, factor: 0.3 } as const;
+
+/**
+ * Material-Zeichnung statt flächigem Glow (K4-AD-Befund: „eine Fläche, null
+ * Schattierungsstufen — selbstleuchtender brauner Aufkleber"). Der Emissive-
+ * Term wird deshalb moduliert:
+ *  - Albedo-Term (`diffuseColor`, also Atlas-Textur × Vertex-Color): dunkle
+ *    Maserung/Kerben bekommen weniger Bronze als helle Stege → die gebackene
+ *    Zeichnung bleibt sichtbar. `albedoRefLinear` ist die mittlere lineare
+ *    Luma der beiden Atlas-4-Kacheln (diag tileMeans ≈ 0,035 nach sRGB-Decode).
+ *  - Oben-Licht-Term (`vLfNormalW.y`): Oberseiten voll, Flanken/Unterseite
+ *    gedämpft — drei lesbare Stufen bei einem sonst konstanten Emissive.
+ * Mittelwert beider Terme ≈ 0,75; die Intensität kompensiert das (1,55/0,75
+ * ≈ 1,15-effektiv wie im K3-Stand), damit der Bronze-Korridor-Mittelwert hält.
+ */
+export const EXTRA_BRONZE_SHADING = {
+  albedoRefLinear: 0.035,
+  albedoFloor: 0.82,
+  formFloor: 0.62,
+  /** K4: Dämpfung der LIT Albedo im Fußband (der Emissive-Saum allein kam an
+   *  der gebackenen Cream-Lichtkante des liegenden Asts nicht an). */
+  diffuseFloor: 0.42,
+} as const;
+
+/**
+ * Shader-Chunks des Bronze-Terms (rein, testbar): `(position.y - aBaseY) /
+ * heightM` läuft im Vertex-Shader in `vLfBowH` (0 = Fuß … 1 = oberhalb des
+ * Bogens), `vLfNormalW` trägt die (gebackene, welt-räumliche) Normale. Der
+ * Fragment-Shader dämpft den Emissive-Term mit Bogen × Albedo × Oben-Licht.
+ * Getrennt gehalten, damit der Unit-Test den Patch-Inhalt prüfen kann, ohne
+ * WebGL zu brauchen.
+ */
+export function extrasContactBowChunks(bow: { heightM: number; factor: number }): {
+  vertexCommon: string;
+  vertexBegin: string;
+  fragmentCommon: string;
+  fragmentEmissive: string;
+} {
+  const sh = EXTRA_BRONZE_SHADING;
+  return {
+    vertexCommon:
+      "#include <common>\nattribute float aBaseY;\nvarying float vLfBowH;\nvarying vec3 vLfNormalW;",
+    vertexBegin:
+      `#include <begin_vertex>\n` +
+      `\tvLfBowH = clamp((position.y - aBaseY) / ${bow.heightM.toFixed(3)}, 0.0, 1.0);\n` +
+      `\tvLfNormalW = normalize(normal);`,
+    fragmentCommon: "#include <common>\nvarying float vLfBowH;\nvarying vec3 vLfNormalW;",
+    fragmentEmissive:
+      `#include <emissivemap_fragment>\n` +
+      `\t{\n` +
+      `\t\tfloat lfAlbedoL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));\n` +
+      `\t\tfloat lfAlb = mix(${sh.albedoFloor.toFixed(2)}, 1.0, clamp(lfAlbedoL / ${sh.albedoRefLinear.toFixed(4)}, 0.0, 1.0));\n` +
+      `\t\tfloat lfUp = clamp(normalize(vLfNormalW).y * 0.5 + 0.5, 0.0, 1.0);\n` +
+      `\t\tfloat lfForm = mix(${sh.formFloor.toFixed(2)}, 1.0, lfUp);\n` +
+      `\t\tfloat lfBow = mix(${bow.factor.toFixed(2)}, 1.0, smoothstep(0.0, 1.0, vLfBowH));\n` +
+      `\t\tfloat lfBowD = mix(${sh.diffuseFloor.toFixed(2)}, 1.0, smoothstep(0.0, 1.0, vLfBowH));\n` +
+      `\t\tdiffuseColor.rgb *= lfBowD;\n` +
+      `\t\ttotalEmissiveRadiance *= lfAlb * lfForm * lfBow;\n` +
+      `\t}`,
+  };
+}
+
+/**
+ * Hängt den Kontaktbogen in das Material der Extras-Gruppe (K2): kettet den
+ * vorhandenen `onBeforeCompile` (applyPropsNightAmbient) und setzt einen EIGENEN
+ * Program-Cache-Key — sonst teilte die Extras-Gruppe das Programm der anderen
+ * Atlas-Gruppen und der Patch würde fremde Materialien treffen oder verloren
+ * gehen (applyPropsNightAmbient nutzt einen konstanten Key).
+ */
+export function applyExtrasContactBow(mat: THREE.Material): void {
+  const prevObc = mat.onBeforeCompile;
+  const chunks = extrasContactBowChunks(EXTRA_KONTAKTBOGEN);
+  mat.onBeforeCompile = (shader, renderer) => {
+    if (typeof prevObc === "function") prevObc.call(mat, shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", chunks.vertexCommon)
+      .replace("#include <begin_vertex>", chunks.vertexBegin);
+    // K4: Modulations-Block NACH map/color (diffuseColor) einsetzen — an der
+    // Emissive-Deklaration gäbe es die Albedo noch nicht.
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", chunks.fragmentCommon)
+      .replace("#include <emissivemap_fragment>", chunks.fragmentEmissive);
+  };
+  const prevKey = mat.customProgramCacheKey;
+  const prevKeyStr = typeof prevKey === "function" ? prevKey.call(mat) : "";
+  mat.customProgramCacheKey = () => `${prevKeyStr}+extras-bow`;
+}
+
+/**
+ * Emissive-Farbe eines Extra-Backes (rein): Bronze nur für die 2 Kleindeko-
+ * Keys, sonst 0 (= kein Emissive, Bestands-Typen bitgleich).
+ */
+export function extraBronzeEmissive(key: string): number {
+  return EXTRA_BRONZE_KEYS.has(key) ? EXTRA_BRONZE_ZIEL : 0x000000;
+}
+
+/** Trägt eine Backe-Gruppe NUR die Kleindeko-Extras? (rein, Draw-Vertrag) */
+export function isExtrasOnlyGroup(keys: readonly string[]): boolean {
+  return keys.length > 0 && keys.every((k) => EXTRA_BRONZE_KEYS.has(k));
+}
+
+/**
  * Backt alle Instanzen einer Quelle WELT-RÄUMLICH in EINE BufferGeometry
  * (rein, Node-testbar — kein WebGL/Canvas): Position via Instanz-Matrix,
  * Normale via Normal-Matrix (uniforme Skalierung → normalize genügt), UV in
@@ -1446,6 +1603,14 @@ export class PropFieldGltf {
           g.keys.every((k) => k === "geroell-steine" || k === "geroell-platte")
         ) {
           mat.color.setRGB(PROP_GEROELL_LICHT.r, PROP_GEROELL_LICHT.g, PROP_GEROELL_LICHT.b);
+        }
+        // K2: die Atlas-4-Gruppe trägt NUR die 2 Kleindeko-Extras → Bronze-
+        // Emissive (lesbar im Schatten, AD-Vorgabe; Begründung am Konstanten-
+        // Block oben). Andere Gruppen bleiben bitgleich (isExtrasOnlyGroup).
+        if (isExtrasOnlyGroup(g.keys)) {
+          mat.emissive.setHex(EXTRA_BRONZE_ZIEL);
+          mat.emissiveIntensity = EXTRA_BRONZE_EMISSIVE_INTENSITY;
+          applyExtrasContactBow(mat); // Fuß-Saum (Shader-Term, kein neuer Draw)
         }
         const mesh = new THREE.Mesh(merged, mat);
         mesh.castShadow = g.shadow; // Shadow-Split: exakt die castenden Extras (K1)
