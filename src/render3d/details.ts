@@ -770,7 +770,7 @@ void main() {
   float lampMask = smoothstep(${LANTERN_GROUND_RADIUS_M.toFixed(2)}, ${PROP_LANTERN_REACTION_RADIUS_M.toFixed(2)}, lampD);
   // AD-R1: luma-abhaengige Daempfung — bereits helle Albedos duerfen nicht
   // weiter Richtung Near-White wandern (sonst "glowing pebbles").
-  float ownLum = dot(toLinear(col), vec3(0.2126, 0.7152, 0.0722));
+  float ownLum = dot(toLinear(c.rgb), vec3(0.2126, 0.7152, 0.0722)); // rohe Albedo (AD-R2: nicht col nach Mist/Fog)
   float brightTaper = 1.0 - smoothstep(${DECAL_MOON_BRIGHT_FROM.toFixed(2)}, ${DECAL_MOON_BRIGHT_TO.toFixed(2)}, ownLum);
   vec3 moonTerm = vec3(${MOON_GROUND_TINT.map((v) => v.toFixed(2)).join(", ")})
     * (${DECAL_MOON_AMBIENT.toFixed(3)} + ${DECAL_MOON_DIFFUSE.toFixed(3)} * moonD)

@@ -203,9 +203,36 @@ Pilz 0,0, Calls +0, p95 0,3 ms). Neue Sicht-Belege:
 `after-real-game-1280x720.png`, `after-real-crop-hellspan-6x.png`,
 `after-real-ufer-1280x720.png`.
 
-### AD-Runde 2
+### AD-Runde 2 (nach der Dämpfung)
 
-_folgt_
+| Kriterium | R1 | R2 | Befund R2 |
+|---|---:|---:|---|
+| Eigene Form (Kiesel/Laub/Halme) | 2/5 | 2/5 | unverändert: kiesel 33 px, laub 9 px im Frame → `detail-set.ts` (fremd) |
+| Boden nicht flächig schwarz | 3/5 | 3/5 | Luma 48–56, glatter Braunverlauf → Ground-Textur (fremd) |
+| Laternenkreis unverändert | 4/5 | 4/5 | inside Δ 0,84, Pool `#A45D14` satt orange |
+| keine „glowing pebbles" | 2,5/5 | **3,5/5** | Term sauber: helle Albedos +11,3 → **+3,9** Luma, 0 auf Kernpixeln ≥147, keine Dämpfungs-Kante/Halos |
+| **Gesamt** | 3/5 | **3/5 (Schwelle 3,5 verfehlt)** | **Lichtterm selbst 4/5 PASS**; Sichtziele 1+2 hängen an Fremd-Claims |
+
+**AD-R2-Nachbesserung (1 Zeile, im Commit):** `ownLum` rechnet jetzt auf der
+rohen Albedo (`c.rgb`) statt auf `col` nach Mist/Fog — die Luma-Dämpfung greift
+damit auch bei Nebel-fernen hellen Decals (Doku-konform). Probe danach
+unverändert: G1 +10,55 / 77,1 %, G2 Δ 0,84, alle Gates grün.
+
+**AD-Empfehlung (wörtlich):** „Term behalten/mergen, Karte auf ‚Lichtterm'
+zuschneiden und schließen — nicht weiter am Term drehen (3. Iteration ohne
+Bildwirkung)." Die Karte #33551 bleibt deshalb auf `review` (Gesamtabnahme
+3/5), der Term ist abnahmefähig (4/5).
+
+### Sicht-Belege (echte Szene, Post an, 1280x720)
+
+`after-real-game-1280x720.png` (Laternenkreis + Umfeld, 1024 Sim-Gegner),
+`after-real-crop-outside-3x.png`, `after-real-crop-pool-3x.png`,
+`after-real-crop-hellspan-6x.png`, `after-real-ufer-1280x720.png`,
+`after-real-nah-1280x720.png`, `after-real-uebersicht-1280x720.png`.
+Renderer Mesa/Intel, 0 JS-Fehler, 0 GLB-404.
+Hinweis zur Belegkette: die Probe misst die Laternen-Distanzgruppe „out"
+(≥ 6 m, game/boden/ufer-Posen, n = 2 887 px) — die Pose `outside` ist nur ein
+Sicht-Beleg (kein Mess-Pose-Eintrag); das ist die in R1 monierte Lücke.
 
 ### Resthebel (fremde Claims, nicht in dieser Lane)
 
@@ -221,4 +248,36 @@ _folgt_
 
 ---
 
-## K5 (#33552) — Doku + .lane-done (folgt)
+## K5 (#33552) — Doku + .lane-done
+
+**Ergebnis in einem Satz:** `DETAIL_FRAG` hat jetzt einen Mond-/Hemisphären-Term
+(Richtung/Tint aus vorhandenen Quellen, Laternenkreis ausgespart, Pilzlicht
+unverändert) — messbar tragen die flachen Decals außerhalb des Laternenkreises
++10,6 Luma über dem Boden (77,1 % ≥ +6), alle 8 Gates grün; das **Sichtziel
+„als eigene Formen"** bleibt offen, weil Kiesel/Laub/Halme in
+`assets/world/detail-set.ts` zu klein/selten sind und der Außenboden in
+`worldfield` keine Textur trägt (beide fremde Claims).
+
+**Vorher/Nachher (Probe, game-Pose, Gruppe ≥ 6 m):**
+
+| Kennzahl | VORHER | NACHHER |
+|---|---:|---:|
+| dLuma Decal − Boden | −36,41 | **+10,55** |
+| Anteil Pixel ≥ +6 | 1,6 % | **77,1 %** |
+| innen (≤ 2,45 m) Δ | — | **0,84** |
+| Gras / Schilf | 52,18 / 55,80 | 55,60 / 58,95 (+6,6 / +5,6 %) |
+| Pilzlicht (6) | 217,59 | 217,59 |
+| Draw-Calls | 10 | 10 |
+| Uniforms/Material | 15 | 17 (+2) |
+| p95 Frame | 1,1 ms | 0,3 ms |
+
+**Offene Punkte / Resthebel (fremde Claims):**
+1. Decal-Streuung/-Silhouette Kiesel/Laub/Halme (`detail-set.ts`).
+2. Ground-Detailtextur außerhalb (`worldfield`/`groundtex.ts`).
+3. Knochen-/Schiefer-Albedo (179 Luma) + Bloom-Saum (`post.ts`).
+4. 1-px-Kantensaum der Decals (Backlog #33540, nicht im Auftrag).
+
+**Abnahme:** `npm run build` rc=0, `npx tsc --noEmit` rc=0,
+`npx vitest run` 5 987/5 987, eigene 14/14, 0 JS-Fehler, gültiger Renderer.
+Belege: `~/games/.evidence/m11-render3d-decal-lichtterm/` (probe.json, scene/,
+PNGs) + `shots/abnahme/m11-decal-lichtterm-*.png`.
