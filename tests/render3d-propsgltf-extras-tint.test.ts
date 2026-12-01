@@ -123,6 +123,9 @@ describe("Kontaktbogen + Material-Zeichnung am Fuß (K2/K4)", () => {
     expect(c.fragmentEmissive).toContain("lfAlbedoL / 0.0350");
     expect(c.fragmentEmissive).toContain("lfUp");
     expect(c.fragmentEmissive).toContain("totalEmissiveRadiance *= lfAlb * lfForm * lfBow;");
+    // K4-AD 2: der Bogen muss auch die LIT Albedo dämpfen — die gebackene
+    // Cream-Lichtkante des liegenden Asts war am reinen Emissive-Saum vorbei.
+    expect(c.fragmentEmissive).toContain("diffuseColor.rgb *= lfBowD;");
     expect(c.fragmentEmissive).toContain("smoothstep(0.0, 1.0, vLfBowH)");
   });
 

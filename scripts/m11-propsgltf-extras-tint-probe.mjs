@@ -312,32 +312,9 @@ try {
     if (spot) await shot(`nah_${typ}`, `m11-propsgltf-extras-tint-${LABEL}-nah-${typ}.png`, OUT);
   }
 
-  // (2b) Schatten-Beleg (K4-AD: „die typ-Shots liegen im Laternenpool und
-  // belegen 'lesbar im Schatten' nicht"): je Extra eine Instanz abseits der
-  // Laternen (Koordinaten aus propsReady.instances, Abstand > 20 m zu allen
-  // moor-laternenpfahl-Instanzen), Pose dorthin, setLookAt löst die NÄCHSTE
-  // Instanz auf = das gewählte Exemplar. Gleiche closeup-Kamera wie oben.
-  {
-    const lanterns = result.propsStatus?.instances?.["moor-laternenpfahl"] ?? [];
-    for (const { typ, recipe } of EXTRA_SHOTS) {
-      const cand = result.propsStatus?.instances?.[recipe] ?? [];
-      const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
-      let best = null;
-      for (const c of cand) {
-        const d = lanterns.length ? Math.min(...lanterns.map((l) => dist2(c, l))) : 1e9;
-        if (!best || d > best.d) best = { c, d };
-      }
-      if (!best) continue;
-      await page.evaluate(({ name, x, z }) => {
-        window.__lf3d.sight.setCamera("closeup");
-        window.__lf3d.sight.setHideHero(true);
-        window.__lf3d.sight.setPose(x, z);
-        window.__lf3d.sight.setLookAt(name); // nächste Instanz zur Pose = dieses Exemplar
-      }, { name: recipe, x: best.c.x, z: best.c.z });
-      await settle();
-      await shot(`schatten_${typ}`, `m11-propsgltf-extras-tint-${LABEL}-schatten-${typ}.png`);
-    }
-  }
+  // (2b) Schatten-Beleg → ans Ende (nach Draw-Call-Messung), weil setPose die
+  // Isolation-/Attributions-Sektionen verfälschen würde (K4-Lauf 3: Maske
+  // 304k px, weil dort die Kamera am Schatten-Exemplar stand).
 
   // (3) Mesh-Attribution: Kinder der Props-Gruppe einzeln ausblenden und die
   // geänderten Pixel der Nah-ROI zählen. Belegt den sichtbaren Extras-Pfad.
@@ -430,6 +407,9 @@ try {
       const luma = (p) => 0.2126*p[0] + 0.7152*p[1] + 0.0722*p[2];
       const meanL = Math.round(cols.reduce((s, p) => s + luma(p), 0) / n * 10) / 10;
       const chroma = Math.round(cols.reduce((s, p) => s + Math.max(p[0],p[1],p[2]) - Math.min(p[0],p[1],p[2]), 0) / n * 10) / 10;
+      // Spread-frei (V8-Stack-Limit bei >65k Maskenpixeln, K4-Lauf 2 crashte).
+      const minOf = (a, f) => a.reduce((m, p) => (p[f] < m ? p[f] : m), a[0][f]);
+      const maxOf = (a, f) => a.reduce((m, p) => (p[f] > m ? p[f] : m), a[0][f]);
       // Bogenband: unterste 22 % der Masken-BBox.
       const bh = Math.max(3, Math.round((maxY - minY + 1) * 0.22));
       const band = cols.filter((p) => p[5] >= maxY - bh + 1);
@@ -447,7 +427,8 @@ try {
       const cen = cols.filter((p) => p[4] >= cx0 && p[4] <= cx1 && p[5] >= cy0 && p[5] <= cy1);
       let center = null;
       if (cen.length > 50) {
-        const cMinY = Math.min(...cen.map((p) => p[5])), cMaxY = Math.max(...cen.map((p) => p[5]));
+        // Spread-frei (V8-Stack-Limit bei >65k Maskenpixeln, K4-Lauf 2 crashte).
+        const cMinY = minOf(cen, 5), cMaxY = maxOf(cen, 5);
         const cch = Math.max(3, cMaxY - cMinY + 1);
         const cbot = cen.filter((p) => p[5] >= cMaxY - Math.round(cch * 0.18) + 1);
         const cmid = cen.filter((p) => p[5] >= cMinY + Math.round(cch * 0.35) && p[5] <= cMinY + Math.round(cch * 0.65));
@@ -457,7 +438,7 @@ try {
           rMinusB: Math.round((cen.reduce((s, p) => s + p[0] - p[2], 0) / cen.length) * 10) / 10,
           heightPx: cch, midLuma: mL(cmid), bottomLuma: mL(cbot),
           bowRatio: mL(cmid) ? Math.round((mL(cbot) / mL(cmid)) * 100) / 100 : null,
-          bbox: [Math.min(...cen.map((p) => p[4])), cMinY, Math.max(...cen.map((p) => p[4])), cMaxY] };
+          bbox: [minOf(cen, 4), cMinY, maxOf(cen, 4), cMaxY] };
       }
       // Groesste zusammenhaengende Masken-Insel = die Ziel-Instanz (ein Extra,
       // keine Beimischung von Boden/anderen Extras). BFS 8-Nachbarschaft.
@@ -486,11 +467,14 @@ try {
       let object = null;
       if (best && best.length > 200) {
         const op = best.map((i) => cols[i]);
-        const oMinX = Math.min(...op.map((p) => p[4])), oMaxX = Math.max(...op.map((p) => p[4]));
-        const oMinY = Math.min(...op.map((p) => p[5])), oMaxY = Math.max(...op.map((p) => p[5]));
+        const oMinX = minOf(op, 4), oMaxX = maxOf(op, 4);
+        const oMinY = minOf(op, 5), oMaxY = maxOf(op, 5);
         const oh = oMaxY - oMinY + 1;
         const obot = op.filter((p) => p[5] >= oMaxY - Math.max(2, Math.round(oh * 0.15)) + 1);
         const omid = op.filter((p) => p[5] >= oMinY + Math.round(oh * 0.4) && p[5] <= oMinY + Math.round(oh * 0.7));
+        // AD-Messung (K4): unterste 4 Zeilen ÷ Mittelband — das 15-%-Band
+        // verfehlt den Saum am liegenden Ast (gebackene Cream-Lichtkante).
+        const olow4 = op.filter((p) => p[5] >= oMaxY - 3);
         const om = [0,1,2].map((c) => Math.round(op.reduce((s, p) => s + p[c], 0) / op.length * 10) / 10);
         const ml = (a) => a.length ? Math.round(a.reduce((s, p) => s + luma(p), 0) / a.length * 10) / 10 : null;
         // K4-AD: Schattierungsstufen messbar machen (p10/p90 der Objekt-Luma).
@@ -503,7 +487,8 @@ try {
           rMinusB: Math.round((om[0] - om[2]) * 10) / 10,
           bbox: [oMinX, oMinY, oMaxX, oMaxY], heightPx: oh,
           midLuma: ml(omid), bottomLuma: ml(obot),
-          bowRatio: ml(omid) ? Math.round((ml(obot) / ml(omid)) * 100) / 100 : null };
+          bowRatio: ml(omid) ? Math.round((ml(obot) / ml(omid)) * 100) / 100 : null,
+          bow4: ml(omid) ? Math.round((ml(olow4) / ml(omid)) * 100) / 100 : null };
         // 8x-Nearest-Crop des groessten Extras (AD-Beleg, sauberes Einzelobjekt).
         const pad = 6;
         const bx = Math.max(0, oMinX - pad), by = Math.max(0, oMinY - pad);
@@ -590,6 +575,35 @@ try {
   result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
   if (!result.rendererValid) result.errors.push(`Ungültiger WebGL-Renderer: ${result.rendererString}`);
+  // (4b) Schatten-Beleg (K4-AD: „die typ-Shots liegen im Laternenpool und
+  // belegen 'lesbar im Schatten' nicht"): je Extra die Instanz mit dem größten
+  // Abstand zu allen moor-laternenpfahl-Instanzen; Pose dorthin, ein Frame
+  // warten (pose → sim.player), dann setLookAt → nächste Instanz = dieses
+  // Exemplar. NACH der Draw-Call-Messung, damit die Pose die Isolation nicht
+  // verschiebt (K4-Lauf 3: 304k-px-Maske).
+  {
+    const lanterns = result.propsStatus?.instances?.["moor-laternenpfahl"] ?? [];
+    for (const { typ, recipe } of EXTRA_SHOTS) {
+      const cand = result.propsStatus?.instances?.[recipe] ?? [];
+      const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+      let best = null;
+      for (const c of cand) {
+        const d = lanterns.length ? Math.min(...lanterns.map((l) => dist2(c, l))) : 1e9;
+        if (!best || d > best.d) best = { c, d };
+      }
+      if (!best) continue;
+      await page.evaluate(({ x, z }) => {
+        window.__lf3d.sight.setCamera("closeup");
+        window.__lf3d.sight.setHideHero(true);
+        window.__lf3d.sight.setPose(x, z);
+      }, { x: best.c.x, z: best.c.z });
+      await settle(3);
+      await page.evaluate((name) => { window.__lf3d.sight.setLookAt(name); }, recipe);
+      await settle();
+      await shot(`schatten_${typ}`, `m11-propsgltf-extras-tint-${LABEL}-schatten-${typ}.png`);
+    }
+  }
+
   result.statusText = await page.evaluate(() => document.getElementById("lf3d-status")?.textContent ?? null);
 } catch (err) {
   result.errors.push(String(err));

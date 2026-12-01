@@ -409,6 +409,9 @@ export const EXTRA_BRONZE_SHADING = {
   albedoRefLinear: 0.035,
   albedoFloor: 0.82,
   formFloor: 0.62,
+  /** K4: Dämpfung der LIT Albedo im Fußband (der Emissive-Saum allein kam an
+   *  der gebackenen Cream-Lichtkante des liegenden Asts nicht an). */
+  diffuseFloor: 0.42,
 } as const;
 
 /**
@@ -442,6 +445,8 @@ export function extrasContactBowChunks(bow: { heightM: number; factor: number })
       `\t\tfloat lfUp = clamp(normalize(vLfNormalW).y * 0.5 + 0.5, 0.0, 1.0);\n` +
       `\t\tfloat lfForm = mix(${sh.formFloor.toFixed(2)}, 1.0, lfUp);\n` +
       `\t\tfloat lfBow = mix(${bow.factor.toFixed(2)}, 1.0, smoothstep(0.0, 1.0, vLfBowH));\n` +
+      `\t\tfloat lfBowD = mix(${sh.diffuseFloor.toFixed(2)}, 1.0, smoothstep(0.0, 1.0, vLfBowH));\n` +
+      `\t\tdiffuseColor.rgb *= lfBowD;\n` +
       `\t\ttotalEmissiveRadiance *= lfAlb * lfForm * lfBow;\n` +
       `\t}`,
   };
