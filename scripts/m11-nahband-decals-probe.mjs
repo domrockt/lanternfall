@@ -144,11 +144,6 @@ function crop4(dataUrl, x0, y0, w, h) {
   });
 }
 
-function p95(values) {
-  const s = [...values].sort((a, b) => a - b);
-  return s[Math.min(s.length - 1, Math.ceil(0.95 * s.length) - 1)];
-}
-
 window.__probeRun = async () => {
   const shots = {};
   function shot(camFn, vw, vh, tag) {
@@ -203,6 +198,7 @@ window.__probeRun = async () => {
     const mat = m.material;
     return mat && mat.uniforms && mat.uniforms.uFlat && mat.uniforms.uFlat.value === 0;
   });
+  if (uprightMeshes.length === 0) throw new Error("Attributions-Shot: keine aufrechte Detail-Ebene (uFlat=0) gefunden");
   for (const m of uprightMeshes) m.visible = false;
   shot(camBoden, ${VW}, ${VH}, "bodenOhneTuft");
   for (const m of uprightMeshes) m.visible = true;
