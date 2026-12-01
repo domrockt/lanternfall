@@ -77,4 +77,43 @@ Befunde K1:
 
 ## Vorher/Nachher
 
-(folgt in K2/K5)
+Stand nach K2 (#31043, `node scripts/m11-sheet-hardalpha.mjs --apply --write`):
+
+| Typ | Datei | partial (0<a<255) | Toene/Zelle (max) | fill (Schwelle >127) |
+|---|---|---|---|---|
+| banshee | 108.9 KB -> 16.2 KB | 11980 -> **0** | 1932 -> **8** | 0.875 -> 0.875 |
+| skeleton | 92.8 KB -> 19.2 KB | 13311 -> **0** | 1215 -> **8** | 0.8438 -> 0.8438 |
+| scarecrow | 133.2 KB -> 21.6 KB | 13918 -> **0** | 2482 -> **8** | 0.8646 -> 0.8646 |
+| bogzombie | 126.5 KB -> 21.8 KB | 13640 -> **0** | 2144 -> **8** | 0.8646 -> 0.8646 |
+| cultist | 125.3 KB -> 21.2 KB | 12600 -> **0** | 2165 -> **8** | 0.8542 -> 0.8542 |
+| harpy | 121.0 KB -> 22.3 KB | 13523 -> **0** | 2014 -> **8** | 0.875 -> 0.875 |
+| imp | 142.2 KB -> 25.9 KB | 14940 -> **0** | 2357 -> **8** | 0.875 -> 0.875 |
+| golem | 147.4 KB -> 26.4 KB | 13592 -> **0** | 2535 -> **8** | 0.8646 -> 0.8646 |
+
+Alle 8: Raster 384x384/4x4x96 unveraendert, `sheet.json` unangetastet, Dateiname gleich,
+`npx vitest`-relevanter Speicher: 1,0-1,7 MB -> 130-211 KB gesamt.
+
+### K2 Umrechnung (#31043) — was genau passiert
+
+1. **Ent-Premultiply**: fuer `0 < a < 255` wird `rgb * 255/a` gerechnet und geklemmt. Grund: K1 zeigt
+   Kantenfarben bei 0,60 des naechsten opaken Nachbarn; ohne diesen Schritt waere der Saeum in der
+   8-Ton-Palette mitquantisiert worden (dunkle Kontur um jede Figur).
+2. **Binaer-Alpha**: `a >= 128 -> 255`, sonst `0`; RGB der verworfenen Texel wird auf 0 gesetzt
+   (kein Farb-Bleed in Mipmaps/Filter). Sattelfall: im Bestand liegen 118 Texel exakt auf `a = 127`
+   (von 54 165 Teil-Alpha-Texeln unter 128) — sie fallen auf 0. Das ist die richtige Seite, weil der
+   Shader `a > 127` testet (`BILLBOARD_ALPHA_TEST_BYTE`): a=127 wird dort ebenfalls nicht gezeichnet.
+3. **Palette je Zelle**: deterministischer Median-Cut auf die Randverteilung der Farben, Palette-Eintrag =
+   **Medoid** (existierende Farbe nahe dem gewichteten Mittel, nicht das Mittel selbst — ein RGB-Mittel
+   ueber Hue-Grenzen entsaettigt: erster Versuch machte Banshee-Gruen mint und Golem-Glow braun).
+   Basis sind die voll opaken Texel (`a = 255`); erst wenn die < 25 % der opaken Texel stellen, kommen die
+   ent-premultiplizierten Kantenfarben dazu. Jeder opake Texel wird auf den naechsten Ton gemappt
+   (Gleichstand -> niedrigerer Index).
+4. **Invarianten**: Zellraster/Reihenfolge/Posenzahl aus `sheet.json` unveraendert, `sheet.json` nicht
+   geschrieben, Ausgabe deterministisch (`--apply` zweimal = bitgleich; `sha256sum -c` ueber alle 8 Dateien
+   nach zweitem `--write` OK) und idempotent (Umrechnung des Ergebnisses = bitgleich).
+
+Ehrliche Nebenwirkung: 8 Toene je Zelle glaettet die eingebackene Mikro-Schattierung (vorher 1000-2500
+Farben). Figuren/Anrisse bleiben, feine Glows (Golem-Gruen) verschwinden. Das ist die AD-Frage in K5.
+
+Belege: `~/games/.evidence/m11-assets-gegner-sheet-hardalpha/{apply-write.json,nachher-messung.json,
+kontakt-paar-4x.png,nachher-<typ>-2x.png}`.
