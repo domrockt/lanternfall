@@ -63,6 +63,9 @@ export class Credits extends Phaser.Scene {
     new PixelText(this, cx, 30 + oy, "CREDITS", C.lantern, "center").setScale(2).setDepth(2);
     new PixelText(this, cx, 50 + oy, "LANTERNFALL - DIE LETZTE LATERNE", C.paleMist, "center").setDepth(2);
 
+    // m11-ui-menu-kontrast-rest #30302: Scan 640x360/1280x720/780x360 misst
+    // Rollenlabels 10,04:1, ESC-Hinweis 10,83:1, paleMist-Zeilen 6,64:1
+    // (vorher fog 2,73/2,95 und mist 4,16).
     CREDIT_LINES.forEach(([role, name], i) => {
       const y = 70 + oy + i * 13;
       new PixelText(this, cx - 148, y, role, C.bone).setDepth(2);
