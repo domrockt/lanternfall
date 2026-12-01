@@ -87,7 +87,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><style>body{margi
 import * as THREE from "three";
 import { LightsRig } from "/src/render3d/lights";
 import { WorldField, findWalkableAnchor, heightNearest } from "/src/render3d/worldfield";
-import { DetailLayer } from "/src/render3d/details";
+import { DetailLayer, detailInventory, countDetailsByKindNear } from "/src/render3d/details";
 import { makeSpriteAtlas } from "/src/worldgen/preview/textures";
 import { PAL } from "/src/palette";
 
@@ -289,10 +289,13 @@ window.__probeRun = async () => {
     });
   }
 
+  const inventory = detailInventory();
   const kinds = {};
   const aggregate = {};
   for (const [poseName, camFn, crop] of [
-    ["game", camGame, { x0: 100, y0: 110, w: 440, h: 220 }],
+    // game-Crop bewusst im NAHBAND (unteres Bilddrittel vor dem Spieler):
+    // dort steht der Boden, den AD/Dom als Stempel-Teppich beurteilen.
+    ["game", camGame, { x0: 120, y0: 196, w: 400, h: 164 }],
     ["boden", camBoden, { x0: 40, y0: 90, w: 560, h: 240 }],
   ]) {
     setup(camFn);
@@ -314,12 +317,19 @@ window.__probeRun = async () => {
 
     // Je Art isolieren.
     const perKind = {};
+    const nearCounts = countDetailsByKindNear(inventory, focus.x, focus.z, 20);
     const unionMask = new Uint8Array(VW * VH);
     for (const k of KINDS) {
       setWidths(k);
       const frame = grabFrame();
       const a = analyse(frame, off);
-      perKind[k.key] = { sprite: k.sprite, ...a };
+      const instancesNear = nearCounts[k.key] ?? 0;
+      perKind[k.key] = {
+        sprite: k.sprite,
+        instancesNear,
+        pxPerInstance: instancesNear > 0 ? +(a.px / instancesNear).toFixed(1) : null,
+        ...a,
+      };
       // Union-Maske (7 Arten zusammen, ohne Fremdarten pebble/leaf/clod/bone).
       for (let p = 0, i = 0; i < VW * VH; i++, p += 4) {
         if (frame[p] !== off[p] || frame[p + 1] !== off[p + 1] || frame[p + 2] !== off[p + 2]) unionMask[i] = 1;
@@ -327,6 +337,7 @@ window.__probeRun = async () => {
     }
     let uPx = 0, uSum = 0;
     for (let i = 0; i < VW * VH; i++) if (unionMask[i]) { uPx++; uSum += lumaAt(on, i * 4) - lumaAt(off, i * 4); }
+    aggregate[poseName].nearCounts = nearCounts;
     aggregate[poseName].decalsOnly = {
       px: uPx,
       shareOfFramePct: +((100 * uPx) / (VW * VH)).toFixed(2),
