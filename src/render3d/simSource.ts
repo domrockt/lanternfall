@@ -188,7 +188,7 @@ const PICKUP_RADIUS_BASE_PX = 20;
  * Spielermodus KEIN Projektil — die v1-Definition (src/data/weapons.ts) hat
  * für alle vier kein `speed`; im alten Bind-Pfad wurde daraus ein Homing-
  * Geschoss mit 56 px Trefferradius und 440 px Reichweite, das am 380-px-
- * Spawnring außerhalb des Bildes tötete (Vorher-Probe: 91,6 % Offscreen-Kills).
+ * Spawnring außerhalb des Bildes tötete (Vorher-Probe: 72,7 % Offscreen-Kills).
  * ember/thorn (v1 mit `speed`) bleiben Projektil. Bot und `combat:false`
  * bleiben unverändert Projektil (Bitgleich-Pflicht).
  */

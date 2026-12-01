@@ -130,8 +130,15 @@ Je Seed (player 640): Kills 68/42/51, Kills/min 22,7/14,0/17,0, Ø im Bild
 1280×720 (player): Kills/min 18,3, Ø im Bild 9,97, bei 3:00 Σ 40, außerhalb
 0,0 %, TTK 6,12 s.
 
-### Gates (vor der Messung festgeschrieben)
+### Kills je Minute (alle Kills / davon außerhalb des Bildes)
 
+| Fenster | Vorher | Nachher |
+|---|---|---|
+| 0:00–1:00 | 64 Kills / **43 offscreen (67 %)** | 43 / **0 (0 %)** |
+| 1:00–2:00 | 79 / **58 (73 %)** | 53 / **0 (0 %)** |
+| 2:00–3:00 | 95 / **72 (76 %)** | 65 / **4 (6 %)** |
+
+### Gates (vor der Messung festgeschrieben)
 | Gate | Soll | Ist (640×360, player, 3 Seeds) | Urteil |
 |---|---|---|---|
 | Offscreen-Kill-Anteil | < 40 % (vorher 72,7 %) | **2,5 %** | **PASS** |
