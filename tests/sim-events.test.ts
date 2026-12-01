@@ -21,6 +21,7 @@ import {
   DEFAULT_SIM_EVENT_CAPACITY,
   SIM_EVENTS_TICK_HZ,
   SIM_EVENT,
+  SIM_WEAPON_ID,
   SimEventRing,
   type SimEvent,
 } from "../src/sim/events";
@@ -77,7 +78,12 @@ describe("SimEventRing: Vertrag", () => {
     ring.pushSpawn(2, 3, 4, 5);
     const out: SimEvent[] = [];
     ring.drain({ onSimEvent: (e) => out.push({ ...e }) });
-    expect(out).toEqual([{ kind: SIM_EVENT.SPAWN, tick: 2, index: 3, x: 4, y: 5, aux: 0 }]);
+    // Vertragserweiterung Lane m11-render3d-hit-waffen-id: jedes Ring-Event
+    // traegt die Waffen-Kennung (Nicht-HIT = NONE/-1). Die uebrigen Felder
+    // bleiben bitgleich — der Erhalt-Pin dieses Tests zielt auf sie.
+    expect(out).toEqual([
+      { kind: SIM_EVENT.SPAWN, tick: 2, index: 3, x: 4, y: 5, aux: 0, weaponId: SIM_WEAPON_ID.NONE },
+    ]);
     expect(ring.pushed).toBe(2);
   });
 

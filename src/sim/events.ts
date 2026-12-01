@@ -68,6 +68,47 @@ export const SIM_EVENT = {
 /** Diskreter Sim-Ereignistyp (Wertebereich von `SIM_EVENT`). */
 export type SimEventKind = (typeof SIM_EVENT)[keyof typeof SIM_EVENT];
 
+/**
+ * Numerisch stabile Waffen-Kennung im Sim-Event (Vertragswerte — nicht
+ * umsortieren). Die Sim reicht sie 1:1 an den Renderer; `simWeaponIdOf` bildet
+ * die v1-String-IDs (`src/data/types.ts` WEAPON_IDS) darauf ab. Werte außerhalb
+ * dieser Tabelle (Evolutions wie `phoenix`, `eternal_winter`, leer) → NONE:
+ * der Renderer fällt dann bitgleich auf das neutrale Default-Tile zurück.
+ *
+ * Bewusst KEINE Ableitung aus `WEAPON_IDS` per Index: eine Umsortierung der
+ * Datentabelle darf den Ereignis-Vertrag nicht verschieben.
+ */
+export const SIM_WEAPON_ID = {
+  /** Keine/unbekannte Waffe (Default für alle Nicht-HIT-Events). */
+  NONE: -1,
+  ember: 1,
+  flail: 2,
+  frost: 3,
+  thorn: 4,
+  storm: 5,
+  lantern: 6,
+} as const;
+
+/** String-Waffen-ID (v1) → numerische Kennung; unbekannt/leer → NONE. */
+export const SIM_WEAPON_ID_BY_ID: Readonly<Record<string, number>> = {
+  ember: SIM_WEAPON_ID.ember,
+  flail: SIM_WEAPON_ID.flail,
+  frost: SIM_WEAPON_ID.frost,
+  thorn: SIM_WEAPON_ID.thorn,
+  storm: SIM_WEAPON_ID.storm,
+  lantern: SIM_WEAPON_ID.lantern,
+};
+
+/**
+ * v1-Waffen-ID → Kennung für das HIT-Event. Hot-Path-frei von Allokation
+ * (Record-Lookup, liefert eine Zahl); unbekannte IDs (z. B. Evolutionswaffen)
+ * und leere Werte ergeben `SIM_WEAPON_ID.NONE`.
+ */
+export function simWeaponIdOf(weaponId: string | null | undefined): number {
+  if (!weaponId) return SIM_WEAPON_ID.NONE;
+  return SIM_WEAPON_ID_BY_ID[weaponId] ?? SIM_WEAPON_ID.NONE;
+}
+
 /** Ein Sim-Ereignis (Slot-Objekt — vom Ring wiederverwendet, nie neu angelegt). */
 export interface SimEvent {
   /** Art des Ereignisses (SIM_EVENT). */
@@ -81,6 +122,18 @@ export interface SimEvent {
   y: number;
   /** Artabhängiges Zusatzfeld (Schaden, Level, Elite-Markierung …). */
   aux: number;
+  /**
+   * Numerische Waffen-Kennung (SIM_WEAPON_ID) — nur bei HIT gesetzt, sonst
+   * `SIM_WEAPON_ID.NONE` (-1). Der Renderer wählt daraus Einschlag-Tile/Tint;
+   * unbekannt/fehlend → bitgleich das neutrale Default.
+   *
+   * OPTIONAL, weil einzelne Fremd-Lanes (`src/render3d/simSource.ts`,
+   * `tests/simsource-levelup.test.ts`) SimEvent-Literale ohne das Feld bauen
+   * (Claim-Grenze dieser Lane: dort kein Edit). Der Ring befüllt das Feld
+   * immer (`SIM_WEAPON_ID.NONE`); fehlt es an einem Literal, lesen Renderer
+   * es als NONE — gleiches Verhalten wie -1.
+   */
+  weaponId?: number;
 }
 
 /** Allokationsfreier Ereignisempfänger (Objekt-Methode statt Closure). */
@@ -111,7 +164,10 @@ export class SimEventRing {
     this.capacity = capacity;
     this.slots = new Array(capacity);
     for (let i = 0; i < capacity; i++) {
-      this.slots[i] = { kind: SIM_EVENT.SPAWN, tick: 0, index: -1, x: 0, y: 0, aux: 0 };
+      this.slots[i] = {
+        kind: SIM_EVENT.SPAWN, tick: 0, index: -1, x: 0, y: 0, aux: 0,
+        weaponId: SIM_WEAPON_ID.NONE,
+      };
     }
   }
 
@@ -142,8 +198,15 @@ export class SimEventRing {
     return this.slots[(this.oldest + i) % this.capacity];
   }
 
-  /** Alle Felder des ältesten Eintrags überschreiben (Kern der push*-Familie). */
-  private write(kind: SimEventKind, tick: number, index: number, x: number, y: number, aux: number): void {
+  /**
+   * Alle Felder des ältesten Eintrags überschreiben (Kern der push*-Familie).
+   * `weaponId` bleibt für alle Nicht-HIT-Events `SIM_WEAPON_ID.NONE` — die
+   * anderen push*-Methoden übergeben ihn nicht (Default).
+   */
+  private write(
+    kind: SimEventKind, tick: number, index: number, x: number, y: number, aux: number,
+    weaponId: number = SIM_WEAPON_ID.NONE,
+  ): void {
     let w: number;
     if (this.size === this.capacity) {
       // Voll: der älteste Eintrag weicht (Ring), Zähler hoch.
@@ -161,6 +224,7 @@ export class SimEventRing {
     slot.x = x;
     slot.y = y;
     slot.aux = aux;
+    slot.weaponId = weaponId;
     this.totalPushed++;
   }
 
@@ -181,9 +245,17 @@ export class SimEventRing {
     this.write(SIM_EVENT.DEATH, tick, index, x, y, elite ? 1 : 0);
   }
 
-  /** Gegner getroffen (nicht gestorben), `damage` in v1-HP-Einheiten. */
-  pushHit(tick: number, index: number, x: number, y: number, damage: number): void {
-    this.write(SIM_EVENT.HIT, tick, index, x, y, damage);
+  /**
+   * Gegner getroffen (nicht gestorben), `damage` in v1-HP-Einheiten.
+   * `weaponId` = numerische Waffen-Kennung (SIM_WEAPON_ID, Lane
+   * m11-render3d-hit-waffen-id); ohne Argument `SIM_WEAPON_ID.NONE` — dann
+   * rendert der HIT-Zweig bitgleich das neutrale Default-Tile.
+   */
+  pushHit(
+    tick: number, index: number, x: number, y: number, damage: number,
+    weaponId: number = SIM_WEAPON_ID.NONE,
+  ): void {
+    this.write(SIM_EVENT.HIT, tick, index, x, y, damage, weaponId);
   }
 
   /** Truhe geöffnet. */
