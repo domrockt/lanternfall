@@ -199,7 +199,7 @@ try {
         && window.__game.registry.get("lf-results-proof");
     }, { timeout: 8000 });
     await page.waitForTimeout(300);
-    const pic = `${PIC_DIR}/results-layout-${v.view}-${TAG}.png`;
+    const pic = `${PIC_DIR}/m11-results-layout-${v.view}-${TAG}.png`;
     await page.screenshot({ path: pic });
     const { items, proof, renderer, logical, canvas } = await collect(page);
     const m = analyse(items, proof);
