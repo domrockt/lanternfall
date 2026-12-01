@@ -69,16 +69,19 @@ EIN Kanal, kein zweiter Tick-Pfad:
 - `SimBindSource.setPlayerInput(x, z)`: setzt nur den Zustand (kein Tick, kein
   RNG-Zug). `playerInput`-Getter für Belege/Tests.
 - `stepTick` (`simSource.ts`, Block „1) Spieler“): bei
-  `combatMode === "player"` **und** Eingabe ≠ 0 gehen `dx/dy` aus den Achsen und
+  `combatMode === "player"` **und** gesetztem Übernahme-Latch (erste Eingabe ≠ 0
+  kam) gehen `dx/dy` aus den Achsen und
   `speed = CHARACTERS[aktiver Charakter].speed` (SSOT: mira 62, kael 59 px/s).
   Sonst exakt die alte Bot-Arithmetik (`cos/sin(t·0.0008)·0.6`, `speed=64`).
   Klemmung/Boden unverändert `stepPlayerMovement` (Welt-Clamp), `terrainFactor` 1.
+  Im manuellen Stand (Achsen 0) bleibt die Blickrichtung stehen (v1-Verhalten).
 - Bot-/Mock-Modus (`combat:"bot"`, `combat:false`) ignoriert die Achsen.
 
-Pins (`tests/render3d-entry-spielerinput.test.ts`, 6/6 grün):
+Pins (`tests/render3d-entry-spielerinput.test.ts`, 14/14 grün):
 Deadzone/NaN/Diagonale/Klemme; Tempo = Charakter-Speed (kael 59, mira 62 über
-`setPlayerCharacter`); Loslassen = Bot-Schritt-Zuwachs bitgleich (kein
-Nachlauf); Bot-Modus mit Eingabe == ohne; K0-Pin unverändert.
+`setPlayerCharacter`); Loslassen nach Übernahme = Position exakt stehen +
+Idle-Pose; `(0,0)` ohne je gesetzte Eingabe == K0-Pin; Bot-Modus mit Eingabe
+== ohne.
 
 ## K2 — Verdrahtung `main.ts`
 
