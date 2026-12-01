@@ -54331,16 +54331,21 @@
       "id": 33722,
       "title": "m11-render3d-fx-licht-ssot-rest K4 Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-fx-licht-ssot-rest.md mit Fundstellen-Tabelle vorher/nachher (Datei:Zeile), grep-Zaehlern, Pixel-Beleg (Diff/dLuma/Draw-Calls/Renderer), offenen Punkten; Belege unter ~/games/.evidence/ referenziert. .lane-done mit 5-10 Zeilen + Messwerten. Abnahme: grep-Zaehler 0/0, git status clean, Commit #K4 + .lane-done.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T20:32:35Z",
           "by": "build",
           "text": "backlog → doing: Doku + .lane-done"
+        },
+        {
+          "at": "2026-12-01T20:34:12Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig (Commit e6272c7ec): Doku docs/lanes/m11-render3d-fx-licht-ssot-rest.md (11->1 Treffer, Pixel-Beleg, Vertrags-Nachzuege, offene Punkte) + .lane-done. git status clean, keine Hilfsordner."
         }
       ],
       "created": "2026-12-01T20:19:53Z",
-      "updated": "2026-12-01T20:32:35Z"
+      "updated": "2026-12-01T20:34:12Z"
     }
   ]
 }
