@@ -11,8 +11,10 @@ Erhalt (Scratch: `git diff main...HEAD -- src/` = leer).
 ## Frozen Methode (M1–M6) — vor dem Bau fixiert, nicht nachjustiert
 
 Steht im Skript-Kopf `scripts/m11-pickups-sparkle-tor.mjs` (M1–M6) und in
-`LIMITS`/`DETECT` exportiert; die Unit-Pins in `tests/render3d-pickups-sparkle-tor.test.ts`
-prüfen genau diese Werte.
+`LIMITS`/`DETECT` exportiert. Die Unit-Pins in `tests/render3d-pickups-sparkle-tor.test.ts`
+prüfen die Abnahme-Kernwerte (`minDetect`, `maxBaselineFp`, `samplesOn`, `colorTol`,
+`gapRows`); der restliche Frozen-Block ist quellseitig md5-stabil (`LIMITS`/`DETECT`
+identisch von 00b494ed bis HEAD, Nachweis im Review).
 
 | # | Grenze | Wert |
 |---|---|---|
@@ -40,7 +42,7 @@ Beleg `~/games/.evidence/m11-render3d-pickups-sparkle-tor/probe-vorher.json`
 | ON-Samples | 10, Sparkle je ON-Sample vorhanden (gebundener Diff: 6–9 px `(255,255,189)`) |
 | OFF-Samples | 3/3 ohne Sparkle |
 | **altes Farbtor (TOL 56), Treffer** | **0/10** (im Nachher-Lauf reproduziert: `oldGateHits 0`, `oldGateBaselineSparkleSamples 0`) |
-| Body-Bucket im West-Band | ~12 000 px (Gem-Körper 372–388 px geht darin unter) |
+| Body-Bucket im West-Band | ~12 000 px (der Gem-Körper ist im Nachher-Gate 372–388 Diff-px groß — geht darin unter) |
 | Baseline ohne Gems, Sparkle-Bucket | 0 px |
 
 Diagnose: candleWhite wird vom warmen Lantern-Tint zu warm-weiß (berechnet
@@ -62,14 +64,18 @@ Build, `tag=nachher`), Renderer wie oben, `errors: []`, `wiring: {defined: true,
 | JS-Fehler | 0 | **0** |
 | Renderer | iGPU | Intel RPL-S ✅ |
 
-ON-Samples: Sparkle-Box 1×2–2×3 px bei Zeile 150–157, 4–6 Screen-Pixel über `bodyTop`
-(Rezept: 1 Texel ⇒ 640×360 2×2–2×3 Blocks, nicht mehr), Körper 372–388 Diff-Pixel,
-`measuredPhase` 0,816–0,956 deckt sich mit der Vorhersage.
+ON-Samples: Sparkle-Box 2×2, 2×3 (1×) und 3×2 (4×) px (inklusive `expand()`-Grenzen;
+Breite 2–3, Höhe 2–3) bei Zeile 150–157,
+4–6 Screen-Pixel über `bodyTop` (Rezept: 1 Texel ⇒ 640×360 ein kleiner Block; der
+Zeilenabstand zur obersten Körperzeile beträgt dabei 5–7 px), Körper 372–388 Diff-Pixel.
+`measuredPhase` 0,816–0,956 liegt konstant **+0,024** über der Vorhersage (0,792–0,932) —
+ein systematischer 16-ms-Step der Sample-Auslösung, keine Phasen-Streuung.
 
 Baseline-FP-Trial (bewusst NICHT frame-gebunden): Gem-Mesh aus, 10 Trials × 15 Sim-Steps
 (≈ 240 ms) zwischen zwei Readbacks — die Differenz sieht dann Szenen-/Kamerabewegung am
-Anker. Treffer 1/10 (Index 5, `diffPx 1826`): bewegter Gegner-/Laternen-Pixel als
-"Dunkel-Körper mit hellem Pixel darüber" im 45-px-Ankerfenster. Das ist die dokumentierte
+Anker. Suchfenster = Anker-Box der ersten ON-Sample ± 12 px = 54×57 px (`baselineRegion
+[423,138,476,194]`). Treffer 1/10 (Index 5, `diffPx 1826`): bewegter Gegner-/Laternen-Pixel
+als "Dunkel-Körper mit hellem Pixel darüber" im Ankerfenster. Das ist die dokumentierte
 Grenze des Tors (Bewegungs-Aliasing), kein Sparkle-Fehler; der gebundene Pfad (M1,
 gleicher `ts`) hat 0 px Hintergrund-Diff und ist davon nicht betroffen.
 
@@ -96,8 +102,19 @@ Grenzen, ehrlich:
 ## Erhalt (Rezept-Muss)
 
 `pickups.ts`, `gem-xp.json`/Rezept-Dateien und Palette sind in dieser Lane unberührt
-(kein Diff). 1 Texel, candleWhite, Duty ~30 %, Dichte 0,001 % bleiben gepinnt (Source-Pin
-in `tests/render3d-pickups-sparkle-tor.test.ts` liest die Shader-Zeile).
+(`git diff main...HEAD -- src/ public/ assets/` = leer). 1 Texel, candleWhite und Duty
+~30 % sind im Test ge-pinnt (Source-Pin liest `P(8, 5, sparkle)`, `PICKUP_CELL`, `top=8`
+und beide Shader-Zeilen); die Dichte 0,001 % ist **nicht** Gegenstand dieser Lane und
+wird von keinem Pin hier gemessen — die Zahl stammt aus der Rezept-Doku
+(`docs/lanes/m11-render3d-gem-glint-optik.md`) und bleibt dort belegt.
+
+## Temp-Dateien (aufgeräumt)
+
+Die Supervisor-/Pause-Snapshots hatten fünf Exploration-Skripte auf dem Branch
+mitgeschleppt (`scripts/tmp-ab.mjs`, `tmp-ab2.mjs`, `tmp-diff.mjs`, `tmp-explore.mjs`,
+`tmp-paint.mjs`, zusammen 549 Zeilen; `tmp-explore.mjs` nennt sich selbst "wird
+geloescht"). Sie sind keine Deliverables und wurden in diesem K4-Commit entfernt;
+`scripts/tmp-perf-split.mjs` bleibt, weil es aus einer fremden Lane (M8-Display) stammt.
 
 ## Belege
 
