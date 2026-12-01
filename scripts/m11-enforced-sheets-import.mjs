@@ -288,7 +288,7 @@ function sheetJson(b) {
     framesSource: [0, 2, 4, 6],
     dirsSource: [0, 2, 4, "mirror(2)"],
     herleitung:
-      `Enforced Forge-Sheet (Runde 3) ${v.dir}/${v.albedo} (${b.result.job?.px ?? 512}px-Zellen, 8x8) -> Union-Bbox-Crop + 4 px Rand -> LANCZOS auf 96-px-Zellen (4x4, Zeile 3 = Spiegel Zeile 1), danach Palette-Re-Snap auf result.json.palette_out (${b.result.palette_out.join(", ")}) und harte Alpha (Schwelle ${HARD_ALPHA}). Lane ${LANE}.`,
+      `Enforced Forge-Sheet (Runde 3) ${v.dir}/${v.albedo} (8x8-Kontaktbogen, ${b.srcInfo.srcCell}px-Quellzellen) -> Union-Bbox-Crop + 4 px Rand -> LANCZOS auf 96-px-Zellen (4x4, Zeile 3 = Spiegel Zeile 1), danach Palette-Re-Snap auf result.json.palette_out (${b.result.palette_out.join(", ")}) und harte Alpha (Schwelle ${HARD_ALPHA}). Lane ${LANE}.`,
     quelle: {
       doneDir: v.dir,
       albedo: v.albedo,

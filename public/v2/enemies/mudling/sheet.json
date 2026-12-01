@@ -18,7 +18,7 @@
     4,
     "mirror(2)"
   ],
-  "herleitung": "Enforced Forge-Sheet (Runde 3) 20261201-125135-mudling-bd19/mudling_albedo.png (512px-Zellen, 8x8) -> Union-Bbox-Crop + 4 px Rand -> LANCZOS auf 96-px-Zellen (4x4, Zeile 3 = Spiegel Zeile 1), danach Palette-Re-Snap auf result.json.palette_out (#06070c, #0a0e16, #ffeeb0, #16261e, #22382a, #3d5a38, #6f9b58) und harte Alpha (Schwelle 128). Lane m11-assets-enforced-sheets-import-ad.",
+  "herleitung": "Enforced Forge-Sheet (Runde 3) 20261201-125135-mudling-bd19/mudling_albedo.png (8x8-Kontaktbogen, 277px-Quellzellen) -> Union-Bbox-Crop + 4 px Rand -> LANCZOS auf 96-px-Zellen (4x4, Zeile 3 = Spiegel Zeile 1), danach Palette-Re-Snap auf result.json.palette_out (#06070c, #0a0e16, #ffeeb0, #16261e, #22382a, #3d5a38, #6f9b58) und harte Alpha (Schwelle 128). Lane m11-assets-enforced-sheets-import-ad.",
   "quelle": {
     "doneDir": "20261201-125135-mudling-bd19",
     "albedo": "mudling_albedo.png",
