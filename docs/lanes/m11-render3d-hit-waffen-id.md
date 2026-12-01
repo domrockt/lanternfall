@@ -164,6 +164,20 @@ Kein Feld-Umbau an fremden Dateien, kein TS-Fehler.
 | Evolutionswaffen (`phoenix`, `eternal_winter`, `thorn_storm`, `wrath_pendulum`) | -1 | 60 (Default) | `flail-einschlag-f0` | `HIT_COLOR` |
 | unbekannt/leer/fehlend | -1 | 60 (Default) | `flail-einschlag-f0` | `HIT_COLOR` |
 
+## Abnahme (K5)
+
+| Kriterium | Beleg |
+|---|---|
+| `npm run build` rc=0 | letzter Lauf vor dem K5-Commit (tsc + vite) |
+| gezielte Suiten grün | `tests/sim-events.test.ts` (36), `tests/render3d-fx-hit-einschlag.test.ts`, `tests/render3d-fx-sprites-bind.test.ts` — zusammen 63; zusätzlich `render3d-fx-layer`, `render3d-fx-cap`, `sim-feedback-adapter`, `simsource-levelup` (49) grün |
+| volle Suite | `npm test` 539 Dateien / **5707 Tests grün** |
+| kein Rückfall des Default-Pfads | bestehende Pins „HIT ohne Kennung → Tile 60“ unverändert grün; neue Tests `(d)`/`(d2)` |
+| Vorher/Nachher | `.evidence/.../vorher.json` (beide 60) vs. `nachher.json` (60/61), gemeinsamer Frame `[60,61,60,61]` |
+| 0 JS-Fehler, valider Renderer | beide Läufe `jsErrors=0`, `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` |
+| AD | 4,0/5 PASS (Kriterium C) |
+
+Karten: #32840 K0, #32841 K1, #32842 K2, #32843 K3, #32844 K4, #32845 K5.
+
 ## Offene Punkte
 
 1. **Live-HIT im `?sim=bind`-Pfad:** Die Bind-Quelle (`src/render3d/simSource.ts`)
