@@ -181,7 +181,42 @@ Umgesetzt (Commit `6522ad29`): eigene Shader-Rolle **5 `ROCK_ROLE_OUTER_RIDGE`**
 bitgleich), Senken auf 0,6× (geschlossener Sockel), Deckflächen ~2× tiefer
 (11/13/20/22/28 m). Damit: G1 −56 %, G2 **+56 % (erstmals grün)**, G4 +124 %.
 
-### Befund: das AD-Gate G3 ist mit der AD-Latte mathematisch unerfüllbar
+### Stufe E — Lead-Entscheidung G3 + AD-Runde 3 (Lean), Commit `f7f2b270`
+
+**Lead-Entscheidung (Argus 2026-12-01 12:29Z, Option a verbindlich):** `lumaStd ≥ 25`
+zusammen mit dem harten Clip [12, 62] ist mathematisch unerfüllbar (max. std = 25 nur
+bei perfektem 50/50-Extremwert). Ab jetzt gilt **G3 = `lumaStd ≥ 20`**, der Clip
+[12, 62] bleibt hart, und die Struktur-Belege (`flatShare`, `distinctColors`,
+`edgeDensity`) bleiben das eigentliche Tor. Option b (heller Nebel > 62) abgelehnt.
+
+**AD-Runde 3** (in `buildBarrierGeometry`): zwei Stufen.
+1. *Lean*: alle Kamm-/Klippenblöcke sind an der Krone geneigt (gehasht je
+   Segment) — die Wand bleibt am Fuß senkrecht, nur die Oberkante kippt gegen
+   den Betrachter → kein achsparalleler Boxenstapel.
+2. *Blockvarianz* (AD-Must-fix 1, der Haupthebel): Kamm-Blöcke mit **variablen
+   Breiten** `OUTER_RIDGE_WIDTH` 2,0–6,5 m (statt festem 3,2-m-Raster),
+   **Neigung als Winkel** `OUTER_RIDGE_TILT_DEG` 2–8° mit der Blockhöhe skaliert
+   (hohe Kämme kippen stärker, flache Felsnasen kaum) und **Kronen-Vertex-Jitter**
+   ±0,3 m je Ecke. Dadurch variieren Footprint, Silhouette und Lichtneigung je
+   Block statt gleich großer Rauten („Dachschindel"-Eindruck). Wandflächen und
+   Kamera-Pin unberührt.
+
+| Metrik (rechts) | Vorher | Endstand R2 | **Stufe E R3** | Gate (neu) | Status |
+|---|---|---|---|---|---|
+| `flatShare` | 0,4135 | 0,1818 | **0,1944** | ≤ 0,2895 | **PASS** (−53 %) |
+| `distinctColors` | 710 | 1107 | **1099** | ≥ 1065 | **PASS** (+55 %) |
+| `lumaStd` | 17,19 | 17,48 | **20,43** | ≥ 20 | **PASS** |
+| `edgeDensity` | 0,0188 | 0,0421 | **0,0428** | ≥ 0,0188 | **PASS** (+128 %) |
+| links `flatShare` | 0,2316 | 0,2423 | **0,2414** | ≤ 0,2548 | **PASS** |
+
+Probe `--tag nachher`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)` — kein SwiftShader, 0 JS-Fehler, 1280×720, Kamera
+`CAM_SETUP.overview` unverändert. Belege:
+`~/games/.evidence/m11-render3d-aussenflaeche-tint/nachher-overview.{png,json}`,
+Abnahme-Bild `shots/abnahme/m11-aussenflaeche-tint-nachher-*.png`.
+**Damit sind alle fünf Zahlen-Gates unter der verbindlichen Definition grün.**
+
+### Befund (Historie): das alte AD-Gate G3 ≥ 25 war mit der AD-Latte mathematisch unerfüllbar
 
 Der AD verlangt in R2 einen Korridor: `lumaStd ≥ 25` **und** kein Außenpixel
 < 12 Luma **und** kein Außenpixel heller als der Spielboden (≈ 62). Für Werte in
