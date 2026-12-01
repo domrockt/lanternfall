@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32999,
+  "next": 33065,
   "cards": [
     {
       "id": 1,
@@ -51827,6 +51827,66 @@
       ],
       "created": "2026-12-01T16:34:49Z",
       "updated": "2026-12-01T16:35:03Z"
+    },
+    {
+      "id": 33059,
+      "title": "m11-render3d-hit-waffen-id K0 VERIFY-FIRST: Producer, weaponId-Quelle, alle pushHit-Aufrufer, ?sim=bind-Adaptersicht",
+      "description": "Nur Belege per grep/read, kein Probe-Bau. Abnahme: Lane-Doku nennt Producer-Zeile (Run.ts), weaponId-Quelle, vollstaendige pushHit-Aufruferliste und ob der sim-event-adapter HIT aus derselben Quelle bezieht. Commit mit Beleg-Text. (lane #32840)",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T16:47:14Z",
+      "updated": "2026-12-01T16:47:14Z"
+    },
+    {
+      "id": 33060,
+      "title": "m11-render3d-hit-waffen-id K1 VORHER: Canvas-Readback 2 Waffen (flail+frost) zeigt identisches Tile 60",
+      "description": "Probe-Skript scripts/m11-hit-waffen-id-probe.mjs mit ?probe=1 + Tick-Stopp, 2 Waffen; JSON nach .evidence/m11-render3d-hit-waffen-id/vorher.json. Abnahme: beide Waffen spriteTile=60 dokumentiert, 0 JS-Fehler, Commit mit Belegpfad. (lane #32841)",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T16:47:14Z",
+      "updated": "2026-12-01T16:47:14Z"
+    },
+    {
+      "id": 33061,
+      "title": "m11-render3d-hit-waffen-id K2 Fix: SimEvent.weaponId (Default -1) + Producer setzt p.weaponId + fx.ts waehlt Tile/Tint",
+      "description": "Neues numerisches Feld im SimEvent, Default -1, keine Allokation im Hot Path; HIT-Zweig in fx.ts nutzt Tile/Tint je Kennung; unbekannt/fehlend -> Tile 60 + HIT_COLOR bitgleich. Abnahme: tsc 0, bestehende fx-hit-Pins gruen, Commit. (lane #32842)",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T16:47:14Z",
+      "updated": "2026-12-01T16:47:14Z"
+    },
+    {
+      "id": 33062,
+      "title": "m11-render3d-hit-waffen-id K3 Tests: Ring-Roundtrip, Producer, Mapping je Basiswaffe, Fallback, Determinismus, Ringvertrag",
+      "description": "Tests (a)-(f) laut Briefing in tests/sim-events.test.ts + hit-Test. Abnahme: gezielte Suiten (sim-events, render3d-fx-hit-einschlag, render3d-fx-sprites-bind) gruen, Commit. (lane #32843)",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T16:47:14Z",
+      "updated": "2026-12-01T16:47:14Z"
+    },
+    {
+      "id": 33063,
+      "title": "m11-render3d-hit-waffen-id K4 NACHHER: Readback 2 Waffen unterschiedliche spriteTile + AD >=3,5/5",
+      "description": "Readback mit Tick-Stopp/fester Seed, JSON nach .evidence/m11-render3d-hit-waffen-id/nachher.json; AD-Sichturteil >=3,5/5 'zwei Waffen im selben Bild unterscheidbar'; Shots shots/abnahme/m11-hit-waffen-id-*.png, 0 JS-Fehler. Abnahme: JSON+AD-Notiz+Shots im Commit. (lane #32844)",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T16:47:14Z",
+      "updated": "2026-12-01T16:47:14Z"
+    },
+    {
+      "id": 33064,
+      "title": "m11-render3d-hit-waffen-id K5 Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-hit-waffen-id.md mit Vorher/Nachher-Tabelle, Tile-Mapping, offenen Punkten (Evo-Einschlaege brauchen 8x10-Atlas = eigene Karte). Abnahme: Datei committed, build rc=0. (lane #32845)",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T16:47:14Z",
+      "updated": "2026-12-01T16:47:14Z"
     }
   ]
 }
