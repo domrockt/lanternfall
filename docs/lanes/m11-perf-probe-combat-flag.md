@@ -46,3 +46,37 @@ er baut keine eigene Waffenliste nach.
 Belege: Entry ohne `enableBindCombat` = `b873029ea`; Entry-Default Spieler-Build
 = `29295821`. Umsetzung K1 = `11db2ce70`, Test K2 = `c0767166b`.
 Vorher-/Nachher-Zahlen: Abschnitt K3.
+
+## K1/K2 — Fix und Vertrags-Test
+
+- `scripts/m11-perf-endgame-burst-probe.mjs`: Entry-URL `?sim=bind&combat=0&res=host`.
+  Nach dem Load wird `combatMode` der Bind-Quelle gelesen (`combatModeAtLoad`);
+  ist er nicht `null`, bricht die Probe mit `Probe-Abbruch: combatMode=…` ab.
+  `combatAfterEnable` belegt: Modus bleibt `null`, `combatActive` wird erst nach
+  dem Vorspulen ueber `buildWeapons()` (Ctor-Pfad) aktiviert.
+- `tests/m11-perf-probe-combat-flag.test.ts` pinnt: URL enthaelt `combat=0`,
+  Abbruch-Guard vorhanden, kein `.combatMode =` / `enableBindCombat(` in der
+  Probe, Aktivierung erst nach dem Fast-Forward. 4/4 gruen, `npx tsc --noEmit` rc=0.
+
+## K3 — Mess-Beleg Vorher/Nachher
+
+Aufbau: `flock /home/ai/games/.lf-perf.lock`, 640x360 (DPR 1), `--phase m25`,
+Seed 90210 (Probe-Default), je Lauf `timeout 400`. Renderer in allen Laeufen
+`Mesa Intel(R) Graphics (RPL-S)` (kein SwiftShader), 0 JS-Fehler.
+
+WICHTIGER BEFUND VORHER: mit dem alten Aufbau (`?sim=bind` ohne `combat=0`,
+also Player-Build) erreicht die Probe **Minute 25 gar nicht mehr**. Der
+Player-Build levelt waehrend des 30x-Vorspulens auf, das Level-up-Panel pausiert
+die Sim (`main.ts:1434 if (!levelupPaused) source.advance(dt)`), der Tick bleibt
+bei ~12.500 stehen (150 s FF-Budget). Die Probe misst dann ~3 Gegner statt der
+Endgame-Lage — ihre "Minute-25"-Zahl war also nicht nur der falsche Build,
+sondern auch das falsche Szenario.
+
+Darum drei Reihen:
+- `before-*`: alter Aufbau unveraendert (3 Laeufe) — belegt den Stall.
+- `before-m25-*`: alter Aufbau + Level-up-Auto-Clear im Vorspul-Loop (nur
+  Messaufbau, gleiche Sim) — damit ein M25-Wert des Player-Builds existiert.
+- `after-*`: Probe nach dem Fix (`combat=0`).
+
+<!-- K3-TABELLE -->
+
