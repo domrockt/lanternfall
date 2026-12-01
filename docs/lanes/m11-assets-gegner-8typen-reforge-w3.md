@@ -128,6 +128,16 @@ skeleton 7-11, wisp 7-11).
 | treant | | | | | |
 | centipede | | | | | |
 
+## K5 Test + Doku + Abschluss
+
+- `tests/render3d-gegner-8typen-import.test.ts`: OFFLINE_BAKE behaelt alle 8 Schluessel; Gruende auf den Stand
+  A1/A2 (Job-IDs + Note) aktualisiert (> 12 Zeichen). Keine Pin-Aenderung auf die Luecke als Ganzes.
+- `tests/enemies-figures-coverage.test.ts`: COVERAGE_PIN bleibt 21 (N = 0 importierte Dirs), AD_PASS unveraendert
+  (slime/mudling bleiben false). OPEN_REMAINING_PIN bleibt 5.
+- `npx tsc --noEmit` rc=0; `npx vitest run tests/render3d-gegner-8typen-import.test.ts tests/enemies-figures-coverage.test.ts`
+  18/18 gruen; `npm run build` rc=0.
+- Kein `--write`: 0/8 Dir, `public/v2/enemies/<typ>/` unberuehrt; `src/`, `*-prop.json`, `atlas-combined*` unberuehrt.
+
 ## Karten
 
 - K1 #30807 Konzepte + Rezepte
