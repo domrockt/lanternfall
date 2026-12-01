@@ -18,6 +18,9 @@ import {
   getComposition,
 } from "../src/worldgen/clearing";
 import { placementDensity, placementSeedDensity } from "../src/worldgen/placement";
+import { placeProps } from "../src/worldgen/props";
+import { generateChunks } from "../src/worldgen/terrain";
+import { MOOR_SET } from "../assets/world/moor-set";
 
 const SEED = 1234;
 const FIELD_M = 128;
@@ -115,6 +118,28 @@ describe("K2 Cluster-Placement mit Randverdichtung", () => {
       expect(placementDensity(x, z, field)).toBeGreaterThanOrEqual(0);
       expect(placementDensity(x, z, field)).toBeLessThanOrEqual(2);
     }
+  });
+
+  it("worldgen-Streuung: Randrahmen dichter, Lichtung kahl (echte placeProps)", () => {
+    const FIELD = generateChunks(0, 0, 4, 4, SEED);
+    const props = placeProps(FIELD, SEED, MOOR_SET);
+    let inner = 0;
+    let rim = 0;
+    for (const p of props) {
+      const cd = field.clearingDistance(p.x, p.y);
+      if (cd < -1) inner++;
+      else if (cd > 0.5 && cd < 5.5) rim++;
+    }
+    // Ringflächen (nur Lichtungen mit Rand im Feld): Mitte r−1, Rahmen r+0,5…r+5,5.
+    let innerArea = 0;
+    let rimArea = 0;
+    for (const c of field.clearings) {
+      innerArea += Math.PI * Math.max(0, c.r - 1) ** 2;
+      rimArea += Math.PI * ((c.r + 5.5) ** 2 - (c.r + 0.5) ** 2);
+    }
+    const innerD = inner / Math.max(1, innerArea);
+    const rimD = rim / Math.max(1, rimArea);
+    expect(rimD).toBeGreaterThan(innerD * 1.5);
   });
 
   it("Randrahmen dichter als Lichtungsmitte, Pfad/Lichtung fast leer", () => {
