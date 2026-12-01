@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30219,
+  "next": 30224,
   "cards": [
     {
       "id": 1,
@@ -48242,6 +48242,57 @@
       ],
       "created": "2026-12-01T04:48:50Z",
       "updated": "2026-12-01T05:08:03Z"
+    },
+    {
+      "id": 30219,
+      "title": "m11-render3d-gegner-kante-und-groesse K1: Vorher-Messung (Silhouette + Kantenweichheit, echter Renderpfad)",
+      "description": "Probe scripts/m11-gegner-kante-groesse-probe.mjs misst im echten Pfad (dist, 1280x720, ?res=host&sim=bind, Kamera game/fov25/tilt50, Mesa RPL-S): je Typ Silhouettenhöhe px->m (Hide-Diff) gegen heightM*1.06, Anteil halbtransparenter Kantenpixel (0,15<=f<0,85) und Zahl der Alpha-Stufen an der Kante; JSON + Kontaktbogen nach ~/games/.evidence/<lane>/. Abnahme: ein Lauf, JSON + Kontaktbogen committet, 0 JS-Fehler, Renderer != SwiftShader, Vorher-Zahlen im Lane-Doku-Text. Max 2 Iterationen am Skript.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T05:24:19Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Probe bauen, echten Renderpfad messen (Silhouette px->m, Kantenweichheit), Vorher-Commit vor dem Fix."
+        }
+      ],
+      "created": "2026-12-01T05:24:14Z",
+      "updated": "2026-12-01T05:24:19Z"
+    },
+    {
+      "id": 30220,
+      "title": "m11-render3d-gegner-kante-und-groesse K2: harte Pixelkanten (Sampler/alphaTest im Billboard-Pfad)",
+      "description": "In src/render3d/billboards.ts (eigener Claim) den empfangenen Atlas-Texture-Laufzeit-Override setzen: minFilter=NearestFilter, generateMipmaps=false (+ needsUpdate) und alphaTest 0,5 (Shader-discard bleibt), sprites.ts/chest.ts/fx.ts/post.ts unberuehrt. Abnahme: Messlauf zeigt halbtransparente Kantenpixel <2 % und 1-2 Alpha-Stufen an der Kante je Typ, 4x-Nearest-Crops belegen harte Stufen; git diff main -- src/render3d/sprites.ts src/render3d/chest.ts src/render3d/fx.ts leer.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T05:24:14Z",
+      "updated": "2026-12-01T05:24:14Z"
+    },
+    {
+      "id": 30221,
+      "title": "m11-render3d-gegner-kante-und-groesse K3: Silhouette auf heightM*1,06 (±5 %, Schatten/Foot-Offset mit)",
+      "description": "Ziel-Quad-Tabelle der 6 top6-Typen (banshee 1,531 / skeleton 1,433 / scarecrow 1,533 / cultist 1,330 / bogzombie 1,233 / golem 2,073 m) als Pin, uebrige Typen aus der Klassen-Tabelle abgeleitet; contentFill am gerenderten Block kalibrieren (kein Doppel-Faktor 96/contentH). Abnahme: >=27/30 Typen Silhouette in [0,95;1,05]x(heightM*1,06), billboardShadowHeightM waechst NICHT um 1/fill (bat-Klasse <= 2,4 m Schatten), groundOffsetFor bleibt auf dem Boden.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T05:24:14Z",
+      "updated": "2026-12-01T05:24:14Z"
+    },
+    {
+      "id": 30222,
+      "title": "m11-render3d-gegner-kante-und-groesse K4: Test-Pins + Nachher-Messung mit identischer Probe",
+      "description": "Neue Testdatei tests/render3d-gegner-kante-groesse.test.ts pinnt enemyBillboardHeightM/billboardShadowHeightM/billboardGroundOffsetM: Monotonie in fill, Entartung (fill<=0, NaN), Toleranzband gegen die 6 Ziel-Quads, Schatten-R2-Fall (bat nicht 5,32 m). Abnahme: npx vitest run <datei> gruen, npx tsc rc=0, Nachher-JSON der identischen Probe (gleicher Winkel/Seed) im Selben-Lauf-Vergleich.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T05:24:14Z",
+      "updated": "2026-12-01T05:24:14Z"
+    },
+    {
+      "id": 30223,
+      "title": "m11-render3d-gegner-kante-und-groesse K5: Abnahme (AD >=4/5) + Skelett-Rim-Rest + Doku + .lane-done",
+      "description": "Kontaktbogen vorher/nachher + 4x-Crops neben das ZIELBILD; art-director >=4/5 (harte Pixelkante, Silhouette lesbar gegen dunklen Grund, Groesse +-5 %). Zusatz aus rim-kosmetik: 2 statische 15/19-px-Knochenkanten stehender Skelette (Rim-Duty 1.0) -> Rim-Duty <1.0 oder Farb-Rampe, im selben Kontaktbogen belegt. Abnahme: AD-Urteil im Karten-Notiz, docs/lanes/m11-render3d-gegner-kante-und-groesse.md vollstaendig, npm test volle Suite gruen, .lane-done gesetzt.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T05:24:14Z",
+      "updated": "2026-12-01T05:24:14Z"
     }
   ]
 }
