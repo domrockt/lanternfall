@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33071,
+  "next": 33077,
   "cards": [
     {
       "id": 1,
@@ -52029,6 +52029,142 @@
       ],
       "created": "2026-12-01T16:20:11Z",
       "updated": "2026-12-01T16:34:06Z"
+    },
+    {
+      "id": 33071,
+      "title": "m11-ui-pause-hauptmenue-repeat K0 VERIFY: offenen Flanken-Pfad im Pausen-Hauptmenue belegen",
+      "description": "git log src/scenes/UI.ts pruefen (Vorlane cdecbf5b6 drin?), Flanken-Pfad (a[dir]+menuRepeatTick vs syncMenuPadNav) mit Zeilen belegen und in docs/lanes/m11-ui-pause-hauptmenue-repeat.md festhalten. Abnahme: Beleg committed, Zeilennummern genannt.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:25:31Z",
+          "by": "build",
+          "text": "backlog → doing: K0 VERIFY startet: Vorlane-Merge in src/scenes/UI.ts pruefen + offenen Pfad mit Zeilen belegen"
+        },
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "doing → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        },
+        {
+          "at": "2026-12-01T16:56:34+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32934, Merge branch m11-ui-pause-hauptmenue-repeat"
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 33072,
+      "title": "m11-ui-pause-hauptmenue-repeat K1 Fix: Pausen-Hauptmenue auf MenuPadNav-Repat umstellen",
+      "description": "handlePad Pausen-Zweig nutzt gehaltene Aktionen (menuPadStep(nav, held, now)), Flanken-Pfad (Tastatur/onKey, Pad-Button-Tap) bleibt; keine neuen Magic Numbers (MENU_REPEAT_*). Abnahme: tsc rc=0, bestehende Pause-/Menue-Tests gruen.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:26:38Z",
+          "by": "build",
+          "text": "backlog → doing: K1 Fix: Pausen-Hauptmenue auf MenuPadNav/menuPadStep(held) umstellen"
+        },
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "doing → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        },
+        {
+          "at": "2026-12-01T16:56:34+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32935, Merge branch m11-ui-pause-hauptmenue-repeat"
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 33073,
+      "title": "m11-ui-pause-hauptmenue-repeat K2 Overlay-Rueckkehr: kein Stillstand, kein Doppel",
+      "description": "Nach Options-Close mit gehaltenem Stick: kein Sofort-Schritt (Flanke konsumiert), Repeat laeuft (primeMenuPadNav) - als Testfall. Abnahme: Test deckt beide Faelle, gruen.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "backlog → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        },
+        {
+          "at": "2026-12-01T16:56:34+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32936, Merge branch m11-ui-pause-hauptmenue-repeat"
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 33074,
+      "title": "m11-ui-pause-hauptmenue-repeat K3 Probe: Vorher/Nachher JSON",
+      "description": "scripts/m11-ui-pause-hauptmenue-repeat-probe.mjs, Grenzen vorab im Kopf: Wiederholungen in 1,2 s gehaltenem Stick, genau 1 Aktion pro Loslass-Zyklus, 0 Doppel, 0 JS-Fehler, Overlay-Rueckkehr. Abnahme: vorher+nachher JSON in ~/games/.evidence/, Gates nachher PASS.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "backlog → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        },
+        {
+          "at": "2026-12-01T16:56:34+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32937, Merge branch m11-ui-pause-hauptmenue-repeat"
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 33075,
+      "title": "m11-ui-pause-hauptmenue-repeat K4 Sicht: 2 Shots Pausen-Hauptmenue",
+      "description": "shots/abnahme/m11-ui-pause-hauptmenue-repeat-*.png: markierter Eintrag nach 2 Wiederholungen und nach Overlay-Rueckkehr, Markierung sichtbar mitgelaufen. Abnahme: 2 Shots committed + Sichtpruefung notiert.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "backlog → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        },
+        {
+          "at": "2026-12-01T16:56:34+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32938, Merge branch m11-ui-pause-hauptmenue-repeat"
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 33076,
+      "title": "m11-ui-pause-hauptmenue-repeat K5 Doku + .lane-done",
+      "description": "docs/lanes/m11-ui-pause-hauptmenue-repeat.md mit Messwerten/Belegen, npm test+build rc=0, .lane-done. Abnahme: Commit mit Doku + .lane-done, Karten review/done.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T16:55:09Z",
+          "by": "build",
+          "text": "backlog → review: Lane m11-ui-pause-hauptmenue-repeat: erledigt (tsc/build rc=0, npm test 541/5728 gruen, .lane-done)."
+        },
+        {
+          "at": "2026-12-01T16:56:34+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32939, Merge branch m11-ui-pause-hauptmenue-repeat"
+        }
+      ],
+      "created": "2026-12-01T16:25:21Z",
+      "updated": "2026-12-01T16:55:09Z"
     }
   ]
 }

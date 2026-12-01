@@ -12,7 +12,7 @@ import { evolutionReadyList } from "../logic/evolution";
 import type { EvolutionDef } from "../data/types";
 import { chooseBestOffer } from "../logic/autoplay";
 import { OptionsMenu, hoverRowAllowed } from "../ui/options-menu";
-import { createMenuButton, MenuFocus, menuRepeatTick, type MenuButton, type MenuRepeatState } from "../ui/menu";
+import { createMenuButton, MenuFocus, freshMenuPadNav, menuPadFocusDelta, menuPadStep, primeMenuPadNav, resetMenuPadNav, syncMenuPadNav, type MenuButton, type MenuPadNav } from "../ui/menu";
 import { InputState, readGamepadMoveActions, type ActionState } from "../input/InputState";
 import { readSceneGamepad } from "../input/Gamepad";
 import { TouchControls } from "../input/TouchControls";
@@ -352,14 +352,12 @@ export class UI extends Phaser.Scene {
   private pauseButtons: MenuButton[] = [];
   /** m10-gamepad-nav-scenes-r2 K5: Kern-MenuFocus über FORTSETZEN/OPTIONEN/AUFGABE. */
   private pauseFocus!: MenuFocus;
-  /** K5: Repeat-Kanäle (menuRepeatTick, wie Kern-K2) + Confirm-Flanke. */
-  private pausePadRepeat: Record<"up" | "down" | "left" | "right", MenuRepeatState> = {
-    up: { held: false, fires: 0, lastFireMs: -1 },
-    down: { held: false, fires: 0, lastFireMs: -1 },
-    left: { held: false, fires: 0, lastFireMs: -1 },
-    right: { held: false, fires: 0, lastFireMs: -1 },
-  };
-  private pausePrevConfirmHeld = false;
+  /** m11-ui-pause-hauptmenue-repeat: Pausen-Navigation auf GEHALTENEN Aktionen
+   * (MenuPadNav wie Titel/Options-Overlay: Press feuert, dann 200/100 ms). */
+  private pauseNav: MenuPadNav = freshMenuPadNav();
+  /** Solange das Hauptmenue nicht live ist (Pause zu/Overlay): beim naechsten
+   * Live-Frame mit dem Held-Zustand primen (kein Doppel-Schritt aus alter Flanke). */
+  private pauseNavPrime = true;
   /** m11-ui-pause-padrepeat: letzter GEHALTENER Pad-Zustand (Prime beim Options-Open). */
   private lastPadHeld: ActionState = readGamepadMoveActions(null);
   private lastPauseShown = false;
@@ -796,12 +794,11 @@ export class UI extends Phaser.Scene {
     else this.run.giveUp();
   }
 
-  /** K5: Repeat-/Flanken-Zustand zurücksetzen (beim Pause-Öffnen/Schließen). */
+  /** m11-ui-pause-hauptmenue-repeat: Nav-Reset bei Pause-Wechsel; der naechste
+   * Live-Frame primet mit dem Held-Zustand (gehaltener Stick wiederholt weiter). */
   private resetPausePadRepeat(): void {
-    for (const key of ["up", "down", "left", "right"] as const) {
-      this.pausePadRepeat[key] = { held: false, fires: 0, lastFireMs: -1 };
-    }
-    this.pausePrevConfirmHeld = false;
+    resetMenuPadNav(this.pauseNav);
+    this.pauseNavPrime = true;
   }
 
   private createChestUI(): void {
@@ -1049,28 +1046,38 @@ export class UI extends Phaser.Scene {
   private handlePad(s: HudState): void {
     const snap = readSceneGamepad(this);
     const a: ActionState = this.pad.update({ gamepad: snap }).actions;
-    // m11-ui-pause-padrepeat: GEHALTENE Aktionen fuer das Options-Overlay — der
-    // Repeat-Takt (menuPadStep, 200/100 ms) braucht den Held-Zustand, nicht nur
-    // die Flanke (Titel/Credits nutzen denselben Pfad, siehe Title.ts).
+    // m11-ui-pause-padrepeat/m11-ui-pause-hauptmenue-repeat: GEHALTENE Aktionen
+    // (`held`) sind der Repeat-Kanal (Titel/Options-Pfad, siehe Title.ts);
+    // `a` bleibt Flanken-Pfad fuer kurze Taps und die Listen-Overlays.
     const held = readGamepadMoveActions(snap);
     this.lastPadHeld = held;
     const now = performance.now();
-    // K5 (Review-Fix Probe): Confirm-Flanke und Repeat-Kanäle werden JEDEN Frame
-    // gepflegt — auch wenn ein Overlay (Options) den Frame konsumiert oder keine
-    // Aktion gehalten ist. Sonst bleibt die Flanke/der Kanal „sticky“ (belegt:
-    // Confirm nach Options-Close tot, Probe pausePrevConfirmHeld=true).
-    const confirmEdge = a.confirm === true && !this.pausePrevConfirmHeld;
-    this.pausePrevConfirmHeld = a.confirm === true;
-    const fire = (dir: "up" | "down" | "left" | "right"): boolean =>
-      menuRepeatTick(this.pausePadRepeat[dir], a[dir] === true, now);
-    const fired = { up: fire("up"), down: fire("down"), left: fire("left"), right: fire("right") };
+    const overlayOpen = this.options.visible || s.levelUpOpen || s.chestOpen;
+    if (overlayOpen) {
+      // Overlay konsumiert den Frame: Pausen-Navigation synchron halten, damit
+      // nach dem Schliessen weder eine alte Flanke noch ein Repeat nachfeuert.
+      syncMenuPadNav(this.pauseNav, held);
+      this.pauseNavPrime = true;
+    }
     if (this.options.visible) {
       // Vor dem „keine Aktion“-Frühreturn: gehaltener Stick muss jeden Frame
       // den Repeat-Kanal ticken (sonst scrollt das Pausen-Optionsmenue nicht).
       this.options.handlePadFrame(held, now);
       return;
     }
-    const any = a.up || a.down || a.left || a.right || a.confirm || a.back;
+    if (s.paused && !overlayOpen && this.pauseNavPrime) {
+      // Rueckkehr aus Overlay/Pause mit gehaltenem Stick: als bereits gedrueckt
+      // primen -> kein Doppel-Schritt aus der alten Flanke, Repeat laeuft weiter.
+      primeMenuPadNav(this.pauseNav, held, now);
+      this.pauseNavPrime = false;
+    }
+    // Nav JEDEN Frame ticken (auch ohne Aktion): Loslassen setzt die Repeat-
+    // Kanaele zurueck. Ohne diesen Tick bleibt der Kanal "held" mit alter
+    // lastFireMs stehen und holt beim naechsten Press mehrere Schritte nach
+    // (belegt: Probe nachher, Tap nach 1,2-s-Hold = 4 Schritte statt 1).
+    const navAction = overlayOpen ? null : menuPadStep(this.pauseNav, held, now);
+    const any = a.up || a.down || a.left || a.right || a.confirm || a.back ||
+      held.up || held.down || held.left || held.right;
     if (!any) return;
     if (s.levelUpOpen) {
       const count = Math.max(1, s.offers.length);
@@ -1090,14 +1097,15 @@ export class UI extends Phaser.Scene {
       return;
     }
     if (s.paused) {
-      // K5: ein Pad-Frame = maximal EINE Aktion (Priorität back > up > down >
-      // left > right > confirm), Repeat-Debounce über menuRepeatTick wie Kern-K2.
-      if (a.back === true) { this.run.resumeRun(); return; }
-      if (fired.up) { this.pauseFocus.moveFocus(-1); return; }
-      if (fired.down) { this.pauseFocus.moveFocus(1); return; }
-      if (fired.left) { this.pauseFocus.moveFocus(-1); return; }
-      if (fired.right) { this.pauseFocus.moveFocus(1); return; }
-      if (confirmEdge) this.activatePauseButton();
+      // m11-ui-pause-hauptmenue-repeat: derselbe Rahmen wie Titel/Options-Overlay
+      // (menuPadStep): gehaltener Stick wiederholt 200/100 ms, Loslassen setzt
+      // zurueck, Flanken feuern sofort; ein Frame = hoechstens EINE Aktion
+      // (Prioritaet back > up > down > left > right > confirm).
+      if (navAction === null) return;
+      if (navAction === "back") { this.run.resumeRun(); return; }
+      if (navAction === "confirm") { this.activatePauseButton(); return; }
+      const delta = menuPadFocusDelta(navAction);
+      if (delta !== null) this.pauseFocus.moveFocus(delta);
     }
   }
 
