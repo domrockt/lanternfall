@@ -208,7 +208,14 @@ describe("K2 Verkabelungs-Wächter: main.ts spawnt Waffen-VFX am echten Feuer", 
 
   it("?sim=bind aktiviert den Combat-Opt-in (sonst kein Waffenfeuer)", () => {
     expect(MAIN_SOURCE).toContain("enableBindCombat");
-    expect(MAIN_SOURCE).toContain('if (simBind && q.get("combat") !== "0") enableBindCombat();');
+    // Pin-Umstellung K2d (Lane m11-render3d-entry-spielerkampf, Dom 2026-12-01):
+    // Der alte Pin wächterte WÖRTLICH den Bot-Default ("enableBindCombat();"
+    // ohne Argument) — genau den Fehler, den Dom meldet ("Test-Charakter tötet
+    // die Gegner zu schnell", K1-Probe: 1,00 Treffer/Kill, 0,03 Gegner im Bild).
+    // Neues Soll: Spieler-Build ist Default, Bot nur noch auf ?combat=bot.
+    expect(MAIN_SOURCE).toContain(
+      'if (simBind && q.get("combat") !== "0") enableBindCombat(q.get("combat") === "bot" ? "bot" : "player");',
+    );
   });
 
   it("Beleg-Hook __lf3d.weaponVfx vorhanden", () => {
