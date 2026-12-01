@@ -201,6 +201,9 @@ export interface ResultLegend {
 
 export interface ResultsLayout {
   rows: ResultLayoutRow[];
+  /** Kopfzeilen-Texte, damit die Szene exakt den gemessenen Text zeichnet. */
+  headerText: string;
+  totalText: string;
   header: Rect;
   totalLabel: Rect;
   divider: Rect;
@@ -333,7 +336,7 @@ export function layoutResultRows(
     }
   }
 
-  return { rows, header, totalLabel, divider, banner, legend, overlaps };
+  return { rows, headerText, totalText, header, totalLabel, divider, banner, legend, overlaps };
 }
 
 /**

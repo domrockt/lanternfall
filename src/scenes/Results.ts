@@ -4,7 +4,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from "../config";
 import { PixelText } from "../gfx/font";
 import { fitBanner } from "../gfx/text";
 import { iconTextureKey } from "../gfx/icons";
-import { damageTotal, formatDamageCompact, layoutResultRows, resultsLayout, stressEntries } from "../logic/results";
+import { damageTotal, layoutResultRows, resultsLayout, stressEntries } from "../logic/results";
 import { hasFlag } from "../logic/rng";
 import { CHARACTERS } from "../data/characters";
 import type { CharacterId } from "../data/types";
@@ -149,9 +149,19 @@ export class Results extends Phaser.Scene {
     const totalDamage = stress
       ? layout.rows.reduce((sum, row) => sum + row.damage, 0)
       : damageTotal(this.result.damageByWeapon);
-    new PixelText(this, layout.header.x, layout.header.y, "SCHADEN PRO WAFFE", C.lantern).setDepth(2);
-    new PixelText(this, layout.totalLabel.x, layout.totalLabel.y,
-      `GESAMT: ${formatDamageCompact(totalDamage)}`, C.candleWhite).setDepth(2);
+    new PixelText(this, layout.header.x, layout.header.y, layout.headerText, C.lantern).setDepth(2);
+    // AD M4: EINE Einheit — Zeilen und GESAMT beide in K (layout.totalText).
+    new PixelText(this, layout.totalLabel.x, layout.totalLabel.y, layout.totalText, C.candleWhite).setDepth(2);
+    // AD M3: Legende der beiden Balkenfarben (Basis = lantern/gold,
+    // Evolution = paleMist). Farben ausschliesslich aus der Palette; die
+    // Geometrie (2 Swatches + Labels, rechtsbuendig auf der Untertitel-Zeile)
+    // kommt aus layoutResultRows, damit der Test dieselben Rechtecke sieht.
+    layout.legend.entries.forEach((entry) => {
+      const sw = entry.swatch;
+      this.add.rectangle(sw.x, sw.y + sw.h / 2, sw.w, sw.h, PAL[C[entry.colorKey]], 1)
+        .setOrigin(0, 0.5).setDepth(3);
+      new PixelText(this, entry.labelRect.x, entry.labelRect.y, entry.label, C.bone).setDepth(3);
+    });
     if (layout.rows.length === 0) {
       new PixelText(this, cx - 20, 80 + oy, "KEINE TREFFER", C.fog).setDepth(2);
     }
@@ -180,6 +190,9 @@ export class Results extends Phaser.Scene {
       barsSum,
       deltaPct: Math.round(deltaPct * 10000) / 10000,
       rowCount: layout.rows.length,
+      totalText: layout.totalText,
+      legendDraws: layout.legend.entries.length,
+      legendColors: layout.legend.entries.map((e) => e.colorKey),
       overlaps: layout.overlaps.length,
       overlapList: layout.overlaps,
       rows: layout.rows.map((row) => ({

@@ -65,11 +65,54 @@ rechts, keine Legende, M vs. K, 5 px Name→Balken). Belege (ausserhalb git, die
 
 ## K2 — Layout-Fix M1/M2/M5 (#30968)
 
-_(offen)_
+Commit `228fa871`. Alles als exportierte Zahlen-Konstanten `RESULTS_GRID` in
+`src/logic/results.ts` (die Szene liest nur noch `layout.*`):
+
+| Punkt | vorher | nachher |
+|---|---|---|
+| M1 Header | `50+oy` (y95) | `rowsTop-16+oy` (**y97**) |
+| M1 Total | `rowsTop-9+oy` (y104) | `rowsTop-8+oy` (**y105**) |
+| M1 Zeile 1 | `rowsTop+oy` (y113) | unveraendert (y113) |
+| M2 Wertanker | `cx+214`, Balken 62 px (Ende cx+174) | `cx+208`, Balken 56 px (Ende cx+168), reserviertes Band 30 px |
+| M5 Name | `cx+6`, Spalte bis cx+108, Balken cx+112 | `cx+3`, 17 Zeichen bis cx+104, Balken cx+112 |
+
+Begruendung der Zahlen:
+- **M1:** 8-px-Raster = derselbe Takt, in dem die Namezeilen im Korpus liegen
+  (+0/+8). Header/Total/Zeile 1 = 52/60/68 (+oy) → 8/8 statt 9/9; zwischen den
+  7-px-Textzeilen bleibt 1 px (Text-zu-Text, kein Overlap).
+- **M2:** Das Wertspaltenband (30 px Reserve fuer bis zu 5 Zeichen `3700K`) sitzt
+  mittig zwischen Balkenende (`cx+168`) und Panel-Innenkante (`cx+219`):
+  **links 10 px, rechts 11 px** (vorher 10/5). Die Zahlen sind ink-rechts auf
+  `cx+208` verankert.
+- **M5:** Namensspalte beginnt 3 px nach der Mitte, 17 Zeichen = 101 px → Ende
+  `cx+104`, Balken ab `cx+112` = **8 px Luft** (vorher 5).
+- `nameMaxChars` bleibt 17 (101 px <= 101 px Spalte), `wrapNameLines` unberuehrt.
+
+**Vertragswechsel in zwei fremden Testdateien** (unvermeidbar, nicht anders
+claimbar, beide ohne Fremd-Claim): `tests/results-overlap.test.ts` pinnte den
+alten 9-px-Takt (`header.y == 50+oy`, `totalLabel.y == 59+oy`) und
+`tests/results-followup.test.ts` den 2-px-Abstand Total→Zeile 1. Beide pinnten
+genau den AD-Befund; neues Soll ist der 8-px-Takt (52/60 und 1 px Luft,
+Ueberlappung weiter ausgeschlossen). Alte Vertraege: m11-ui-results-layout
+(Kopfblock-Abstand), m10-results-followup (#4382, Bodenluft/kein Overlap).
 
 ## K3 — Darstellung M3/M4 (#30969)
 
-_(offen)_
+**M4 Entscheidung: EINE Einheit, alles in `K`** (auch das Total) ueber
+`formatDamageThousands`:
+`3700000 -> 3700K`, `600000 -> 600K`, `70000 -> 70K`, `950 -> 0.9K` (unter 1000
+eine Nachkommastelle, damit kurze Laeufe nicht `0K` zeigen). Begruendung: der
+Spieler kann dann Zeilen gegen das Total pruefen (`600K + ... + 70K = 3700K`);
+`M` und `K` nebeneinander waren der AD-Befund M4. Nachkommastelle/Punkt wie im
+bestehenden UI (`3.7M`); Breite max. 5 Zeichen = 29 px <= 30 px Band.
+`formatDamageCompact` bleibt fuer andere Aufrufer (m6-menus-Test) unveraendert.
+
+**M3 Legende:** `layoutLegend(valueRightX, 40+oy)` liefert genau 2 Eintraege
+(`BASIS` -> `colorKey: "lantern"`, `EVOLUTION` -> `"paleMist"`), rechtsbuendig am
+Wertanker auf der Untertitel-Zeile; die Szene zeichnet Swatch (6x5, `PAL[C.*]`)
++ Label (7 px hoch) aus `layout.legend` mit Depth 3. Keine neuen Farben, keine
+Farbe im Logik-Modul (nur der Palettenname). Die Legende ist in `layout.overlaps`
+mitgeprueft (kein Konflikt mit Kopfblock/Untertitel).
 
 ## K4 — Vertragstest (#30970)
 
