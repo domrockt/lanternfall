@@ -682,6 +682,19 @@ export const DECAL_MOON_DIFFUSE = 0.02;
 export const DECAL_MOON_UPRIGHT_SCALE = 0.06;
 /** Neigung des Halm-Normalenvektors zum Mondazimut (weltfest, dimensionslos). */
 export const DECAL_MOON_UPRIGHT_TILT = 0.55;
+/** AD-R1 (Helle Decal-Albedos wirkten als "Leuchtspaene", z. B. Knochen/Schiefer
+ *  `#ADB0A6` = Luma 175 auf Luma-50-Boden): der Mond-Term wird luma-abhaengig
+ *  gedaempft — voll bis zur Boden-Luma (~65 display ≈ 0,06 linear), 0 ab
+ *  Luma ~147 (0,30 linear). Dunkle Decals (die eigentliche Zielflaeche) bleiben
+ *  unveraendert; bereits helle Albedos werden nicht weiter aufgehellt. */
+export const DECAL_MOON_BRIGHT_FROM = 0.06;
+export const DECAL_MOON_BRIGHT_TO = 0.30;
+
+/** Reiner JS-Spiegel der Luma-Daempfung (GLSL smoothstep) fuer den Test. */
+export function decalBrightTaper(ownLinearLuma: number): number {
+  const t = Math.min(1, Math.max(0, (ownLinearLuma - DECAL_MOON_BRIGHT_FROM) / (DECAL_MOON_BRIGHT_TO - DECAL_MOON_BRIGHT_FROM)));
+  return 1 - t * t * (3 - 2 * t);
+}
 
 /** Reiner JS-Spiegel des GLSL-Terms (Test-Pin): additiver Linear-Anteil eines
  *  Decals ohne Tint/Maske. `flat` = Boden-Stempel (n = up), sonst aufrechter
@@ -755,9 +768,13 @@ void main() {
   float upShare = uFlat > 0.5 ? 1.0 : ${DECAL_MOON_UPRIGHT_SCALE.toFixed(3)};
   float lampD = length(vWorld.xz - uLampPos.xz);
   float lampMask = smoothstep(${LANTERN_GROUND_RADIUS_M.toFixed(2)}, ${PROP_LANTERN_REACTION_RADIUS_M.toFixed(2)}, lampD);
+  // AD-R1: luma-abhaengige Daempfung — bereits helle Albedos duerfen nicht
+  // weiter Richtung Near-White wandern (sonst "glowing pebbles").
+  float ownLum = dot(toLinear(col), vec3(0.2126, 0.7152, 0.0722));
+  float brightTaper = 1.0 - smoothstep(${DECAL_MOON_BRIGHT_FROM.toFixed(2)}, ${DECAL_MOON_BRIGHT_TO.toFixed(2)}, ownLum);
   vec3 moonTerm = vec3(${MOON_GROUND_TINT.map((v) => v.toFixed(2)).join(", ")})
     * (${DECAL_MOON_AMBIENT.toFixed(3)} + ${DECAL_MOON_DIFFUSE.toFixed(3)} * moonD)
-    * upShare * lampMask * (1.0 - fog) * (1.0 - isMush);
+    * upShare * lampMask * (1.0 - fog) * brightTaper * (1.0 - isMush);
   gl_FragColor = vec4(toLinear(col) + moonTerm, 1.0);
 }
 `;

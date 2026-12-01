@@ -26,9 +26,12 @@ import { resolve } from "node:path";
 declare const __dirname: string;
 import {
   DECAL_MOON_AMBIENT,
+  DECAL_MOON_BRIGHT_FROM,
+  DECAL_MOON_BRIGHT_TO,
   DECAL_MOON_DIFFUSE,
   DECAL_MOON_UPRIGHT_SCALE,
   DETAIL_FRAG,
+  decalBrightTaper,
   decalMoonAmount,
 } from "../src/render3d/details";
 import { LANTERN_GROUND_RADIUS_M, MOON_GROUND_TINT } from "../src/render3d/worldfield";
@@ -142,6 +145,26 @@ describe("K2-Grenzen: drei Luma-Gates (K0-Baseline → Term)", () => {
     expect(afterLuma(mush, true, 1 * 0)).toBeCloseTo(mush, 6);
     // (1-fog) ist im Shader-Term vorhanden → ferner Nebel bleibt neblig.
     expect(DETAIL_FRAG).toContain("(1.0 - fog)");
+  });
+});
+
+describe("AD-R1: luma-abhaengige Daempfung (keine Leuchtspaene)", () => {
+  it("dunkle Decals voll, helle Albedos ohne Mond-Term", () => {
+    // Riss/Pfuetze-Koerper (~25-43 display) → voller Term.
+    expect(decalBrightTaper(Math.pow(29 / 255, 2.2))).toBeCloseTo(1, 6);
+    expect(decalBrightTaper(DECAL_MOON_BRIGHT_FROM)).toBeCloseTo(1, 6);
+    // Knochen/Schiefer (~175 display) → gar kein zusaetzliches Licht.
+    expect(decalBrightTaper(Math.pow(175 / 255, 2.2))).toBe(0);
+    expect(decalBrightTaper(DECAL_MOON_BRIGHT_TO)).toBe(0);
+    // monoton fallend zwischen den beiden Quellen-Grenzen.
+    expect(decalBrightTaper((DECAL_MOON_BRIGHT_FROM + DECAL_MOON_BRIGHT_TO) / 2)).toBeCloseTo(0.5, 6);
+  });
+
+  it("Shader nutzt dieselbe Daempfung vor dem Term", () => {
+    expect(DETAIL_FRAG).toContain(
+      `smoothstep(${DECAL_MOON_BRIGHT_FROM.toFixed(2)}, ${DECAL_MOON_BRIGHT_TO.toFixed(2)}, ownLum)`,
+    );
+    expect(DETAIL_FRAG).toMatch(/moonTerm[\s\S]*brightTaper/);
   });
 });
 

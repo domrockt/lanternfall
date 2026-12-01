@@ -174,6 +174,51 @@ Belege: `~/games/.evidence/m11-render3d-decal-lichtterm/probe.json`
   (die drei Dateien dürfen nicht im Lane-Diff sein).
 
 ---
-## K4 (#33551) — NACHHER + AD (folgt)
+## K4 (#33551) — NACHHER-Shots + AD-Abnahme
+
+Echte Szene (`render3d/index.html?res=host&sim=bind`, Post an, 1280×720,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+0 JS-Fehler, 0 GLB-404):
+`after-real-game-1280x720.png` (Laternenkreis + Umfeld), 3×-Crops
+`after-real-crop-outside-3x.png` (Boden außerhalb des Kreises) und
+`after-real-crop-pool-3x.png` (innerhalb). Zusätzlich die
+Gleiche-Messkette-Paare der Probe (`before-*`/`after-*` 1280×720).
+
+### AD-Runde 1 (skill `scene-review-vs-target`, ZIELBILD): 3/5 FAIL
+
+| Kriterium | Note | Befund |
+|---|---:|---|
+| Kiesel/Laub/Halme als eigene Formen | 2/5 | kiesel 33 px, laub 9 px im ganzen Frame — außerhalb des Pools gar nicht vorhanden; Außenbereich zeigt nur Rost-/Violett-Splitter. **Dichte/Form, fremder Claim (`detail-set.ts`)** |
+| Boden nicht flächig schwarz | 3/5 | Luma ~50–56 (nicht schwarz), aber flächiger Verlauf; 1200 %-Zoom strukturlos. **Ground-Textur, fremder Claim (`worldfield`/Groundtex)** |
+| Laternenkreis unverändert | 4/5 | G2 Δ 0,84, Pool bleibt satt orange; Abzug: Nah-Pose brennt cremeweiß aus (Post-Bloom, fremd) |
+| keine „glowing pebbles" | 2,5/5 | Term hob **jedes** Decal uniform; ein heller Splitter (`#ADB0A6`, Luma 175) liest als Selbstleuchter |
+
+**AD-R1-Fix (in dieser Datei, 1 Iteration):** luma-abhängige Dämpfung des
+Mond-Terms (`smoothstep(0,06 → 0,30 linear)`, voll bis Boden-Luma ≈ 65,
+0 ab ≈ 147 display). Bereits helle Albedos (Knochen/Schiefer) werden nicht
+weiter aufgehellt; die eigentliche Zielfläche (dunkle Decals) bleibt
+unverändert. Reiner Spiegel `decalBrightTaper` + 2 neue Test-Pins (14/14).
+Probe danach: G1–G8 unverändert grün (+10,56 / 77,1 %, innen Δ 0,84,
+Pilz 0,0, Calls +0, p95 0,3 ms). Neue Sicht-Belege:
+`after-real-game-1280x720.png`, `after-real-crop-hellspan-6x.png`,
+`after-real-ufer-1280x720.png`.
+
+### AD-Runde 2
+
+_folgt_
+
+### Resthebel (fremde Claims, nicht in dieser Lane)
+
+1. **Decal-Dichte/-Silhouette** Kiesel/Laub/Halme (`assets/world/detail-set.ts`,
+   Claim boden-stempel-dichte): 33/9 px im Frame — ohne mehr/groessere Stempel
+   bleibt der Lichtterm unsichtbar. AD-Resthebel 1.
+2. **Ground-Detailtextur außerhalb des Laternenkreises** (`worldfield` /
+   `src/worldgen/groundtex.ts`): flächiger Braunverlauf, im Zoom strukturlos.
+3. **Pool-Ausbrennen in der Nah-Pose** (`post.ts`, Bloom): `#E4D78E` — nicht
+   dieser Term (G2 beweist es).
+4. **1-px-Kantensaum der Decals** (aus Backlog-Karte #33540) — nicht im
+   Auftrag dieses Briefings, offen.
+
+---
 
 ## K5 (#33552) — Doku + .lane-done (folgt)
