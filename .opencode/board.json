@@ -53540,65 +53540,85 @@
       "id": 33610,
       "title": "m11-perf-probe-combat-flag K1 Fix: URL combat=0 + Abbruch bei combatMode!==null",
       "description": "Abnahme: goto-URL enthaelt combat=0; Probe liest combatMode nach Load und bricht mit Fehler ab, wenn !== null; kein Nachbau des Kampfmodus per evaluate. npx tsc --noEmit rc=0, Zwischenstand committet.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T19:23:42Z",
           "by": "build",
           "text": "lane #33387, Merge 0583f839b: K1 Probe laedt ?sim=bind&combat=0 + Abbruch bei combatMode!=null (0fdca2233)."
+        },
+        {
+          "at": "2026-12-01T19:25:43Z",
+          "by": "build",
+          "text": "review → done: lane #33387, Merge 0583f839b"
         }
       ],
       "created": "2026-12-01T19:23:26Z",
-      "updated": "2026-12-01T19:23:42Z"
+      "updated": "2026-12-01T19:25:43Z"
     },
     {
       "id": 33611,
       "title": "m11-perf-probe-combat-flag K2 Test: tests/m11-perf-probe-combat-flag.test.ts",
       "description": "Abnahme: Quell-Assertion auf die Probe (URL combat=0, Abbruch-Guard, keine combatMode-Zuweisung), `npx vitest run tests/m11-perf-probe-combat-flag.test.ts` gruen.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T19:23:42Z",
           "by": "build",
           "text": "lane #33388, Merge 0583f839b: K2 Vertrags-Test 4/4 gruen (43740559d)."
+        },
+        {
+          "at": "2026-12-01T19:25:43Z",
+          "by": "build",
+          "text": "review → done: lane #33388, Merge 0583f839b"
         }
       ],
       "created": "2026-12-01T19:23:26Z",
-      "updated": "2026-12-01T19:23:42Z"
+      "updated": "2026-12-01T19:25:43Z"
     },
     {
       "id": 33612,
       "title": "m11-perf-probe-combat-flag K3 Mess-Beleg 3x vorher/3x nachher",
       "description": "Abnahme: 6 Laeufe unter flock, 640x360, --phase m25, gleiche Seed/Parameter; Tabelle Draw-Calls/Frame, JS-Frame-Zeit, FPS in Lane-Doku; JSON in shots/abnahme/m11-perf-probe-combat-*.json; 0 JS-Fehler.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T19:23:42Z",
           "by": "build",
           "text": "lane #33389, Merge 0583f839b: K3 Messreihe 3+3+3, JSON shots/abnahme/m11-perf-probe-combat-messreihe.json (72c4cab34)."
+        },
+        {
+          "at": "2026-12-01T19:25:43Z",
+          "by": "build",
+          "text": "review → done: lane #33389, Merge 0583f839b"
         }
       ],
       "created": "2026-12-01T19:23:26Z",
-      "updated": "2026-12-01T19:23:42Z"
+      "updated": "2026-12-01T19:25:43Z"
     },
     {
       "id": 33613,
       "title": "m11-perf-probe-combat-flag K4 Doku + Restliste + .lane-done",
       "description": "Abnahme: docs/lanes/m11-perf-probe-combat-flag.md mit Vorher/Nachher-Tabelle, Restliste (grep -l sim=bind scripts/*.mjs ohne combat=0, NICHT fixen), .lane-done committet.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T19:23:42Z",
           "by": "build",
           "text": "lane #33390, Merge 0583f839b: K4 Doku + Restliste + .lane-done (99fbdaafc); Lane hatte die Karte noch auf todo, Arbeit war fertig."
+        },
+        {
+          "at": "2026-12-01T19:25:43Z",
+          "by": "build",
+          "text": "review → done: lane #33390, Merge 0583f839b"
         }
       ],
       "created": "2026-12-01T19:23:26Z",
-      "updated": "2026-12-01T19:23:42Z"
+      "updated": "2026-12-01T19:25:43Z"
     }
   ]
 }
