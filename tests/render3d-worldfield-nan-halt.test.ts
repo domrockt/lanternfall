@@ -61,6 +61,10 @@ const ALL_BAD: [string, number][] = [...NON_FINITE, ...HUGE_FINITE];
 
 const FIELD_MID = FIELD_M / 2;
 
+/** Höhenband aus dem ECHTEN Raster (keine Magic Number im Test). */
+const FIELD_MAX_H = Math.max(...FIELD.flatMap((c) => [...c.heights]));
+const FIELD_MIN_H = Math.min(...FIELD.flatMap((c) => [...c.heights]));
+
 describe("worldfield-nan-halt: nicht-finite Positionen werfen nicht", () => {
   it("heightNearest(NaN/±Infinity/1e30) liefert endliche Höhen (kein Throw)", () => {
     for (const [name, bad] of ALL_BAD) {
@@ -76,7 +80,8 @@ describe("worldfield-nan-halt: nicht-finite Positionen werfen nicht", () => {
         }, `heightNearest(${String(x)}, ${String(z)}) [${name}]`).not.toThrow();
         expect(Number.isFinite(h), `${name}: h=${String(h)}`).toBe(true);
         expect(h).toBeGreaterThanOrEqual(WATER_PLANE_Y);
-        expect(h).toBeLessThanOrEqual(5);
+        expect(h).toBeLessThanOrEqual(Math.max(WATER_PLANE_Y, FIELD_MAX_H));
+        expect(h).toBeGreaterThanOrEqual(FIELD_MIN_H);
       }
     }
   });
@@ -133,6 +138,19 @@ describe("worldfield-nan-halt: gültige Samples bleiben bitgleich (Pins)", () =>
     }
     expect(land).toBeGreaterThan(1000);
     expect(water).toBeGreaterThan(1000);
+  });
+
+  it("Bitgleich auch an fraktionalen/negativen Chunk-Grenzen (Math.round vs Math.floor)", () => {
+    // Chunk-Grenzen und Feldränder: heightNearest rundet (GRID-Raster),
+    // cellAt floort (CHUNK_SIZE-Maske) — beide dürfen sich nicht verschieben.
+    const pts: [number, number][] = [
+      [31.6, 31.6], [32.4, 32.4], [31.5, 64.0], [32.5, 96.0],
+      [63.6, 95.4], [127.9, 127.1], [0.4, 0.6], [0, 0],
+      [-0.4, 10], [-5, 64], [127.9, -0.2], [128.4, 128.4],
+    ];
+    for (const [x, z] of pts) {
+      expect(heightNearest(x, z), `height (${x}, ${z})`).toBe(refHeight(FIELD, x, z));
+    }
   });
 
   it("N Seeds: Nearest-Regel bitgleich über generateChunks-Raster (5 Seeds), Raster je Seed verschieden", () => {
