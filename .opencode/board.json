@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30371,
+  "next": 30376,
   "cards": [
     {
       "id": 1,
@@ -48460,6 +48460,126 @@
       ],
       "created": "2026-12-01T00:30:00Z",
       "updated": "2026-12-01T05:18:10Z"
+    },
+    {
+      "id": 30371,
+      "title": "m11-render3d-chest-kern-geometrie K1: Vorher-Probe (Kern-ROI, >250, p95, Rim-Profil, Luma je Flaeche)",
+      "description": "Probe scripts/m11-chest-kern-geometrie-probe.mjs auf den dokumentierten Closeup-/Play-Aufbau stuetzen (Sim-Moment 0,416 s, 1280x720, echte GPU Mesa). Ein Lauf VOR dem Fix: JSON (closeup+play, live+post0) je Bild Kern-ROI, Anteil >250, p95, Kantenprofil Deckel-Oberkante, Luma Deckel/Seite/Front. Abnahme: JSON mit rendererValid=true (kein SwiftShader), 0 JS-Fehler, numbers fuer alle 4 Bilder; Vorher-Werte committed VOR dem Fix.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T04:33:59Z",
+          "by": "build",
+          "text": "todo → doing: Start: Vorher-Probe auf dokumentiertem Closeup/Play-Aufbau"
+        },
+        {
+          "at": "2026-12-01T04:43:51Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 12d52b29: Probe + Vorher-JSON, Kern 32x29 px/856 px (35,1 % AD-ROI), Kern-ROI >250 7,98 % (post0), Rim-Delta 2,14, Mesa RPL-S, 0 JS-Fehler"
+        },
+        {
+          "at": "2026-12-01T05:47:54Z",
+          "by": "build",
+          "text": "review → done: K1 committed 12d52b29 (Probe + Vorher-Belege; Rim-Metrik danach praezisiert: Atlas-Anker, Vorher-Werte in K4)"
+        }
+      ],
+      "created": "2026-12-01T04:33:54Z",
+      "updated": "2026-12-01T05:47:54Z"
+    },
+    {
+      "id": 30372,
+      "title": "m11-render3d-chest-kern-geometrie K2: Geometrie (Deckel-Fase/Rim, Plankenfugen, Eisenbaender, gestufter Kern)",
+      "description": "In src/render3d/chest.ts benannte Konstanten + Bake-Teile: Deckel-Rim 1-2 px, Fase/Kante, 2 Plankenfugen, 2 Eisenbaender mit Hellkante, Kern als gestufte Flamme statt 32x29-Weissblock. Abnahme: Tri-Budget je State <=224, Kern-Silhouette gestuft (weisse Flaeche im Play-Frame <=48 px), Probe-Metriken nach dem Fix besser je Metrik; kein Hand-Tuning-Loop.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T04:43:51Z",
+          "by": "build",
+          "text": "todo → doing: Start K2: Geometrie in chest.ts (Rim/Fase, Fugen, Baender, gestufter Kern)"
+        },
+        {
+          "at": "2026-12-01T05:41:18Z",
+          "by": "build",
+          "text": "Steer befolgt: K2 war bereits committed (5013c361) mit genau Fase/Fugen/Baendern als benannte Konstanten CHEST_DETAIL, kein 32x29-Rechteck mehr (play 3x4 px). Kern-ROI 0,19 % <= 2 % -> Abbruchkriterium nicht erreicht, K3 (Licht) ist bereits gemessen: alle 3 Tore PASS (atlas lidVsBody 59,5, Rim-Delta 94,7). Kein weiterer Probe-Edit, kein git checkout auf src/render3d."
+        },
+        {
+          "at": "2026-12-01T05:44:56Z",
+          "by": "build",
+          "text": "doing → review: K2 committed 5013c361: Kern 3x4/12 px play (vorher 32x29/856), Kern-ROI >250 0,19 % (vorher 7,98 %), Atlas-Rim 216 vs Deckel 62, Fugen/Baender-Hellkante, Test 8/8."
+        },
+        {
+          "at": "2026-12-01T05:47:54Z",
+          "by": "build",
+          "text": "review → done: K2 committed 5013c361: Kern 3x4/12 px play (vorher 32x29/856), Kern-ROI >250 0,19 %, Atlas-Rim 216 vs Deckel 62, Fugen/Baender, Test 8/8"
+        }
+      ],
+      "created": "2026-12-01T04:33:54Z",
+      "updated": "2026-12-01T05:47:54Z"
+    },
+    {
+      "id": 30373,
+      "title": "m11-render3d-chest-kern-geometrie K3: Albedo/Licht (Oberkante hellste Flaeche, Weisspunkt raus)",
+      "description": "Lichtrichtung in der Bake-/Materiallogik von chest.ts korrigieren: Deckel-Oberkante/Rim heller als Deckelflaeche, Deckel-Oberkante hellste Flaeche. Weisspunkt: Anteil >250 im Kern-ROI <=2 % (post0-Referenz, live-Wert ausweisen), Rim >=1 px sichtbar. Aenderung nur in chest.ts, post.ts unangetastet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T05:44:56Z",
+          "by": "build",
+          "text": "todo → review: K3 committed 9289d074: Deckel 62 -> 122 Luma, lidVsBody -1,9 -> +59,5, Rim 216 hellste Flaeche, Kern-ROI 0,17 %, post.ts unangetastet."
+        },
+        {
+          "at": "2026-12-01T05:47:54Z",
+          "by": "build",
+          "text": "review → done: K3 committed 9289d074: Deckel 62 -> 122 Luma, lidVsBody -1,9 -> +59,5, Rim 216 hellste Flaeche, Kern-ROI 0,17 %, post.ts unangetastet"
+        }
+      ],
+      "created": "2026-12-01T04:33:54Z",
+      "updated": "2026-12-01T05:47:54Z"
+    },
+    {
+      "id": 30374,
+      "title": "m11-render3d-chest-kern-geometrie K4: Verifikation (gleiche Probe nachher, Tabelle, 2 AD-Shots, 0 JS-Fehler)",
+      "description": "Gleiche Probe wie K1 nachher; Tabelle vorher/nachher je Metrik (Kern-ROI >250 %, Kern-bbox px, Rim-Delta px/luma, Luma Deckel/Front); 2 AD-Shots (Closeup + Play) auf echter GPU; 0 JS-Fehler; post an/aus ausgewiesen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T05:43:57Z",
+          "by": "build",
+          "text": "todo → doing: K4: Nachher-Tabelle + AD-Shots"
+        },
+        {
+          "at": "2026-12-01T05:44:56Z",
+          "by": "build",
+          "text": "doing → review: K4 committed 230ceb33: Vorher/Nachher-Tabelle + 4 AD-Shots, 0 JS-Fehler."
+        },
+        {
+          "at": "2026-12-01T05:47:54Z",
+          "by": "build",
+          "text": "review → done: K4 committed 230ceb33: Vorher/Nachher-Tabelle + 4 AD-Shots, 0 JS-Fehler"
+        }
+      ],
+      "created": "2026-12-01T04:33:54Z",
+      "updated": "2026-12-01T05:47:54Z"
+    },
+    {
+      "id": 30375,
+      "title": "m11-render3d-chest-kern-geometrie K5: Doku + Erhalt (Truhe oeffnet/schliesst, CHEST_*-Metriken, Suite) + .lane-done",
+      "description": "docs/lanes/m11-render3d-chest-kern-geometrie.md mit Befund, Hebeln, Mess-Tabelle, offenen Punkten; Test tests/render3d-chest-kern-geometrie.test.ts gruen; Truhe opens/closes + ChestStage-Metriken unveraendert; npx tsc + volle Suite gruen; 0 JS-Fehler; .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T05:46:30Z",
+          "by": "build",
+          "text": "todo → doing: K5: Doku + Erhalt + .lane-done (Suite 504/5168 gruen, build/tsc gruen)"
+        },
+        {
+          "at": "2026-12-01T05:47:54Z",
+          "by": "build",
+          "text": "doing → done: K5 committed e43a8346: Doku + Erhalt (Suite 504/5168, opens=1, CHEST_* unveraendert) + .lane-done"
+        }
+      ],
+      "created": "2026-12-01T04:33:54Z",
+      "updated": "2026-12-01T05:47:54Z"
     }
   ]
 }

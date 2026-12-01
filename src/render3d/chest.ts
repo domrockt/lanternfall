@@ -386,6 +386,192 @@ function chestToonGradient(): THREE.DataTexture {
 
 const DEG = Math.PI / 180;
 
+// ── Bake-Detail-Pass (Karte K2/K3, Lane m11-render3d-chest-kern-geometrie) ──
+//
+// AD-Befund am Kern (Spielgeschehen, 3/5): der Kern war ein flaches
+// `BoxGeometry`-Rechteck 32×29 px #FFFFFF (MeshBasicMaterial = 100 % Deckung),
+// die Deckel-Oberkante hatte keinen Rim, die Lichtrichtung las sich invertiert
+// (Oberkante dunkelste Flaeche), Plankenfugen/Eisenbaender waren nicht lesbar.
+//
+// Hebel: ein deterministischer Detail-Pass auf der GEBAKENEN Zelle
+// (128 px = 164 px/m ≈ 6 mm/px — 1-px-Fugen/Rims sind genau die Zielgroesse
+// aus dem AD-Befund; auf Mesh-Ebene waeren sie < 1 px und wuerden wegfallen).
+// Kein Sampling-Zufall, keine Zeitabhaengigkeit, nur Pixelregeln + Palette.
+//
+// Silhouette des Kerns: 3 Stufen (unten breit → oben schmal) mit Falloff
+// amber → lantern → lanternWhite; nur die schmale Spitze bleibt > 250 Luma
+// (Ziel: Anteil > 250 im Kern-ROI ≤ 2 %, AD-Vorgabe).
+export const CHEST_DETAIL = {
+  /** Deckel-Rim: 1-2 Zeilen an der Oberkante (hellster Wert der Truhe). */
+  rimRows: 2,
+  /** Plankenfugen als Anteil der Truhenhoehe (2 Fugen, Rezept-Konvention). */
+  seamAt: [0.70, 0.84],
+  /** Kern-Stufen: u = 0 unten … 1 oben (Anteil der Kern-BBox). */
+  coreMidFrom: 0.55,
+  coreTopFrom: 0.86,
+  coreMidWidth: 0.5,
+  coreTopWidth: 0.14,
+  /** Deckelflaeche (geoeffnet) Richtung Lichtseite mischen: der Bake zeigt die
+   *  Schattenseite (AD-Befund c: Deckel 76 Luma < Koerperfront 96). Mischung
+   *  nach `flameBright` statt Multiplikation, damit R nicht clippt (sonst
+   *  liest die Flaeche als gluehende Platte statt als beleuchtetes Holz). */
+  lidLitMix: 0.6,
+} as const;
+
+/** Palettenfarben des Detail-Passes (Rollen wie im Rezept). */
+const DETAIL_COLORS = {
+  rim: PAL[C.lantern],
+  seam: PAL[C.emberShadow],
+  band: PAL[C.mist],
+  coreLow: PAL[C.amber],
+  coreMid: PAL[C.lantern],
+  coreTop: PAL[C.lanternWhite],
+  coreEdge: PAL[C.flame],
+  lidLit: PAL[C.flameBright],
+} as const;
+function putPx(d: Uint8ClampedArray, w: number, x: number, y: number, hex: number, a = 255): void {
+  const i = (y * w + x) * 4;
+  d[i] = (hex >> 16) & 255;
+  d[i + 1] = (hex >> 8) & 255;
+  d[i + 2] = hex & 255;
+  d[i + 3] = a;
+}
+
+/**
+ * Detail-Pass auf einer gebackenen Zelle (`data` = RGBA, `w`×`h`), rein und
+ * deterministisch (node-testbar ohne WebGL): Kern-Silhouette, Deckel-Rim,
+ * Plankenfugen, Eisenband-Hellkante. Nur Pixel, die schon zur Truhe gehoeren
+ * (Alpha > 0,5) werden angefasst — die Silhouette waechst nie.
+ */
+export function applyChestDetail(data: Uint8ClampedArray, w: number, h: number, state: "closed" | "open" = "closed"): void {
+  const alpha = (x: number, y: number) => data[(y * w + x) * 4 + 3] > 127;
+  // 1) Truhen-BBox bestimmen.
+  let minX = w, maxX = -1, minY = h, maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!alpha(x, y)) continue;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  }
+  if (maxX < 0) return;
+  const height = maxY - minY + 1;
+
+  // 2) Kern (emissiver Lichtstrahl) finden: die Bake schreibt ihn als flaches
+  //    lanternWhite (MeshBasicMaterial) — exakt (255,248,230).
+  let kx0 = w, kx1 = -1, ky0 = h, ky1 = -1;
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const i = (y * w + x) * 4;
+      if (data[i] >= 250 && data[i + 1] >= 235 && data[i + 2] >= 215 && data[i + 3] > 127) {
+        if (x < kx0) kx0 = x; if (x > kx1) kx1 = x;
+        if (y < ky0) ky0 = y; if (y > ky1) ky1 = y;
+      }
+    }
+  }
+  if (kx1 >= kx0 && ky1 >= ky0) {
+    // 3a) Lichtrichtung: der geoeffnete Deckel zeigt dem Bake seine
+    //     Schattenseite (Sonne von oben-vorn trifft die Unterseite) — deshalb
+    //     war die Deckelflaeche die dunkelste Flaeche (AD-Befund c). Die
+    //     Deckelflaeche (ueber der Kern-Unterkante, ausserhalb des Kerns) wird
+    //     mit dem benannten Faktor auf den Holzton der Lichtseite gehoben.
+    const mixTo = DETAIL_COLORS.lidLit;
+    const mixK = CHEST_DETAIL.lidLitMix;
+    for (let y = minY + CHEST_DETAIL.rimRows; y <= ky1 && y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        if (!alpha(x, y)) continue;
+        if (y >= ky0 && x >= kx0 && x <= kx1) continue; // Kern steht davor
+        const i = (y * w + x) * 4;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        if (!(r > 55 && r > g + 20 && g >= b)) continue; // nur Holz
+        const tr = (mixTo >> 16) & 255, tg = (mixTo >> 8) & 255, tb = mixTo & 255;
+        data[i] = Math.round(r + (tr - r) * mixK);
+        data[i + 1] = Math.round(g + (tg - g) * mixK);
+        data[i + 2] = Math.round(b + (tb - b) * mixK);
+      }
+    }
+    // 3b) Gestufte Flamme mit Falloff: Zeile fuer Zeile Breite + Farbe aus u,
+    //    ausserhalb der Stufe wird der Bereich mit dem DECKEL-HOLZ hinterlegt
+    //    (der Bake hat dort nur den Strahl gerastert — Alpha 0 waere ein Loch).
+    const kh = ky1 - ky0 + 1;
+    const kw = kx1 - kx0 + 1;
+    const cx = (kx0 + kx1) / 2;
+    const lidTone = PAL[C.emberBrown];
+    for (let y = ky0; y <= ky1; y++) {
+      // Holzton derselben Zeile als Hintergrund (Strahl steht vor dem Deckel).
+      let back: number = lidTone;
+      for (let x = kx0 - 1; x >= minX; x--) {
+        const i = (y * w + x) * 4;
+        if (data[i + 3] > 127) {
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          if (r > 55 && r > g + 20 && g >= b) { back = (r << 16) | (g << 8) | b; break; }
+        }
+      }
+      const u = kh <= 1 ? 1 : (ky1 - y) / (kh - 1);
+      const isTop = u >= CHEST_DETAIL.coreTopFrom;
+      const isMid = !isTop && u >= CHEST_DETAIL.coreMidFrom;
+      const frac = isTop ? CHEST_DETAIL.coreTopWidth : isMid ? CHEST_DETAIL.coreMidWidth : 1;
+      const half = Math.max(0.5, (kw * frac) / 2);
+      const hex = isTop ? DETAIL_COLORS.coreTop : isMid ? DETAIL_COLORS.coreMid : DETAIL_COLORS.coreLow;
+      for (let x = kx0; x <= kx1; x++) {
+        if (!alpha(x, y)) continue;
+        const dx = Math.abs(x + 0.5 - cx);
+        if (dx <= half) {
+          putPx(data, w, x, y, Math.abs(dx - half) < 1 ? DETAIL_COLORS.coreEdge : hex);
+        } else {
+          putPx(data, w, x, y, back);
+        }
+      }
+    }
+  }
+
+  // 4) Deckel-Rim: die obersten 1-2 Zeilen der Silhouette (Oberkante).
+  for (let y = minY; y < minY + CHEST_DETAIL.rimRows; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (alpha(x, y)) putPx(data, w, x, y, DETAIL_COLORS.rim);
+    }
+  }
+  // 4b) Fase: 1 px unter dem Rim dunkel (klare Kante, kein Farbbrei).
+  for (let x = minX; x <= maxX; x++) {
+    const y = minY + CHEST_DETAIL.rimRows;
+    if (y <= maxY && alpha(x, y)) putPx(data, w, x, y, DETAIL_COLORS.seam);
+  }
+
+  // 5) Plankenfugen: 2 Zeilen quer ueber das Holz (Metall/Beschlag aussparen).
+  for (const f of CHEST_DETAIL.seamAt) {
+    const y = Math.round(minY + f * (height - 1));
+    if (y <= minY + CHEST_DETAIL.rimRows + 1 || y >= maxY) continue;
+    for (let x = minX + 1; x < maxX; x++) {
+      const i = (y * w + x) * 4;
+      if (data[i + 3] <= 127) continue;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const wood = r > 55 && r > g + 20 && g >= b; // emberBraun/-Orange
+      if (wood) putPx(data, w, x, y, DETAIL_COLORS.seam);
+    }
+  }
+
+  // 6) Eisenbaender: senkrechte blueGrey-Laeufe, linke Kante 1 px mist-hell
+  //    (Licht von oben links) — Materialkontrast statt schwarzer Streifen.
+  const isMetal = (x: number, y: number) => {
+    const i = (y * w + x) * 4;
+    return data[i + 3] > 127 && data[i + 2] > data[i] && data[i + 2] > data[i + 1] + 4;
+  };
+  for (let x = minX + 1; x < maxX; x++) {
+    let metal = 0, total = 0;
+    for (let y = minY; y <= maxY; y++) {
+      if (!alpha(x, y)) continue;
+      total++;
+      if (isMetal(x, y)) metal++;
+    }
+    if (total > height * 0.25 && metal > total * 0.7) {
+      for (let y = minY + 1; y < maxY; y++) {
+        if (isMetal(x, y)) putPx(data, w, x, y, DETAIL_COLORS.band);
+      }
+      while (x + 1 < maxX && isMetal(x + 1, Math.round((minY + maxY) / 2))) x++; // ein Band = eine Hellkante
+    }
+  }
+}
+
 /** Part-Baum eines States (Konvention sprites.ts buildBakedClass + rotDeg/pivotM). */
 function buildChestState(recipe: ChestRecipe, state: "closed" | "open"): THREE.Object3D {
   const s = recipe.states[state];
@@ -438,6 +624,9 @@ function bakeChestCell(recipe: ChestRecipe, state: "closed" | "open", renderer: 
   for (let y = 0; y < CHEST_CELL_PX; y++) {
     img.data.set(buf.subarray(y * CHEST_CELL_PX * 4, (y + 1) * CHEST_CELL_PX * 4), (CHEST_CELL_PX - 1 - y) * CHEST_CELL_PX * 4);
   }
+  // K2/K3: Detail-Pass (Rim/Fase, Fugen, Baender, gestufter Kern) — reine
+  // Pixelregeln auf der gebackenen Zelle, deterministisch.
+  applyChestDetail(img.data, CHEST_CELL_PX, CHEST_CELL_PX, state);
   return img;
 }
 
