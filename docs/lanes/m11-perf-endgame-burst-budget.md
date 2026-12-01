@@ -236,3 +236,54 @@ Rim-Lane, nicht diese Karte). Kein Erhalt-Risiko, weil nichts geändert wurde.
 - `npm run build` → **rc=0** (tsc + beide Entries, v2-Entry gebaut).
 - Probe-Läufe: **0 JS-Fehler** in allen K1/K3/K4-Belegen; Renderer überall
   `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+
+## K5 — Nachmessung panel-frei, Grenzen und Empfehlungen
+
+**Panel-freier Bestätigungslauf** (Level-up wird jetzt auch IM Messfenster
+sofort weggepickt, Realverhalten „Spieler wählt sofort"):
+`…/m11-perf-endgame-burst-clean-{780,native}.json`.
+
+| Phase | 780×360@3 | 2560×1600 |
+|---|---|---|
+| m25 fpsAvg / fpsMin1s | **60,0 / 59,9** | 46,5 / 22,9 |
+| burst fpsAvg / fpsMin1s | **60,0 / 59,9** | 45,9 / 36,0 |
+| p95 / p99 (m25) | 16,8 / 16,8 ms | 33,3 / 133,4 ms |
+| Long-Frames > 50 ms (m25) | **0** | 11 |
+
+Der 780×360@3-Pfad bleibt auch panel-frei bei 60 FPS ohne Stalls; die
+Host-native-Zahlen streuen stark (45–54 FPS, 6–13 Stalls je Fenster) — die
+Streuung selbst ist der Beleg für Fill-/Bandwidth-Stalls auf der iGPU, nicht
+für einen Layer-Posten.
+
+### Was diese Lane NICHT gelöst hat (ehrlich)
+
+1. **Die Host-Stalls bei 2560×1600** (133–333 ms, auflösungsabhängig). Sie
+   liegen außerhalb von `fx.ts`/`eliteRim.ts` (A/B mit disposed FX unverändert)
+   und außerhalb meiner Datei-Claims. Auf dem Zielgerät (Redmi Pad) ist
+   derselbe Pfad mit 120 FPS gemessen — der Host-iGPU ist hier der Engpass.
+2. **Elite-Rim im Spiel** ist weiterhin nicht vorhanden (`EliteRimLayer` nicht
+   in `main.ts` instanziiert) — ein Feature-/Wiring-Thema, kein Perf-Fix dieser
+   Lane.
+3. **`heightNearest`-NaN-Crash** ist nur im Probe-Shim abgefangen, nicht im
+   Produktpfad gefixt (fremder Claim).
+
+### Fix-Empfehlungen für die restlichen Endgame-Kosten (Datei + Erwartung)
+
+| # | Datei / Ort | Hebel | Erwarteter Gewinn | Beleg |
+|---|---|---|---|---|
+| 1 | `src/render3d/worldfield.ts` (`heightNearest`, `cellAt`) | NaN-Guard (`!Number.isFinite(wx/wz)` → Wasserlinie/0) statt `chunkAt`-Crash | Frame-Loop stirbt nicht mehr (Robustheit; kein FPS-Mittel, aber verhindert Totalausfall nach langem Lauf) | Crash-Stack `billboards.ts:1018 → heightNearest`, reproduziert; Shim zählte 855 232 NaN-Aufrufe im Burst |
+| 2 | `src/render3d/post.ts` + `src/render3d/main.ts` | Host-Stalls bei 4,1 MP isolieren: `?post=0` und `?dbg=noterrain` A/B; danach Depth-of-Field/Blur-Pass oder Ground-Chunk-Textur-Upload drosseln | Host: 133–333-ms-Stalls → Ziel p99 < 33 ms (≙ +8–15 FPS im Mittel); Gerät: kein Gewinn erwartet (dort schon 120 FPS) | p99 133–333 ms nur bei 2560×1600; 1280×800/780×360 = 0 Long-Frames |
+| 3 | `src/render3d/main.ts` (fremd) | `EliteRimLayer` verdrahten (Atlas aus dem BillboardLayer) — falls Elite-Markierung im v2-Spiel gewünscht | Kosten budget-neutral: +1 Draw-Call, ≤ 1 Instanz/Elite; gemessene FX-Ebene mit 25–35 Instanzen kostet 0,007–0,019 ms ⇒ bei 60 Elites ≈ 0,01 ms (< 0,1 % Frame) | `grep EliteRimLayer src/` = nur Definition/Tests/Probes |
+| 4 | `tests/render3d-perf-endgame-burst-budget.test.ts` | Budget-Guard dauerhaft in der Suite | verhindert unbemerktes Wachstum von FX-Instanzen/Draw-Calls; 0 Kosten im Spiel | 6/6 grün |
+
+### Grenzen der Messung
+
+- v2-Bind hat kein `skipTo`; M25 wird mit `timeScale 30` (Tick-Kappe 40)
+  durchgespielt, Kampf erst danach an → M25-Dichte 60–140 statt 300.
+- Spieler-Pose ist im Probe-Browser gepinnt (Isolation vom NaN-Crash); Gegner-
+  und FX-Last sind davon unberührt.
+- Elite-Zahl im Messfenster = 0 (keine lebende Elite zum Probe-M25-Zeitpunkt);
+  Aussagen über Elite-Rim-Kosten stützen sich auf den Render-Graph, nicht auf
+  eine Instanzmessung.
+- Host-iGPU ≠ Zielgerät; Gerätezahlen stammen aus `m11-proto-device-r2`
+  (120 FPS), nicht aus dieser Lane.
