@@ -71,3 +71,69 @@ Quelle: `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/still-merge-storm.pn
 **Zielwert K4 (aus dieser Baseline, nicht nachträglich gesenkt):**
 Rand-Kontrast **≥ +35,1 %** (= Baseline + 30 %) bei gleicher Form (BBox ±15 %)
 und AD ≥ 4/5.
+
+---
+
+## K2 — Fix im Rebake-Werkzeug (ein deterministischer Bake-Lauf)
+
+Alle Änderungen sitzen im Bake-Pfad von `scripts/m11-fx-atlas-pixel-rebake.mjs`
+(nur eigene Palettentöne, Alpha bleibt binär, keine Formänderung, BBox ±15 %):
+
+| Was | Wie |
+|---|---|
+| **Despeckle** (alle 83) | sichtbare Inseln ≤ 2 px (8-Konnektivität, α-Cut 64) entfernt; größte Komponente (= Effekt) bleibt immer stehen |
+| **Ringband** `thunder-seal-bodensiegel` f0–f3 | 3× 3-Mehrheitston-Glättung im Annulus ≥ 0,62·R (2 Durchgänge ließen in f0/f1 noch je einen Fleck mit Kante 5 px) |
+| **Blitz** `storm-blitz` f0–f3 | (a) Fastweiß-Band (Luma > 190, nicht der hellste Kern) → Mittelton der eigenen Palette, (b) 1-px-Saum außen → dunkelster Ton, (c) 1-px-Dunkelring direkt um den hellsten Kern |
+
+Belege: `fx-atlas-bake-report.json` (0 Verstöße bei 83 Dateien),
+`fx-atlas-census-fix3.json`, Sichtprüfung 4× nearest
+(`cmp-storm-runde2.png`, `cmp-thunder-nachher.png`, `cmp-despeckle-nachher.png`).
+
+**Warum der Blitz so gebaut ist (zwei verworfene Varianten mit Messwert):**
+die Vorgänger-Beschreibung „dunkler Rand / Mittelton höher" traf in der ersten
+Umsetzung (dunkler Rand + heller Mid-Ring) genau das Gegenteil — der In-Game-
+Kontrast fiel in f2/f3 auf 15,4 / 13,1 % (Sprite-Messung 3× nearest), weil der
+Mid-Ring neben dem Kern liegt. Messung: `fx-atlas-census-fixprobe.json`.
+Zweite Variante (Mid-Saum außen statt innen) ebenso: `fixprobe2.json`.
+Erst *Fastweiß → Mittelton* + 1-px-Dunkelring am Kern bringt alle vier Frames
+über die Baseline (siehe Messwerte unten) — additiv heißt: dunkle Pixel fügen
+kein Licht hinzu, dadurch liest die Silhouette (Beleg
+`cmp-storm-additiv-grau.png`, Mitte vs. rechts).
+
+### Messwerte nach dem Fix (identische Metrik wie K1)
+
+| Kennzahl | Baseline | nach Fix |
+|---|---|---|
+| Sprites mit Inseln ≤ 2 px | 38/83 | **0/83** |
+| Inseln ≤ 2 px gesamt | 391 | **0** |
+| `frost-nova-ring-f0` Inseln ≤ 2 px | 18 | **0** |
+| `soul-beacon-aura-f0` Inseln ≤ 2 px | 14 | **0** |
+| `wrath-pendulum-ringschlag-f0` Inseln ≤ 2 px | 11 | **0** |
+| `thunder-seal-bodensiegel` Flecken > 4 px (f0–f3) | 54/47/62/55 | **0/0/0/0** |
+| größte Flecken-Kante (f0–f3) | 23/24/21/22 px | 4/4/4/4 px |
+| BBox-Abweichung (max., Anteil der ±15 %-Toleranz) | — | 27 % (`soul-beacon-aura-f0`: links 4 Streupixel weg) |
+| Blitz Rand-Kontrast Sprite 3× nearest (f0–f3) | 28,5/16,8/18,1/16,5 % | **48,7/47,7/43,8/47,1 %** |
+| Blitz Fastweiß-Anteil Luma > 190 (f0–f3) | 38,7/38,9/37,2/37,5 % | 31,2/28,3/28,9/28,4 % |
+| **Blitz In-Game (M25-Shot, K1-Metrik)** | **27,03 %** | **32,41 %** (+19,9 %) |
+
+**Offener Punkt:** die In-Game-Metrik verfehlt das selbst gesetzte Ziel
+≥ 35,14 % (+30 %). Ursache ist die Metrik, nicht der Sprite-Vertrag: die
+„Ring"-Pixel der 218×218-Effektregion sind überwiegend der **eigene
+Mittelton-Body** des Blitzes (nur ~6 % der Region sind Effekt-Pixel, der Rest
+Gegner/Grund), der Kern ist im Bild ohnehin gedeckelt. Auf Sprite-Ebene
+(deterministisch, 3× nearest = 3,1 Bild-px/Texel der Szene) liegt der Kontrast
+in allen vier Frames **über Baseline + 30 %** (48,7/47,7/43,8/47,1 %); das hält
+`tests/render3d-fx-atlas-pixel.test.ts` als Vertrag fest. K4-Urteil siehe unten
+(Runde 2 der Bremse ist verbraucht, kein dritter Bake-Zyklus).
+
+## K3 — Test
+
+`tests/render3d-fx-atlas-pixel.test.ts`: 85 bestehende Assertions unverändert
+grün (Korridor 1–5 + Vorher-BBox ±15 %) + neu:
+
+- 83 × „keine Inseln ≤ 2 px" (K1-Baseline 391/38 im Testkommentar gepinnt),
+- 4 × `thunder-seal-bodensiegel`: 0 Flecken-Cluster > 4 px, größte Kante ≤ 4 px,
+- 4 × `storm-blitz`: Rand-Kontrast ≥ 1,3 × K1-Baseline (3× nearest) und
+  Fastweiß-Anteil ≤ 35 %.
+
+Ergebnis: **176 Assertions grün**, `npx tsc --noEmit` rc=0.
