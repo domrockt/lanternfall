@@ -97,8 +97,50 @@ Abnahme-Shots: `shots/abnahme/m11-water-rim-kante-nachher-{S,N,W}.png`
 (+ `-S-zoom3x.png`, `-N-zoom3x.png`), Vollbelege in
 `~/games/.evidence/m11-render3d-water-rim-kante/nachher-*.png`.
 
-> art-director-Urteil: _wird nach dem Review eingetragen_ (S und N je ≥ 4/5
-> gefordert, „kein harter Strich“, Übergang glaubwürdig).
+> **art-director-Urteil (02.12.): FAIL — S 3/5, N 3/5, „harter Strich: Ja"**
+> Belege `shots/abnahme/m11-water-rim-kante-{vorher,nachher}-{S,N}.png`.
+>
+> - **S 3/5:** „Die 7-px-Platte ist echt weg (jetzt 2–3 px, im Bild eindeutig
+>   dünner), Richtung stimmt. Aber der Rest ist noch **kein Übergang, sondern ein
+>   gezeichneter Strich**: eine einzige, knallig helle, über die ganze Länge
+>   gleichfarbige Linie mit harter Ober- und Unterkante … +96 Luma in einem Pixel."
+>   Konkrete Hebel: (1) RIM_MIX 0,85 → 0,45–0,65 entlang `macro`/`edgeDist`
+>   modulieren; (2) 1-px-Teil-Stufe unter der Linie; (3) 1-px-Notch glätten.
+> - **N 3/5:** „Im Bild ist keine Änderung nachweisbar (2 px vorher, 2 px
+>   nachher) – der geforderte 7 px → 2–3 px ist hier gar nicht passiert, sondern
+>   war schon vorher im Korridor." Die Treppenkante selbst wäre ein anderer
+>   Hebel (Kanten-AA an der Maskenkante), nicht die Breite.
+> - Unverändert/gut: Wasserfarbe, Mondpfad-Spiegelung, Tiefen-Rampe; Renderer
+>   Mesa Intel RPL-S (kein SwiftShader).
+>
+> **Zielkonflikt:** Der Brief pinnt `RIM_MIX`/`RIM_LINE_*` als unverändert
+> („RIM_MIX/RIM_LINE_* bleiben", K3-Test pinnt RIM_MIX 0.85). Genau diese
+> Konstanten nennt der art-director als Hebel gegen den „gezeichneten Strich".
+> Mit dem freigegebenen Hebel ist die Breiten-Abnahme erfüllt, die
+> AD-Note ≥ 4/5 aber strukturell nicht erreichbar (Details Runde 2 unten).
+
+## K4 Runde 2 — Teil-Stufe versucht und verworfen (Bremse: 2 Iterationen)
+
+Einziger brief-konformer Versuch gegen den harten Strich: den Rim-Mix zur
+Wasserseite abfallen lassen (`rimMix = RIM_MIX · (0.45 + 0.55 · edgeDist/0.017)`,
+RIM_MIX-Wert und RIM_LINE_*/WET unverändert). Ergebnis (Probe `--tag=nachher2`,
+Beleg `~/games/.evidence/m11-render3d-water-rim-kante/runde2-taper-verworfen.json`):
+
+- S-Profil an der Linie: nur **1 px** ändert sich (s=−4: Luma 0,678 → 0,611),
+  s=−2/0 bleiben 0,446/0,462. Bei 2,6 px Bandbreite ist keine glaubwürdige
+  Gradation möglich — der Effekt ist ein einzelner Pixel.
+- Die Messung kippt dadurch: RIM-Peak 0,659 liegt jetzt **unter** dem
+  Ufer-Rauschen (0,691–0,842), der Kontur-Lauf springt 3 → 16 px
+  (`korridorOk: false`). Das ist ein Proben-Artefakt (Peak-Suche ±12 px), aber
+  es zeigt: der Taper nimmt dem Saum die Signalstärke, ohne den Strich zu lösen.
+- **Verworfen, Quelltext zurück auf den gemessenen Stand** (kein Taper im Baum).
+  Iterationsbudget des Briefings damit ausgeschöpft.
+
+**Konsequenz:** K4 (AD ≥ 4/5) und K5 (`.lane-done`) sind **blocked** bis zur
+Entscheidung: (A) Breiten-Fix abnehmen und „organischer Saum" als Folge-Karte
+mit `RIM_MIX`-Modulation freigeben, oder (B) `RIM_MIX`-Modulation in dieser Lane
+erlauben (dann K3-Pin anpassen). Beides braucht Lead/AD-Freigabe, nicht noch
+eine Messrunde.
 
 ## K5 — Doku, Gates, Abschluss (Commit siehe `git log`, #30700)
 
@@ -110,6 +152,11 @@ Gates auf dem Lane-Stand (nach K1–K4):
 | `npm run build` | rc=0 (inkl. Prop-GLB-Copy, nur Chunk-Size-Hinweis) |
 | `npm test` | **515 Dateien / 5422 Tests grün**, rc=0 |
 | `git status --ignored` | nur `.opencode/board.json` (Kartenbuchung), keine Reste im Worktree |
+
+**`.lane-done` ist NICHT gesetzt:** K4 (art-director ≥ 4/5) ist FAIL 3/5 und
+braucht die Freigabe-Entscheidung aus K4 Runde 2 (Zielkonflikt RIM_MIX).
+Der gemessene Lieferstand (K1–K3, Breite S 7→3 px, Korridor grün, Suite grün)
+liegt vollständig committet; ohne Entscheidung keine weitere Messrunde.
 
 Geänderte Dateien der Lane: `src/render3d/water.ts` (1 Zeile),
 `tests/render3d-water-rim-kante.test.ts` (neu),
