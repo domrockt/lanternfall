@@ -148,3 +148,19 @@ der Unterschied ist reine Speicher-/Verfahrensart.
 
 Belege: `~/games/.evidence/m11-render3d-atlas-ktx2-rebake/nachher-bind.json` (pass=true),
 `nachher-ingame.json`, `nachher-szene.png`, `diff-szene.png`, `nachher-vram-probe-race.json` (Race-Beleg).
+
+## K4 Vertragstest (#32436)
+
+`tests/render3d-atlas-ktx2-rebake.test.ts` (9 Tests, grün) pinnt ohne Browser:
+
+1. **Manifest ↔ KTX2**: Magic/Header parst, `vkFormat` = Manifest, Kante = `blocks × ATLAS_COLS × CELL`
+   (6 × 4 × 96 = 2304 — keine Hardpin-Zahl), Levelzahl, je Level `ceil(w/bw)·ceil(h/bh)·16` Byte,
+   Summe = `compressedBytes`, `compressedBytes <= 8 000 000`.
+2. **Sheet-Satz**: `manifest.sheets` deckt exakt die `public/v2/enemies/*/atlas.png` auf Platte ab,
+   jeder sha256 stimmt (Sheet-Drift ohne Re-Bake ⇒ **rot**, statt still auf RGBA8 zu fallen),
+   `sheetSetSha256` reproduzierbar, die 8 hardalpha-Typen enthalten.
+3. **Determinismus/Integritaet**: `ktx2Sha256` = sha256 der Datei, `payloadSha256` = sha256 des Manifests
+   ohne `bakedAt` (zwei Bakes ⇒ gleicher Wert, s. K2), `checksum` (FNV-1a-32 des Runtime-Bakes) gesetzt.
+
+Kein `src/render3d/**`-Edit, kein Umgehen des Stale-Guards: der Test dokumentiert nur den gebackenen Stand;
+die Binde-Entscheidung bleibt bei `sprites.ts` (K3 belegt sie im Browser).
