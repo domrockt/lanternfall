@@ -127,15 +127,20 @@ describe("M10 Results-Overlap: 0 Ueberlappungen an allen Aufloesungsprofilen", (
     }
   });
 
-  it("Kopfblock hat >=2px Abstand: Untertitel-Ende 47+oy, Header 50+oy, Total rowsTop-9", () => {
+  it("Kopfblock im 8-px-Takt: Untertitel-Ende 47+oy, Header rowsTop-16, Total rowsTop-8 (AD M1)", () => {
+    // Vertragswechsel m11-ui-results-politur (AD-Befund M1): vorher pinnte dieser
+    // Test den 9-px-Takt (Header 50+oy, Total 59+oy, Zeile 1 68+oy = 2 px/2 px
+    // Luft). Das AD verlangt den 8-px-Rhythmus des Korpus: Header/Total/Zeile 1
+    // liegen auf 52/60/68 (+oy). Der neue Vertrag ist der Grund; er ist in
+    // tests/results-politur.test.ts zusaetzlich als Tupel gepinnt.
     const oy = 45;
     const layout = resultsLayout({ ember: 900 }, { width: 780, oy, rowsTop: 68 });
-    expect(layout.header.y).toBe(50 + oy);
-    expect(layout.totalLabel.y).toBe(59 + oy);
+    expect(layout.header.y).toBe(68 - 16 + oy);
+    expect(layout.totalLabel.y).toBe(68 - 8 + oy);
     expect(layout.rows[0].y).toBe(68 + oy);
-    expect(layout.header.y - (40 + oy + 7)).toBeGreaterThanOrEqual(2);
-    expect(layout.totalLabel.y - (layout.header.y + 7)).toBeGreaterThanOrEqual(2);
-    expect(layout.rows[0].icon.y - (layout.totalLabel.y + 7)).toBeGreaterThanOrEqual(1);
+    expect(layout.header.y - (40 + oy + 7)).toBeGreaterThanOrEqual(4);
+    expect(layout.totalLabel.y - (layout.header.y + 7)).toBe(1);
+    expect(layout.rows[0].y - (layout.totalLabel.y + 7)).toBe(1);
   });
 
   it("12 Waffennamen vollstaendig (2 Zeilen, keine Zeichen verloren)", () => {

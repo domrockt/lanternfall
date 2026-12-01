@@ -68,8 +68,9 @@ describe("M10-results-followup: 3 Abnahme-Formate ohne Ueberlappungen (stress12)
       const lastIconBottom = Math.max(...layout.rows.map((r) => r.icon.y + r.icon.h));
       const panelBottom = 136 + oy + 127; // Panel-Mitte 136+oy, Hoehe 254 (Results.ts)
       expect(lastIconBottom).toBeLessThanOrEqual(panelBottom - 4);
-      // Total-Label bleibt zwischen Header und erster Zeile.
-      expect(layout.totalLabel.y + layout.totalLabel.h).toBeLessThanOrEqual(layout.rows[0].y - 2);
+      // Total-Label bleibt zwischen Header und erster Zeile. m11-ui-results-politur:
+      // 8-px-Raster (AD M1) -> 1 px Luft statt 2, Ueberlappung bleibt ausgeschlossen.
+      expect(layout.totalLabel.y + layout.totalLabel.h).toBeLessThanOrEqual(layout.rows[0].y - 1);
       expect(layout.header.y + layout.header.h).toBeLessThanOrEqual(layout.totalLabel.y);
       // Summenkonsistenz: gerundete Einzelwerte summieren sich zum Gesamt.
       const barsSum = layout.rows.reduce((s, r) => s + r.damage, 0);
