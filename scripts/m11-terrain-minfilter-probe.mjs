@@ -48,7 +48,9 @@
  * KEINE FPS-/Echtzeitmessung -> ohne flock.
  * Aufruf:
  *   node scripts/m11-terrain-minfilter-probe.mjs --tag vorher
- *   node scripts/m11-terrain-minfilter-probe.mjs --tag nachher
+ *   node scripts/m11-terrain-minfilter-probe.mjs --tag nachher [--ref dbg]
+ * (--ref wählt den Referenz-JSON für die Gates; `dbg` = Kontrolllauf mit dem in
+ *  #15987 genannten NearestMipmapLinear-Zustand, `vorher` = Ist-Stand K1.)
  * Belege (kein Deliverable): ~/games/.evidence/m11-render3d-terrain-minfilter/
  */
 import { createRequire } from "node:module";
@@ -67,6 +69,9 @@ function arg(name, fallback) {
 }
 
 const TAG = String(arg("tag", "vorher"));
+/** Referenz-Lauf für den Gate-Vergleich (Default `vorher`; für den Kartenstand
+ *  aus #15987: `--ref dbg` = Kontrolllauf mit NearestMipmapLinear). */
+const REF = String(arg("ref", "vorher"));
 const OUT = resolve(arg("out", join(homedir(), "games/.evidence/m11-render3d-terrain-minfilter")));
 const VW = 1280;
 const VH = 720;
@@ -83,6 +88,7 @@ const result = {
   card: "#15987",
   lane: "m11-render3d-terrain-minfilter",
   tag: TAG,
+  refTag: REF,
   at: new Date().toISOString(),
   scope: "TerrainRing (src/render3d/terrain.ts) standalone, reiner Textur-Sampler (setDebugBasic), Wasser im Masken-Pass aus",
   resolution: { viewport: `${VW}x${VH}`, buffer: `${VW}x${VH}` },
@@ -360,7 +366,7 @@ try {
 // ---------- Vergleich + Gate (nachher gegen vorher) -------------------------
 
 if (TAG !== "vorher") {
-  const beforePath = join(OUT, "minfilter-vorher.json");
+  const beforePath = join(OUT, `minfilter-${REF}.json`);
   try {
     const before = JSON.parse(readFileSync(beforePath, "utf8"));
     const cmp = {};
@@ -390,7 +396,7 @@ if (TAG !== "vorher") {
       poseGateList.push(g);
     }
     gates.textureMemory = texMemRatio <= GATE.texMemRatio;
-    result.compare = { texMemRatio, poses: cmp, gates, adMin: GATE.adMin };
+    result.compare = { refTag: REF, texMemRatio, poses: cmp, gates, adMin: GATE.adMin };
     result.pass =
       result.errors.length === 0 &&
       result.rendererValid &&
@@ -398,7 +404,7 @@ if (TAG !== "vorher") {
       poseGateList.length > 0 &&
       poseGateList.every((g) => g.farFlicker && g.farMean && g.nearMean);
   } catch (err) {
-    result.errors.push(`Vergleich gegen vorher fehlt: ${String(err)}`);
+    result.errors.push(`Vergleich gegen ${REF} fehlt: ${String(err)}`);
   }
 } else {
   result.pass = result.errors.length === 0 && result.rendererValid;
