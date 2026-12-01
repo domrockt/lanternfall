@@ -1,0 +1,63 @@
+{
+  "id": "mudling",
+  "familie": "nicht-humanoid (Blob-Klasse, Schlammling)",
+  "cellPx": 96,
+  "cols": 4,
+  "rows": 4,
+  "worldHeightM": 0.94,
+  "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
+  "framesSource": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "dirsSource": [
+    0,
+    2,
+    4,
+    "mirror(2)"
+  ],
+  "herleitung": "Enforced Forge-Sheet (Runde 3) 20261201-125135-mudling-bd19/mudling_albedo.png (512px-Zellen, 8x8) -> Union-Bbox-Crop + 4 px Rand -> LANCZOS auf 96-px-Zellen (4x4, Zeile 3 = Spiegel Zeile 1), danach Palette-Re-Snap auf result.json.palette_out (#06070c, #0a0e16, #ffeeb0, #16261e, #22382a, #3d5a38, #6f9b58) und harte Alpha (Schwelle 128). Lane m11-assets-enforced-sheets-import-ad.",
+  "quelle": {
+    "doneDir": "20261201-125135-mudling-bd19",
+    "albedo": "mudling_albedo.png",
+    "albedoSha256_16": "9de392bd1b6eb018",
+    "bakeId": "mudling-bd19",
+    "atlasSha256": "b200428ac2e573e50b1136980d8e98eaa8ba07a125388287e270d44d8a062b14",
+    "paletteReSnap": {
+      "colors": [
+        "#06070c",
+        "#0a0e16",
+        "#ffeeb0",
+        "#16261e",
+        "#22382a",
+        "#3d5a38",
+        "#6f9b58"
+      ],
+      "exactBeforePct": 41.5,
+      "snappedPx": 43629,
+      "hardAlphaByte": 128
+    }
+  },
+  "zellframing": {
+    "lane": "m11-assets-enforced-sheets-import-ad",
+    "art": "Union-Bbox-Crop + Rand-Inset aus dem 8x8-Forge-Kontaktbogen, 384²/4×4 à 96 px",
+    "srcCell": 277,
+    "window": {
+      "x0": -9,
+      "y0": -8,
+      "side": 297
+    },
+    "marginPx": 4,
+    "quelle": "20261201-125135-mudling-bd19/mudling_albedo.png",
+    "beruehrt": {
+      "top": 0,
+      "bottom": 0
+    },
+    "zellen": {
+      "gefuellt": 16,
+      "gesamt": 16
+    }
+  }
+}

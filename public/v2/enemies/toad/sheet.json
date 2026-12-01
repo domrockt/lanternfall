@@ -1,0 +1,64 @@
+{
+  "id": "toad",
+  "familie": "nicht-humanoid (Kriecher/Blob-Klasse, Kroetenmensch)",
+  "cellPx": 96,
+  "cols": 4,
+  "rows": 4,
+  "worldHeightM": 0.74,
+  "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
+  "framesSource": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "dirsSource": [
+    0,
+    2,
+    4,
+    "mirror(2)"
+  ],
+  "herleitung": "Enforced Forge-Sheet (Runde 3) 20261201-131830-toad-de5c/toad_albedo.png (512px-Zellen, 8x8) -> Union-Bbox-Crop + 4 px Rand -> LANCZOS auf 96-px-Zellen (4x4, Zeile 3 = Spiegel Zeile 1), danach Palette-Re-Snap auf result.json.palette_out (#06070c, #ef9130, #ffb84d, #ffd77a, #16261e, #22382a, #3d5a38, #6f9b58) und harte Alpha (Schwelle 128). Lane m11-assets-enforced-sheets-import-ad.",
+  "quelle": {
+    "doneDir": "20261201-131830-toad-de5c",
+    "albedo": "toad_albedo.png",
+    "albedoSha256_16": "c96ce31a43582912",
+    "bakeId": "toad-de5c",
+    "atlasSha256": "b64738972493b37bf3fa7115a2ffd2d29709815fefaf9bbc062c112300d4ddcb",
+    "paletteReSnap": {
+      "colors": [
+        "#06070c",
+        "#ef9130",
+        "#ffb84d",
+        "#ffd77a",
+        "#16261e",
+        "#22382a",
+        "#3d5a38",
+        "#6f9b58"
+      ],
+      "exactBeforePct": 26.53,
+      "snappedPx": 33748,
+      "hardAlphaByte": 128
+    }
+  },
+  "zellframing": {
+    "lane": "m11-assets-enforced-sheets-import-ad",
+    "art": "Union-Bbox-Crop + Rand-Inset aus dem 8x8-Forge-Kontaktbogen, 384²/4×4 à 96 px",
+    "srcCell": 281,
+    "window": {
+      "x0": -5,
+      "y0": -5,
+      "side": 292
+    },
+    "marginPx": 4,
+    "quelle": "20261201-131830-toad-de5c/toad_albedo.png",
+    "beruehrt": {
+      "top": 0,
+      "bottom": 0
+    },
+    "zellen": {
+      "gefuellt": 16,
+      "gesamt": 16
+    }
+  }
+}
