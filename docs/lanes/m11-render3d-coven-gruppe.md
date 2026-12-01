@@ -245,3 +245,12 @@ Live-Pfad gehängt wird. Diese Lane hat keine `main.ts`-Änderung (Briefing).
 Der Diff ändert nur `bosses.ts` (Coven-Gruppen-Layer, Define-gated),
 Tests, Probe-Skript und Doku — BellGolem/MoorQueen/Brücken unberührt
 (Erhalt-Pins + Suite 5043 grün, Build grün, tsc rc=0).
+
+**Merge 2026-12-01:** Lane vor dem Merge auf main rebasiert (Basis war 159
+Commits alt; `.opencode/board.json`-Konflikte je Commit zugunsten main gelöst),
+danach tsc rc=0, Build grün, Suite **5119** grün. Merge `34bbe2a6`
+(`--no-ff`), `.lane-done` nach dem Merge entfernt (`5815fe48`).
+Kontroll-Shots auf main: `shots/merge-m11-render3d-coven-gruppe-check-960.png`
+und `…-check-1280.png` (+ Sidecars) — Spielfeld voll gerendert, keine schwarzen
+Löcher, 0 JS-Fehler. Lane-Karten auf main: #29648-#29652 (done), Asset-Rest
+#29653 (backlog).
