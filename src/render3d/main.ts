@@ -53,6 +53,7 @@ import {
   createHudOverlay,
   demoHudCoreState,
   hudContentScaleStep,
+  hudDisplayScale,
   hudDisplaySize,
   hudShownScale,
   hudViewModelWithBoss,
@@ -75,19 +76,87 @@ import { SeededRng } from "../logic/rng";
 // per Query-Param `?res=native|75|50|host` — native ist der Gerät-Standard
 // (2560×1600, Redmi Pad); `host` (1280×720) dient NUR der Host-Aufnahme in der
 // Fenster-Auflösung (Sicht-Belege m11-proto-sight), keine Gerätestufe.
+//
+// K1 (Lane m11-render3d-res-stufen-auto): OHNE `?res` wählt der Entry die
+// automatische Stufe (pickAutoResStage) statt fest `native`; dafür die kleinen
+// Stufen `640` (640×360) und `960` (960×540). K0-Messung (Vorher): native in
+// einem 640×360-Fenster liefert HP-Box 4,95 CSS-px, in 960×540 7,43 px —
+// beides unlesbar. `?res=…` gewinnt unverändert IMMER.
 const RES_STAGES = {
   native: { w: 2560, h: 1600 },
   "75": { w: 1920, h: 1200 },
   "50": { w: 1280, h: 800 },
   host: { w: 1280, h: 720 },
+  "960": { w: 960, h: 540 },
+  "640": { w: 640, h: 360 },
 } as const;
 type ResStage = keyof typeof RES_STAGES;
 
+/** HUD-Kern-Messlatte (K0): die HP-Box der hud-core-Zone ist 9 Content-px hoch. */
+export const HUD_HP_BOX_CONTENT_PX = 9;
+/** Lesbarkeitsgrenze (Briefing/Karte #34018): HUD-Kern >= 8 CSS-px. */
+export const HUD_MIN_HP_CSS_PX = 8;
+
+/**
+ * HP-Box-Höhe einer Stufe in CSS-px bei gegebenem Viewport — exakt die Skala,
+ * die `resize()` (main.ts:889-911) anwendet: Inhaltsskala k =
+ * hudContentScaleStep(Backing), Anzeigeskala shown = hudShownScale(
+ * hudDisplayScale(...)). Rein (kein DOM) — K1/K4-Test pinnt sie.
+ */
+export function hudHpBoxCss(
+  viewW: number, viewH: number, stage: { w: number; h: number }, dpr: number,
+): number {
+  const scale = hudDisplayScale(viewW, viewH, stage.w, stage.h, dpr);
+  const shown = hudShownScale(viewW, viewH, stage.w, stage.h, scale);
+  return HUD_HP_BOX_CONTENT_PX * hudContentScaleStep(stage.w, stage.h) * shown;
+}
+
+/**
+ * Automatische Stufen-Wahl (K1, rein + deterministisch): die GRÖSSTE Stufe
+ * (Fläche), deren HP-Box in CSS-px >= HUD_MIN_HP_CSS_PX bleibt. Erfüllt keine
+ * Stufe die Grenze, gewinnt die mit der größten HP-Box-Höhe (kleinste Stufe) —
+ * nie die unlesbare native.
+ *
+ * Vorher/Nachher belegt (K0/K3): Zielgerät 1280 CSS × dpr 2 → native 9,0 px →
+ * native gewinnt (bitgleich). 1280×720 dpr 1 → native 8,1 px → ebenfalls
+ * unverändert. 960×540 dpr 1 → native 6,08 px < 8 → `960` (9,0 px).
+ * 640×360 dpr 1 → nur `640` erreicht 9,0 px.
+ */
+export function pickAutoResStage(
+  viewW: number, viewH: number, dpr: number,
+): ResStage {
+  if (!(viewW > 0) || !(viewH > 0) || !(dpr > 0)) return "native";
+  let best: ResStage | null = null;
+  let bestArea = -1;
+  let fallback: ResStage = "native";
+  let fallbackHp = -1;
+  for (const name of Object.keys(RES_STAGES) as ResStage[]) {
+    const s = RES_STAGES[name];
+    const hp = hudHpBoxCss(viewW, viewH, s, dpr);
+    const area = s.w * s.h;
+    if (hp > fallbackHp) {
+      fallback = name;
+      fallbackHp = hp;
+    }
+    if (hp >= HUD_MIN_HP_CSS_PX && area > bestArea) {
+      best = name;
+      bestArea = area;
+    }
+  }
+  return best ?? fallback;
+}
+
 function resolveResStage(): ResStage {
   const value = new URLSearchParams(location.search).get("res");
-  if (value === null || value === "") return "native";
+  if (value === null || value === "") {
+    // K1: keine Vorgabe → automatische Stufe (HUD-Lesbarkeit vor Gerätebild).
+    return pickAutoResStage(
+      window.innerWidth, window.innerHeight,
+      typeof devicePixelRatio === "number" ? devicePixelRatio : 1,
+    );
+  }
   if (value in RES_STAGES) return value as ResStage;
-  console.warn(`?res=${value} unbekannt — erlaubt: native|75|50|host; verwende native`);
+  console.warn(`?res=${value} unbekannt — erlaubt: ${Object.keys(RES_STAGES).join("|")}; verwende native`);
   return "native";
 }
 
