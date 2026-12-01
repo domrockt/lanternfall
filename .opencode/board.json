@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32689,
+  "next": 32754,
   "cards": [
     {
       "id": 1,
@@ -51091,6 +51091,57 @@
       ],
       "created": "2026-12-01T14:51:14Z",
       "updated": "2026-12-01T14:51:21Z"
+    },
+    {
+      "id": 32749,
+      "title": "m11-render3d-pilzglow-kappe-dampf K1: Probe + VORHER-Commit",
+      "description": "scripts/m11-pilzglow-kappe-dampf-probe.mjs (Muster m11-rim-kappe-probe.mjs, 1280x720, Kappenpunkt ~482,3/234,9) mit VOR der Messung fixierten Gates im Skriptkopf. Lauf erzeugt VORHER-JSON in ~/games/.evidence/m11-render3d-pilzglow-kappe-dampf/ + Kontaktbogen shots/abnahme/m11-pilzglow-kappe-vorher-kontakt.png. Abnahme: JSON vorhanden, 0 JS-Fehler, Renderer nicht SwiftShader, stabilityPx=0, Commit VOR erstem Fix-Commit.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T15:33:56Z",
+          "by": "build",
+          "text": "todo → doing: Start: Probe aus Vorlage m11-rim-kappe-probe.mjs, 1280x720, Gates im Skriptkopf fixiert."
+        }
+      ],
+      "created": "2026-12-01T15:33:52Z",
+      "updated": "2026-12-01T15:33:56Z"
+    },
+    {
+      "id": 32750,
+      "title": "m11-render3d-pilzglow-kappe-dampf K2: FIX lights.ts Nahband-Dämpfung",
+      "description": "Nur src/render3d/lights.ts: Scheiben-Opacity + Glow-Größe im Nahband dämpfen (reine Funktion, deterministisch), weicher Falloff ohne harte Textur-Kante, kleiner Glut-Kern bleibt. Keine Änderung an Laterne/Mond/Post, kein globales Abdunkeln, props.ts/post.ts/worldfield.ts/main.ts tabu. Abnahme: tsc rc=0 und Diff ausschliesslich lights.ts.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T15:33:52Z",
+      "updated": "2026-12-01T15:33:52Z"
+    },
+    {
+      "id": 32751,
+      "title": "m11-render3d-pilzglow-kappe-dampf K3: Test Nahband-Dämpfung",
+      "description": "tests/render3d-pilzglow-kappe-dampf.test.ts pinnt (a) Nahband-Dämpfungsfaktor (Opacity/Scale) als reine Funktion (fern=1, nah<1, monoton, Grenzen), (b) Bodenlicht im Laternenkreis unverändert (K1-Wert als Konstante, Toleranz ±15 %), (c) Determinismus zweier Aufrufe identisch. Abnahme: npx vitest run tests/render3d-pilzglow-kappe-dampf.test.ts grün.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T15:33:52Z",
+      "updated": "2026-12-01T15:33:52Z"
+    },
+    {
+      "id": 32752,
+      "title": "m11-render3d-pilzglow-kappe-dampf K4: NACHHER-Messung + Gates + AD",
+      "description": "Dieselbe eingefrorene Probe --label nachher. Gates: Kappen-Rim-Anteil >=200 Luma <=31 %, Blass-Saum <=60 px, Kontrast Kappe/Boden 1,20-1,40, node scripts/m11-boden-licht-probe.mjs --gate PASS, 0 JS-Fehler, Renderer Mesa iGPU, tsc/build/Suite grün, art-director >=4/5 auf 1280x720 UND 2560x1600.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T15:33:52Z",
+      "updated": "2026-12-01T15:33:52Z"
+    },
+    {
+      "id": 32753,
+      "title": "m11-render3d-pilzglow-kappe-dampf K5: Lane-Doku + Abschluss",
+      "description": "docs/lanes/m11-render3d-pilzglow-kappe-dampf.md mit Vorher/Nachher-Tabelle, Hebel + Datei:Zeile, AD-Urteil; .lane-done nur bei erfüllten K4-Gates. Abnahme: Doku enthält alle K4-Zahlen mit Belegpfad, git status clean.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T15:33:52Z",
+      "updated": "2026-12-01T15:33:52Z"
     }
   ]
 }
