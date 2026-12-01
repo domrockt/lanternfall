@@ -11,6 +11,14 @@
  *
  * Höhe ist Kulisse (§7.1): Kamera/Billboards/Requisiten sampling
  * heightNearest() aus demselben Höhenraster.
+ *
+ * Robustheit (Lane m11-render3d-worldfield-nan-halt, K2): nicht-finite
+ * Weltkoordinaten (NaN, ±Infinity) werden an der Eintrittsstelle von
+ * heightNearest/cellAt/chunkAt auf die FELDMITTE abgebildet — gültige
+ * Koordinaten bleiben bitgleich, es gibt keinen globalen Clamp. Vorher warf
+ * `chunkAt` bei NaN (`field[NaN] → undefined.cx`) und riss den Frame-Loop mit
+ * (BillboardLayer.update → heightNearest). Beleg: docs/lanes/
+ * m11-render3d-worldfield-nan-halt.md.
  */
 import * as THREE from "three";
 import { C, PAL } from "../palette";
@@ -106,9 +114,24 @@ export function hashR(x: number, y: number, s: number): number {
   return (h >>> 0) / 4294967296;
 }
 
+/** Lane m11-render3d-worldfield-nan-halt (K2): nicht-finite Weltkoordinate →
+ *  definierter Ersatz = Feldmitte. Gültige Koordinaten werden NICHT verändert
+ *  (kein globaler Clamp → kein Terrain-Drift). Warum Feldmitte: für NaN gibt es
+ *  keine „nächste" Position; die Mitte ist ein garantiert existierender Punkt
+ *  im Feld, also liefert der Aufruf eine echte Rasterhöhe statt eines
+ *  Sonderwerts — Kamera/Billboards springen dadurch nicht aus dem Feld.
+ *  (Allein `Math.min/max` reicht NICHT: `Math.min(3, NaN)` ist NaN, der Index
+ *  wird `field[NaN]` → `undefined.cx` → TypeError und der Frame-Loop stirbt.) */
+const FIELD_MID_M = FIELD_M / 2;
+function finiteAxis(v: number): number {
+  return Number.isFinite(v) ? v : FIELD_MID_M;
+}
+
 function chunkAt(wx: number, wz: number): ChunkTerrain {
-  const cx = Math.min(FIELD_CHUNKS - 1, Math.max(0, Math.floor(wx / CHUNK_SIZE)));
-  const cy = Math.min(FIELD_CHUNKS - 1, Math.max(0, Math.floor(wz / CHUNK_SIZE)));
+  const x = finiteAxis(wx);
+  const z = finiteAxis(wz);
+  const cx = Math.min(FIELD_CHUNKS - 1, Math.max(0, Math.floor(x / CHUNK_SIZE)));
+  const cy = Math.min(FIELD_CHUNKS - 1, Math.max(0, Math.floor(z / CHUNK_SIZE)));
   return field[cy * FIELD_CHUNKS + cx];
 }
 
@@ -123,20 +146,31 @@ function chunkAt(wx: number, wz: number): ChunkTerrain {
  *  höher — AUF der sichtbaren Fläche statt darunter (gleiche Bug-Klasse). */
 export const WATER_PLANE_Y = 0.02;
 
-/** Nächste Rasterhöhe (1 m) an Weltposition — Kulisse für Kamera/Props/Billboards. */
+/** Nächste Rasterhöhe (1 m) an Weltposition — Kulisse für Kamera/Props/Billboards.
+ *  Nicht-finite x/z (NaN, ±Infinity) werden auf die Feldmitte abgebildet
+ *  (finiteAxis) und liefern eine endliche Höhe — der Frame-Pfad (Billboards,
+ *  Kamera) darf an einer kaputten Koordinate nicht sterben (K2). */
 export function heightNearest(wx: number, wz: number): number {
-  const c = chunkAt(wx, wz);
-  const gx = Math.min(GRID - 1, Math.max(0, Math.round(wx) - c.cx * CHUNK_SIZE));
-  const gy = Math.min(GRID - 1, Math.max(0, Math.round(wz) - c.cy * CHUNK_SIZE));
+  const x = finiteAxis(wx);
+  const z = finiteAxis(wz);
+  const c = chunkAt(x, z);
+  const gx = Math.min(GRID - 1, Math.max(0, Math.round(x) - c.cx * CHUNK_SIZE));
+  const gy = Math.min(GRID - 1, Math.max(0, Math.round(z) - c.cy * CHUNK_SIZE));
   const h = c.heights[gy * GRID + gx];
+  // Letzte Schranke: nur ein beschädigtes Chunk kann hier NaN/undefined liefern.
+  if (!Number.isFinite(h)) return WATER_PLANE_Y;
   return h < WATER_PLANE_Y ? WATER_PLANE_Y : h;
 }
 
-/** Zellklasse an Weltposition (WALKABLE/ROCK/WATER/CLIFF). */
+/** Zellklasse an Weltposition (WALKABLE/ROCK/WATER/CLIFF).
+ *  Nicht-finite x/z → Feldmitte (wie heightNearest), damit auch die
+ *  Begehbarkeits-Abfrage nie wirft. */
 export function cellAt(wx: number, wz: number): number {
-  const c = chunkAt(wx, wz);
-  const gx = Math.min(CHUNK_SIZE - 1, Math.max(0, Math.floor(wx) - c.cx * CHUNK_SIZE));
-  const gy = Math.min(CHUNK_SIZE - 1, Math.max(0, Math.floor(wz) - c.cy * CHUNK_SIZE));
+  const x = finiteAxis(wx);
+  const z = finiteAxis(wz);
+  const c = chunkAt(x, z);
+  const gx = Math.min(CHUNK_SIZE - 1, Math.max(0, Math.floor(x) - c.cx * CHUNK_SIZE));
+  const gy = Math.min(CHUNK_SIZE - 1, Math.max(0, Math.floor(z) - c.cy * CHUNK_SIZE));
   return c.mask[gy * CHUNK_SIZE + gx];
 }
 
