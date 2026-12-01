@@ -52,7 +52,7 @@ Kontaktbogen der Wahl: `shots/abnahme/m11-gegner-reforge-w3-konzepte.png`.
 
 Figuren-Rezepte (Anlauf 1): `assets/recipes/enemies/{slime,mudling,horror,wolf,toad,bomber,treant,centipede}.json`
 mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
-| slime | H | 1 | | | | | | – |
+| slime | H | 1 | 20261201-123946-slime-37a2 | done | 24,94 | (K3) | | offen |
 | horror | H | 1 | | | | | | – |
 | wolf | W | 1 | | | | | | – |
 | toad | W | 1 | | | | | | – |
@@ -73,7 +73,7 @@ Gruppe H kein `rigged`; `qa.pin_share_pct` hier eintragen (< 45,99 = Warnsignal,
 
 | Typ | Job-ID | Status | seconds | rigged? | pin_share % | Albedo | Note |
 |---|---|---|---|---|---|---|---|
-| slime | 20261201-123946-slime-37a2 | running | | | | | |
+| slime | 20261201-123946-slime-37a2 | done | 373 | nein (hover) | 24,94 | 2192x2192 (274 px/Zelle) | < 45,99 Warnsignal; Profil-Augen per Vision auf profile_heads pruefen |
 | horror | | | | | | | |
 | mudling | | | | | | | |
 | wolf | | | | | | | |
