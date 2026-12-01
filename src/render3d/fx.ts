@@ -137,7 +137,8 @@ export const FX_RING = {
  * liveQuads 128/128, Haelfte der Glows 12–40 m fern, Overdraw ohne
  * Lesbarkeitsgewinn). Staffelung:
  * - **LOD:** Billboard-Glows zwischen `lodNearM` und `lodFarM` blenden
- *   linear aus, jenseits von `lodFarM` werden sie gar nicht mehr gerendert
+ *   linear bis auf den Alpha-Boden `minAlpha` aus (K3 dieser Lane), jenseits
+ *   von `lodFarM` werden sie gar nicht mehr gerendert
  *   (Slot bleibt aktiv und altert weiter — nur die INSTANZ entfaellt).
  * - **Cap:** `capQuads`/`capRings` sind harte Obergrenzen GERENDERTER
  *   Instanzen. Ueber dem Cap werden die fernsten zuerst nicht gerendert —
@@ -148,12 +149,22 @@ export const FX_RING = {
  *   kein LOD (alle Distanzen 0), das Cap greift nach Slot-Index.
  * Ringe bewusst OHNE Distanz-LOD: Boss-/Level-Up-Ringe sind seltene,
  * spielrelevante Signale; das Ring-Cap greift erst im Extremfall.
+ *
+ * Fenster-Messung (Lane m11-render3d-fx-lod-fenster K1, Probe am echten
+ * Game-Entry, Mesa RPL-S): die Spiel-Kamera (dist 25, tilt 50°, fov 25) sieht
+ * den Boden von 9,98 m (unterer Rand) bis **24,84 m (oberer Bildrand)** vor
+ * der Kamera. Das alte Fenster 9..18 m deckte davon nur 73 % — jenseits 18 m
+ * war das ferne Bilddrittel effektlos (Probe: 21/24 m renderedQuads 0,
+ * lodSkippedQuads 1). Das Fenster reicht deshalb bis an den gemessenen
+ * Bildrand (farM 25), damit die LOD-Kante NICHT im sichtbaren Bild liegt;
+ * die Daempfung endet im Fernband auf dem Alpha-Boden statt auf 0.
  */
 export const FX_LOD = {
-  nearM: 9,
-  farM: 18,
+  nearM: 10,
+  farM: 25,
   bandM: 2,
   maxBands: 64,
+  minAlpha: 0.4,
 } as const;
 
 /** Standard-Nutzungs-Caps (gerenderte Instanzen; konfigurierbar je Option). */
