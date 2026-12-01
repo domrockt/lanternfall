@@ -52662,7 +52662,7 @@
       "id": 33222,
       "title": "m11-render3d-gegner-hoehe-zellkompensation K0 VERIFY-FIRST: Zellinhalt + Ist-Bildhoehe 21 Typen messen",
       "description": "Alpha-BBox je 96er-Zelle aus public/v2/enemies/<typ>/atlas.png (nur lesen) + gerenderte Bildhoehe je Typ (Masken-Probe). Tabelle Typ -> InhaltsH/ZellPx -> Ist%% -> Soll%% in docs/JSON. Abnahme: 21 Typen gemessen, Renderer-String notiert, Ist-Werte im Zielband -> Befund commit + .lane-done ohne src-Aenderung.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-01T17:27:49Z",
@@ -52673,10 +52673,15 @@
           "at": "2026-12-01T17:55:25Z",
           "by": "build",
           "text": "doing → review: K0 VERIFY-FIRST belegt: 21/21 Typen im Band, max |dMid| 0,24 pp (Band 6-8 %·h/1,1 ±0,3), Bake-Fill == Atlas-Fill (Δ0,000), Renderer Mesa Intel gueltig, 0 JS-Fehler. Commit b4fec52e4, Test 8/8, tsc rc=0, build rc=0. Belege ~/games/.evidence/m11-render3d-gegner-hoehe-zellkompensation/."
+        },
+        {
+          "at": "2026-12-01T18:43:16Z",
+          "by": "build",
+          "text": "review → done: K0 VERIFY-FIRST abgeschlossen: 21/21 Typen im Band (max |dMid| 0,24 pp), Bedarf bereits auf main geschlossen. Commit b4fec52e4; AD-R2 PASS 4/5 auf denselben Belegen."
         }
       ],
       "created": "2026-12-01T17:27:39Z",
-      "updated": "2026-12-01T17:55:25Z"
+      "updated": "2026-12-01T18:43:16Z"
     },
     {
       "id": 33223,
@@ -52727,25 +52732,36 @@
       "id": 33226,
       "title": "m11-render3d-gegner-hoehe-zellkompensation K4 AD-Abnahme scene-review-vs-target",
       "description": "Kontaktbogen + Ingame >= 4/5: Groessen stimmen, Silhouetten nicht verzerrt (Seitenverhaeltnis), keine Fusslinien-Schwebe, Pixel-Schaerfe wie Vorlane.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-01T17:55:25Z",
           "by": "build",
           "text": "todo → doing: AD-Abnahme des Ist-Stands laeuft auf Kontaktbogen + Ingame-Shot (scene-review-vs-target)."
+        },
+        {
+          "at": "2026-12-01T18:43:16Z",
+          "by": "build",
+          "text": "doing → done: AD-R1 FAIL (Fusslinie 2/5) behoben mit K4c (per-Zelle-Bodenoffset, billboards.ts, Commit 8aa698647); alle 20 Bodenklassen |Fuss| <=0,9 px. AD-R2 PASS 4/5. Commit d1de5ed7e."
         }
       ],
       "created": "2026-12-01T17:27:39Z",
-      "updated": "2026-12-01T17:55:25Z"
+      "updated": "2026-12-01T18:43:16Z"
     },
     {
       "id": 33227,
       "title": "m11-render3d-gegner-hoehe-zellkompensation K5 Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-gegner-hoehe-zellkompensation.md (Tabelle, Hebel, Vorher/Nachher, AD-Urteil, Pins) + .lane-done. Abnahme: npm test gruen, tsc/build rc=0, Belege in ~/games/.evidence/ und shots/abnahme/.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T18:43:16Z",
+          "by": "build",
+          "text": "todo → done: Doku + .lane-done: tsc rc=0, npm test 546/5875 gruen, build rc=0, Belege in ~/games/.evidence/... und shots/abnahme/. Commit 4c46b131f."
+        }
+      ],
       "created": "2026-12-01T17:27:39Z",
-      "updated": "2026-12-01T17:27:39Z"
+      "updated": "2026-12-01T18:43:16Z"
     }
   ]
 }
