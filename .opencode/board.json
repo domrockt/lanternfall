@@ -47831,57 +47831,91 @@
       "id": 30144,
       "title": "m11-perf-endgame-burst-budget K1: Baseline v2-Endgame 780x360@3 (3 Laeufe, JSON+Renderer)",
       "description": "Probe scripts/m11-perf-endgame-burst-probe.mjs: v2-Game-Entry (?sim=bind), intern 780x360 bei DPR3, Phase Burst 500 + M25. Je Lauf fpsMin/fpsAvg, Frame p95, renderer.info calls/tris, fx liveQuads/renderedQuads/update-ms. Akzeptanz vorab: M25 >= 50 FPS, Burst 640 >= 55, keine FX-Regression. Belege ~/games/.evidence/m11-perf-endgame-burst-budget/. 3 Laeufe unter flock, Minimum zaehlt.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T04:22:44Z",
           "by": "build",
           "text": "todo → doing: Lane-Start: Probe fuer v2-Game-Entry (dist/render3d, ?sim=bind) bauen, 780x360@3, Burst 500 + M25, 3 Laeufe unter flock."
+        },
+        {
+          "at": "2026-12-01T05:15:28Z",
+          "by": "build",
+          "text": "doing → review: 3 Laeufe native 2560x1600 + 3 Laeufe 780x360@3 unter flock, Mesa RPL-S, 0 JS-Fehler. Commit 2df002cb. Belege in games/.evidence/m11-perf-endgame-burst-budget/. Kriterium 780x360@3 bereits 60 FPS; native M25 min 45,9 / Burst min 45,5, fpsMin1s 34,9/35,8; Ursache: periodische 100-183ms-Stalls (p95 16,8)."
         }
       ],
       "created": "2026-12-01T04:22:37Z",
-      "updated": "2026-12-01T04:22:44Z"
+      "updated": "2026-12-01T05:15:28Z"
     },
     {
       "id": 30145,
       "title": "m11-perf-endgame-burst-budget K2: Attribution — welcher Layer kostet wie viel ms",
       "description": "Mit den K1-Belegen + fx.ms/ms.billboards/post renderMs belegen, welcher Layer Frame-Zeit kostet (Anteil ms, Draw-Calls, Instanzen). Nur den belegten Hebel in fx.ts/eliteRim.ts benennen, Aenderung als benannte Konstante. Ergebnis im JSON/Doku, ein Commit.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T05:15:33Z",
+          "by": "build",
+          "text": "todo → doing: Attribution: --nofx-A/B, Aufloesungsvergleich, fx.ms/billboards/post auf Long-Frame-Fenstern."
+        },
+        {
+          "at": "2026-12-01T05:46:24Z",
+          "by": "build",
+          "text": "doing → review: K2 Attribution: FX update 0,007-0,019 ms (0,04 %), A/B disposed FX ohne FPS-Wirkung, Stalls nur bei 2560x1600 (1280x800/780x360 sauber). Commit 23f4dfee."
+        }
+      ],
       "created": "2026-12-01T04:22:37Z",
-      "updated": "2026-12-01T04:22:37Z"
+      "updated": "2026-12-01T05:46:24Z"
     },
     {
       "id": 30146,
       "title": "m11-perf-endgame-burst-budget K3: Fix + Nachmessung (gleiche Probe)",
       "description": "Belegten Hebel in fx.ts (bzw. eliteRim.ts) umsetzen, gleiche Probe wie K1 3 Laeufe. Ziel: >= 4 FPS im M25-Lauf oder >= 15 % Frame-Zeit-Reduktion im Layer. FX-/Elite-Optik bleibt (Sicht-Shot).",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T05:46:24Z",
+          "by": "build",
+          "text": "todo → review: K3: kein src-Fix belegt (Zielpfad 780x360@3 bereits 59,4/59,1 FPS); Budget-Guard-Test 6 Pins statt Schein-Fix. Commit bc57ae6b."
+        }
+      ],
       "created": "2026-12-01T04:22:37Z",
-      "updated": "2026-12-01T04:22:37Z"
+      "updated": "2026-12-01T05:46:24Z"
     },
     {
       "id": 30147,
       "title": "m11-perf-endgame-burst-budget K4: Erhalt-Beleg (Shots, Zahlen, Suite)",
       "description": "Sicht-Shots Burst + ruhige Szene vorher/nachher, FX-Anzahl und Elite-Rim-Sichtbarkeit als Zahl, 0 JS-Fehler, npm test gruen, npx tsc --noEmit rc=0. Kein Tuning der Abnahme-Szene.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T05:46:24Z",
+          "by": "build",
+          "text": "todo → review: K4 Erhalt: Shots 780+native (FX sichtbar, 500er-Teppich), 0 JS-Fehler, Suite 5166/5166, build rc=0. Commit 7795d768."
+        }
+      ],
       "created": "2026-12-01T04:22:37Z",
-      "updated": "2026-12-01T04:22:37Z"
+      "updated": "2026-12-01T05:46:24Z"
     },
     {
       "id": 30148,
       "title": "m11-perf-endgame-burst-budget K5: Doku + .lane-done",
       "description": "docs/lanes/m11-perf-endgame-burst-budget.md mit Mess-Tabelle vorher/nachher je Lauf, Hebel, gewonnene ms/FPS, Grenzen und Fix-Empfehlungen (Datei + erwarteter Gewinn) fuer die restlichen Endgame-Kosten. Dann .lane-done.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T05:46:24Z",
+          "by": "build",
+          "text": "todo → review: K5 Doku + Grenzen + Fix-Empfehlungen (worldfield NaN, post/main Host-Stalls, Elite-Wiring) + .lane-done. Commits 24a84e46/82245092."
+        }
+      ],
       "created": "2026-12-01T04:22:37Z",
-      "updated": "2026-12-01T04:22:37Z"
+      "updated": "2026-12-01T05:46:24Z"
     }
   ]
 }
