@@ -1,0 +1,25 @@
+Lane m11-assets-zellframing-top6 — fertig (K1–K5, 4 Commits + Abschluss).
+
+Ziel: Zell-Framing der 96er-Gegner-Atlanten (Figuren schnitten an der Zellkante an);
+6 schlimmste Bestandstypen neu importiert, kein Forge-Re-Render.
+
+Werkzeug: scripts/m11-enemy-zellframing-import.mjs (parametrisierter Klon des erprobten
+m11-wisp-zellbleed-import.mjs; Humanoid-512-Kette + Union-Bbox-Crop, Modi --probe/--import/
+--check/--contacts/--runtime). wisp-Original unverändert.
+
+Ergebnis (TOP/BOT Zellen mit Randkontakt, alpha>=8, 96er-Zellen):
+  banshee   15/15 -> 0/0    skeleton  15/15 -> 0/0    scarecrow 16/15 -> 0/0
+  cultist   16/13 -> 0/0    bogzombie 15/13 -> 0/0    golem     15/16 -> 0/0
+Min-Rand 4/4 px oben/unten, Figur je Zelle 74-85 px hoch (vollständig), Zentrum 48+-6.
+cellPx 96 / 4x4 / framesSource+dirsSource unverändert; atlas-combined.* unberührt.
+
+Belege: ~/games/.evidence/m11-assets-zellframing-top6/ (k1-baseline.json, k4-import-all.json,
+k4-gate.json, k5-runtime.json, vorher/nachher-Kontaktbögen) + shots/abnahme/
+m11-zellframing-top6-{vorher,nachher}-<typ>-4x.png.
+
+Verifikation: build rc=0, Suite 499 Dateien / 5077 Tests grün (31 neue Pins in
+tests/render3d-zellframing-import.test.ts), Runtime iGPU Mesa RPL-S + 6/6 Atlanten geladen
++ 0 JS-Fehler, art-director PASS 4/5.
+
+Offen (Folge-Bedarf, docs/lanes/m11-assets-zellframing-top6.md): bog_rat ohne Forge-Quelle,
+In-Game-Sicht mit lebenden Gegnern, die übrigen 15 Typen, optional --margin 6.

@@ -47549,27 +47549,38 @@
       "id": 28880,
       "title": "m11-assets-zellframing-top6 K4: Import bogzombie + golem + Sammel-Gate + Unit-Pin",
       "description": "[neu] Letzte zwei Typen (Briefing nennt bog_rat 14/16; Disponent-Claim + requests.md 21:4xZ nennen bogzombie 15/13 — bog_rat ist nicht geclaimt, daher bogzombie, Abweichung in der Doku begruendet). Danach Sammel-Gate --probe fuer alle 6 = 0/0, Layout 96/4x4/16. Neue Testdatei tests/render3d-zellframing-import.test.ts pinnt Bbox-Crop-Reinheit (0 opak an y=0/y=95 alle 16 Zellen, >=2 px transparenter Rand) + Layout-Konstanten (cellPx 96, 4x4, framesSource/dirsSource, Spiegel-Vertrag Zeile 3 = Spiegel Zeile 1) fuer alle 6 Typen. AK: Sammel-Gate 0/0, Test gruen, tsc gruen, ein Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T02:25:52Z",
           "by": "build",
           "text": "todo → doing: Start bogzombie+golem + Sammel-Gate + Unit-Pin (bog_rat-Notiz aus K1 gilt: kein Forge-done-Dir)."
+        },
+        {
+          "at": "2026-12-01T02:35:33Z",
+          "by": "build",
+          "text": "doing → review: Commit 04516688. Sammel-Gate 6/6 Typen 0/16 TOP + 0/16 BOT (k4-gate.json, pass=true), Spiegel-Zeile exakt, Unit-Pin 31 Tests, build rc=0, Suite 5077 grün, Runtime iGPU Mesa RPL-S + 0 JS-Fehler."
         }
       ],
       "created": "2026-12-01T00:26:44Z",
-      "updated": "2026-12-01T02:25:52Z"
+      "updated": "2026-12-01T02:35:33Z"
     },
     {
       "id": 28881,
       "title": "m11-assets-zellframing-top6 K5: Sicht-Beleg 4x vorher/nachher + Doku + .lane-done",
       "description": "[neu] 4x-Nearest-Kontaktbogen vorher/nachher je Typ (aus Vorher-Atlas-Snapshot + neuem Atlas, gleiche Skala) + Uebersichtsbogen aller 6 in shots/abnahme/, Laufzeit-Beleg (Renderer-String, 0 JS-Fehler, alle 6 Atlanten 384² ueber /v2/enemies-Pfad). art-director-Abnahme >= 4/5 (keine abgeschnittenen Koepfe/Fueße). Doku docs/lanes/m11-assets-zellframing-top6.md mit git diff --stat (nur die 6 Typ-Verzeichnisse + Skript/Test/Doku/Shots), offene Punkte (atlas-combined.ktx2 stale -> RGBA8-Fallback, 15 Rest-Typen Folge-Job). AK: AD >= 4/5 im Doc, npm test+build gruen, .lane-done committet.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T02:35:33Z",
+          "by": "build",
+          "text": "todo → doing: Start K5: 4x-nearest Kontaktbögen vorher/nachher in shots/abnahme, art-director-Abnahme, Doku, .lane-done."
+        }
+      ],
       "created": "2026-12-01T00:26:44Z",
-      "updated": "2026-12-01T00:26:44Z"
+      "updated": "2026-12-01T02:35:33Z"
     }
   ]
 }

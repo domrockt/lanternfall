@@ -150,3 +150,64 @@ diese Tabelle.
 (31 neue). Laufzeit-Beleg (`--runtime`, `~/games/.evidence/m11-assets-zellframing-top6/k5-runtime.json`):
 Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (kein SwiftShader),
 alle 6 Atlanten über `/v2/enemies/<typ>/atlas.png` als 384² dekodiert, **0 JS-Fehler**, pass=true.
+
+## K5 (#28881) — Sicht-Belege, Abnahme, Abschluss
+
+**4×-Nearest-Kontaktbögen in git** (`shots/abnahme/`, je Typ vorher/nachher, Zellgitter grün,
+alle aus der committeten Datei bzw. dem K1-Vorher-Stand erzeugt):
+`m11-zellframing-top6-{vorher,nachher}-{banshee,skeleton,scarecrow,cultist,bogzombie,golem}-4x.png`
+(12 Dateien, 1536², 4× nearest). Reproduzierbar mit
+`node scripts/m11-enemy-zellframing-import.mjs --probe --types <typ> --contacts <prefix>`.
+
+**Nur die 6 Typ-Verzeichnisse ändern sich** (`git diff --stat ea7cab0e..HEAD`, Vorher = letzter
+Pause-Snapshot vor dieser Lane):
+
+| Datei | Änderung |
+|---|---|
+| `public/v2/enemies/{banshee,skeleton,scarecrow,cultist,bogzombie,golem}/atlas.png` | Binär, je −30…−48 kB (mehr Transparenz, 0 Randkontakt) |
+| `…/<typ>/sheet.json` | +19 Zeilen `framing`-Block (cellPx/cols/rows/Frames/Richtungen unverändert) |
+| `scripts/m11-enemy-zellframing-import.mjs` | neu (Werkzeug) |
+| `tests/render3d-zellframing-import.test.ts` | neu (31 Pins) |
+| `docs/lanes/m11-assets-zellframing-top6.md` | diese Doku |
+
+Nicht berührt: `src/render3d/**`, `public/v2/enemies/wisp/**`, `atlas-combined.*`, die übrigen
+15 Typen.
+
+**Laufzeit-Beleg** (`--runtime`): Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+(kein SwiftShader), 6/6 Atlanten über `/v2/enemies/<typ>/atlas.png` als 384² dekodiert,
+**0 JS-Fehler**, pass=true → `~/games/.evidence/m11-assets-zellframing-top6/k5-runtime.json`.
+
+**art-director-Sichtprüfung (K5, 12 Kontaktbögen, 4× nearest):** Urteil **PASS, Note 4/5**
+(Schwelle ≥ 4). Je Typ PASS mit eigener Messung: alt 16/16 Zellen mit TOP-Kontakt und
+BBox-Höhe 96 (= angeschnitten), neu 0/16 TOP/BOT (α ≥ 8), Inhaltshöhe 74–85 px, Mindest-Rand
+4/4 px; Farbmittel über deckende Pixel prämultipliziert unverändert (z. B. banshee 159/190/182
+→ 159/189/181, cultist 106/88/137 → 106/88/136) → kein Kontrast-/Farbverlust; Spiegelreihe 3
+exakt; die farbigen Einzelpixel-Säume der Vorversion (Resampling-Ränder) sind verschwunden.
+AD-Anmerkungen (ausdrücklich **nicht blockierend**, „muss neu: keiner“):
+1. In-Game-Sicht mit lebenden Gegnern für die 6 Typen fehlt noch (die Probe belegt Laden +
+   0 JS-Fehler, nicht die Szene). Durch das Zellpolster ist die Figur ~9–13 % kleiner
+   (84–88 statt 96 px); `worldHeightM`/billboard-Skalierung bleibt konstant → Weltgröße
+   unverändert, im Bild aber einmal zu prüfen. → gehört in den Folge-Job (übrige 15 Typen)
+   bzw. eine Sicht-Lane.
+2. 4 px Saum liegt genau an der Spec-Untergrenze; 6 px wären für Animationsbewegung robuster —
+   bewusst nicht mehr geändert (AD-PASS, kein Re-Loop): `--margin 6` ist der Ein-Zeilen-Hebel.
+3. Rest-Rauschen aus der Quelle (Skelett-Knochen, Banshee-Rock, skeleton R3C3 rechter Arm)
+   ist Alt-Bestand, kein Import-Artefakt → Defringe in einer Schmiede-Runde.
+4. Für die Endabnahme Gitter besser als Overlay-Kopie separat führen (Randpixel am Grid sonst
+   schwer beurteilbar) — Werkzeug-Detail, kein Asset-Mangel.
+
+**Gesamtbilanz (Abnahme-Kriterien des Briefings):**
+
+| Kriterium | Beleg | Urteil |
+|---|---|---|
+| Gate 0 TOP / 0 BOT für alle 6 Typen | `k4-gate.json` (pass=true), Ausgabe oben | ✅ |
+| Zell-Layout 96 px / 4×4 / 16 Zellen unverändert | `sheet.json`-Pins + Unit-Test | ✅ |
+| Kein Typ verliert Bildanteil (BBox-Report je Zelle) | `k4-import-all.json`, Test Pin 3 (74–85 px, zentriert) | ✅ |
+| `npm test` + tsc grün, 0 JS-Fehler | build rc=0, 499/5077 grün, `k5-runtime.json` + Bind-Check (`sheetsReady:true`, 6 Blöcke, 0 jsErrors) | ✅ |
+| AD ≥ 4/5, keine abgeschnittenen Köpfe/Füße | AD-Urteil 4/5 PASS (oben) | ✅ |
+| Nur die 6 Typ-Verzeichnisse geändert | `git diff --stat ea7cab0e..HEAD` (oben) | ✅ |
+
+**Offene Punkte / Folge-Bedarf:** (a) `bog_rat` hat keine Forge-Quelle (Briefing-Zeile 11
+nennt 14/16, reproduziert) — Import erst nach Re-Render möglich; (b) In-Game-Sicht der 6 Typen
+mit lebenden Gegnern (AD-Anmerkung 1); (c) die übrigen 15 Bestands-Typen (Folge-Job des
+Befunds in requests.md); (d) optional `--margin 6`.
