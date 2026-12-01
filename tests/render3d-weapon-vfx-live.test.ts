@@ -21,9 +21,15 @@ import { fileURLToPath } from "node:url";
 import { createSimBindSource, enableBindCombat, type SimBindSource } from "../src/render3d/simSource";
 import {
   WeaponShotTracker,
+  LIVE_EVO_SIGNATURE_IDS,
+  LIVE_EVO_ANGLE_DEG,
+  LIVE_EVO_RADIUS_M,
+  LIVE_EVO_RADIUS_STEP_M,
+  LIVE_SHOT_MUZZLE_OFFSET_M,
   type LiveWeaponShot,
   type WeaponProjectileView,
 } from "../src/render3d/main";
+import { weaponVfxPlan } from "../src/render3d/weaponsVfx";
 
 const MAIN_SOURCE = readFileSync(
   fileURLToPath(new URL("../src/render3d/main.ts", import.meta.url)),
@@ -32,12 +38,12 @@ const MAIN_SOURCE = readFileSync(
 
 function makeOut(cap = 16): LiveWeaponShot[] {
   const out: LiveWeaponShot[] = new Array(cap);
-  for (let i = 0; i < cap; i++) out[i] = { weaponId: "", slot: 0, x: 0, y: 0 };
+  for (let i = 0; i < cap; i++) out[i] = { weaponId: "", slot: 0, x: 0, y: 0, vx: 0, vy: 0 };
   return out;
 }
 
-function proj(active: boolean, weaponId = "ember", x = 0, y = 0): WeaponProjectileView {
-  return { active, weaponId, x, y };
+function proj(active: boolean, weaponId = "ember", x = 0, y = 0, vx = 0, vy = 0, life = 2): WeaponProjectileView {
+  return { active, weaponId, x, y, vx, vy, life };
 }
 
 describe("K3 WeaponShotTracker: Delta-Erkennung neuer Schüsse", () => {
@@ -48,7 +54,7 @@ describe("K3 WeaponShotTracker: Delta-Erkennung neuer Schüsse", () => {
     expect(t.detect([proj(true), proj(false), proj(false)], out)).toBe(0);
     // Slot 1 feuert, Slot 0 bleibt aktiv (kein Doppel-Schuss).
     expect(t.detect([proj(true), proj(true, "frost", 5, 6), proj(false)], out)).toBe(1);
-    expect(out[0]).toEqual({ weaponId: "frost", slot: 1, x: 5, y: 6 });
+    expect(out[0]).toEqual({ weaponId: "frost", slot: 1, x: 5, y: 6, vx: 0, vy: 0 });
     // Unverändert → 0.
     expect(t.detect([proj(true), proj(true, "frost", 5, 6), proj(false)], out)).toBe(0);
   });
@@ -68,7 +74,7 @@ describe("K3 WeaponShotTracker: Delta-Erkennung neuer Schüsse", () => {
     expect(t.detect([proj(true, "thorn", 1, 1)], out)).toBe(1);
     expect(t.detect([proj(false)], out)).toBe(0);
     expect(t.detect([proj(true, "lantern", 2, 2)], out)).toBe(1);
-    expect(out[0]).toEqual({ weaponId: "lantern", slot: 0, x: 2, y: 2 });
+    expect(out[0]).toEqual({ weaponId: "lantern", slot: 0, x: 2, y: 2, vx: 0, vy: 0 });
   });
 
   it("Determinismus: gleiche Folge → identische Schüsse (zwei Läufe)", () => {
@@ -94,6 +100,39 @@ describe("K3 WeaponShotTracker: Delta-Erkennung neuer Schüsse", () => {
     expect(a.length).toBeGreaterThanOrEqual(3);
     expect(b).toEqual(a);
   });
+
+  it("Slot-Reuse im selben Frame (Lebenszeit springt) = neuer Schuss", () => {
+    const t = new WeaponShotTracker(4);
+    const out = makeOut(4);
+    t.detect([proj(true, "ember", 0, 0, 1, 0, 1.2)], out); // Baseline, halb verbraucht
+    // Neuer Schuss belegt denselben Slot: life springt 1.2 -> 2.0
+    expect(t.detect([proj(true, "frost", 9, 9, 0, 1, 2.0)], out)).toBe(1);
+    expect(out[0].weaponId).toBe("frost");
+    // Normaler Flug (life sinkt) = KEIN neuer Schuss
+    expect(t.detect([proj(true, "frost", 9, 9, 0, 1, 1.97)], out)).toBe(0);
+  });
+
+  it("reset() setzt die Baseline zurück (nächster Sample emittiert nicht)", () => {
+    const t = new WeaponShotTracker(4);
+    const out = makeOut(4);
+    t.detect([proj(true, "ember", 0, 0)], out);
+    t.reset();
+    expect(t.detect([proj(true, "ember", 0, 0)], out)).toBe(0);
+  });
+
+  it("defensiv: out kleiner als Treffer und Pool-Wachstum über Kapazität", () => {
+    const t = new WeaponShotTracker(2);
+    const small = makeOut(1);
+    t.detect([proj(false), proj(false)], small);
+    // Drei neue Schüsse, out hat nur 1 Platz -> kein Crash, 1 Treffer.
+    expect(t.detect([proj(true, "ember", 1, 1), proj(true, "frost", 2, 2), proj(true, "flail", 3, 3)], small)).toBe(1);
+    // Pool wächst über die Konstruktor-Kapazität -> nachziehen statt abschneiden.
+    const t2 = new WeaponShotTracker(2);
+    const grown = makeOut(8);
+    t2.detect([proj(false), proj(false)], grown); // Baseline auf 2 Slots
+    const big = [proj(false), proj(false), proj(true, "storm", 4, 4), proj(true, "thorn", 5, 5)];
+    expect(t2.detect(big, grown)).toBe(2);
+  });
 });
 
 describe("K3 echter Sim-Pfad: Combat-Bind-Quelle feuert, Detektor liefert Schüsse", () => {
@@ -118,32 +157,57 @@ describe("K3 echter Sim-Pfad: Combat-Bind-Quelle feuert, Detektor liefert Schüs
     expect(pool.length).toBeGreaterThan(0);
     expect(shots).toBeGreaterThanOrEqual(1);
     // Die Waffen-Id kommt aus dem echten Projektil (Basis-Waffe der 6 Evos).
-    expect([...ids].every((id) => typeof id === "string" && id.length > 0)).toBe(true);
+    for (const id of ids) expect(weaponVfxPlan(id)).not.toBeNull();
+  });
+});
+
+describe("K4c Evo-Signatur-Fächer: SSOT-Ableitung + Referenz-Geometrie", () => {
+  it("genau die 6 Evolutions-Pläne (evolution=true), keine Basis-Waffe", () => {
+    expect(LIVE_EVO_SIGNATURE_IDS.length).toBe(6);
+    for (const id of LIVE_EVO_SIGNATURE_IDS) {
+      expect(weaponVfxPlan(id)?.evolution).toBe(true);
+      expect(weaponVfxPlan(id)).not.toBeNull();
+    }
+    expect(LIVE_EVO_ANGLE_DEG.length).toBe(LIVE_EVO_SIGNATURE_IDS.length);
+  });
+
+  it("Fächer/Radien/Mündungs-Offset sind endliche, plausible Werte", () => {
+    expect(LIVE_EVO_ANGLE_DEG).toEqual([-60, -36, -12, 12, 36, 60]);
+    expect(LIVE_EVO_RADIUS_M).toBeGreaterThan(0);
+    expect(LIVE_EVO_RADIUS_STEP_M).toBeGreaterThan(0);
+    expect(LIVE_SHOT_MUZZLE_OFFSET_M).toBeGreaterThan(0);
+    expect(LIVE_SHOT_MUZZLE_OFFSET_M).toBeLessThan(3);
   });
 });
 
 describe("K2 Verkabelungs-Wächter: main.ts spawnt Waffen-VFX am echten Feuer", () => {
   it("spawnWeaponFx(weaponVfxPlan(id), …) im Frame-Pfad", () => {
-    expect(MAIN_SOURCE).toContain('import { weaponVfxPlan } from "./weaponsVfx";');
+    expect(MAIN_SOURCE).toContain('import { WEAPON_VFX_IDS, weaponVfxPlan } from "./weaponsVfx";');
     expect(MAIN_SOURCE).toContain("const plan = weaponVfxPlan(s.weaponId);");
-    expect(MAIN_SOURCE).toContain("fx.spawnWeaponFx(plan, pxToM(s.x), pxToM(s.y), s.slot + 1);");
+    expect(MAIN_SOURCE).toContain("fx.spawnWeaponFx(plan, mx, mz, s.slot + 1);");
+  });
+
+  it("Mündungs-Offset + Evo-Signatur-Fächer im Frame-Pfad", () => {
+    expect(MAIN_SOURCE).toContain("(s.vx / vlen) * LIVE_SHOT_MUZZLE_OFFSET_M");
+    expect(MAIN_SOURCE).toContain("fx.spawnWeaponFx(plan, px + Math.cos(a) * r, pz + Math.sin(a) * r, i + 1);");
+    expect(MAIN_SOURCE).toContain("LIVE_EVO_SIGNATURE_IDS.length");
   });
 
   it("Frame-Reihenfolge: Feed VOR fx.update (Quads rendern im selben Frame)", () => {
-    const feed = MAIN_SOURCE.indexOf("feedLiveWeaponVfx();");
+    const feed = MAIN_SOURCE.indexOf("feedLiveWeaponVfx(dt);");
     const update = MAIN_SOURCE.indexOf("fx.update(dt, camera);");
     expect(feed).toBeGreaterThan(0);
     expect(update).toBeGreaterThan(feed);
   });
 
   it("?fx=0 schaltet die Spawns ab", () => {
-    expect(MAIN_SOURCE).toContain('const FX_WEAPON_ENABLED = q.get("fx") !== "0";');
-    expect(MAIN_SOURCE).toContain("if (!FX_WEAPON_ENABLED || !projectilePool) return;");
+    expect(MAIN_SOURCE).toContain('const fxWeaponEnabled = q.get("fx") !== "0";');
+    expect(MAIN_SOURCE).toContain("if (!fxWeaponEnabled) return;");
   });
 
   it("?sim=bind aktiviert den Combat-Opt-in (sonst kein Waffenfeuer)", () => {
     expect(MAIN_SOURCE).toContain("enableBindCombat");
-    expect(MAIN_SOURCE).toContain("if (simBind) enableBindCombat();");
+    expect(MAIN_SOURCE).toContain('if (simBind && q.get("combat") !== "0") enableBindCombat();');
   });
 
   it("Beleg-Hook __lf3d.weaponVfx vorhanden", () => {

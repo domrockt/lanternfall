@@ -159,6 +159,7 @@ try {
       spawns: window.__lf3d.weaponVfx.spawns(),
       skipped: window.__lf3d.weaponVfx.skipped(),
       projectiles: window.__lf3d.weaponVfx.projectiles(),
+      evoSpawns: window.__lf3d.weaponVfx.evoSpawns(),
       liveQuads: window.__lf3d.fx.metrics.liveQuads,
       kinds: window.__lf3d.fx.state().quadKinds,
       enemies: window.__lf3dSimBind?.source?.enemyCount?.() ?? -1,
@@ -167,6 +168,7 @@ try {
   }
   const last = samples[samples.length - 1];
   result.measure.spawns = last.spawns;
+  result.measure.evoSpawns = last.evoSpawns;
   result.measure.skipped = last.skipped;
   result.measure.projectiles = last.projectiles;
   result.measure.liveQuads = last.liveQuads;
@@ -176,6 +178,21 @@ try {
   result.measure.quadKinds = await page.evaluate(() => {
     const st = window.__lf3d.fx.state();
     return { kinds: st.quadKinds, liveQuads: st.liveQuads, liveRings: st.liveRings, consumed: st.consumed };
+  });
+  // Positions-Beleg (Reviewer/AD): FX müssen AM SPIELER liegen, nicht am
+  // Ursprung — Meter-Vergleich, Radius 8 m.
+  result.measure.near = await page.evaluate(() => {
+    const p = window.__lf3d.simSource.player();
+    const near = window.__lf3d.weaponVfx.quads().filter(
+      (q) => Math.hypot(q.x - p.x, q.z - p.z) < 8,
+    );
+    return {
+      player: p,
+      nearCount: near.length,
+      nearKinds: [...new Set(near.map((q) => q.kind))],
+      sample: near.slice(0, 6),
+      atlas: (() => { const a = window.__lf3d.weaponVfx.atlas(); return a ? { loaded: a.loaded, total: a.total, ready: a.ready, failed: a.failed } : null; })(),
+    };
   });
 
   // Beleg-Shots 960 + 1280: Auflösung setzen, auf einen frischen Waffen-Spawn
@@ -196,6 +213,13 @@ try {
         before,
         { timeout: 3000 },
       ).catch(() => { /* TTL kurz: Versuch zählt trotzdem */ });
+      const pre = await page.evaluate(() => {
+        const p = window.__lf3d.simSource.player();
+        const near = window.__lf3d.weaponVfx.quads().filter(
+          (q) => Math.hypot(q.x - p.x, q.z - p.z) < 8,
+        );
+        return { fx: window.__lf3d.fx.state(), nearKinds: [...new Set(near.map((q) => q.kind))], nearCount: near.length };
+      });
       await page.screenshot({ path: file });
       state = await page.evaluate(() => ({
         spawns: window.__lf3d.weaponVfx.spawns(),
@@ -203,7 +227,10 @@ try {
         fx: window.__lf3d.fx.state(),
         enemies: window.__lf3dSimBind?.source?.enemyCount?.() ?? -1,
       }));
-      if ((state.fx.quadKinds ?? []).includes(100)) break;
+      state.pre = pre;
+      // Beleg gilt nur, wenn die Signatur (101, TTL 0.24-0.75 s) VOR dem
+      // Screenshot am Spieler lag; Schuss (100, 0.14 s) als Bonus.
+      if (pre.nearKinds.includes(101) && (pre.nearKinds.includes(100) || (pre.fx.quadKinds ?? []).includes(100))) break;
       await page.waitForTimeout(120);
     }
     result.shots.push({ path: file, width: w, height: h, state });
@@ -222,9 +249,17 @@ try {
     warmupEnemies: maxEnemies >= MIN_ENEMIES,
     weaponSpawns: result.measure.spawns >= 1,
     weaponQuads: kindsSeen.has(100),
+    signatureQuads: kindsSeen.has(101),
+    evoSpawns: result.measure.evoSpawns >= 1,
     shotWeaponQuads: result.shots.length === 2
-      && result.shots.every((s) => (s.state?.fx?.quadKinds ?? []).includes(100)),
+      && result.shots.every((s) => (s.state?.pre?.nearKinds ?? []).includes(100)),
+    shotSignatureQuads: result.shots.length === 2
+      && result.shots.every((s) => (s.state?.pre?.nearKinds ?? []).includes(101)),
     projectiles: result.measure.projectiles >= 1,
+    fxNearPlayer: (result.measure.near?.nearCount ?? 0) >= 1
+      && (result.measure.near?.nearKinds ?? []).includes(101),
+    atlasLoaded: result.measure.near?.atlas?.ready === true
+      && result.measure.near?.atlas?.failed === false,
     jsErrors: result.errors.length === 0,
     shots: result.shots.length === 2 && result.shots.every((s) => existsSync(s.path)),
   };
@@ -243,9 +278,10 @@ console.log(JSON.stringify({
   renderer: result.rendererString,
   warmup: result.warmup,
   measure: {
-    spawns: result.measure.spawns, skipped: result.measure.skipped,
+    spawns: result.measure.spawns, evoSpawns: result.measure.evoSpawns, skipped: result.measure.skipped,
     projectiles: result.measure.projectiles, liveQuads: result.measure.liveQuads,
     quadKinds: result.measure.quadKinds,
+    near: result.measure.near,
   },
   shots: result.shots.map((s) => s.path),
 }, null, 2));
