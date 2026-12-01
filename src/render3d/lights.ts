@@ -1521,6 +1521,10 @@ export class LightsRig {
       // Hebel 2 (look-toon): Toon-Materialien (Boden/Props/Bosse) auf die
       // gequantelten Laternen-Lichtbänder patchen.
       this.patchToonBandsOf((o as THREE.Mesh).material);
+      // Hebel 2: WorldField-Terrain (Boden) auf Ringe + Mond-Bänder patchen.
+      if (!Array.isArray((o as THREE.Mesh).material) && (o as THREE.Mesh).material) {
+        this.patchTerrainBands((o as THREE.Mesh).material as THREE.Material);
+      }
       // Welt-Materials: geteilte Mood-Uniforms auf Moor-Stimmung ziehen (einmalig)
       const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
       if (mat && mat.uniforms) {
@@ -1625,6 +1629,9 @@ export class LightsRig {
       // Hebel 2 (look-toon): Bänder auch für Materialien, die erst nach dem
       // Bind-Fenster auftauchen (Chunks/Props streamen nach).
       this.patchToonBandsOf((o as THREE.Mesh).material);
+      if (!Array.isArray((o as THREE.Mesh).material) && (o as THREE.Mesh).material) {
+        this.patchTerrainBands((o as THREE.Mesh).material as THREE.Material);
+      }
       if (mat && mat.uniforms) {
         if (this.patchLanternReaction(mat)) this.lanternReactionCount++;
         // K3 (glow-punktlicht): Streulicht der Glühwürmchen-Punktlichter in
@@ -1763,7 +1770,74 @@ export class LightsRig {
     if (applyToonBands(mat, this.toonBands)) this.toonBandCount++;
   }
 
-  private patchLanternReaction(mat: THREE.Material): boolean {    if (mat.userData.lfLanternRejected) return false;
+  /**
+   * Hebel 2 (m11-look-toon-lichtbaender): gequantelte Lichtbänder im
+   * WORLD-TERRAIN-Shader (worldfield.ts TERRAIN_FRAG).
+   *
+   * Warum hier und nicht in worldfield.ts: der Boden des Spiels ist kein
+   * MeshToonMaterial mehr, sondern der WorldField-Shader — und der erzeugt den
+   * grossen weichen Kreis mit `lanternTerm` (R 2,45 m, quadratischer Ease-out,
+   * LANTERN_MULT 2,1) + `warm`-Tint. Genau der ist die „riesige weiche
+   * Orange-Scheibe" (K0-Nachmessung: PointLight- und MeshToon-Aenderungen
+   * liessen warm_pct bei 16,7-18,5 % — der Shader-Term war unberuehrt).
+   * worldfield.ts ist fremd beansprucht; der Licht-Patch in lights.ts ist im
+   * Briefing als Fix-Stelle genannt („bzw. der Licht-Patch in lights.ts").
+   *
+   * Ersetzt werden NUR zwei GLSL-Ausdruecke in den drei applyToonRamp-Varianten:
+   *  - `pow(clamp(lant,0,1), LANTERN_SHAPE)` → `lfToonPool(world, n)`
+   *    (att² · (0.35 + 0.65·NdotL) in 3 harten Stufen 0.05/0.20/0.42)
+   *  - `clamp(lant * 1.4, 0, 1)` → derselbe Band-Term (Ringfarbe steppt mit)
+   *  - `d > 0.35 ? 1.0 : (d > 0.05 ? mid : low)` → Mond in 3 Bändern
+   *    (Schwellen 0.25/0.55/0.78 auf NdotL·0.5+0.5, Boden 0.32 wie Ambient)
+   * Anchors muessen ALLE greifen, sonst kein Patch (kein halber Shader).
+   * Idempotent ueber mat.userData.lfToonTerrainBands.
+   */
+  private patchTerrainBands(mat: THREE.Material): boolean {
+    const sm = mat as THREE.ShaderMaterial;
+    if (!(sm as unknown as { isShaderMaterial?: boolean }).isShaderMaterial || !sm.fragmentShader) return false;
+    if (mat.userData.lfToonTerrainBands) return false;
+    const src = sm.fragmentShader;
+    const MOON_ANCHOR = "float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low);";
+    const POOL_ANCHOR = "pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE)";
+    const WARM_ANCHOR = "clamp(lant * 1.4, 0.0, 1.0)";
+    const TERM_ANCHOR = "float lanternTerm(vec3 world) {";
+    if (!src.includes(MOON_ANCHOR) || !src.includes(POOL_ANCHOR) || !src.includes(TERM_ANCHOR)) return false;
+
+    const helper = /* glsl */`
+// Hebel 2 (m11-look-toon-lichtbaender): 3 harte Ringe statt weichem Disc.
+float lfToonBand3(float v, float a, float b, float c){ return v > c ? 1.0 : (v > b ? 0.62 : (v > a ? 0.32 : 0.0)); }
+float lfToonPool(vec3 world, vec3 n){
+  vec3 toL = uLanternPos - world;
+  float dh = length(toL.xz);
+  float att = clamp(1.0 - dh / ${TOON_POOL_RADIUS_M.toFixed(2)}, 0.0, 1.0);
+  float ndl = clamp(dot(n, normalize(toL)) * 0.8 + 0.2, 0.0, 1.0);
+  return lfToonBand3(att * att * (0.35 + 0.65 * ndl), ${TOON_BAND_THRESHOLDS[0].toFixed(2)}, ${TOON_BAND_THRESHOLDS[1].toFixed(2)}, ${TOON_BAND_THRESHOLDS[2].toFixed(2)});
+}
+`;
+
+    let out = src.replace(TERM_ANCHOR, `${helper}${TERM_ANCHOR}`);
+    // Mond: 3 Baender (Lookdev band3(NdotL*0.5+0.5)), Boden = Ambient-Niveau.
+    out = out.split(MOON_ANCHOR).join(
+      "float lfMoonB = lfToonBand3(clamp(d * 0.5 + 0.5, 0.0, 1.0), "
+      + `${TOON_MOON_THRESHOLDS[0].toFixed(2)}, ${TOON_MOON_THRESHOLDS[1].toFixed(2)}, ${TOON_MOON_THRESHOLDS[2].toFixed(2)});`
+      + " float ramp = 0.32 + 0.68 * lfMoonB;",
+    );
+    out = out.split(POOL_ANCHOR).join("lfToonPool(world, n)");
+    out = out.split(WARM_ANCHOR).join("clamp(lfToonPool(world, n) * 1.4, 0.0, 1.0)");
+    // Verifikation: kein Anchor mehr uebrig, Band-Term vorhanden, ein main.
+    const ok = !out.includes(MOON_ANCHOR) && !out.includes(POOL_ANCHOR) && !out.includes(WARM_ANCHOR)
+      && out.includes("lfToonPool(world, n)")
+      && out.split("void main()").length === src.split("void main()").length;
+    if (!ok) return false;
+    sm.fragmentShader = out;
+    sm.needsUpdate = true;
+    mat.userData.lfToonTerrainBands = true;
+    this.terrainBandCount++;
+    return true;
+  }
+
+  private patchLanternReaction(mat: THREE.Material): boolean {
+    if (mat.userData.lfLanternRejected) return false;
     const sm = mat as THREE.ShaderMaterial;
     const src = sm.fragmentShader;
     if (!applyLanternReaction(mat, this.lanternUniforms)) return false;
