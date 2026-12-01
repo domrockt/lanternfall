@@ -22,16 +22,18 @@
  *  Jede Objekt-Komponente wird über die Kameraprojektion dem nächsten Prop aus
  *  `__lf3dProps.status.instances` zugeordnet → Kameraabstand je Komponente.
  *
- * GRENZEN (in der Lane-Doku VOR dem ersten Lauf fixiert):
- *  - heller Rim-Pixel = Rim-Maske UND Luma(ref) >= 90 (der „hellblaue Strich";
- *    Prop-Mesh/Hintergrund liegen in der Vorlane bei 54–98 Luma).
- *  - Nahband  = Objekt-Komponenten mit Kameraabstand <= 22 m.
- *  - Fernband = Objekt-Komponenten mit Kameraabstand >= 26 m.
- *  - Rim-Anteil = helle Rim-Pixel am Objektrand / Objekt-Pixel im Band.
- *  - Rim-Breite = je heller Rim-Komponente area / max(bboxBreite,bboxHöhe),
+ * GRENZEN (in der Lane-Doku VOR dem ersten Lauf fixiert; finale Fassung):
+ *  - Strich-Pixel = Rim-Maske UND Rim-Beitrag Luma(ref) − Luma(rim-aus) >= 25
+ *    (absolute Luma >= 90 bleibt Kontrollmaß).
+ *  - Nahband  = Prop-Instanzen mit Kameraabstand <= 24 m.
+ *  - Fernband = >= 27 m (Instanz-Ursprung; der Shader rechnet per Fragment).
+ *  - Band-Region = projizierte Instanz-Scheiben (4 Höhenproben, R 70 px),
+ *    deterministisch zwischen Läufen.
+ *  - Rim-Anteil = Strich-Pixel am Band-Objekt / Band-Objekt-Pixel.
+ *  - Rim-Breite = je Strich-Komponente area / max(bboxBreite,bboxHöhe),
  *    flächengewichtet gemittelt.
- *  - Luma-Differenz Objekt/Hintergrund = meanLuma(Objekt) − meanLuma(Ring
- *    1–4 px außerhalb des Objekts), gemessen auf ref (Rim an).
+ *  - Silhouetten-Kontrast = meanLuma(Objekt + Rim-Saum) − meanLuma(2–6 px
+ *    außerhalb), Betrag; Ring-Mittel 1–4 px bleibt Kontrollmaß.
  *
  * KEINE FPS-/Zeitmessung → ohne flock. Belege nach
  * ~/games/.evidence/m11-render3d-props-rim-fix/ (kein Deliverable).
