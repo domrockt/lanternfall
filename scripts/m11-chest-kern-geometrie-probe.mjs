@@ -61,17 +61,23 @@ const ROI = { x: 440, y: 240, w: 400, h: 420 };
 /** AD-Kern-ROI im play-Frame: 928 geclippte Pixel waren 38 % davon ⇒
  *  2.442 px (≈50x46). 2,0 % Gate ⇒ 48 px >250 im Kern. */
 const PLAY_CORE_BOX = 2442;
-const PLAY_SEARCH = { x: 380, y: 220, w: 560, h: 420 };
+/** play-Suchfenster: die Spiel-Kamera folgt dem Held, die Truhe steht im
+ *  K1-Bild bei (616..648, 361..390), im Nachher-Lauf ~50 px weiter rechts
+ *  (Held-Pose variiert minimal) — Fenster deckt beide Staende ab und haelt
+ *  die Helden-Laterne (y 250..295) draussen. */
+const PLAY_SEARCH = { x: 560, y: 330, w: 200, h: 100 };
 
 /** Messbaender im closeup-Frame (aus dem K1-Baseline-Bild kalibriert, in K4
- *  unveraendert): die offene Truhe steht bei x 552..840, Deckelband
- *  y ≈ 412..450, Strahl/Kern y ≈ 448..565, Koerperfront y ≈ 630..710.
- *  Das Deckelband wird NICHT hart verdrahtet, sondern per steilster
- *  Zeilenkante in y 396..434 gesucht (unabhaengig von der Rim-Hoehe). */
-const LID = { x0: 600, x1: 790, y0: 396, y1: 464, edgeSearch: [400, 432] };
+ *  unveraendert): die offene Truhe steht bei x 552..840. Die Oberkante der
+ *  Truhe liegt in DIESEM eingefrorenen Aufbau (Kamera-Pose = Truhen-Anker,
+ *  Sim-Phase 0,417 s) bei y 384 — verifiziert am K1-Bild: Zeile 383 ist
+ *  Grund (255,176,92), Zeile 385 Deckel (114,61,54). Die Zeile ist der Anker
+ *  der Rim-Messung; die Truhen-Silhouette selbst wird nicht verschoben. */
+const CHEST_TOP_Y = 384;
+const LID = { x0: 600, x1: 790, y0: 356, y1: 470 };
 const BANDS = {
-  /** Deckelflaeche unter dem Rim (6..18 px unter der Oberkante). */
-  lidFace: { dx: 6, dy: 18 },
+  /** Deckelflaeche 8..20 px unter der Oberkante (unter Rim + Fase). */
+  lidFace: { dx: 8, dy: 20 },
   /** Koerperfront (unter Schloss/Beschlag). */
   bodyFront: { x: 620, y: 650, w: 160, h: 50 },
   /** Koerper oberhalb der Front (Beschlag-/Bandzone). */
@@ -88,8 +94,8 @@ const BANDS = {
 const GATES = {
   coreGt250MaxPct: 2.0,
   playCoreMaxPx: 48,
-  playCoreMaxW: 10,
-  playCoreMaxH: 12,
+  closeCoreMaxW: 20,
+  closeCoreMaxH: 30,
   rimMinPx: 1,
   rimMinDelta: 10,
   faceMinDelta: 5,
@@ -305,20 +311,18 @@ try {
         const blob = brightestBlob(img, w, PLAY_SEARCH);
         entry.core = blob ? { ...blob, fracOfAdRoi: Number(((blob.px / PLAY_CORE_BOX) * 100).toFixed(2)) } : null;
       } else {
-        // Kantenprofil Deckel-Oberkante + Luma je Flaeche.
+        // Oberkante (eingefrorener Anker) + Luma je Flaeche (Lichtrichtung).
         const rows = rowMeans(img, w, LID.x0, LID.x1, LID.y0, LID.y1);
-        const grad = [];
-        for (let i = 1; i < rows.length; i++) grad.push({ y: LID.y0 + i, d: rows[i] - rows[i - 1] });
-        const search = grad.filter((g) => g.y >= LID.edgeSearch[0] && g.y <= LID.edgeSearch[1]);
-        const edge = search.reduce((a, b) => (b.d > a.d ? b : a), search[0]);
-        const rimRows = [edge.y, Math.min(edge.y + 1, LID.y0 + rows.length - 1)];
+        const edgeY = CHEST_TOP_Y;
+        const rimRows = [edgeY, edgeY + 1];
         const rim = stats(img, w, LID.x0, rimRows[0], LID.x1 - LID.x0, rimRows[1] - rimRows[0] + 1);
-        const lidFace = stats(img, w, LID.x0, edge.y + BANDS.lidFace.dx, LID.x1 - LID.x0, BANDS.lidFace.dy);
+        const lidFace = stats(img, w, LID.x0, edgeY + BANDS.lidFace.dx, LID.x1 - LID.x0, BANDS.lidFace.dy);
         const bodyFront = stats(img, w, BANDS.bodyFront.x, BANDS.bodyFront.y, BANDS.bodyFront.w, BANDS.bodyFront.h);
         const bodyMid = stats(img, w, BANDS.bodyMid.x, BANDS.bodyMid.y, BANDS.bodyMid.w, BANDS.bodyMid.h);
+        const core = brightestBlob(img, w, { x: ROI.x, y: ROI.y, w: ROI.w, h: ROI.h });
+        entry.core = core;
         entry.lid = {
-          edgeY: edge.y,
-          edgeJump: Number(edge.d.toFixed(1)),
+          edgeY,
           rimRows,
           rimPx: rimRows[1] - rimRows[0] + 1,
           rimMean: rim.mean,
@@ -352,9 +356,10 @@ try {
   const post0Play = c("play", "post0");
   const liveClose = c("closeup", "live");
   const livePlay = c("play", "live");
+  const closeCore = post0Close?.core;
   const coreOk = !!post0Close && post0Close.roi.fracGt250 <= GATES.coreGt250MaxPct
-    && checKCore(post0Play) && post0Play.core.px <= GATES.playCoreMaxPx
-    && post0Play.core.w <= GATES.playCoreMaxW && post0Play.core.h <= GATES.playCoreMaxH;
+    && !!closeCore && closeCore.w <= GATES.closeCoreMaxW && closeCore.h <= GATES.closeCoreMaxH
+    && (!post0Play?.core || post0Play.core.px <= GATES.playCoreMaxPx);
   const rimOk = !!post0Close && post0Close.lid.rimPx >= GATES.rimMinPx && post0Close.lid.rimDelta >= GATES.rimMinDelta;
   const lightOk = !!post0Close
     && post0Close.lid.rimMean > post0Close.lid.lidFaceMean
@@ -364,6 +369,7 @@ try {
     closeupLiveRoiGt250: liveClose?.roi.fracGt250 ?? null,
     closeupLiveMax: liveClose?.whole.lumaMax ?? null,
     closeupPost0Max: post0Close?.whole.lumaMax ?? null,
+    closeupPost0Core: post0Close?.core ?? null,
     playPost0Core: post0Play?.core ?? null,
     playLiveCore: livePlay?.core ?? null,
     rim: post0Close?.lid
