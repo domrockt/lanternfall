@@ -179,9 +179,9 @@ describe("Pausen-Optionsmenue – Flanke bleibt ein Schritt (K3b)", () => {
 describe("Pausen-Optionsmenue – Pause-Gate unveraendert (K3c)", () => {
   it("UI.ts-Optionspfad nutzt Held-Actions, liegt vor dem Fruehreturn und resumt nicht", () => {
     expect(UI_SRC).toContain("readGamepadMoveActions(snap)");
-    expect(UI_SRC).toContain("this.options.handlePadFrame(held ?? this.lastPadHeld, now)");
+    expect(UI_SRC).toContain("this.options.handlePadFrame(held, now)");
     expect(UI_SRC).not.toContain("this.options.handlePad(a)");
-    const callIdx = UI_SRC.indexOf("this.options.handlePadFrame(held ?? this.lastPadHeld, now)");
+    const callIdx = UI_SRC.indexOf("this.options.handlePadFrame(held, now)");
     const earlyReturnIdx = UI_SRC.indexOf("const any = a.up");
     expect(callIdx).toBeGreaterThan(-1);
     expect(earlyReturnIdx).toBeGreaterThan(-1);

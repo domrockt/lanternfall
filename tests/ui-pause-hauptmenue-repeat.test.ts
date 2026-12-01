@@ -175,7 +175,12 @@ describe("Pausen-Hauptmenue – Rueckkehr aus dem Options-Overlay (K2d)", () => 
 
 describe("Pausen-Hauptmenue – UI-Verdrahtung (Quelltext-Pins)", () => {
   it("Pausen-Zweig tickt die Kern-Navigation mit GEHALTENEN Aktionen", () => {
-    expect(UI_SRC).toContain("const held = readGamepadMoveActions(snap);");
+    // Merge m11-ui-pause-padrepeat (K2-Followup) + dieser Lane: gleicher
+    // Quelltext traegt beides — Held wird nur in Pause-/Overlay-Frames
+    // abgeleitet (Gameplay spart die Allokation) und ausserhalb aus
+    // `lastPadHeld` aufgeloest; die Nav-Kanaele ticken weiter mit `held`.
+    expect(UI_SRC).toContain("heldNow = s.paused || overlayOpen ? readGamepadMoveActions(snap) : null");
+    expect(UI_SRC).toContain("const held: ActionState = heldNow ?? this.lastPadHeld;");
     expect(UI_SRC).toContain("menuPadStep(this.pauseNav, held, now)");
     expect(UI_SRC).not.toContain("menuRepeatTick(this.pausePadRepeat");
     expect(UI_SRC).not.toContain("pausePadRepeat");
