@@ -1761,12 +1761,12 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   // (Außenflächen tauchen bis deepY) → keine Schlitze.
   const E = VOID_FLOOR_EXTENT_M;
   const zoneEdge = [0, ...OUTER_FLOOR_ZONES.map((z) => z.toM)];
-  const FLOOR_PATCH_JITTER = 0.3;
+  const FLOOR_PATCH_JITTER = 0.22;
   for (let zi = 0; zi < OUTER_FLOOR_ZONES.length; zi++) {
     const a = zoneEdge[zi];
     const b = Math.min(E, zoneEdge[zi + 1]);
     const tint = OUTER_FLOOR_ZONES[zi].tint;
-    const segM = zi === 0 ? 4 : zi === 1 ? 5 : 8;
+    const segM = zi === 0 ? 4 : zi === 1 ? 5 : 10;
     // Süd-Nahsaum endet am Nassband (K1): z ∈ [−3, 0] bleibt dem Gradient.
     const southZ1 = zi === 0 ? SOUTH_WET_BAND.zMin : -a;
     const strips: Array<[number, number, number, number, number]> = [
