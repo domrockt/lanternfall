@@ -1,0 +1,100 @@
+{
+  "script": "scripts/m11-wasser-palette-probe.mjs",
+  "mode": "det",
+  "label": "after-det",
+  "at": "2026-12-01T20:33:52.379Z",
+  "stage": "deterministischer Einzelframe: Vite-Dev-Page, TerrainRing+WaterSurface+LightsRig, T=7.25s, 1280x720, 2x Render",
+  "gates": {
+    "pixelDiffPctMax": 0.05,
+    "lumaDeltaWaterMax": 0.5,
+    "scope": "Pixel-Diff/Luma im deterministischen Frame",
+    "pass": {
+      "rendererValid": true,
+      "noJsErrors": true,
+      "waterVisible": true,
+      "deterministic": true,
+      "pixelDiff": true,
+      "lumaWater": true
+    }
+  },
+  "errors": [],
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "determinism": {
+    "method": "2x frameAt(7.25) in derselben Page, toDataURL bitgleich",
+    "identical": true
+  },
+  "info": {
+    "target": {
+      "x": 28,
+      "z": 50
+    },
+    "waterCells": 574,
+    "camera": {
+      "x": 35,
+      "y": 8.978827445474954,
+      "z": 57
+    }
+  },
+  "metrics": {
+    "fullFrame": {
+      "lumaMean": 19.3,
+      "lumaMedian": 20.35
+    },
+    "water": {
+      "pixelsSampled": 115334,
+      "pctOfFrame": 50.1,
+      "lumaMean": 27.53,
+      "lumaMedian": 24.05
+    },
+    "topColors": [
+      {
+        "color": "#111722",
+        "pct": 4.2
+      },
+      {
+        "color": "#0a0e16",
+        "pct": 3.7
+      },
+      {
+        "color": "#121925",
+        "pct": 3.4
+      },
+      {
+        "color": "#101621",
+        "pct": 2.3
+      },
+      {
+        "color": "#101620",
+        "pct": 2.2
+      },
+      {
+        "color": "#111823",
+        "pct": 2.2
+      },
+      {
+        "color": "#030605",
+        "pct": 1.9
+      },
+      {
+        "color": "#060d0b",
+        "pct": 1.9
+      }
+    ]
+  },
+  "diff": {
+    "pixels": 921600,
+    "changedPixels": 0,
+    "pixelDiffPct": 0,
+    "maxChannelDelta": 0,
+    "lumaMeanBefore": 19.314,
+    "lumaMeanAfter": 19.314,
+    "lumaDeltaFullFrame": 0,
+    "waterRoiPixels": 460771,
+    "lumaDeltaWater": 0,
+    "waterMaskSource": "Basisbild (VORHER), kuehle dunkle Wasser-Familie",
+    "base": "/home/ai/games/.evidence/m11-wasser-palette-ssot/before-det.png"
+  },
+  "shot": "/home/ai/games/.evidence/m11-wasser-palette-ssot/after-det.png",
+  "pass": true
+}

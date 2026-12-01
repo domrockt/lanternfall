@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33858,
+  "next": 33862,
   "cards": [
     {
       "id": 1,
@@ -54371,6 +54371,121 @@
       ],
       "created": "2026-12-01T20:19:53Z",
       "updated": "2026-12-01T20:41:58Z"
+    },
+    {
+      "id": 33858,
+      "title": "m11-render3d-wasser-palette-ssot K0: Ist-Inventar + Guard rot + Vorher-Beleg",
+      "description": "Inventar aller 0x-Literale in src/render3d/water.ts gegen PAL/WATER_LOOK_COLORS (Tabelle in docs/lanes/m11-render3d-wasser-palette-ssot.md), Guard-Test tests/m11-wasser-palette-ssot.test.ts geschrieben und ROT auf Ist-Stand (2 Duplikate 0x3a4a5c/0x101724 belegt), Vorher-Shot 1280x720 echter Dev-Page (Kamera shore, ?sim=bind) + before.json mit Wasser-Luma/Mittelton + Renderer-String. AK: Tabelle vorhanden, Rotlauf zitiert, before.json rendererValid=true, 0 JS-Fehler, Belege unter ~/games/.evidence/m11-wasser-palette-ssot/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T20:22:02Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start 20:1xZ: Ist-Inventar + Guard + Vorher-Shot."
+        },
+        {
+          "at": "2026-12-01T20:25:54Z",
+          "by": "build",
+          "text": "doing → review: Commit 7f1f7da5d: Inventar-Tabelle + Guard rot (3 failed, 2 passed) + before-Beleg (Wasser-Luma 31,51/28,07, ROI 35,8 %, Mesa Intel RPL-S, 0 JS-Fehler)."
+        },
+        {
+          "at": "2026-12-01T20:38:11Z",
+          "by": "build",
+          "text": "review → review: K0 fertig: Commit 7f1f7da5d (Inventar-Tabelle, Guard rot 3 failed|2 passed, before-Beleg Wasser-Luma 31,51/28,07)."
+        },
+        {
+          "at": "2026-12-01T20:47:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33758, Merge branch m11-render3d-wasser-palette-ssot"
+        }
+      ],
+      "created": "2026-12-01T20:21:59Z",
+      "updated": "2026-12-01T20:38:11Z"
+    },
+    {
+      "id": 33859,
+      "title": "m11-render3d-wasser-palette-ssot K1: bytegleiche Literale aus PAL",
+      "description": "PAL_RGB_WATER/PAL_RGB_DEEP aus PAL[C.fogBlue]/PAL[C.night] ableiten (identische Rechnung ((v>>16)&255)/255), kein Shader-/Uniform-Wechsel; tests/m11-fx-licht-ssot.test.ts Allowlist-Eintrag water.ts entfernen (Duplikat aufgeloest, Grund im Commit). AK: Guard-Test gruen, npx vitest run tests/m11-wasser-palette-ssot.test.ts + tests/m11-fx-licht-ssot.test.ts gruen, tsc rc=0, kein 0x3a4a5c/0x101724 im Code von water.ts.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T20:25:54Z",
+          "by": "build",
+          "text": "todo → doing: Start: PAL_RGB_WATER/DEEP aus PAL[C.fogBlue]/PAL[C.night]."
+        },
+        {
+          "at": "2026-12-01T20:28:01Z",
+          "by": "build",
+          "text": "doing → review: Commit 69e0b092e: PAL[C.fogBlue]/PAL[C.night] via WATER_LOOK_COLORS, Rechnung unveraendert; Guard 9/9 + fx-licht 12/12 gruen, build rc=0, Suite 6053/6053."
+        },
+        {
+          "at": "2026-12-01T20:38:11Z",
+          "by": "build",
+          "text": "review → review: K1 fertig: Commit 69e0b092e (PAL[C.fogBlue]/PAL[C.night], Guard 9/9, fx-licht 12/12, Suite 6053/6053, build rc=0)."
+        },
+        {
+          "at": "2026-12-01T20:47:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33759, Merge branch m11-render3d-wasser-palette-ssot"
+        }
+      ],
+      "created": "2026-12-01T20:21:59Z",
+      "updated": "2026-12-01T20:38:11Z"
+    },
+    {
+      "id": 33860,
+      "title": "m11-render3d-wasser-palette-ssot K2: Nachher-Beleg Wertneutralitaet",
+      "description": "Gleicher Shot/Pose wie K0 nach dem Umbau: after.json + Pixel-Diff VORHER/NACHHER. AK: Pixel-Diff <= 0,05 %, mittlere Luma-Aenderung Wasser <= 0,5, Renderer-String echt (nicht SwiftShader), 0 JS-Fehler, Belege ~/games/.evidence/m11-wasser-palette-ssot/after.json.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T20:28:01Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Shot + Pixel-Diff gegen before.png."
+        },
+        {
+          "at": "2026-12-01T20:35:07Z",
+          "by": "build",
+          "text": "doing → review: Commit 7644dba25: Pixel-Diff 0,000 % (0/921600), Luma-Delta Wasser 0,000, det-Bilder sha256-identisch, Renderer Mesa Intel, 0 JS-Fehler; Live-Page Wasser-Luma 31,51->31,50."
+        },
+        {
+          "at": "2026-12-01T20:38:11Z",
+          "by": "build",
+          "text": "review → review: K2 fertig: Commit 7644dba25 (Pixel-Diff 0,000 % 0/921600, Luma-Delta Wasser 0,000, det-PNG sha256-identisch, Mesa Intel, 0 JS-Fehler)."
+        },
+        {
+          "at": "2026-12-01T20:47:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33760, Merge branch m11-render3d-wasser-palette-ssot"
+        }
+      ],
+      "created": "2026-12-01T20:21:59Z",
+      "updated": "2026-12-01T20:38:11Z"
+    },
+    {
+      "id": 33861,
+      "title": "m11-render3d-wasser-palette-ssot K3: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-wasser-palette-ssot.md mit Inventar-Tabelle, Restliste (begruendete Ausnahmen), Messwerten und Belegpfaden; .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerten. AK: npm run build rc=0, npm test gruen, git status --ignored ohne eigene Reste, .lane-done committet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T20:35:07Z",
+          "by": "build",
+          "text": "todo → doing: Doku + Restliste + .lane-done + Abschluss-Gates."
+        },
+        {
+          "at": "2026-12-01T20:38:11Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: Commit 57ec5ac30 (Doku + .lane-done, Restliste leer, tsc/build rc=0, npm test 6053/6053)."
+        },
+        {
+          "at": "2026-12-01T20:47:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33761, Merge branch m11-render3d-wasser-palette-ssot"
+        }
+      ],
+      "created": "2026-12-01T20:21:59Z",
+      "updated": "2026-12-01T20:38:11Z"
     }
   ]
 }

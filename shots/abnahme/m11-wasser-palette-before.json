@@ -1,0 +1,73 @@
+{
+  "script": "scripts/m11-wasser-palette-probe.mjs",
+  "label": "before",
+  "at": "2026-12-01T20:25:01.033Z",
+  "dist": "/home/ai/games/lf-lanes/m11-render3d-wasser-palette-ssot/dist",
+  "stage": "Dev-Page dist/render3d/index.html?res=host&sim=bind, Kamera \"shore\", 1280x720, Pose am Anker eingefroren",
+  "gates": {
+    "pixelDiffPctMax": 0.05,
+    "lumaDeltaWaterMax": 0.5,
+    "unit": "pixelDiffPct = Anteil Pixel mit |Kanal-Delta| > 0",
+    "pass": {
+      "rendererValid": true,
+      "noJsErrors": true,
+      "waterVisible": true
+    }
+  },
+  "errors": [],
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "info": {
+    "calls": 28,
+    "triangles": 609642
+  },
+  "metrics": {
+    "fullFrame": {
+      "lumaMean": 46,
+      "lumaMedian": 51.81
+    },
+    "water": {
+      "pixelsSampled": 82534,
+      "pctOfFrame": 35.8,
+      "lumaMean": 31.51,
+      "lumaMedian": 28.07
+    },
+    "topColors": [
+      {
+        "color": "#413a2f",
+        "pct": 2.2
+      },
+      {
+        "color": "#423b30",
+        "pct": 2
+      },
+      {
+        "color": "#40392f",
+        "pct": 1.4
+      },
+      {
+        "color": "#40392e",
+        "pct": 1.3
+      },
+      {
+        "color": "#37392a",
+        "pct": 1.1
+      },
+      {
+        "color": "#383a2b",
+        "pct": 1.1
+      },
+      {
+        "color": "#413a30",
+        "pct": 1
+      },
+      {
+        "color": "#393b2b",
+        "pct": 1
+      }
+    ]
+  },
+  "diff": null,
+  "shot": "/home/ai/games/.evidence/m11-wasser-palette-ssot/before.png",
+  "pass": true
+}
