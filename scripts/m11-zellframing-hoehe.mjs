@@ -173,42 +173,53 @@ function applyTyp(erg) {
 }
 
 // ---------------------------------------------------------------- CLI
-const arg = process.argv[2] ?? "--probe";
-const ergebnisse = TYPEN.map(messeTyp);
-const beleg = {
-  lane: "m11-assets-zellframing-hoehe-top6",
-  modus: arg,
-  erzeugtAm: new Date().toISOString(),
-  alphaSchwelle: ALPHA_SCHWELLE,
-  zelleVollSchwelle: ZELLE_VOLL,
-  ergebnisse,
-};
-mkdirSync(EVIDENZ_DIR, { recursive: true });
-writeFileSync(join(EVIDENZ_DIR, `${arg === "--apply" ? "after" : "probe"}.json`), JSON.stringify(beleg, null, 2));
+// Als Modul importierbar (der Test nutzt messeTyp); die CLI laeuft nur bei direktem Aufruf.
+export function cli(argv = process.argv.slice(2)) {
+  const arg = argv[0] ?? "--probe";
+  const ergebnisse = TYPEN.map(messeTyp);
+  const beleg = {
+    lane: "m11-assets-zellframing-hoehe-top6",
+    modus: arg,
+    erzeugtAm: new Date().toISOString(),
+    alphaSchwelle: ALPHA_SCHWELLE,
+    zelleVollSchwelle: ZELLE_VOLL,
+    ergebnisse,
+  };
+  mkdirSync(EVIDENZ_DIR, { recursive: true });
+  writeFileSync(
+    join(EVIDENZ_DIR, `${arg === "--apply" ? "after" : "probe"}.json`),
+    JSON.stringify(beleg, null, 2),
+  );
 
-const kopf = ["Typ", "contentH", "Spanne", "Faktor", "alt m", "neu m", "Figur ist", "Figur soll"];
-const zeilen = ergebnisse.map((e) => [
-  e.typ,
-  String(e.contentH),
-  e.contentHSpanne ? `${e.contentHSpanne[0]}-${e.contentHSpanne[1]}` : "-",
-  String(e.faktor),
-  String(e.worldHeightMAlt),
-  String(e.worldHeightMNeu),
-  String(e.figurHoeheIstM),
-  String(e.figurHoeheSollM),
-]);
-const breiten = kopf.map((h, i) => Math.max(h.length, ...zeilen.map((z) => z[i].length)));
-const fmt = (z) => z.map((v, i) => v.padEnd(breiten[i])).join("  ");
-console.log(fmt(kopf));
-console.log(breiten.map((b) => "-".repeat(b)).join("  "));
-for (const z of zeilen) console.log(fmt(z));
+  const kopf = ["Typ", "contentH", "Spanne", "Faktor", "alt m", "neu m", "Figur ist", "Figur soll"];
+  const zeilen = ergebnisse.map((e) => [
+    e.typ,
+    String(e.contentH),
+    e.contentHSpanne ? `${e.contentHSpanne[0]}-${e.contentHSpanne[1]}` : "-",
+    String(e.faktor),
+    String(e.worldHeightMAlt),
+    String(e.worldHeightMNeu),
+    String(e.figurHoeheIstM),
+    String(e.figurHoeheSollM),
+  ]);
+  const breiten = kopf.map((h, i) => Math.max(h.length, ...zeilen.map((z) => z[i].length)));
+  const fmt = (z) => z.map((v, i) => v.padEnd(breiten[i])).join("  ");
+  console.log(fmt(kopf));
+  console.log(breiten.map((b) => "-".repeat(b)).join("  "));
+  for (const z of zeilen) console.log(fmt(z));
 
-if (arg === "--apply") {
-  for (const e of ergebnisse) {
-    const r = applyTyp(e);
-    console.log(`${r.typ}: ${r.geschrieben ? "worldHeightM geschrieben" : "unveraendert (contentH zu gross)"}`);
+  if (arg === "--apply") {
+    for (const e of ergebnisse) {
+      const r = applyTyp(e);
+      console.log(
+        `${r.typ}: ${r.geschrieben ? "worldHeightM geschrieben" : "unveraendert (contentH zu gross)"}`,
+      );
+    }
+  } else if (arg !== "--probe") {
+    console.error(`unbekanntes Argument ${arg} (--probe | --apply)`);
+    process.exitCode = 1;
   }
-} else if (arg !== "--probe") {
-  console.error(`unbekanntes Argument ${arg} (--probe | --apply)`);
-  process.exitCode = 1;
+  return beleg;
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) cli();

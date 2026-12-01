@@ -81,3 +81,25 @@ Beleg `~/games/.evidence/m11-assets-zellframing-hoehe-top6/after.json`.
 
 Kein bestehender Test pinnt einen dieser sechs Werte exakt (`grep worldHeightM tests/`: nur
 `> 0`-Checks und Boss-/Coven-Manifeste) → keine Fremd-Pins nachzuziehen.
+
+## K3 Unit-Test (2026-12-01)
+
+`tests/render3d-zellframing-hoehe-top6.test.ts` (37 Tests) — `npx vitest run
+tests/render3d-zellframing-hoehe-top6.test.ts` gruen, `npx tsc --noEmit` sauber.
+
+- Baseline-Kopie im Testfile (`BASELINE`: alt-Wert + contentH aus K1, erwarteter neu-Wert) —
+  kein Selbstbezug, das Sheet liefert nur den NEU-Wert.
+- (a) `worldHeightM == round3(alt * 96 / contentH)` exakt **und** `|neu/alt − 96/contentH| /
+  (96/contentH) <= 0,5 %`; `contentH` wird live aus `atlas.png` gemessen (dasselbe Verfahren
+  wie `--probe`, als Modul importiert).
+- (b) `worldHeightM_neu >= worldHeightM_alt` fuer alle 6 (nur hochskaliert).
+- (c) `cellPx` 96, `cols/rows` 4x4, exakt 13 Keys und SHA-256 ueber die kanonische
+  Rest-JSON (Sheet ohne `worldHeightM`) = Baseline → alle uebrigen Keys byte-gleich.
+- Zusatz: `contentH < 92` (sonst waere nicht kompensiert worden) und
+  `figurHoeheIstM == alt` (sichtbare Figur trifft wieder die Soll-Welthoehe).
+
+Das Skript exportiert dafuer `messeTyp()` und `cli()`; die CLI laeuft nur bei direktem Aufruf
+(`process.argv[1] === fileURLToPath(import.meta.url)`), der Import aus dem Test hat keine
+Nebenwirkungen. **Hinweis:** `--apply` ist nicht idempotent (ein zweiter Lauf wuerde doppelt
+kompensieren) — Eingabe ist immer der unkompensierte Stand.
+
