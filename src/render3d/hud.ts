@@ -1081,6 +1081,40 @@ export function levelupCardIndexAt(
   return -1;
 }
 
+/**
+ * K3c (Reviewer-Befund): Pointer im CLIENT-Raum → getroffene Karte.
+ *
+ * Die Kette hat DREI Räume: Client-CSS → Canvas-Backing (`canvas.width`, z. B.
+ * 2560 bei `?res=native`) → Content-Auflösung (`floor(backing / k)`, k =
+ * `hudContentScaleStep`, z. B. 2). Das Panel wird auf der CONTENT-Auflösung
+ * geplant und k-fach hochgerastert — die Kartenrechtecke sind also Content-
+ * Pixel. Ohne die Division durch k trifft der Klick bei k=2 daneben (Review:
+ * sichtbare Kartenmitte lieferte -1, die Dim-Fläche links lieferte 0/1).
+ *
+ * Rein und ohne DOM: `rect` ist das `getBoundingClientRect()` des Overlay-
+ * Canvas (nur left/top/width/height werden gelesen), `canvasW/H` die Backing-
+ * Größe. k = 1 ⇒ bitgleich zur einfachen Umrechnung.
+ */
+export function levelupCardIndexAtClient(
+  clientX: number,
+  clientY: number,
+  rect: { left: number; top: number; width: number; height: number },
+  canvasW: number,
+  canvasH: number,
+  count = 3,
+): number {
+  if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return -1;
+  if (!(rect.width > 0) || !(rect.height > 0)) return -1;
+  const k = hudContentScaleStep(canvasW, canvasH);
+  const bx = ((clientX - rect.left) * canvasW) / rect.width;
+  const by = ((clientY - rect.top) * canvasH) / rect.height;
+  return levelupCardIndexAt(
+    Math.floor(bx / k), Math.floor(by / k),
+    Math.floor(canvasW / k), Math.floor(canvasH / k),
+    count,
+  );
+}
+
 /** Level-up-Panel-Zustand (aus dem Ereignisring, caching-freundlich). */
 export interface LevelupPanelFields {
   /** Neues Level (aux des LEVEL_UP-Ereignisses). */
@@ -1182,6 +1216,9 @@ export class LevelupPanelFeed implements SimEventHandler {
    * K3: Ist schon ein Panel offen (mehrere Stufen in einem Tick), wird die
    * Stufe GESTAUT und nach der Wahl per `resume()` mit dem dann aktuellen
    * Build eröffnet — kein Level-Up geht verloren (v1: pendingLevelUps-Kette).
+   * K3c: Liefert `generateOffers` nichts (alles gemaxt), wird GAR KEIN Panel
+   * geöffnet — sonst stünde die Welt 20 s ohne Wahlmöglichkeit still
+   * (v1-Verhalten: leer = stiller No-op).
    */
   begin(
     level: number,
@@ -1192,11 +1229,9 @@ export class LevelupPanelFeed implements SimEventHandler {
       this.backlog.push(level);
       return;
     }
-    this.pending = {
-      level,
-      at: -1,
-      offers: generateOffers(weapons, passives, new SeededRng(levelupOfferSeed(level))),
-    };
+    const offers = generateOffers(weapons, passives, new SeededRng(levelupOfferSeed(level)));
+    if (offers.length === 0) return; // nichts anzubieten → kein Panel, kein Pause-Loch
+    this.pending = { level, at: -1, offers };
   }
 
   /**
@@ -1455,9 +1490,10 @@ export function levelupPanelViewModel(
   };
   for (let i = 0; i < fields.offers.length; i++) {
     const offer = fields.offers[i];
+    const rect = cardRects[i];
+    if (!rect) break; // K3c-Guard: mehr als 3 Angebote → kein Rechteck (nie im Vertrag)
     const cardX = cx + (i - 1) * (cardW + gap);
     const textX = cardX - Math.floor(cardW / 2) + 4;
-    const rect = cardRects[i];
     const card: AnchorBox = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
     const slot: AnchorBox = {
       x: cardX - Math.floor(LEVELUP_PANEL_SLOT_SIZE / 2),

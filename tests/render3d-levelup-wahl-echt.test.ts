@@ -24,6 +24,7 @@ import {
   LEVELUP_PANEL_TIMEOUT_S,
   LevelupPanelFeed,
   levelupCardIndexAt,
+  levelupCardIndexAtClient,
   levelupCardRects,
   levelupPanelViewModel,
   type LevelupPanelFields,
@@ -152,6 +153,44 @@ describe("(c) levelupCardIndexAt trifft die gerenderten Karten", () => {
     const three = levelupCardRects(640, 360, 3);
     expect(levelupCardIndexAt(three[2].x + 2, three[2].y + 2, 640, 360, 2)).toBe(-1);
   });
+
+  // K3c (Reviewer-Befund): Client-Pointer → Content. Der Fall k=2 war der Fehler:
+  // Backing-Pixel wurden gegen Content-Rechtecke geprüft (Klick traf daneben).
+  describe("levelupCardIndexAtClient: Client → Backing → Content (/k)", () => {
+    const cases = [
+      // backdrop = 1:1 (kein CSS-Zoom), k=1 (1280x720)
+      { name: "1280x720, CSS == Backing", canvas: [1280, 720], rect: { left: 0, top: 0, width: 1280, height: 720 }, k: 1 },
+      // Gerätestandard: ?res=native (2560x1600), k=2, CSS 1:1
+      { name: "2560x1600 (k=2), CSS == Backing", canvas: [2560, 1600], rect: { left: 0, top: 0, width: 2560, height: 1600 }, k: 2 },
+      // k=2 UND zusätzlich CSS-halbiert (Canvas passt in ein 1280er Fenster)
+      { name: "2560x1600 (k=2), CSS halbiert", canvas: [2560, 1600], rect: { left: 0, top: 0, width: 1280, height: 800 }, k: 2 },
+      // k=2 mit versetztem Rahmen (Canvas zentriert, links/rechts Rand)
+      { name: "2560x1600 (k=2), Rahmen versetzt", canvas: [2560, 1600], rect: { left: -480, top: -300, width: 2560, height: 1600 }, k: 2 },
+    ];
+    for (const c of cases) {
+      it(c.name, () => {
+        const [cw, ch] = c.canvas;
+        const contentW = Math.floor(cw / c.k);
+        const contentH = Math.floor(ch / c.k);
+        const rects = levelupCardRects(contentW, contentH);
+        const sx = c.rect.width / cw;
+        const sy = c.rect.height / ch;
+        rects.forEach((r, i) => {
+          // Sichtbare Kartenmitte: Content-Pixel → CSS-Client-Pixel.
+          const clientX = c.rect.left + (r.x + r.w / 2) * c.k * sx;
+          const clientY = c.rect.top + (r.y + r.h / 2) * c.k * sy;
+          expect(levelupCardIndexAtClient(clientX, clientY, c.rect, cw, ch)).toBe(i);
+        });
+        // Gegenprobe (der Reviewer-Befund): Punkt links der ersten Karte (Dim)
+        // darf NICHT als Karte 0/1 gelten.
+        const outsideX = c.rect.left + (rects[0].x - 20) * c.k * sx;
+        expect(levelupCardIndexAtClient(outsideX, c.rect.top + (rects[0].y + 20) * c.k * sy, c.rect, cw, ch)).toBe(-1);
+        // Oberhalb des Bandes ebenfalls -1; kaputter Rahmen (0x0) = -1.
+        expect(levelupCardIndexAtClient(c.rect.left, c.rect.top, c.rect, cw, ch)).toBe(-1);
+        expect(levelupCardIndexAtClient(10, 10, { ...c.rect, width: 0, height: 0 }, cw, ch)).toBe(-1);
+      });
+    }
+  });
 });
 
 describe("(d) Spielermodus: Panel offen ⇒ Sim steht, danach läuft sie weiter", () => {
@@ -171,7 +210,8 @@ describe("(d) Spielermodus: Panel offen ⇒ Sim steht, danach läuft sie weiter"
     );
     // Maus/Touch: pointerdown → dieselben Kartenrechtecke wie das Rendering.
     expect(MAIN_SOURCE).toContain('window.addEventListener("pointerdown"');
-    expect(MAIN_SOURCE).toContain("levelupCardIndexAt(");
+    expect(MAIN_SOURCE).toContain("levelupCardIndexAtClient(");
+    expect(MAIN_SOURCE).toContain("if (e.button !== 0 || !e.isPrimary) return;");
   });
 
   it("Feed: pick liefert die Angebote + Index genau EINMAL (kein Doppel-Grant)", () => {
@@ -205,6 +245,37 @@ describe("(d) Spielermodus: Panel offen ⇒ Sim steht, danach läuft sie weiter"
     expect(res?.timeout).toBe(true);
     expect(res?.offers).toEqual(first!.offers);
     expect(feed.takeResolution()).toBeNull();
+  });
+
+  it("Feed: leere Angebotsmenge (alles gemaxt) öffnet KEIN Panel (kein 20-s-Stillstand)", () => {
+    // K3c (Reviewer-Befund 3): Endgame — alle Waffen/Passives gemaxt UND alle
+    // Evolutionen angenommen → generateOffers liefert []. Vorher öffnete das ein
+    // Panel mit 0 Karten: Welt stand 20 s, ohne dass man hätte wählen können.
+    const weapons: { id: string; level: number }[] = [
+      { id: "ember", level: 8 }, { id: "frost", level: 8 }, { id: "thorn", level: 8 },
+      { id: "storm", level: 8 }, { id: "lantern", level: 8 }, { id: "flail", level: 8 },
+    ];
+    const passives = [
+      { id: "boots", level: 5 }, { id: "tome", level: 5 }, { id: "heart", level: 5 },
+      { id: "charm", level: 5 }, { id: "hourglass", level: 5 }, { id: "whetstone", level: 5 },
+    ];
+    // Offene Evolutionen annehmen, bis wirklich nichts mehr angeboten wird.
+    const rng = new SeededRng(7);
+    for (let i = 0; i < 30; i++) {
+      const offers = generateOffers(weapons, passives, rng);
+      if (offers.length === 0) break;
+      const evo = offers.filter((o) => o.kind === "weapon" && o.level >= 8 && !weapons.some((w) => w.id === o.id));
+      if (evo.length === 0) break;
+      for (const e of evo) weapons.push({ id: e.id, level: 8 });
+    }
+    expect(generateOffers(weapons, passives, new SeededRng(7))).toHaveLength(0);
+
+    const feed = new LevelupPanelFeed();
+    feed.begin(30, weapons, passives);
+    expect(feed.open).toBe(false); // KEIN Panel, keine Pause
+    expect(feed.fields(0, weapons, passives)).toBeNull();
+    expect(feed.takeResolution()).toBeNull();
+    expect(feed.queued).toBe(0);
   });
 
   it("Feed: pick klemmt einen Index außerhalb der Liste auf ein gültiges Angebot", () => {

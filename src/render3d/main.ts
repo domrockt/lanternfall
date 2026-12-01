@@ -64,7 +64,7 @@ import {
   hudViewModelWithBoss,
   LevelupPanelFeed,
   type LevelupPanelFields,
-  levelupCardIndexAt,
+  levelupCardIndexAtClient,
   levelupOfferSeed,
   setLevelupPanelSource,
   type BossBannerFields,
@@ -1012,7 +1012,7 @@ export function createRenderer(options: RendererOptions = {}): void {
   // K3 (m11-render3d-levelup-wahl-echt): MAUS/TOUCH wählt ebenfalls — echter
   // pointerdown auf das Canvas, Koordinaten über die Anzeige-Skala in die
   // Content-Auflösung gerechnet und gegen DIESELBEN Kartenrechtecke geprüft,
-  // die das Panel rendert (hud.ts levelupCardIndexAt). Kein DOM-Hit-Test,
+  // die das Panel rendert (hud.ts levelupCardIndexAtClient). Kein DOM-Hit-Test,
   // keine zweite Geometrie; Treffer außerhalb der Karten = -1 (ignoriert).
   window.addEventListener("keydown", (e: KeyboardEvent) => {
     if (!levelupFeed.open) return;
@@ -1038,17 +1038,14 @@ export function createRenderer(options: RendererOptions = {}): void {
   });
   window.addEventListener("pointerdown", (e: PointerEvent) => {
     if (!levelupFeed.open) return;
+    // K3c (Reviewer-Befund): nur die primäre linke Taste/erster Finger wählt.
+    if (e.button !== 0 || !e.isPrimary) return;
     const canvasEl = hudOverlay.canvas;
-    const rect = canvasEl.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    // Client-Pixel → Backing-Pixel → Content-Auflösung (hudContentScaleStep k,
-    // wie createHudOverlay.draw das Panel plant).
-    const bx = ((e.clientX - rect.left) * canvasEl.width) / rect.width;
-    const by = ((e.clientY - rect.top) * canvasEl.height) / rect.height;
-    const k = hudContentScaleStep(canvasEl.width, canvasEl.height);
-    const idx = levelupCardIndexAt(
-      Math.floor(bx), Math.floor(by),
-      Math.floor(canvasEl.width / k), Math.floor(canvasEl.height / k),
+    // K3c: Client → Backing → CONTENT (k) in EINER reinen Funktion (hud.ts),
+    // geprüft gegen dieselben Kartenrechtecke, die das Panel rendert.
+    const idx = levelupCardIndexAtClient(
+      e.clientX, e.clientY, canvasEl.getBoundingClientRect(),
+      canvasEl.width, canvasEl.height,
       lastLevelupFields?.offers.length ?? 0,
     );
     if (idx < 0) return;
