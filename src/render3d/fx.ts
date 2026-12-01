@@ -499,6 +499,13 @@ export interface FxLayerOptions {
   lodNearM?: number;
   lodFarM?: number;
   /**
+   * Alpha-Boden des Distanz-LOD (Lane m11-render3d-fx-lod-fenster K3).
+   * Default: FX_LOD.minAlpha (0.4). Die Daempfung laeuft nur bis zu diesem
+   * Boden, NICHT auf 0 — sonst waere das Fernband (bis zum Bildrand) wieder
+   * unsichtbar. Nur Hebel für Probe/Test.
+   */
+  lodMinAlpha?: number;
+  /**
    * Mehr-Quad-Pfad für Waffen-/Evo-Signaturen (FX_MULTI_QUAD): false = nur
    * der Haupt-Quad je Plan (Ein-Quad-Vertrag der Vorgänger-Lane). Default:
    * FX_MULTI_QUAD (true). Nur Probe/Test-Hebel — die Spiellogik liest sie nie.
@@ -1018,6 +1025,7 @@ export class FxLayer implements SimEventHandler {
   private readonly capRings: number;
   private readonly lodNearM: number;
   private readonly lodFarM: number;
+  private readonly lodMinAlpha: number;
   private readonly multiQuad: boolean;
   private readonly bandCount: number;
   /** Distanzbaender (Konstruktor-Vorallokation — kein Alloc im Hot Path). */
@@ -1049,6 +1057,7 @@ export class FxLayer implements SimEventHandler {
     this.capRings = Math.max(1, Math.min(FX_RING_CAPACITY, options.capRings ?? FX_CAP_DEFAULT.rings));
     this.lodNearM = Math.max(0, options.lodNearM ?? FX_LOD.nearM);
     this.lodFarM = Math.max(this.lodNearM, options.lodFarM ?? FX_LOD.farM);
+    this.lodMinAlpha = Math.min(1, Math.max(0, options.lodMinAlpha ?? FX_LOD.minAlpha));
     this.multiQuad = options.multiQuad ?? FX_MULTI_QUAD;
     this.bandCount = Math.min(FX_LOD.maxBands, Math.max(1, Math.ceil(this.lodFarM / FX_LOD.bandM)));
     this.bandCounts = new Int32Array(FX_LOD.maxBands);
@@ -1351,6 +1360,7 @@ export class FxLayer implements SimEventHandler {
     const hasCam = this.hasCam;
     const nearM = this.lodNearM;
     const farM = this.lodFarM;
+    const minAlpha = this.lodMinAlpha;
     const far2 = farM * farM;
     const bandCount = this.bandCount;
     const bandW = FX_LOD.bandM;
@@ -1430,12 +1440,15 @@ export class FxLayer implements SimEventHandler {
       } else {
         intensity *= 1.0 - age01 * age01; // Treffer: blitzhaft, kurzer Nachglow
       }
-      // Distanz-LOD (K2): zwischen nearM und farM linear ausblenden, jenseits
-      // von farM ist die Instanz bereits im Pass 1/3 gefiltert.
+      // Distanz-LOD (K2): zwischen nearM und farM linear daempfen — aber nur
+      // bis auf den Alpha-Boden (K3, FX_LOD.minAlpha), NICHT bis 0: das
+      // Fernband liegt bis zum gemessenen Bildrand (24,84 m) im Bild, eine
+      // 0-Kante mitten im sichtbaren Bild loeschte die Wirkung dort aus
+      // (Probe K1). Jenseits von farM ist die Instanz bereits gefiltert.
       if (hasCam) {
         const d = Math.sqrt(s.dist2);
         if (d > nearM) {
-          intensity *= 1.0 - Math.min(1.0, (d - nearM) / (farM - nearM));
+          intensity *= Math.max(minAlpha, 1.0 - Math.min(1.0, (d - nearM) / (farM - nearM)));
         }
       }
       s.effIntensity = intensity;
