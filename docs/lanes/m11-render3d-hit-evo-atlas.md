@@ -105,3 +105,41 @@ Zeilen-/Höhenkonstante für `v`).
 Stabile, nie wiederverwendete IDs: 7–10 sind neu und werden nicht neu belegt.
 `thunder_seal`/`soul_beacon` bleiben bewusst außen vor (kein Einschlag-Artwork
 vorhanden, nicht Teil des Briefings) → offener Punkt.
+
+---
+
+## K1 VORHER — Readback 4 Evos + lantern
+
+Skript (Werkzeug, nicht im Repo): `~/tmp/m11-render3d-hit-evo-atlas/probe.mjs`,
+Kopie von `scripts/m11-hit-waffen-id-probe.mjs` mit der Evos-Tabelle.
+Entry: `dist/render3d/index.html?sim=bind&probe=1&res=host&combat=0`, Seed
+90210, 120 feste `stepTick()`, HITs via `__lf3d.fx.ring.pushHit(..., id)` in
+denselben Ring, den `FxLayer.update` drainiert; `spriteTile` aus
+`__lf3d.weaponVfx.quads()` (kind 2), Pixel aus Canvas-Readback.
+
+**Beleg:** `~/games/.evidence/m11-render3d-hit-evo-atlas/vorher.json`
+(Readback-PNGs `hit-*`/`off-*`/`both-vorher.png` daneben);
+Kontaktbogen `shots/abnahme/m11-hit-evo-atlas-kontakt-vorher.png`,
+AD-Bild `shots/abnahme/m11-hit-evo-atlas-1280x720-vorher.png`.
+
+| Waffe | Sim-ID | spriteTiles | erwartet (vorher) | hitPixels (2 Frames) | G1 | G2 |
+|---|---|---|---|---|---|---|
+| lantern | 6 | **[60]** | 60 | 2524 / 4593 | true | true |
+| phoenix | 7 | **[60]** | 60 | 2447 / 2429 | true | true |
+| wrath_pendulum | 8 | **[60]** | 60 | 2199 / 1989 | true | true |
+| eternal_winter | 9 | **[60]** | 60 | 56 / 137 | true | true |
+| thorn_storm | 10 | **[60]** | 60 | 96 / 64 | true | true |
+
+Gemeinschaftsbild phoenix+eternal_winter: 6 HIT-Slots,
+`spriteTiles=[60,60,60,60,60,60]` (nur EIN Tile), 0 JS-Fehler,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+**Vorher-Urteil PASS** für den K1-Vertrag: alle 5 Waffen = Default-Tile 60,
+0 JS-Fehler, valider Renderer.
+
+Ehrliche Anmerkung zur Pixel-Metrik: die ROI-Schwelle wird aus dem
+Hintergrundrauschen (`noiseP95`) der jeweiligen Aus-/Trefferpaare gebildet;
+die Laternen-Flackel/Ambient-Animation zwischen den Waffen hebt sie bei
+`eternal_winter`/`thorn_storm` so weit, dass nur 56–137 Trefferpixel über der
+Schwelle bleiben (Gate G3 des Vorgänger-Skripts: ≥120). Der harte K1-Vertrag
+(Tile/Slots/JS-Fehler) ist davon unberührt; die Pixelzahl ist nur AD-Hilfe und
+geht nicht in die Abnahme ein. Kein Probe-Edit, um die Zahl zu „reparieren".

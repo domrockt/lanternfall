@@ -52170,25 +52170,36 @@
       "id": 33117,
       "title": "m11-render3d-hit-evo-atlas K0 VERIFY-FIRST: Atlas-Ist + Zielgeometrie + VRAM",
       "description": "Ist-Atlas zaehlen (Slots, Zellgroesse, Format, VRAM), Tile- und SIM_WEAPON_ID-Tabelle zitieren, Zielgeometrie mit VRAM-Rechnung VOR dem Bake festlegen (<= +8 MB). Kein Probe-Edit. Abnahme: Beleg-Tabelle in docs/lanes/m11-render3d-hit-evo-atlas.md + Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T17:04:20Z",
           "by": "build",
           "text": "backlog → doing: K0 VERIFY-FIRST gestartet: Ist-Atlas + Zielgeometrie."
+        },
+        {
+          "at": "2026-12-01T17:08:37Z",
+          "by": "build",
+          "text": "doing → review: K0-Beleg in docs/lanes/m11-render3d-hit-evo-atlas.md: 59+5=64/64, 8x8 128px RGBA8 4,0 MiB, kein ASTC im FX-Pfad; Ziel 8x10 = 5,0 MiB (+1,0 MiB, mips +2,7 MiB) << +8 MB. Commit 1e9673669."
         }
       ],
       "created": "2026-12-01T17:04:17Z",
-      "updated": "2026-12-01T17:04:20Z"
+      "updated": "2026-12-01T17:08:37Z"
     },
     {
       "id": 33118,
       "title": "m11-render3d-hit-evo-atlas K1 VORHER: Readback 4 Evos + lantern = Tile 60",
       "description": "Readback mit phoenix/eternal_winter/thorn_storm/wrath_pendulum/lantern: alle spriteTile=60, 0 JS-Fehler. Beleg JSON in ~/games/.evidence/m11-render3d-hit-evo-atlas/ + Kontaktbogen shots/abnahme/m11-hit-evo-atlas-*.png. Abnahme: JSON + Bild + Commit.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T17:08:37Z",
+          "by": "build",
+          "text": "backlog → doing: K1 VORHER: Readback der 5 Waffen."
+        }
+      ],
       "created": "2026-12-01T17:04:17Z",
-      "updated": "2026-12-01T17:04:17Z"
+      "updated": "2026-12-01T17:08:37Z"
     },
     {
       "id": 33119,
