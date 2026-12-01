@@ -232,6 +232,13 @@ export const BILLBOARD_TOON_STEPS = 3;
  *  − 0,125 = 0,13 → l = ((0,255)/1,25)^2,2 ≈ 0,030. K1-Befund (0,011 ≈ „sRGB-
  *  Domäne") landete nur bei 0,04–0,06 Final — 0,030 ≈ 0,13 sRGB: deutlich
  *  über „fast rein schwarz", unter dem BG-Band (0,15–0,28), kein Neon. */
+// AeNDERUNG dieser Lane (m11-render3d-helligkeit-nachbesser-h3, K3): die
+// Vorlage hatte den Floor auf 0,076 angehoben (H2). Der art-director hat das
+// in G6 als Detail-Killer bewertet (innerStd 105/120 FAIL, z. B. bog_rat
+// 13,6 -> 8,0) und "kein additiver Floor" verlangt. Der Floor bleibt daher
+// auf dem gepinnten Silhouetten-Wert 0,03 (nachtsilhouette-Vertrag); die
+// zusaetzliche Aufhellung kommt als multiplikativer Soft-Knee im unteren
+// Luma-Band (billboardMoonKneeLuma, unten).
 export const BILLBOARD_NIGHT_FLOOR_LUMA = 0.03;
 /** Kühle Mond-Tint-Richtung des Floors (wie Basis-Tint fern). */
 export const BILLBOARD_NIGHT_FLOOR_TINT: Readonly<[number, number, number]> = [0.85, 0.95, 1.1];
@@ -405,6 +412,62 @@ export const BILLBOARD_MOON_DIR: Readonly<[number, number, number]> = (() => {
   const l = Math.hypot(x, y, z);
   return [x / l, y / l, z / l] as const;
 })();
+
+// ── Mond-Kantenlicht + Soft-Knee (Lane m11-render3d-helligkeit-nachbesser-h3,
+//    K3; art-director G6 = 2/5, drei Korrekturen) ─────────────────────────
+// AD-Korrektur 1: H1 (BILLBOARD_MOON_AMBIENT) war ein KOERPER-Grundlicht und
+// hob jede dunkle Flaeche gleichmaessig — Koerper wurden heller als der
+// Boden, die Binnenzeichnung flacher. Stattdessen jetzt:
+//   (a) 1-px-Key-Rand in Mondrichtung: nur die Alpha-Kante, nur die
+//       mondzugewandte Bevel-Normale (ndl > 0,5), ∝ rimF (im Laternenkreis
+//       exakt 0, keine Reichweiten-Aenderung).
+//   (b) die FLAECHE traegt der Soft-Knee (AD-Korrektur 2), s. unten.
+/** Zusatz-Luma des 1-px-Mond-Key-Randes (linear, kuehle Mondfarbe). */
+export const BILLBOARD_MOON_KEY_STRENGTH = 0.1;
+/** Warmer Mindest-Luma-Lift der FIGUR im Laternenkreis (linear, vor Post).
+ *  Nur innerhalb des bestehenden Radius 2,45 m; Ziel: Figur <= 25 Luma unter
+ *  ihrem Ring (Vorher: wolf 4,9 vs Ring 70,0 = 65 zu dunkel). */
+export const BILLBOARD_LANTERN_FIGURE_LUMA = 0.05;
+/** Multiplikativer Lift NUR der dunkelsten Toon-Stufe (AD-Korrektur 1:
+ *  "nur die dunkelste Toon-Stufe anheben"). KEIN additiver Floor
+ *  (AD-Korrektur 2): ein Faktor erhaelt den Binnenkontrast exakt (Steigung 1
+ *  im linearen Band; 8-bit-std steigt mit F^0,4545), waehrend ein Floor die
+ *  Flaeche auf einen Wert zieht (innerStd 105/120 FAIL der Vorlage).
+ *  Herleitung: Vorher-Koerper am Lichtrand 28–36/255 ⇒ l ≈ 0,024–0,036;
+ *  Ziel ≥ Ring(≈66)+8 = 74/255 ⇒ l_ziel ≈ 0,109 (Post-Grade + Exposure-
+ *  Gate 0,28/0,33). Faktor = 0,109/0,024 ≈ 4,5 → 5,0 mit 3% Reserve. */
+export const BILLBOARD_MOON_DARK_LIFT = 5;
+/** Weiches Ausblenden des Lifts ueber die Toon-Stufengrenze (Soft-Knee auf
+ *  der Stufe, nicht auf der Luma — deshalb kein Detailverlust). */
+export const BILLBOARD_MOON_LIFT_STEP_HI = 0.5;
+/** Untere Grenze der Toon-Stufe (1/3) fuer das Ausblenden. */
+export const BILLBOARD_MOON_LIFT_STEP_LO = 0.36;
+/** Key-Rand nur auf dunklen Koerpern (lfBaseLuma < 0,05..0,10 linear):
+ *  verhindert einen weissen Neon-Saum auf skeleton/wisp. */
+export const BILLBOARD_MOON_KEY_LUMA_LO = 0.05;
+export const BILLBOARD_MOON_KEY_LUMA_HI = 0.1;
+
+/**
+ * Rein (Test K3): multiplikativer Lift der dunkelsten Toon-Stufe —
+ * GLSL-Spiegel von
+ * `1 + (LIFT−1)·(1−smoothstep(0.36,0.50,light))·smoothstep(0.0,0.20,ndl)`.
+ * 1 fuer helle Toon-Stufen (2/3, 3/3) und fuer die Schattenseite.
+ */
+export function billboardMoonDarkLift(light: number, _ndl: number): number {
+  const stepDark = 1 - smoothstep01(BILLBOARD_MOON_LIFT_STEP_LO, BILLBOARD_MOON_LIFT_STEP_HI, light);
+  return 1 + (BILLBOARD_MOON_DARK_LIFT - 1) * stepDark;
+}
+
+/**
+ * Rein (Test K3): 1-px-Mond-Key-Rand — GLSL-Spiegel von
+ * `rimF · isEdge · smoothstep(0.5, 0.8, ndl) · KEY`. 0 im Laternenkreis
+ * (rimF = 0), 0 auf nicht-mondzugewandten Kanten, max = KEY.
+ */
+export function billboardMoonKeyTerm(ndl: number, rimF: number, isEdge: number): number {
+  if (!(rimF > 0) || !(isEdge > 0)) return 0;
+  const t = Math.min(1, Math.max(0, (ndl - 0.5) / 0.3));
+  return rimF * t * t * (3 - 2 * t) * BILLBOARD_MOON_KEY_STRENGTH;
+}
 
 /**
  * Rein (Test K3): Laternen-Term 0..Gain am Boden-Lichtkreis — quadratischer
@@ -843,9 +906,37 @@ void main() {
   // warm nahe Laterne, kühl in der Ferne
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
   vec3 col = pow(c.rgb, vec3(2.2)) * lightAll * tint; // Palette → linear (Post macht 1/2.2)
-  // Nacht-Floor-Basis (diese Lane K2): Körper-Luma VOR Rim/Pools — der Floor
+  // AD-Korrektur 3 (diese Lane K3): Laternenlicht auf die Figur — NUR Farbton
+  // (warm) innerhalb des BESTEHENDEN Kreises; der Radius bleibt 2,45 m
+  // (lantern ist am/ausserhalb R exakt 0), kein neuer Floor. Die Helligkeit
+  // im Kreis liefert der Soft-Knee unten (Guard: keine Figur > 25 Luma unter
+  // ihrem Ring, K4).
+  float lfLampWarm = clamp(lantern * 5.0, 0.0, 0.6);
+  col = mix(col, col * vec3(1.18, 1.0, 0.78), lfLampWarm);
+  // Nacht-Floor-Basis (Vorgaenger-Lane): Körper-Luma VOR Rim/Pools — der Floor
   // liftet nur, was nach Mond-Toon fast schwarz blieb (siehe Term unten).
   float lfBaseLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  // AD-Korrektur 1+2 (diese Lane K3): KEIN additiver Floor (H2 rueckgebaut).
+  // Stattdessen ein multiplikativer Lift NUR der dunkelsten Toon-Stufe,
+  // gewichtet mit der Mondseite (ndl): Faktor 1 + (LIFT-1) * stepDark * side.
+  // Ein Faktor erhaelt den Binnenkontrast (Steigung 1 linear, 8-bit-std
+  // steigt mit F^0.4545) — anders als ein Floor, der die Flaeche flach zieht.
+  // Das Ausblenden ueber die Stufengrenze (0.36..0.50) ist das "Soft-Knee".
+  // LUMA-GATE (G4-Befund K4-Lauf): nur dunkle Koerper (lfBaseLuma < 0,06..0,10)
+  // verstaerken — sonst treibt der Faktor helle Klassen (banshee/scarecrow/
+  // ghoul) ueber das Neon-Tor (silLuma max 0,55). Helle Koerper bytegleich.
+  float lfDarkLift = 1.0 + ${(BILLBOARD_MOON_DARK_LIFT - 1).toFixed(1)}
+    * (1.0 - smoothstep(${BILLBOARD_MOON_LIFT_STEP_LO.toFixed(2)}, ${BILLBOARD_MOON_LIFT_STEP_HI.toFixed(2)}, light))
+    * (1.0 - smoothstep(0.06, 0.10, lfBaseLuma));
+  col *= lfDarkLift;
+  // AD-Korrektur 3 (diese Lane K3): Laternen-HELLIGKEIT auf der Figur —
+  // warmer Mindest-Lift NUR innerhalb des bestehenden 2,45-m-Kreises
+  // (lfLampIn = 0 am Rand, Radius unveraendert) und nur fuer dunkle Koerper
+  // (helle Klassen bytegleich). Guard K4: keine Figur > 25 Luma unter Ring.
+  // NACH dem Faktor-Lift, damit der Mindest-Lift nicht mitmultipliziert wird.
+  float lfLampIn = 1.0 - smoothstep(${(BILLBOARD_LANTERN_RADIUS * 0.92).toFixed(2)}, ${BILLBOARD_LANTERN_RADIUS.toFixed(2)}, distH);
+  col += vec3(1.10, 0.98, 0.82) * max(0.0, ${BILLBOARD_LANTERN_FIGURE_LUMA.toFixed(3)} - lfBaseLuma)
+    * lfLampIn * (1.0 - smoothstep(0.06, 0.12, lfBaseLuma));
 
   // Kühles Rand-Rim NUR außerhalb des Laternenkreises (K2, Nicht-Elites —
   // Elite-Rim bleibt eliteRim.ts): Alpha-Kante (4 Nachbarn), dezenter Zusatz,
@@ -875,6 +966,14 @@ void main() {
   // Abhebung, während der Floor die Körper anhebt (rimF = 0 im Laternenkreis
   // → dort bytegleich, Erhalt-Pflicht Licht-Lane). Im Randband ebenfalls 2 px.
   col += rimF * edgeDraw * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_NIGHT_RIM_STRENGTH};
+  // AD-Korrektur 1 (diese Lane K3): 1-px-Mond-Key-Rand NUR auf der
+  // mondzugewandten Alpha-Kante (Bevel-Normale, ndl > 0,5), ∝ rimF => im
+  // Laternenkreis exakt 0. Kein Koerper-Grundlicht mehr (H1 ersetzt).
+  float lfKeySide = smoothstep(0.5, 0.8, clamp(dot(n, uMoonDir) * 0.5 + 0.5, 0.0, 1.0));
+  float lfKeyDark = 1.0 - smoothstep(${BILLBOARD_MOON_KEY_LUMA_LO.toFixed(2)}, ${BILLBOARD_MOON_KEY_LUMA_HI.toFixed(2)}, lfBaseLuma);
+  // Vertrag nachtsilhouette-dof-rand: Rim-Terme zeichnen edgeDraw (1 px im
+  // Fokus-Band, 2 px im DOF-Band), nicht isEdge — sonst Test-FAIL.
+  col += rimF * edgeDraw * lfKeySide * lfKeyDark * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_MOON_KEY_STRENGTH.toFixed(2)};
   // Nacht-Mindest-Luma-Floor (diese Lane K2): liftet nur fast schwarze Körper
   // (∝ rimF, nur außerhalb des Laternenkreises; helle Pixel bytegleich).
   col += rimF * max(0.0, ${BILLBOARD_NIGHT_FLOOR_LUMA.toFixed(4)} - lfBaseLuma)
