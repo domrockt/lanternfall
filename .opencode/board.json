@@ -49553,61 +49553,97 @@
       "id": 32200,
       "title": "m11-render3d-entry-spielerkampf K1: VORHER-Messung Probe (V Bot vs 0 aus, Seeds 101/202/404)",
       "description": "Abnahme: scripts/m11-entry-spielerkampf-probe.mjs headless ueber createSimBindSource, Kill=uid verschwindet ohne removeAt, trefferBisTod/TTK/lebendeImBild/Kills/min; Output ~/games/.evidence/m11-render3d-entry-spielerkampf/vorher.json + Tabelle in Lane-Doku. Kein Spielcode. (lane #31062)",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T13:34:39Z",
+          "by": "build",
+          "text": "review → done: lane #31062, Merge 56243242"
+        }
+      ],
       "created": "2026-12-01T13:34:25Z",
-      "updated": "2026-12-01T13:34:25Z"
+      "updated": "2026-12-01T13:34:39Z"
     },
     {
       "id": 32201,
       "title": "m11-render3d-entry-spielerkampf K2: Spielermodus Bind-Quelle + Entry-Default (K2a-c)",
       "description": "Abnahme: BindCombatMode bot|player, BIND_PLAYER_CHARACTER=kael, playerStartBuild, Build-Ableitung via aggregateMods, Level-up-Grant ohne Target, player-HP-Skalierung wie Spawner; main.ts Default player, ?combat=bot/0; tsc rc=0, Bestands-Pins gruen. (lane #31063)",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T13:34:39Z",
+          "by": "build",
+          "text": "review → done: lane #31063, Merge 56243242"
+        }
+      ],
       "created": "2026-12-01T13:34:25Z",
-      "updated": "2026-12-01T13:34:25Z"
+      "updated": "2026-12-01T13:34:39Z"
     },
     {
       "id": 32202,
       "title": "m11-render3d-entry-spielerkampf K2d: Bot-Aufrufer + Pin-Umstellung weapon-vfx-live + Gegenprobe",
       "description": "Abnahme: guard.mjs und weapon-vfx-live-probe.mjs mit &combat=bot; tests/render3d-weapon-vfx-live.test.ts auf neue Zeile; Gegenprobe: vfx-live 13/13 gates + pass, Guard bossesDefeated 6/chestsDropped 6/dawn/jsErrors [], alte JSONs unveraendert. (lane #31064)",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T13:34:39Z",
+          "by": "build",
+          "text": "review → done: lane #31064, Merge 56243242"
+        }
+      ],
       "created": "2026-12-01T13:34:25Z",
-      "updated": "2026-12-01T13:34:25Z"
+      "updated": "2026-12-01T13:34:39Z"
     },
     {
       "id": 32203,
       "title": "m11-render3d-entry-spielerkampf K3: Test-Pin tests/render3d-entry-spielerkampf.test.ts",
       "description": "Abnahme: Testdatei deckt player-Startbuild (flail 19/1.10/56), hero-Pin, bot-Bitgleichheit 600 Ticks, HP-Skalierung bis 6:00, Level-up-Grant mit/ohne Target, bot/aus ohne RNG-Zug, liveEvoSignatureIdsFor, main.ts-Rohtext, enableBindCombat()-Default als letzter Test; vitest gruen. (lane #31065)",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T13:34:39Z",
+          "by": "build",
+          "text": "review → done: lane #31065, Merge 56243242"
+        }
+      ],
       "created": "2026-12-01T13:34:25Z",
-      "updated": "2026-12-01T13:34:25Z"
+      "updated": "2026-12-01T13:34:39Z"
     },
     {
       "id": 32204,
       "title": "m11-render3d-entry-spielerkampf K4: NACHHER-Messung + Gates G1-G4 + Entry-Abnahme + AD",
       "description": "Abnahme: nachher.json N/V/0, G1 trefferBisTod 1.10-2.00, G2 TTK>=1.2xV, G3 lebendeImBild>V, G4 Bestandstests; echter Entry combatMode=player, 1 Waffe, heroId kael, ?combat=bot/0 korrekt, 0 JS-Fehler, Shots 1:00/3:00 + Vorher-bot, AD>=4/5. (lane #31066)",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T13:34:39Z",
+          "by": "build",
+          "text": "review → done: lane #31066, Merge 56243242"
+        }
+      ],
       "created": "2026-12-01T13:34:25Z",
-      "updated": "2026-12-01T13:34:25Z"
+      "updated": "2026-12-01T13:34:39Z"
     },
     {
       "id": 32205,
       "title": "m11-render3d-entry-spielerkampf K5: Lane-Doku (Vorher/Nachher, Gates, Pin-Begruendung) + requests.md + .lane-done",
       "description": "Abnahme: docs/lanes/m11-render3d-entry-spielerkampf.md mit V/0/N-Tabelle, G1-G4-Urteil, Begruendung der Pin-Aenderung K2d, Hinweis auf ~90 ?sim=bind-Skripte, AD-Urteil ehrlich; je eine Zeile in .dispatch/requests.md (a)-(e); .lane-done committet. (lane #31067)",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T13:34:39Z",
+          "by": "build",
+          "text": "review → done: lane #31067, Merge 56243242"
+        }
+      ],
       "created": "2026-12-01T13:34:25Z",
-      "updated": "2026-12-01T13:34:25Z"
+      "updated": "2026-12-01T13:34:39Z"
     }
   ]
 }
