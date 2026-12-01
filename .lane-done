@@ -1,0 +1,41 @@
+Lane m11-render3d-hit-live-bind — SimKampf -> HIT im FX-Ring (v2-Entry)
+
+ZIEL: Das in docs/lanes/m11-render3d-hit-waffen-id.md (Offene Punkte 1) belegte
+Funktionsloch schliessen: der ?sim=bind-Pfad emittierte KEINE HIT-Events, der
+gemergte Einschlag-Tile-/Tint-Pfad (9c0097fab) war im echten Entry unsichtbar.
+
+FIX (ohne src/sim/**, ohne main.ts): simSource haengt sich als HIT-Produzent an
+simView.enemies (hitProducer); jeder UEBERLEBTE Treffer (Projektil- und
+Direktpfad) ruft emitHit -> simWeaponIdOf(weaponId); SimEventsBridge registriert
+sich als SimHitSink und pusht in DENSELBEN Ring, den FxLayer.update drainiert.
+Toedliche Treffer = DEATH (v1-Semantik Run.ts:350), keine Doppel-Emission.
+
+MESSUNGEN (Probe scripts/m11-hit-live-bind-probe.mjs, identische Gates/Seeds):
+- VORHER (Build von git archive 9dfdbfa4b): HITs 0 in ALLEN Phasen, Tiles [],
+  0 jsErrors, Renderer "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))".
+- NACHHER: Wellen-Fenster 180 Ticks 4 HITs {flail:3, storm:1} (0x NONE);
+  Zwei-Waffen-Fenster 120 Ticks 11 HITs, Tiles [60,61,63] im selben Frame;
+  Naht-Kampf 18-19 HITs, Tiles [60,61,63]; 0 jsErrors, gleicher Renderer.
+- Sim unveraendert: Nicht-HIT-Hash (SPAWN/DEATH) auf dem Vorher-Commit
+  berechnet und im Test gepinnt (168ebbcf / 3479fc79 / 622f2d91) -> bitgleich.
+- Gates: tsc rc=0, npm run build rc=0, Suite 5877 Tests gruen (546 Dateien).
+
+AD (art-director, 1280x720, echter Kampf): 3/5 — GATE 3,5 NICHT ERREICHT.
+Einschlaege sind da und je Waermefamilie unterscheidbar, aber Einzeleinschlag
+~2,6x Wolfshoehe und bei 19 Stapeln eine helle Platte; frost/storm zu aehnlich.
+Alle Hebel liegen in src/render3d/fx.ts (fremder Claim m11-render3d-hit-evo-
+atlas) -> Folgekarte #33248. Belege: nachher.json,
+shots/abnahme/m11-hit-live-bind-1280x720-{vorher,nachher}.png.
+
+OFFENE PUNKTE (Details in docs/lanes/m11-render3d-hit-live-bind.md):
+1. FX-Lesbarkeit (fx.ts, #33248). 2. Boss-Treffer pushen kein HIT (Index-
+Semantik fehlt). 3. Pickups-Ring bekommt HITs mit (ignoriert sie; dropped==0
+getestet). 4. Aufraeumpunkt: explizite main.ts-Zeile addHitSink statt
+SoA-Traeger, sobald claim-frei. 5. K7-Patch der Lane bind-parietaet-skalierung
+(simSource.ts) beim Merge mitnehmen. 6. Stash-Kollision (fremdes chest.ts
+gesichert/getrennt). 7. Vertragsaenderung tests/sim-events.test.ts (2.
+pushHit-Produzent) begruendet.
+
+NICHT ANGEFASST: src/render3d/main.ts, src/sim/**, public/v2/fx/**, fx.ts,
+weaponsVfx.ts, post.ts, worldfield.ts, billboards.ts, water.ts, UI.ts,
+details.ts, lights.ts, props*.ts.

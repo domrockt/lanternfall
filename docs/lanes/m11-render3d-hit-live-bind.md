@@ -196,4 +196,88 @@ Suite grün.
   `git archive 9dfdbfa4b` (Kopie in `~/tmp/m11-hit-live-bind/pre-fix`), Probe
   unverändert → 0 HITs in allen Phasen.
 
-## K5 Abschluss (offen)
+### AD-Sichturteil (art-director, 1280×720, echter Kampf): 3/5 — Gate 3,5 NICHT erreicht
+
+Belege: `shots/abnahme/m11-hit-live-bind-1280x720-nachher.png` (weite Kamera) +
+`~/games/.evidence/m11-render3d-hit-live-bind/near-hit-0-crop3x.png` (3× Nearest,
+19 aktive Einschläge, Tiles 60+61+63 im selben Frame). Vergleich VORHER:
+`shots/abnahme/m11-hit-live-bind-1280x720-vorher.png` (keine Einschläge).
+
+AD-Urteil (wörtlich zusammengefasst): **„ok: Verdrahtung SimHIT→FX-Ring
+(Events kommen an, Tiles 60/61/63 im selben Frame, 0 JS-Fehler, Renderer
+RPL-S), Nachtstimmung/Laterne unverändert"** — aber **FAIL gegen 3,5/5**, weil
+die Einschläge zwar da, aber zu groß/grell sind:
+1. Ein Einzeleinschlag misst ~100 Quell-px ≈ 2,6× Wolfshöhe → liest als
+   Wetterzelle statt Treffer (Hebel `FX_SIZE.hit = 1.0 m`, `fx.ts:103` +
+   `FX_HIT_SIZE_GAIN`, `fx.ts:435`).
+2. 19 aktive Einschläge im selben Frame verschmelzen zu einer hellen Platte
+   (Hebel `FX_TTL.hit = 0.12 s`, `fx.ts:94`; `FX_HIT_SPRITE_GAIN = 0.62`,
+   `fx.ts:540` — Stapel-Dedupe fehlt).
+3. frost (61) und storm (63) sind im Bild fast ton gleich, flail (60) teilt den
+   Ton mit der Laterne (`fx.ts:495-507`, flail/lantern = `HIT_COLOR`).
+
+**Alle drei Hebel liegen in `src/render3d/fx.ts` — fremder Claim
+(`m11-render3d-hit-evo-atlas`), nicht in den Dateien dieser Lane.** Der Fix
+dieser Lane (SimKampf → HIT-Events → gemergter Tile-/Tint-Pfad) ist damit
+belegt; die Restlesbarkeit ist eine FX-Eigenheit. Folgekarte **#33248**
+(`m11-render3d-hit-lesbarkeit`, backlog, Owner vfx-artist).
+
+Methodik-Hinweis (Ehrlichkeit): 19 Einschläge in EINEM Frame sind teils
+Probe-Artefakt — der Headless-Chromium-Frame spielt 2–4 Sim-Ticks je Frame
+(`advance()`), sodass mehrere Schwünge in denselben Drain fallen. Im
+60-fps-Spiel verteilen sie sich auf mehr Frames; die Größen-/Tint-Befunde
+bleiben davon unberührt.
+
+## K5 Abschluss
+
+Commit ↔ Karte:
+
+| Commit | Karte | Inhalt |
+|---|---|---|
+| `afcab1b98` | #33242 | K0 Ist-Belege (kein Code) |
+| `9dfdbfa4b` | #33243 | K1 Probe + VORHER-Beleg (HIT 0) |
+| `f80f240e0` | #33244 | K2 Fix (simSource + simEventsBridge) |
+| `6cd15b3a2` | #33245 | K3 Tests + Probe-Canvas im Drain-Frame |
+| `a8d6721b9` | Doku | K1/K2/K3-Abschnitte dieser Doku |
+| (dieser Commit) | #33246/#33247 | K4 NACHHER + AD-Urteil + K5 Doku/.lane-done |
+| (K3-Nachzug) | #33245 | Vertragsänderung `tests/sim-events.test.ts` (zweiter pushHit-Produzent) |
+
+## Offene Punkte
+
+1. **AD-Lesbarkeit der Einschläge (3/5, Gate 3,5):** Hebel ausschließlich in
+   `src/render3d/fx.ts` (Größe/TTL/Stapel-Dedupe/Tints, Zeilen oben) — fremder
+   Claim `m11-render3d-hit-evo-atlas`. Folgekarte #33248.
+2. **Boss-Treffer pushen kein HIT:** `simSource.fireDirectWeapon`/
+   Projektil-Pfad treffen Bosse über `bossState` (nicht in der SoA) — ein
+   HIT-Event für Bosse bräuchte eine Index-Semantik außerhalb des SoA-Slots
+   (z. B. negativer Index). Bewusst NICHT erfunden; Bosse haben weiterhin nur
+   DEATH/CHEST-FX.
+3. **Zweiter HIT-Consumer (Pickups-Ring):** beide Brücken melden sich an
+   (`main.ts:1106/1135`). `PickupsLayer` ignoriert HIT (`pickups.ts:522/530`),
+   Test `K3-3b` belegt `dropped == 0` im Lastprofil; im 500er-Chaos ist ein
+   Ring-Überlauf durch HIT-Flut theoretisch möglich (Messsignal `dropped`,
+   kein Stillstand).
+4. **Sauberer Anschluss statt SoA-Träger:** sobald `main.ts` claim-frei ist,
+   ist die explizite Zeile `bindSource.addHitSink(fxProducer)` (bzw.
+   `fxProducer.attachTo(bindSource)`) der klarere Weg als die
+   `hitProducer`-Eigenschaft auf `simView.enemies`; der Träger bleibt
+   rückwärtskompatibel (Brücke prüft `typeof addHitSink === "function"`).
+5. **Fremder Patch-Wunsch (Disposition):** Lane
+   `m11-render3d-bind-parietaet-skalierung` hat zwei K7-Review-Fixes für
+   `src/render3d/simSource.ts` fertig
+   (`~/games/.evidence/m11-render3d-bind-parietaet-skalierung/k7-simsource-rest.patch`,
+   Karte #33084 blocked). Diese Lane hat `simSource.ts` NICHT angefasst, um den
+   Patch konfliktfrei zu halten — der Merge-Job sollte ihn mitnehmen oder der
+   Lane den Claim nach dem Merge geben.
+6. **Stash-Kollision (Infra, nicht diese Lane):** ein `git stash pop` während
+   des Vorher-Baus hat wegen gemeinsamem `.git`-Stash-Stack einen fremden
+   Stash gezogen (`src/render3d/chest.ts`, CHEST_FINISH-Kontaktwerte
+   0.42/0.3/0.055 → 0.46/0.46/0.045). Der Stand wurde gesichert
+   (`~/games/.evidence/m11-render3d-hit-live-bind/foreign-chest-ts-recovery.patch`)
+   und im Worktree zurückgenommen; der Vorher-Beleg wurde danach sauber per
+   `git archive` gebaut. Meldung an argus.
+7. **Fremdtest-Vertrag (ehrlich):** `tests/sim-events.test.ts` (b) pinnte
+   „genau EIN `pushHit`-Produzent (Run.ts)". Der Fix macht die Render-Brücke
+   zum zweiten Produzenten; die Erwartung wurde auf beide erweitert und die
+   Run.ts-Zusagen unverändert gelassen (Begründung im Testkommentar,
+   Vertragsänderung im Commit genannt).
