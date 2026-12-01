@@ -1,0 +1,274 @@
+{
+  "lane": "m11-perf-probe-combat-flag",
+  "probe": "scripts/m11-perf-endgame-burst-probe.mjs",
+  "aufbau": "flock /home/ai/games/.lf-perf.lock, 640x360 (DPR 1), --phase m25, Seed 90210, timeout 400",
+  "reihen": {
+    "before": "alter Aufbau (?sim=bind ohne combat=0) \u2014 erreicht M25 nicht (Level-up pausiert Sim)",
+    "before-m25": "alter Aufbau + Level-up-Auto-Clear im Vorspul-Loop (nur Messaufbau) -> M25-Wert Player-Build",
+    "after": "nach Fix (?sim=bind&combat=0), combatModeAtLoad null"
+  },
+  "volltext_json": "~/games/.evidence/m11-perf-probe-combat-flag/",
+  "rows": [
+    {
+      "tag": "after-1",
+      "reached": true,
+      "ffMs": 51194,
+      "tick": 91002,
+      "combatModeAtLoad": null,
+      "combatAfterEnable": {
+        "combatMode": null,
+        "combatActive": true
+      },
+      "fpsAvg": 60,
+      "fpsMin1s": 59.9,
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "callsAvg": 38.9,
+      "jsMsAvg": 1.6058941768931105,
+      "fxMsAvg": 0.007019044729551834,
+      "enemies": {
+        "min": 10,
+        "avg": 45,
+        "max": 131
+      },
+      "jsErrors": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "rendererValid": true,
+      "probeError": null
+    },
+    {
+      "tag": "after-2",
+      "reached": true,
+      "ffMs": 51395,
+      "tick": 91074,
+      "combatModeAtLoad": null,
+      "combatAfterEnable": {
+        "combatMode": null,
+        "combatActive": true
+      },
+      "fpsAvg": 58.8,
+      "fpsMin1s": 55.4,
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 33.3,
+        "max": 33.4
+      },
+      "callsAvg": 38.9,
+      "jsMsAvg": 4.353246664347115,
+      "fxMsAvg": 0.012126015527389865,
+      "enemies": {
+        "min": 10,
+        "avg": 43,
+        "max": 129
+      },
+      "jsErrors": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "rendererValid": true,
+      "probeError": null
+    },
+    {
+      "tag": "after-3",
+      "reached": true,
+      "ffMs": 51139,
+      "tick": 90200,
+      "combatModeAtLoad": null,
+      "combatAfterEnable": {
+        "combatMode": null,
+        "combatActive": true
+      },
+      "fpsAvg": 60,
+      "fpsMin1s": 59.9,
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "callsAvg": 40,
+      "jsMsAvg": 1.5541970565398153,
+      "fxMsAvg": 0.010518824942563584,
+      "enemies": {
+        "min": 14,
+        "avg": 39,
+        "max": 122
+      },
+      "jsErrors": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "rendererValid": true,
+      "probeError": null
+    },
+    {
+      "tag": "before-1",
+      "reached": false,
+      "ffMs": 150409,
+      "tick": 12528,
+      "combatModeAtLoad": "n/a (alter Aufbau, kein Guard)",
+      "combatAfterEnable": "n/a",
+      "fpsAvg": 60,
+      "fpsMin1s": 59.9,
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "callsAvg": 37.2,
+      "jsMsAvg": 1.4825883033668812,
+      "fxMsAvg": 0.004988907814100884,
+      "enemies": {
+        "min": 2,
+        "avg": 3,
+        "max": 5
+      },
+      "jsErrors": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "rendererValid": true,
+      "probeError": null
+    },
+    {
+      "tag": "before-2",
+      "reached": false,
+      "ffMs": 150675,
+      "tick": 12365,
+      "combatModeAtLoad": "n/a (alter Aufbau, kein Guard)",
+      "combatAfterEnable": "n/a",
+      "fpsAvg": 60,
+      "fpsMin1s": 59.9,
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "callsAvg": 37.2,
+      "jsMsAvg": 1.4848905675423065,
+      "fxMsAvg": 0.023452155154168444,
+      "enemies": {
+        "min": 2,
+        "avg": 4,
+        "max": 5
+      },
+      "jsErrors": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "rendererValid": true,
+      "probeError": null
+    },
+    {
+      "tag": "before-3",
+      "reached": false,
+      "ffMs": 150327,
+      "tick": 11917,
+      "combatModeAtLoad": "n/a (alter Aufbau, kein Guard)",
+      "combatAfterEnable": "n/a",
+      "fpsAvg": 60,
+      "fpsMin1s": 59.9,
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "callsAvg": 37.2,
+      "jsMsAvg": 1.3981444181679,
+      "fxMsAvg": 0.007269842268505214,
+      "enemies": {
+        "min": 2,
+        "avg": 3,
+        "max": 4
+      },
+      "jsErrors": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "rendererValid": true,
+      "probeError": null
+    },
+    {
+      "tag": "before-m25-1",
+      "reached": true,
+      "ffMs": 69179,
+      "tick": 89697,
+      "combatModeAtLoad": "n/a (alter Aufbau, kein Guard)",
+      "combatAfterEnable": "n/a",
+      "fpsAvg": 59.9,
+      "fpsMin1s": 59,
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 33.4
+      },
+      "callsAvg": 38.6,
+      "jsMsAvg": 1.724001515861364,
+      "fxMsAvg": 0.010368353710304758,
+      "enemies": {
+        "min": 10,
+        "avg": 18,
+        "max": 24
+      },
+      "jsErrors": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "rendererValid": true,
+      "probeError": null
+    },
+    {
+      "tag": "before-m25-2",
+      "reached": true,
+      "ffMs": 64614,
+      "tick": 89692,
+      "combatModeAtLoad": "n/a (alter Aufbau, kein Guard)",
+      "combatAfterEnable": "n/a",
+      "fpsAvg": 60,
+      "fpsMin1s": 59.9,
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "callsAvg": 38.5,
+      "jsMsAvg": 1.8205885015831835,
+      "fxMsAvg": 0.006626089800802667,
+      "enemies": {
+        "min": 9,
+        "avg": 17,
+        "max": 22
+      },
+      "jsErrors": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "rendererValid": true,
+      "probeError": null
+    },
+    {
+      "tag": "before-m25-3",
+      "reached": true,
+      "ffMs": 63326,
+      "tick": 90873,
+      "combatModeAtLoad": "n/a (alter Aufbau, kein Guard)",
+      "combatAfterEnable": "n/a",
+      "fpsAvg": 60,
+      "fpsMin1s": 59.9,
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "callsAvg": 38.5,
+      "jsMsAvg": 1.405613444525275,
+      "fxMsAvg": 0.0030489743112419873,
+      "enemies": {
+        "min": 11,
+        "avg": 14,
+        "max": 19
+      },
+      "jsErrors": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "rendererValid": true,
+      "probeError": null
+    }
+  ]
+}

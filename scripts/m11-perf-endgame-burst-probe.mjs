@@ -2,8 +2,13 @@
 /**
  * m11-perf-endgame-burst-probe.mjs — Lane m11-perf-endgame-burst-budget (K1).
  *
- * Misst den ECHTEN v2-Game-Entry (src/render3d/index.html?sim=bind) im
- * Kampf-Modus (enableBindCombat, Harness-Patch wie scripts/m11-v2-fullrun-guard.mjs):
+ * Misst den ECHTEN v2-Game-Entry (src/render3d/index.html?sim=bind&combat=0)
+ * auf der BOT-/COMBAT-OFF-BASIS (combatMode === null beim Load, wie bei der
+ * Einfuehrung der Probe). Der Kampf wird erst NACH dem 30x-Vorspulen ueber den
+ * Harness-Hook (buildWeapons, Muster scripts/m11-v2-fullrun-guard.mjs) aktiviert:
+ *   - kein Spieler-Build (Entry-Default seit 29295821 waere ?sim=bind allein)
+ *   - der Bot raeumt waehrend des Vorspulens nicht das Feld leer.
+ * Vertrag: die Probe bricht ab, wenn beim Start combatMode !== null ist.
  *   1) ruhige Szene (Minute 0),
  *   2) Minute 25 (Sim mit timeScale 30 vorgespielt, danach Scale 1 — der
  *      Frame-Pfad läuft durchgehend, Welt-Chunks streamen mit),
@@ -81,6 +86,8 @@ if (typeof window !== "undefined") {
   };
   // Kampf erst NACH dem Vorspulen anschalten (sonst räumt der 30x-Bot das
   // Feld leer und Minute 25 misst 0 Gegner). buildWeapons ist der ctor-Pfad.
+  // Mit ?combat=0 ist combatMode beim Load null (Bot-Basis, kein Spieler-Build);
+  // dieser Hook aktiviert den Kampf danach ueber die Quelle selbst.
   window.__lfEnableCombat = () => {
     const s = window.__lf3dSimBind?.source;
     if (!s) return false;
@@ -277,11 +284,26 @@ try {
       return cleared;
     });
 
-  await page.goto(`${BASE}/src/render3d/index.html?sim=bind&res=host${argv.includes("--probe") ? "&probe=1" : ""}`, { waitUntil: "load" });
+  await page.goto(`${BASE}/src/render3d/index.html?sim=bind&combat=0&res=host${argv.includes("--probe") ? "&probe=1" : ""}`, { waitUntil: "load" });
   await page.waitForFunction(
     () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
     { timeout: 30000 },
   );
+  // Vertrag (Test tests/m11-perf-probe-combat-flag.test.ts): die Probe misst die
+  // Bot-/Combat-off-Basis. Seit dem Entry-Default (?sim=bind = Spieler-Build,
+  // Commit 29295821) waere combatMode "player" ein stiller Fehlmess-Aufbau —
+  // dann sofort abbrechen statt eine falsche Zahl als Endgame-Kosten zu liefern.
+  const combatModeAtLoad = await page.evaluate(() => {
+    const s = window.__lf3dSimBind?.source;
+    return s ? (s.combatMode ?? null) : "missing";
+  });
+  result.combatModeAtLoad = combatModeAtLoad;
+  if (combatModeAtLoad !== null) {
+    throw new Error(
+      `Probe-Abbruch: combatMode=${JSON.stringify(combatModeAtLoad)} beim Start — erwartet null (URL ?combat=0); ` +
+        "sonst wird der Spieler-Build statt der Bot-Basis gemessen.",
+    );
+  }
   await page.evaluate(() => { window.__lfScale = 0; }); // Sim sofort einfrieren (Idle-Basis)
   result.renderer = await page.evaluate(() => window.__lf3d?.rendererString ?? "unknown");
   result.rendererValid = !/SwiftShader/i.test(result.renderer);
@@ -315,6 +337,10 @@ try {
     result.fastForward = { reached, ms: Date.now() - ffT0, tick: await page.evaluate(() => window.__lf3dSimBind.source.tickNow()) };
     await page.evaluate(() => { window.__lfScale = 1; });
     result.combatEnabled = await page.evaluate(() => window.__lfEnableCombat());
+    result.combatAfterEnable = await page.evaluate(() => {
+      const s = window.__lf3dSimBind?.source;
+      return s ? { combatMode: s.combatMode ?? null, combatActive: s.combatActive === true } : "missing";
+    });
     result.levelUpsCleared = await clearLevelUps();
     if (argv.includes("--nofx")) {
       result.fxDisabled = await page.evaluate(() => { window.__lf3d.fx.dispose(); return true; });
