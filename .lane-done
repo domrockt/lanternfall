@@ -1,0 +1,14 @@
+Lane m11-render3d-ground-chunks-1280 (#12969) — fertig, Karten #30342-#30346.
+Befund reproduziert: 1280er Start-Shot t≈210 ms zu 80,8 % dunkel rechts/unten (nur Laternen-Glow),
+bei t≈350-780 ms Mitte gemalt, Rand noch dunkel. Ursache ist NICHT src/render3d/terrain.ts, sondern der
+asynchrone Start-Rückstau des v1-GroundRenderers (30/42/48 Chunks bei 640/960/1280, ~0,75 s Malzeit bei 1280).
+Der schwere Dauer-Defekt war schon durch m10-render-1280-gap (ce4ebb6a, nach dem Original-Beleg) behoben:
+Steady-State 2,8-3,0 % "dunkel" = Vignette/dunkle Seen, in ALLEN Auflösungen identisch, kein Chunk-Loch.
+Fix dieser Lane (claim-konform): terrain.ts-Invariante (groundFootprintHalfExtentM / ringCoverage /
+ringRadiusForHalfExtentM, TERRAIN_RING_RADIUS bitgleich) + 15 Vertragstests (Ring deckt 640/960/1280/1920/21:9,
+v1-Chunk-Range deckt jedes Pixel, kein Stillstand, keine Überzeichnung).
+Nachher-Gate: Steady-State Luma 1280 vs 960 = 0,2-0,5 % (Toleranz 5 % erfüllt), 0 JS-Fehler in 21 Läufen.
+Prüfungen: tsc rc=0, build rc=0, vitest 508 Dateien / 5276 Tests grün, Probe 15/15.
+Belege: ~/games/.evidence/m11-render3d-ground-chunks-1280/ (before/after-ground-chunks.json + PNGs).
+Offen (Folgekarte, fremde Datei src/gfx/GroundRenderer.ts): Start-Gate "Chunk des sichtbaren Ausschnitts
+installiert" statt fester Screenshot-Zeit; Doku docs/lanes/m11-render3d-ground-chunks-1280.md K2.
