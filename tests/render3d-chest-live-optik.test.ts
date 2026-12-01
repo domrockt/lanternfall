@@ -34,6 +34,7 @@ import {
   REWARD_BAND,
   rewardBandColor,
   rewardBandMask,
+  rewardBandView,
   rewardWindowInstance,
 } from "../src/render3d/post";
 
@@ -158,6 +159,11 @@ describe("chest-live-optik: Reward-Fenster (nur offene Truhe/Glow)", () => {
     return { m, d };
   };
 
+  it("ohne aData-Attribut NIE ein Band (fail-closed, kein Dauerband)", () => {
+    const { m } = inst(0.8, 0.8, 0.9, 1, 0);
+    expect(rewardWindowInstance(2, m, null)).toBeNull();
+  });
+
   it("geparkte Slots (Skala 0) sind nie eine Reward-Instanz", () => {
     const { m, d } = inst(0, 0, 0.9, 1, 0);
     expect(rewardWindowInstance(2, m, d)).toBeNull();
@@ -218,10 +224,73 @@ describe("chest-live-optik: Shader-Integration und Beleg-Hook", () => {
     expect(GRADE_KNEE_HI).toBe(0.95);
   });
 
+  it("Shader-Formel ist gepinnt (kein Drift zwischen TS-Spiegel und GLSL)", () => {
+    // Reviewer major 1: die Konstanten allein reichen nicht — die Mechanik
+    // (Rand, Gain-Clamp, Mix) muss ebenfalls im Shader stehen, sonst bleibt
+    // die Suite grün, während der Shader etwas anderes tut.
+    const inner = (1 - REWARD_BAND.softEdge).toFixed(2);
+    expect(COMPOSITE_FRAG).toContain(`float rbInner = uRewardRadius * ${inner};`);
+    expect(COMPOSITE_FRAG).toContain(
+      `clamp(rbTarget / max(rbL, ${REWARD_BAND.lumaEps.toFixed(4)}), 0.0, ${REWARD_BAND.gainMax.toFixed(1)})`,
+    );
+    expect(COMPOSITE_FRAG).toContain("(1.0 - smoothstep(rbInner, uRewardRadius, rbD)) * uRewardOn");
+    expect(COMPOSITE_FRAG).toContain("color = mix(color, rbCol, rbMask);");
+    // Kein Kopfraum mehr (AD-Runde 1: harte 1–2 px Weisskante).
+    expect(REWARD_BAND.headroom).toBe(0);
+  });
+
   it("Beleg-Hook: Reward-Felder + Laufzeit-Schalter für den A/B-Beleg", () => {
     expect(postTimeHook).toHaveProperty("rewardOn");
     expect(postTimeHook).toHaveProperty("rewardRadius");
     expect(postTimeHook).toHaveProperty("rewardCenterX");
     expect(postTimeHook).toHaveProperty("setRewardBandEnabled");
+  });
+});
+
+describe("chest-live-optik: Band-Platzierung (rewardBandView, Reviewer major 2)", () => {
+  /** 8 NDC-Ecken eines Rechtecks um (cxNdc, cyNdc) mit Halbausdehnung (hx, hy). */
+  const box = (cxNdc: number, cyNdc: number, hx: number, hy: number, z = 0.5) => {
+    const out = new Array<number>(24).fill(0);
+    for (let i = 0; i < 8; i++) {
+      out[i * 3] = cxNdc + (i & 1 ? hx : -hx);
+      out[i * 3 + 1] = cyNdc + (i & 2 ? hy : -hy);
+      out[i * 3 + 2] = z;
+    }
+    return out;
+  };
+
+  it("Mitte = Box-Mitte, Radius = halbe Hoehe x radiusScale (16:9)", () => {
+    // hx 0,05 NDC = 0,025 UV x 0,5625 = 0,014 < hy 0,04 NDC = 0,02 UV.
+    const v = rewardBandView(box(0, 0, 0.05, 0.04), 8, 720 / 1280);
+    expect(v.on).toBe(1);
+    expect(v.cx).toBeCloseTo(0.5, 6);
+    // NDC 0 -> UV 0,5; hy 0,04 NDC = 0,02 UV.
+    expect(v.cy).toBeCloseTo(0.5, 6);
+    expect(v.radius).toBeCloseTo(0.02 * REWARD_BAND.radiusScale, 6);
+  });
+
+  it("Breite gewinnt bei flacher Box (Seitenverhaeltnis-Korrektur)", () => {
+    const v = rewardBandView(box(0, 0, 0.2, 0.01), 8, 720 / 1280);
+    // hx 0,2 NDC = 0,1 UV * (720/1280) = 0,05625 UV-y -> groesser als 0,005.
+    expect(v.radius).toBeCloseTo(0.1 * (720 / 1280) * REWARD_BAND.radiusScale, 6);
+  });
+
+  it("hinter der Kamera / ausserhalb des Clip-Volumens => on 0, Radius 0", () => {
+    const behind = box(0, 0, 0.1, 0.05, 1.4);
+    const v = rewardBandView(behind, 8, 720 / 1280);
+    expect(v.on).toBe(0);
+    expect(v.radius).toBe(0);
+  });
+
+  it("weit ausserhalb des Bildes => on 0 (kein Band am Bildrand)", () => {
+    const v = rewardBandView(box(6, 0, 0.1, 0.05), 8, 720 / 1280);
+    expect(v.on).toBe(0);
+    expect(v.radius).toBe(0);
+  });
+
+  it("extreme Naehe wird auf maxRadiusUv geklemmt", () => {
+    const v = rewardBandView(box(0, 0, 0.9, 0.9), 8, 720 / 1280);
+    expect(v.on).toBe(1);
+    expect(v.radius).toBe(REWARD_BAND.maxRadiusUv);
   });
 });

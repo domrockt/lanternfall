@@ -78,7 +78,9 @@ const FRAMES = [
   { key: "C", label: "Nachher/kein Reward-Fenster (despawned)", target: 2.0 },
 ];
 const VARIANTS = [
-  { tag: "live", query: "" },
+  // Band ist seit AD-Runde 2 OPT-IN (?rewardband=1, Default aus — es hat den
+  // Reward-Glow zum Weiss-Blob verstaerkt): der live-Beleg misst es an.
+  { tag: "live", query: "&rewardband=1" },
   { tag: "post0", query: "&post=0" },
 ];
 // NUR der AD-Frame (play). Der Closeup-Aufbau der Vor-Lane (sight.closeup)
