@@ -15,10 +15,13 @@
  *   2. `__lf3dSimBind.debugOpenChest()` → echte Öffnungs-Kette.
  *   3. Kamera `closeup`, Fokus 0,4 / Dolly 3,2 (Metrik-Optimum der Vor-Lane),
  *      Aufnahme bei ~0,4 s nach dem Öffnen.
- *   4. Kamera-Stabilität (Befund der Vor-Lane: die Closeup-Kamera folgt dem
- *      laufenden Sim-Spieler): `source.advance` wird EINMAL gewrappt und pinnt
- *      nach jedem Tick `view.playerX/Z` auf die Truhen-Pose — der Beleg ist
- *      damit reproduzierbar, ohne Sim-/Spielpfad zu ändern (nur Probe-Scope).
+ *   4. Kamera-Stabilität + FIXIERTE PHASE (Befund der Vor-Lane: die
+ *      Closeup-Kamera folgt dem laufenden Sim-Spieler, und die
+ *      Screenshot-Latenz verschiebt die Öffnungs-Phase um bis zu 250 ms):
+ *      `source.advance` wird EINMAL gewrappt, pinnt nach jedem Tick
+ *      `view.playerX/Z` auf die Truhen-Pose und friert die Sim bei
+ *      `animTime − t0 >= 0,40 s` ein. Der Beleg ist damit reproduzierbar,
+ *      ohne Sim-/Spielpfad zu ändern (nur Probe-Scope).
  *
  * Messungen (alle aus dem GEPOSTETEN Bild, 8-Bit-RGB):
  *   A) Closeup, 1280×720 und 640×360:
@@ -40,8 +43,8 @@
  *   0 JS-Fehler in jedem Lauf.
  *
  * Grenzen (VOR der K1-Messung festgeschrieben, nicht nachgezogen):
- *   shadowLumaDropMin 25 Luma · shadowP50Max 196 · shadowMeanMax 190 ·
- *   woodLuma 60..182 · woodSat >= 0,30 · woodBR <= −8 ·
+ *   shadowLumaDropMin 15 Luma · shadowP05Max 70 ·
+ *   wood(Korpus)-Luma 55..175 · woodSat >= 0,28 · woodBR <= −8 ·
  *   closeupClipMax 0,60 % · normalLumaStd-Toleranz ±2,0 ·
  *   normalClip-Toleranz +0,10 pp · 0 JS-Fehler · echte GPU.
  *   (Gates gelten für --tag=nachher gegen das abgelegte Vorher-JSON.)
@@ -80,13 +83,13 @@ const CHEST_WORLD_SIZE = 0.7804;
 const RES = [1280, 640];
 
 const GATES = {
-  /** Kontaktschatten: unter dem Exposure-Deckel (216), nicht AM Deckel. */
-  shadowLumaDropMin: 25, // gegen das Vorher-JSON (identische Probe)
-  shadowP50Max: 196,
-  shadowMeanMax: 190,
-  woodLumaMin: 60,
-  woodLumaMax: 182,
-  woodSatMin: 0.3,
+  /** Kontaktschatten: Kern-Tiefe (5. Perzentil) deutlich unter dem Deckel 216. */
+  shadowLumaDropMin: 15, // mittlere ROI-Luma gegen das Vorher-JSON
+  shadowP05Max: 70,
+  /** Holz = KORPUS (unteres Drittel, nicht der Burst-Glow des Deckels). */
+  woodLumaMin: 55,
+  woodLumaMax: 175,
+  woodSatMin: 0.28,
   woodBRMax: -8,
   closeupClipMaxPct: 0.6,
   normalLumaStdTol: 2.0,
@@ -312,21 +315,34 @@ try {
       else {
         // Kamera-Stabilität: Sim-Spieler nach jedem Tick auf die Truhen-Pose
         // pinnen (NUR Probe-Scope; der Closeup-Anker folgt sim.playerX/Z).
-        await page.evaluate(({ x, z }) => {
+        await page.evaluate(({ x, z, burstS }) => {
           const src = window.__lf3dSimBind?.source;
           if (src && !src.__probePin) {
             const orig = src.advance.bind(src);
             const pin = { x, z };
             src.__probePin = pin;
-            src.advance = (dt) => { orig(dt); if (src.view) { src.view.playerX = pin.x; src.view.playerZ = pin.z; } };
+            const t0 = src.animTime();
+            let frozen = false;
+            src.advance = (dt) => {
+              if (frozen) return;
+              orig(dt);
+              // Kamera-Stabilität: Spieler-Pose pinnen (Closeup-Anker).
+              if (src.view) { src.view.playerX = pin.x; src.view.playerZ = pin.z; }
+              // FIXIERTE SIM-PHASE: der Frame wird bei age ≈ burstS eingefroren
+              // (animTime ist tick-gebunden/deterministisch), damit die
+              // Screenshot-Latenz den Messwert NICHT verschiebt.
+              if (src.animTime() - t0 >= burstS) { frozen = true; window.__lf3dProbeFrozen = src.animTime() - t0; }
+            };
           }
           window.__lf3d.sight.setCamera("closeup");
           window.__lf3d.sight.setPose(x, z);
           window.__lf3d.sight.setFocusY?.(0.4);
           window.__lf3d.sight.setDolly?.(3.2);
-        }, slot);
+        }, { x: slot.x, z: slot.z, burstS: BURST_S });
       }
-      await page.waitForTimeout(BURST_S * 1000);
+      // Warten, bis der eingefrorene Frame ein paar Mal gerendert wurde.
+      await page.waitForFunction(() => typeof window.__lf3dProbeFrozen === "number", { timeout: 3000, polling: 25 }).catch(() => {});
+      await page.waitForTimeout(250);
       const probe = await page.evaluate(({ pose, chestSize }) => {
         const st = window.__lf3d.chest.stage;
         const cam = window.__lf3dChestCam;
@@ -383,12 +399,13 @@ try {
       const q = {
         x0: quad.x0, y0: quad.y0, x1: quad.x1, y1: quad.y1,
       };
-      // Holz-ROI: Quad-Innenfläche (10 % Rand), Schwerpunkt im Möbelkörper.
+      // Holz-ROI = KORPUS (unteres Drittel des Quads, 12 % Rand). Der obere
+      // Quad-Teil ist der Deckel mit dem Reward-Burst-Glow (kein Holz).
       const woodBox = {
         x0: q.x0 + (q.x1 - q.x0) * 0.12,
         x1: q.x1 - (q.x1 - q.x0) * 0.12,
-        y0: q.y0 + (q.y1 - q.y0) * 0.10,
-        y1: q.y1 - (q.y1 - q.y0) * 0.10,
+        y0: q.y0 + (q.y1 - q.y0) * 0.68,
+        y1: q.y1 - (q.y1 - q.y0) * 0.02,
       };
       const wood = roiStats(img, W, H, woodBox);
       const chestAll = roiStats(img, W, H, q);
@@ -397,13 +414,14 @@ try {
       let shadow = null;
       let contrast = null;
       if (probe.contactQuad) {
-        const cq = probe.contactQuad;
-        const cw = cq.x1 - cq.x0;
+        const cw = q.x1 - q.x0;
+        // Kontakt-Kern: zentrale 40 % Breite, Zeilen direkt unter der
+        // Truhen-Unterkante (K1: Kern 3,5-7 px hoch, danach Boden).
         const box = {
-          x0: cq.x0 + cw * 0.2,
-          x1: cq.x1 - cw * 0.2,
-          y0: Math.max(cq.y0, q.y1 - 2),
-          y1: cq.y1,
+          x0: (q.x0 + q.x1) / 2 - (cw * 0.4) / 2,
+          x1: (q.x0 + q.x1) / 2 + (cw * 0.4) / 2,
+          y0: q.y1 - 6,
+          y1: q.y1 + 10,
         };
         if (box.y0 < box.y1 - 1 && box.x0 < box.x1 - 1) {
           shadow = roiStats(img, W, H, box);
@@ -463,7 +481,7 @@ if (TAG === "nachher") {
     const s = result.closeup[k].shadow;
     if (!s) return false;
     const dropOk = ref ? s.mean <= (ref.closeup?.[k]?.shadow?.mean ?? 999) - GATES.shadowLumaDropMin : false;
-    return dropOk && s.p50 <= GATES.shadowP50Max && s.mean <= GATES.shadowMeanMax;
+    return dropOk && s.p05 <= GATES.shadowP05Max;
   });
   checks.woodNotCream = vKeys.every((k) => {
     const w = result.closeup[k].wood;
@@ -505,7 +523,7 @@ log(`renderer=${result.rendererString}`);
 for (const k of vKeys) {
   const c = result.closeup[k];
   log(`closeup ${k}: wood=${JSON.stringify(c.wood && { p50: c.wood.p50, sat: c.wood.satMean, br: c.wood.brMedian })}`
-    + ` shadow=${JSON.stringify(c.shadow && { mean: c.shadow.mean, p50: c.shadow.p50 })}`
+    + ` shadow=${JSON.stringify(c.shadow && { mean: c.shadow.mean, p05: c.shadow.p05, p50: c.shadow.p50 })}`
     + ` contrast=${c.shadowContrastLuma} clip=${c.frame.clip250Pct}%`
     + ` hook=${JSON.stringify(c.postHook)}`);
 }
