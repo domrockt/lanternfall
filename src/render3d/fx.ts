@@ -137,7 +137,8 @@ export const FX_RING = {
  * liveQuads 128/128, Haelfte der Glows 12–40 m fern, Overdraw ohne
  * Lesbarkeitsgewinn). Staffelung:
  * - **LOD:** Billboard-Glows zwischen `lodNearM` und `lodFarM` blenden
- *   linear aus, jenseits von `lodFarM` werden sie gar nicht mehr gerendert
+ *   linear bis auf den Alpha-Boden `minAlpha` aus (K3 dieser Lane), jenseits
+ *   von `lodFarM` werden sie gar nicht mehr gerendert
  *   (Slot bleibt aktiv und altert weiter — nur die INSTANZ entfaellt).
  * - **Cap:** `capQuads`/`capRings` sind harte Obergrenzen GERENDERTER
  *   Instanzen. Ueber dem Cap werden die fernsten zuerst nicht gerendert —
@@ -148,12 +149,30 @@ export const FX_RING = {
  *   kein LOD (alle Distanzen 0), das Cap greift nach Slot-Index.
  * Ringe bewusst OHNE Distanz-LOD: Boss-/Level-Up-Ringe sind seltene,
  * spielrelevante Signale; das Ring-Cap greift erst im Extremfall.
+ *
+ * Fenster-Messung (Lane m11-render3d-fx-lod-fenster K1, Probe am echten
+ * Game-Entry, Mesa RPL-S): die Spiel-Kamera (dist 25, tilt 50°, fov 25) sieht
+ * den Boden von 9,98 m (unterer Rand) bis **24,84 m (oberer Bildrand)** vor
+ * der Kamera. Das alte Fenster 9..18 m deckte davon nur 73 % — jenseits 18 m
+ * war das ferne Bilddrittel effektlos (Probe: 21/24 m renderedQuads 0,
+ * lodSkippedQuads 1). Das Fenster reicht deshalb bis hinter den gemessenen
+ * BODEN-ECKPUNKT (farM 32), damit die LOD-Kante NICHT im sichtbaren Bild liegt;
+ * die Daempfung endet im Fernband auf dem Alpha-Boden statt auf 0.
  */
 export const FX_LOD = {
-  nearM: 9,
-  farM: 18,
+  nearM: 10,
+  // Der Bildrand ist NICHT die Bildmitte: top-center trifft den Boden bei
+  // 24,84 m (K1-Probe), der sichtbare BODEN-ECKPUNKT (NDC ±1/1) aber erst bei
+  // 28,6 m (16:9) bzw. 29,9 m (780x360, aspect 2,17) — reviewer-Befund K6.
+  // farM 32 haelt den Hartabschnitt (alpha 0,5 -> 0) fuer alle Ziel-Viewports
+  // draussen (Puffer 2,1 m bei 780x360) und deckt auch 21:9.
+  farM: 32,
   bandM: 2,
   maxBands: 64,
+  // Alpha-Boden (art-director K6: 0,4 las sich im 24-m-Band als kalt-oliver
+  // Dunst; 0,5 haelt dort einen warmen Lichtpunkt). Untergrenze der Abnahme
+  // bleibt 0,4.
+  minAlpha: 0.5,
 } as const;
 
 /** Standard-Nutzungs-Caps (gerenderte Instanzen; konfigurierbar je Option). */
@@ -314,7 +333,12 @@ export function loadFxSpriteAtlas(baseUrl: string = FX_SPRITE_BASE_URL): FxSprit
         // werden nie hochskaliert (Pin) und maximal 0.75× verkleinert —
         // LinearFilter ohne Mips reicht und hält die gemalten Kanten.
         const tex = new THREE.CanvasTexture(canvas);
-        tex.magFilter = THREE.LinearFilter;
+        // K5 (Lane m11-render3d-fx-lod-fenster, Folgebedarf der Atlas-Lane):
+        // die 128-px-Tiles werden 1:1 oder verkleinert gesampelt — magFilter
+        // Nearest hält die gebackene Pixelkante scharf (LinearFilter weichte
+        // sie auf, requests.md-Zeile der Atlas-Lane). minFilter bleibt Linear
+        // (Verkleinerung ohne Mipmaps: bilinear ist dort korrekt).
+        tex.magFilter = THREE.NearestFilter;
         tex.minFilter = THREE.LinearFilter;
         tex.generateMipmaps = false;
         tex.colorSpace = THREE.NoColorSpace;
@@ -487,6 +511,13 @@ export interface FxLayerOptions {
   capRings?: number;
   lodNearM?: number;
   lodFarM?: number;
+  /**
+   * Alpha-Boden des Distanz-LOD (Lane m11-render3d-fx-lod-fenster K3).
+   * Default: FX_LOD.minAlpha (0.5). Die Daempfung laeuft nur bis zu diesem
+   * Boden, NICHT auf 0 — sonst waere das Fernband (bis zum Bildrand) wieder
+   * unsichtbar. Nur Hebel für Probe/Test.
+   */
+  lodMinAlpha?: number;
   /**
    * Mehr-Quad-Pfad für Waffen-/Evo-Signaturen (FX_MULTI_QUAD): false = nur
    * der Haupt-Quad je Plan (Ein-Quad-Vertrag der Vorgänger-Lane). Default:
@@ -1007,6 +1038,7 @@ export class FxLayer implements SimEventHandler {
   private readonly capRings: number;
   private readonly lodNearM: number;
   private readonly lodFarM: number;
+  private readonly lodMinAlpha: number;
   private readonly multiQuad: boolean;
   private readonly bandCount: number;
   /** Distanzbaender (Konstruktor-Vorallokation — kein Alloc im Hot Path). */
@@ -1038,6 +1070,10 @@ export class FxLayer implements SimEventHandler {
     this.capRings = Math.max(1, Math.min(FX_RING_CAPACITY, options.capRings ?? FX_CAP_DEFAULT.rings));
     this.lodNearM = Math.max(0, options.lodNearM ?? FX_LOD.nearM);
     this.lodFarM = Math.max(this.lodNearM, options.lodFarM ?? FX_LOD.farM);
+    // NaN-sicher (reviewer K6): Math.max(0, NaN) ist NaN und liefe als NaN ins
+    // Alpha-Attribut — ungueltige Probe-Hebel fallen auf den Default zurueck.
+    const minA = options.lodMinAlpha ?? FX_LOD.minAlpha;
+    this.lodMinAlpha = Number.isFinite(minA) ? Math.min(1, Math.max(0, minA)) : FX_LOD.minAlpha;
     this.multiQuad = options.multiQuad ?? FX_MULTI_QUAD;
     this.bandCount = Math.min(FX_LOD.maxBands, Math.max(1, Math.ceil(this.lodFarM / FX_LOD.bandM)));
     this.bandCounts = new Int32Array(FX_LOD.maxBands);
@@ -1340,6 +1376,7 @@ export class FxLayer implements SimEventHandler {
     const hasCam = this.hasCam;
     const nearM = this.lodNearM;
     const farM = this.lodFarM;
+    const minAlpha = this.lodMinAlpha;
     const far2 = farM * farM;
     const bandCount = this.bandCount;
     const bandW = FX_LOD.bandM;
@@ -1419,12 +1456,15 @@ export class FxLayer implements SimEventHandler {
       } else {
         intensity *= 1.0 - age01 * age01; // Treffer: blitzhaft, kurzer Nachglow
       }
-      // Distanz-LOD (K2): zwischen nearM und farM linear ausblenden, jenseits
-      // von farM ist die Instanz bereits im Pass 1/3 gefiltert.
+      // Distanz-LOD (K2): zwischen nearM und farM linear daempfen — aber nur
+      // bis auf den Alpha-Boden (K3, FX_LOD.minAlpha), NICHT bis 0: das
+      // Fernband liegt bis zum gemessenen Bildrand (24,84 m) im Bild, eine
+      // 0-Kante mitten im sichtbaren Bild loeschte die Wirkung dort aus
+      // (Probe K1). Jenseits von farM ist die Instanz bereits gefiltert.
       if (hasCam) {
         const d = Math.sqrt(s.dist2);
         if (d > nearM) {
-          intensity *= 1.0 - Math.min(1.0, (d - nearM) / (farM - nearM));
+          intensity *= Math.max(minAlpha, 1.0 - Math.min(1.0, (d - nearM) / (farM - nearM)));
         }
       }
       s.effIntensity = intensity;

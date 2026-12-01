@@ -96,7 +96,7 @@ describe("K3 Budget-Guard: Fern-LOD deckelt die Sichtweite", () => {
     const scene = new THREE.Scene();
     const ring = new SimEventRing(512);
     const fx = new FxLayer(scene, ring);
-    // Kamera/Anker bei (50,50); Ereignisse 40 m entfernt (> FX_LOD.farM 18 m).
+    // Kamera/Anker bei (50,50); Ereignisse 40 m entfernt (> FX_LOD.farM, aktuell 32 m).
     for (let i = 0; i < 64; i++) {
       ring.pushHit(i, i, Math.round((50 + 40) * 32), Math.round(50 * 32), 10);
     }

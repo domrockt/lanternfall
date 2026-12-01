@@ -53,7 +53,9 @@ function makeCamera(cx: number, cz: number): THREE.PerspectiveCamera {
 function pushChaos(ring: SimEventRing, n: number, anchorX: number, anchorZ: number): void {
   for (let i = 0; i < n; i++) {
     const a = i * 2.399963;
-    const r = 2 + (i % 30); // 2..31 m
+    // 2..45 m: ein Teil liegt jenseits von FX_LOD.farM (32 m, Lane
+    // m11-render3d-fx-lod-fenster) — sonst gibt es keinen LOD-Skip mehr.
+    const r = 2 + (i % 44);
     const x = Math.round((anchorX + Math.cos(a) * r) * 32);
     const y = Math.round((anchorZ + Math.sin(a) * r) * 32);
     if (i % 3 === 0) ring.pushDeath(i, i, x, y);
@@ -100,7 +102,7 @@ describe("K2 Reihenfolge stabil + fernste zuerst", () => {
   });
 
   it("über dem Cap bleiben genau die NÄCHSTEN gerendert (fernste entfallen)", () => {
-    // 300 Ereignisse (Cursor-Wrap → 128 Slots lebendig), Radien 2..31 m;
+    // 300 Ereignisse (Cursor-Wrap → 128 Slots lebendig), Radien 2..45 m;
     // Kamera im Anker → Distanz = Radius. Fernste (r > lodFarM) fallen unter
     // LOD, der Rest wird auf das Cap gestutzt: gerendert = capQuads.
     const { fx, ring } = makeFx();
@@ -128,7 +130,7 @@ describe("K2 Reihenfolge stabil + fernste zuerst", () => {
       const dz = pos[i * 4 + 2] - 50;
       maxRenderedD = Math.max(maxRenderedD, Math.sqrt(dx * dx + dz * dz));
     }
-    expect(maxRenderedD).toBeLessThan(31);
+    expect(maxRenderedD).toBeLessThan(FX_LOD.farM);
   });
 });
 
