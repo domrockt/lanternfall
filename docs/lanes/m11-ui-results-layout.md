@@ -68,7 +68,40 @@ Belege: `shots/abnahme/m11-results-layout-640x360-after.png`,
 `shots/abnahme/m11-results-layout-1280x720-after.png`,
 `~/games/.evidence/m11-ui-results-layout/after/probe-after.json`.
 
-AD-Urteil: **ausstehend** (art-director-Pruefung laeuft; Ergebnis wird hier eingetragen).
+Probe (gleiche synthetische Stats wie K1, `--tag after`):
+`node scripts/m11-results-layout-probe.mjs --tag after` — `pass: true`, 2 Laeufe
+(640×360 und 1280×720), Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`, 0 JS-Fehler.
+
+Gates auf dem K4-Stand: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 (nur der bekannte
+Chunk-Groessen-Hinweis) · `npx vitest run` **5271/5271 Tests in 508 Dateien gruen**, inkl.
+`tests/results-layout.test.ts` (10) und `tests/results-overlap.test.ts` (9).
+
+Pixel-Beleg 1280×720: `compare -metric AE` zwischen dem 640×360-Shot (2× nearest) und dem
+1280×720-Shot ergibt **0** — der 1280er-Shot ist exakt der 640er-Render ganzzahlig 2×
+nearest hochskaliert (kein Resampling, keine Unschaerfe); Text ist dort pixelgleich lesbar.
+
+AD-Urteil (art-director, 2026-12-01): **PASS — 4/5 auf 640×360 und 4/5 auf 1280×720** (Gate ≥ 4/5
+auf beiden Aufloesungen erfuellt).
+
+Belege des Urteils:
+- (a) Kopfblock: Header x433..533 und Total x463..533 enden exakt auf der Wertkante x533
+  (alle 12 Werte ink-rechts x533), Untertitel endet 44 px links — keine gemeinsame Grundlinie,
+  `overlapCount 0` / `clippedCount 0`.
+- (b) `SEELENLEUCHTFEUER` einzeilig (x326..426, y241..248), `charsetOk true`, `hyphenOk true`;
+  Trennstrich-Logik (`NAME_HYPHEN_HINTS`, `wrapNameLines`) fuer Ueberlaengen vorhanden, kein Zeichenverlust.
+- (c) 12 Zeilen mit echten Einzelwerten (600K…70K wie in den Stats; vorher auf 1M aufgeblasen, um die
+  Summe zu halten), Summe 3.700.000 = `GESAMT`, `allRows true`, `wrapsOk true`.
+- Kontrast in der Tabelle 10,0:1 (Namen) / 15,3:1 (Werte) / 13,1:1 (Header); 16-px-Zeilenraster (113…289),
+  5 px Name→Balken im schlechtesten Fall; alle Farben aus `src/palette.ts`, kein Dither.
+- 1280×720: pixelgleich 2× nearest (AE 0), Konturen exakt 2 px, keine Unschaerfe.
+
+AD-Nachbesserungen (ausdruecklich **nicht blockierend**, als Folgekarte vermerkt):
+M1 Kopfblock laeuft im 9-px-Takt (Header y95..101, Total y104..110, Zeile 1 y113 → 2 px/2 px Luft,
+Korpus hat 8 px) · M2 Wertspalte endet x533 bei Panel-Innenkante 539 (5 px rechts, links 19 px) ·
+M3 Balkenfarben gold(Basis)/paleMist(Evolution) ohne Legende · M4 Total in M, Zeilen in K · M5 laengster
+Name endet 5 px vor dem Balken. Ausserhalb Scope (fremder Vertrag/Bestand): A1 Banner
+„NEUER BESTWERT: ZEIT,…" (26-Zeichen-Vertrag `tests/text-wrap.test.ts`), A2 Footer-Kontrast 2,73:1,
+A3 Untertitel/CHARAKTER 4,16:1, A4 Spaltentrennlinie 1,15:1.
 
 ## Offene Punkte
 
@@ -78,3 +111,11 @@ AD-Urteil: **ausstehend** (art-director-Pruefung laeuft; Ergebnis wird hier eing
   Ergebnis-Screen nutzt jetzt `wrapNameLines`. Die m10-Tests fuer `slotNameLines` bleiben deshalb gruen.
 - `includeBases` zeigt Basis + Entwicklung; wer nur die Evolutions-Slots sehen will, kann die Option
   weiterhin aus lassen (alter Pfad getestet).
+- **AD-Politur offen (Folgekarte):** M1 Kopfblock-Rhythmik (2 px Luft statt 8 px), M2 Wertspalte 5 px vor
+  dem Panel-Rand, M3 fehlende Legende Basis(=gold)/Evolution(=paleMist) auf den Balken, M4 Einheiten
+  (Total M vs. Zeilen K), M5 Namensspalte 5 px vor dem Balken bei 17 Zeichen. Alle vier sind laut AD
+  „ausgeliefert-fähig, nicht poliert", kein Abnahme-Blocker.
+- **Ausserhalb dieser Lane:** A1 Banner „NEUER BESTWERT: ZEIT,…" — der Wert fehlt, weil
+  `tests/text-wrap.test.ts` den 26-Zeichen-Vertrag von `m10-text-wrap` pinnt (fremde Datei); Vorschlag
+  dort: Label kuerzen (z. B. „REKORD: ZEIT 30:30"). A2 Footer-Hinweis „ENTER/PFEILE ODER MAUS"
+  Kontrast 2,73:1, A3 Untertitel/`CHARAKTER` 4,16:1, A4 Spaltentrennlinie 1,15:1 — alles Bestand aus m10.
