@@ -51752,7 +51752,7 @@
       "id": 32954,
       "title": "m11-fx-light-pickups-chest K0 VERIFY-FIRST: Befundtabelle FX-Licht-Stellen",
       "description": "Je Aufrufstelle in src/render3d/pickups.ts und src/systems/ChestSystem.ts belegen: FX-Licht (Glut/Glint/Sparkle/Rim/Halo) vs. Albedo/UI. Tabelle Datei:Zeile -> FX_LIGHT-Ton in docs/lanes/m11-fx-light-pickups-chest.md. Abnahme: jede C.x/PAL[C.x]-Stelle beider Dateien ist genau einer Rolle zugeordnet, Begruendung je Zeile (Kommentar/Semantik), 0 offene Stellen.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-01T16:30:22Z",
@@ -51763,16 +51763,21 @@
           "at": "2026-12-01T16:45:36Z",
           "by": "build",
           "text": "Korrektur der Zaehlung: pickups.ts hat 31 Code-Referenzen auf C.x, davon 15 FX-Licht (Doku Zeile 30). Commit 4e928364a."
+        },
+        {
+          "at": "2026-12-01T17:01:41Z",
+          "by": "build",
+          "text": "review → done: Commit 4e928364a — Befundtabelle + Zaehlkorrektur (pickups.ts 31 Code-Refs, davon 15 FX-Licht)."
         }
       ],
       "created": "2026-12-01T16:26:12Z",
-      "updated": "2026-12-01T16:45:36Z"
+      "updated": "2026-12-01T17:01:41Z"
     },
     {
       "id": 32955,
       "title": "m11-fx-light-pickups-chest K1: pickups.ts auf FX_LIGHT",
       "description": "Nur die in K0 als FX-Licht belegten Stellen in src/render3d/pickups.ts lesen ihre Farbe aus FX_LIGHT (Helfer fxLight()). Albedo/Toon-Facetten bleiben C.x. Abnahme: 0 direkte C.<fxname> an den belegten Stellen, Zahlenwerte identisch (PAL[FX_LIGHT[...]] == PAL[C.x]), tsc rc=0, keine Aenderung an src/palette.ts.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-01T16:30:22Z",
@@ -51788,43 +51793,75 @@
           "at": "2026-12-01T16:45:40Z",
           "by": "build",
           "text": "Korrektur der Zaehlung: 15 FX-Licht-Referenzen (nicht 11) in pickups.ts umgestellt (6 Rollen-Stellen); Commit 5a4cb0d5a."
+        },
+        {
+          "at": "2026-12-01T17:01:41Z",
+          "by": "build",
+          "text": "review → done: Commit 5a4cb0d5a — 15 FX-Licht-Referenzen in 8 fxLightIndex()-Aufrufen, Albedo bleibt C.x; tsc 0."
         }
       ],
       "created": "2026-12-01T16:26:12Z",
-      "updated": "2026-12-01T16:45:40Z"
+      "updated": "2026-12-01T17:01:41Z"
     },
     {
       "id": 32956,
       "title": "m11-fx-light-pickups-chest K2: ChestSystem.ts auf FX_LIGHT",
       "description": "Truhen-Glow/Pfeil/Burst-Tints in src/systems/ChestSystem.ts (224/314/480) lesen aus FX_LIGHT. Abnahme: 0 direkte PAL[C. in der Datei, Werte identisch (lantern=16766842, amber=16758861), tsc rc=0.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-01T16:32:16Z",
           "by": "build",
           "text": "todo → doing: Start: ChestSystem.ts 3 Tints (Pfeil/Glow/Burst) auf FX_LIGHT."
+        },
+        {
+          "at": "2026-12-01T17:01:52Z",
+          "by": "build",
+          "text": "doing → done: Commit da7491e03 — 3 Tints (Pfeil lantern, Glow amber, Burst spark/coin) aus FX_LIGHT; 0 PAL[C. im Code; Werte 16766842/16758861."
         }
       ],
       "created": "2026-12-01T16:26:12Z",
-      "updated": "2026-12-01T16:32:16Z"
+      "updated": "2026-12-01T17:01:52Z"
     },
     {
       "id": 32957,
       "title": "m11-fx-light-pickups-chest K3: Bitgleichheits-Beleg (PNG-sha256 + Farbwerte)",
       "description": "Probe mit Tick-Stopp vor/nach: PNG sha256 identisch ODER mean|dLuma| 0,00 bei identischer Palette; Farbwerte je Stelle im JSON; Renderer-String Mesa. Abnahme: before/after JSON+PNG in ~/games/.evidence/m11-fx-light-pickups-chest/, Renderer != SwiftShader, sha256 gleich.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:01:05Z",
+          "by": "build",
+          "text": "todo → review: Commit 2d83dc318: NACHHER Tick 420, PNG sha256 cda599cf == VORHER, |dLuma|>2 = 0,00 %, mean 0,00, Mesa Intel, 0 JS-Fehler; Build enthaelt Aenderung (grep FX-Licht-Ton in render3d- und Run-Bundle)."
+        },
+        {
+          "at": "2026-12-01T17:01:52Z",
+          "by": "build",
+          "text": "review → done: Commit 2d83dc318 — PNG sha256 cda599cf VORHER == NACHHER, |dLuma|>2 0,00 %, mean 0,00, Mesa Intel; Readbacks + fx-light-consumers.json."
+        }
+      ],
       "created": "2026-12-01T16:26:12Z",
-      "updated": "2026-12-01T16:26:12Z"
+      "updated": "2026-12-01T17:01:52Z"
     },
     {
       "id": 32958,
       "title": "m11-fx-light-pickups-chest K4: Test + Gates + Doku + .lane-done",
       "description": "tests/fx-light-pickups-chest.test.ts pinnt FX_LIGHT-Referenz der umgestellten Stellen + Zahlen-Gleichheit zu PAL[C.x]. Abnahme: npx vitest run tests/fx-light-pickups-chest.test.ts gruen, npm test gruen, npx tsc --noEmit rc=0, npm run build rc=0, Doku-Abschnitt + .lane-done committet.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:01:06Z",
+          "by": "build",
+          "text": "todo → review: Commit c73bb73e5: Test 19/19, npm test 541 Dateien/5733 Tests rc=0, tsc rc=0, build rc=0; Reviewer PASS Code-Diff, Auflagen S2/S3/S4/N5/N9 umgesetzt; Doku + .lane-done."
+        },
+        {
+          "at": "2026-12-01T17:01:52Z",
+          "by": "build",
+          "text": "review → done: Commit c73bb73e5 — Test 19/19, npm test 541/5733 rc=0, tsc rc=0, build rc=0; Reviewer PASS (Code-Diff) + S2/S3/S4/N5/N9; Doku + .lane-done."
+        }
+      ],
       "created": "2026-12-01T16:26:12Z",
-      "updated": "2026-12-01T16:26:12Z"
+      "updated": "2026-12-01T17:01:52Z"
     }
   ]
 }
