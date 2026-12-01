@@ -14,5 +14,30 @@
  "advanced": {
   "cleanup": "rebuild"
  },
- "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W, AD-FAIL): Abzuege Anlauf 1 (20261201-130352-toad-1600, AD 3/5): Profil-Auge leeres weisses Oval ohne Pupille, nur ein Fuss sichtbar, Arme duenn/flach (Ruecken = Drachen-Kite), Koerper ohne Tiefe. Beschreibung korrigiert um genau diese Punkte + advanced cleanup rebuild. Kein advanced.height_m."
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W, AD-FAIL): Abzuege Anlauf 1 (20261201-130352-toad-1600, AD 3/5): Profil-Auge leeres weisses Oval ohne Pupille, nur ein Fuss sichtbar, Arme duenn/flach (Ruecken = Drachen-Kite), Koerper ohne Tiefe. Beschreibung korrigiert um genau diese Punkte + advanced cleanup rebuild. Kein advanced.height_m.",
+ "_import": {
+  "lane": "m11-assets-enforced-sheets-import-ad",
+  "bakeId": "toad-de5c",
+  "doneDir": "20261201-131830-toad-de5c",
+  "atlas": "public/v2/enemies/toad/atlas.png",
+  "atlasSha256": "b64738972493b37bf3fa7115a2ffd2d29709815fefaf9bbc062c112300d4ddcb",
+  "paletteReSnap": [
+   "#06070c",
+   "#ef9130",
+   "#ffb84d",
+   "#ffd77a",
+   "#16261e",
+   "#22382a",
+   "#3d5a38",
+   "#6f9b58"
+  ],
+  "zellmetrik": {
+   "gefuellt": "16/16",
+   "topEdge": 0,
+   "bottomEdge": 0,
+   "softAlphaPx": 0,
+   "farben": 8
+  },
+  "hinweis": "Anzeige-Sheet im 3D-Pfad = Import dieses Bakes (96-px-Zellen, Palette-Re-Snap). Dieses Rezept bleibt Bake-Eingabe fuer einen spaeteren Re-Forge."
+ }
 }

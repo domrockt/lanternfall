@@ -18,6 +18,8 @@
  *     RGBA (Konvergenz des Werkzeugs, kein zweiter Drift).
  */
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
+import { createHash } from "node:crypto";
+// @ts-ignore
 import { readFileSync } from "node:fs";
 // @ts-ignore
 import { fileURLToPath } from "node:url";
@@ -40,7 +42,8 @@ const PALETTE: Record<string, string[]> = {
   mudling: ["#06070c", "#0a0e16", "#ffeeb0", "#16261e", "#22382a", "#3d5a38", "#6f9b58"],
 };
 
-const TYPES = ["horror", "toad", "wolf", "mudling"];
+// K1-Zwischenstand: #33263 importiert horror+toad, #33264 ergaenzt wolf+mudling.
+const TYPES = ["horror", "toad"];
 
 function load(id: string) {
   const dir = resolve(ROOT, "public/v2/enemies", id);
@@ -121,8 +124,7 @@ describe("enforced Sheets: Hash + Idempotenz", () => {
   for (const id of TYPES) {
     it(`${id}: sheet.json-Hash passt zur Datei und Re-Snap konvergiert`, () => {
       const { img, png, sheet } = load(id);
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const sha256 = require("node:crypto").createHash("sha256").update(png).digest("hex");
+      const sha256 = createHash("sha256").update(png).digest("hex");
       expect(sheet.quelle.atlasSha256).toBe(sha256);
       const again = snapToPalette(img, PALETTE[id]);
       expect(again.stats.snappedPx).toBe(0);

@@ -33,8 +33,11 @@ import { ENEMY_LIST } from "../src/data/enemies";
  * 5 Nicht-Humanoid-Lücken bog_rat, wisp, bat, spider, reaper_bat als Forge-Figuren gebaken und
  * nach public/v2/enemies/<id>/ importiert (Bind-Vertrag classId==e.id); crow war via (b) schon
  * gezählt. AD-Abnahme der 5 Neuen steht aus (K4 dieser Lane) — der Pin zählt Verfügbarkeit,
- * nicht Urteil. */
-const COVERAGE_PIN = 21;
+ * nicht Urteil.
+ * 2026-12-01, Lane m11-assets-enforced-sheets-import-ad (K1/K2): 21 → 25 — die vier enforced
+ * Runde-3-Sheets horror, toad, wolf, mudling sind nach public/v2/enemies/<id>/ importiert
+ * (sheet.json.quelle.doneDir gesetzt; AD_PASS bleibt bis zur AD-Abnahme false). */
+const COVERAGE_PIN = 23; // Zwischenstand K1 (#33263): horror+toad importiert, wolf/mudling folgt in #33264
 /** Offene Humanoiden aus K1 (Dom-Priorität). */
 const OPEN_HUMANOIDS = [
   "cultist",

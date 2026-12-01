@@ -7,7 +7,7 @@
   "levelCount": 12,
   "compressedBytes": 7078048,
   "checksum": 3268502120,
-  "bakedAt": "2026-12-01T15:32:31.723Z",
+  "bakedAt": "2026-12-01T17:57:58.121Z",
   "quality": {
     "gate": "maxDiff<=16 && pctDiffOver8<=0.1 && psnr>=50 (Level 0) → 6x6, sonst 4x4",
     "candidates": {
@@ -197,6 +197,7 @@
     "ghoul": "3834ec77cfc1567580b7fbcd0b760cb71f55df6ab39391db892b0a47dfb25e5f",
     "golem": "533cba9f02d3d27d9b249d9b70dff0872e9ab44e9da6824a08e7512f5f099b76",
     "harpy": "f48db91859ff89b5e0153bbb938920c3b45c5e3c1c19c9d522e77b61cd2520ba",
+    "horror": "e53cd6366769e78c912050694066788b231dfe206b992003fb4636c887f58969",
     "imp": "dc046c745026f4093e75aa49913bf7a7994db2f01a9be1085c4c751a94a6b3d9",
     "knight": "15b30eea02892c2705792b73ec9e0042f52a9f2d86f5a2ffee8bce9d15a9c12f",
     "lich": "34ef82afca1ed96406efe8b6851e7d14df6804180d26c36f912c947cdae1c33a",
@@ -205,12 +206,13 @@
     "scarecrow": "e170f46c8b5d1ff843ddf3560caf1669c84053be861a0bb7a8b1fa3e57a54856",
     "skeleton": "52e563536668627ce1ac070f4edb9814e3e8335c316fcf37eee9fe6a5cac1947",
     "spider": "c2474106f6c9f2c9a0394300759d0f4bae1d10b21d1b91a6ef222fabc44292ae",
+    "toad": "b64738972493b37bf3fa7115a2ffd2d29709815fefaf9bbc062c112300d4ddcb",
     "voidcaller": "a78f3c0910b29272517cc6f4581880844701db754b2770b490a179cb957199ac",
     "wisp": "8baa257fd9860e6b126f9fa1f5ddce56aafe90818238e4de7618cca3f0b8dd47",
     "witchling": "bfcde4c19770d1655686c27fdea337d14ce101e02d077cc1537ace5a7b8bb6fd",
     "wraith": "28eaabd35dfdd9b15e0a6318a961c3b72320385a2b2f221f930fe6407fb84a2b"
   },
-  "sheetSetSha256": "300e07f0ce0c3a7f887021561a3bbeeff639435866333f833b4e8d704d745e5c",
+  "sheetSetSha256": "671aba31bbce40e533e24c4b67c70e6749e22066b2dcbc0cd3b05bce6839b6c0",
   "ktx2Sha256": "4e193f73115f7641857e237e583f2c4e5a99cc1a4cd9ffe7b8f90463e8e5d832",
-  "payloadSha256": "a4bea08bef363978cfc58d93099ed5b5be9564319f5e9c40156960b57bb5c109"
+  "payloadSha256": "5536fafccdb45d783b58887ad352029f96e2ba15c117cebac2e2870a04889a11"
 }
