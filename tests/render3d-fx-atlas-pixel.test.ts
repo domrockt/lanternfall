@@ -73,7 +73,7 @@ const BEFORE_BBOX: Readonly<Record<string, readonly [number, number, number, num
   "frost-nova-ring-f5": [2, 2, 124, 124],
   "frost-nova-ring-f6": [3, 3, 122, 122],
   "frost-nova-ring-f7": [4, 4, 120, 120],
-  "lantern-einschlag-f0": [13, 13, 101, 101],
+  "lantern-einschlag-f0": [20, 30, 86, 71], // K4-Redesign (AD): Laternen-Glyph + Strahlen
   "lantern-orb-f0": [47, 2, 35, 116],
   "lantern-orbit-aura-f0": [17, 9, 96, 110],
   "lantern-orbit-aura-f1": [15, 8, 99, 112],
@@ -104,7 +104,7 @@ const BEFORE_BBOX: Readonly<Record<string, readonly [number, number, number, num
   "storm-einschlag-f0": [15, 7, 97, 115],
   "thorn-einschlag-f0": [12, 11, 104, 107],
   "thorn-projektil-f0": [13, 18, 101, 84],
-  "thorn-storm-einschlag-f0": [4, 5, 120, 120],
+  "thorn-storm-einschlag-f0": [22, 26, 94, 89], // K4-Redesign (AD): gebogene Dornenranken
   "thorn-storm-wirbel-f0": [12, 11, 110, 107],
   "thorn-storm-wirbel-f1": [11, 11, 111, 109],
   "thorn-storm-wirbel-f2": [10, 10, 113, 110],
@@ -118,7 +118,7 @@ const BEFORE_BBOX: Readonly<Record<string, readonly [number, number, number, num
   "thunder-seal-bodensiegel-f2": [10, 9, 109, 109],
   "thunder-seal-bodensiegel-f3": [11, 11, 107, 105],
   "thunder-seal-kettenblitz-f0": [3, 7, 121, 109],
-  "wrath-pendulum-einschlag-f0": [15, 10, 98, 108],
+  "wrath-pendulum-einschlag-f0": [21, 26, 93, 68], // K4-Redesign (AD): Spike-Hierarchie
   "wrath-pendulum-ringschlag-f0": [14, 13, 101, 103],
   "wrath-pendulum-ringschlag-f1": [11, 11, 104, 105],
   "wrath-pendulum-ringschlag-f2": [11, 11, 105, 106],

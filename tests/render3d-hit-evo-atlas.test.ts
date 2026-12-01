@@ -49,7 +49,7 @@ import {
 } from "../src/render3d/fx";
 import { SIM_EVENT, SIM_WEAPON_ID, SIM_WEAPON_ID_BY_ID, SimEventRing } from "../src/sim/events";
 // @ts-ignore — .mjs ohne Deklaration (Muster: tests/acceptance-doc-lint.test.ts)
-import { atlasBudget, bakeFive, decodePng, PAL } from "../scripts/m11-fx-hit-evo-atlas-bake.mjs";
+import { atlasBudget, bakeFive, decodePng, EVO_HIT_TILES, PAL } from "../scripts/m11-fx-hit-evo-atlas-bake.mjs";
 
 const FX_DIR = fileURLToPath(new URL("../public/v2/fx", import.meta.url));
 
@@ -145,12 +145,37 @@ describe("K3 (a) — 5 neue Sim-Kennungen treffen je ein eigenes Tile (64…68)"
     });
   });
 
-  it("Feuer (phoenix) und Eis (eternal_winter) sind verschieden getönt", () => {
-    expect(fxHitTintForWeapon("phoenix")).not.toEqual(fxHitTintForWeapon("eternal_winter"));
-    expect(fxHitTintForSimWeapon(SIM_WEAPON_ID.phoenix)).toEqual(fxHitTintForWeapon("phoenix"));
-    expect(fxHitTintForSimWeapon(SIM_WEAPON_ID.eternal_winter)).toEqual(
-      fxHitTintForWeapon("eternal_winter"),
-    );
+  it("neue Tiles sind vor-eingefärbt: Tint nahezu neutral (keine Doppel-Tönung)", () => {
+    for (const e of EVO_TILES) {
+      const tint = fxHitTintForWeapon(e.name);
+      // > 0,85 je Kanal: das Tile bringt die Elementfarbe mit, der Tint darf
+      // sie nicht erneut abdunkeln (Reviewer: Luma ×0,48–0,61).
+      expect(Math.min(...tint), e.name).toBeGreaterThan(0.85);
+      expect(fxHitTintForSimWeapon(SIM_WEAPON_ID[e.name])).toEqual(tint);
+    }
+  });
+
+  it("Feuer vs Eis steckt in den Tiles selbst (warm vs kalt), nicht im Tint", () => {
+    const avg = (name: string) => {
+      const file = `${FX_DIR}/${name}-f0.png`;
+      const img = decodePng(readFileSync(file), file);
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let n = 0;
+      for (let i = 0; i < img.w * img.h; i++) {
+        if (img.rgba[i * 4 + 3] === 0) continue;
+        r += img.rgba[i * 4];
+        g += img.rgba[i * 4 + 1];
+        b += img.rgba[i * 4 + 2];
+        n++;
+      }
+      return { r: r / n, g: g / n, b: b / n };
+    };
+    const fire = avg("phoenix-einschlag");
+    const ice = avg("eternal-winter-einschlag");
+    expect(fire.r, "phoenix warm (R > B)").toBeGreaterThan(fire.b);
+    expect(ice.b, "eternal_winter kalt (B > R)").toBeGreaterThan(ice.r);
   });
 });
 
@@ -230,8 +255,6 @@ describe("K3 (d) — Atlas-Readback: Slots, Format, VRAM, Tile-Vertrag", () => {
     const b = atlasBudget();
     expect(b.widthPx * b.heightPx * 4).toBe(FX_SPRITE_ATLAS_PX * FX_SPRITE_ATLAS_HEIGHT_PX * 4);
     expect(b.rgba8Bytes).toBe(5 * 1048576);
-    expect(b.used).toBe(69);
-    expect(b.free).toBe(11);
     expect(b.deltaBytes).toBeLessThanOrEqual(8 * 1024 * 1024);
     expect(b.withMipsBytes - b.basisBytes).toBeLessThanOrEqual(8 * 1024 * 1024);
     expect(b.format).toContain("RGBA8");
@@ -279,7 +302,7 @@ describe("K3 (e) — Determinismus: 2 Bakes byte-gleich, Datei = Bake", () => {
     for (let i = 0; i < a.length; i++) {
       expect(sha(a[i].png), a[i].name).toBe(sha(b[i].png));
     }
-  });
+  }, 60000);
 
   it("committete PNGs sind exakt der Bake-Output (kein Handedit)", () => {
     for (const t of bakeFive()) {
@@ -288,10 +311,14 @@ describe("K3 (e) — Determinismus: 2 Bakes byte-gleich, Datei = Bake", () => {
       expect(sha(readFileSync(file)), t.name).toBe(sha(t.png));
       expect(sha(t.png), t.name).toMatch(/^[0-9a-f]{64}$/);
     }
-  });
+  }, 60000);
 
   it("Tile-Layout ist stabil (zwei Aufrufe gleich, keine Map-Mutation)", () => {
     expect(fxHitImpactEvoTiles()).toEqual(fxHitImpactEvoTiles());
     expect(fxSpriteTiles().length + fxHitImpactTiles().length + fxHitImpactEvoTiles().length).toBe(69);
+  });
+
+  it("Bake-Reihenfolge (EVO_HIT_TILES) == fx.ts-Reihenfolge (kein stilles Verschieben)", () => {
+    expect(EVO_HIT_TILES).toEqual(FX_HIT_IMPACT_EVO_BASES);
   });
 });

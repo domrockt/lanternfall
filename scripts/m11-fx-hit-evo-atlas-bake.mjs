@@ -308,16 +308,17 @@ function removeSmallIslands(rgba, w, h, maxPx) {
 }
 
 /**
- * Einen Ton von außen auf `targetShare` seiner Ausgangsmenge abschmelzen
- * (Randpixel zu `replacement`). Begrenzt auf 40 Runden; deterministisch.
+ * Einen Ton von außen auf eine ABSOLUTE Pixelzahl abschmelzen (Randpixel zu
+ * `replacement`). Absolute Zahl (nicht Anteil) macht den Bake idempotent:
+ * ein zweiter Lauf findet die Zielmenge und ändert nichts mehr. Max. 40 Runden.
  */
-function erodeTone(rgba, tone, targetShare, replacement) {
+function erodeTone(rgba, tone, targetCount, replacement) {
   const key = `${PAL[tone][0]},${PAL[tone][1]},${PAL[tone][2]}`;
   const isTone = (i) =>
     rgba[i * 4 + 3] >= ALPHA_CUT && `${rgba[i * 4]},${rgba[i * 4 + 1]},${rgba[i * 4 + 2]}` === key;
   let count = 0;
   for (let i = 0; i < TILE * TILE; i++) if (isTone(i)) count++;
-  const target = Math.floor(count * targetShare);
+  const target = targetCount;
   let pass = 0;
   while (count > target && pass++ < 40) {
     const edge = [];
@@ -437,54 +438,54 @@ function rasterTone(toneAt, contourTone) {
  * unregelmäßigem Rand, drei ungleiche Lichtstreifen, kleine Glutspäne.
  */
 export function bakeLanternRgba() {
-  const cx = 63.5;
-  const cy = 63.5;
-  const core = { x: 55.5, y: 70.0 };
-  const gaps = [-Math.PI / 2, Math.PI / 2];
-  const streaks = [
-    { a: -2.15, len: 52, w: 3.4 },
-    { a: 0.18, len: 58, w: 4.2 },
-    { a: 2.42, len: 46, w: 2.8 },
+  const cx = 64;
+  const cy = 64;
+  const body = { topY: 46, botY: 82, halfTop: 9, halfBot: 13 };
+  const rays = [
+    { a: -Math.PI / 2, len: 14, w: 3.0 },
+    { a: -Math.PI / 4, len: 11, w: 2.4 },
+    { a: 0.05, len: 16, w: 3.2 },
+    { a: Math.PI / 4, len: 10, w: 2.2 },
+    { a: Math.PI / 2, len: 12, w: 2.8 },
+    { a: 2.6, len: 13, w: 2.6 },
+    { a: Math.PI, len: 9, w: 2.2 },
+    { a: -2.55, len: 15, w: 2.8 },
   ];
   const chips = [
-    [24, 36, 2],
-    [96, 88, 2],
+    [22, 34, 2],
+    [104, 96, 2],
+    [30, 100, 1.6],
   ];
   const toneAt = (x, y) => {
-    const dx = x - core.x;
-    const dy = y - core.y;
-    const r = Math.hypot(dx, dy);
-    if (r <= 5) return 13; // lanternWhite
-    if (r <= 9) return 22; // glow
-    for (const s of streaks) {
-      const ux = Math.cos(s.a);
-      const uy = Math.sin(s.a);
+    const dx = x - cx;
+    const dy = y - cy;
+    // ungleiche Lichtstrahlen (hinter dem Körper)
+    for (const ray of rays) {
+      const ux = Math.cos(ray.a);
+      const uy = Math.sin(ray.a);
       const along = dx * ux + dy * uy;
-      if (along <= 4 || along > s.len) continue;
+      if (along < 20 || along > 20 + ray.len) continue;
       const perp = Math.abs(-dx * uy + dy * ux);
-      const halfW = 0.6 + (s.w - 0.6) * (1 - along / s.len);
-      if (perp <= halfW) return along > s.len * 0.72 ? 19 : 21;
+      const halfW = 0.6 + (ray.w / 2) * (1 - (along - 20) / ray.len);
+      if (perp <= halfW) return along > 20 + ray.len * 0.7 ? 19 : 20;
     }
-    const dx2 = x - cx;
-    const dy2 = y - cy;
-    const r2 = Math.hypot(dx2, dy2);
-    const ang = Math.atan2(dy2, dx2);
-    let inGap = false;
-    for (const g of gaps) {
-      let d = Math.abs(ang - g);
-      if (d > Math.PI) d = 2 * Math.PI - d;
-      if (d < 0.42) inGap = true;
+    // Flamme im Körper
+    if (Math.hypot(x - cx, y - 57) <= 5) return 13;
+    if (Math.hypot(x - cx, y - 57) <= 8) return 22;
+    // Körper (Trapez), Innenfläche heller als Rand
+    if (y >= body.topY && y <= body.botY) {
+      const t = (y - body.topY) / (body.botY - body.topY);
+      const half = body.halfTop + (body.halfBot - body.halfTop) * t;
+      if (Math.abs(x - cx) <= half) return Math.abs(x - cx) <= half - 2 ? 20 : 21;
     }
-    const rIn = 31 + 1.6 * Math.sin(5 * ang);
-    const rOut = 42 + 2.6 * Math.sin(3 * ang + 0.7);
-    if (!inGap && r2 >= rIn && r2 <= rOut) {
-      if (r2 < rIn + 3) return 17;
-      if (r2 > rOut - 2) return 20;
-      return 19;
-    }
-    if (r2 <= 44) return 15; // dunkle Füllung statt Loch
+    // Deckel (Hals) + Boden
+    if (y >= body.topY - 4 && y < body.topY && Math.abs(x - cx) <= 6) return 19;
+    if (y > body.botY && y <= body.botY + 3 && Math.abs(x - cx) <= 9) return 15;
+    // Bügel
+    const handleR = Math.hypot(dx, y - body.topY);
+    if (y < body.topY && y > body.topY - 15 && Math.abs(handleR - 11) <= 1.4) return 19;
     for (const [px, py, s] of chips) {
-      if (Math.abs(x - px) <= s && Math.abs(y - py) <= s) return 22;
+      if (Math.hypot(x - px, y - py) <= s) return 22;
     }
     return -1;
   };
@@ -500,13 +501,14 @@ export function bakeWrathPendulumRgba() {
   const cx = 72.5;
   const cy = 56.5;
   const spikes = [
-    { a: -2.62, len: 58, w: 7.0, hot: true },
-    { a: 0.42, len: 42, w: 5.2 },
-    { a: 2.02, len: 38, w: 5.0 },
-    { a: -1.18, len: 27, w: 4.0 },
-    { a: 3.3, len: 25, w: 3.4 },
-    { a: 1.22, len: 21, w: 3.2 },
-    { a: -0.36, len: 18, w: 3.0 },
+    { a: -2.62, len: 60, w: 11.0, hot: true },
+    { a: 0.42, len: 46, w: 8.0 },
+    { a: 2.02, len: 42, w: 7.5 },
+    { a: -1.18, len: 30, w: 6.0 },
+    { a: 3.3, len: 28, w: 5.0 },
+    { a: 1.22, len: 24, w: 4.6 },
+    { a: -0.36, len: 20, w: 4.2 },
+    { a: 2.62, len: 16, w: 3.6 },
   ];
   const dots = [
     [34, 84, 2],
@@ -516,9 +518,9 @@ export function bakeWrathPendulumRgba() {
     const dx = x - cx;
     const dy = y - cy;
     const r = Math.hypot(dx, dy);
-    if (r <= 5) return 22;
-    if (r <= 10) return 20;
-    if (r <= 13) return 19;
+    if (r <= 6) return 22;
+    if (r <= 13) return 20;
+    if (r <= 17) return 19;
     for (const s of spikes) {
       const ux = Math.cos(s.a);
       const uy = Math.sin(s.a);
@@ -545,37 +547,58 @@ export function bakeWrathPendulumRgba() {
  * abspringende Dornen-Chips, kleiner Glutkern.
  */
 export function bakeThornStormRgba() {
-  const cx = 61.5;
-  const cy = 65.5;
-  const vines = [
-    { a: 0.18, bend: 0.62, len: 50, w: 6.0 },
-    { a: 1.28, bend: -0.5, len: 41, w: 5.0 },
-    { a: 2.52, bend: 0.68, len: 54, w: 6.0 },
-    { a: 3.74, bend: -0.62, len: 37, w: 4.4 },
-    { a: 4.88, bend: 0.46, len: 46, w: 5.2 },
+  const cx = 62;
+  const cy = 66;
+  const thorns = [
+    { a: 0.1, bend: 0.3, len: 52, w: 9 },
+    { a: 0.95, bend: -0.28, len: 38, w: 7 },
+    { a: 1.75, bend: 0.32, len: 46, w: 8 },
+    { a: 2.55, bend: -0.3, len: 56, w: 9 },
+    { a: 3.4, bend: 0.34, len: 40, w: 7 },
+    { a: 4.2, bend: -0.26, len: 48, w: 8 },
+    { a: 5.0, bend: 0.3, len: 34, w: 6 },
+    { a: 5.75, bend: -0.34, len: 44, w: 8 },
   ];
+  const barbs = [0.42, 0.66];
   const chips = [
-    [27, 38, 3],
-    [98, 96, 2.4],
+    [26, 34, 3],
+    [100, 98, 2.4],
   ];
   const toneAt = (x, y) => {
     const dx = x - cx;
     const dy = y - cy;
-    const r = Math.hypot(dx, dy);
-    if (r <= 6) return 19;
+    if (Math.hypot(dx, dy) <= 9) return 19;
     let bestT = -1;
-    for (const v of vines) {
-      for (let k = 0; k <= 40; k++) {
-        const t = k / 40;
+    let inBarb = false;
+    for (const v of thorns) {
+      for (let k = 0; k <= 48; k++) {
+        const t = k / 48;
         const ang = v.a + v.bend * t * t;
-        const rr = 5 + v.len * t;
+        const rr = 6 + v.len * t;
         const px = cx + rr * Math.cos(ang);
         const py = cy + rr * Math.sin(ang);
-        const halfW = 0.5 + (v.w / 2) * Math.pow(1 - t, 1.5);
+        const halfW = 1.0 + (v.w / 2) * (1 - t);
         if (Math.hypot(x - px, y - py) <= halfW && t > bestT) bestT = t;
       }
+      // Seiten-Dornen (Widerhaken) an zwei Stellen, alternierend
+      barbs.forEach((bt, bi) => {
+        const ang = v.a + v.bend * bt * bt;
+        const rr = 6 + v.len * bt;
+        const side = (bi === 0 ? 1 : -1) * (v.bend >= 0 ? 1 : -1);
+        const bl = 6 + 8 * (1 - bt);
+        for (let s = 0; s <= 8; s++) {
+          const st = s / 8;
+          const bx = cx + rr * Math.cos(ang);
+          const by = cy + rr * Math.sin(ang);
+          const px = bx + (Math.cos(ang) * 0.35 - Math.sin(ang) * side) * bl * st;
+          const py = by + (Math.sin(ang) * 0.35 + Math.cos(ang) * side) * bl * st;
+          const hw = 1.4 * (1 - st) + 0.5;
+          if (Math.hypot(x - px, y - py) <= hw) inBarb = true;
+        }
+      });
     }
-    if (bestT >= 0) return bestT < 0.22 ? 30 : 31;
+    if (bestT >= 0) return 31;
+    if (inBarb) return 30;
     for (const [px, py, rad] of chips) {
       if (Math.hypot(x - px, y - py) <= rad) return 31;
     }
@@ -583,14 +606,15 @@ export function bakeThornStormRgba() {
   };
   return rasterTone(toneAt, 28);
 }
-
 /** Phoenix: Weißkern verkleinern + lose Doodle-Inseln entfernen (AD-Fix). */
 export function bakePhoenixRgba() {
   const file = join(FX_DIR, "phoenix-einschlag-f0.png");
   const img = decodePng(readFileSync(file), file);
   const rgba = normalizeExisting(Uint8Array.from(img.rgba));
   removeSmallIslands(rgba, TILE, TILE, 80);
-  erodeTone(rgba, 13, 0.5, 22);
+  // Absolute Ziele (gemessen nach dem ersten Kern-Fix): idempotent.
+  erodeTone(rgba, 13, 18, 22);
+  erodeTone(rgba, 22, 214, 21);
   return rgba;
 }
 

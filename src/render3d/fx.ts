@@ -243,7 +243,7 @@ export const FX_SPRITE_BASE_URL = "/v2/fx";
 export interface FxSpriteTileRef {
   /** Frame-Dateiname ohne Endung (z. B. "ember-projektil-f0"). */
   readonly name: string;
-  /** Atlas-Tile-Index 0..63 (Zeile-major: tile = row·8 + col). */
+  /** Atlas-Tile-Index 0..79 (Zeile-major: tile = row·8 + col). */
   readonly tile: number;
 }
 
@@ -385,7 +385,7 @@ export interface FxSpriteAtlasStatus {
   failed: boolean;
   /** Geladene Frames (Probe-Telemetrie). */
   loaded: number;
-  /** Erwartete Frames (FX_SPRITE_FRAME_COUNT). */
+  /** Erwartete Tiles (59 Frames + 10 Einschläge = 69). */
   total: number;
 }
 
@@ -411,6 +411,9 @@ export function loadFxSpriteAtlas(baseUrl: string = FX_SPRITE_BASE_URL): FxSprit
   if (typeof document === "undefined") return null;
   // Waffen-/Evo-Frames + Basis-Einschläge + Evo-/Lantern-Einschläge (69 Tiles).
   const tiles = [...fxSpriteTiles(), ...fxHitImpactTiles(), ...fxHitImpactEvoTiles()];
+  if (tiles.length > FX_SPRITE_ATLAS_SLOTS) {
+    throw new Error(`fx-atlas: ${tiles.length} Tiles > ${FX_SPRITE_ATLAS_SLOTS} Slots (8×10)`);
+  }
   const status: FxSpriteAtlasStatus = { texture: null, ready: false, failed: false, loaded: 0, total: tiles.length };
   try {
     const canvas = document.createElement("canvas");
@@ -518,14 +521,13 @@ function palTriple(index: number): [number, number, number] {
 const HIT_COLOR = palTriple(19); // flameBright — warmer Treffer-Blitz
 
 /**
- * Einschlag-Tint je Waffe (K4-Fix, AD-Muss 4): der Einschlag ist ein
- * GRAUES 8-Ton-Tile, das im Sprite-Pfad mit der Instanz-Farbe multipliziert
- * wird — ohne eigenen Tint wäre jeder Treffer gleich warm-weiß (AD-Kriterium C
- * „zwei Waffen unterscheidbar" FAIL). Die Tabelle liefert die Farbfamilie je
- * Waffe (physisch warm-weiß / Feuer / Kälte / Grün / Blass) aus der
- * PICO-8-Palette. Sie greift, sobald das Sim-Event eine Waffen-ID mitliefert
- * (`fxHitTintForWeapon`); heute (ID unbekannt) ist das Ergebnis BITGLEICH zu
- * `HIT_COLOR` — der Erhalt-Pin der Sim-Events bleibt.
+ * Einschlag-Tint je Waffe (K4-Fix, AD-Muss 4): die BASIS-Einschläge sind
+ * GRAUE 8-Ton-Tiles, die im Sprite-Pfad mit der Instanz-Farbe multipliziert
+ * werden — ohne eigenen Tint wäre jeder Treffer gleich warm-weiß (AD-Kriterium
+ * C „zwei Waffen unterscheidbar" FAIL). Die Tabelle liefert die Farbfamilie je
+ * Basiswaffe (physisch warm-weiß / Feuer / Kälte / Grün / Blass) aus der
+ * Palette. Unbekannt/leer (auch `thunder_seal`/`soul_beacon`) → `HIT_COLOR`
+ * bitgleich zum bisherigen Verhalten.
  */
 export const FX_HIT_TINT_BY_WEAPON: Readonly<Record<string, [number, number, number]>> = {
   flail: HIT_COLOR, // physisch, warm-weiß (Palette 19 flameBright)
@@ -533,12 +535,15 @@ export const FX_HIT_TINT_BY_WEAPON: Readonly<Record<string, [number, number, num
   frost: palTriple(9), // Kälte (9 paleMist — kühlster Palettenton)
   thorn: palTriple(31), // Natur (31 marshLight)
   storm: palTriple(11), // Blass/Bone (11 boneLight → kühler Blitz)
-  // Evo-/Lantern-Einschläge (Lane m11-render3d-hit-evo-atlas):
-  lantern: palTriple(21), // warmes Gold (21 lantern)
-  phoenix: palTriple(18), // Feuer wie ember, eigene Vogelflamme im Tile
-  wrath_pendulum: palTriple(26), // heißes Rot (26 hotRed)
-  eternal_winter: palTriple(9), // Eis wie frost, eigene Kristallform im Tile
-  thorn_storm: palTriple(31), // Natur wie thorn, eigener Dornenwirbel im Tile
+  // Evo-/Lantern-Einschläge (Lane m11-render3d-hit-evo-atlas): diese Tiles
+  // sind bereits elementar EINGEFÄRBT (Palette-Snap der farbigen Artworks).
+  // Ein Farb-Tint würde sie doppelt tönen (Reviewer-Messung: Luma ×0,48–0,61);
+  // deshalb nahezu neutral (13 lanternWhite) — die Element-Farbe steckt im Tile.
+  lantern: palTriple(13),
+  phoenix: palTriple(13),
+  wrath_pendulum: palTriple(13),
+  eternal_winter: palTriple(13),
+  thorn_storm: palTriple(13),
 };
 
 /** Tint des Einschlags für eine Waffe; unbekannt/leer → HIT_COLOR (bitgleich). */
