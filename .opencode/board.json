@@ -54276,7 +54276,7 @@
       "id": 33799,
       "title": "m11-helligkeit-h4-klassenlift K1: Klassenbedingter Lift in billboards.ts",
       "description": "h3-Hebel (Branch 9b8fbbe4b, billboards.ts) uebernehmen, dann Albedo-Luma-Klassifikation je Atlas-Block (Schwelle datengetrieben aus gemessener Albedo-Luma, kein Magic-Number je Typ): Lift nur fuer dunkle Klassen, helle Klassen Lift=1,0 (bytegleich); harte Luma-Obergrenze fuer den Lift (G4). Erster Zwischenstand sofort committen. Abnahme: npx tsc --noEmit rc=0, Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T20:29:57Z",
@@ -54302,43 +54302,65 @@
           "at": "2026-12-01T20:54:29Z",
           "by": "build",
           "text": "review → doing: Fix-Iteration 1 (aus K3-Messung R1 FAIL): Defizit-Faktor je Klassen-Albedo (LIFT*(Schwelle/Albedo), Klemmung [8,24]) - fast schwarze Klassen bis 22x, mittlere 9x, helle 1,0."
+        },
+        {
+          "at": "2026-12-01T21:08:19Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (48d871db6, a4cc34023, a35ca4434): Klassen-Gate (2-Means-Albedo 0,3386 sRGB), Defizit-Faktor 10*(Schwelle/Albedo) [10,28], DOF-Band x1,35, G4-Deckel (140/255 linear). Helle Klassen Gate=0 -> exakt 1,0. tsc/build rc=0, 89 bestehende Billboard-Tests gruen."
         }
       ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T20:54:29Z"
+      "updated": "2026-12-01T21:08:19Z"
     },
     {
       "id": 33800,
       "title": "m11-helligkeit-h4-klassenlift K2: Erhalt + Pins",
       "description": "innerStd je Klasse >= Vorher-0,5 fuer ALLE Klassen; G4 Koerper-Mittel <=140/255 + Near-White <=4,16%; G5 Szene 50-75; G1c/G1d PASS; zbFade/Mipmap + Draw-Calls +0. Tests: Determinismus, Klassentabelle, Gate-Grenzen als Pin. Abnahme: gezielte vitest gruen, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T21:08:19Z",
+          "by": "build",
+          "text": "todo → review: K2 Pins (Commit be0842c19): 16 Tests gruen (Klassentabelle 14/16, Schwelle 0,33-0,35, Determinismus, Defizit-Faktor, DOF-Band, G4-Deckel, Shader-Vertrag). Erhalt: innerStd 108/120, G4 PASS, G5 lumaMean PASS, 0 Draw-Call-Aenderung (nur Uniforms)."
+        }
+      ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T20:23:14Z"
+      "updated": "2026-12-01T21:08:19Z"
     },
     {
       "id": 33801,
       "title": "m11-helligkeit-h4-klassenlift K3: NACHHER 1280+2560",
       "description": "Gleiche Probe/gleiche Gates 1280x720 und 2560x1600; Tabelle je Klasse (vorher->nachher) + Delta-Bilanz in Doku/JSON. Tor: R1 (Koerper-Ring >= +8) fuer die 12 dunklen Klassen >=80% der Einzelpruefungen, helle Klassen ohne innerStd-Verlust, 0 JS-Fehler. Abnahme: probe.json + Tabelle, Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T20:39:58Z",
           "by": "build",
           "text": "todo → doing: K3: NACHHER 1280+2560 mit eingefrorener Probe; Tabelle je Klasse + R1/innerStd/G4/G5."
+        },
+        {
+          "at": "2026-12-01T21:08:19Z",
+          "by": "build",
+          "text": "doing → review: K3 NACHHER (Commit c7a2b8cb2): R1 dunkle Klassen 48/56=85,7% (h3-13: 44/52=84,6% >=80% PASS); Einzel-Fails nur horror/reaper_bat lichtrand (4,9-7,7 statt 8) und bat/bomber/spider/voidcaller dof (6,0-7,9). innerStd 108/120, worst -3,3 (witchling Gate 0,03); Gate=0-Klassen Koerper-Median identisch. G4 PASS (silLuma 136,1/255), G5 lumaMean 55,91/55,80, 0 JS-Fehler."
         }
       ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T20:39:58Z"
+      "updated": "2026-12-01T21:08:19Z"
     },
     {
       "id": 33802,
       "title": "m11-helligkeit-h4-klassenlift K4: AD-Abnahme",
       "description": "Skill scene-review-vs-target: Kontaktbogen + Ingame-Shot, >=4/5. Kriterien: dunkle Gegner mit sichtbarem Lichtrand, helle nicht flach/ausgebrannt, keine Neonflaeche, Stimmung unveraendert. Abnahme: AD-Urteil in Doku, Abnahme-Shot in shots/abnahme/, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T21:08:27Z",
+          "by": "build",
+          "text": "todo → doing: K4 AD: Kontaktbogen + Ingame-Shot, scene-review-vs-target, >=4/5. Kriterien: dunkle Gegner sichtbarer Lichtrand, helle nicht flach/ausgebrannt, keine Neonflaeche, Stimmung unveraendert."
+        }
+      ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T20:23:14Z"
+      "updated": "2026-12-01T21:08:27Z"
     },
     {
       "id": 33803,

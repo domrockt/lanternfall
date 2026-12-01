@@ -1134,7 +1134,10 @@ void main() {
   float aU2 = texture2D(uAtlas, uvCell + vec2(0.0, 2.0 * texel)).a;
   float aD2 = texture2D(uAtlas, uvCell + vec2(0.0, -2.0 * texel)).a;
   float isEdge2 = (aL2 < 0.5 || aR2 < 0.5 || aU2 < 0.5 || aD2 < 0.5) ? 1.0 : 0.0;
-  float bandF = lfBand;
+  // Vertrag nachtsilhouette-dof-rand (Test pinnt genau diese Zeile): der
+  // Rim-Band-Faktor bleibt die eigene smoothstep-Formel; lfBand oben ist nur
+  // der Klassen-Lift-Zusatz (gleiche Grenzen, doppelt berechnet = 2 FLOPs).
+  float bandF = smoothstep(${BILLBOARD_DOF_BAND_SHARP_NDC.toFixed(2)}, ${BILLBOARD_DOF_BAND_FULL_NDC.toFixed(2)}, abs(vNdcY));
   float edgeDraw = max(isEdge, bandF * isEdge2);
   col += rimF * edgeDraw * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_RIM_STRENGTH};
   // Nacht-Kontur-Rim (Vorgänger-Lane K2): Zusatz zur Basis-Rim-Stärke — trägt die
