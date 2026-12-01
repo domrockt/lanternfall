@@ -73,3 +73,29 @@ Probe-Kontext (Route-Interception) umgeschaltet. Referenz aus der Vorlane
 
 Offene Referenzwerte der Vorlane (Sprite-Seite 3× nearest, Blitz f0–f3):
 28,5/16,8/18,1/16,5 % → 58,9/63,4/38,6/38,3 %.
+
+---
+
+## K2 — Review-Fix aus `m11-render3d-hit-waffen-id` (Herkunft: Patch + Portierung)
+
+Quelle: `~/games/.evidence/m11-render3d-hit-waffen-id/review-fix-post-merge.patch`
+(Reviewer-PASS-Nachtrag, geprüft gegen main `ec0520481`).
+
+| Teil | Herkunft |
+|---|---|
+| `src/sim/events.ts` (`simWeaponIdOf`) | **Patch angewandt** (`git apply -p1 --include='src/*'`), `hasOwnProperty`-Guard |
+| `src/render3d/fx.ts` (`fxHitImpactTileForWeapon`, `fxHitTintForWeapon`) | **Patch angewandt**, gleiche Guard-Semantik |
+| `tests/sim-events.test.ts` | **von Hand portiert** (Hunk FAIL bei Zeile 269): 3 Prototype-Assertions, Legacy-Feld-Pin per Destructuring, Produzenten-Test mit Kommentar-Strip |
+| `tests/render3d-fx-hit-einschlag.test.ts` | **von Hand portiert** (Hunk FAIL bei Zeile 221): harte Tiles 59–63, 3 Prototype-Fälle (Tile + Tint) |
+| `docs/lanes/m11-render3d-hit-waffen-id.md` | nicht übernommen (fremde Lane-Doku, Merge-Pipeline) |
+
+**Eine bewusste Vertrags-Abweichung:** der Patch pinnte `lantern → Default-Tile`.
+Seit `m11-render3d-hit-evo-atlas` hat lantern ein eigenes Einschlag-Tile —
+`FX_HIT_IMPACT_BY_WEAPON.lantern = "lantern-einschlag"` (`src/render3d/fx.ts:313`)
+und `fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.lantern) = 64`. Der portierte Pin
+lautet deshalb **64** (Begründung im Test-Kommentar); die Semantik des Fixes
+(Guard gegen Prototype-Ketten) ist unverändert.
+
+Belege: `npx vitest run tests/sim-events.test.ts tests/render3d-fx-hit-einschlag.test.ts`
+→ 53/53 grün, `npx tsc --noEmit` rc=0.
+

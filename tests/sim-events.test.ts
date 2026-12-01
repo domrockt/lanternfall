@@ -80,12 +80,13 @@ describe("SimEventRing: Vertrag", () => {
     ring.pushSpawn(2, 3, 4, 5);
     const out: SimEvent[] = [];
     ring.drain({ onSimEvent: (e) => out.push({ ...e }) });
-    // Vertragserweiterung Lane m11-render3d-hit-waffen-id: jedes Ring-Event
-    // traegt die Waffen-Kennung (Nicht-HIT = NONE/-1). Die uebrigen Felder
-    // bleiben bitgleich — der Erhalt-Pin dieses Tests zielt auf sie.
-    expect(out).toEqual([
-      { kind: SIM_EVENT.SPAWN, tick: 2, index: 3, x: 4, y: 5, aux: 0, weaponId: SIM_WEAPON_ID.NONE },
-    ]);
+    // Vertragserweiterung Lane m11-render3d-hit-waffen-id: Altfelder bleiben
+    // bitgleich (Erhalt-Pin), die Waffen-Kennung wird separat gepinnt (Feld ist
+    // am Ring-Event immer gesetzt). Portiert aus review-fix-post-merge.patch
+    // (Lane m11-render3d-fx-nearest, K2).
+    const { weaponId, ...legacy } = out[0];
+    expect(legacy).toEqual({ kind: SIM_EVENT.SPAWN, tick: 2, index: 3, x: 4, y: 5, aux: 0 });
+    expect(weaponId).toBe(SIM_WEAPON_ID.NONE);
     expect(ring.pushed).toBe(2);
   });
 
@@ -271,6 +272,12 @@ describe("SimEvent.weaponId: Ring, Producer, Nicht-HIT-Determinismus, Slot-Vertr
     expect(simWeaponIdOf("")).toBe(SIM_WEAPON_ID.NONE);
     expect(simWeaponIdOf(null)).toBe(SIM_WEAPON_ID.NONE);
     expect(simWeaponIdOf(undefined)).toBe(SIM_WEAPON_ID.NONE);
+    // Prototype-Kette (reviewer-Befund, portiert in Lane m11-render3d-fx-nearest
+    // K2): "toString"/"__proto__"/"constructor" sind KEINE Waffen — ein
+    // Record-Lookup ohne hasOwnProperty liefert sonst Funktion/Object.
+    expect(simWeaponIdOf("toString")).toBe(SIM_WEAPON_ID.NONE);
+    expect(simWeaponIdOf("__proto__")).toBe(SIM_WEAPON_ID.NONE);
+    expect(simWeaponIdOf("constructor")).toBe(SIM_WEAPON_ID.NONE);
   });
 
   it("(b) Produzenten setzen die Kennung aus dem Trefferpfad (Quelltext-Vertrag)", () => {
@@ -285,9 +292,14 @@ describe("SimEvent.weaponId: Ring, Producer, Nicht-HIT-Determinismus, Slot-Vertr
     // EIN Produzent" war der Vorher-Stand der Lane m11-render3d-hit-waffen-id
     // und ist durch den belegten Funktionsloch-Fix ueberholt; die
     // Run.ts-Zusagen (Kennung aus dem Trefferpfad, Import-Form) bleiben 1:1.
+    // Kommentare/Strings ausblenden, damit kein Doku-Text als "Produzent" zaehlt
+    // und eine reine Import-Umsortierung den Test nicht bricht (portiert aus
+    // review-fix-post-merge.patch, Lane m11-render3d-fx-nearest K2).
+    const strip = (src: string): string =>
+      src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     const producers = Object.entries(modMap)
       .filter(([path]) => path.startsWith("src/"))
-      .filter(([, src]) => /\.pushHit\(/.test(src));
+      .filter(([, src]) => /\.pushHit\(/.test(strip(src)));
     expect(producers.map(([p]) => p).sort()).toEqual([
       "src/render3d/simEventsBridge.ts",
       "src/scenes/Run.ts",
@@ -296,9 +308,10 @@ describe("SimEvent.weaponId: Ring, Producer, Nicht-HIT-Determinismus, Slot-Vertr
     expect(bridgeSrc).toMatch(/onSimHit\([\s\S]{0,200}?pushHit\(/);
     expect(bridgeSrc).toMatch(/from "\.\.\/sim\/events"/);
     expect(bridgeSrc).toMatch(/onSimHit\([\s\S]{0,160}?weaponId/);
-    const runSrc = modMap["src/scenes/Run.ts"];
-    expect(runSrc).toMatch(/pushHit\([\s\S]{0,200}?simWeaponIdOf\(weaponId\)\)/);
-    expect(runSrc).toContain('import { SimEventRing, simWeaponIdOf } from "../sim/events"');
+    const runCode = strip(modMap["src/scenes/Run.ts"]);
+    expect(runCode.match(/\.pushHit\(/g)?.length).toBe(1);
+    expect(runCode).toMatch(/pushHit\([\s\S]{0,200}?simWeaponIdOf\(weaponId\)\)/);
+    expect(runCode).toContain("simWeaponIdOf");
   });
 
   it("(e) Nicht-HIT-Events: Kennung NONE und Event-Hash bitgleich zum Vorher-Vertrag", () => {

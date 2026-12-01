@@ -121,7 +121,10 @@ export const SIM_WEAPON_ID_BY_ID: Readonly<Record<string, number>> = {
  */
 export function simWeaponIdOf(weaponId: string | null | undefined): number {
   if (!weaponId) return SIM_WEAPON_ID.NONE;
-  return SIM_WEAPON_ID_BY_ID[weaponId] ?? SIM_WEAPON_ID.NONE;
+  // NUR eigene Schluessel: ein Record-Lookup laeuft sonst in die Prototype-
+  // Kette ("toString"/"__proto__" liefern Funktion/Object statt Zahl).
+  if (!Object.prototype.hasOwnProperty.call(SIM_WEAPON_ID_BY_ID, weaponId)) return SIM_WEAPON_ID.NONE;
+  return SIM_WEAPON_ID_BY_ID[weaponId];
 }
 
 /** Ein Sim-Ereignis (Slot-Objekt — vom Ring wiederverwendet, nie neu angelegt). */

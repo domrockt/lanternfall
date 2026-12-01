@@ -365,6 +365,8 @@ export const FX_HIT_IMPACT_TILE_DEFAULT = FX_SPRITE_TILE_BY_NAME.get(`${FX_HIT_I
  */
 export function fxHitImpactTileForWeapon(weaponId: string | null | undefined): number {
   if (!weaponId) return FX_HIT_IMPACT_TILE_DEFAULT;
+  // Nur eigene Schluessel (Prototype-Kette: "toString" waere sonst eine Funktion).
+  if (!Object.prototype.hasOwnProperty.call(FX_HIT_IMPACT_BY_WEAPON, weaponId)) return FX_HIT_IMPACT_TILE_DEFAULT;
   const base = FX_HIT_IMPACT_BY_WEAPON[weaponId];
   if (!base) return FX_HIT_IMPACT_TILE_DEFAULT;
   return FX_SPRITE_TILE_BY_NAME.get(`${base}-f0`) ?? FX_HIT_IMPACT_TILE_DEFAULT;
@@ -552,7 +554,9 @@ export const FX_HIT_TINT_BY_WEAPON: Readonly<Record<string, [number, number, num
 /** Tint des Einschlags für eine Waffe; unbekannt/leer → HIT_COLOR (bitgleich). */
 export function fxHitTintForWeapon(weaponId: string | null | undefined): [number, number, number] {
   if (!weaponId) return HIT_COLOR;
-  return FX_HIT_TINT_BY_WEAPON[weaponId] ?? HIT_COLOR;
+  // Nur eigene Schluessel (s. fxHitImpactTileForWeapon).
+  if (!Object.prototype.hasOwnProperty.call(FX_HIT_TINT_BY_WEAPON, weaponId)) return HIT_COLOR;
+  return FX_HIT_TINT_BY_WEAPON[weaponId];
 }
 
 /**

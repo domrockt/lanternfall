@@ -210,9 +210,17 @@ describe("HIT-Waffen-Kennung → Tile/Tint (SIM_WEAPON_ID)", () => {
       expect(fxHitImpactTileForSimWeapon(id)).toBe(expected);
       expect(fxHitImpactTileForSimWeapon(id)).toBe(fxHitImpactTileForWeapon(name));
     }
-    // Konkrete Vertragswerte (Probe-Gates K1/K4): flail 60, frost 61.
+    // Konkrete Vertragswerte HART gepinnt (Atlas-Belegung 59..63, Doku-Tabelle;
+    // portiert aus review-fix-post-merge.patch, Lane m11-render3d-fx-nearest K2):
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.ember)).toBe(59);
     expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.flail)).toBe(60);
     expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.frost)).toBe(61);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.thorn)).toBe(62);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.storm)).toBe(63);
+    // Vertragsaenderung Lane m11-render3d-hit-evo-atlas: lantern hat jetzt ein
+    // eigenes Einschlag-Tile (64) statt Default — der Patch-Stand (30.11.)
+    // kannte nur 59..63. Loop oben und Atlas-Doku sind die Quelle.
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.lantern)).toBe(64);
   });
 
   it("(c2) Tint je Kennung = Tint je String-ID", () => {
@@ -225,6 +233,13 @@ describe("HIT-Waffen-Kennung → Tile/Tint (SIM_WEAPON_ID)", () => {
   });
 
   it("(d) unbekannte/fehlende Kennung → Default-Tile + HIT_COLOR, kein Crash", () => {
+    // Prototype-Kette (reviewer-Befund, portiert in Lane m11-render3d-fx-nearest
+    // K2): "toString"/"__proto__"/"constructor" sind keine Waffen — sonst
+    // liefert das Record-Lookup Funktion/Object statt Tile/Tint.
+    for (const name of ["toString", "__proto__", "constructor"]) {
+      expect(fxHitImpactTileForWeapon(name)).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+      expect(fxHitTintForWeapon(name)).toEqual(fxHitTintForWeapon(null));
+    }
     for (const id of [SIM_WEAPON_ID.NONE, 0, 99, 999, -42, Number.NaN]) {
       expect(fxHitImpactTileForSimWeapon(id)).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
       expect(fxHitTintForSimWeapon(id)).toEqual(fxHitTintForWeapon(null));
