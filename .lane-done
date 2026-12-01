@@ -1,0 +1,40 @@
+m11-render3d-gegner-kante-und-groesse — lane done (2026-12-01)
+
+Drei AD-belegte Defekte des Gegner-Billboard-Pfads gemessen und gefixt
+(src/render3d/billboards.ts, eigener Claim; sprites.ts/chest.ts/fx.ts/post.ts 0 Zeilen Diff):
+
+1) Weiche, halbtransparente Kanten
+   Ursache (belegt): Minifikations-Sampler — magFilter war Nearest, minFilter aber
+   LinearMipmapLinear mit generateMipmaps=true; bei 96-px-Zelle auf ~50 Bild-px mittelt
+   die Mip-Kette Alpha und Farbe. Fix: hardenBillboardAtlasSampler() = Nearest/Nearest,
+   generateMipmaps=false, idempotent, greift auch nach dem asynchronen ASTC-Texturtausch.
+   A/B im selben Lauf (identische Textur): Silhouettenfläche ±1-3 %, 4x-Nearest-Crops
+   sichtbar treppiger. Mischpixel: Mittel 2,2 %, 19/30 Typen < 2 % (vorher 46-64 % bei
+   banshee/skeleton). Rest-Weichheit ist der antialiased Sheet-Quellstand (3,4-4,0 %
+   halbtransparente Texel) -> requests.md, Asset-/Sheet-Lane.
+
+2) Figuren zu klein
+   Fix: computeContentFill() misst die Alpha-BBox mit der Schwelle, mit der der Shader
+   zeichnet (Alpha-Test 127 statt Bake-Schwelle 8) — keine Doppel-Kompensation.
+   Nachher-Messung (30 Typen, echter Renderpfad, 1280x720, Mesa RPL-S, 0 JS-Fehler):
+   26/30 strikt in heightM x 1,06 ±5 %, 27/30 mit der sauberen bat-Messung (vorher
+   13,5-19,8 % zu klein laut top6-Doku). Rest-Ausreißer bog_rat −9,3 %, harpy −9,9 %,
+   imp −5,7 %: Fill überschätzt dort die gezeichnete Füllung (Atlas-Zuschnitt,
+   requests.md); Test pinnt die Deltas. Kontaktschatten bleibt Körperhöhe
+   (Reviewer-R2: bat 1,0 m statt 5,32 m), Fuß-Offset wandert mit (Test-Pins).
+
+3) Dunkle Klassen vor dunklem Grund (AD-Kriterium 2)
+   Fix: luma-gekoppelter Kontur-Lift im BILLBOARD_FRAG (lfDarkEdge, paleMist 0,09 linear,
+   1-2 Atlas-Texel); Körperfarbe unberührt, helle Klassen gedeckelt (Test-Pin).
+   AD-R2: cultist Randtexel 38 -> 105, bogzombie 100 -> 106, Körper unverändert.
+
+Tore: tsc rc=0 · volle Suite 5273/5273 grün (508 Dateien) · npm run build grün ·
+0 JS-Fehler im Messlauf · git diff gegen merge-base für sprites.ts/chest.ts/fx.ts/post.ts leer.
+Tests: tests/render3d-gegner-kante-groesse.test.ts (neu, 12 Tests).
+Abnahme: art-director 4/5 PASS (R1 3,5 FAIL wegen Kriterium 2, R2 4/5 nach Kontur-Lift).
+Belege: docs/lanes/m11-render3d-gegner-kante-und-groesse.md,
+shots/abnahme/m11-gegner-kante-groesse-{vorher-kontaktbogen,nachher3-kontaktbogen,
+vorher-nachher,crops-4x-weich-hart,kontur-vorher-nachher}.png,
+~/games/.evidence/m11-render3d-gegner-kante-und-groesse/{vorher,nachher3,nachher4}/probe.json.
+Offen (requests.md, kein Blocker): Sheet-Binarisierung, Probe-KPI anteilWeich durch den
+Kontur-Ring verfälscht (nicht am Sampler zurückdrehen), Bewegungs-GIF, Rim-Knochen-Patch.
