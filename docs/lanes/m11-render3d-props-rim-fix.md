@@ -263,4 +263,6 @@ Lane-Regel verlangt `.lane-done` nur bei erfüllten Gates. Kernzahlen gehen
 zusätzlich per Teamchat an `argus`, damit der Fix-Job nicht verloren geht.
 
 **Commits:** K1 `78cb885b` (Probe+Grenzen+Vorher), K2 `79d5f7e5` (Fix),
-K3 `ceba4d02` (Test), K4 `f25febcb` (Nachher-Gates + AD), K5 (dieser Commit).
+K3 `ceba4d02` (Test), K4 `f25febcb` (Nachher-Gates + AD), K5 `827ce0c8`/`81a7ce60`
+(Doku) + Review-Fixes `dcf5bf3d` (Klemmung), `054a8197` (Wiring-Pin),
+`f480dcaf` (Probe-Nit). Reviewer-Urteil: **PASS** (S1–S3 adressiert).
