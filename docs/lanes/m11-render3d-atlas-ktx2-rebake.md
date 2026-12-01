@@ -52,3 +52,38 @@ Zwei vorhandene Probe-Wege, kein neues Messskript:
 Belege: `~/games/.evidence/m11-render3d-atlas-ktx2-rebake/vorher.json` (pass=true),
 `vorher-ingame.json` (8/8, fill-Baseline), `vorher-szene.png`, `vorher-simbind.png`.
 Alter Manifest-Stand: `checksum 445140146`, `bakedAt 2026-12-01T12:56Z`, ktx2-SHA256 `62a3b5b0…`.
+
+## K2 RE-BAKE (#32434): ASTC 4x4, 7,08 MB, deterministisch
+
+`node scripts/m11-atlas-ktx2-bake.mjs` (vorhandenes Skript, keine Ad-hoc-Variante) — laeuft headless gegen
+`dist` (`?sim=bind`), extrahiert den RGBA-Runtime-Bake, encodiert die 12-Level-Mip-Kette mit astcenc und
+schreibt `public/v2/enemies/atlas-combined.ktx2` + `-json`. Laufzeit: **12,8-15,8 s**.
+
+Qualitaetsgate des Skripts (unveraendert, EINE Wahl, kein Hand-Loop): 6x6 nur wenn maxDiff <= 16,
+pctOver8 <= 0,1 %, PSNR >= 50 dB (Level 0).
+
+| Gate | maxDiff | pctDiffOver8 | PSNR | Urteil |
+|---|---|---|---|---|
+| 6x6 | 221 | 1,8746 % | 39,42 dB | FAIL |
+| **4x4 (gewaehlt)** | 69 | 0,2882 % | 48,06 dB | ok |
+| Kette L0 (final, 4x4) | 56 | 0,2648 % | 48,38 dB | — |
+
+Determinismus (2 erfolgreiche Laeufe): ktx2 **bitgleich**, SHA-256
+`947663dcc3cd7f03d446ff1a731e4a8f8331c8f4212208eb61bfd2698c669577` (7 078 528 B Datei / 7 078 048 B
+Level-Bytes), `payloadSha256` identisch; nur `bakedAt` unterscheidet sich (Zeitstempel).
+Ein dritter Lauf brach mit `waitForFunction`-Timeout ab (paralleler Port-/Last-Flake der Probe, kein
+Bake-Fehler); die Wiederholung war wieder bitgleich.
+
+Manifest-Kern: `vkFormat 158` (ASTC 4x4), `blockW/H 4/4`, `edge 2304`, `blocks 6`, `levelCount 12`,
+`compressedBytes 7 078 048`, `checksum 2445819691` (FNV-1a-32 des Runtime-Bakes → Guard greift),
+`sheets` (sha256 je per-Typ-`atlas.png`, 23 Dirs), `sheetSetSha256`, `ktx2Sha256`, `payloadSha256`.
+
+Zwei kleine Haertungen am Bake-Skript (Werkzeug, innerhalb der 2-Edit-Grenze):
+
+1. **Extraction-URL `…?sim=bind&noastc=1`.** Seit der Re-Bake ist der Guard gueltig; ohne den Flag tauscht
+   `upgradeAtlasToAstc` (`src/render3d/sprites.ts:796-815`) die DataTexture ~250 ms nach dem Sheet-Bind
+   gegen die CompressedTexture — `image.data` waere beim naechsten Bake weg. `?noastc=1` ist genau der in
+   `sprites.ts` fuer die Bake-Extraktion vorgesehene Pfad; die RGBA-Bytes sind identisch.
+2. **`--verify-bind`** (K3-Beleg, s. u.) + Sheet-/Determinismus-Hashes im Manifest (K4-Vertrag).
+
+`git status` nach dem Bake: nur `atlas-combined.json` + `.ktx2` geaendert — **keine per-Typ-`atlas.png`**.

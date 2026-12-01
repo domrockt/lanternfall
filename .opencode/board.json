@@ -50428,11 +50428,17 @@
       "id": 32434,
       "title": "m11-render3d-atlas-ktx2-rebake K2 RE-BAKE atlas-combined.ktx2+json",
       "description": "node scripts/m11-atlas-ktx2-bake.mjs (vorhandenes Skript) aus allen aktuellen per-Typ-Sheets. Abnahme: ktx2+Manifest neu, 2. Lauf ktx2 bitgleich (SHA-256), Manifest-Checksumme passt, keine per-Typ-atlas.png geaendert (git status).",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:27:17Z",
+          "by": "build",
+          "text": "todo → doing: Re-Bake mit vorhandenem Skript, aller aktuellen Sheets (inkl. w3-Reforge)."
+        }
+      ],
       "created": "2026-12-01T14:20:21Z",
-      "updated": "2026-12-01T14:20:21Z"
+      "updated": "2026-12-01T14:27:17Z"
     },
     {
       "id": 32435,
