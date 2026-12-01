@@ -1,0 +1,18 @@
+{
+ "name": "wolf",
+ "kind": "character",
+ "description": "A chibi-like small wolf-person standing upright on two short clearly separated furry legs with a clear gap between them, feet flat on the ground: one big round head with two pointed ears sitting clearly on top of a plump pear-shaped body with a visible neck step; smooth short blue-grey fur over the whole body and face with a night-slate chest and a night-slate back, NO white or pale patches anywhere on the face, muzzle or belly, the muzzle only one tone lighter blue-grey; two large round amber eyes with dark pupils set wide on the head and angled slightly outward so every side profile shows one complete, clearly open eye with a visible dark pupil; short thick rounded arms with small paw hands held away from the body (no flat blades, no thin sheets); a bushy tail hanging behind; clean flat fur colors with three distinct shading tones, thick solid outlines, bold simple silhouette, in A-pose facing the camera, full body visible, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": [
+  "#2A3547",
+  "#1E2A3A"
+ ],
+ "advanced": {
+  "cleanup": "rebuild"
+ },
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W, AD-FAIL): Abzuege Anlauf 1 (20261201-125812-wolf-7f77, AD 2/5): Profil ohne Auge (dunkler Schlitz), Arme als duenne flache Klingen, weisse Gesichts-/Bauchflaeche off-palette, Beine/Pfoten nicht getrennt. Beschreibung korrigiert um genau diese Punkte + advanced cleanup rebuild (Briefing). Kein advanced.height_m."
+}

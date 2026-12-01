@@ -1,0 +1,18 @@
+{
+ "name": "toad",
+ "kind": "character",
+ "description": "A chibi-like small toad-person standing upright on two short stubby legs with a clear gap between them, both feet flat and visible on the ground; one wide round head sitting clearly on a plump deep pear-shaped body with real volume front to back (not a flat sheet), a visible neck step; smooth dark moss-green skin with a one-step lighter marsh-green head, a wide calm mouth line; two big round amber eyes with large dark pupils set high on the head and angled slightly outward so every side profile shows one complete open eye with a clear dark pupil; short thick rounded arms with tiny hands held away from the body; a few small soft warts on the back; clean flat colors with three distinct shading tones, thick solid outlines, bold simple silhouette, in A-pose facing the camera, full body visible, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": [
+  "#22382A",
+  "#3D5A38"
+ ],
+ "advanced": {
+  "cleanup": "rebuild"
+ },
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W, AD-FAIL): Abzuege Anlauf 1 (20261201-130352-toad-1600, AD 3/5): Profil-Auge leeres weisses Oval ohne Pupille, nur ein Fuss sichtbar, Arme duenn/flach (Ruecken = Drachen-Kite), Koerper ohne Tiefe. Beschreibung korrigiert um genau diese Punkte + advanced cleanup rebuild. Kein advanced.height_m."
+}

@@ -1,0 +1,15 @@
+{
+ "name": "bomber",
+ "kind": "character",
+ "image": "/home/ai/games/.assetforge/done/20261201-123612-bomber-konzept-cc7f/bomber-konzept_v3.png",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": [
+  "#7A331A",
+  "#CF6B26"
+ ],
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W): Anlauf 1 technisch gescheitert, kein AD-Urteil. Hebel gemaess Briefing: 'image' = K1-Wahl (art-director), Konzept steht aufrecht auf zwei Beinen. Pins aus bomber-prop.json, kein advanced.height_m."
+}

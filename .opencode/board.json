@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32408,
+  "next": 32413,
   "cards": [
     {
       "id": 1,
@@ -50307,6 +50307,106 @@
       ],
       "created": "2026-12-01T13:37:20Z",
       "updated": "2026-12-01T13:55:45Z"
+    },
+    {
+      "id": 32408,
+      "title": "m11-assets-gegner-8typen-reforge-w3 K1: Konzepte + Rezepte",
+      "description": "7 Konzept-Rezepte (slime,horror,wolf,toad,bomber,treant,centipede) + 8 Figuren-Rezepte (Anlauf 1) committet; 7/7 Picture-Jobs done; je Typ gewaehlte Konzeptdatei in der Doku; AD-Kontaktbogen shots/abnahme/m11-gegner-reforge-w3-konzepte.png. Gate: Worker-Probe slime-konzept zuerst.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-12-01T12:24:35Z",
+          "by": "build",
+          "text": "backlog → doing: Lane-Start: Konzept-Rezepte schreiben, Worker-Probe slime-konzept, dann 6 weitere Picture-Jobs."
+        },
+        {
+          "at": "2026-12-01T12:42:48Z",
+          "by": "build",
+          "text": "doing → review: K1 Gate erfuellt: 7/7 Picture-Jobs done, AD-Wahl je Typ (slime v4, mudling v3, horror v3, wolf v3, toad v3, bomber v3, treant v3, centipede v3), 7 Konzept- + 8 Figuren-Rezepte committet (88c45407), Kontaktbogen shots/abnahme/m11-gegner-reforge-w3-konzepte.png. Commit nennt #30807."
+        },
+        {
+          "at": "2026-12-01T13:58:46Z",
+          "by": "build",
+          "text": "review → done: K1 Gate erfuellt: 7/7 Konzepte done, AD-Wahl je Typ, 8 Figuren-Rezepte, Kontaktbogen. Commit 88c45407 nennt #30807."
+        }
+      ],
+      "created": "2026-12-01T12:24:33Z",
+      "updated": "2026-12-01T13:58:46Z"
+    },
+    {
+      "id": 32409,
+      "title": "m11-assets-gegner-8typen-reforge-w3 K2: Bakes",
+      "description": "Alle Anlauf-1-Figuren-Rezepte eingereicht, IDs in Doku, WIP-Commit je Ergebnis. Gate je Bake: status done, albedo quadratisch/8-teilig, Gruppe W steps_seconds.rigged, Gruppe H kein rigged, pin_share_pct dokumentiert.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-12-01T12:42:49Z",
+          "by": "build",
+          "text": "backlog → doing: Bakes: slime 20261201-123946-slime-37a2 laeuft; submit+wait je Figur (Worker-Venv brach bei 6er-Batch, danach einzeln stabil)."
+        },
+        {
+          "at": "2026-12-01T13:58:46Z",
+          "by": "build",
+          "text": "doing → done: K2: 16 Bakes (2 Anlaeufe je Typ) dokumentiert; bomber 2x technisch, uebrige AD-FAIL; Pin_share je Bake in Doku. Commits nennen #30808."
+        }
+      ],
+      "created": "2026-12-01T12:24:33Z",
+      "updated": "2026-12-01T13:58:46Z"
+    },
+    {
+      "id": 32410,
+      "title": "m11-assets-gegner-8typen-reforge-w3 K3: Dry-Run-Import + Kontaktboegen",
+      "description": "Je done-Bake Dry-Run-Import rc=0, Atlas 384x384, TOP/BOT/SEITE 0/16, Bodenzeilen-Spanne gemessen, Kontaktbogen shots/abnahme/m11-gegner-reforge-w3-<typ>.png. KEIN --write.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-12-01T13:06:04Z",
+          "by": "build",
+          "text": "backlog → doing: K3 startet parallel zu den restlichen Bakes: TYPES forge fuer slime/horror/mudling/wolf, Dry-Run + Bodenzeilen messen."
+        },
+        {
+          "at": "2026-12-01T13:58:46Z",
+          "by": "build",
+          "text": "doing → done: K3: Dry-Run je Bake 384x384, TOP/BOT/SEITE 0/16, Bodenzeilen + Kontaktboegen shots/abnahme/m11-gegner-reforge-w3-*.png. Commits nennen #30809."
+        }
+      ],
+      "created": "2026-12-01T12:24:33Z",
+      "updated": "2026-12-01T13:58:46Z"
+    },
+    {
+      "id": 32411,
+      "title": "m11-assets-gegner-8typen-reforge-w3 K4: AD-Abnahme + Veroeffentlichung",
+      "description": "art-director >=4/5 je Typ; nur PASS mit --write importiert (384x384, worldHeightM=HEIGHT_M, quelle.doneDir=Job-ID, 0/16 Kontakt); FAIL-Typen dokumentiert + Anlauf 2 mit anderem Hebel.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-12-01T13:58:46Z",
+          "by": "build",
+          "text": "backlog → done: K4: AD-Urteile 2/5-3/5 FAIL je Typ (bomber 2x technisch); keine Veroeffentlichung, TYPES.urteil FAIL-Stand. Commits nennen #30810."
+        }
+      ],
+      "created": "2026-12-01T12:24:33Z",
+      "updated": "2026-12-01T13:58:46Z"
+    },
+    {
+      "id": 32412,
+      "title": "m11-assets-gegner-8typen-reforge-w3 K5: Test + Doku + Abschluss",
+      "description": "OFFLINE_BAKE 8 Schluessel, Gruende aktualisiert, COVERAGE_PIN=21+N, AD_PASS fuer importierte Typen true, tsc+build+Tests gruen, Doku final, requests.md-Zeile, .lane-done.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-12-01T13:58:46Z",
+          "by": "build",
+          "text": "backlog → done: K5: OFFLINE_BAKE-Gruende neu, COVERAGE_PIN 21 (N=0), tsc rc=0, npm test 5434 gruen, build rc=0, Doku + requests-Zeile + .lane-done (eebd0d7b)."
+        }
+      ],
+      "created": "2026-12-01T12:24:33Z",
+      "updated": "2026-12-01T13:58:46Z"
     }
   ]
 }

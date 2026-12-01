@@ -1,0 +1,20 @@
+{
+ "name": "slime",
+ "kind": "character",
+ "image": "/home/ai/games/.assetforge/done/20261201-122553-slime-konzept-5eac/slime-konzept_v4.png",
+ "move": "hover",
+ "finish": 20000,
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": [
+  "#3A4A5C",
+  "#2A3547",
+  "#FFB84D"
+ ],
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe H): Anlauf 1 mit description+konzept_bild war AD-FAIL (slime 2/5 Weiss-Drift/Profil-Auge/Flanken-Rect, mudling 2/5 Creme-Koerper aus Augen-Pin, horror 3/5 Profil-Auge/Kontrast). Hebel gemaess Briefing: 'image' = K1-Wahl statt description (art-director). Kein hover_amp (slime/mudling), horror hover_amp 0.06; slime advanced cleanup rebuild.",
+ "advanced": {
+  "cleanup": "rebuild"
+ }
+}
