@@ -51171,10 +51171,16 @@
       "id": 32753,
       "title": "m11-render3d-pilzglow-kappe-dampf K5: Lane-Doku + Abschluss",
       "description": "docs/lanes/m11-render3d-pilzglow-kappe-dampf.md mit Vorher/Nachher-Tabelle, Hebel + Datei:Zeile, AD-Urteil; .lane-done nur bei erfüllten K4-Gates. Abnahme: Doku enthält alle K4-Zahlen mit Belegpfad, git status clean.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T17:14:14Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Doku + .lane-done finalisieren."
+        }
+      ],
       "created": "2026-12-01T15:33:52Z",
-      "updated": "2026-12-01T15:33:52Z"
+      "updated": "2026-12-01T17:14:14Z"
     }
   ]
 }

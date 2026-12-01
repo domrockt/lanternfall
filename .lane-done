@@ -1,0 +1,23 @@
+Lane m11-render3d-pilzglow-kappe-dampf — K1-K5 erfuellt, AD PASS 4/5.
+
+Defekt belegt: "pale Riesenkappe" = Pilz-Glow-Sprite + additive Boden-Scheibe
+aus src/render3d/lights.ts (kein Prop-Mesh, kein Rim; prop:moor_mushroom = 0 px).
+
+Vorher -> Nachher (960x540, eingefrorene Probe, Mesa iGPU, 0 JS-Fehler;
+VORHER exakt auf der Briefing-Baseline reproduziert):
+- Kappen-Rim-Anteil >=200 Luma: 52,31 % -> 29,48 %   (Tor <= 31, -44 %)
+- Blass-Saum-Breite:           171,5  -> 45,4 px     (Tor <= 60)
+- Kontrast Kappe/Boden:        1,590  -> 1,248       (Tor 1,20-1,40)
+- Bodenlicht m11-boden-licht-probe --gate: rc=0 (Kreis 15,1 %, lit 38-44 %)
+- fixes Bodenrechteck (Fernboden): 92,27 -> 92,45 = +0,2 % (kein Abdunkeln)
+
+Hebel (src/render3d/lights.ts): makePilzGlowTexture (:705) stetiger Falloff
+(core 0,05/exp 8) + PILZ_GLOW_TEX_SIZE 96, makePilzBaseTexture (:741) weiche
+Rampe/LinearFilter, PILZ_BASE_OPACITY 0,20, pilzNearDampAt (:669) 0,55..1
+(exakt 1 ab 6 m) in updatePilzGlows (:1289), Glow-Deckel 3,0 m.
+
+AD: 4/5 auf 1280x720 UND 2560x1600. Rest (fremd): Kernmitte clippt auf hellem
+Stationsboden (Boden-Luma, nicht Glow-Alpha) und fehlende Kappen-Geometrie.
+Tests: tests/render3d-pilzglow-kappe-dampf.test.ts (9 Pins), Suite 5661 gruen.
+Reviewer: PASS (4 Befunde eingearbeitet). 1280: 29,19 %/60,5/1,232 · 2560: 29,8 %/128,6/1,207.
+Doku: docs/lanes/m11-render3d-pilzglow-kappe-dampf.md
