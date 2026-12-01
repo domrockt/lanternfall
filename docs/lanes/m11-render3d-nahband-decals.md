@@ -168,6 +168,46 @@ dunkel auf dunklem Grund, jede Art mit EINER Atlas-Silhouette. Beleg:
 
 ---
 
+## K4 (#32918) — Sicht-Abnahme: **FAIL 2/5** (art-director, 1 Runde)
+
+Grundlage: 4x-Nahband-Crop, Spiel-Kamera 640×360/1280×720, Realszene mit Post
+(`shots/abnahme/m11-nahband-decals-*.png`) + ZIELBILD; Messung mit
+`scene-review-vs-target`. Der AD hat den **Ist-Stand** beurteilt (diese Lane
+ändert nichts am Rendering).
+
+| Kriterium | Note | Befund des AD |
+|---|---:|---|
+| mehr Struktur im Nahband | 2 | „Viele Instanzen, aber keine lesbare Form" — weder Riss, Pfütze, Tritt, Moos-Insel mit Rand noch Kiesel/Laub unterscheidbar |
+| keine „Sprenkel"-Wirkung | 1 | dichtes, nahezu regelmäßiges Raster identischer schwarzer Haken-Silhouetten (~0,5 m, ~2 m Abstand), „Tapeten-Look"; identisch im Kontrollbild ohne Gras-Ebene |
+| keine harten Rechteck-Kanten | 2 | Decals sind flache alpha-getestete Silhouetten mit 1–2-px-Treppstufen (128 T/m gegen 32-T/m-Welt), keine 1-px-Kontur |
+| Palette aus dem Bestand | 2 | Füllung ~#0B0A09, bleibt auch im Laternenkreis schwarz (kein Moosgrün PAL[28–30], kein EmberBrown) |
+| **Gesamt** | **2/5** | „Detail-Menge ist da, Detail-Lesbarkeit nicht" |
+
+Messwerte des AD: 640er-Shot 58 % aller Pixel = EIN Ton (#100E0A); Realszene
+Boden #2C312B/#3A433A = 43 % der Fläche, Decals durchgehend #0B0A09.
+
+**Muss-Fixes des AD (in dieser Lane bewusst nicht umgesetzt):**
+
+1. `src/render3d/details.ts` `DETAIL_FRAG` (Z. 640 ff.): **keine Lichtantwort** —
+   der Fragment-Shader mischt nur Atlas-Farbe + Mist + Fog, es gibt keinen
+   Laternen-/Mond-Term. Verifiziert (Shader gelesen): Decals bleiben deshalb im
+   beleuchteten Laternenkreis schwarze Löcher. Fix braucht einen neuen Uniform
+   (Laternen-/Mond-Term) und betrifft ALLE Detail-Sprites (Knochen, Kiesel,
+   Gras) → eigene Karte mit eigener AD-Runde.
+2. Raster-Ursache: `placeDetails`-Jitter-Gitter (`cellSize = √(1024/density)`):
+   clod 200 → 2,26 m, moss_fleck 180 → 2,39 m, pebble 260 → 1,98 m — drei
+   Layer auf ~2-m-Raster = sichtbares Gitter. Layer versetzen/Blue-Noise.
+3. `assets/world/detail-set.ts`: 1 Silhouette je Typ → 5–6 Varianten je Decal;
+   `detail_clod` `scaleJitter` [0,6;1,5] zu eng.
+4. `SPRITE_CELL = 128` (128 T/m) gegen 32 T/m Welt: Decal-Pixel 4× feiner als
+   der Rest → auf 32-px-Raster quantisieren, 1-px-Kontur statt Vollflächen-Schwarz.
+
+**Konsequenz:** Doms Wunsch ist inhaltlich erfüllt (alle Arten da), visuell
+aber **nicht** — der AD-FAIL ist der Beleg dafür, dass hier kein
+„fehlende Arten"-Problem vorliegt, sondern ein Dichte-/Licht-/Varianz-Problem
+der bestehenden Rezepte in fremden Claims. Karte → `blocked`, Folgekarte
+#32920, Bedarf in `.dispatch/requests.md`.
+
 ## Resthebel (nicht in dieser Lane lösbar, belegt)
 
 1. **Dichte/Kontrast der flachen Decal-Rezepte** (`assets/world/detail-set.ts`,
@@ -204,3 +244,29 @@ dunkel auf dunklem Grund, jede Art mit EINER Atlas-Silhouette. Beleg:
   game-1280x720,nahband-crop4x,decal-ohne-tuft,realszene-cam1}.png`.
 - Test: `tests/render3d-nahband-decals.test.ts` (4/4), `npx tsc --noEmit` rc=0,
   `npm run build` rc=0, `npm test` 5718/5718 grün.
+
+---
+
+## Abschluss
+
+**Ergebnis:** Doms Punkt 3 (Decal-Teil) ist auf der Instanz-Ebene **inhaltlich
+schon erfüllt** — alle sieben Wunsch-Arten laufen als Instanzen, im Nahband
+dicht belegt. Diese Lane hat deshalb keine Art eingebaut und keine bestehende
+angefasst; sie liefert stattdessen Inventar, Kachel-Nachweis, Mess-Beleg,
+Guard-Test und die belegte Ursache, warum der Boden trotzdem nicht „detailliert"
+liest: die flache Decal-Ebene ist unbeleuchtet (kein Lichtterm im
+`DETAIL_FRAG`) und mit ~1,2 Stempeln/m² auf einem ~2-m-Gitter zu dicht und zu
+gleichförmig.
+
+**Geändert (nur `details.ts`, beobachtend):** `KIND_BY_SPRITE` 8–14,
+`NEARBAND_R`, `countDetailsByKindNear`, `detailInventory` (+ Konstruktor nutzt
+`detailInventory()` als eine Quelle). Render-Neutralität belegt: 6/6 Standbilder
+sha256-gleich, Draw-Calls 9 → 9, Dreiecke 77 844 → 77 844.
+
+**Tore:** `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test`
+5718/5718 (541 Dateien) grün · 0 JS-Fehler in allen Probe-Läufen · Renderer
+durchgehend `Mesa Intel (RPL-S)` (kein SwiftShader) · Draw-Calls +0 · p95
++0,00/+0,10 ms ≤ +0,3 ms.
+
+**Offen / Folge:** #32920 (Dichte/Varianz/Lichtantwort) — Claim auf
+`assets/world/detail-set.ts` nötig, in `.dispatch/requests.md` 16:45Z gemeldet.
