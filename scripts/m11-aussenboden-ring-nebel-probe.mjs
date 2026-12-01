@@ -58,9 +58,12 @@
  *  G1 floorFlatOfHalf <= 0,05 UND floorLocalFlat <= 0,60 x vorher
  *                                                     (K2 / #32211)
  *  G2 floorColors     >= 1,60 x vorher                 (K2 / #32211)
- *  G3 seamRampLuma    >= 3,0 Luma UND seamBandM95 in [1,0 .. 3,0] m
- *                     (ein weiches Band existiert: Rampe an der Wand statt
- *                     flacher Platte). Vorher-Wert ist die Referenz.    (K3)
+ *  G3 seamBandExtentM  in [1,0 .. 3,0] m (sichtbare weiche Bandbreite: Bins
+ *                     0..4 m mit Luma >3 über dem Plateau 5–6 m) UND
+ *                     seamEdgeJumpP90 <= 6,5 (1-px-Sprung Wand<->Boden klein).
+ *                     (AD-R4: das Band liegt jetzt außerhalb des Wandfußes;
+ *                     plateau 5–6 m statt 3,5–4 m, alte seamRampLuma bleibt
+ *                     als Info im JSON.) Vorher-Wert: keine Rampe, P90 10,4.
  *     info: seamEdgeJumpP50/P90 = 1-px-Sprung Wand<->Boden an der Naht
  *           (Vorher in Luma nicht auflösbar, 1 Luma = Plateau-Toleranz; dient
  *           nur der Dokumentation, kein Tor).
@@ -302,7 +305,14 @@ async function main() {
         for (const c of colorCount.values()) if (c >= need) floorColors++;
 
         // ---- C: Naht-Profil (Luma je 0,25-m-Bin) ---------------------------
-        const BINS = 16; // 0..4 m
+        // AD-R4 (Versuch 2): 0..6 m statt 0..4 m. Das Naht-Nebelband liegt seit
+        // dieser Runde AUSSERHALB des Wandfußes (2,0–4,6 m), damit es nicht im
+        // Fels verschwindet; das Plateau-Referenzfenster der ersten Fassung
+        // (3,5–4,0 m) lag dadurch IM Band und machte seamRampLuma unbrauchbar
+        // (Wand-Bin und "Plateau" zufällig gleich hell). Referenz jetzt 5,0–6,0 m
+        // (jenseits des Bands), plus seamBandExtentM = Breite der Abweichung >3
+        // Luma vom Plateau (= sichtbare weiche Bandbreite).
+        const BINS = 24; // 0..6 m
         const binSum = new Float64Array(BINS);
         const binN = new Uint32Array(BINS);
         for (let y = 0; y < H; y++) {
@@ -320,11 +330,21 @@ async function main() {
           profile.push({ d: +(b * 0.25).toFixed(2), luma: binN[b] ? +(binSum[b] / binN[b]).toFixed(2) : null, n: binN[b] });
         }
         const plateau = [];
-        for (let b = 14; b < 16; b++) if (binN[b]) plateau.push(binSum[b] / binN[b]);
+        for (let b = 20; b < 24; b++) if (binN[b]) plateau.push(binSum[b] / binN[b]);
         const plateauLuma = plateau.length ? plateau.reduce((a, s) => a + s, 0) / plateau.length : 0;
         const firstLuma = binN[0] ? binSum[0] / binN[0] : plateauLuma;
         // Rampe = |Plateau - Luma direkt an der Wand| (eine flache Platte: ~0)
         const rampLuma = +Math.abs(plateauLuma - firstLuma).toFixed(2);
+        // Sichtbare Bandbreite: Bins (0..4 m), deren Luma >3 vom Plateau abweicht.
+        let bandBins = 0;
+        let peakLuma = plateauLuma;
+        for (let b = 0; b < 16; b++) {
+          if (!binN[b]) continue;
+          const L = binSum[b] / binN[b];
+          if (Math.abs(L - plateauLuma) > 3) bandBins++;
+          peakLuma = Math.max(peakLuma, L);
+        }
+        const bandExtentM = +(bandBins * 0.25).toFixed(2);
         let stepMax = 0;
         for (let b = 0; b < 11; b++) {
           if (!binN[b] || !binN[b + 1]) continue;
@@ -429,6 +449,8 @@ async function main() {
           seamEdgeJumpMax: jumps.length ? +jumps[jumps.length - 1].toFixed(2) : null,
           seamEdgeN: jumps.length,
           seamBandM95: +bandM95.toFixed(2),
+          seamBandExtentM: bandExtentM,
+          seamPeakLuma: +peakLuma.toFixed(2),
           seamPlateau: +plateauLuma.toFixed(2),
           seamRampLuma: rampLuma,
           right: measureHalf(x0, W),
