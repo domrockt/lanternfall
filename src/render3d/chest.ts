@@ -605,7 +605,7 @@ export const CHEST_FINISH = {
   woodBands: [PAL[C.emberDark], PAL[C.emberBrown], PAL[C.emberOrange]],
   /** Deckel-Holzstufen OBEN → unten (Licht von oben: hell oben, dunkel zur
    *  Unterseite); Index kommt aus `chestBandIndexWeighted` (0 = oberstes Brett). */
-  lidBands: [PAL[C.emberOrange], PAL[C.emberBrown], PAL[C.emberDark], PAL[C.emberShadow]],
+  lidBands: [PAL[C.emberOrange], PAL[C.emberBrown], PAL[C.emberDark], PAL[C.emberDark]],
   /** 1-px-Fuge zwischen den Holzstufen (Planken-Lesbarkeit). */
   seam: PAL[C.emberShadow],
   /** Innenraum hinter dem Licht (kein Alpha-Loch mitten durchs Objekt). */
@@ -850,14 +850,15 @@ export function applyChestFinish(
     }
   }
 
-  // 5b) Deckel-Unterseite (nur offen): 2 Reihen emberDark + 1 px lantern-Kante
-  //     über dem Spalt — der hochgeklappte Deckel hat eine Dicke.
+  // 5b) Deckel-Unterseite (nur offen): 2 Reihen emberShadow + 1 px lantern-Kante
+  //     über dem Spalt — der hochgeklappte Deckel hat eine Dicke, die sich vom
+  //     letzten Brett (emberDark) absetzt.
   const gapTop = gapRows.length > 0 ? gapRows[0] : -1;
   if (gapTop > minY + 4) {
     for (let y = gapTop - 3; y <= gapTop - 1; y++) {
       for (let x = lx0; x <= lx1; x++) {
         if (!alpha(x, y) || cls(x, y) !== CHEST_MASK.lid) continue;
-        put(x, y, y === gapTop - 3 ? CHEST_FINISH.topLight : CHEST_FINISH.woodBands[0]);
+        put(x, y, y === gapTop - 3 ? CHEST_FINISH.topLight : CHEST_FINISH.overhangShadow);
       }
     }
   }
