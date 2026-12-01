@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33309,
+  "next": 33414,
   "cards": [
     {
       "id": 1,
@@ -52851,6 +52851,78 @@
       ],
       "created": "2026-12-01T17:49:09Z",
       "updated": "2026-12-01T17:51:33Z"
+    },
+    {
+      "id": 33406,
+      "title": "m11-render3d-bind-parietaet-skalierung: K0 VERIFY-FIRST: drei Luecken im Bind-Pfad belegen (Gegner-Tempo, XP-Mod, Charakterwechsel)",
+      "description": "lane #33077 — Abnahme: grep+Zeilennummern fuer alle drei Fundstellen (Spawner.ts:459 / simSource spawnAt speed, Run.ts:1646 / simSource grantXp, BIND_PLAYER_CHARACTER) + Messwerte vorher als JSON. ERGEBNIS: Slime 24 px/s vs SSOT 24,000/24,480/25,440 -> -1,961 %/-5,660 %; kael grant(4)=+4 (Soll 3); setPlayerCharacter fehlt. Reviewer-PASS, Commit ae2a37955.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-12-01T18:40:28Z",
+      "updated": "2026-12-01T18:40:28Z"
+    },
+    {
+      "id": 33407,
+      "title": "m11-render3d-bind-parietaet-skalierung: K1 Gegner-Tempo: enemySpeedScale(elapsedSeconds) im Bind-Spawn",
+      "description": "lane #33078 — simSource.spawnAt nutzt enemySpeedScale aus src/logic/scaling.ts; Boss (bossSpeedFor) unveraendert; Pin t=0/300/900 s = 24,0/24,48/25,44 px/s auf 0,1 %. PASS, Commit 78c6d7fba.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-12-01T18:40:28Z",
+      "updated": "2026-12-01T18:40:28Z"
+    },
+    {
+      "id": 33408,
+      "title": "m11-render3d-bind-parietaet-skalierung: K2 XP-Modifikator: grantXp gewichtet mit xpPct des aktiven Charakters",
+      "description": "lane #33079 — grantXp = amount*(1+xpPct/100) mit Math.max(0,...) (Run.ts:1646-Muster). Kael 75 % von Mira, 11 statt 8 Gems bis L2; xpPct 0 unveraendert. PASS, Commit a7135f791.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-12-01T18:40:28Z",
+      "updated": "2026-12-01T18:40:28Z"
+    },
+    {
+      "id": 33409,
+      "title": "m11-render3d-bind-parietaet-skalierung: K3 Charakterwechsel-API: setPlayerCharacter(id) in simSource (main.ts TABU)",
+      "description": "lane #33080 — setPlayerCharacter(id): Start-Build+Mods neu (flail:1 -> ember:1), 0 LEVEL_UP, XP/Level/Wellen unberuehrt, deterministisch. main.ts-Hook nur als Dokument-Diff (setHero spiegelt bindSource.setPlayerCharacter + powerupsLayer.build). PASS, Commit f531fa215.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-12-01T18:40:28Z",
+      "updated": "2026-12-01T18:40:28Z"
+    },
+    {
+      "id": 33410,
+      "title": "m11-render3d-bind-parietaet-skalierung: K4 Erhalt: Bot-/Wellen-Pfad bitgleich, Bosse unberuehrt, tsc/build/Suite gruen",
+      "description": "lane #33081 — Suite gruen, tsc/build rc=0, nur simSource.ts geaendert, Bosse unberuehrt. 2 Roh-XP-Pins in tests/render3d-entry-spielerkampf.test.ts auf xpPct-SSOT umgestellt (Vertragsaenderung im Commit begruendet). PASS, Commit a4e77ed46.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-12-01T18:40:28Z",
+      "updated": "2026-12-01T18:40:28Z"
+    },
+    {
+      "id": 33411,
+      "title": "m11-render3d-bind-parietaet-skalierung: K5 Probe + Belege: scripts/m11-bind-parietaet-probe.mjs",
+      "description": "lane #33082 — Beleg-JSON (speed 0,000 %, XP 3/4=0,75, flail:1->ember:1, 0 JS-Fehler, Mesa Intel RPL-S) + shots/abnahme/m11-bind-parietaet-1280x720.png (15 lebende Gegner). JSONs ~/games/.evidence/m11-render3d-bind-parietaet-skalierung/. PASS, Commit 1c3f89ef0 (+K7-Refresh 0139e6263).",
+      "column": "done",
+      "notes": [],
+      "created": "2026-12-01T18:40:28Z",
+      "updated": "2026-12-01T18:40:28Z"
+    },
+    {
+      "id": 33412,
+      "title": "m11-render3d-bind-parietaet-skalierung: K6 Doku docs/lanes/m11-render3d-bind-parietaet-skalierung.md + .lane-done",
+      "description": "lane #33083 — Doku: 3 Luecken mit Formel (Datei:Zeile), vorher/nachher, offener main.ts-Diff-Vorschlag. .lane-done nach dem Merge in main entfernt (Commit 861319edd). PASS, Commit 247c6a22f.",
+      "column": "done",
+      "notes": [],
+      "created": "2026-12-01T18:40:28Z",
+      "updated": "2026-12-01T18:40:28Z"
+    },
+    {
+      "id": 33413,
+      "title": "m11-render3d-bind-parietaet-skalierung: K7 Review-Fixes: Beleg-Gate, Aggregat-xpPct, Zustands-Reset, Tick-Pin",
+      "description": "lane #33084 — ERLEDIGT in 0139e6263: Probe-Gate auf lebende Gegner (15 beim Shot), K1-Tick-Pin (900 echte Ticks), Test-Konstanten, Doku-Korrekturen. OFFEN als Patch: ~/games/.evidence/m11-render3d-bind-parietaet-skalierung/k7-simsource-rest.patch (xpPct aus aggregateMods, Zustands-Reset bei setPlayerCharacter: evolutionsAccepted/Feuertimer/Projektile) — src/render3d/simSource.ts war an Lane m11-render3d-hit-live-bind geclaimt. Heute verhaltensgleich, unkritisch.",
+      "column": "blocked",
+      "notes": [],
+      "created": "2026-12-01T18:40:28Z",
+      "updated": "2026-12-01T18:40:28Z"
     }
   ]
 }
