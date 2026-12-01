@@ -1007,14 +1007,20 @@ export function createRenderer(options: RendererOptions = {}): void {
       pressedKeys.delete(e.key.toLowerCase());
     });
     // Fokusverlust (Tab-Wechsel, Panel öffnet per Maus): Tasten lösen sich,
-    // sonst liefe der Spieler mit einem „klemmenden" Key weiter.
-    window.addEventListener("blur", () => {
+    // sonst liefe der Spieler mit einem „klemmenden" Key weiter. Bei Android
+    // kommt dabei nicht immer blur — visibilitychange(hidden) ist der zweite
+    // Griff (AGENTS.md: Sichtbarkeit pausiert).
+    const releaseAll = (): void => {
       pressedKeys.clear();
       pointerDrag.active = false;
       pointerDrag.pointerId = -1;
       pointerDrag.x = 0;
       pointerDrag.z = 0;
       bindSource.setPlayerInput(0, 0);
+    };
+    window.addEventListener("blur", releaseAll);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") releaseAll();
     });
     const updatePointer = (e: PointerEvent): void => {
       const rect = canvas2.getBoundingClientRect();
@@ -1035,6 +1041,13 @@ export function createRenderer(options: RendererOptions = {}): void {
       }
       pointerDrag.active = true;
       pointerDrag.pointerId = e.pointerId;
+      // Capture: pointermove/up kommen auch außerhalb des Canvas/Viewports an
+      // (sonst bliebe der Drag bei einem Release außerhalb „hängen").
+      try {
+        canvas2.setPointerCapture(e.pointerId);
+      } catch {
+        // Pointer ohne Capture-Unterstützung (z. B. synthetisch) — ignorieren.
+      }
       updatePointer(e);
       e.preventDefault();
     });
