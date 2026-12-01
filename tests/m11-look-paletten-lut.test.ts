@@ -4,14 +4,18 @@
  *
  * Geprüft wird der Vertrag, nicht das Ist-Verhalten:
  *  - LUT-Bau ist deterministisch und jede Ausgabefarbe ist eine PALETTENFARBE;
- *  - mit gesperrtem Blut-Band (margin 0) kommt KEINE Blut-Farbe (23–27) heraus;
- *  - Rot-Ausnahme: crimson/hotRed bleiben auf dem Blut-Band, der warme
- *    Laternen-Pool und die rotbraune Boden-/Prop-Albedo nicht (Margin-Regel);
+ *  - mit gesperrtem Blut-Band (allowBlood = false) kommt KEINE Blut-Farbe
+ *    (23–27) heraus (Welt-LUT);
+ *  - Rot-Ausnahme: die ECHTEN roten Gegner-/Gefahrfarben bleiben auf dem
+ *    Blut-Band — inklusive der gemessenen Bat-Albedo `#9c3e49`, die mit der
+ *    alten Margin-Regel auf emberOrange kippte (AD R1). Warme Glut, Pool und
+ *    Moos bleiben auf der Welt-Seite (Hue-Band, siehe BLOOD_HUE_*);
  *  - `?lut=0` schaltet den Schritt ab;
  *  - der Composite-Shader enthält Dither + LUT als LETZTEN Schritt (nach der
- *    Körnung, vor der Ausgabe).
+ *    Körnung, vor der Ausgabe) und dithert mit 0,01 (AD-Befund: 0,03 zeigte
+ *    das 4×4-Gitter auf der Fläche).
  *
- * Analyse-Modus (Werte für BLOOD_MARGIN, EINMAL gemessen — kein Hand-Tuning):
+ * Analyse-Modus (Werte für das Hue-Band, gemessen):
  *   PAL_ANALYZE=1 npx vitest run tests/m11-look-paletten-lut.test.ts
  */
 import { describe, expect, it } from "vitest";
@@ -19,22 +23,22 @@ import { PAL } from "../src/palette";
 import { COMPOSITE_FRAG } from "../src/render3d/post";
 import {
   BLOOD_BAND,
-  BLOOD_MARGIN,
+  BLOOD_CHROMA_MIN,
+  BLOOD_HUE_MAX,
+  BLOOD_HUE_MIN,
   CHROMA_WEIGHT,
   LUT_DITHER,
   LUT_HEIGHT,
   LUT_WIDTH,
   buildPaletteLutData,
   createPaletteLutTexture,
+  isBloodHue,
   nearestPalette,
+  oklabChromaLch,
   resolveLutEnabled,
 } from "../src/render3d/paletteLut";
 
 const PAL_SET = new Set<number>(PAL as readonly number[]);
-
-function isPalette(rgb: number): boolean {
-  return PAL_SET.has(rgb);
-}
 
 function hexToRgb(hex: string): [number, number, number] {
   const v = parseInt(hex.replace("#", ""), 16);
@@ -42,9 +46,9 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 /** sRGB-Hex → PAL-Index über die LUT-Zelle (dieselbe Quantisierung wie der Shader). */
-function lutIndex(hex: string, margin = BLOOD_MARGIN): number {
+function lutIndex(hex: string, allowBlood = true): number {
   const [r, g, b] = hexToRgb(hex);
-  const data = buildPaletteLutData(margin);
+  const data = buildPaletteLutData(allowBlood);
   const ri = Math.floor((r / 255) * 31 + 0.5);
   const gi = Math.floor((g / 255) * 31 + 0.5);
   const bi = Math.floor((b / 255) * 31 + 0.5);
@@ -53,9 +57,9 @@ function lutIndex(hex: string, margin = BLOOD_MARGIN): number {
 }
 
 describe("paletteLut — Bau und Vertrag", () => {
-  it("Konstanten entsprechen dem Vorbild (Chroma 2.2, Dither 0.03, 32³ → 1024×32)", () => {
+  it("Konstanten entsprechen dem Vorbild (Chroma 2.2, Dither 0.01 nach AD-Befund, 32³ → 1024×32)", () => {
     expect(CHROMA_WEIGHT).toBe(2.2);
-    expect(LUT_DITHER).toBe(0.03);
+    expect(LUT_DITHER).toBe(0.01);
     expect(LUT_WIDTH).toBe(1024);
     expect(LUT_HEIGHT).toBe(32);
   });
@@ -76,15 +80,15 @@ describe("paletteLut — Bau und Vertrag", () => {
     for (let i = 0; i < data.length; i += 4) {
       expect(data[i + 3]).toBe(255);
       const rgb = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
-      expect(isPalette(rgb), `keine Palettenfarbe: #${rgb.toString(16).padStart(6, "0")}`).toBe(true);
+      expect(PAL_SET.has(rgb), `keine Palettenfarbe: #${rgb.toString(16).padStart(6, "0")}`).toBe(true);
       seen.add(rgb);
     }
     // Die LUT muss den Palettenraum wirklich nutzen (kein Kollaps auf wenige Töne).
     expect(seen.size).toBeGreaterThanOrEqual(24);
   });
 
-  it("mit gesperrtem Blut-Band (margin 0) kommt KEINE Blut-Farbe in die Welt-LUT", () => {
-    const data = buildPaletteLutData(0);
+  it("Welt-LUT (allowBlood = false): KEINE Blut-Farbe 23–27", () => {
+    const data = buildPaletteLutData(false);
     const bloodHex = new Set<number>(BLOOD_BAND.map((i) => PAL[i]));
     for (let i = 0; i < data.length; i += 4) {
       const rgb = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
@@ -92,25 +96,56 @@ describe("paletteLut — Bau und Vertrag", () => {
     }
   });
 
-  it("Rot-Ausnahme: crimson/hotRed bleiben rot, Laternen-Pool und Boden nicht", () => {
-    // Blut-Band-Indizes 23–27; crimson = 25, hotRed = 26.
-    expect(BLOOD_BAND.includes(lutIndex("#b8303f"))).toBe(true); // crimson exakt
-    expect(BLOOD_BAND.includes(lutIndex("#e4574d"))).toBe(true); // hotRed exakt
-    // Warmes Licht und rotbraune Boden-/Prop-Albedo dürfen NICHT auf Blut kippen
-    // (Vorbild-Antipattern „roter Teppich", lookdev.js:40).
-    expect(BLOOD_BAND.includes(lutIndex("#a9650f"))).toBe(false); // Laternen-Pool-Kern (gemessen)
-    expect(BLOOD_BAND.includes(lutIndex("#74562a"))).toBe(false); // rotbraune Prop-Fläche (gemessen)
-    expect(BLOOD_BAND.includes(lutIndex("#38382c"))).toBe(false); // Boden-Masse (gemessen)
-    expect(BLOOD_BAND.includes(lutIndex("#ffb84d"))).toBe(false); // amber
+  it("Rot-Ausnahme: echte Gegner-/Gefahrfarben bleiben rot (inkl. Bat-Albedo)", () => {
+    // Blut-Band-Indizes 23–27; crimson = 25, hotRed = 26, bloodNight = 23.
+    expect(BLOOD_BAND.includes(lutIndex("#b8303f"))).toBe(true); // crimson
+    expect(BLOOD_BAND.includes(lutIndex("#e4574d"))).toBe(true); // hotRed
+    expect(BLOOD_BAND.includes(lutIndex("#3d1220"))).toBe(true); // bloodNight
+    // Gemessene Bat-Albedo aus public/v2/enemies/bat/atlas.png (156,62,73)
+    // — mit der alten Margin-Regel kippte sie auf PAL 17 (emberOrange), AD R1.
+    expect(BLOOD_BAND.includes(lutIndex("#9c3e49"))).toBe(true);
+    // Dieselbe Albedo abgedunkelt (Licht) bleibt ebenfalls rot, nicht grün.
+    expect(BLOOD_BAND.includes(lutIndex("#6d2b33"))).toBe(true);
+    // Gefahr-Warnton (Mischung crimson über Nachtboden).
+    expect(BLOOD_BAND.includes(lutIndex("#7a1f2e"))).toBe(true);
   });
 
-  it("nearestPalette liefert Distanzen und die Margin-Entscheidung nachvollziehbar", () => {
+  it("Warm/Moos bleibt Welt: Glut, Pool, Prop-Albedo, Boden, Türkis", () => {
+    // emberDark / emberBrown / emberOrange / flame / amber (Hue 38,6–74,2°)
+    for (const hex of ["#4d2214", "#7a331a", "#a84a21", "#cf6b26", "#ffb84d", "#a9650f", "#74562a"]) {
+      expect(BLOOD_BAND.includes(lutIndex(hex)), `${hex} darf nicht auf Blut kippen`).toBe(false);
+    }
+    // Boden-Masse (Hue 107°), Moos und Pilz-Türkis
+    for (const hex of ["#38382c", "#34582d", "#16261e", "#478578"]) {
+      expect(BLOOD_BAND.includes(lutIndex(hex)), `${hex} darf nicht auf Blut kippen`).toBe(false);
+    }
+  });
+
+  it("Hue-Regel: Grenze liegt zwischen Gegner-Rot (≤36°) und Glut (>36°)", () => {
+    // Gemessene Hue-Werte (Lane-Doku K2): fleshWarm 35,8° / emberDark 38,6°.
+    expect(BLOOD_HUE_MAX).toBe(36);
+    expect(BLOOD_HUE_MIN).toBe(335);
+    expect(BLOOD_CHROMA_MIN).toBe(0.045);
+    expect(isBloodHue(0xff / 255, 0x8a / 255, 0x6b / 255)).toBe(true); // fleshWarm 35,8°
+    expect(isBloodHue(0x4d / 255, 0x22 / 255, 0x14 / 255)).toBe(false); // emberDark 38,6°
+    // Neutralgrau hat keinen stabilen Hue → nie Rot.
+    expect(isBloodHue(0.3, 0.3, 0.3)).toBe(false);
+    // Bat-Albedo liegt klar im Rotkeil (Hue 15,9°, Chroma 0,126).
+    const bat = oklabChromaLch(0x9c / 255, 0x3e / 255, 0x49 / 255);
+    expect(bat.chroma).toBeGreaterThan(BLOOD_CHROMA_MIN);
+    expect(bat.hue).toBeLessThan(BLOOD_HUE_MAX);
+  });
+
+  it("nearestPalette: Rot-Entscheidung und Abstände nachvollziehbar", () => {
     const crimson = nearestPalette(0xb8 / 255, 0x30 / 255, 0x3f / 255);
     expect(crimson.blood).toBe(true);
-    expect(crimson.dBlood).toBeLessThan(crimson.dWorld);
+    expect(BLOOD_BAND.includes(crimson.index)).toBe(true);
     const amber = nearestPalette(0xff / 255, 0xb8 / 255, 0x4d / 255);
     expect(amber.blood).toBe(false);
-    expect(amber.dWorld).toBeLessThan(amber.dBlood);
+    // allowBlood = false sperrt auch echte Rottöne (Welt-LUT).
+    const crimsonWorld = nearestPalette(0xb8 / 255, 0x30 / 255, 0x3f / 255, false);
+    expect(crimsonWorld.blood).toBe(false);
+    expect(BLOOD_BAND.includes(crimsonWorld.index)).toBe(false);
   });
 
   it("Textur: 1024×32 RGBA, Nearest, keine Mipmaps", () => {
@@ -131,10 +166,12 @@ describe("paletteLut — Bau und Vertrag", () => {
 });
 
 describe("Composite-Shader — LUT ist der LETZTE Schritt", () => {
-  it("enthält Bayer-4×4-Dither und den LUT-Lookup", () => {
+  it("enthält Bayer-4×4-Dither und den LUT-Lookup mit Stärke 0.01", () => {
     expect(COMPOSITE_FRAG).toContain("bayer4");
     expect(COMPOSITE_FRAG).toContain("tLut");
     expect(COMPOSITE_FRAG).toContain("uLutOn");
+    expect(COMPOSITE_FRAG).toContain("0.01");
+    expect(COMPOSITE_FRAG).not.toContain("0.03");
   });
 
   it("LUT-Block steht NACH der Körnung und VOR der Ausgabe", () => {
@@ -148,44 +185,41 @@ describe("Composite-Shader — LUT ist der LETZTE Schritt", () => {
 });
 
 /**
- * Analyse (EINMAL, Ergebnis in BLOOD_MARGIN eingetragen): Abbildung
- * repräsentativer Bildfarben für mehrere Margin-Werte. Quelle der Farben:
- * Vorher-Shot ~/games/.evidence/m11-look-paletten-lut/before-samples.json.
+ * Analyse (EINMAL, Ergebnis in BLOOD_HUE_* eingetragen): Hue/Chroma der in der
+ * Szene gemessenen Farben und ihre LUT-Zuordnung.
  */
 // Ohne @types/node im Projekt: minimale Deklaration nur für den Analyse-Schalter.
 declare const process: { env: Record<string, string | undefined> };
 const ANALYZE = process.env.PAL_ANALYZE === "1";
 
-describe.skipIf(!ANALYZE)("Analyse: Margin-Tabelle", () => {
-  it("druckt die Abbildung der gemessenen Bildfarben je Margin", () => {
+describe.skipIf(!ANALYZE)("Analyse: Hue-Tabelle", () => {
+  it("druckt Hue/Chroma und LUT-Index der gemessenen Bild-/Sheet-Farben", () => {
     expect(ANALYZE).toBe(true);
-    // Farben EINMAL aus dem Vorher-Shot ~/.evidence/m11-look-paletten-lut/
-    // before-90211-seed90211-world.png gezogen (inkl. der häufigsten Töne).
-    const samples: { hex: string; src: string; pct: number | null }[] = [
-      { hex: "#38382c", src: "boden-top", pct: 1.44 },
-      { hex: "#3b352f", src: "boden-top2", pct: 1.36 },
-      { hex: "#31312b", src: "boden-fern", pct: null },
-      { hex: "#644f2d", src: "poolKern", pct: null },
-      { hex: "#a9650f", src: "poolMitte", pct: null },
-      { hex: "#74562a", src: "propRot", pct: null },
-      { hex: "#34582d", src: "moos", pct: null },
-      { hex: "#478578", src: "tuerkisPilz", pct: null },
-      { hex: "#b8303f", src: "crimson", pct: null },
-      { hex: "#e4574d", src: "hotRed", pct: null },
-      { hex: "#8a2836", src: "crimson-mix", pct: null },
-      { hex: "#ffb84d", src: "amber", pct: null },
+    const samples: { hex: string; src: string }[] = [
+      { hex: "#9c3e49", src: "bat-albedo" },
+      { hex: "#6d2b33", src: "bat-70%" },
+      { hex: "#b8303f", src: "crimson" },
+      { hex: "#e4574d", src: "hotRed" },
+      { hex: "#3d1220", src: "bloodNight" },
+      { hex: "#ff8a6b", src: "fleshWarm" },
+      { hex: "#4d2214", src: "emberDark" },
+      { hex: "#7a331a", src: "emberBrown" },
+      { hex: "#a84a21", src: "emberOrange" },
+      { hex: "#cf6b26", src: "flame" },
+      { hex: "#ffb84d", src: "amber" },
+      { hex: "#a9650f", src: "poolMitte" },
+      { hex: "#74562a", src: "propRot" },
+      { hex: "#38382c", src: "boden" },
+      { hex: "#478578", src: "tuerkis" },
     ];
-    const margins = [0, 0.5, 0.6, 0.7, 1.0];
-    const rows: string[] = [];
-    for (const s of samples) {
-      const cells = margins.map((m) => {
-        const i = lutIndex(s.hex, m);
-        return `${i}${BLOOD_BAND.includes(i) ? "*" : " "}`;
-      });
-      rows.push(`${s.hex} ${String(s.src).padEnd(12)} ${s.pct ?? ""}%\t${cells.join(" ")}`);
-    }
+    const rows = samples.map((s) => {
+      const [r, g, b] = hexToRgb(s.hex);
+      const { chroma, hue } = oklabChromaLch(r / 255, g / 255, b / 255);
+      const i = lutIndex(s.hex);
+      return `${s.hex} ${s.src.padEnd(12)} L/C/h ${hue.toFixed(1).padStart(5)}° C ${chroma.toFixed(3)} -> PAL ${String(i).padStart(2)}${BLOOD_BAND.includes(i) ? "*" : " "}`;
+    });
     // eslint-disable-next-line no-console
-    console.log(`Margin:      ${margins.map((m) => String(m).padEnd(3)).join(" ")}\n${rows.join("\n")}`);
+    console.log(rows.join("\n"));
     expect(rows.length).toBeGreaterThan(0);
   });
 });

@@ -11,12 +11,15 @@
  * Schritt abfragt. Kein zusätzlicher Pass.
  *
  * Blut-Band (Paletten-Indizes 23–27) ist für die WELT gesperrt (Vorbild:
- * „blood band is reserved for enemies/danger"). Rot bleibt rot über eine
- * MARGIN-Regel im Bau: das Blut-Band wird nur genommen, wenn sein Abstand
- * dem Quellton DEUTLICH näher liegt als der beste Welt-Eintrag
- * (`BLOOD_MARGIN`). Damit landen warme Moor-/Laternen-Töne (rotbraune Albedo
- * unter warmem Licht) nicht auf Blut, echte rote Gegner-Elemente
- * (crimson/hotRed, Telegraphs, Blut-FX) aber schon. Beide Ausgänge sind
+ * „blood band is reserved for enemies/danger"). Rot bleibt rot über ein
+ * HUE-BAND im Bau (K2-Nachbesserung nach AD R1): ein Pixel mit OKLab-Hue im
+ * Rotkeil (≤ 36° bzw. ≥ 335°) und Chroma ≥ 0,045 bekommt den nächsten
+ * Blut-Ton, alles andere den nächsten Welt-Ton. Damit bleiben echte rote
+ * Gegner-Pixel rot (crimson/hotRed/bloodNight, auch die Bat-Albedo #9c3e49),
+ * warme Glut (Hue 38–75°) und Moos (Hue > 75°) aber auf der Welt-Seite.
+ * Vorgänger war eine Abstands-Margin (dBlut < 0,6·dWelt): die ließ die
+ * gemessene Bat-Albedo auf emberOrange kippen (rot → orange) und ist durch
+ * die Hue-Regel ersetzt, Messung in der Lane-Doku. Beide Ausgänge sind
  * Palettenfarben → palette_pct bleibt 100.
  */
 import * as THREE from "three";
@@ -35,17 +38,27 @@ export const CHROMA_WEIGHT = 2.2;
 export const BLOOD_BAND: readonly number[] = [23, 24, 25, 26, 27];
 
 /**
- * MARGIN-Regel (K2): Blut wird nur gewählt, wenn `dBlut < BLOOD_MARGIN * dWelt`.
- * 0 = nie (reine Welt-LUT), 1 = schlicht der nächste Paletten-Eintrag.
- * Der Wert ist an repräsentativen Bildfarben gemessen (tests/…: PAL_ANALYZE),
- * nicht per Hand im Loop gedreht: mit 0.6 bleiben Laternen-Pool und
- * rotbraune Prop-Albedo auf der Welt-Seite, crimson/hotRed und deren
- * Alpha-Mischungen über dem Boden auf dem Blut-Band.
+ * HUE-BAND der Rot-Ausnahme (K2, ersetzt die Abstands-Margin 0.6): ein Ton
+ * gilt als „Rot", wenn sein OKLab-Hue höchstens `BLOOD_HUE_MAX` (36°) oder
+ * mindestens `BLOOD_HUE_MIN` (335°) ist UND das Chroma
+ * `BLOOD_CHROMA_MIN` (0,045) erreicht. Gemessen an den echten Quellfarben
+ * (Lane-Doku K2): Bat-Albedo #9c3e49 Hue 15,9° → Blut; crimson 19,7°,
+ * hotRed 27,3°, bloodNight 3,1°, fleshWarm 35,8° → Blut; emberDark 38,6°,
+ * emberBrown 39,2°, emberOrange 42,0°, flame 50,6°, Pool 64–78°, Moos 107°
+ * → Welt. Der Abstand 36/38,6° ist die gemessene Grenze zwischen Gegner-Rot
+ * und Glut-Warm.
  */
-export const BLOOD_MARGIN = 0.6;
+export const BLOOD_HUE_MAX = 36;
+export const BLOOD_HUE_MIN = 335;
+export const BLOOD_CHROMA_MIN = 0.045;
 
-/** Dither-Stärke vor dem LUT-Lookup (Vorbild: 0.03). */
-export const LUT_DITHER = 0.03;
+/**
+ * Dither-Stärke vor dem LUT-Lookup. Vorbild 0,03 ≈ eine halbe LUT-Zelle
+ * (1/31 ≈ 0,032) — auf der 68-%-Moosfläche des Spiels sichtbar als
+ * regelmäßiges 4×4-Bayer-Gitter (AD R1). Gemessen (Lane-Doku K2/K4,
+ * 4×-Crop): 0,01 glättet das Gitter und hält an Farbkanten etwas Korn.
+ */
+export const LUT_DITHER = 0.01;
 
 export type Lab = readonly [number, number, number];
 
@@ -89,12 +102,28 @@ export interface PaletteMatch {
   blood: boolean;
 }
 
+/** OKLab-Chroma und -Hue (Grad, 0..360) einer sRGB-Farbe (0..1). */
+export function oklabChromaLch(r: number, g: number, b: number): { chroma: number; hue: number } {
+  const q = srgbToOklab(r, g, b);
+  const chroma = Math.hypot(q[1], q[2]);
+  let hue = (Math.atan2(q[2], q[1]) * 180) / Math.PI;
+  if (hue < 0) hue += 360;
+  return { chroma, hue };
+}
+
+/** true = Quellton liegt im gemessenen Rotkeil (Gegner-Rot/Gefahr). */
+export function isBloodHue(r: number, g: number, b: number): boolean {
+  const { chroma, hue } = oklabChromaLch(r, g, b);
+  return chroma >= BLOOD_CHROMA_MIN && (hue <= BLOOD_HUE_MAX || hue >= BLOOD_HUE_MIN);
+}
+
 /**
  * Nächste Palettenfarbe für eine sRGB-Farbe (0..1).
- * Welt-Einträge immer erlaubt; Blut-Band nur, wenn `dBlood < margin * dWorld`
- * (Margin-Regel, siehe BLOOD_MARGIN). margin = 0 ⇒ Blut nie.
+ * Welt-Einträge immer erlaubt; das Blut-Band nur für Töne im Rotkeil
+ * (`isBloodHue`, siehe BLOOD_HUE_*). `allowBlood = false` sperrt es ganz
+ * (Welt-LUT, Test/Beleg).
  */
-export function nearestPalette(r: number, g: number, b: number, margin = BLOOD_MARGIN): PaletteMatch {
+export function nearestPalette(r: number, g: number, b: number, allowBlood = true): PaletteMatch {
   const q = srgbToOklab(r, g, b);
   let wIdx = 0;
   let dWorld = Infinity;
@@ -112,7 +141,7 @@ export function nearestPalette(r: number, g: number, b: number, margin = BLOOD_M
       wIdx = i;
     }
   }
-  const blood = margin > 0 && dBlood < margin * dWorld;
+  const blood = allowBlood && isBloodHue(r, g, b);
   return { index: blood ? bIdx : wIdx, dWorld, dBlood, blood };
 }
 
@@ -121,12 +150,12 @@ export function nearestPalette(r: number, g: number, b: number, margin = BLOOD_M
  * Zelle (r,g,b) = Palettenfarbe der quantisierten sRGB-Zelle r/31, g/31, b/31
  * — dieselbe Quantisierung wie der Shader (`floor(c*31 + 0.5)`).
  */
-export function buildPaletteLutData(margin = BLOOD_MARGIN): Uint8Array {
+export function buildPaletteLutData(allowBlood = true): Uint8Array {
   const data = new Uint8Array(LUT_WIDTH * LUT_HEIGHT * 4);
   for (let gi = 0; gi < LUT_SIZE; gi++) {
     for (let bi = 0; bi < LUT_SIZE; bi++) {
       for (let ri = 0; ri < LUT_SIZE; ri++) {
-        const { index } = nearestPalette(ri / 31, gi / 31, bi / 31, margin);
+        const { index } = nearestPalette(ri / 31, gi / 31, bi / 31, allowBlood);
         const v = PAL[index];
         const o = (gi * LUT_WIDTH + bi * LUT_SIZE + ri) * 4;
         data[o] = (v >> 16) & 255;

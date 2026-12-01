@@ -128,7 +128,7 @@ Vorher-Baseline (Perf) wird in K3 mit demselben Profil gemessen; K0 misst nur da
 | Pass-Kosten | **kein** neuer Pass, ein zusätzlicher Sampler im vorhandenen Composite | Draw-Calls 38 → 38 (gemessen) |
 | Schalter | `?lut=0` → `uLutOn = 0` (kein Term, bitgleich vorher) | `resolveLutEnabled` |
 
-### Margin-Wahl (EINE gemessene Tabelle, kein Hand-Tuning)
+### Margin-Wahl (K1) — **durch die Hue-Regel ersetzt (R2, siehe unten)**
 
 Farben aus dem Vorher-Shot gezogen (`PAL_ANALYZE=1 npx vitest run tests/m11-look-paletten-lut.test.ts`
 druckt die Tabelle; `*` = Blut-Band):
@@ -192,45 +192,86 @@ nicht eine Dither-Frage; ein stärkerer Dither würde das Bild mit einem Raster
 ## K2 — Rot-Ausnahme + Vertragstests (2026-12-01)
 
 **Dateien:** `src/render3d/paletteLut.ts` (`BLOOD_BAND`, `BLOOD_MARGIN`,
-`nearestPalette`, `buildPaletteLutData(margin)`), `tests/m11-look-paletten-lut.test.ts`.
+`nearestPalette`, `isBloodHue`, `buildPaletteLutData(allowBlood)`), `tests/m11-look-paletten-lut.test.ts`.
 
 ### Testlauf (Vertrag, nicht Ist-Verhalten)
 
 ```
 $ npx vitest run tests/m11-look-paletten-lut.test.ts
  Test Files  1 passed (1)
-      Tests  10 passed | 1 skipped (11)
+      Tests  12 passed | 1 skipped (13)
 ```
 
 Der geskippte Test ist der Analyse-Modus (`PAL_ANALYZE=1`, druckt die
-Margin-Tabelle aus K1 — kein Vertrag). Geprüft:
+Hue-Tabelle — kein Vertrag). Geprüft:
 
 | Vertrag | Test | Ergebnis |
 |---|---|---|
 | LUT deterministisch (zwei Bauten bytegleich) | „LUT ist deterministisch" | 0 abweichende Bytes |
-| jede LUT-Farbe ist PAL-Farbe, Alpha 255 | „jede LUT-Farbe ist eine Palettenfarbe" | 0 Fremdtöne, ≥ 24 genutzte PAL-Töne |
-| Blut-Band **nicht** in der Welt-LUT | „margin 0 ⇒ keine Blut-Farbe" | 0 Treffer aus 23–27 |
-| crimson/hotRed bleiben rot | „Rot-Ausnahme" | `#b8303f` → 25, `#e4574d` → 26 |
-| Laternen-Pool/Prop-Albedo **nicht** rot | dieselbe Prüfung | `#a9650f` → 18, `#74562a` → 16, `#38382c` → 29, `#ffb84d` → 20 |
-| `?lut=0` schaltet ab, Default an | „?lut=0 schaltet den Schritt ab" | true/false wie fixiert |
-| Dither + LUT sind der LETZTE Schritt | „LUT-Block NACH der Körnung und VOR der Ausgabe" | grain < lut < gl_FragColor |
+| jede LUT-Farbe ist PAL-Farbe, Alpha 255 | „jede LUT-Farbe ist eine Palettenfarbe" | 0 Fremdtöne, 28 genutzte PAL-Töne |
+| Blut-Band **nicht** in der Welt-LUT | „Welt-LUT (allowBlood = false)" | 0 Treffer aus 23–27 |
+| echte Gegner-Rottöne bleiben rot | „Rot-Ausnahme … (inkl. Bat-Albedo)" | crimson→25, hotRed→26, bloodNight→23, Bat `#9c3e49`→Blut |
+| Warm/Moos bleibt Welt | „Warm/Moos bleibt Welt" | ember 15/16/17/18, Pool 18/30, Boden 29, Türkis 8 |
+| Hue-Grenze | „Grenze liegt zwischen Gegner-Rot und Glut" | 36° / 335° / C 0,045 |
+| `?lut=0` schaltet ab, Default an | „?lut=0 …" | true/false wie fixiert |
+| Dither 0,01 + LUT sind der LETZTE Schritt | Composite-Tests | `0.01` im Shader, kein `0.03`; grain < lut < gl_FragColor |
 
-### Rot-Beleg im echten Bild (nicht nur im Unit-Test)
+### R2-Nachbesserung nach AD R1 (FAIL 2/5) — zwei belegte Mängel
 
-Rot-Anteil = Pixel mit `r > 89`, `r > 1,45·g`, `r > 1,35·b` (ImageMagick
-`-fx`, gleiche Maske für alle Bilder; Welt-Canvas ohne HUD, 1280×720):
+**Mangel 1: echte Gegner-Albedo kippte auf Orange.** Die K1-Margin-Regel
+(`dBlut < 0,6·dWelt`) war nur an Bildfarben kalibriert. Die gemessene
+**Bat-Albedo** aus `public/v2/enemies/bat/atlas.png` (`#9c3e49` = 156,62,73)
+liegt mit Ratio 0,66 knapp **außerhalb** der Margin → PAL **17 emberOrange**
+(rot wird orange), bei 70 % Licht dagegen PAL 24 (Blut) — je nach Helligkeit
+anders. Ersatz: **Hue-Band** statt Abstand.
 
-| Bild | Rot-Anteil |
-|---|---|
-| VORHER (`before-90211-seed90211-world.png`) | **2,52 %** |
-| NACHHER (`after-90211-seed90211-world.png`, LUT an) | **3,24 %** |
-| Kontrolle t=40 s, `?lut=0` (`red40-nolut…`) | 9,80 % |
-| Kontrolle t=40 s, LUT an (`red40…`) | **6,48 %** |
+| Quelle (gemessen) | OKLab-Hue | Chroma | Entscheidung |
+|---|---|---|---|
+| Bat-Albedo `#9c3e49` | 15,9° | 0,126 | **Blut** (25/24) |
+| crimson / hotRed / bloodNight | 19,7° / 27,3° / 3,1° | 0,17 / 0,18 / 0,07 | **Blut** |
+| fleshWarm (Palette 27) | 35,8° | 0,149 | **Blut** (27) |
+| emberDark / emberBrown / emberOrange | 38,6° / 39,2° / 42,0° | 0,07–0,14 | Welt (15/16/17) |
+| flame / amber / Pool / Prop / Boden / Moos | 50,6° / 74,2° / 64–78° / 75° / 107° / 140° | — | Welt |
 
-Gate „Rot-Anteil nicht < Vorher − 2 pp": 3,24 % ≥ 2,52 % − 2 pp → **erfüllt**.
-Der Rückgang in der Kontrolle (9,80 → 6,48 %) ist die erwartete Quantisierung auf
-die fünf Blut-Töne (23–27); Rot bleibt als Rot lesbar, es wird nur auf die
-Palette gesnappt.
+Regel: `C ≥ 0,045` **und** (`h ≤ 36°` oder `h ≥ 335°`) → nächster Blut-Ton,
+sonst nächster Welt-Ton (`paletteLut.ts` `isBloodHue`, `BLOOD_HUE_*`). Der
+Rotkeil umfasst 16,9 % der LUT-Zellen (5 550 von 32 768) — reine Rot-/Pink-
+Töne; im Weltbild betroffen: 0,18 % der Pixel.
+
+**Mangel 2: Dither 0,03 zeigte ein 4×4-Bayer-Gitter** auf der 68-%-Fläche
+(0,03 ≈ eine LUT-Zelle bei 1/31 = 0,032). Offline-Sweep mit identischer LUT
+und der Hue-Regel (`~/tmp/m11-look-paletten-lut/sweep-hue.mjs`, 4 Varianten,
+ein Lauf) + 4×-Crop:
+
+| Dither | palette_pct | luma | flat_run | 4×-Crop |
+|---|---|---|---|---|
+| 0,03 (K1) | 100,0 | 50,1 | 39,3 | deutliches Punktraster, 4-px-Takt |
+| 0,015 | 100,0 | 51,2 | 39,3 | Raster noch sichtbar |
+| **0,01 (neu)** | **100,0** | **51,5** | **40,9** | **glatt, leichtes Korn an Kanten** |
+| 0,005 | 100,0 | 51,9 | 42,6 | fast flach (Banding-Risiko) |
+
+Gewählt: **0,01** (AD-Empfehlung 0,005–0,01; Kompromiss gegen Banding).
+`palette_pct` bleibt 100 (Dither ändert nur die Zellwahl, nie die Ausgabefarbe).
+
+### Rot-Beleg im echten Bild — jetzt frame-gelockt
+
+`__lf3dPost.setLutEnabled(on)` (neuer Laufzeit-Schalter, Muster
+`setRewardBandEnabled`) erlaubt A/B **im selben Frame** statt zweier Läufe:
+`~/tmp/m11-look-paletten-lut/redlive.mjs`, t = 20,02 s (an) / 20,35 s (aus)
+= 20 Frames Abstand, gleicher Seed 90210, 1024 Gegner, 0 JS-Fehler.
+
+| Bild (t ≈ 20 s) | exakte Blut-Pixel (23–27) | Rot-Anteil (lockere Maske) |
+|---|---|---|
+| LUT **an** | **1 622** (0,18 %) | 4,26 % |
+| LUT **aus** | 0 | 3,15 % |
+
+Die roten Elemente (Bat-/Gegner-Pixel, rote Props) sind mit LUT **rot**, ohne
+LUT orange-braun; rotbraune Props bleiben `emberBrown` (kein „roter Teppich",
+Stichprobe (70,510): an `#7a331a`, aus (116,64,30)). Ein *lesbarer* Bat im Bild
+ist bei 1024 weit verteilten Gegnern nicht zu erwarten — der Gegner-Beweis ist
+deshalb der Unit-Test auf der echten Sheet-Albedo (oben), der Bild-Beweis die
+frame-gelockte A/B oben. Belege:
+`~/games/.evidence/m11-look-paletten-lut/redlive-lut-{an,aus,an2}.png`.
 
 **Paletten-Histogramm des Nachher-Weltbildes** (Beweis, dass nichts anderes
 durchkommt): 25 verschiedene Farben, alle aus `PAL`; Top: `#22382a` mossDark
@@ -314,3 +355,54 @@ Vorbild (Tabelle unten in K4): derselbe LUT-Bau liefert im Lookdev das
 dunkle Nachtmoos, im Spiel eine einzige helle Moosfläche, weil die
 Bodenquelle entsättigt und zu hell ist (Luma 56 vs. Lookdev 33). Der Hebel ist
 korrekt implementiert; die Bildwirkung hängt an Hebel 1/2 (Relief, Toon-Licht).
+
+---
+
+## K4 — Abnahme, Handover an Hebel 1/2, Doku
+
+### Messwerte VORHER | NACHHER | Vorbild (dieselbe Definition, `lookmetrics.py`)
+
+| Metrik | VORHER (Spiel) | NACHHER (LUT) | Lookdev Stufe 3 | Gate | Urteil |
+|---|---|---|---|---|---|
+| `palette_pct` | 0,0 | **100,0** | 100,0 | ≥ 99 | **PASS** |
+| `luma_mean` | 56,2 | 53,1 | 32,5 | ≥ 45 | PASS (eigene Reserve; Vorbild ist dunkler) |
+| `value_steps` | 5 | 3 | 3 | ≥ 4 | **FAIL** (wie Vorbild 3 — Wertstruktur der Quelle) |
+| `warm_pct` | 5,7 | 5,9 | 7,7 | 4–12 | PASS |
+| `green_pct` | 3,9 | 76,0 | 38,5 | — | Befund: Fläche kippt auf Moosgrün |
+| `edge_pct` | 1,2 | 2,0 | 4,2 | — | Befund: Quelle hat wenig Kanten |
+| `flat_run_pct` | 0,0 | 47,4 | 3,2 | — | **FAIL**: 68 % der Fläche = ein Ton (`mossDark`) |
+| Rot-Anteil | 2,52 % | 3,24 % | — | ≥ Vorher − 2 pp | PASS |
+| Draw-Calls | 38 | 38 | — | ≤ +2 | PASS |
+| JS-Fehler | 0 | 0 | — | 0 | PASS |
+
+### Warum die Fläche flach ist — gemessen, nicht geraten
+
+Offline-Sweep mit **identischer LUT** (Chroma 2,2 / Margin 0,6 / Dither 0,03)
+auf dem Vorher-Bild, nur die Basis-Helligkeit vor dem Lookup variiert
+(`~/tmp/m11-look-paletten-lut/sweep.mjs`, 8 Varianten, ein Lauf):
+
+| Basis-Gain | luma | green_pct | flat_run | value_steps |
+|---|---|---|---|---|
+| 1,00 (= heute) | 50,1 | 76,6 | 39,6 | 3 |
+| 0,85 | 39,0 | 73,2 | 25,2 | 4 |
+| 0,70 | 33,2 | 62,6 | 31,4 | 3 |
+| 0,55 | 28,8 | 42,9 | 18,1 | 3 |
+
+Bei Basis-Luma im Lookdev-Korridor (39 bzw. 33) landet derselbe LUT-Bau auf
+`mossNight`/`mossDark` und der Pool auf `emberDark` — das Bild kommt dem
+Vorbild deutlich näher (`~/tmp/m11-look-paletten-lut/variant-g0.85-c2.2.png`).
+**Der Gain ist bewusst NICHT eingebaut:** er wäre eine Exposure-Änderung
+(Hebel 2) und würde nach dem Toon-Licht-Umbau doppelt wirken. Die Tabelle ist
+die Übergabe an Hebel 1/2: sobald die Basis bei Luma ≈ 33–39 und mit
+Relief-Varianz steht, liefert dieser LUT-Bau ohne Änderung das Nachtmoos-Bild.
+
+### Offene Punkte
+
+1. **Bildwirkung (AD):** siehe AD-Abschnitt oben/unten — der LUT-Hebel allein
+   erreicht das Vorbild nicht; Grund ist die Basis (Luma/Fläche), nicht die
+   Palette-Zuordnung (Lookdev-Stufe 3 hat dieselben 3 `value_steps`).
+2. **APK-Default:** v2 + LUT liegt hinter `?r=three`, der APK-Default bleibt
+   Phaser v1 bis zum M11-Gate (kein APK-Beleg in dieser Lane möglich).
+3. **Perf-Streuung:** `fpsMin1s` schwankt auf dem geteilten Rechner durch
+   Fremdlast-Aussetzer (max 183–1100 ms, p95 unverändert) — für künftige
+   Messungen besser `p95` + `longFrames` als Tor verwenden.

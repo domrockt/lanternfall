@@ -512,6 +512,10 @@ export const postTimeHook = {
   setChestExpoEnabled: null as ((on: boolean) => void) | null,
   /** Werte-Suchlauf der Probe (fester Kandidatensatz, K2). */
   setChestExpoTuning: null as ((gain: number, bloomCut: number) => void) | null,
+  /** Paletten-LUT (Hebel 3): Zustand des letzten Frames (1 = an) + A/B-Schalter
+   *  für eine Aufnahme im SELBEN Frame (gleiche Sim-Zeit). */
+  lutOn: 0,
+  setLutEnabled: null as ((on: boolean) => void) | null,
 };
 
 /** Probe-Override `?daynight=<simSeconds>` — friert die Kurve für Belege (null = live). */
@@ -1290,6 +1294,8 @@ export class PostPipeline {
   private chestExpoEnabled = resolveChestExpoEnabled();
   /** Paletten-LUT/Dither als letzter Composite-Schritt: Default an, ?lut=0 = A/B. */
   private readonly lutEnabled = resolveLutEnabled();
+  /** Laufzeit-Zustand der Paletten-LUT (Init = `?lut=`-Default, A/B über Hook). */
+  private lutRuntimeOn: boolean = this.lutEnabled;
   /** Gecachtes Bühnen-Objekt der Truhe (scene-Objekt "chest", InstancedMesh). */
   private chestMesh: THREE.Object3D | null = null;
   /** Lookup-Drossel: getObjectByName nur alle N Frames, solange nichts da ist. */
@@ -1335,7 +1341,9 @@ export class PostPipeline {
     postTimeHook.setRewardBandEnabled = (on: boolean) => this.setRewardBandEnabled(on);
     postTimeHook.setChestExpoEnabled = (on: boolean) => this.setChestExpoEnabled(on);
     postTimeHook.setChestExpoTuning = (g: number, b: number) => this.setChestExpoTuning(g, b);
+    postTimeHook.setLutEnabled = (on: boolean) => this.setLutEnabled(on);
     postTimeHook.chestExpoKeep = CHEST_EXPO.bloomCut;
+    postTimeHook.lutOn = this.lutRuntimeOn ? 1 : 0;
     try {
       (window as unknown as Record<string, unknown>).__lf3dPost = postTimeHook;
     } catch {
@@ -1437,6 +1445,21 @@ export class PostPipeline {
       depthTest: false,
       depthWrite: false,
     }));
+  }
+
+  /**
+   * Paletten-LUT an/aus (Hebel 3): Laufzeit-Schalter für den A/B-Beleg im
+   * SELBEN Frame (Probe toggelt zwischen zwei Aufnahmen derselben Sim-Zeit,
+   * anders als `?lut=0` beim Laden). Ohne Wirkung auf Spielverhalten.
+   */
+  setLutEnabled(on: boolean): void {
+    this.lutRuntimeOn = on;
+    (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms.uLutOn.value = on ? 1.0 : 0.0;
+    postTimeHook.lutOn = on ? 1 : 0;
+  }
+
+  get isLutEnabled(): boolean {
+    return this.lutRuntimeOn;
   }
 
   /** Bloom an/aus („aus, wenn teuer“ — K4 entscheidet anhand renderer.info/Frame-Zeit). */
