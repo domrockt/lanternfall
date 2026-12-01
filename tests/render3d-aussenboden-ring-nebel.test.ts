@@ -18,6 +18,7 @@
 import { describe, expect, it } from "vitest";
 import {
   OUTER_FLOOR_ZONES,
+  OUTER_RIDGE_ROWS,
   OUTER_SEAM_FOG,
   ROCK_ROLE_BACKDROP,
   ROCK_ROLE_FOG_BANK,
@@ -114,10 +115,44 @@ describe("aussenboden-ring-nebel: Ringe sind kein Einheits-Tint (a)", () => {
   });
 });
 
+describe("aussenboden-ring-nebel: Sichtbarkeit im Overview (AD-R4-1, #32211)", () => {
+  it("erste Kammreihe liegt ≥ 20 m vor der Kante (freies Außenbodenband ≥ 30 px)", () => {
+    // AD-R1: der Außenboden war nur als Säume sichtbar (Kammreihe bei 8 m,
+    // Streuung ±14 m). 20 m × ~4,8 px/m Overview-Distanz ≈ 96 px Band.
+    expect(OUTER_RIDGE_ROWS[0].distM).toBeGreaterThanOrEqual(20);
+    for (let i = 1; i < OUTER_RIDGE_ROWS.length; i++) {
+      expect(OUTER_RIDGE_ROWS[i].distM).toBeGreaterThan(OUTER_RIDGE_ROWS[i - 1].distM);
+    }
+  });
+
+  it("Streuung je Reihe bleibt vor dem freien Band (driftM < 25 % von distM)", () => {
+    for (const row of OUTER_RIDGE_ROWS) {
+      expect(row.driftM).toBeGreaterThan(0);
+      expect(row.driftM).toBeLessThan(row.distM * 0.25);
+    }
+  });
+
+  it("Tonstufen sind gequantelt (6 harte Stufen, kein weicher Gradient)", () => {
+    const values = new Set<number>();
+    for (const [x, z] of SAMPLES) values.add(Math.round(outerFloorTintMulAt(x, z) * 1000) / 1000);
+    expect(values.size).toBe(6);
+    for (const v of values) {
+      expect(v).toBeGreaterThan(0.7);
+      expect(v).toBeLessThan(1.3);
+    }
+  });
+});
+
 describe("aussenboden-ring-nebel: Naht-Band (b)", () => {
   it("Alpha-Nebelband liegt im Briefing-Korridor 1–3 m", () => {
     expect(OUTER_SEAM_FOG.widthM).toBeGreaterThanOrEqual(1);
     expect(OUTER_SEAM_FOG.widthM).toBeLessThanOrEqual(3);
+  });
+
+  it("Band liegt AUSSERHALB des Wandfußes (Kronentiefe ≥ 2,13 m ab Kante)", () => {
+    // Sonst liegt das Band im Fels und ist im Bild unsichtbar (AD-R4-Befund).
+    expect(OUTER_SEAM_FOG.startM).toBeGreaterThanOrEqual(2.0);
+    expect(OUTER_SEAM_FOG.startM + OUTER_SEAM_FOG.widthM).toBeLessThanOrEqual(6);
   });
 
   it("Band ist ein Transparenz-Saum (Alpha < 1, > 0) in einer Palettenfarbe", () => {
