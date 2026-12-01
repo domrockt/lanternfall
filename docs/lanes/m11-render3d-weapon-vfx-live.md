@@ -17,10 +17,11 @@ Tabu (nur lesen): `src/render3d/fx.ts`, `src/render3d/weaponsVfx.ts`,
 
 | Karte | Titel | Status |
 |---|---|---|
-| #30036 | K1 Verify/Anschlussplan Waffenfeuer im echten Entry | doing |
-| #30037 | K2 Fix in main.ts (spawnWeaponFx am Waffen-Pfad) | doing |
-| #30038 | K3 Test-Pin Live-Waffen-VFX | backlog |
-| #30039 | K4 Beleg + nachher2 + AD-Abnahme | backlog |
+| #30036 | K1 Verify/Anschlussplan Waffenfeuer im echten Entry | done |
+| #30037 | K2 Fix in main.ts (spawnWeaponFx am Waffen-Pfad) | review |
+| #30038 | K3 Test-Pin Live-Waffen-VFX | review |
+| #30039 | K4 Beleg + nachher2 + AD-Abnahme | review |
+| #30040 | K5 AD-Nachzug R2 (Anker-Fix + live Evo-Signaturen) | doing |
 
 ## K1 — Befund: welcher Pfad liefert Waffenfeuer? (Karte #30036)
 
