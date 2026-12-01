@@ -188,7 +188,7 @@ export class Results extends Phaser.Scene {
         .setOrigin(0, 0.5).setDepth(1);
       if (RESULTS_INK.trackRim) {
         // 1-px-Kante oben/unten/rechts: die Track-Tinte allein erreicht auf dem
-        // Panel keine 3:1 (nightMid 1,09; zwischen fog 2,73 und mist 4,15 gibt
+        // Panel keine 3:1 (nightMid 1,09; zwischen fog 2,73 und mist 4,16 gibt
         // es keine Palettenfarbe), und eine helle Track-FLAECHE wuerde die
         // paleMist-Fuellung unter 4,5:1 druecken. Deshalb dunkle Flaeche +
         // helle Kante; als 1-px-Rechtecke ganzzahlig auf dem Pixelraster.

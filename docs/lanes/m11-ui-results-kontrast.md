@@ -34,7 +34,7 @@ Nebengates: 0 JS-Fehler, Renderer nicht SwiftShader, Banner-Text `<= 26` Zeichen
 und vollstaendig in der 164-px-Box, Szene-Report == unabhaengige Probe-Rechnung
 (Delta <= 0,02). Eine Wiederholung ist erlaubt, dann gilt der Wert.
 
-Panel-Flaeche = `night` (0x101724) @ 0,96 ueber `nightDeep` (0x0a0e16) → **#101724**;
+Panel-Flaeche = `night` (0x101724) @ 0,96 ueber `nightDeep` (0x0a0e16) → **#101723**;
 Track-Flaeche = `nightMid` @ 0,9 darueber; Fusszeile liegt unter dem Panel auf dem
 Backdrop (Kamera `nightDeep`), deshalb wird sie gegen BEIDE Flaechen geprueft.
 
@@ -64,6 +64,12 @@ Probe rechnet ihn mit eigener WCAG-Implementierung nach (Delta 0,00). Beweis,
 dass K1 nichts umgestellt hat: `compare -metric AE` des 640er-Shots gegen
 `shots/abnahme/m11-results-politur-640x360.png` = **0**.
 
+Probe-Aufwand (Werkzeug, kein Deliverable): 2 Rechen-Iterationen im ersten Lauf
+(Hex-Strings statt Zahlen geparst, Vorzeichen der Banner-Luft) plus 1 reiner
+Detektions-Fix nach K2 (Track-Kante im JSON zaehlen, `rimDraws` **37** = 36
+Kanten-Rechtecke + Trennlinie). Keine der Iterationen hat eine Grenze oder eine
+gemeldete Zahl veraendert.
+
 ## K2 — Fixes (#32364, Commit 2)
 
 Nur Tinte/Alpha in `RESULTS_INK` (Szene liest diese Werte); alle Layout-Masse aus
@@ -79,7 +85,7 @@ Fuellung, Icons) ebenfalls.
 | Balkenfuellung | `lantern` / `paleMist` @ 0,95 | unveraendert | 10,95 / 5,64 | >= 4,5 PASS |
 
 **Warum Kante statt „Track-Tinte anheben" (Rechnung, vor der Umsetzung geprueft):**
-Auf dem Panel (`night` @ 0,96 → #101724, L 0,0083) verlangt 3:1 eine Track-Leuchtdichte
+Auf dem Panel (`night` @ 0,96 → #101723, L 0,0083) verlangt 3:1 eine Track-Leuchtdichte
 **L >= 0,1249**. `fog` (L 0,109) ergibt 2,73, `mist` (L 0,193) 4,16 — zwischen beiden
 liegt **keine** Palettenfarbe. Gleichzeitig verlangt die 4,5:1-Grenze fuer die
 `paleMist`-Fuellung (L 0,308) eine Track-Flaeche mit **L <= 0,0296**; nur
@@ -142,5 +148,75 @@ Balken `x+112` 56x5, Wertanker `x+208`, Name→Balken >= 6 px).
 K2-Stand 12/12 gruen. `tests/text-wrap.test.ts` (26-Zeichen-Vertrag) und
 `tests/results-politur.test.ts` bleiben unveraendert und gruen.
 
+## K5 — NACHHER + Abnahme (#32367, Commit 5)
+
+`node scripts/m11-ui-results-kontrast-probe.mjs --tag nachher` — 2 Laeufe
+(640x360, 1280x720), Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)`, **0 JS-Fehler**, alle Gates **PASS**:
+
+| Metrik | VORHER | NACHHER | Grenze | |
+|---|---|---|---|---|
+| Fusszeile (Panel / Backdrop) | 2,73 / 2,93 | **4,16 / 4,46** | >= 3 | PASS |
+| Spaltentrennlinie | 1,10 | **4,16** | >= 3 | PASS |
+| Balken-Track (sichtbare Kante) | 1,09 (nur Flaeche) | **4,16** | >= 3 | PASS |
+| Balkenfuellung `lantern` / `paleMist` | 10,95 / 5,64 | 10,95 / 5,64 | >= 4,5 | PASS |
+| Banner A1 | 23/26, 137/164 px | 23/26, 137/164 px | <= 26, kein Clip | PASS |
+| Szene-Report == Probe-Rechnung | – | Delta **0,00** | <= 0,02 | PASS |
+
+Mess-JSON: `~/games/.evidence/m11-ui-results-kontrast/probe-nachher.json`
+(Vorher: `probe-before.json`, Shots in `before/` und `nachher/`). Abnahme-Bilder in
+git: `shots/abnahme/m11-ui-results-kontrast-640x360.png` und
+`…-1280x720.png`; der 1280er ist exakt der 640er-Render 2x nearest
+(`compare -metric AE` auf 50 % zurueckgerechnet = **0**).
+
+**Layout-Regress:** `compare -metric AE` Vor-Lane-Shot (`m11-results-politur-640x360`,
+mit dem K1-Stand pixelgleich, AE 0) gegen den Nachher-Shot = **1884 px**; die
+Differenz liegt ausschliesslich auf Fusszeile, Trennlinie und den 12
+Balkenrahmen — Kopfblock, Wertspalte, Legende, Namen und Icons sind pixelgleich.
+
+Gates auf dem K5-Stand: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 ·
+`npx vitest run` **5561/5561 Tests in 526 Dateien gruen** (inkl.
+`tests/m11-ui-results-kontrast.test.ts` 12/12).
+
+**AD-Urteil (art-director, 2026-12-01): PASS — Note 4/5 auf 640x360.**
+Teilscores: Fusszeile **5** (Tinte `#6b7c86`, nachgerechnet 4,16/4,49; bleibt
+unter Namen/Gold = richtige zweite Ebene, teilt den Ton mit den
+`CHARAKTER`-Labels), Spaltentrennlinie **4,5** (1 px, ein Farb-Lauf, kein
+Doppelpx/AA, Inhalt fuehrt weiter), Balken-Tracks **4** (bei 70K nur 7 px
+Fuellung in 56-px-Slot, Tracklaenge trotzdem eindeutig; Rahmen auf 4x duenn),
+Banner **4** (technisch sauber, Abzug nur fuer die Vertrags-Kuerzung),
+Gesamteindruck **4** (Diff ausschliesslich auf den drei Maengeln, 1280 = 2x
+nearest AE 0, Palette eingehalten). „muss neu: —".
+
+**Bekannte, nicht blockierende Punkte (AD, nicht diese Lane):**
+1. Banner-Copy kuerzt den Wert weg („ZEIT,…") — 26-Zeichen-Vertrag aus
+   m10-text-wrap, bewusst unangetastet; eigene Karte/Entscheidung noetig.
+2. Trennlinien-Ende (y 246) liegt 1 px neben der Bestwert-Box (rechte Kante
+   x 283, Box-Unterkante y 249) → optischer T-Knoten; Bestand seit m10, nicht
+   durch diese Lane verursacht (Geometrie war tabu).
+3. Rahmen (`mist`, 4,16) gegen `paleMist`-Fuellung nur 1,48:1 — graue Balken
+   lesen als Block, goldene als Streifen. Bewusster Kompromiss: eine dunklere
+   Kante (#5a6a74) wuerde die 3:1-Grenze gegen das Panel reissen; die 5-px-
+   Flaeche ist die harte Grenze fuer die Fuellung.
 
 
+
+
+
+## Offene Punkte (fuer die Uebernahme in GAME.md)
+
+- **Banner-Copy (A1)**: Inhalt wird bei mehr als zwei Bestwert-Labels auf
+  `NEUER BESTWERT: ZEIT,..` gekuerzt (23/26 Zeichen, kein Ueberlauf). Eine
+  kuerzere Formulierung (z. B. `BESTWERT: …`) braucht eine Entscheidung ueber den
+  26-Zeichen-Vertrag aus `m10-text-wrap` — nicht in dieser Lane.
+- **Trennlinien-Ende**: Die 1-px-Linie endet 3 px ueber der Bestwert-Box und
+  laeuft 1 px neben ihr (T-Knoten, AD 4,5). Bestand; Geometrie war in dieser
+  Lane tabu (nur Tinte). Hebel: `layoutResultRows().divider` + Szenen-Rect
+  gemeinsam auf die Box-Oberkante kuerzen, mit Neu-Abnahme.
+- **Zwei Balkensprachen**: Rahmen gegen `paleMist`-Fuellung 1,48:1 (goldene
+  Balken lesen als 5-px-Streifen, graue als Block). Tolerierbar (AD);
+  Alternative waere ein Rahmen INNERHALB der 5 px oder eine Vertragsentscheidung
+  zur Fuellfarbe.
+- `RESULTS_INK`/`resultsInkReport()` sind jetzt die einzige Tintenquelle des
+  Ergebnis-Screens; weitere UI-Kontrast-Punkte koennen dasselbe Werkzeug nutzen
+  (Probe `scripts/m11-ui-results-kontrast-probe.mjs`).
