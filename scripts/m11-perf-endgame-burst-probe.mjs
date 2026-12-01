@@ -298,6 +298,9 @@ try {
     result.fastForward = { reached, ms: Date.now() - ffT0, tick: await page.evaluate(() => window.__lf3dSimBind.source.tickNow()) };
     await page.evaluate(() => { window.__lfScale = 1; });
     result.combatEnabled = await page.evaluate(() => window.__lfEnableCombat());
+    if (argv.includes("--nofx")) {
+      result.fxDisabled = await page.evaluate(() => { window.__lf3d.fx.dispose(); return true; });
+    }
     await page.waitForTimeout(2500); // Kampf anlaufen lassen (Projektile/Treffer)
     if (SHOTS) await page.screenshot({ path: join(OUT, `m11-perf-burst-${TAG}-m25-vorlast.png`) });
     result.m25 = { measure: await measure(SECONDS), state: await snapshot() };
