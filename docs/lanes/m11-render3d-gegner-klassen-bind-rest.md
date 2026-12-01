@@ -130,9 +130,46 @@ Gate K2:
 Beleg: `~/games/.evidence/m11-render3d-gegner-klassen-bind-rest/k2.json`.
 `compressed` ist erwartungsgemäß noch `null` (KTX2 folgt in K4).
 
-## K3 — ghoul + wraith Re-Import
+## K3 — ghoul + wraith Re-Import: gebaut, AD-FAIL, zurückgebaut
 
-(folgt)
+Gebaut mit `scripts/m11-gegner-klassen-bind-rest-reimport.mjs` (importiert
+`decodePng`, `importAtlas`, `encodePngRgba`, `countCellEdges` aus
+`m11-enemy-zellframing-rest-b.mjs`; kein Schmieden, kein PC-Worker) aus den
+AD-PASS-Albedos:
+
+| Typ | doneDir | Albedo | sha256-16 | srcCell | Fenster | Atlas (temporär) |
+|---|---|---|---|---|---|---|
+| ghoul | `20261129-143945-ghoul-b130` | 2232² | `37022eaae8dd58ed` | 279 | 299 @ (-13,-12) | 384² `d6195fa411243cb0` |
+| wraith | `20261129-143945-wraith-b06f` | 2216² | `2671399ecc3909ba` | 277 | 298 @ (-10,-12) | 384² `f0807228d8264bcd` |
+
+Technische Gates waren grün: 384x384 RGBA, 16/16 Zellen mit Inhalt,
+0/16 TOP, 0/16 BOT (`countCellEdges`, Alpha 8), Zeile 3 = Spiegel Zeile 1.
+
+**art-director: FAIL** (Vorabbogen
+`shots/abnahme/m11-gegner-klassen-bind-rest-ghoul-wraith.png`, je Typ
+alter 4x4-Atlas | neuer 4x4-Atlas | ZIELBILD):
+
+- **ghoul 3/5** — Identität/Reihen lesbar und besser als ALT, aber kein
+  Paletten-Snap (0,0 % palettenexakt, 6 742 Farben), 21,5 % halbtransparenter
+  Alpha-Saum, 0 Ink-Pixel, Rückenreihe detailarm, Key-Light kippt in der
+  Spiegelreihe.
+- **wraith 2/5** — 24,6 % aller Figurpixel reines `#FFFFFF` (ALT 4,5 %),
+  Kopf 55–60 % der Figurhöhe als geschlossener Kegel (ALT ≈ 40 %), in 3 von 4
+  Reihen schlechter als ALT.
+
+**Rückbau laut K3-Vertrag:** `git checkout main -- public/v2/enemies/ghoul/
+public/v2/enemies/wraith/` (live wieder d0a6 / b845); `tests/render3d-
+zellframing-rest-b.test.ts:40` auf b845 zurückgepinnt; die K3-Pins der neuen
+Testdatei entfernt. Kein zweiter Import-Hebel in dieser Lane. Befund +
+Kandidat (Wraith-Neu-Schmiede, Ghoul-Nachbesserung Kontur/Palette/Ramp) in
+`/home/ai/games/.dispatch/requests.md`.
+
+Der Re-Import-Skript und der Vorabbogen bleiben als Werkzeug/Beleg im Repo;
+die Live-Atlanten von ghoul/wraith sind bytegleich zu main.
+
+Gate K3: rest-a + rest-b + neue Testdatei grün; `reimport.json` dokumentiert
+den technisch grünen, gestalterisch abgelehnten Lauf.
+Beleg: `~/games/.evidence/m11-render3d-gegner-klassen-bind-rest/reimport.json`.
 
 ## K4 — KTX2-Neubake
 
