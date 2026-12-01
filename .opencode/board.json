@@ -51752,7 +51752,7 @@
       "id": 32894,
       "title": "m11-render3d-props-rim-gruppen-gain K0: VERIFY-FIRST — Strich auf heutigem main reproduzieren (Luma + 8x-Crop)",
       "description": "Probe aus Branch m11-render3d-props-rim-nahband auf heutigen main uebernehmen (scripts/m11-props-rim-gruppen-gain-probe.mjs), 1280x720 eingefrorener Frame, Luma-Rim-Anteil + 8x-Crop der Strich-Komponenten. Abnahme: JSON+PNG unter ~/games/.evidence/m11-render3d-props-rim-gruppen-gain/ mit Renderer-String (kein SwiftShader) und 0 JS-Fehlern; Strich-Kandidaten mit Luma genannt. Ist der Strich nicht mehr reproduzierbar: Befund committen, Karte gegenstandslos, KEINE src-Aenderung.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
@@ -51764,10 +51764,15 @@
           "at": "2026-12-01T16:34:06Z",
           "by": "build",
           "text": "doing → review: K0 negativ: Strich auf main nicht mehr reproduzierbar (Rim-Beitrag 78,5 -> 18,9 Luma; Region 44,2 -> 9,3). Ursache 79d5f7e50 resp. Merge 928066ef (MOON_RIM_SIL_NEAR_GAIN 0,18). Beleg ~/games/.evidence/m11-render3d-props-rim-gruppen-gain/ + shots/abnahme/m11-props-rim-gruppen-gain-k0-vergleich.png, Commit 574df7990. Keine src-Aenderung."
+        },
+        {
+          "at": "2026-12-01T16:35:50Z",
+          "by": "build",
+          "text": "review → done: K0 abgeschlossen (Commit 574df7990 + d44d80f61, .lane-done): Strich -76 %, keine src-Aenderung; K1-K5 gegenstandslos."
         }
       ],
       "created": "2026-12-01T16:20:11Z",
-      "updated": "2026-12-01T16:34:06Z"
+      "updated": "2026-12-01T16:35:50Z"
     },
     {
       "id": 32895,
