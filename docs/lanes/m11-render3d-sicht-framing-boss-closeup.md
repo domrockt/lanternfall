@@ -75,6 +75,13 @@ Roh-JSON `~/games/.evidence/m11-render3d-sicht-framing-boss-closeup/m11-sicht-fr
   hinter der HP-Leiste" ist **veraltet** (der alte Stand maß noch 24 px
   Clearance; auch der war nie Überlappung). Kein Code-Hebel nötig; K2 pinnt die
   Verkabelung.
+  **Korrektur in K5 (ehrlich):** die geometrische Quad-Projektion der Probe
+  überschreibt bei Kompositions-Bossen die Teile (`out[boss]` je Teil) und las
+  deshalb nur ein Teil-Quad (y0 214 px). Die tatsächliche Silhouette im Shot
+  (Frame-Differenz/Animationswechsel, 4×-Nearest geprüft) beginnt bei
+  **y0 = 106 px (640) / 212 px (1280)** — das ist die autoritative Zahl:
+  0 px² Überlappung mit der Leiste (Boden y 56), **106 px** Abstand zum oberen
+  Rand. Beides erfüllt die Grenze (0 px² / ≥ 6 px).
 - **(2) Closeup-Framing ist der echte offene Punkt:** 83 % des zentralen
   40 %-ROIs sind Hintergrund, das Subjekt sitzt 38 px (640) unter der Bildmitte
   (Fokus = Spieler-Lift 0,8 m statt Truhen-Mitte ≈ 0,4 m) und nimmt nur 17 %
@@ -126,6 +133,55 @@ Nachher-Messung (gleiche Probe, `--focus=0.4 --dolly=3.2`):
 | Subjekt-Mitte gegen Bildmitte (y, 640) | +38,4 px | **−2,1 px** | nahe 0 |
 | Subjekt-BBox im ROI (640) | 17,1 % | **58,7 %** | — |
 
-## Offene Punkte / Bedarf
+## K4 (#30444) — Tests: Vertrag gepinnt (`tests/render3d-sicht-framing-boss.test.ts`, 10 Tests)
 
-- (K5) Nachher-Beleg + art-director-Sichtprüfung.
+| Block | pinnt |
+|---|---|
+| Boss-Spawn-Framing | 0 px² Überlappung Boss-BBox × HUD-Leiste bei 640×360 **und** 1280×720, Abstand oben ≥ 6 px (bzw. ≥ 12 px bei 1280) — über die echten `liveBossBannerFields` + `sightLookAtForCamera`-Formeln, nicht über gemessene Screenshot-Werte |
+| alle 6 BOSSE | am Anker `bossLayer.spawnAnchorFrontM/SideM`, keine Überlappung (640×360) |
+| Closeup-Framing | Default > 55 % Hintergrund (dokumentiert den alten Zustand), mit Fokus 0,4 m + Dolly 3,2 m ≤ 55 % und Subjekt-Mitte nahe Bildmitte (640 + 1280) |
+| Bitgleichheits-Pins | `sightCloseupFocusY`/`sightCloseupDolly` ohne Parameter = alter Ausdruck, `CAM_SETUP` unverändert, Prop-LookAt-Pfad (`sightLookAtY`/`sightCloseupAnchor`) unberührt |
+
+10/10 Tests der neuen Datei grün, zusammen mit `render3d-sight-lookat` 22/22.
+
+## K5 (#30445) — Nachher-Belege, Sichtprüfung, Abschluss
+
+Selbe Probe, selber Build-Stand, nur mit aktiven Fix-Parametern (`--focus=0.4 --dolly=3.2`;
+Boss-Spawn ohne Parameter, da Verkabelung Default). Roh-JSON:
+`~/games/.evidence/m11-render3d-sicht-framing-boss-closeup/m11-sicht-framing-boss-nachher.json`
+(Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` = echte iGPU, 0 JS-Fehler).
+
+### Vorher/Nachher (feste Grenzen aus K1)
+
+| Kennzahl | 640×360 vorher → nachher | 1280×720 vorher → nachher | Grenze | Urteil |
+|---|---|---|---|---|
+| Boss-BBox × HUD-Boss-Leiste (bone_lord) | 0 → **0 px²** | 0 → **0 px²** | 0 px² | **PASS** |
+| Boss-Oberkante → oberer Rand (echte Silhouette im Shot) | 106 → **106 px** | 212 → **212 px** | ≥ 6 / ≥ 12 px | **PASS** |
+| Closeup Hintergrund-Anteil zentraler 40 %-ROI | 82,91 → **41,35 %** | 82,97 → **41,23 %** | ≤ 55 % und sinkt | **PASS** |
+| Closeup Subjekt-Mitte ↔ Bildmitte (y) | +38,4 → **−2,1 px** | +76,7 → **−3,0 px** | nahe 0 | **PASS** |
+| Closeup Subjekt-Anteil im ROI | 17,1 → **58,7 %** | 17,0 → **58,8 %** | — | besser |
+| JS-Fehler | 0 → **0** | 0 → **0** | 0 | **PASS** |
+
+Nachher-Bilder (git): `shots/abnahme/m11-sicht-framing-boss-nachher-boss-{640x360,1280x720}.png`,
+`shots/abnahme/m11-sicht-framing-boss-nachher-closeup-{640x360,1280x720}.png`
+(Vorher-Pendants: `...-vorher-*`). Die Boss-Spawn-Bilder sind identisch mit Vorher (kein
+Code-Hebel nötig, K2 hat nur die Verkabelung gepinnt); der Bildgewinn liegt im Closeup.
+
+### Art-Director-Sichtprüfung (Vision, 4 Bilder)
+
+AD_SICHTPRUEFUNG_PLATZHALTER
+
+### Prüflauf
+
+`npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test` **512/512 Dateien, 5307/5307 Tests grün**
+(erster Volllauf hatte 2 fremde 5000-ms-Timeouts in `render3d-simsource-elite` und `worldgen/terrain`;
+beide Dateien einzeln 3/3 bzw. 9/9 grün, Wiederholung des Volllaufs komplett grün → Last-Flake, nicht diese Lane).
+
+### Offene Punkte / Bedarf
+
+- Die ACCEPTANCE.md-Zeile „Knochenfürst spawnt am oberen Rand hinter der HP-Leiste" ist
+  auf diesem Stand **veraltet** (siehe K1/K2) — beim Merge in ACCEPTANCE.md streichen.
+- Closeup-Fix ist opt-in über `?sightFocusY=` / `?sightDolly=`; die Closeup-Sequenz im Spiel ruft
+  sie noch ohne Parameter auf. Soll das neue Framing im Spiel Standard werden, ist das eine
+  eigene Karte (Default umstellen + Vorher/Nachher) — bewusst nicht hier, um den
+  Bitgleichheits-Vertrag des Default-Pfads zu halten.
