@@ -1328,8 +1328,8 @@ export const VOID_FLOOR_TINT = 0.85;
  */
 export const OUTER_FLOOR_ZONES = [
   { toM: 10, tint: VOID_FLOOR_TINT },
-  { toM: 20, tint: 0.22 },
-  { toM: VOID_FLOOR_EXTENT_M, tint: 1.7 },
+  { toM: 20, tint: 0.4 },
+  { toM: VOID_FLOOR_EXTENT_M, tint: 1.15 },
 ] as const;
 
 /** Reine Funktion: Tint der Außenboden-Zone für Abstand d (m) zur Feldkante. */
@@ -1349,7 +1349,7 @@ export const OUTER_FOG_BANK = {
   atM: 24,
   hMinM: 8,
   hMaxM: 15,
-  gain: 2.45,
+  gain: 1.18,
   /* K4-Nachbesserung (Gate G3/G2): die Bank war EINE Plane in einem Ton
    * (Probe: rechts kein Pixel über Luma 70, std 20,4 < Gate 25,8). Eine
    * zweite, tiefere Bank bei 30 m mit eigener Höhe/Helligkeit staffelt die
@@ -1357,7 +1357,7 @@ export const OUTER_FOG_BANK = {
   backAtM: 30,
   backHMinM: 5,
   backHMaxM: 12,
-  backGain: 2.05,
+  backGain: 1.1,
 } as const;
 
 /**
@@ -1371,11 +1371,11 @@ export const OUTER_FOG_BANK = {
  * Farben. Die Nebelbank (OUTER_FOG_BANK) steht zwischen Reihe 16 und 34.
  */
 export const OUTER_RIDGE_ROWS = [
-  { distM: 8, hMinM: 2, hMaxM: 5.5, depthM: 5, faceTint: 0.3, crestTint: 1.9 },
-  { distM: 16, hMinM: 3, hMaxM: 7, depthM: 6, faceTint: 0.26, crestTint: 2.2 },
-  { distM: 34, hMinM: 6, hMaxM: 12, depthM: 10, faceTint: 0.24, crestTint: 2.0 },
-  { distM: 62, hMinM: 8, hMaxM: 16, depthM: 14, faceTint: 0.24, crestTint: 1.9 },
-  { distM: 120, hMinM: 10, hMaxM: 20, depthM: 18, faceTint: 0.24, crestTint: 1.8 },
+  { distM: 8, hMinM: 2, hMaxM: 6, depthM: 5, faceTint: 0.8, crestTint: 1.2 },
+  { distM: 16, hMinM: 3, hMaxM: 8, depthM: 6, faceTint: 0.78, crestTint: 1.25 },
+  { distM: 34, hMinM: 6, hMaxM: 13, depthM: 10, faceTint: 0.76, crestTint: 1.2 },
+  { distM: 62, hMinM: 8, hMaxM: 17, depthM: 14, faceTint: 0.74, crestTint: 1.15 },
+  { distM: 120, hMinM: 10, hMaxM: 21, depthM: 18, faceTint: 0.72, crestTint: 1.1 },
 ] as const;
 
 /** K2 (kulisse-fix-sued): Vertikal-Gradient der Felswände — Fuß-Faktor,
@@ -1832,7 +1832,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
           const t1 = from + ((to - from) * (s + 1)) / n;
           const h = layer.hMin + (layer.hMax - layer.hMin) * hashR(s, salt, SEED ^ 0xf1b1);
           const top = floorY + h;
-          const gain = layer.gain * (0.82 + 0.36 * hashR(s, salt ^ 0x11, SEED ^ 0xf1b2));
+          const gain = layer.gain * (0.94 + 0.12 * hashR(s, salt ^ 0x11, SEED ^ 0xf1b2));
           const view: [number, number, number] = axis === "x" ? [-outward, 0, 0] : [0, 0, -outward];
           const mark = buf.pos.length / 3;
           if (axis === "x") {
@@ -1880,12 +1880,21 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     row: (typeof OUTER_RIDGE_ROWS)[number],
   ) => {
     const n = Math.ceil((to - from) / 3.2);
+    // AD-Runde 1, Must-fix 4 („keine Oberflächenstruktur"): die Kämme laufen
+    // über den FELS-Pfad (Rolle 1/2, triplanar Wandtextur + Mooskrone + AO-Fuß)
+    // statt als flache GULF-Füllfläche — Stein-/Schichtstruktur statt Pappe.
+    const ridgeRole = axis === "x" ? ROCK_ROLE_Z : ROCK_ROLE_X;
     for (let s = 0; s < n; s++) {
       const t0 = from + ((to - from) * s) / n;
       const t1 = from + ((to - from) * (s + 1)) / n;
-      const h = row.hMinM + (row.hMaxM - row.hMinM) * hashR(s, salt, SEED ^ 0x6b1c);
-      const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 6;
-      const depth = row.depthM * (0.8 + 0.4 * hashR(s, salt ^ 0x88, SEED ^ 0x6b1f));
+      // AD-Runde 1 („Wellblech-Rhythmus"): jede Reihe wird in einzelne Hügel
+      // zerlegt — ~1/3 der Segmente sind Senken (Höhe ×0,35), die Kamm-Linie
+      // bricht damit auf und läuft nicht als Sägezahn durch.
+      const hh = hashR(s, salt, SEED ^ 0x6b1c);
+      const hNotch = hh < 0.34 ? 0.35 : 1;
+      const h = (row.hMinM + (row.hMaxM - row.hMinM) * hh) * hNotch;
+      const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 10;
+      const depth = row.depthM * (0.6 + 1.0 * hashR(s, salt ^ 0x88, SEED ^ 0x6b1f));
       const at0 = at + dJit;
       const faceTint = row.faceTint * (0.85 + 0.3 * hashR(s, salt ^ 0x99, SEED ^ 0x6b20));
       const crestTint = row.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0xaa, SEED ^ 0x6b21));
@@ -1893,8 +1902,8 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         // Kamm-Face zur Karte (+x bei West-Kamm), Deckfläche nach außen
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [at0, floorY, t0], [at0, floorY, t1], [at0, floorY + h, t1], [at0, floorY + h, t0], [-outward, 0, 0], faceTint);
-        barrierWeights(buf, mark, GULF);
-        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY + h, floorY);
+        barrierWeights(buf, mark, ROCK);
+        barrierRock(buf, mark, ridgeRole, floorY + h, floorY);
         const mark2 = buf.pos.length / 3;
         barrierQuad(
           buf,
@@ -1905,13 +1914,13 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
           [0, 1, 0],
           crestTint,
         );
-        barrierWeights(buf, mark2, GULF);
-        barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, floorY + h, floorY);
+        barrierWeights(buf, mark2, ROCK);
+        barrierRock(buf, mark2, ridgeRole, floorY + h, floorY);
       } else {
         const mark = buf.pos.length / 3;
         barrierQuad(buf, [t0, floorY, at0], [t1, floorY, at0], [t1, floorY + h, at0], [t0, floorY + h, at0], [0, 0, -outward], faceTint);
-        barrierWeights(buf, mark, GULF);
-        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY + h, floorY);
+        barrierWeights(buf, mark, ROCK);
+        barrierRock(buf, mark, ridgeRole, floorY + h, floorY);
         const mark2 = buf.pos.length / 3;
         barrierQuad(
           buf,
@@ -1922,8 +1931,8 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
           [0, 1, 0],
           crestTint,
         );
-        barrierWeights(buf, mark2, GULF);
-        barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, floorY + h, floorY);
+        barrierWeights(buf, mark2, ROCK);
+        barrierRock(buf, mark2, ridgeRole, floorY + h, floorY);
       }
     }
   };
