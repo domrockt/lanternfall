@@ -48302,7 +48302,7 @@
       "id": 30283,
       "title": "m11-render3d-aussenflaeche-tint K4: Nachher-Probe + Zahlen-Gate + AD",
       "description": "Gleiche Probe --tag nachher. Gate: Anteil groesste Einheitsflaeche rechte Haelfte >=30 % kleiner, distinkte Farben (>=0,02 % Anteil) >=50 % mehr, Luma-Stddev rechte Haelfte >=50 % mehr (gegen Vorher-JSON). AD-Urteil gegen ZIELBILD >=4/5 (art-director), Belege in ~/games/.evidence + shots/abnahme/m11-aussenflaeche-tint-{vorher,nachher}-overview.png. Abnahme: alle 3 Gates erfuellt ODER begruendete, vorher dokumentierte Teil-Erfuellung; AD>=4/5.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T07:41:10Z",
@@ -48313,19 +48313,40 @@
           "at": "2026-12-01T07:52:21Z",
           "by": "build",
           "text": "AD-Runde 1: FAIL 2/5 (helle Platten #4369A7 + schwarze Massen #010308, Wellblech). R2-Umbau (Commit dbbb76d2): K\u00e4mme auf Fels-Pfad (Textur/Mooskrone/AO), faceTint 0,72-0,80, crest 1,10-1,25, H\u00fcgel-Senken, Nebel 1,18/1,10. Endstand rechts: flat 0,2117 (Gate \u2713, -49 %), colors 1029 (-3,4 %), std 17,31 (-32,9 %, siehe Gate-Konflikt in der Lane-Doku), edge 0,0307 \u2713, links 0,2359 \u2713, 0 JS-Fehler. AD-Runde 2 l\u00e4uft."
+        },
+        {
+          "at": "2026-12-01T08:00:35Z",
+          "by": "build",
+          "text": "Endstand 07:59Z (Commit 6522ad29): rechts flat 0,1818 (Gate \u2713 -56 %), colors 1107 (Gate \u2713 +56 %), edge 0,0421 \u2713, links 0,2423 \u2713, std 17,48 (G3 offen, mit AD-Latte mathematisch unerfuellbar: std<=25 in [12,62]). AD R1 2/5 + R2 2/5 (Muster-Problem gel\u00f6st, Rest: Ma\u00dfstab/Detaildichte, schwarze Wandfl\u00e4chen per Rolle 5 + Ambient adressiert). Kein AD-PASS -> kein .lane-done. Folgekarten #30546-#30548, Eskalation an Lead (Gate a/b) 08:12Z."
+        },
+        {
+          "at": "2026-12-01T08:00:36Z",
+          "by": "build",
+          "text": "doing \u2192 review: K4 abgeschlossen und belegt (Commit 6522ad29 + Doku 9aebe648); AD-Abnahme offen (2/5), Gate G3 als widerspr\u00fcchlich eskaliert."
         }
       ],
       "created": "2026-12-01T05:42:28Z",
-      "updated": "2026-12-01T07:52:21Z"
+      "updated": "2026-12-01T08:00:36Z"
     },
     {
       "id": 30284,
       "title": "m11-render3d-aussenflaeche-tint K5: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-aussenflaeche-tint.md mit Vorher/Nachher-Zahlen, AD-Urteil, offenen Punkten; .lane-done im Worktree-Root. Abnahme: tsc rc=0, npm run build rc=0, volle Suite gruen, git status sauber (keine Hilfsordner), .lane-done committet.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T08:00:45Z",
+          "by": "build",
+          "text": "todo \u2192 doing: Doku + Abschluss (Commit 9aebe648): K4-Endstand, AD-Historie R1/R2, Gate-Unerfuellbarkeit belegt, Folgekarten #30546-#30548, Spiel-Kamera-Regression 4/4 Kanten 0 JS-Fehler."
+        },
+        {
+          "at": "2026-12-01T08:00:45Z",
+          "by": "build",
+          "text": "doing \u2192 review: Lane-Doku vollst\u00e4ndig (docs/lanes/m11-render3d-aussenflaeche-tint.md, Commits 9aebe648). .lane-done bewusst NICHT gesetzt: AD 2/5 und Gate G3 offen (Eskalation an Lead 08:12Z, Optionen a/b)."
+        }
+      ],
       "created": "2026-12-01T05:42:28Z",
-      "updated": "2026-12-01T05:42:28Z"
+      "updated": "2026-12-01T08:00:45Z"
     },
     {
       "id": 30546,
