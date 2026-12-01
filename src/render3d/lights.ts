@@ -40,7 +40,15 @@
  */
 import * as THREE from "three";
 import { PAL, C } from "../palette";
-import { applyLanternReaction, LF_VWORLD_DECL_RE, type LanternUniforms } from "./materials";
+import {
+  applyLanternReaction,
+  applyToonBands,
+  toonBandUniforms,
+  LF_VWORLD_DECL_RE,
+  TOON_POOL_RADIUS_M,
+  type LanternUniforms,
+  type ToonBandUniforms,
+} from "./materials";
 import { PROP_PILZ_EMISSIVE } from "./props";
 import { FX_LIGHT_V2 } from "./fxLights";
 import {
