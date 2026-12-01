@@ -22,7 +22,9 @@ import {
   SIM_EVENTS_TICK_HZ,
   SIM_EVENT,
   SIM_WEAPON_ID,
+  SIM_WEAPON_ID_BY_ID,
   SimEventRing,
+  simWeaponIdOf,
   type SimEvent,
 } from "../src/sim/events";
 import { simAnchorView, SimView, type EnemyCoreArrays } from "../src/sim/view";
@@ -231,6 +233,96 @@ describe("SimView: Anker-Parität und Sicht", () => {
     };
     return e;
   }
+});
+
+// ── 2b. Waffen-Kennung im HIT-Event (Lane m11-render3d-hit-waffen-id, K3) ────
+
+describe("SimEvent.weaponId: Ring, Producer, Nicht-HIT-Determinismus, Slot-Vertrag", () => {
+  it("(a) Ring-Round-trip: pushHit traegt die Kennung, alle anderen Events NONE", () => {
+    const ring = new SimEventRing(8);
+    ring.pushHit(1, 5, 10, 20, 7, SIM_WEAPON_ID.frost);
+    ring.pushSpawn(2, 6, 30, 40, true);
+    ring.pushDeath(3, 6, 30, 40, true);
+    ring.pushChest(4, 50, 60);
+    ring.pushBoss(5, 2, 70, 80);
+    ring.pushLevelUp(6, 9);
+    ring.pushHit(7, 5, 10, 20, 7); // ohne Argument → NONE
+    const seen: SimEvent[] = [];
+    ring.drain({ onSimEvent: (e) => seen.push({ ...e }) });
+    expect(seen[0].weaponId).toBe(SIM_WEAPON_ID.frost);
+    expect(seen[6].weaponId).toBe(SIM_WEAPON_ID.NONE);
+    for (const i of [1, 2, 3, 4, 5]) {
+      expect(seen[i].weaponId).toBe(SIM_WEAPON_ID.NONE);
+    }
+  });
+
+  it("(a2) simWeaponIdOf: Basiswaffen stabil, Evolutions/leer/unbekannt → NONE", () => {
+    expect(SIM_WEAPON_ID_BY_ID).toEqual({
+      ember: 1, flail: 2, frost: 3, thorn: 4, storm: 5, lantern: 6,
+    });
+    for (const [name, id] of Object.entries(SIM_WEAPON_ID_BY_ID)) {
+      expect(simWeaponIdOf(name)).toBe(id);
+    }
+    expect(simWeaponIdOf("phoenix")).toBe(SIM_WEAPON_ID.NONE);
+    expect(simWeaponIdOf("eternal_winter")).toBe(SIM_WEAPON_ID.NONE);
+    expect(simWeaponIdOf("gibts-nicht")).toBe(SIM_WEAPON_ID.NONE);
+    expect(simWeaponIdOf("")).toBe(SIM_WEAPON_ID.NONE);
+    expect(simWeaponIdOf(null)).toBe(SIM_WEAPON_ID.NONE);
+    expect(simWeaponIdOf(undefined)).toBe(SIM_WEAPON_ID.NONE);
+  });
+
+  it("(b) Produzent Run.ts setzt die Kennung aus dem Trefferpfad (Quelltext-Vertrag)", () => {
+    // Run.onHit ist Szenen-Glue (Phaser, private Closure) — nicht ohne Fenster
+    // instanziierbar. Geprueft wird daher die einzige Produktions-Push-Stelle:
+    // genau EIN pushHit im src-Baum, 6. Argument simWeaponIdOf(weaponId).
+    const producers = Object.entries(modMap)
+      .filter(([path]) => path.startsWith("src/"))
+      .filter(([, src]) => /\.pushHit\(/.test(src));
+    expect(producers.map(([p]) => p)).toEqual(["src/scenes/Run.ts"]);
+    const runSrc = modMap["src/scenes/Run.ts"];
+    expect(runSrc).toMatch(/pushHit\([\s\S]{0,200}?simWeaponIdOf\(weaponId\)\)/);
+    expect(runSrc).toContain('import { SimEventRing, simWeaponIdOf } from "../sim/events"');
+  });
+
+  it("(e) Nicht-HIT-Events: Kennung NONE und Event-Hash bitgleich zum Vorher-Vertrag", () => {
+    const ring = new SimEventRing(8);
+    ring.pushSpawn(10, 1, 100, 200);
+    ring.pushDeath(11, 1, 100, 200, true);
+    ring.pushChest(12, 300, 400);
+    ring.pushBoss(13, 2, 500, 600);
+    ring.pushLevelUp(14, 7);
+    const events: SimEvent[] = [];
+    ring.drain({ onSimEvent: (e) => events.push({ ...e }) });
+    expect(events.every((e) => e.weaponId === SIM_WEAPON_ID.NONE)).toBe(true);
+    // FNV-1a ueber die SECHS Vorher-Felder (kind,tick,index,x,y,aux) — das neue
+    // Feld ist bewusst NICHT Teil des Hashes, damit Nicht-HIT-Stroeme bitgleich
+    // bleiben. Literal vor dem Fix berechnet (Lane-Karte #32843).
+    const hash = (() => {
+      const str = events.map((e) => [e.kind, e.tick, e.index, e.x, e.y, e.aux].join(",")).join(";");
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = (h * 0x01000193) >>> 0;
+      }
+      return h.toString(16);
+    })();
+    expect(hash).toBe("e79678e9");
+  });
+
+  it("(f) Slot-/Groessenvertrag: ein Feld mehr, gleiche Objekte, keine Allokation je Push", () => {
+    const ring = new SimEventRing(4);
+    const before: unknown[] = [];
+    ring.pushSpawn(0, 1, 2, 3);
+    ring.drain({ onSimEvent: (e) => before.push(e) });
+    const slot = before[0] as SimEvent;
+    expect(Object.keys(slot)).toEqual(["kind", "tick", "index", "x", "y", "aux", "weaponId"]);
+    for (let i = 0; i < 500; i++) {
+      ring.pushHit(i, i % 4, i, i, 1, SIM_WEAPON_ID.flail);
+      ring.drain({ onSimEvent: (e) => { if (e !== slot) throw new Error("neues Slot-Objekt"); } });
+    }
+    expect(DEFAULT_SIM_EVENT_CAPACITY).toBe(512);
+    expect(ring.capacity).toBe(4);
+  });
 });
 
 // ── 3. Guards über den echten src-Baum ───────────────────────────────────────
