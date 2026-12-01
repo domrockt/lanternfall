@@ -48,6 +48,10 @@ const FOCUS = FOCUS_ARG ? Number(FOCUS_ARG.slice(8)) : null;
 /** K3: Dolly auf der Blickachse (m) — nur für den Nachher-Lauf (0 = Bestand). */
 const DOLLY_ARG = process.argv.find((a) => a.startsWith("--dolly="));
 const DOLLY = DOLLY_ARG ? Number(DOLLY_ARG.slice(8)) : 0;
+/** K5/AD: Aufnahmezeitpunkt nach dem Öffnungs-Event (s). Default 0,4 s (Bestand);
+ *  AD-Befund: 0,4 s liegt im Öffnungs-Blitz (Bild taghell) → 1,0–1,2 s. */
+const BURST_ARG = process.argv.find((a) => a.startsWith("--burst="));
+const BURST_S = BURST_ARG ? Number(BURST_ARG.slice(8)) : 0.4;
 
 const DIST = resolve("dist");
 const EVIDENCE = resolve(homedir(), "games/.evidence/m11-render3d-sicht-framing-boss-closeup");
@@ -69,8 +73,6 @@ const THRESHOLDS = {
   rendererMustBeReal: true,
   jsErrorsMax: 0,
 };
-
-const BURST_S = 0.4;
 
 const log = (m) => console.log(`[m11-sicht-framing] ${m}`);
 
