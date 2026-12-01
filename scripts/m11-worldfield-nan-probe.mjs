@@ -198,9 +198,22 @@ try {
     let killed = null;
     let lastLoopFrame = 0;
     while (Date.now() - t0 < limit) {
-      const s = await page.evaluate(() => {
+      const s = await page.evaluate(async () => {
         const src = globalThis.__lf3dSimBind?.source;
+        // Höhen-Korridor im Live-Pfad: heightNearest an Spielerposition + Umfeld.
+        if (!globalThis.__lfWF) globalThis.__lfWF = await import("/src/render3d/worldfield.ts");
+        const wf = globalThis.__lfWF;
+        // Sim-Positionen sind PIXEL (32 px/m) — worldfield erwartet METER.
+        const px = (src?.px ?? 0) / 32, py = (src?.py ?? 0) / 32;
+        const hs = [0, 1, 2, 3, 4, 5].map((i) => {
+          const dx = [0, 1, -1, 0, 0, 2][i];
+          const dz = [0, 0, 0, 1, -1, -2][i];
+          return wf.heightNearest(px + dx, py + dz);
+        });
         return {
+          hMin: Math.min(...hs),
+          hMax: Math.max(...hs),
+          hFinite: hs.every((v) => Number.isFinite(v)),
           tick: src?.tickNow?.() ?? null,
           frame: window.__lf3d?.info?.render?.frame ?? null,
           alive: src?.aliveCount ?? null,
@@ -236,6 +249,13 @@ try {
       tickEnd: s1.tick ?? null,
       pxRange: [s0.px ?? null, s1.px ?? null],
       nonFinitePlayerSamples: samples.filter((s) => !finite(s.px) || !finite(s.py)).length,
+      nonFiniteHeightSamples: samples.filter((s) => s.hFinite === false).length,
+      heightCorridor: (() => {
+        const hs = samples.filter((s) => finite(s.hMin) && finite(s.hMax));
+        if (!hs.length) return null;
+        const r3 = (v) => Math.round(v * 1000) / 1000;
+        return { min: r3(Math.min(...hs.map((s) => s.hMin))), max: r3(Math.max(...hs.map((s) => s.hMax))) };
+      })(),
       firstSample: s0,
       lastSample: s1,
       trail: samples.filter((_, i) => i % 20 === 0).slice(-40),
@@ -279,6 +299,8 @@ console.log(
             frame: [result.drift.frameStart, result.drift.frameEnd],
             tick: [result.drift.tickStart, result.drift.tickEnd],
             nonFinitePlayerSamples: result.drift.nonFinitePlayerSamples,
+            nonFiniteHeightSamples: result.drift.nonFiniteHeightSamples,
+            heightCorridor: result.drift.heightCorridor,
           }
         : null,
       jsErrors: result.jsErrors.length,
