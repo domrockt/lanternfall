@@ -189,6 +189,8 @@ function decodePng(path: string): { w: number; h: number; rgba: Uint8Array } {
 interface SpriteStats {
   colors: number;
   semiAlpha: number;
+  /** transparente Pixel mit RGB != 0 (additiver Shader ignoriert Alpha -> Geister) */
+  ghost: number;
   maxLuma: number;
   bbox: { x: number; y: number; w: number; h: number };
 }
@@ -196,6 +198,7 @@ interface SpriteStats {
 function stats(rgba: Uint8Array, w: number, h: number): SpriteStats {
   const colors = new Set<number>();
   let semiAlpha = 0;
+  let ghost = 0;
   let maxLuma = 0;
   let minX = w;
   let minY = h;
@@ -206,6 +209,7 @@ function stats(rgba: Uint8Array, w: number, h: number): SpriteStats {
       const i = (y * w + x) * 4;
       const a = rgba[i + 3];
       if (a > 0 && a < 255) semiAlpha++;
+      if (a === 0 && (rgba[i] | rgba[i + 1] | rgba[i + 2]) !== 0) ghost++;
       if (a < ALPHA_CUT) continue;
       colors.add((rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2]);
       const L = luma(rgba[i], rgba[i + 1], rgba[i + 2]);
@@ -219,6 +223,7 @@ function stats(rgba: Uint8Array, w: number, h: number): SpriteStats {
   return {
     colors: colors.size,
     semiAlpha,
+    ghost,
     maxLuma,
     bbox: maxX < 0 ? { x: 0, y: 0, w: 0, h: 0 } : { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 },
   };
@@ -241,6 +246,8 @@ describe("m11-fx-atlas-pixel — 83 FX-Sprites spielgerecht gerastert", () => {
     const s = stats(img.rgba, img.w, img.h);
     expect(s.colors, `${name}: sichtbare Farben`).toBeLessThanOrEqual(MAX_TONES);
     expect(s.semiAlpha, `${name}: halbtransparente Pixel`).toBe(0);
+    // Additiver Shader liest tex.rgb ohne Alpha: transparente Pixel müssen RGB 0 sein.
+    expect(s.ghost, `${name}: transparente Pixel mit RGB != 0`).toBe(0);
     expect(s.maxLuma, `${name}: luma > ${LUMA_MAX}`).toBeLessThanOrEqual(LUMA_MAX);
     const [bx, by, bw, bh] = BEFORE_BBOX[name];
     // Form bleibt an Ort und Stelle: Ursprung und Größe je Achse ±15 %.
