@@ -52,10 +52,12 @@ import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, BOSS_SPAWN_ANCHOR_FRONT_M
 import {
   createHudOverlay,
   demoHudCoreState,
+  hudContentScaleStep,
   hudDisplaySize,
   hudViewModelWithBoss,
   LevelupPanelFeed,
   type LevelupPanelFields,
+  levelupCardIndexAt,
   levelupOfferSeed,
   setLevelupPanelSource,
   type BossBannerFields,
@@ -799,8 +801,12 @@ export function createRenderer(options: RendererOptions = {}): void {
   // Panels — Tastatur (1-3 = Angebot wählen, Pfeile = Fokus, Enter/Leer =
   // fokussiertes Angebot) über den pick()-Vertrag des Feeds (v1 pickLevelUp:
   // Panel schließt sofort). Griffe NUR bei offenem Panel (levelupFeed.open) —
-  // sonst null Verhalten-Change für Debug/Mock-Pfade. Maus folgt als eigene
-  // Karte (offener Punkt Lane-Doku).
+  // sonst null Verhalten-Change für Debug/Mock-Pfade.
+  // K3 (m11-render3d-levelup-wahl-echt): MAUS/TOUCH wählt ebenfalls — echter
+  // pointerdown auf das Canvas, Koordinaten über die Anzeige-Skala in die
+  // Content-Auflösung gerechnet und gegen DIESELBEN Kartenrechtecke geprüft,
+  // die das Panel rendert (hud.ts levelupCardIndexAt). Kein DOM-Hit-Test,
+  // keine zweite Geometrie; Treffer außerhalb der Karten = -1 (ignoriert).
   window.addEventListener("keydown", (e: KeyboardEvent) => {
     if (!levelupFeed.open) return;
     const n = lastLevelupFields?.offers.length ?? 0;
@@ -822,6 +828,26 @@ export function createRenderer(options: RendererOptions = {}): void {
       levelupFeed.pick(Math.min(levelupFocus, n - 1));
       e.preventDefault();
     }
+  });
+  window.addEventListener("pointerdown", (e: PointerEvent) => {
+    if (!levelupFeed.open) return;
+    const canvasEl = hudOverlay.canvas;
+    const rect = canvasEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    // Client-Pixel → Backing-Pixel → Content-Auflösung (hudContentScaleStep k,
+    // wie createHudOverlay.draw das Panel plant).
+    const bx = ((e.clientX - rect.left) * canvasEl.width) / rect.width;
+    const by = ((e.clientY - rect.top) * canvasEl.height) / rect.height;
+    const k = hudContentScaleStep(canvasEl.width, canvasEl.height);
+    const idx = levelupCardIndexAt(
+      Math.floor(bx), Math.floor(by),
+      Math.floor(canvasEl.width / k), Math.floor(canvasEl.height / k),
+      lastLevelupFields?.offers.length ?? 0,
+    );
+    if (idx < 0) return;
+    levelupFocus = idx;
+    levelupFeed.pick(idx);
+    e.preventDefault();
   });
 
   // Quelle (K2): injizierte SimSource. K1 (m11-render3d-mocksim-entry-fallback):
@@ -848,6 +874,11 @@ export function createRenderer(options: RendererOptions = {}): void {
   // ein Debug-Mock hat keinen BossMirror und bleibt beim Demo-HUD-Zustand
   // (bitgleich zum alten Fallback-Verhalten).
   const bindSource = injected !== null && !isMockSource ? (injected as SimBindSource) : null;
+  // K3 (m11-render3d-levelup-wahl-echt): Nur der SPIELERMODUS wählt — er hält
+  // die Sim an, bis die Wahl steht, und grantet das gewählte Panel-Angebot.
+  // Bot/ohne Modus behalten den Sofort-Grant im Ereignis (consumeLevelUp,
+  // Angebot 0) — bitgleich.
+  const playerCombat = bindSource?.combatMode === "player";
   // Zustandsquelle (Seam, K1): MIT echter Sim-Bindung liest das HUD die Boss-
   // Banner-Felder je Frame aus dem BossMirror (liveBossBannerFields, K2) —
   // Name/HP/Countdown sind dann echte Sim-Werte, NICHT Demo-Daten. OHNE
@@ -912,6 +943,15 @@ export function createRenderer(options: RendererOptions = {}): void {
   powerupsLayer.mesh.name = "powerups";
   /** K3-Beleg: letzter Panel-Zustand (von der Quelle je Frame geschrieben). */
   let lastLevelupFields: LevelupPanelFields | null = null;
+  /** K3: letzte Entscheidung (gewaehlt/Timeout) — Beleg-Hook __lf3d.levelup.resolution. */
+  let lastLevelupResolution: { level: number; index: number; timeout: boolean; offerId: string } | null = null;
+  /**
+   * K3 (m11-render3d-levelup-wahl-echt): Panel-UHR — läuft auf der Render-Zeit
+   * weiter, auch wenn die Sim steht (Spielermodus pausiert die Welt, solange
+   * das Panel offen ist). Ohne eigene Uhr würde der 20-s-Timeout mit der Sim
+   * einfrieren und das Panel bliebe für immer stehen.
+   */
+  let panelClockS = 0;
   // K2 (Eingangsverkabelung): Fokus (v1 selected, Start 0) + Evolutionspfad-
   // Namen — berechnet im EREIGNIS-MOMENT (Fan-out, vor dem Grant des Layers,
   // wie v1: Run-Zustand beim Level-Up); Stichwort-Reset je Ereignis.
@@ -920,6 +960,9 @@ export function createRenderer(options: RendererOptions = {}): void {
   // EIN drain je Frame (Ring-Vertrag: drain leert den Ring), ZWEI Consumer —
   // Fan-out in Grant-Panel-Reihenfolge: der Layer zieht den Grant (consumeLevelUp
   // → Build-Änderung), der Feed registriert dasselbe Ereignis für das Panel.
+  // K3 (m11-render3d-levelup-wahl-echt): im SPIELERMODUS zieht der Layer NICHT
+  // mehr sofort — der Feed eröffnet mit den echten Angeboten (Angebots-SSOT)
+  // und der Grant läuft erst nach der Wahl (pick/Timeout, unten im Frame-Loop).
   const levelupFanout: SimEventHandler = {
     onSimEvent(event: Readonly<SimEvent>): void {
       if (event.kind === SIM_EVENT.LEVEL_UP) {
@@ -930,6 +973,10 @@ export function createRenderer(options: RendererOptions = {}): void {
           powerupsLayer.build.weapons, powerupsLayer.build.passives,
         ).map((e) => e.name);
         levelupFocus = 0;
+        if (playerCombat) {
+          levelupFeed.begin(event.aux, powerupsLayer.build.weapons, powerupsLayer.build.passives);
+          return;
+        }
       }
       powerupsLayer.onSimEvent(event);
       levelupFeed.onSimEvent(event);
@@ -959,7 +1006,7 @@ export function createRenderer(options: RendererOptions = {}): void {
     // mitschreiben — ein Call je Frame, keine Dopplung. K2: Fokus + Evo-Namen
     // (im Fan-out je Ereignis berechnet) hängt die Quelle an.
     setLevelupPanelSource(() => {
-      const f = levelupFeed.fields(sim.time, powerupsLayer.build.weapons, powerupsLayer.build.passives);
+      const f = levelupFeed.fields(panelClockS, powerupsLayer.build.weapons, powerupsLayer.build.passives);
       if (!f) return null;
       const out = { ...f, focusIndex: levelupFocus, evoReady: levelupHints };
       lastLevelupFields = out;
@@ -1360,9 +1407,28 @@ export function createRenderer(options: RendererOptions = {}): void {
     renderer.info.reset();
 
     const tSec = source.animTime();
+    // K3 (m11-render3d-levelup-wahl-echt): Panel-Uhr auf Render-Zeit (läuft auch
+    // bei stehender Sim weiter — der 20-s-Timeout muss greifen können).
+    panelClockS += dt;
+    // K3: Spielermodus — die WAHL vor dem Sim-Schritt granten, damit der Build
+    // im ersten weiterlaufenden Tick schon steht (gewählt == angewendet, kein
+    // zweiter RNG-Zug). Danach: Solange das Panel offen ist, steht die Welt
+    // (kein advance → keine Ticks, Tick-Delta 0); die Render-/Panel-Uhr läuft.
+    if (playerCombat) {
+      const res = levelupFeed.takeResolution();
+      if (res) {
+        powerupsLayer.grantLevelUp(res.offers, res.index);
+        const chosen = res.offers[res.index];
+        lastLevelupResolution = {
+          level: res.level, index: res.index, timeout: res.timeout,
+          offerId: chosen ? `${chosen.kind}:${chosen.id}:${chosen.level}` : "",
+        };
+      }
+    }
+    const levelupPaused = playerCombat && levelupFeed.open;
     // Quelle weiterspielen (K2): bei Injektion gehört der Spieler der Quelle
     // (echter Sim-Takt), der Mock-Fallback behält die Sicht-Hooks.
-    source.advance(dt);
+    if (!levelupPaused) source.advance(dt);
     if (injected) {
       // Spielerposition/-richtung kommt aus der Sim — nichts überschreiben.
     } else if (walk) {
@@ -1710,6 +1776,8 @@ export function createRenderer(options: RendererOptions = {}): void {
       open: () => levelupFeed.open,
       dropped: () => bindSource?.events.dropped ?? 0,
       pick: (index: number) => levelupFeed.pick(index),
+      /** K3-Beleg (gewaehlt == angewendet): die zuletzt grantete Entscheidung. */
+      resolution: () => (lastLevelupResolution ? { ...lastLevelupResolution } : null),
       // K3-Beleg (SSOT-Vergleich): Offerten/Hints aus dem JETZTigen Build
       // neu berechnet — die Probe vergleicht sie mit dem GERENDERTEN Panel
       // (hud vm cards/hints). expectedOffers nutzt denselben Vertrag wie die
