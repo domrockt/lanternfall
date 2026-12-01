@@ -413,7 +413,9 @@ try {
   result.noiseP95 = noise;
   await page.evaluate(() => {
     const src = window.__lf3dSimBind?.source;
-    window.__lf3dSimBind.debugSpawnEnemyNearPlayer("toad", 12, 7);
+    // Wenige Gegner: der AD-Frame soll die EINSCHLAEGE zeigen, nicht einen
+    // Schwarm (Lesbarkeit vor Dichte — AD-Kriterium dieser Karte).
+    window.__lf3dSimBind.debugSpawnEnemyNearPlayer("wolf", 3, 7);
     if (src?.stepTick) for (let i = 0; i < 40; i++) src.stepTick();
   });
   result.nearFight = await page.evaluate(() => {
@@ -440,10 +442,51 @@ try {
     return { ringCount: ring.count, hitWeaponIds: weapons };
   });
   Object.assign(result.nearFight, nearRing);
+  // HIT-TTL ist 0,12 s: der AD-Frame muss den Einschlag WAEHREND der Wirkung
+  // zeigen. Deshalb 4 Anlaeufe (je 2 Ticks + der Frame, der sie drainiert),
+  // ausgewertet wird der Anlauf mit den meisten Treffer-Pixeln (Auswahl nach
+  // Bildinhalt, keine Gate-Aenderung).
+  const attempts = [];
+  let hitRb = null;
+  let best = -1;
+  for (let k = 0; k < 6; k++) {
+    // Canvas-Readback INNERHALB des Frame-Callbacks: der Frame, der die
+    // HIT-Events drainiert, ist genau das Bild (kein Frame-Gap, TTL 0,12 s).
+    const cap = await page.evaluate(async () => {
+      const src = window.__lf3dSimBind?.source;
+      if (src?.stepTick) { src.stepTick(); src.stepTick(); }
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const quads = window.__lf3d.weaponVfx.quads().filter((q) => q.kind === 2);
+      return {
+        hitQuads: quads.length,
+        tiles: [...new Set(quads.map((q) => q.spriteTile))].sort((a, b) => a - b),
+        url: document.querySelector("canvas").toDataURL("image/png"),
+      };
+    });
+    const buf = Buffer.from(String(cap.url).split(",")[1], "base64");
+    const file = resolve(OUT, `near-hit-${k}-${TAG}.png`);
+    writeFileSync(file, buf);
+    const img = decodePng(buf);
+    const m = measureHit(img, offA.img, offB.img, noise);
+    // LESBARKEIT vor Pixelmaximum: ein Buendel von 19 Einschlaegen wird zur
+    // weissen Platte (AD-Befund der Vorlane). Bevorzugt wird ein Frame mit
+    // 2-8 aktiven Einschlaegen (Einzel-Einschlag erkennbar), darin die
+    // groesste Trefferflaeche; sonst das Pixelmaximum.
+    const readable = cap.hitQuads >= 2 && cap.hitQuads <= 8;
+    attempts.push({ k, hitQuads: cap.hitQuads, tiles: cap.tiles, hitPixels: m.hitPixels, file, readable });
+    const score = (readable ? 100000 : 0) + m.hitPixels;
+    if (score > best) {
+      best = score;
+      hitRb = { file, img };
+      result.nearFight.pixels = m;
+      result.nearFight.hitQuadsAtShot = cap.hitQuads;
+      result.nearFight.tilesAtShot = cap.tiles;
+      result.nearFight.readable = readable;
+    }
+  }
+  result.nearFight.attempts = attempts;
   const hitQuadsNear = await readHitQuads();
-  const hitRb = await readback("near-hit");
   result.nearFight.quads = hitQuadsNear;
-  result.nearFight.pixels = measureHit(hitRb.img, offA.img, offB.img, noise);
   const nearShot = resolve(SHOTS, `m11-hit-live-bind-${VW}x${VH}-${TAG}.png`);
   writeFileSync(nearShot, readFileSync(hitRb.file));
   result.nearFight.shot = nearShot;

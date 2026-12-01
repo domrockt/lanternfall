@@ -191,6 +191,47 @@ describe("K3-3: kein Treffer / combat aus → kein HIT", () => {
   });
 });
 
+describe("K3-3b: Fan-out an einen zweiten Consumer (Pickups)", () => {
+  it("zwei Brücken auf derselben SoA: beide bekommen HITs, der Pickups-Ring behält seine DEATHs", () => {
+    // Der Entry baut ZWEI Brücken auf `simView.enemies` (fxRing + pickupsRing,
+    // main.ts:1106/1135). Beide melden sich als HIT-Sink an; der HIT-Overhead
+    // im Pickups-Ring ist folgenlos (PickupsLayer liest nur DEATH/CHEST/BOSS),
+    // darf dessen DEATH-Strom aber nicht verdrängen (Ring-Überlauf).
+    const source = new SimBindSource(SEED, { combat: "player" });
+    const fxRing = new SimEventRing(2048);
+    const pickupsRing = new SimEventRing(2048);
+    const fxBridge = new SimEventsBridge(source.simView.enemies, fxRing);
+    const pickupsBridge = new SimEventsBridge(source.simView.enemies, pickupsRing);
+    expect(fxBridge.hitAttached).toBe(true);
+    expect(pickupsBridge.hitAttached).toBe(true);
+    source.debugSpawnEnemyNearPlayer("wolf", 8, 7);
+    source.debugSpawnEnemyNearPlayer("bog_rat", 12, 13);
+    let fxHits = 0;
+    let pickupsHits = 0;
+    let pickupsDeaths = 0;
+    for (let i = 0; i < 480; i++) {
+      source.stepTick();
+      fxBridge.observeTick(source.tickNow());
+      pickupsBridge.observeTick(source.tickNow());
+      // EIN Drain je Ring und Tick (Ring-Vertrag: drain leert) — sonst würde der
+      // HIT-Zähler die DEATH-Events desselben Ticks mit verwerfen.
+      fxRing.drain({ onSimEvent(e) { if (e.kind === SIM_EVENT.HIT) fxHits++; } });
+      pickupsRing.drain({
+        onSimEvent(e) {
+          if (e.kind === SIM_EVENT.HIT) pickupsHits++;
+          else if (e.kind === SIM_EVENT.DEATH) pickupsDeaths++;
+        },
+      });
+    }
+    expect(fxHits).toBeGreaterThan(0);
+    expect(pickupsHits).toBe(fxHits);
+    expect(pickupsDeaths).toBeGreaterThan(0);
+    // Kein Überlauf in diesem Lastprofil (HIT-Flut verdrängt keine DEATHs).
+    expect(fxRing.dropped).toBe(0);
+    expect(pickupsRing.dropped).toBe(0);
+  });
+});
+
 describe("K3-4: Determinismus", () => {
   it("gleicher Seed + gleiche Schritte → identische HIT-Sequenz", () => {
     const run = (): HitRec[] => {
