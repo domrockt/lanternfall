@@ -154,8 +154,26 @@ Belege: `~/games/.evidence/m11-render3d-decal-lichtterm/probe.json`
 
 ---
 
-## K3 (#33550) — Tests (folgt)
+## K3 (#33550) — Tests `tests/m11-decal-lichtterm.test.ts` (12 grün)
 
+- **Mond-Term:** flacher Stempel = `AMBIENT + DIFFUSE·0,30` (Boden-Toon-Stufe),
+  aufrechter Halm < 1/10 davon und richtungsabhängig (kein Konstante-Fake).
+- **Herkunft:** `DETAIL_FRAG` enthält den `MOON_GROUND_TINT`-Vektor aus
+  worldfield (keine freie Farbe).
+- **Laternenkreis:** Maske 0 bei `LANTERN_GROUND_RADIUS_M` (2,45), 1 ab
+  `PROP_LANTERN_REACTION_RADIUS_M` (5,5), Mitte 0,5 — und der Shader nutzt
+  genau diese zwei Konstanten (`smoothstep(2.45, 5.50, lampD)`).
+- **Pilzlicht:** `moonTerm … (1.0 - isMush)` und der Emissive-Boost
+  `col = mix(col, col * 1.1, isMush)` unverändert.
+- **Determinismus:** der Term enthält kein `uTime`/Hash/`fract(sin` — gleicher
+  Tick ⇒ gleiches Bild (Probe: `same: true`, 0 px Diff).
+- **Grenz-Pins der Luma-Gates:** G1 mit K0-Baseline (Boden 65,64 / Decal 29,23
+  bzw. dunkelster Riss 25,28) ≥ +6; G2 innen ±1; G3 ±10/15 %; G4 Pilzlicht.
+- **Fremde Claims:** Quell-Grep (keine Lane-Marke in `lights.ts`,
+  `worldfield.ts`, `terrain.ts`) + best-effort `git diff` gegen `main`
+  (die drei Dateien dürfen nicht im Lane-Diff sein).
+
+---
 ## K4 (#33551) — NACHHER + AD (folgt)
 
 ## K5 (#33552) — Doku + .lane-done (folgt)
