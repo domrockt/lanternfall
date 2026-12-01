@@ -399,6 +399,9 @@ export interface PowerupPop {
  *    (`SimBindSource.events`) ziehen den Grant SELBST über die echte
  *    Progressions-Kette (generateOffers + erstes Angebot, op-für-op zu
  *    `applyOneLevelUp`) — Probe/Entry müssen keine Grants mehr aufrufen,
+ * 2b. `grantLevelUp(offers, index)` (K1 m11-render3d-levelup-wahl-echt):
+ *    Spielermodus — der Grant wendet das GEWÄHLTE Panel-Angebot an, ohne
+ *    zweiten RNG-Zug (Bot-Pfad bleibt `consumeLevelUp` mit Angebot 0),
  * 3. `stepSim(dt)` — Pop-Alter (deterministisch, kein RNG),
  * 4. `render(playerXM, playerZM, lantern, time)` — Mirror in Instanzen,
  *    `mesh.count` = aktiv, Slots ≥ aktiv geparkt.
@@ -557,6 +560,22 @@ export class PowerupsLayer implements SimEventHandler {
     const offers = generateOffers(this.build.weapons, this.build.passives, this.rng, 3);
     if (offers.length === 0) return false;
     return this.applyOffer(offers[0]);
+  }
+
+  /**
+   * K1 (Lane m11-render3d-levelup-wahl-echt): Wendet das GEWÄHLTE Angebot an —
+   * `offers[index]` über dieselbe `applyOffer`-Kette (Progressions-API), KEIN
+   * RNG-Zug. Die Angebote kommen aus der Panel-SSOT (hud.ts LevelupPanelFeed,
+   * dieselbe Liste, die der Spieler sieht) — damit gilt „gewählt == angewendet".
+   *
+   * Bounds-Check: Index nicht ganzzahlig/außerhalb oder leere Liste = stiller
+   * No-op (false), wie `applyOneLevelUp` bei leerer Angebotsmenge. Waffen-
+   * Angebote ändern nur den Build, Passive erzeugen einen Aufnahme-Pop.
+   */
+  grantLevelUp(offers: readonly Offer[], index: number): boolean {
+    if (!Number.isInteger(index) || index < 0 || index >= offers.length) return false;
+    this.levelUpsConsumed++;
+    return this.applyOffer(offers[index]);
   }
 
   /** Genau EIN Sim-Schritt (60 Hz): Pop-Alter, älteste zuerst entfernen. */

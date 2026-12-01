@@ -91,8 +91,11 @@ describe("render3d-levelup-anschluss: K1 Ownership-Anschluss (build-SSOT)", () =
   it("main.ts-Rohtext: Panel-Quelle liest powerupsLayer.build (nicht LEVELUP_BIND_*)", () => {
     expect(MAIN_SOURCE).not.toContain("const LEVELUP_BIND_WEAPONS");
     expect(MAIN_SOURCE).not.toContain("const LEVELUP_BIND_PASSIVES");
+    // Vertragsänderung (Lane m11-render3d-levelup-wahl-echt, K3): Quelle liest
+    // die PANEL-Uhr (panelClockS) statt sim.time — Begründung im Commit/der
+    // Lane-Doku (Sim steht im Spielermodus bei offenem Panel).
     expect(MAIN_SOURCE).toContain(
-      "levelupFeed.fields(sim.time, powerupsLayer.build.weapons, powerupsLayer.build.passives)",
+      "levelupFeed.fields(panelClockS, powerupsLayer.build.weapons, powerupsLayer.build.passives)",
     );
     expect(MAIN_SOURCE).toContain("bindSource?.events.drain(levelupFanout)");
   });

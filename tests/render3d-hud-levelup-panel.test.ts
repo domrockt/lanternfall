@@ -410,8 +410,13 @@ describe("render3d-hud-levelup-panel: Verkabelung an den echten Sim-Event-Ring (
     // (ersetzt die leeren LEVELUP_BIND_*-Konstanten der Verkabelungs-Lane);
     // der Drain läuft über den Fan-out (Layer zieht den Grant, Feed das Panel).
     expect(MAIN_SOURCE).toContain("const levelupFeed = new LevelupPanelFeed();");
+    // Vertragsänderung (Lane m11-render3d-levelup-wahl-echt, K3): die Quelle
+    // liest die PANEL-Uhr (panelClockS), nicht mehr sim.time — im Spielermodus
+    // steht die Sim, solange das Panel offen ist; mit sim.time würde der
+    // 20-s-Timeout mit einfrieren. Alte Assertion pinnte sim.time (Commit
+    // a4996e0eb-Befund: Welt lief im Panel weiter, Timeout also nie gehalten).
     expect(MAIN_SOURCE).toContain(
-      "levelupFeed.fields(sim.time, powerupsLayer.build.weapons, powerupsLayer.build.passives)",
+      "levelupFeed.fields(panelClockS, powerupsLayer.build.weapons, powerupsLayer.build.passives)",
     );
     expect(MAIN_SOURCE).toContain("bindSource?.events.drain(levelupFanout)");
   });
