@@ -638,14 +638,190 @@ function contacts(args) {
   return { report, rc: bad.length > 0 ? 2 : 0 };
 }
 
+/** defIndex-Order (ENEMY_LIST) aus src/data/enemies.ts — SSOT statt Kopie. */
+function enemyIdsFromSource() {
+  const src = readFileSync(resolve("src/data/enemies.ts"), "utf8");
+  const ids = [];
+  for (const m of src.matchAll(/^\s*([a-z_]+):\s*\{\s*id:\s*"([a-z_]+)"/gm)) {
+    if (m[1] === m[2]) ids.push(m[1]);
+  }
+  return ids;
+}
+
+/**
+ * Sicht-Beleg im echten Frame (K4): Live-Atlas je Typ aus den GPU-Bytes
+ * auslesen (Block-Statistik + magenta-Check + Block-PNG fuer die Montage),
+ * Override-Shot je Briefing-Typ auf der Sim-Bind-Szene, Renderer-String +
+ * JS-Fehler-Protokoll. Kein rAF/FPS-Zaehler -> ohne flock.
+ */
+async function runIngame(args) {
+  const outDir = expandHome(String(args.out ?? `${EVIDENCE}/ingame`));
+  mkdirSync(outDir, { recursive: true });
+  const dist = resolve(String(args.dist ?? "dist"));
+  const { spawn } = await import("node:child_process");
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  let chromium;
+  try {
+    ({ chromium } = require("playwright"));
+  } catch {
+    ({ chromium } = require("/usr/lib/node_modules/playwright"));
+  }
+  const port = 6300 + Math.floor(Math.random() * 200);
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", dist], { stdio: "ignore" });
+  const result = {
+    script: "scripts/m11-gegner-8typen-import.mjs",
+    lane: LANE,
+    mode: "ingame",
+    at: new Date().toISOString(),
+    dist,
+    rendererString: null,
+    rendererValid: false,
+    atlas: null,
+    jsErrors: [],
+    shots: [],
+    typen: {},
+    pass: false,
+  };
+  try {
+    const browser = await chromium.launch({
+      args: ["--use-angle=gles-egl", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"],
+    });
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+      page.on("pageerror", (e) => result.jsErrors.push(`pageerror: ${e}`));
+      page.on("console", (m) => {
+        if (m.type() === "error") result.jsErrors.push(`console: ${m.text()}`);
+      });
+      await page.goto(`http://127.0.0.1:${port}/render3d/index.html?sim=bind&res=host&noastc=1`, { waitUntil: "load", timeout: 30000 });
+      await page.waitForFunction("window.__lf3d && window.__lf3d.rendererString", null, { timeout: 15000 });
+      result.rendererString = await page.evaluate("window.__lf3d.rendererString");
+      result.rendererValid = !/swiftshader|llvmpipe|software|basic render/i.test(result.rendererString ?? "");
+      await page.waitForFunction("window.__lf3d && window.__lf3d.simSource.count() > 100", null, { timeout: 30000 });
+      await page.waitForFunction("window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.sheetsReady === true", null, { timeout: 20000 });
+      await page.evaluate(() => { window.__lf3d.sight.setCamera("closeup"); });
+      result.atlas = await page.evaluate(() => {
+        const A = window.__lf3dBillboardAtlas;
+        return { real: A.real.length, fallback: A.fallback, blocks: A.blocks, baked: A.baked, sheetsReady: A.sheetsReady, blocksPerType: A.blocksPerType };
+      });
+      // Ein Durchlauf ueber die Atlas-Bytes (RGBA8, noastc=1).
+      const scan = await page.evaluate(`(() => {
+        const A = window.__lf3dBillboardAtlas;
+        const img = A.texture.image;
+        if (!img || !img.data) return null;
+        const W = img.width, d = img.data;
+        const blockPx = 4 * 96; // 4x4 Zellen à 96 px
+        const blockX = (b) => (b % A.blocks) * blockPx;
+        const blockY = (b) => Math.floor(b / A.blocks) * blockPx;
+        const out = { size: [img.width, img.height], perType: [], pngs: {} };
+        A.blocksPerType.forEach((b, t) => {
+          const x0 = blockX(b), y0 = blockY(b);
+          let alpha = 0, magenta = 0, luma = 0;
+          const colors = new Set();
+          for (let y = y0; y < y0 + blockPx; y++) {
+            let i = (y * W + x0) * 4;
+            for (let x = x0; x < x0 + blockPx; x++, i += 4) {
+              const r = d[i], g = d[i + 1], bl = d[i + 2], a = d[i + 3];
+              if (a < 8) continue;
+              alpha++;
+              if (r > 250 && g < 10 && bl > 250) magenta++;
+              luma += 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+              colors.add((r << 16) | (g << 8) | bl);
+            }
+          }
+          out.perType.push({ block: b, alphaPx: alpha, distinct: colors.size, meanLuma: alpha ? +(luma / alpha).toFixed(1) : 0, magentaPx: magenta });
+          // Block als PNG (Reihe 0 = S/Front, alle 4 Frames) fuer die Montage.
+          const cv = document.createElement("canvas");
+          cv.width = blockPx; cv.height = blockPx;
+          const ctx = cv.getContext("2d");
+          const id = ctx.createImageData(blockPx, blockPx);
+          for (let y = 0; y < blockPx; y++) {
+            const src = ((y0 + y) * W + x0) * 4;
+            id.data.set(d.subarray(src, src + blockPx * 4), y * blockPx * 4);
+          }
+          ctx.putImageData(id, 0, 0);
+          out.pngs[t] = cv.toDataURL("image/png");
+        });
+        return out;
+      })()`);
+      if (!scan) throw new Error("Atlas-Bytes nicht lesbar (texture.image fehlt)");
+      const ids = enemyIdsFromSource();
+      if (ids.length !== scan.perType.length) {
+        throw new Error(`Typ-Order passt nicht: ${ids.length} IDs vs ${scan.perType.length} Bloecke`);
+      }
+      for (let t = 0; t < scan.perType.length; t++) {
+        const id = ids[t] ?? `type${t}`;
+        const row = scan.perType[t];
+        const pngPath = resolve(outDir, `block-${String(t).padStart(2, "0")}-${id}.png`);
+        writeFileSync(pngPath, Buffer.from(String(scan.pngs[t]).split(",")[1], "base64"));
+        result.typen[id] = { defIndex: t, ...row, png: pngPath };
+      }
+      // In-Game-Shots je Briefing-Typ: alle Instanzen zeigen den Block des Typs.
+      for (const t of TYPES) {
+        const b = result.typen[t.id]?.block;
+        if (b === undefined) continue;
+        await page.evaluate((bb) => {
+          window.__lf3dBillboardAtlasDebug.setBlockOverride(bb);
+          window.__lf3dBillboardAtlasDebug.setFacingOverride(0);
+        }, b);
+        await page.waitForTimeout(350);
+        const shot = resolve(outDir, `ingame-${t.id}.png`);
+        await page.screenshot({ path: shot });
+        result.shots.push(shot);
+        await page.evaluate(() => {
+          window.__lf3dBillboardAtlasDebug.setBlockOverride(null);
+          window.__lf3dBillboardAtlasDebug.setFacingOverride(null);
+        });
+        await page.waitForTimeout(120);
+      }
+      const overview = resolve(outDir, "ingame-uebersicht.png");
+      await page.screenshot({ path: overview });
+      result.shots.push(overview);
+      // Urteil: jeder der 30 Typen liefert Pixel, keiner magenta, kein Fallback.
+      const rows = Object.entries(result.typen);
+      const leer = rows.filter(([, r]) => r.alphaPx === 0).map(([id]) => id);
+      const magenta = rows.filter(([, r]) => r.magentaPx > 0).map(([id]) => id);
+      result.urteil = {
+        typen: rows.length,
+        ohnePixel: leer,
+        magenta,
+        fallback: result.atlas.fallback,
+        farbArme: rows.filter(([, r]) => r.distinct <= 2).map(([id]) => id),
+      };
+      result.pass =
+        result.rendererValid &&
+        result.jsErrors.length === 0 &&
+        rows.length === 30 &&
+        leer.length === 0 &&
+        magenta.length === 0 &&
+        result.atlas.fallback.length === 0 &&
+        result.atlas.sheetsReady === true;
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    server.kill();
+  }
+  const outPath = expandHome(String(args.json ?? `${EVIDENCE}/ingame.json`));
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, JSON.stringify(result, null, 1) + "\n");
+  for (const [id, r] of Object.entries(result.typen)) {
+    console.log(`${id.padEnd(10)} block ${String(r.block).padStart(2)} alpha ${String(r.alphaPx).padStart(6)} farben ${String(r.distinct).padStart(3)} luma ${String(r.meanLuma).padStart(5)} magenta ${r.magentaPx}`);
+  }
+  console.log(`Renderer: ${result.rendererString} (valid=${result.rendererValid})`);
+  console.log(`JS-Fehler: ${result.jsErrors.length} | pass=${result.pass} -> ${outPath}`);
+  return result.pass ? 0 : 2;
+}
+
 const args = parseArgs(process.argv.slice(2));
 let rc = 0;
 if (args.inventory) inventory(args);
 else if (args.probe) probe(args);
 else if (args.import) runImport(args);
 else if (args.contacts) rc = contacts(args).rc;
+else if (args.ingame) rc = await runIngame(args);
 else {
-  console.log("Modus fehlt: --inventory | --probe | --import [--write] | --contacts");
+  console.log("Modus fehlt: --inventory | --probe | --import [--write] | --contacts | --ingame");
   rc = 1;
 }
 process.exitCode = rc;

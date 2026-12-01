@@ -94,3 +94,32 @@ Wichtig für den Import nach dem Bake: die Kette braucht `px 512 / dirs 8 / fram
 (8×8-Bogen). Sobald ein Bake in `.assetforge/done/` liegt, genügt
 `--import --types <typ> --write` (Eintrag in `TYPES` des Skripts), der Rest
 (Union-Bbox, Rand, 384²-Atlas, `sheet.json`) ist hier fertig und getestet.
+
+## K4 Sicht-Beleg im echten Frame (#30177) — 30/30 Typen liefern Pixel
+
+`node scripts/m11-gegner-8typen-import.mjs --ingame` (headless Chromium,
+`--use-angle=gles-egl`, `?sim=bind&res=host&noastc=1`, 1280×720) →
+`~/games/.evidence/m11-assets-gegner-8typen-import-w2/ingame.json`
++ 30 Block-PNGs + 8 Override-Shots + `ingame-uebersicht.png`.
+
+- Renderer: **`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`**
+  (`rendererValid=true`, kein SwiftShader/llvmpipe).
+- Atlas: `sheetsReady=true`, `baked=true`, `blocks=6`, `fallback=[]`, `real=30`.
+- **30/30 Typen** mit Alpha-Pixeln im Live-Atlas (aus den GPU-Bytes gelesen,
+  RGBA8-Pfad), **0 magenta** (255,0,255), **0 JS-Fehler**, kein Typ mit ≤ 2 Farben.
+- Messwerte der 8: bomber 34 742 px/15 Farben · centipede 6 264/7 ·
+  horror 91 368/11 · mudling 55 272/9 · slime 55 246/7 · toad 69 200/9 ·
+  treant 21 466/12 · wolf 21 156/10.
+
+**Abnahme-Bilder (git):** `shots/abnahme/m11-gegner-8typen-uebersicht.png`
+(alle 30 Typen, Front-Frame, 3× nearest, aus den Live-Atlas-Bytes) und
+`shots/abnahme/m11-gegner-8typen-ist-im-frame.png` (die 8 Briefing-Typen mit
+Reihe S + W = 8 Frames, 1,5× nearest).
+
+Das Übersichtsbild zeigt den Abstand direkt: die 16 Schmiede-Figuren
+(bogzombie, skeleton, witchling, ghoul, banshee, golem, cultist, knight, harpy,
+lich, wraith, imp, gargoyle, abom, voidcaller, scarecrow) haben Gesicht,
+Silhouette und Lichtkante; die 14 Proc-Klassen (bog_rat, wisp, mudling, crow,
+toad, bat, slime, wolf, spider, bomber, treant, horror, centipede, reaper_bat)
+sind Kisten/Stufen-Formen ohne Detail. Genau diese 8 (bzw. 14) will Dom als
+Forge-Figuren — der Hebel ist der Schmiede-Bake, nicht der Renderer.
