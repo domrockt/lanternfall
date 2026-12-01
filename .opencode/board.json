@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34614,
+  "next": 34657,
   "cards": [
     {
       "id": 1,
@@ -55478,6 +55478,84 @@
       ],
       "created": "2026-12-01T22:45:17Z",
       "updated": "2026-12-01T22:45:17Z"
+    },
+    {
+      "id": 34654,
+      "title": "m11-tests-decal-lichtterm-scope K0: Repro positionsabhaengige Diff-Assertion (Scratch-Branch, 1 fail)",
+      "description": "Scratch-Branch scratch/scope-repro von main + EINE Kommentarzeile in src/render3d/worldfield.ts committen, `npx vitest run tests/m11-decal-lichtterm.test.ts` belegen: 1 fail mit 'src/render3d/worldfield.ts darf nicht im Lane-Diff sein'. Log nach ~/games/.evidence/m11-tests-decal-lichtterm-scope/. Branch danach loeschen, worldfield-Edit NIE auf der Lane committen. Abnahme: Log zeigt 13/14 mit exakt dieser Assertion; lane branch diff enthaelt keine src/-Datei.",
+      "column": "done",
+      "assignee": "test-auditor",
+      "notes": [
+        {
+          "at": "2026-12-01T23:21:29Z",
+          "by": "build",
+          "text": "todo → doing: K0 Repro gestartet (Scratch-Branch scratch/scope-repro von main, 1 worldfield-Kommentarzeile)"
+        },
+        {
+          "at": "2026-12-01T23:22:19Z",
+          "by": "build",
+          "text": "doing → review: K0 belegt: scratch/scope-repro (1 worldfield-Kommentarzeile, commit c08f08bbd) -> 1 failed | 13 passed, Assertion 'worldfield.ts darf nicht im Lane-Diff sein'. Log ~/games/.evidence/m11-tests-decal-lichtterm-scope/k0-repro.log, Branch geloescht. Commit 9be009982."
+        },
+        {
+          "at": "2026-12-01T23:24:50Z",
+          "by": "build",
+          "text": "review → done: K0 done, Commit 9be009982; Log k0-repro.log (1 failed | 13 passed)."
+        }
+      ],
+      "created": "2026-12-01T23:21:26Z",
+      "updated": "2026-12-01T23:24:50Z"
+    },
+    {
+      "id": 34655,
+      "title": "m11-tests-decal-lichtterm-scope K1: Diff-Assertion branch-scoped (nur Testdatei)",
+      "description": "In tests/m11-decal-lichtterm.test.ts die git-diff-Assertion nur auswerten, wenn `git branch --show-current` 'decal-lichtterm' enthaelt; auf main/fremden Branches skip, Grep-Assertion (keine Marke in lights/worldfield/terrain) bleibt immer aktiv. Keine der 13 anderen Assertions abschwaechen, Begruendung als Kommentar. Abnahme: Scratch-Branch mit worldfield-Kommentar 14/14 gruen, main 14/14 gruen; nur Testdatei im Commit.",
+      "column": "done",
+      "assignee": "test-auditor",
+      "notes": [
+        {
+          "at": "2026-12-01T23:22:19Z",
+          "by": "build",
+          "text": "todo → doing: K1 Fix in tests/m11-decal-lichtterm.test.ts (branch-scoped)"
+        },
+        {
+          "at": "2026-12-01T23:24:51Z",
+          "by": "build",
+          "text": "doing → review: K1 Fix Commit c11b9ddad: Diff-Assertion branch-scoped. Belege: fremde Lane+worldfield 14/14 (k2a), Original-Lane-Branch+worldfield 1 fail (k2d), main 14/14."
+        },
+        {
+          "at": "2026-12-01T23:29:02+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34584, Merge branch m11-tests-decal-lichtterm-scope"
+        }
+      ],
+      "created": "2026-12-01T23:21:26Z",
+      "updated": "2026-12-01T23:24:51Z"
+    },
+    {
+      "id": 34656,
+      "title": "m11-tests-decal-lichtterm-scope K2/K3: Verify + Doku + .lane-done",
+      "description": "a) Scratch-Branch mit worldfield-Kommentar: Test 14/14. b) main-Worktree 14/14. c) tests/m11-fx-licht-ssot-rest.test.ts + tests/ground-chunk-tex-dup.test.ts gruen. d) voller npm test rc=0 (>=6049). docs/lanes/m11-tests-decal-lichtterm-scope.md mit Vorher/Nachher + Repro-Kommando + Testzahl; .lane-done. Abnahme: git diff --stat main zeigt keine src/-Datei; alle vier Laeufe belegt.",
+      "column": "done",
+      "assignee": "test-auditor",
+      "notes": [
+        {
+          "at": "2026-12-01T23:24:42Z",
+          "by": "build",
+          "text": "todo → doing: K2/K3: Verify komplett (npm test 6120/6120 rc=0, build rc=0), Doku + .lane-done geschrieben"
+        },
+        {
+          "at": "2026-12-01T23:24:51Z",
+          "by": "build",
+          "text": "doing → review: K2/K3 Commit 79c93420c: npm test 6120/6120 rc=0, build rc=0, Diff gegen main nur Testdatei+Doku+.lane-done+board.json."
+        },
+        {
+          "at": "2026-12-01T23:29:02+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34585, Merge branch m11-tests-decal-lichtterm-scope"
+        }
+      ],
+      "created": "2026-12-01T23:21:26Z",
+      "updated": "2026-12-01T23:24:51Z"
     }
   ]
 }

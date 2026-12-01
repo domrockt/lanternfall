@@ -179,6 +179,22 @@ describe("K3: fremde Claims unangetastet", () => {
   });
 
   it("best-effort git diff: die drei Dateien sind nicht in diesem Branch-Diff", () => {
+    // Warum die Scope-Pruefung (01.12.): Diese Assertion war der Claim-Schutz der
+    // Lane m11-render3d-decal-lichtterm (0dec2f37b, Merge 4c42c8f83). Als geteilter
+    // Repo-Test ist "nicht im Diff gegen main" aber positionsabhaengig: auf main ist
+    // der Diff leer, in JEDER anderen Lane, die worldfield.ts/terrain.ts legitim
+    // aendert, wurde sie falsch rot (belegt: Lane m11-worldgen-weltkachel-4m-satz
+    // 6056/6057, mit --exclude 6056/6056). Deshalb wertet sie nur auf dem Branch der
+    // urspruenglichen Lane aus; der Grep oben ("keine Marke dieser Lane") bleibt auf
+    // jedem Branch aktiv und ist der ortsunabhaengige Claim-Schutz.
+    const branch = (() => {
+      try {
+        return execSync("git branch --show-current", { cwd: root, encoding: "utf8" }).trim();
+      } catch {
+        return ""; // detached HEAD / kein git -> Diff-Pruefung nicht auswerten
+      }
+    })();
+    if (!branch.includes("decal-lichtterm")) return;
     let files: string[] = [];
     try {
       const base = execSync("git merge-base main HEAD", { cwd: root, encoding: "utf8" }).trim();
