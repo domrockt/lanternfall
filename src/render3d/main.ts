@@ -746,6 +746,14 @@ export const POINTER_AXIS_RADIUS_FRACTION = 0.35;
  * macht der EINE Kanal `SimBindSource.setPlayerInput` (`normalizePlayerInput`).
  */
 export function playerAxesFromKeys(keys: Iterable<string>): { x: number; z: number } {
+  return playerAxesFromKeysInto(keys, { x: 0, z: 0 });
+}
+
+/** Allokationsfreie Form (Frame-Pfad): schreibt in `out` und gibt es zurück. */
+export function playerAxesFromKeysInto(
+  keys: Iterable<string>,
+  out: { x: number; z: number },
+): { x: number; z: number } {
   let x = 0;
   let z = 0;
   for (const raw of keys) {
@@ -770,7 +778,9 @@ export function playerAxesFromKeys(keys: Iterable<string>): { x: number; z: numb
         break;
     }
   }
-  return { x, z };
+  out.x = x;
+  out.z = z;
+  return out;
 }
 
 /** Ist der Tastencode eine Bewegungs-Taste dieser Lane? */
@@ -984,6 +994,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   //   dem Panel-Pick aus `m11-render3d-levelup-wahl-echt`).
   const pressedKeys = new Set<string>();
   const pointerDrag = { active: false, pointerId: -1, x: 0, z: 0 };
+  /** Scratch der Tastenachsen (kein Allokat im Frame-Pfad, AGENTS.md). */
+  const keyAxes = { x: 0, z: 0 };
   if (playerCombat && bindSource) {
     window.addEventListener("keydown", (e: KeyboardEvent) => {
       if (!isPlayerMoveKey(e.key)) return;
@@ -1600,7 +1612,7 @@ export function createRenderer(options: RendererOptions = {}): void {
       if (levelupPaused) {
         bindSource.setPlayerInput(0, 0);
       } else {
-        const k = playerAxesFromKeys(pressedKeys);
+        const k = playerAxesFromKeysInto(pressedKeys, keyAxes);
         const px = pointerDrag.active ? pointerDrag.x : 0;
         const pz = pointerDrag.active ? pointerDrag.z : 0;
         bindSource.setPlayerInput(k.x + px, k.z + pz);

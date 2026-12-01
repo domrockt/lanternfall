@@ -410,12 +410,33 @@ export function normalizePlayerInput(
   z: number,
   deadzone = PLAYER_INPUT_DEADZONE,
 ): PlayerInputAxes {
+  const out = { x: 0, z: 0 };
+  normalizePlayerInputInto(x, z, out, deadzone);
+  return out;
+}
+
+/**
+ * Allokationsfreie Form desselben Vertrags (Frame-Pfad, AGENTS.md: keine
+ * Allokationen im Frame) — schreibt in `out` und gibt es zurück.
+ */
+export function normalizePlayerInputInto(
+  x: number,
+  z: number,
+  out: PlayerInputAxes,
+  deadzone = PLAYER_INPUT_DEADZONE,
+): PlayerInputAxes {
   const ax = Number.isFinite(x) ? x : 0;
   const az = Number.isFinite(z) ? z : 0;
   const len = Math.hypot(ax, az);
-  if (!(len > deadzone)) return { x: 0, z: 0 };
+  if (!(len > deadzone)) {
+    out.x = 0;
+    out.z = 0;
+    return out;
+  }
   const mag = Math.min(1, (len - deadzone) / (1 - deadzone));
-  return { x: (ax / len) * mag, z: (az / len) * mag };
+  out.x = (ax / len) * mag;
+  out.z = (az / len) * mag;
+  return out;
 }
 
 /** Frame-Zyklus der Interimslösung: 4 Lauf-Frames über 32 Ticks. */
@@ -627,6 +648,8 @@ export class SimBindSource implements SimSource {
    * nach dem Loslassen von selbst weiter, K5b „keine Bot-Kreisbahn").
    */
   private manualTakeover = false;
+  /** Scratch der Eingabe-Normalisierung (kein Allokat im Frame-Pfad). */
+  private readonly inputScratch: PlayerInputAxes = { x: 0, z: 0 };
   private spawnBudget = 0;
   private lastMinute = -1;
   private nextUid = 1;
@@ -826,7 +849,7 @@ export class SimBindSource implements SimSource {
    *   RNG-Quelle — Wellen-/Combat-Ströme bleiben unberührt).
    */
   setPlayerInput(x: number, z: number): void {
-    const n = normalizePlayerInput(x, z);
+    const n = normalizePlayerInputInto(x, z, this.inputScratch);
     this.inputX = n.x;
     this.inputZ = n.z;
     if (n.x !== 0 || n.z !== 0) this.manualTakeover = true;
