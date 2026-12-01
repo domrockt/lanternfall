@@ -49658,7 +49658,7 @@
       "id": 31210,
       "title": "m11-render3d-terrain-minfilter K5: Lane-Doku + .lane-done",
       "description": "Quelle #15987. docs/lanes/m11-render3d-terrain-minfilter.md mit Vorher/Nachher-Tabelle, Gates, Scope-Befund (terrain.ts ist im Live-Entry toter Code; worldfield.ts sampelt live, dort fehlt anisotropy -> requests.md-Zeile) und offenen Punkten; .lane-done mit Messwerten. Akzeptanz: Doku vollstaendig, .lane-done committet, git status sauber.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-01T13:52:47Z",
@@ -49669,10 +49669,15 @@
           "at": "2026-12-01T13:53:05Z",
           "by": "build",
           "text": "doing → review: K5 committet 0777044d: docs/lanes/m11-render3d-terrain-minfilter.md + .lane-done. tsc/build rc=0, Guard-Test 2/2, Suite 5505/5506 (1 lastbedingter Timeout, isoliert gruen)."
+        },
+        {
+          "at": "2026-12-01T13:55:45Z",
+          "by": "build",
+          "text": "review → done: Doku 0777044d + Nits 3e2ba6a7 + Abschluss 3ea85721; .lane-done gesetzt. Reviewer PASS (5506/5506), AD-Delta 4/5."
         }
       ],
       "created": "2026-12-01T13:37:20Z",
-      "updated": "2026-12-01T13:53:05Z"
+      "updated": "2026-12-01T13:55:45Z"
     }
   ]
 }
