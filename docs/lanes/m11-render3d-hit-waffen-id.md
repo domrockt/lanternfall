@@ -62,3 +62,33 @@ unabhängig und wird per Ring-Push in der echten Instanz gemessen.
 ### Probe-Edit-Limit
 
 K0 = 0 Probe-Edits (nur grep/read). Probe-Skript entsteht in K1.
+
+---
+
+## K1 VORHER — Canvas-Readback, 2 Waffen
+
+Skript: `scripts/m11-hit-waffen-id-probe.mjs` (ein Skript für vorher UND nachher,
+gleiche Gates). Beleg: `~/games/.evidence/m11-render3d-hit-waffen-id/vorher.json`
+(+ Readback-PNGs `off-*`/`hit-*`/`both-vorher.png` daneben),
+AD-Bild: `shots/abnahme/m11-hit-waffen-id-1280x720-vorher.png`.
+
+Aufbau: `dist/render3d/index.html?sim=bind&probe=1&res=host&combat=0`, fester Seed
+(90210) + 120 feste `stepTick()`-Schritte, Spieler steht (`combat=0`), HITs
+werden über `__lf3d.fx.ring.pushHit(..., weaponId)` in DENSELBEN Ring gepusht,
+den `FxLayer.update` drainiert; `spriteTile` aus `__lf3d.weaponVfx.quads()`
+(kind 2), Pixel aus Canvas-Readback (`?probe=1`, kein Playwright-Screenshot).
+
+| Waffe | Kennung | spriteTiles | erwartet (vorher) | hitPixels (2 Frames) | meanRGB ROI | G1/G2/G3 |
+|---|---|---|---|---|---|---|
+| flail | 2 | [60] | 60 | 3144 / 4692 | 111.0, 91.7, 47.0 | true/true/true |
+| frost | 3 | [60] | 60 | 2393 / 2414 | 135.5, 110.9, 55.2 | true/true/true |
+
+Gemeinschaftsbild (beide gleichzeitig): 4 HIT-Slots, `spriteTiles=[60,60,60,60]`,
+0 JS-Fehler, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+**Vorher-Urteil PASS** (Gate-Definition: beide Waffen dasselbe Default-Tile 60).
+
+Anmerkung Messmethodik: die mittlere ROI-Farbe schwankt zwischen den Läufen
+(Post-Exposure reagiert auf die additive Fläche, mehrere Treffer je Frame
+überlappen) — **das Tile/der Slot ist die harte Zahl**, die Pixel dienen der
+AD-Sicht. Gate für nachher: flail 60, frost 61, beide im Gemeinschaftsframe
+verschieden.
