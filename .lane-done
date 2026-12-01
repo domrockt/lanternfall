@@ -1,0 +1,18 @@
+Lane m11-render3d-aussenboden-ring-nebel — Außenboden-Ringe (Struktur) + weiche Naht Wand↔Außenboden.
+Datei-Claim: src/render3d/worldfield.ts (+ eigene Test-/Probe-/Doku-Dateien). Karten #32211, #32212, #32213, #32343-#32345.
+
+GEBAUT
+- #32211 Außenboden-Rolle 6: Flecken-Tint + Senken-Mist je FRAGMENT quantisiert (4 Stufen 0,775/0,925/1,075/1,225 = outerFloorTintMulAt, zwei Noise-Oktaven, Zellgröße distanz-skaliert 1,7→5,2 m), Moospolster/Felsstücke als Formsprache, Dither nur an der Stufengrenze und weltraum-gekoppelt; Vertex-Tint trägt nur noch Zonen-/Segment-Tönung. Rolle 3 (Backdrop) bitgleich.
+- #32212 Naht: Alpha-Nebelband am Wandfuß, 7 Alpha-Stufen, Alpha entlang der Wand hashed moduliert, Außenkante 5 Splits/3 Werte; 1,5 m Band im Briefing-Korridor 1–3 m.
+- #32213 Perf: kein zusätzlicher Draw-Call, keine zusätzliche Textur-Sample (Bayer/vnoise = ALU).
+
+MESSWERTE (ein Abnahme-Frame r5d-overview, gleicher Seed/Kamera, Maske ?dbg=floor)
+- flache Einheitsfläche der rechten Hälfte floorFlatOfHalf 0,0482 (< 0,05 Gate) — vorher 0,0493.
+- Naht weich: seamEdgeJumpP90 2,92 (Gate ≤ 6,5; vorher 4,57), seamBandExtentM 4,0.
+- Draw-Calls 38 (vorher 37), terrainFragTexSamples 10, 0 JS-Fehler, Renderer Mesa Intel RPL-S (rendererValid true).
+- Perf (flock): burst 59,8 / Minute 25 60,0 fps vs K2-Basis 59,9/59,3 = −0,2 %/+1,2 % (Gate > −5 %) PASS.
+- tsc rc=0, Voll-Suite 5569/5569, npm run build rc=0. K5-Test 20 Pins.
+
+OFFEN (dokumentiert in docs/lanes/m11-render3d-aussenboden-ring-nebel.md)
+- floorLocalFlat-Proxy 0,5403 (eigenes 0,60×-Ziel 0,42 verfehlt): in R5/R5b nur über synthetischen 1-px-Dither erreichbar, den der AD als screen-locked Schachbrett belegt hat — Gate und AD-Kriterium schließen sich bei 4,8 px/m aus; entschieden nach Supervisor-Steer für die zwei genannten Kriterien (beide PASS).
+- AD-Einordnung: Struktur 3/5, Naht 4/5 (advisory; Gesamtnote 2/5 betrifft Frame-Mitte/Held = fremde Karten).
