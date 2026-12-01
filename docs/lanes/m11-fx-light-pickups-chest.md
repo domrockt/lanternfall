@@ -27,7 +27,7 @@ auch Gold-/Amber-**Körper** (lantern/amber) — das ist eine Nebenwirkung der H
 Licht-Rolle. K0 folgt der **Rolle** (Briefing: „Glut/Glint/Sparkle"), nicht der Shader-Zufälligkeit;
 die Körper bleiben Albedo, damit die Elite-Körperfarbe nicht als „Licht" umetikettiert wird.
 
-### `src/render3d/pickups.ts` — 15 Stellen mit `C.x`, davon 11 FX-Licht
+### `src/render3d/pickups.ts` — 31 Code-Referenzen auf `C.x`, davon 15 FX-Licht
 
 | Datei:Zeile | Code (Ist) | Rolle laut Code/Kommentar | FX_LIGHT? |
 |---|---|---|---|
@@ -46,6 +46,16 @@ die Körper bleiben Albedo, damit die Elite-Körperfarbe nicht als „Licht" ume
 | pickups.ts:292 | `drawGem(ctx, 0, C.bone, C.boneLight, C.fogBlue, C.candleWhite)` | Arg 4 = `sparkle` | **JA** → candleWhite |
 | pickups.ts:294 | `drawGem(ctx, 32, C.amber, C.lantern, C.flame, C.lanternWhite)` | Arg 4 = `sparkle` (Args 1–3 Albedo) | **JA** → lanternWhite |
 | pickups.ts:296 | `drawGem(ctx, 64, C.crimson, C.hotRed, C.blood, C.candleWhite)` | Arg 4 = `sparkle` | **JA** → candleWhite |
+
+Weitere bewusste Ausnahme (bzw. Klarstellung, beide vom Reviewer benannt):
+
+- `pickups.ts:283 P(6, top, hot, 4)` — **Flammenspitze** des Herz-Laternerls, `hot =
+  C.hotRed` (26): hotRed ist **nicht** in `FX_LIGHT` (dunkler Körper-Highlight-Ton, nicht
+  im Licht-Band) und dieselbe Variable malt den Körper-Highlight (`:249`) — bleibt `C.x`.
+- `pickups.ts:205 const light = halo` — die Toon-Lichtfacette des Elite-Gems wird aus
+  `FX_LIGHT` gespeist. Sie ist **kein** Materialton: der Code nannte sie „Glow
+  (0xffeeb0, emissive)" und es ist exakt der Halo-Ton derselben Zelle (eine Quelle statt
+  zwei Lookups). Bitgleich, weil `halo` derselbe Index ist.
 
 Bewusst **NICHT** umgestellt (Albedo/Toon, bleibt `C.x`):
 `:177 body=C.lantern` (Elite-Körper), `:179 shade=C.flame` („Flame-Schatten"-Facette),
@@ -184,3 +194,75 @@ Messwerte je Stelle als JSON (Testnamen tragen die gemessenen Werte):
 | amber | 20 | 16758861 | `0xffb84d` |
 | lantern | 21 | 16766842 | `0xffd77a` |
 | glow | 22 | 16772784 | `0xffeeb0` |
+
+---
+
+## K4 — Test + Gates
+
+`tests/fx-light-pickups-chest.test.ts` (19 Tests) pinnt:
+
+- **Werte:** `fxLightIndex()` liefert bitgleich den alten Index (12/13/19/20/21/22)
+  und `PAL[...]` den alten Int; die 6 Messwert-Zeilen tragen die gemessenen Zahlen
+  im Testnamen (JSON-Beleg s. o.). Chest-Tints 16766842 / 16758861.
+- **Quelle:** `pickups.ts` bündelt alle 15 FX-Licht-Referenzen in 8 `fxLightIndex(...)`-Aufrufen (6 Rollen) und
+  **keine** direkte Referenz mehr auf `C.glow`/`C.candleWhite`/`C.lanternWhite`/
+  `C.flameBright` (Kommentare werden vorher entfernt — Doc-Prosa zählt nicht);
+  `ChestSystem.ts` hat **0** `PAL[C.` im Code und genau 4 `PAL[fxLightIndex(`.
+- **Gegenprobe Albedo:** die bewusst belassenen Stellen (`C.lantern`-Körper,
+  `C.flame`-Facette, `C.emberOrange`-Spitze, `C.crimson`/`C.hotRed`) sind gepinnt —
+  ein versehentliches Mit-Umstellen fällt auf.
+- **Atlas-Readback (2 Pins):** `makePickupAtlasTexture()` mit Canvas-Stub →
+  (a) Farbmenge = exakt die 14 Palette-Ints der 5 Zellen, nur PAL-Farben;
+  (b) **eingefrorene Farbsequenz**: 532 `fillStyle`-Zuweisungen, sha256
+  `93154051dc4dece95a0c38a06d506b7452f9fc28992857a8c701f0ffdf44a16a` — pinnt
+  Reihenfolge **und** Pixel-Operationen (Reviewer S3: eine reine Mengen-Prüfung würde
+  vertauschte Töne oder geänderte Geometrie nicht sehen).
+- **Palette unangetastet (literal):** alle 32 PAL-Töne als Hex-String gepinnt plus
+  `Object.values(C)` = 0…31 (Reviewer S2: der alte `PAL[index] vs PAL[C[name]]`-Vergleich
+  war tautologisch), `FX_LIGHT ≤ 10`.
+- **Helfer-Drift (Reviewer S4):** `helperBlock()` extrahiert `type FxLightName` +
+  `fxLightIndex()` aus beiden Dateien und vergleicht sie byte-gleich — die zwei Kopien
+  können bis zur Namenssicht in `palette.ts` nicht auseinanderlaufen.
+
+| Gate | Ergebnis |
+|---|---|
+| `npx vitest run tests/fx-light-pickups-chest.test.ts` | **19/19 grün** |
+| `npx tsc --noEmit` | **rc=0** |
+| `npm run build` | **rc=0** (`build-after.log`) |
+| `npm test` | **541 Dateien / 5733 Tests grün, rc=0** (K4-Stand, `test-k4b.log`) |
+| Reviewer (Subagent) | **PASS Code-Diff**, 4 Auflagen (S2–S4, N5) im K4-Commit umgesetzt |
+
+**Reviewer-Urteil (Subagent, Diff-fokussiert):** Code-Diff inhaltlich PASS —
+`git diff --word-diff` zeigt ausschließlich Identifier, kein Zahlen-/Geometrie-Token;
+Typbeweis: `fxLightIndex("glow"/"lantern"/"emberBrown")` ok, `("ink"/"emberShadow"/
+"emberDark")` = Typfehler; Tabu-Dateien 0 Diff-Zeilen; keine Allokation im Frame
+(`indexOf` auf 9 Elementen, `throw` nur im Fehlerfall, Aufrufe nur bei Atlas-Bau/
+Truhen-Spawn/Burst). Umgesetzt: S2 (PAL literal), S3 (Sequenz-Hash), S4
+(Helfer-Bytegleichheit), N5 (Pins auf `*_CODE`, Kommentare gestrippt), N9 (Atlas-
+Kommentar „4 Zellen" → 5). Offen gelassen (dokumentiert): N6 (`codeOnly` ist ein
+einfacher Stripper — in diesen zwei Dateien unkritisch; ein AST-basierter Check wäre
+eine eigene Karte).
+
+## Restliste — weitere `PAL[C.x]`-Aufrufstellen (nächster Job)
+
+Nicht in dieser Lane (fremde Claims, in `m11-palette-fx-licht-gruppe.md` K1
+inventarisiert): `src/systems/CombatSystem.ts` (771/789/797 lanternWhite,
+966/976 glow, 970/980/1082 amber, 1198/1202/1232 emberOrange, 1336/1347
+flameBright, 514/543), `src/systems/DamageNumbers.ts` (188/338/373),
+`src/logic/death.ts` (115/132/141/159), `src/render3d/lights.ts` (327/387),
+`src/render3d/powerups.ts` (107), `src/render3d/eliteRim.ts` (flameBright).
+Muster dafür: identischer `fxLightIndex()`-Helfer; **besser**: Namenssicht in
+`palette.ts` exportieren (z. B. `FX = { glow: PAL[FX_LIGHT[8]], … }`), dann
+entfallen die lokalen Helfer-Duplikate.
+
+## Bilanz
+
+- Ein Commit je Karte: `4e928364a` (K0) · `5a4cb0d5a` (K1) · `da7491e03` (K2) ·
+  `2d83dc318` (K3) · K4 = dieser Commit.
+- Angefasst: `src/render3d/pickups.ts`, `src/systems/ChestSystem.ts`,
+  `tests/fx-light-pickups-chest.test.ts`, diese Doku. **`src/palette.ts` unverändert**
+  (kein Hex, keine neue Farbe, kein neuer Export).
+- Ergebnis: **optisch bitgleich** (PNG-sha256 identisch, Atlas-Farbmenge und
+  Tint-Ints identisch) — nur die Quelle der FX-Lichtfarben ist jetzt `FX_LIGHT`.
+- 2 Fix-Iterationen nicht ausgeschöpft (0 nötig); offene Punkte: Helfer-Duplikat
+  (Folgeauftrag Namenssicht in `palette.ts`), Restliste oben.

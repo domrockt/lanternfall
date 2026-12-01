@@ -51752,28 +51752,61 @@
       "id": 32954,
       "title": "m11-fx-light-pickups-chest K0 VERIFY-FIRST: Befundtabelle FX-Licht-Stellen",
       "description": "Je Aufrufstelle in src/render3d/pickups.ts und src/systems/ChestSystem.ts belegen: FX-Licht (Glut/Glint/Sparkle/Rim/Halo) vs. Albedo/UI. Tabelle Datei:Zeile -> FX_LIGHT-Ton in docs/lanes/m11-fx-light-pickups-chest.md. Abnahme: jede C.x/PAL[C.x]-Stelle beider Dateien ist genau einer Rolle zugeordnet, Begruendung je Zeile (Kommentar/Semantik), 0 offene Stellen.",
-      "column": "doing",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T16:30:22Z",
+          "by": "build",
+          "text": "doing → review: Befundtabelle in docs/lanes/m11-fx-light-pickups-chest.md (pickups.ts 11 von 15 Stellen FX-Licht, ChestSystem.ts 3 von 3); Commit 4e928364a; VORHER-Probe Tick 420 sha256 cda599cf 2x bytegleich."
+        },
+        {
+          "at": "2026-12-01T16:45:36Z",
+          "by": "build",
+          "text": "Korrektur der Zaehlung: pickups.ts hat 31 Code-Referenzen auf C.x, davon 15 FX-Licht (Doku Zeile 30). Commit 4e928364a."
+        }
+      ],
       "created": "2026-12-01T16:26:12Z",
-      "updated": "2026-12-01T16:26:12Z"
+      "updated": "2026-12-01T16:45:36Z"
     },
     {
       "id": 32955,
       "title": "m11-fx-light-pickups-chest K1: pickups.ts auf FX_LIGHT",
       "description": "Nur die in K0 als FX-Licht belegten Stellen in src/render3d/pickups.ts lesen ihre Farbe aus FX_LIGHT (Helfer fxLight()). Albedo/Toon-Facetten bleiben C.x. Abnahme: 0 direkte C.<fxname> an den belegten Stellen, Zahlenwerte identisch (PAL[FX_LIGHT[...]] == PAL[C.x]), tsc rc=0, keine Aenderung an src/palette.ts.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T16:30:22Z",
+          "by": "build",
+          "text": "todo → doing: Start: pickups.ts Glut/Glint/Sparkle auf FX_LIGHT via lokalem fxLightIndex()-Helfer."
+        },
+        {
+          "at": "2026-12-01T16:32:16Z",
+          "by": "build",
+          "text": "doing → review: Commit 5a4cb0d5a: 11 FX-Licht-Stellen auf fxLightIndex() umgestellt (Glow/Halo, candleWhite-Sparkle, lanternWhite-Glint, flameBright-Deckelflamme); 4 dokumentierte Albedo-Stellen bleiben C.x; tsc 0, 32/32 Pins."
+        },
+        {
+          "at": "2026-12-01T16:45:40Z",
+          "by": "build",
+          "text": "Korrektur der Zaehlung: 15 FX-Licht-Referenzen (nicht 11) in pickups.ts umgestellt (6 Rollen-Stellen); Commit 5a4cb0d5a."
+        }
+      ],
       "created": "2026-12-01T16:26:12Z",
-      "updated": "2026-12-01T16:26:12Z"
+      "updated": "2026-12-01T16:45:40Z"
     },
     {
       "id": 32956,
       "title": "m11-fx-light-pickups-chest K2: ChestSystem.ts auf FX_LIGHT",
       "description": "Truhen-Glow/Pfeil/Burst-Tints in src/systems/ChestSystem.ts (224/314/480) lesen aus FX_LIGHT. Abnahme: 0 direkte PAL[C. in der Datei, Werte identisch (lantern=16766842, amber=16758861), tsc rc=0.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T16:32:16Z",
+          "by": "build",
+          "text": "todo → doing: Start: ChestSystem.ts 3 Tints (Pfeil/Glow/Burst) auf FX_LIGHT."
+        }
+      ],
       "created": "2026-12-01T16:26:12Z",
-      "updated": "2026-12-01T16:26:12Z"
+      "updated": "2026-12-01T16:32:16Z"
     },
     {
       "id": 32957,

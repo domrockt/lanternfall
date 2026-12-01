@@ -1,0 +1,15 @@
+# Lane m11-fx-light-pickups-chest — DONE (2026-12-01)
+
+FX_LIGHT (src/palette.ts) ist jetzt die Quelle der FX-Lichtfarben an zwei Aufrufstellen.
+- src/render3d/pickups.ts: 15 FX-Licht-Referenzen in 8 fxLightIndex()-Aufrufen (Glow/Halo,
+  candleWhite-Sparkle, lanternWhite-Glint, flameBright-Deckelflamme); 16 Albedo/Facetten-Referenzen bleiben C.x.
+- src/systems/ChestSystem.ts: 3 Tints (Randpfeil lantern, Truhen-Glow amber, Burst spark/coin).
+- Verhaltens-null: VORHER/NACHHER-Probe Tick 420 -> PNG sha256 cda599cf15e97... identisch,
+  Anteil |dLuma|>2 = 0,00 %, mean 0,00; Renderer Mesa Intel RPL-S, 0 JS-Fehler.
+- Readback: Pickup-Atlas-Farbmenge + 532er-Farbsequenz-Hash eingefroren (14 PAL-Ints); Chest-Tints
+  lantern 16766842 / amber 16758861 == PAL[C.lantern]/PAL[C.amber].
+- src/palette.ts unveraendert. Tests: tests/fx-light-pickups-chest.test.ts 19/19,
+  npm test 541 Dateien/5733 Tests gruen, tsc rc=0, build rc=0.
+- Belege: ~/games/.evidence/m11-fx-light-pickups-chest/ (vorher/vorher2/nachher + fx-light-consumers.json).
+- Restliste (naechster Job): CombatSystem, DamageNumbers, death.ts, lights.ts, powerups.ts,
+  eliteRim.ts — dort besser eine Namenssicht in palette.ts statt Helfer-Duplikate.

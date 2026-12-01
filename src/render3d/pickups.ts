@@ -304,7 +304,7 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
 }
 
 /**
- * Pickup-Atlas: 1 Reihe × 4 Zellen (klein/medium/large/Herz), 32² je Zelle,
+ * Pickup-Atlas: 1 Reihe × 5 Zellen (klein/medium/large/Herz/Elite), 32² je Zelle,
  * Palette ausschließlich aus src/palette.ts (Rezept-Farbenrollen gem-xp/
  * lantern-heart). Browser-Pfad (Probe/Entry) — im Node-Test wird stattdessen
  * eine neutrale Textur injiziert (Konstruktor-Option `texture`).
