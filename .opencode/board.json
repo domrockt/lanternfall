@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 29579,
+  "next": 29603,
   "cards": [
     {
       "id": 1,
@@ -47540,6 +47540,48 @@
       ],
       "created": "2026-12-01T02:09:58Z",
       "updated": "2026-12-01T02:15:02Z"
+    },
+    {
+      "id": 29599,
+      "title": "m11-assets-zellframing-rest-b K1: Proben-Vorher (Gate 7 Atlanten)",
+      "description": "Probe-Skript scripts/m11-enemy-zellframing-rest-b.mjs mit --probe/--import/--contacts/--runtime bauen. Kontaktzahlen je Typ reproduzieren gegen requests.md-Soll (bog_rat 14/16, witchling 14/13, crow 8/8, harpy 8/7, knight 8/3, wraith 7/12, spider 5/6). Abweichung dokumentieren, nicht runden. Exitcode rc=2 bei Kontakt>0. Vorher-JSON nach ~/games/.evidence/m11-assets-zellframing-rest-b/.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T02:51:22Z",
+          "by": "build",
+          "text": "todo → doing: Start: Probe-Tool bauen + Vorher-Messung der 7 Atlanten"
+        }
+      ],
+      "created": "2026-12-01T02:51:19Z",
+      "updated": "2026-12-01T02:51:22Z"
+    },
+    {
+      "id": 29600,
+      "title": "m11-assets-zellframing-rest-b K2: Import je Typ (Union-Bbox + Rand)",
+      "description": "Atlas je Typ aus 8x8-Forge-Kontaktbogen (Zellgroesse = Bildbreite/8, Zeilen [0,2,4,mirror2], Spalten [0,2,4,6]) mit gemeinsamer Union-Bbox + Rand neu ableiten; cellPx 96 / 4x4 und Frames/Anker unveraendert. sheet.json-Herleitung ergaenzen. Abnahme: Nachher-Probe 0 Kontakt je Typ.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T02:51:19Z",
+      "updated": "2026-12-01T02:51:19Z"
+    },
+    {
+      "id": 29601,
+      "title": "m11-assets-zellframing-rest-b K3: Verifikation (0 Kontakt, Metadaten, Suite)",
+      "description": "Nachher-Probe 0/16 je Typ (7/7), sheet.json cellPx 96/cols 4/rows 4/framesSource/dirsSource unveraendert, tests/render3d-zellframing-rest-b.test.ts (Pins 4x4/cellPx 96/Anker/Spiegelvertrag/0 Kantenpixel) gruen, npx tsc --noEmit rc=0, npm test gruen, npm run build gruen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T02:51:19Z",
+      "updated": "2026-12-01T02:51:19Z"
+    },
+    {
+      "id": 29602,
+      "title": "m11-assets-zellframing-rest-b K4: Sicht + Doku + .lane-done",
+      "description": "Kontaktbogen vorher/nachher 4x-Nearest (7 Typen) nach shots/abnahme/m11-zellframing-rest-b-kontaktbogen.png, In-Game-Screenshot mit mehreren Typen (Renderer Mesa Intel RPL-S, kein SwiftShader, 0 JS-Fehler), art-director >=4/5, docs/lanes/m11-assets-zellframing-rest-b.md + .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T02:51:19Z",
+      "updated": "2026-12-01T02:51:19Z"
     }
   ]
 }
