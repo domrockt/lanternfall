@@ -164,3 +164,35 @@ Belege: `~/games/.evidence/m11-render3d-atlas-ktx2-rebake/nachher-bind.json` (pa
 
 Kein `src/render3d/**`-Edit, kein Umgehen des Stale-Guards: der Test dokumentiert nur den gebackenen Stand;
 die Binde-Entscheidung bleibt bei `sprites.ts` (K3 belegt sie im Browser).
+
+## K5 Abnahme (#32437)
+
+| Tor | Befehl / Beleg | Ergebnis |
+|---|---|---|
+| Default-Pfad bindet ASTC | `scripts/m11-atlas-ktx2-bake.mjs --verify-bind` nach frischem `npm run build` | **PASS**: `format ASTC`, `4x4`, 7 078 048 B, 12 Level, Kante 2304, 0 404, 0 JS, Mesa RPL-S, `waitMs 3969` |
+| VRAM <= 8 MB / <= 10 MB mit Mips | Manifest `compressedBytes` (Summe aller 12 Level) | **7,08 MB** (statt 28,31 MB) = **-75,0 %** |
+| Sheets/404/JS | `m11-sheet-hardalpha.mjs --ingame --astc` + `--verify-bind` | 8/8 hardalpha-Typen, 30/30 real, 0 404, 0 JS |
+| Hoehen-Delta | wie K3 | 8/8 Typen **0,000 %** |
+| Vergleichs-Shot | `shots/abnahme/m11-atlas-ktx2-rebake-vergleich.png` | Pixel-Diff fuzz 2 % = **0 px**, RMSE 0,43 % |
+| Typen/Test | `npx tsc --noEmit`, `npm run build` | rc=0 / rc=0 |
+| Volle Suite | `npm test` | **528 Dateien / 5581 Tests gruen** |
+| Tabu eingehalten | `git status` / Diff | kein `src/render3d/**`, keine per-Typ-`atlas.png` |
+
+Finaler Bind-Beleg nach dem letzten Build: `~/games/.evidence/m11-render3d-atlas-ktx2-rebake/final-bind.json`
+(pass=true, `[sprites] ASTC-Atlas gebunden (4x4): 7078048 B komprimiert statt 28311552 B RGBA8+Mipmaps`).
+
+## Offene Punkte
+
+1. **w3-Reforge ist mitgebacken** (main @ `b8d8aee6`): slime, mudling, horror, wolf, toad, bomber, treant,
+   centipede sind im 23-Dir-Sheet-Satz → **kein zweiter Re-Bake** wegen `m11-assets-gegner-8typen-reforge-w3` noetig.
+2. **Jeder kuenftige Sheet-Merge braucht einen Re-Bake** — sonst faellt der Renderer still auf RGBA8 zurueck
+   (Guard greift, aber teuer). `tests/render3d-atlas-ktx2-rebake.test.ts` macht das jetzt **rot** (Sheet-sha256
+   vs. Manifest). Besonders relevant fuer die noch nicht gemergte Lane `m11-render3d-gegner-klassen-bind-rest`
+   (deren Branch ebenfalls `atlas-combined.*` anfasst): nach deren Merge Job `node scripts/m11-atlas-ktx2-bake.mjs`
+   + `npm run build` erneut laufen lassen.
+3. **Probe-Race** in `scripts/m11-atlas-vram-probe.mjs` (`:127`/`:133`) bleibt bestehen (fremde Datei, nicht
+   angefasst): sie meldet nach einem gueltigen Re-Bake faelschlich RGBA8. Wer den VRAM-Pfad prueft, nimmt
+   `scripts/m11-atlas-ktx2-bake.mjs --verify-bind` (wartet auf `hook.compressed`) oder wartet im Probe-Tab
+   auf `__lf3dBillboardAtlas.compressed`.
+4. Qualitaetsgate des Bakes waehlt weiterhin **4x4** (6x6 verfehlt die vorab fixierten Schwellen deutlich,
+   maxDiff 221); 6x6 (3,15 MB) waere erst mit einer weicheren Kontur-/Toon-Quelle erreichbar. Kein Hand-Loop.

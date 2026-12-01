@@ -1,0 +1,9 @@
+Lane m11-render3d-atlas-ktx2-rebake: atlas-combined.ktx2 + Manifest aus dem Sheet-Satz auf main b8d8aee6 neu gebacken
+(inkl. m11-assets-gegner-8typen-reforge-w3) — Stale-Guard greift wieder, Default-Pfad bindet ASTC.
+VORHER: 2304² RGBA8, 21,23 MB Basis / 28,31 MB mit Mips, 30/30 Sheets, 0 404, 0 JS, Mesa RPL-S.
+NACHHER: ASTC 4x4, 7 078 048 B = 7,08 MB (-75,0 %, inkl. 12 Mip-Level), Checksum 2445819691,
+ktx2-SHA256 947663dc… (2 Bakes bitgleich), 30/30 Sheets, 0 404, 0 JS, Hoehen-Delta 8/8 = 0,000 %.
+Vergleichs-Shot shots/abnahme/m11-atlas-ktx2-rebake-vergleich.png: Pixel-Diff fuzz 2 % = 0 px (RMSE 0,43 %).
+tsc/build rc=0, Suite 528 Dateien / 5581 Tests gruen. Kein src/render3d/**-Edit, keine per-Typ-atlas.png.
+OFFEN: nach jedem kuenftigen Sheet-Merge Re-Bake (Test macht Drift rot); vram-probe liest Format zu frueh
+(Probe-Race, nutze bake --verify-bind). Doku: docs/lanes/m11-render3d-atlas-ktx2-rebake.md
