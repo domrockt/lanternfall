@@ -47507,27 +47507,38 @@
       "id": 28878,
       "title": "m11-assets-zellframing-top6 K2: Import banshee + skeleton (menschlicher Pfad) mit Rand-Crop",
       "description": "[neu] Aus repost-Albedo (8x8-Kontaktbogen der done-Dirs, Pfad je Typ explizit im Skript+Sheet) gemeinsames Union-Bbox-Crop-Fenster + Rand (--margin 4) -> 96er-Zelle, cellPx 96 / 4x4 / 16 Zellen unveraendert. --probe --contacts muss 0/0 TOP/BOT zeigen; Bbox-Report je Zelle im JSON (kein Bildanteil verloren); sheet.json herleitung/quelle nachgezogen (Layout-Felder unveraendert). AK: 0/0 fuer beide Typen, tsc+gezielte Tests gruen, Beleg-JSON + Doku in Lane-Doc, ein Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T02:16:39Z",
           "by": "build",
           "text": "todo → doing: Start Import banshee+skeleton (512er-Kette + Union-Bbox-Rand-Crop)."
+        },
+        {
+          "at": "2026-12-01T02:24:53Z",
+          "by": "build",
+          "text": "doing → review: Commit 3e758429. Belege: ~/games/.evidence/m11-assets-zellframing-top6/k2-import.json + nachher-{banshee,skeleton}-atlas-4x.png. Vorher 15/15 → nachher 0/0 TOP/BOT, Min-Rand 4 px, cellPx 96/4x4 unverändert, build rc=0, 5046 Tests grün."
         }
       ],
       "created": "2026-12-01T00:26:44Z",
-      "updated": "2026-12-01T02:16:39Z"
+      "updated": "2026-12-01T02:24:53Z"
     },
     {
       "id": 28879,
       "title": "m11-assets-zellframing-top6 K3: Import scarecrow + cultist analog",
       "description": "[neu] Gleiche Kette wie K2 fuer scarecrow (Forge-Albedo-Pfad) und cultist (menschlicher Pfad, explizit im Skript markiert). --probe --contacts = 0/0 TOP/BOT je Typ, Layout 96/4x4/16 unveraendert, Bbox-Report je Zelle, sheet.json nachgezogen. AK: 0/0 beide Typen, tsc+Tests gruen, Belege+Doku, ein Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T02:24:53Z",
+          "by": "build",
+          "text": "todo → doing: Start scarecrow+cultist (gleiche Kette, Inset 0 + Union-Bbox-Rand)."
+        }
+      ],
       "created": "2026-12-01T00:26:44Z",
-      "updated": "2026-12-01T00:26:44Z"
+      "updated": "2026-12-01T02:24:53Z"
     },
     {
       "id": 28880,

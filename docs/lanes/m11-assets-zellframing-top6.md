@@ -91,3 +91,21 @@ reproduziert (MAE deckt sich mit dem „RMSE ≈ 5/255“ der Rebind-Lane), der 
 Unterschied ist das Framing.
 
 `npm run build` rc=0, `npx vitest run` 498 Dateien / 5046 Tests grün.
+
+## K3 (#28879) — Import scarecrow + cultist
+
+`node scripts/m11-enemy-zellframing-import.mjs --import --types scarecrow,cultist --margin 4 --sheet true --contacts ~/games/.evidence/m11-assets-zellframing-top6/nachher --out ~/games/.evidence/m11-assets-zellframing-top6/k3-import.json`
+
+| Typ | Fenster (512er) | Atlas sha256_16 | TOP vorher → nachher | BOT vorher → nachher | Min-Rand T/B/L/R |
+|---|---|---|---|---|---|
+| scarecrow | x0 −4, y0 −6, side 137 | `f97415ec41752576` | 16 → **0** | 15 → **0** | 4/4/8/8 |
+| cultist | x0 −4, y0 −6, side 137 | `9deb0be99563db82` | 16 → **0** | 13 → **0** | 4/4/12/12 |
+
+Union-Bbox (512er): scarecrow 113×125 (x 8–120), cultist 103×125 (x 13–115). Gleiche Kette
+wie K2 (Inset 0, volle Zelle → 128 px → Union-Bbox + 4 px → 96 px); `cellPx 96`/4×4/
+framesSource/dirsSource unverändert, `sheet.json` nur um `framing` ergänzt.
+Sichtprüfung 4×-Kontaktbogen: Vogelscheuche mit Strohhaube und Stiefeln sowie Kultist mit
+Kapuze/Füßen vollständig im Bild, kein flacher Zellkanten-Schnitt, kein Nachbarzell-Rest.
+
+`npx tsc --noEmit` rc=0, `npx vitest run tests/render3d-atlas-humanoid.test.ts` 11/11 grün
+(Full-Suite + build folgen im Sammel-Gate K4).
