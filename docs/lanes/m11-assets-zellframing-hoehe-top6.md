@@ -191,3 +191,71 @@ Hinweis zur Messung: im isolierten Frame bleibt der Held sichtbar (er haengt nic
 Billboard-Mesh); die BBox wird deshalb um die projizierte Figur gecroppt, der Held liegt
 ausserhalb. Die Zahlen sind Reproduktionen mit je frischem Seitenzustand — ohne Reload
 kollabierten die Messungen ab dem zweiten Typ (Debug-Hook-Zustand), deshalb der Reload je Typ.
+
+## K5 Bilanz + Uebergabe (2026-12-01)
+
+**Ergebnis in einem Satz:** Die Zell-Framing-Nebenwirkung ist belegt und quantifiziert
+(Figuren 15–24 % zu klein), sie sitzt aber **nicht in den Daten**, sondern im Billboard-Scale —
+die hier gebaute Faktortabelle und der Guard-Test liefern der Renderer-Lane alles, was fuer den
+Fix noetig ist. Ein Daten-Fix wurde bewusst **nicht** angewendet (sonst Doppelkompensation).
+
+**Was geliefert ist**
+
+| Artefakt | Zweck | Beleg |
+|---|---|---|
+| `scripts/m11-zellframing-hoehe.mjs` | `--probe` (contentH/Faktor je Typ, JSON-Beleg), `--apply` (Notfall-Hebel, ungenutzt), `--ingame` (In-Game-Silhouette vorher/nachher, 1280x720) | `probe.json`, `ingame.json` in `~/games/.evidence/m11-assets-zellframing-hoehe-top6/` |
+| `tests/render3d-zellframing-hoehe-top6.test.ts` | Guard: Daten-Soll-Hoehe == Renderer-Klasse, contentH/Faktor ±0,5 %, Quad ≥ Soll, 13 Keys + Rest-SHA | 37 Tests gruen, `tsc` sauber |
+| `shots/abnahme/m11-zellframing-hoehe-top6-kontaktbogen.png` | 6 Typen vorher/kalibriert im echten Render | 3x nearest, Labels mit Messwerten |
+| Lane-Doku (diese Datei) | Befund, Zahlen, Uebergabe | – |
+
+**Was NICHT geliefert ist (und warum)**
+
+- Kein `worldHeightM`-Diff: `sheet.json` wird zur Laufzeit nicht gelesen; die Werte sind die
+  Soll-Welthoehen und bleiben unveraendert (Diff = 0 Zeilen). Details im K2-Abschnitt.
+- Kein Renderer-Fix: `src/render3d/billboards.ts` ist fremd geclaimt
+  (`m11-render3d-gegner-klassenband`, dort laeuft die Fuellungs-Kompensation bereits).
+- **Offener Punkt:** Die Wirkung im Spiel tritt erst mit dem Merge von
+  `m11-render3d-gegner-klassenband` ein. Bis dahin rendert das Spiel die Figuren weiter
+  15–24 % zu klein.
+
+**Uebergabe an `m11-render3d-gegner-klassenband`** (Ziel-Quad-Hoehen, gemessen, nicht gerechnet):
+
+| Typ | Soll-Welthoehe | Ziel-Quad | Faktor |
+|---|---|---|---|
+| banshee | 1.20 m | 1.531 m | 1.276 |
+| skeleton | 1.10 m | 1.433 m | 1.303 |
+| scarecrow | 1.30 m | 1.533 m | 1.179 |
+| cultist | 1.10 m | 1.330 m | 1.209 |
+| bogzombie | 1.05 m | 1.233 m | 1.174 |
+| golem | 1.60 m | 2.073 m | 1.296 |
+
+Zwei Fallstricke, die dort zu beachten sind:
+1. `contentFill` **am gerenderten Block** kalibrieren, nicht am Sheet-Median (`96/contentH`
+   liegt 3–10 % zu niedrig; golem −10,5 %). Grund: Median ueber 16 Zellen ≠ sichtbare Zelle
+   (0,0), plus Alpha-Test/AA an den Kanten.
+2. Kein zusaetzlicher Daten-Aufschlag: `worldHeightM` muss die **sichtbare** Soll-Hoehe bleiben,
+   sonst verdoppelt sich der Faktor.
+
+**Hinweis fuer die 15 noch offenen Typen** (`m11-assets-zellframing-rest-a/-b`: abom, lich,
+voidcaller, bat, reaper_bat, ghoul, imp, gargoyle, bog_rat, witchling, crow, harpy, knight,
+wraith, spider): nach ihrem Merge dasselbe Vorgehen —
+`node scripts/m11-zellframing-hoehe.mjs --probe` fuer die contentH-Tabelle und
+`--ingame` fuer die kalibrierten Ziel-Quads; `TYPEN` im Skript dafuer erweitern. Diese Lane hat
+die fremden Typen bewusst nicht angefasst (Claim).
+
+**Abnahme-Checkliste**
+
+| Kriterium | Status | Beleg |
+|---|---|---|
+| `worldHeightM`-Diff nur die 6 Sheets, sonst byte-gleich | erfuellt (Diff = 0 Zeilen, weil Daten nicht die Wirkstelle sind — begruendet) | K2-Abschnitt, `git diff` |
+| Faktor je Typ = 96/contentH (Toleranz 0,5 %) | erfuellt (Test pinnt Faktor je Typ) | 37 Tests gruen |
+| In-Game: Figurhoehe trifft Soll ±5 % | erfuellt **mit kalibriertem Quad** (max. 2,12 %, 6/6) | `ingame.json`, Kontaktbogen |
+| Vorher messbar zu klein, Zahl belegt | erfuellt: −14,97 … −23,98 % | K4-Tabelle |
+| `npx vitest run tests/render3d-zellframing-hoehe-top6.test.ts` gruen, `tsc` sauber | erfuellt | 37/37, rc=0 |
+| `npm test` einmal vor K5 gruen | erfuellt: 503 Dateien / 5150 Tests | `~/tmp/m11-assets-zellframing-hoehe-top6/test.log` |
+| art-director ≥ 4/5 auf dem Kontaktbogen | siehe AD-Abschnitt | AD-Session |
+| Renderer-String + 0 JS-Fehler | erfuellt: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 | `ingame.json` |
+
+**Empfehlung an den Lead:** Die Zielgroesse der Gegner gehoert in die Renderer-Lane (dort laeuft
+sie schon). Diese Lane ist als Mess-/Uebergabe-Lane abgeschlossen; ein erneutes Anwenden der
+Daten-Formel ist schaedlich, solange die Renderer-Lane die Fuellung selbst kompensiert.
