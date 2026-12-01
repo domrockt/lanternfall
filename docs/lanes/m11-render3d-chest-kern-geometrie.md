@@ -163,4 +163,47 @@ Atlas-Messung (deterministisch, offene Zelle):
 Lichtrichtung damit physikalisch plausibel: Rim (216) > Deckelflaeche (122) >
 Koerperfront (62) — vorher war die Deckelflaeche die dunkelste Flaeche.
 
+## K4 — Verifikation (gleiche Probe, echte GPU, 0 JS-Fehler)
+
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` in
+allen 4 Varianten, `errors: []`, Sim-Phase 0,400 s (closeup) / 0,45–0,48 s
+(play, Kamera folgt dem Held). **`live` kappt den Weisspunkt auf diesem
+Stand weiterhin (kein Post-Fix gemerged): Luma-Max 236, `live` > 250 = 0 %.
+Die physikalische Referenz ist `?post=0`; beide Werte stehen unten, es wird
+nicht am Post-Fix vorbeigemessen.**
+
+| Metrik (1280×720) | VORHER | NACHHER | Gate | Urteil |
+|---|---|---|---|---|
+| Kern-ROI > 250 (`closeup`, `post0`) | **8,18 %** (13.742 px) | **0,17 %** (286 px) | ≤ 2,0 % | **PASS** |
+| Kern-BBox `closeup` (`post0`) | 112×123 px | **9×18 px** | ≤ 20×30 | **PASS** |
+| play-Kern (`post0`, AD-ROI 2.442 px) | **900 px / 33×29** (36,9 %) | **8 px / 2×4** (0,33 %) | ≤ 48 px | **PASS** |
+| play-Kern (`live`) | 0 (> 250 gekappt) | 0 (gekappt) | Info | — |
+| Atlas `rimDelta` (Rim − Deckel) | 7,5 | **94,7** | ≥ 30 | **PASS** |
+| Atlas `lidVsBody` (Licht) | −1,9 | **+59,5** | ≥ 5 | **PASS** |
+| Bild-Rim (Spaltenfenster x 680..720, `closeup post0`) | 0 Spalten | **38 Spalten**, Δ **99,4** Luma | ≥ 1 px / Δ ≥ 40 | **PASS** |
+| Luma-Max `closeup live` | 236 | 236 | — | unveraendert (kein Post) |
+| Luma-Max `closeup post0` | 255 | 255 | — | — |
+| Ganzbild-Mittel `closeup post0` | 109,66 | 88,62 | — | dunkler (weniger Weissflaeche) |
+| p95 `closeup`-ROI | 255 | 239 | — | Spitze entlastet |
+| Ganzbild-Mittel `play open` | 29,10 | 29,09 | Δ ≤ +3 | **PASS** (Nacht-Stimmung nicht aufgehellt) |
+| JS-Fehler | 0 | **0** | 0 | **PASS** |
+
+Belege: `~/games/.evidence/m11-render3d-chest-kern-geometrie/` —
+`chest-kern-geometrie-vorher.json`, `chest-kern-geometrie-nachher.json`,
+`chest-kern-atlas-vorher.png`, `chest-kern-atlas-nachher.png`, je 4 PNGs
+(`-<camera>-<live|post0>-1280x720.png`).
+
+**AD-Shots in git (echte GPU):**
+`shots/abnahme/m11-chest-kern-geometrie-closeup-1280x720.png` (`live`),
+`-closeup-post0-1280x720.png` (`?post=0`, zeigt den Kern / das Weiss),
+`-play-1280x720.png` (Spielgeschehen, `live`, der AD-Blick),
+`-play-post0-1280x720.png` (Spielgeschehen, Szene ohne Post-Schulter).
+Vergleich VORHER: `-vorher-closeup-1280x720.png`, `-vorher-play-1280x720.png`.
+
+Sicht (2–4× nearest, nicht verzerrt): Deckel-Rim 1–2 px hell an der
+Deckel-Oberkante, Fase darunter, Kern als 3-stufige Flamme mit weisser Spitze,
+2 Plankenfugen auf der Front, Eisenbaender mit 1-px-Hellkante, Schloss lesbar.
+Kein 32×29-Weissblock mehr.
+
+
 
