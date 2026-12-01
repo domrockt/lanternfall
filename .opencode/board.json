@@ -49553,34 +49553,51 @@
       "id": 31206,
       "title": "m11-render3d-terrain-minfilter K1: Probe + VORHER-Messung (Flimmern Fernband/Nahband, TerrainRing-Pfad)",
       "description": "Quelle #15987. Probe scripts/m11-terrain-minfilter-probe.mjs (Tool, max 2 Edit-Iterationen): TerrainRing standalone (einziger Konsument von terrain.ts-Textur), 1280x720, Posen game+overview, je 2 Frames im Sim-Abstand 0,5 s mit 1-Pixel-Kamera-Mikroschritt (Begruendung: statische Frames sind bitgleich), nur Bodenpixel (Maske), Fernband y<35% / Nahband y>65%. Metrik mean|RGB-Diff| + Flimmerpixel (max Kanal >12) je Band, Sampler-Werte + Texturspeicher im JSON. Akzeptanz VOR Messung: GATE-Konstanten im Skript (farFlicker<=0.75, farMean<=1.0, nearMean<=1.10, texMem<=1.40). PNG+JSON nach ~/games/.evidence/m11-render3d-terrain-minfilter/, Baseline committen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T13:37:50Z",
           "by": "build",
           "text": "todo → doing: Start: Probe bauen (Grenzen im Skript pinnen), dann Baseline-Lauf."
+        },
+        {
+          "at": "2026-12-01T13:39:54Z",
+          "by": "build",
+          "text": "doing → review: Probe + Baseline committet (394a3b4c). Vorher: game far flickerPct 1,312 / mean 2,505; overview far 3,332 / mean 2,867; near mean 3,954 / 3,308. JSON ~/games/.evidence/m11-render3d-terrain-minfilter/minfilter-vorher.json, PNGs shots/abnahme/. Gates im Skript vor Messung gepinnt."
         }
       ],
       "created": "2026-12-01T13:37:20Z",
-      "updated": "2026-12-01T13:37:50Z"
+      "updated": "2026-12-01T13:39:54Z"
     },
     {
       "id": 31207,
       "title": "m11-render3d-terrain-minfilter K2: Fix terrain.ts Sampler explizit (anisotropy 4, magFilter Nearest)",
       "description": "Quelle #15987. src/render3d/terrain.ts: export GROUND_SAMPLER {magFilter: NearestFilter, minFilter: LinearMipmapLinearFilter, anisotropy: 4, generateMipmaps: true}; makeGroundTexture setzt daraus, sonst keine Aenderung (kein Shader, worldfield.ts tabu). Akzeptanz: tsc rc=0, Probe-After-JSON zeigt anisotropy=4 und unveraenderte mag/min-Filter.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T13:39:55Z",
+          "by": "build",
+          "text": "todo → doing: Fix terrain.ts Sampler (anisotropy 4)."
+        }
+      ],
       "created": "2026-12-01T13:37:20Z",
-      "updated": "2026-12-01T13:37:20Z"
+      "updated": "2026-12-01T13:39:55Z"
     },
     {
       "id": 31208,
       "title": "m11-render3d-terrain-minfilter K3: Test tests/render3d-terrain-minfilter.test.ts (Sampler-Pin)",
       "description": "Quelle #15987. Test pinnt GROUND_SAMPLER + instanziierte CanvasTexture (TerrainRing mit document-Stub): magFilter Nearest (Pixel-Look), minFilter LinearMipmapLinear, generateMipmaps true, anisotropy 4 (1..4). Akzeptanz: npx vitest run tests/render3d-terrain-minfilter.test.ts gruen.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T13:45:08Z",
+          "by": "build",
+          "text": "todo → doing: Sampler-Pin-Test schreiben + laufen."
+        }
+      ],
       "created": "2026-12-01T13:37:20Z",
-      "updated": "2026-12-01T13:37:20Z"
+      "updated": "2026-12-01T13:45:08Z"
     },
     {
       "id": 31209,
