@@ -96,3 +96,30 @@ Unverändert: Atlas-/Zellwahl, Rezepte, `HEIGHT_BY_CLASS`, Mock-/Fallback-Pfad
 ASTC-Pfad (Füllung wird vor dem asynchronen Austausch der RGBA8-Textur gemessen
 und bleibt als Zahl erhalten). Neue reine Funktion `enemyBillboardHeightM()`
 macht die Kette ohne WebGL testbar.
+
+## K3 (#28202): Tests (Mapping-Tabelle + Erhalt)
+
+`tests/render3d-gegner-klassenband.test.ts` (10 Tests) pinnt:
+
+- **Mapping-Tabelle**: 30 Klassen in ENEMY_LIST-Reihenfolge, `heightM` =
+  `HEIGHT_BY_CLASS`, `fill` (Zellfüllung) und die gemessene Hüllkurve
+  (`silMax`) aus `nachher.json` sowie die Vorher-Werte (`vorher.json`).
+- **Reine Kette**: `enemyBillboardHeightM(h, fill) = h×1,06/fill`; sichtbarer
+  Anteil `Quad × fill = h×1,06` (Kompensation exakt); Entartung (fill 0 /
+  negativ / NaN) ⇒ keine Kompensation, Untergrenze 0,05.
+- **Messung statt Selbstzertifikat**: Modell `fracPct(h×1,06)` vs. gemessene
+  Masken-Silhouette Δ ≤ 1,0 pp (alle 30); bei Zellen mit fill < 0,8 ist die
+  Quad-Projektion nachweislich > 1 pp größer als die Silhouette.
+- **Band**: alle 30 `silMax` in `[6,8]·h/1,1 ± 0,3 pp`; die 1,1-m-Normalklasse
+  zielt auf 7,4 % (Bandmitte 7 %, nicht Rand).
+- **Negativ-Beleg**: genau die 11 Vorher-Fails lagen unter dem Band, die
+  übrigen 19 schon vorher im Band (kein Regress-Vorwand).
+- **Erhalt**: Scale-Fix (`billboardClassHeightM(6,1)=1,1`, minScreen-Floor bei
+  25 m inaktiv, Konstanten 3/4), Block-0/Atlas-Selektion (Typ→Block Identität,
+  0 Mock-Fallback, Fallback in Mock-Block), Zell-UV (Block 0 in Zelle 0,
+  Spiegelung ab facing 4), Tint-Abnahme (`BILLBOARD_WISP_DARK_ADD = 0,3`,
+  luma 0 → +0,3, luma 1 → 0).
+
+Bestehende Nachbar-Pins bleiben unangetastet grün (`render3d-billboard-scale`,
+`render3d-billboard-tint*`, `render3d-billboard-atlas`,
+`render3d-zielgroesse-klassen`); volle Suite 5038/5038.

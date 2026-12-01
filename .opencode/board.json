@@ -47100,43 +47100,59 @@
       "id": 28200,
       "title": "m11-render3d-gegner-klassenband K1: Pixel-Probe + Mapping-Kette + Vorher-Zahlen",
       "description": "Probe scripts/m11-gegner-klassenband-probe.mjs rendert je Klasse (30 Typen, Seed fix, bekannte Kamera-Distanz) einen Frame und misst die Silhouette in PIXELN (Bildhöhen-% = px/Framebuffer-Höhe, kein Weltmaß). Mapping-Kette Klasse→Atlas-Zelle→Weltgröße→Billboard-Scale offenlegen (welche Stufe verliert Info, welche Klassen falsch). Bandgrenze 6–8 %·h/1,1 ±0,3 pp + Boss separat VOR Messung fixieren; Vorher-JSON nach ~/games/.evidence/m11-render3d-gegner-klassenband/vorher.json. Abnahme: 30/30 Klassen gemessen, Ursache benannt (Datei+Zeile), Beleg-JSON vorhanden.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-11-30T21:43:00Z",
           "by": "build",
           "text": "todo → doing: Start K1: Pixel-Probe bauen (Silhouetten über Frame-Diff), Mapping-Kette offenlegen, Bandgrenze vorher fixieren."
+        },
+        {
+          "at": "2026-12-01T00:21:29Z",
+          "by": "build",
+          "text": "doing → review: Commit 7b066234 (Probe + Vorher-Zahlen 19/30, Root Cause billboards.ts:1051-1054/1124-1125 Stand 8d90df04)."
         }
       ],
       "created": "2026-11-30T21:42:56Z",
-      "updated": "2026-11-30T21:43:00Z"
+      "updated": "2026-12-01T00:21:29Z"
     },
     {
       "id": 28201,
       "title": "m11-render3d-gegner-klassenband K2: Fix in billboards.ts (Silhouetten-Band)",
       "description": "Klassen-Mapping in src/render3d/billboards.ts korrigieren, sodass je Klasse die GERENDERTE Silhouette im Band 6–8 %·h/1,1 ±0,3 pp liegt; Bosse separat, Gegner-Band unverändert, keine Atlas-/Zellwahl- oder Rezept-Änderung. Abnahme: Nachher-Pixelmessung je Klasse im Band, 30/30 real gerendert (0 Mock-Fallback, 0 v1-Sprites), tsc rc=0.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T00:19:41Z",
           "by": "build",
           "text": "todo → doing: Fix in billboards.ts: Billboard-Welthoehe = heightM*1.06/Zellfuellung (computeContentFill aus Atlas-Alpha, reine Funktion enemyBillboardHeightM)."
+        },
+        {
+          "at": "2026-12-01T00:21:29Z",
+          "by": "build",
+          "text": "doing → review: Commit b57ab360: Billboard-Hoehe = heightM*1.06/Zellfuellung, computeContentFill aus Atlas-Alpha, reine enemyBillboardHeightM(); Nachher 30/30 im Band; tsc/build rc=0, npm test 5028/5028."
         }
       ],
       "created": "2026-11-30T21:42:56Z",
-      "updated": "2026-12-01T00:19:41Z"
+      "updated": "2026-12-01T00:21:29Z"
     },
     {
       "id": 28202,
       "title": "m11-render3d-gegner-klassenband K3: Tests Mapping-Tabelle + Erhalt-Pins",
       "description": "tests/render3d-gegner-klassenband.test.ts pinnt Mapping (Klasse→Weltgröße→erwarteter Bildhöhen-Anteil) und ergänzt (nicht lockert) die bisherigen billboards-Pins (Scale-Fix, Tint-Abnahme, Block-0/Atlas-Selektion). Abnahme: npx vitest run auf neue + bestehende billboards-Tests grün, kein bestehender Pin gelockert.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T00:21:29Z",
+          "by": "build",
+          "text": "todo → doing: tests/render3d-gegner-klassenband.test.ts: Mapping-Tabelle Klasse->Weltgroesse->Bildanteil + Erhalt-Pins."
+        }
+      ],
       "created": "2026-11-30T21:42:56Z",
-      "updated": "2026-11-30T21:42:56Z"
+      "updated": "2026-12-01T00:21:29Z"
     },
     {
       "id": 28203,

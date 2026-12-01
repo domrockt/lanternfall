@@ -1,0 +1,232 @@
+/**
+ * tests/render3d-gegner-klassenband.test.ts — Lane m11-render3d-gegner-klassenband (K3).
+ *
+ * Pinnt die gemessene Mapping-Tabelle Klasse → Weltgröße → erwarteter
+ * Bildhöhen-Anteil (Band-Regel Dom/Wünsche 12:15Z: 6–8 % bei 1,1 m,
+ * proportional ×heightM/1,1, ±0,3 pp; Kamera-Spec game dist 25, fov 25°,
+ * tilt 50°) und die Erhalt-Pins, die der K2-Fix nicht verändern darf.
+ *
+ * Quelle der Messwerte (Masken-Render-Probe, iGPU RPL-S, 1280×720,
+ * 30 Klassen × 4 Frames × 4 Richtungen, Hüllkurve = Maximum):
+ *   ~/games/.evidence/m11-render3d-gegner-klassenband/nachher.json
+ *   ~/games/.evidence/m11-render3d-gegner-klassenband/vorher.json
+ * `fill` = sichtbare Alpha-BBox-Höhe der Atlas-Zelle relativ zur Zellhöhe
+ * (Code: BillboardLayer::computeContentFill; Probe und Code stimmen exakt
+ * überein, max. |Delta| = 0,000). Die Tabelle ist GEPINNT: eine Änderung an
+ * Rezept-/Sheet-Höhen oder an der Zellfüllung bricht diesen Test bewusst und
+ * muss neu gemessen werden.
+ *
+ * Die frühere Zahl der Lane m11-render3d-zielgroesse-klassen (bog_rat 4,29 %)
+ * war die Projektion der QUAD-Höhe heightM, nicht die sichtbare Silhouette
+ * (Maskenmessung: 2,08–2,22 %) — dieser Test schützt genau diese Verwechslung.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  BILLBOARD_MINSCREEN_MAX_FACTOR,
+  BILLBOARD_MIN_SCREEN_PX,
+  BILLBOARD_WISP_DARK_ADD,
+  ENEMY_ENVELOPE_TARGET_FACTOR,
+  HEIGHT_BY_CLASS,
+  TYPE_CLASS_IDS,
+  billboardClassHeightM,
+  billboardMinScreenFactor,
+  billboardWispDarkBoost,
+  enemyBillboardHeightM,
+  enemyEnvelopeHeightM,
+} from "../src/render3d/billboards";
+import {
+  ATLAS_COLS,
+  CELL,
+  billboardCellUv,
+  createAtlasLookup,
+  planAtlasBlocks,
+} from "../src/render3d/sprites";
+import { CAM_SETUP } from "../src/render3d/main";
+import { ENEMY_LIST } from "../src/data";
+
+const game = CAM_SETUP.game;
+const dist = game.dist ?? 0;
+const fov = game.fov;
+const tilt = game.tiltDeg ?? 50;
+
+/** Bildhöhen-Anteil (%) eines aufrechten Quads — Modell der Kamera-Lane
+ * (CAL 1,048 dort kalibriert, auch in render3d-zielgroesse-klassen gepinnt). */
+const CAL = 1.048;
+function fracPct(heightM: number): number {
+  const halfExtentM = dist * Math.tan((fov * Math.PI) / 360);
+  return ((heightM * Math.cos((tilt * Math.PI) / 180)) / (2 * halfExtentM)) * 100 * CAL;
+}
+
+/** Proportionales Band (Wünsche 12:15Z): [6,8] % für 1,1 m, ±0,3 pp. */
+function bandFor(heightM: number): [number, number] {
+  return [6 * (heightM / 1.1) - 0.3, 8 * (heightM / 1.1) + 0.3];
+}
+
+/** GEPINNTE Messwerte (nachher.json) + Vorher-Hüllkurve (vorher.json). */
+const MEASURED: readonly {
+  id: string;
+  h: number;
+  fill: number;
+  silMax: number;
+  vorherMax: number;
+}[] = [
+  { id: "bog_rat", h: 0.72, fill: 0.552, silMax: 4.58, vorherMax: 2.22 },
+  { id: "wisp", h: 0.95, fill: 0.406, silMax: 6.39, vorherMax: 2.36 },
+  { id: "mudling", h: 0.94, fill: 0.854, silMax: 6.11, vorherMax: 4.86 },
+  { id: "crow", h: 0.85, fill: 0.313, silMax: 5.69, vorherMax: 1.53 },
+  { id: "bogzombie", h: 1.05, fill: 1.0, silMax: 6.81, vorherMax: 6.25 },
+  { id: "toad", h: 0.74, fill: 0.833, silMax: 4.72, vorherMax: 3.75 },
+  { id: "skeleton", h: 1.1, fill: 1.0, silMax: 6.94, vorherMax: 6.67 },
+  { id: "bat", h: 1.0, fill: 0.219, silMax: 7.22, vorherMax: 1.11 },
+  { id: "ghoul", h: 1.1, fill: 1.0, silMax: 6.94, vorherMax: 6.53 },
+  { id: "witchling", h: 0.9, fill: 1.0, silMax: 5.69, vorherMax: 5.42 },
+  { id: "slime", h: 0.74, fill: 0.823, silMax: 4.72, vorherMax: 3.61 },
+  { id: "scarecrow", h: 1.3, fill: 1.0, silMax: 8.33, vorherMax: 7.78 },
+  { id: "wolf", h: 0.72, fill: 0.583, silMax: 4.58, vorherMax: 2.36 },
+  { id: "banshee", h: 1.2, fill: 1.0, silMax: 7.64, vorherMax: 7.22 },
+  { id: "golem", h: 1.6, fill: 1.0, silMax: 10.42, vorherMax: 9.86 },
+  { id: "spider", h: 0.59, fill: 0.646, silMax: 3.75, vorherMax: 2.36 },
+  { id: "cultist", h: 1.1, fill: 1.0, silMax: 6.94, vorherMax: 6.67 },
+  { id: "bomber", h: 0.72, fill: 0.865, silMax: 4.58, vorherMax: 3.61 },
+  { id: "knight", h: 1.25, fill: 1.0, silMax: 7.64, vorherMax: 7.22 },
+  { id: "harpy", h: 1.1, fill: 1.0, silMax: 7.08, vorherMax: 6.53 },
+  { id: "lich", h: 1.4, fill: 1.0, silMax: 9.03, vorherMax: 8.47 },
+  { id: "wraith", h: 1.2, fill: 1.0, silMax: 7.64, vorherMax: 7.22 },
+  { id: "treant", h: 2.1, fill: 0.885, silMax: 14.03, vorherMax: 11.53 },
+  { id: "imp", h: 0.85, fill: 1.0, silMax: 5.42, vorherMax: 5.14 },
+  { id: "horror", h: 1.35, fill: 0.792, silMax: 8.75, vorherMax: 6.53 },
+  { id: "centipede", h: 0.34, fill: 0.125, silMax: 2.22, vorherMax: 0.28 },
+  { id: "gargoyle", h: 1.3, fill: 1.0, silMax: 8.19, vorherMax: 7.5 },
+  { id: "reaper_bat", h: 1.15, fill: 0.406, silMax: 7.78, vorherMax: 2.78 },
+  { id: "abom", h: 1.5, fill: 1.0, silMax: 9.58, vorherMax: 9.03 },
+  { id: "voidcaller", h: 1.35, fill: 1.0, silMax: 8.75, vorherMax: 8.19 },
+];
+
+/** Die 11 Klassen, die VOR dem Fix außerhalb des Bands lagen. */
+const VORHER_FAILS = [
+  "bog_rat", "wisp", "crow", "bat", "slime", "wolf",
+  "spider", "bomber", "horror", "centipede", "reaper_bat",
+] as const;
+
+describe("m11-render3d-gegner-klassenband: Mapping-Tabelle (K3)", () => {
+  it("30 Klassen gepinnt, in ENEMY_LIST-Reihenfolge, Höhen = HEIGHT_BY_CLASS", () => {
+    expect(MEASURED).toHaveLength(30);
+    expect(ENEMY_LIST).toHaveLength(30);
+    for (let t = 0; t < MEASURED.length; t++) {
+      const m = MEASURED[t];
+      expect(TYPE_CLASS_IDS[t]).toBe(m.id);
+      expect(ENEMY_LIST[t].id).toBe(m.id);
+      expect(HEIGHT_BY_CLASS.get(m.id)).toBe(m.h);
+    }
+  });
+
+  it("reine Kette: Quad-Höhe = heightM × 1,06 / Zellfüllung", () => {
+    expect(ENEMY_ENVELOPE_TARGET_FACTOR).toBe(1.06);
+    for (const m of MEASURED) {
+      // Hüllkurve = heightM × Faktor; Quad = Hüllkurve / Füllung.
+      expect(enemyEnvelopeHeightM(m.h)).toBeCloseTo(m.h * 1.06, 10);
+      expect(enemyBillboardHeightM(m.h, m.fill)).toBeCloseTo((m.h * 1.06) / m.fill, 10);
+      // Sichtbarer Anteil = Quad × Füllung = Hüllkurve (Kompensation exakt).
+      expect(enemyBillboardHeightM(m.h, m.fill) * m.fill).toBeCloseTo(m.h * 1.06, 10);
+    }
+    // Entartete Füllung: keine Kompensation (Mock/komprimierte Textur).
+    expect(enemyBillboardHeightM(1, 0)).toBeCloseTo(1.06, 10);
+    expect(enemyBillboardHeightM(1, -0.5)).toBeCloseTo(1.06, 10);
+    expect(enemyBillboardHeightM(1, Number.NaN)).toBeCloseTo(1.06, 10);
+    // Sehr flache Zelle bleibt bei ihrer echten Füllung (Untergrenze 0,05).
+    expect(enemyBillboardHeightM(1, 0.01)).toBeCloseTo(1.06 / 0.05, 10);
+  });
+
+  it("Modell trifft die gemessene Silhouette (Δ ≤ 1,0 pp) — kein Weltmaß-Selbstzertifikat", () => {
+    for (const m of MEASURED) {
+      const quadPct = fracPct(enemyBillboardHeightM(m.h, m.fill));
+      const visiblePct = (quadPct * m.fill);
+      // Modell (Hüllkurve projiziert) vs. Maskenmessung der Probe.
+      expect(Math.abs(visiblePct - m.silMax), `${m.id}: Modell ${visiblePct.toFixed(2)} vs. gemessen ${m.silMax}`)
+        .toBeLessThanOrEqual(1.0);
+      // Quad-Projektion allein ist NICHT die sichtbare Höhe (Verwechslung,
+      // die die alte Messung verdeckte) — außer bei voll gefüllten Zellen.
+      if (m.fill < 0.8) {
+        expect(quadPct - visiblePct).toBeGreaterThan(1.0); // z. B. bat 0,219
+      }
+    }
+  });
+
+  it("alle 30 Klassen NACHHER im proportionalen Band 6–8 %·h/1,1 ± 0,3 pp", () => {
+    for (const m of MEASURED) {
+      const [lo, hi] = bandFor(m.h);
+      expect(m.silMax, `${m.id} (${m.h} m)`).toBeGreaterThanOrEqual(lo);
+      expect(m.silMax, `${m.id} (${m.h} m)`).toBeLessThanOrEqual(hi);
+    }
+  });
+
+  it("10-%-Ziel: die 1,1-m-Normalklasse zielt auf 7 % Bandmitte, nicht auf den Rand", () => {
+    const pct = fracPct(enemyEnvelopeHeightM(1.1));
+    expect(pct).toBeGreaterThan(7);
+    expect(pct).toBeLessThan(8);
+    expect(enemyBillboardHeightM(1.1, 1)).toBeCloseTo(1.166, 10);
+  });
+
+  it("VORHER lagen genau diese 11 Klassen unter dem Band (Fix adressiert die Ursache)", () => {
+    for (const id of VORHER_FAILS) {
+      const m = MEASURED.find((x) => x.id === id)!;
+      const [lo] = bandFor(m.h);
+      expect(m.vorherMax, `${id} vorher`).toBeLessThan(lo);
+      expect(m.silMax, `${id} nachher`).toBeGreaterThanOrEqual(lo);
+    }
+    // Die übrigen 19 waren schon vorher im Band (kein Regress-Vorwand).
+    for (const m of MEASURED) {
+      if (!VORHER_FAILS.includes(m.id as typeof VORHER_FAILS[number])) {
+        const [lo, hi] = bandFor(m.h);
+        expect(m.vorherMax).toBeGreaterThanOrEqual(lo);
+        expect(m.vorherMax).toBeLessThanOrEqual(hi);
+      }
+    }
+  });
+});
+
+describe("m11-render3d-gegner-klassenband: Erhalt-Pins (K3)", () => {
+  it("Scale-Fix: Klassen-heightM bleibt SSOT, minScreen-Floor bleibt inaktiv @25 m", () => {
+    expect(billboardClassHeightM(6, 1)).toBe(1.1); // Typ 6 = skeleton
+    expect(BILLBOARD_MIN_SCREEN_PX).toBe(3);
+    expect(BILLBOARD_MINSCREEN_MAX_FACTOR).toBe(4);
+    expect(billboardMinScreenFactor(dist, 0.34, 720, fov)).toBe(1); // centipede
+  });
+
+  it("Block-0/Atlas-Selektion: Typ → Block = Identität, Fallback bleibt Mock-Block", () => {
+    // Alle 30 Typen sind real gebunden (kein null in TYPE_CLASS_IDS dieser Lane).
+    const inputs = MEASURED.map((m) => ({ classId: m.id, heightM: m.h }));
+    const plan = planAtlasBlocks(inputs.length, 3);
+    const lookup = createAtlasLookup(inputs, TYPE_CLASS_IDS, plan);
+    expect(lookup.status.fallback).toHaveLength(0); // 0 Mock-Fallback
+    for (let t = 0; t < inputs.length; t++) {
+      expect(lookup.blockForType(t)).toBe(t);
+      expect(lookup.worldHeightForType(t)).toBe(MEASURED[t].h);
+      expect(lookup.isRealType(t)).toBe(true);
+    }
+    // Unbekannter Typ → Mock-Block hinter den echten Blöcken, nie Block 0.
+    const fallbackIds: (string | null)[] = TYPE_CLASS_IDS.map((c, t) => (t === 0 ? null : c));
+    const fbLookup = createAtlasLookup(inputs.slice(1), fallbackIds, plan);
+    expect(fbLookup.isRealType(0)).toBe(false);
+    expect(fbLookup.blockForType(0)).toBeGreaterThanOrEqual(inputs.length);
+  });
+
+  it("Zell-UV: Block 0 bleibt in Zelle 0, Spiegelung ab facing 4 unverändert", () => {
+    const blocks = 6; // ceil(sqrt(30 + 3))
+    const edgeCells = blocks * ATLAS_COLS;
+    expect(CELL).toBe(96);
+    const a = billboardCellUv(0, 0, 0, blocks, { x: 0.25, y: 0.25 });
+    const b = billboardCellUv(0, 0, 4, blocks, { x: 0.25, y: 0.25 });
+    expect(a.u).toBeGreaterThan(0);
+    expect(a.u).toBeLessThan(1 / edgeCells);
+    expect(b.u).toBeGreaterThan(0);
+    expect(b.u).toBeLessThan(1 / edgeCells);
+    expect(b.u - a.u).toBeCloseTo(0.5 / edgeCells, 10); // 1−0,25 statt 0,25
+  });
+
+  it("Tint-Abnahme unverändert: WISP-Dark-Add 0,3 (luma 0 → +0,3; luma 1 → 0)", () => {
+    expect(BILLBOARD_WISP_DARK_ADD).toBe(0.3);
+    expect(billboardWispDarkBoost(0)).toBeCloseTo(0.3, 10);
+    expect(billboardWispDarkBoost(1)).toBeCloseTo(0, 10);
+  });
+});
