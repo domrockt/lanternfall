@@ -63,6 +63,41 @@ K1–K3 bleiben wie geplant; das Restdefizit ist genau
 
 ---
 
-## K1 VORHER — Probe + Wert
+## K1 VORHER — Probe + Wert (Commit `#32690`)
 
-*(folgt)*
+Probe: `scripts/m11-debug-spawn-near-player-probe.mjs` (final, Grenzen im
+Header fixiert): `?sim=bind&res=host&probe=1`, 1280x720, Kamera `game`,
+Seed 90210, Vorschub auf **festen Sim-Tick 15000** (≙ 250 s) über
+`source.advance(0.1)`, Level-Up-Modals wegklicken, 5 Stichproben.
+
+| Messgröße (Tick 15050–15103) | VORHER |
+|---|---|
+| lebende Gegner | 44–46 |
+| gerenderte Gegner-Quads im Frame (`onScreen`) | 13–15 |
+| davon im Kamera-Nahband ≤ 34 m (`nearVisible`, **Gate ≥ 10**) | **13–15** |
+| lebende Slots ≤ 9,0 m um die Spielerpose (`nearWorld`, exakt) | 7–9 |
+| JS-Fehler | 0 |
+| Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` |
+
+Belege: `~/games/.evidence/m11-render3d-simsource-debug-spawn/vorher.json` +
+`vorher-1280x720.png`.
+
+**Befund (ehrlich, gegen die Erwartung „~0“):** Bei fixiertem Tick 15000 sind
+Gegner im Bild — das Gate wäre schon VOR dem Fix erfüllt. Zwei Ursachen dafür,
+dass der #32282-Shot leer wirkte:
+
+1. **Level-Up-Modal:** Im Vorschub öffnet sich bei Level 10 ein Panel
+   (1 Pick nötig), das die Bildmitte vollständig verdeckt — `figures()` zählt
+   die Quads trotzdem als „onScreen“, der Betrachter sieht aber nur das Menü.
+   Die Probe klickt es jetzt weg (Ursache im Shot `vorher-1280x720.png`
+   belegt: Held im Laternenpool, ~10 Gegner im Bild).
+2. **Wortlaut „Laternenkreis“ vs. Spawn-Ring:** Der Lichtpool des Helden
+   (`worldfield.ts` `LANTERN_GROUND_RADIUS_M = 1,6 m`) ist kleiner als der
+   geforderte Spawn-Ring 3–8 m. Die Probe misst deshalb das **sichtbare
+   Nahband** (≤ 9 m um die Pose, ≤ 34 m Kameradistanz) — im Bild ist der
+   Unterschied zwischen „im hellen Pool“ (~1 Figur) und „Nahfeld um den Held“
+   (~13 Figuren) deutlich.
+
+Der Hook bleibt der Deliverable, aber mit anderer Begründung als im Briefing:
+er liefert **deterministische Kontrolle** über Typ, Anzahl und Ringlage (3–8 m)
+für Klassen-Lesbarkeits-Abnahmen — nicht „Gegner überhaupt sichtbar machen“.
