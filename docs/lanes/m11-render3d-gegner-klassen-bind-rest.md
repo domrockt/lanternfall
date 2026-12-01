@@ -173,7 +173,34 @@ Beleg: `~/games/.evidence/m11-render3d-gegner-klassen-bind-rest/reimport.json`.
 
 ## K4 — KTX2-Neubake
 
-(folgt)
+astcenc: im Briefing stand `@astcenc/linux-x64@4.3.1`; diese Version existiert
+nicht. Verfügbar sind `4.3.1-3/-5/-6`; beschafft wurde **4.3.1-6** (latest) nach
+`~/tmp/m11-render3d-atlas-compress/package/bin/astcenc-avx2`
+(`npm pack @astcenc/linux-x64@4.3.1-6 && tar xzf`). Der Bake-Skript-Finder
+nutzt genau diesen Pfad.
+
+Ablauf: `npm run build` → `node scripts/m11-atlas-ktx2-bake.mjs` →
+**erneut `npm run build`** (der Bake schreibt `public/v2/enemies/`, `dist/`
+enthielt sonst noch das alte Manifest → Probe meldete fälschlich weiter
+„veraltet“) → Probe.
+
+| Feld | Wert |
+|---|---|
+| `atlas-combined.json` edge | 2304 |
+| blocks | 6 |
+| checksum | 445140146 (vorher 1738631687) |
+| Blockformat | 4x4 (Qualitätsgate: 6x6 verfehlt maxDiff/PSNR) |
+| `compressedBytes` | 7 078 048 B (statt 28 311 552 B RGBA8+Mipmaps) |
+| levelCount | 12 |
+| Probe `--tag k4` | `compressed.format = "ASTC"`, 0 Zeilen „ASTC-Atlas veraltet“, 0 JS-Fehler |
+
+Konsolenzeile: `[sprites] ASTC-Atlas gebunden (4x4): 7078048 B komprimiert
+statt 28311552 B RGBA8+Mipmaps`.
+Belege: `~/games/.evidence/m11-render3d-gegner-klassen-bind-rest/k4.json`,
+`~/games/.evidence/m11-render3d-atlas-compress/ktx2-bake-report.json`.
+
+Jede spätere Atlasänderung verlangt einen erneuten K4-Bake; in dieser Lane
+folgt keine mehr (K5/K6 sind Messung/Doku).
 
 ## K5 — Messung im echten Pfad + Pins
 
