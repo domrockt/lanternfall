@@ -54,13 +54,13 @@ Kontaktbogen der Wahl: `shots/abnahme/m11-gegner-reforge-w3-konzepte.png`.
 Figuren-Rezepte (Anlauf 1): `assets/recipes/enemies/{slime,mudling,horror,wolf,toad,bomber,treant,centipede}.json`
 mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | slime | H | 1 | 20261201-123946-slime-37a2 | done | 24,94 | 6-12/8-14/4-10/8-14 | AD 2/5 FAIL (Weiss-Drift, Profil-Auge, Flanken-Rect) | nein |
-| slime | H | 2 | 20261201-131830-slime-6559 | done | 41,47 | 7-13/11-17/8-14/11-17 | image = Konzept v4, cleanup rebuild; Dry-Run 0/16 | nein |
+| slime | H | 2 | 20261201-131830-slime-6559 | done | 41,47 | 7-13/11-17/8-14/11-17 | AD 2/5 FAIL (weiter Weiss/Silber, Kuppel-Navy, 2-px-Augen, Flankenplatte); 2x -> Proc bleibt | nein |
 | horror | H | 1 | 20261201-124651-horror-5390 | done | 1,61 | 6-13/8-15/4-10/8-15 | AD 3/5 FAIL (Profil-Auge, Kontrast) | nein |
 | horror | H | 2 | 20261201-131830-horror-8d16 | done | 2,82 | 6-13/8-15/4-10/8-15 | AD 3/5 FAIL (Bein-Tentakel, Profil-Auge Sichel, Kontrast/Koerper zu hell); 2x -> Proc bleibt | nein |
 | wolf | W | 1 | 20261201-125812-wolf-7f77 | done | 61,60 | 8-11/4-6/6-9/4-6 | AD 2/5 FAIL (Profil ohne Auge, Klingen-Arme, Weissmaske) | nein |
 | wolf | W | 2 | 20261201-131830-wolf-a3f4 | queue | | | Beschreibung korrigiert (Profil-Auge, Arm-Volumen, kein Weiss, Beine getrennt) + cleanup rebuild | nein |
 | toad | W | 1 | 20261201-130352-toad-1600 | done | 89,32 | 12-19/7-13/12-14/7-13 | AD 3/5 FAIL (Profil-Auge ohne Pupille, ein Fuss, Kite-Ruecken) | nein |
-| toad | W | 2 | 20261201-131830-toad-de5c | queue | | | Beschreibung korrigiert (Pupille, zwei Fuesse, Arm-Volumen) + cleanup rebuild | nein |
+| toad | W | 2 | 20261201-131830-toad-de5c | done | 84,89 | 6-14/4-12/9-10/4-12 | AD 3/5 FAIL (Iris creme statt Amber, Kite-Membranen/Dorn, 1 Fuss in Dir 6, Farb-Ramp off-palette); 2x -> Proc bleibt | nein |
 | bomber | W | 1 | 20261201-130908-bomber-a192 | failed | – | – | technisch: RuntimeError step 'animated' (Rig, animate exit 1) | – |
 | bomber | W | 2 | 20261201-131830-bomber-a1dd | failed | – | – | erneut RuntimeError step 'animated' (auch mit image) -> 2x technisch, bleibt Proc; Zeile an Claude 13:26Z | nein |
 | treant | W | 1 | 20261201-131405-treant-0c99 | failed | – | – | technisch: RuntimeError step 'animated' | nein |

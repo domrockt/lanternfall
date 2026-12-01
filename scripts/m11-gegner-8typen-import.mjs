@@ -66,7 +66,7 @@ export const TYPES = [
     failed: ["20261130-085548-slime-ed76"], urteil: "2/5 FAIL (20261201-131830-slime-6559)",
     hinweis: "A1 2/5 (Weiss-Drift), A2 (image, pin 41,47 %) 2/5 FAIL: weiter Weiss/Silber, Kuppel-Navy, 2-px-Augen; alt 4459 3/5, ed76 2/5" },
   { id: "toad", rezept: "toad-prop.json",
-    forge: { doneDir: "20261201-130352-toad-1600", albedo: "toad_albedo.png" },
+    forge: { doneDir: "20261201-131830-toad-de5c", albedo: "toad_albedo.png" },
     failed: [], urteil: "offen (AD ausstehend)",
     hinweis: "Anlauf 1 (reforge-w3): aufrechter Chibi-walk, Konzept v3, rigged 56,6 s, pin 89,32 %" },
   { id: "treant", rezept: "treant-prop.json", forge: null, failed: [], urteil: null,
