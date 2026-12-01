@@ -1,0 +1,57 @@
+# m11-assets-gegner-8typen-reforge-w3
+
+Ziel (Dom 2026-12-01): 8 Proc-Typen (bomber, centipede, horror, mudling, slime, toad, treant, wolf) bekommen echte
+Schmiede-Figuren `public/v2/enemies/<typ>/atlas.png` + `sheet.json`, art-director >= 4/5 gegen ZIELBILD.
+Diese Lane schmiedet + importiert; die Bindung in `src/render3d/billboards.ts` (SHEET_CLASSES) macht die Folge-Lane
+`m11-render3d-gegner-8typen-bind`.
+
+## Vorher
+
+- 0/8 Typ-Dirs (`docs/lanes/m11-assets-gegner-8typen-import-w2.md:23-34`, Commit 9b723c56). Alle 8 laufen als
+  Proc-Klasse (`REAL_CLASSES` aus `<typ>-prop.json`), kein `sheet.json`, kein `quelle.doneDir`.
+- slime abgelehnt (4459 3/5, ed76 2/5: Flanken-Klingen, Glow-Augen 3-4 px, Weiss statt fogBlue; ed76 pin_share 4,44 %,
+  `docs/lanes/m11-assets-enemies-forge-rest.md:110-111`). mudling (caf7/4d47) + wolf (9323) NOT_ANIMATED mit move walk.
+- Hebel je Typ: `docs/lanes/m11-assets-gegner-8typen-import-w2.md:81-92`, Bedarf `~/games/.assetforge/requests.md:265-286`.
+
+## Nachher
+
+(wird in K4/K5 gefuellt)
+
+## Job-Tabelle
+
+Pins = Palette-Hex aus `src/palette.ts`. Gruppe H (`slime`, `mudling`, `horror`): `move: hover`, `finish 20000`, kein Rig.
+Gruppe W (`wolf`, `toad`, `bomber`, `treant`, `centipede`): `move: walk`, aufrecht-Chibi-Muster, kein `advanced.height_m`.
+
+| Typ | Gruppe | Anlauf | Job-ID | Status | pin_share % | Bodenzeile (px) | Note | importiert |
+|---|---|---|---|---|---|---|---|---|
+| slime (Konzept) | H | 1 | | | – | – | Worker-Probe, ERSTER Submit | – |
+| horror (Konzept) | H | 1 | | | – | – | | – |
+| wolf (Konzept) | W | 1 | | | – | – | | – |
+| toad (Konzept) | W | 1 | | | – | – | | – |
+| bomber (Konzept) | W | 1 | | | – | – | | – |
+| treant (Konzept) | W | 1 | | | – | – | | – |
+| centipede (Konzept) | W | 1 | | | – | – | | – |
+| mudling | H | 1 | | | | | Konzept vorhanden: done/20261130-084422-mudling-konzept-392b/mudling-konzept_v1.png | – |
+| slime | H | 1 | | | | | | – |
+| horror | H | 1 | | | | | | – |
+| wolf | W | 1 | | | | | | – |
+| toad | W | 1 | | | | | | – |
+| bomber | W | 1 | | | | | | – |
+| treant | W | 1 | | | | | | – |
+| centipede | W | 1 | | | | | | – |
+
+Bodenzeilen-Vergleich (gemessen 2026-12-01, unterste Zeile alpha>=8 je Zelle, Spanne je Atlas-Reihe, 96-px-Zellen):
+bog_rat 3-6 px, spider 2-6, skeleton 7-11, wisp (Schweber) 7-11.
+
+## Karten
+
+- K1 #30807 Konzepte + Rezepte
+- K2 #30808 Bakes
+- K3 #30809 Dry-Run-Import + Kontaktboegen
+- K4 #30810 AD-Abnahme + Veroeffentlichung
+- K5 #30811 Test + Doku + Abschluss
+
+## Belege
+
+`~/games/.evidence/m11-assets-gegner-8typen-reforge-w3/` (Import-Dry-Runs, Mess-JSONs). Abnahme-Bilder:
+`shots/abnahme/m11-gegner-reforge-w3-*.png`.
