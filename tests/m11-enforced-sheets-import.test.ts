@@ -42,8 +42,7 @@ const PALETTE: Record<string, string[]> = {
   mudling: ["#06070c", "#0a0e16", "#ffeeb0", "#16261e", "#22382a", "#3d5a38", "#6f9b58"],
 };
 
-// K1-Zwischenstand: #33263 importiert horror+toad, #33264 ergaenzt wolf+mudling.
-const TYPES = ["horror", "toad"];
+const TYPES = ["horror", "toad", "wolf", "mudling"];
 
 function load(id: string) {
   const dir = resolve(ROOT, "public/v2/enemies", id);

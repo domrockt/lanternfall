@@ -37,7 +37,7 @@ import { ENEMY_LIST } from "../src/data/enemies";
  * 2026-12-01, Lane m11-assets-enforced-sheets-import-ad (K1/K2): 21 → 25 — die vier enforced
  * Runde-3-Sheets horror, toad, wolf, mudling sind nach public/v2/enemies/<id>/ importiert
  * (sheet.json.quelle.doneDir gesetzt; AD_PASS bleibt bis zur AD-Abnahme false). */
-const COVERAGE_PIN = 23; // Zwischenstand K1 (#33263): horror+toad importiert, wolf/mudling folgt in #33264
+const COVERAGE_PIN = 25; // K1/K2 (#33263/#33264): horror, toad, wolf, mudling importiert (AD_PASS bis K4 false)
 /** Offene Humanoiden aus K1 (Dom-Priorität). */
 const OPEN_HUMANOIDS = [
   "cultist",

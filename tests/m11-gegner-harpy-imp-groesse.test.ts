@@ -243,6 +243,8 @@ describe("m11-gegner-harpy-imp-groesse: fremde Sheets unveraendert (c)", () => {
         "reaper_bat",
         "horror",
         "toad",
+        "wolf",
+        "mudling",
       ].sort(),
     );
   });

@@ -7,7 +7,7 @@
   "levelCount": 12,
   "compressedBytes": 7078048,
   "checksum": 3268502120,
-  "bakedAt": "2026-12-01T17:57:58.121Z",
+  "bakedAt": "2026-12-01T17:59:11.743Z",
   "quality": {
     "gate": "maxDiff<=16 && pctDiffOver8<=0.1 && psnr>=50 (Level 0) → 6x6, sonst 4x4",
     "candidates": {
@@ -202,6 +202,7 @@
     "knight": "15b30eea02892c2705792b73ec9e0042f52a9f2d86f5a2ffee8bce9d15a9c12f",
     "lich": "34ef82afca1ed96406efe8b6851e7d14df6804180d26c36f912c947cdae1c33a",
     "moor-queen": "0a72b25489790f8c564097da4f25706424d01a32bc427542601ba3835e8a886c",
+    "mudling": "b200428ac2e573e50b1136980d8e98eaa8ba07a125388287e270d44d8a062b14",
     "reaper_bat": "2bb281c2944243a6313485509298441ec033c7880c7c2d4c76068c5b705b2d62",
     "scarecrow": "e170f46c8b5d1ff843ddf3560caf1669c84053be861a0bb7a8b1fa3e57a54856",
     "skeleton": "52e563536668627ce1ac070f4edb9814e3e8335c316fcf37eee9fe6a5cac1947",
@@ -210,9 +211,10 @@
     "voidcaller": "a78f3c0910b29272517cc6f4581880844701db754b2770b490a179cb957199ac",
     "wisp": "8baa257fd9860e6b126f9fa1f5ddce56aafe90818238e4de7618cca3f0b8dd47",
     "witchling": "bfcde4c19770d1655686c27fdea337d14ce101e02d077cc1537ace5a7b8bb6fd",
+    "wolf": "fe276aad0ca2e81ffb09c471dd194c8e528e0ad8e830094fa3691f4734f9efe0",
     "wraith": "28eaabd35dfdd9b15e0a6318a961c3b72320385a2b2f221f930fe6407fb84a2b"
   },
-  "sheetSetSha256": "671aba31bbce40e533e24c4b67c70e6749e22066b2dcbc0cd3b05bce6839b6c0",
+  "sheetSetSha256": "9ff04dc8a246a25cf9cb5f6f8f23af7f7c8ae755f164c6aa604be0751e0af598",
   "ktx2Sha256": "4e193f73115f7641857e237e583f2c4e5a99cc1a4cd9ffe7b8f90463e8e5d832",
-  "payloadSha256": "5536fafccdb45d783b58887ad352029f96e2ba15c117cebac2e2870a04889a11"
+  "payloadSha256": "bcd3e06e70cc7ece9bed42380cfac9fe7ed3d6de2a3f6f29284feddf74657cd1"
 }
