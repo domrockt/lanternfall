@@ -41,8 +41,10 @@ import {
 } from "../worldgen/terrain";
 import {
   GROUND_LAYERS,
-  GROUND_TILE_PX,
-  makeGroundTiles,
+  GROUND_TILE4M_M,
+  GROUND_TILE4M_PX,
+  GROUND_TILE4M_VARIANTS,
+  makeGroundTiles4mPacked,
 } from "../worldgen/preview/textures";
 // Lane m11-worldgen-matschpfad (Grafik-Todo 1.2): reines Pfadband-Modul —
 // deterministisch je Seed, 1:1 hier konsumiert (Splat + aPath-Attribut).
@@ -784,6 +786,27 @@ const PATH_ROOT_LIGHT_GLSL = PATH_MATERIAL.detailRootLight.toFixed(2);
 const PATH_DITHER_GLSL = PATH_MATERIAL.dither.toFixed(2);
 const PATH_DITHER_TEX_GLSL = String(PATH_MATERIAL.ditherTexelsPerM);
 
+/**
+ * Lane m11-worldgen-weltkachel-4m-satz (K2) — Boden-UV und Variantenwahl.
+ *
+ * Vorher: `uv = vWorld.xz` → 1 Kachel = 1 m (128 Texel/m); gemessene
+ * 1-m-Serienwiederholung rep(1 m) = 0,45 (K0). Jetzt: 512-px-Kachel = 4 m
+ * (weiter 128 Texel/m), und die 4 Varianten liegen als 2×2-Quadranten in EINER
+ * 1024²-Textur je Layer → dieselben 6 Sampler, +0 Textur-Samples, +0 Draw-Calls.
+ * Die Variante wählt ein Hash der 4-m-Zelle: Nachbarzellen zeigen verschiedene
+ * Riss-/Patch-Verteilungen, die 1-m-Serie ist weg. Als Konstante exportiert,
+ * damit der Test den Vertrag (Weltperiode 4 m, 128 Texel/m, 4 Varianten) pinnt.
+ */
+export const GROUND_UV_GLSL = /* glsl */ `
+  vec2 uvW = abs(nFace.y) > 0.5 ? vWorld.xz
+           : (abs(nFace.x) > 0.5 ? vWorld.zy : vWorld.xy);
+  vec2 groundCell = floor(uvW / ${GROUND_TILE4M_M.toFixed(1)});
+  float cellHash = fract(sin(dot(groundCell, vec2(127.1, 311.7))) * 43758.5453);
+  float variantIdx = floor(cellHash * ${(GROUND_TILE4M_VARIANTS - 0.001).toFixed(3)});
+  vec2 variantOff = vec2(mod(variantIdx, 2.0), floor(variantIdx * 0.5)) * 0.5;
+  // 4 m = 0,5 der 1024er-Textur (512 px), also 1/8 Weltmeter → 128 Texel/m.
+  vec2 uv = uvW * ${(0.5 / GROUND_TILE4M_M).toFixed(4)} + variantOff;`;
+
 const TERRAIN_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
@@ -821,12 +844,10 @@ ${TOON_HEAD}
 void main() {
   // Lane m11-render3d-kartenrand-kartenrand: flachenabhängige UV — Vertikal-
   // flächen (Barriere-Felswände, Klippen) bekommen Seiten-UVs statt der
-  // degenerierten xz-Projektion (Streifen/Slabs). Boden (n.y > 0,5): uv = xz
-  // wie bisher → Feld-Terrain bitgleich.
+  // degenerierten xz-Projektion (Streifen/Slabs).
   vec3 nFace = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(nFace, vec3(0.0, 1.0, 0.0)) < 0.0) nFace = -nFace;
-  vec2 uv = abs(nFace.y) > 0.5 ? vWorld.xz
-           : (abs(nFace.x) > 0.5 ? vWorld.zy : vWorld.xy); // 1 Kachel = 1 m → 128 Texel/m
+  ${GROUND_UV_GLSL}
   vec3 albedo =
     texture2D(uT0, uv).rgb * vW0.x +
     texture2D(uT1, uv).rgb * vW0.y +
@@ -2602,11 +2623,13 @@ function buildHeightTexture(): THREE.DataTexture {
   return tex;
 }
 
-function buildGroundTileTexture(layer: number): THREE.DataTexture {
-  const all = makeGroundTiles();
-  const px = GROUND_TILE_PX;
+/** Boden-Kachel je Layer aus dem 2x2-Varianten-Pack (Lane
+ *  m11-worldgen-weltkachel-4m-satz K2): 1024² = 4 Quadranten à 512 px; der
+ *  TERRAIN_FRAG waehlt die Variante per Hash der 4-m-Zelle (UV-Offset 0,5). */
+function buildGroundTileTexture4m(packed: Uint8Array, layer: number): THREE.DataTexture {
+  const px = GROUND_TILE4M_PX * 2;
   const tile = new Uint8Array(px * px * 4);
-  tile.set(all.subarray(layer * px * px * 4, (layer + 1) * px * px * 4));
+  tile.set(packed.subarray(layer * px * px * 4, (layer + 1) * px * px * 4));
   const tex = new THREE.DataTexture(tile, px, px, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.magFilter = THREE.NearestFilter;
   // Lineares Verkleinern erlaubt (Dom 21:45Z); Mipmaps nur auf Gelände (§6.1).
@@ -2670,17 +2693,22 @@ export class WorldField {
   constructor(dbg?: string | null) {
     this.mood = makeMoodUniforms();
     this.heightTex = buildHeightTexture();
+    // 24 MB Basis (6 Layer x 1024² x 4 B), mit Mips 32 MB — einmal erzeugt und
+    // je Layer in EINE Textur geschnitten (nicht 6x4 Einzelkacheln).
+    const groundPacked = makeGroundTiles4mPacked();
 
     const terrainMat = new THREE.ShaderMaterial({
       vertexShader: TERRAIN_VERT,
       fragmentShader: TERRAIN_FRAG,
       uniforms: {
-        uT0: { value: buildGroundTileTexture(0) },
-        uT1: { value: buildGroundTileTexture(1) },
-        uT2: { value: buildGroundTileTexture(2) },
-        uT3: { value: buildGroundTileTexture(3) },
-        uT4: { value: buildGroundTileTexture(4) },
-        uT5: { value: buildGroundTileTexture(5) },
+        // Lane m11-worldgen-weltkachel-4m-satz K2: 4-m-Kachelsatz, 4 Varianten
+        // je Layer in EINER 1024²-Textur (2x2-Quadranten), 6 Sampler wie vorher.
+        uT0: { value: buildGroundTileTexture4m(groundPacked, 0) },
+        uT1: { value: buildGroundTileTexture4m(groundPacked, 1) },
+        uT2: { value: buildGroundTileTexture4m(groundPacked, 2) },
+        uT3: { value: buildGroundTileTexture4m(groundPacked, 3) },
+        uT4: { value: buildGroundTileTexture4m(groundPacked, 4) },
+        uT5: { value: buildGroundTileTexture4m(groundPacked, 5) },
         // Fels-Kacheln (Lane m11-render3d-fels-wiring K2, rock-set-Datenbasis)
         uRockBase: { value: buildRockTileTexture("fels_basis") },
         uRockCrown: { value: buildRockTileTexture("fels_krone") },

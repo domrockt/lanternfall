@@ -151,9 +151,51 @@ vorgesehen), dokumentiert.
   da der Shader noch die 1-m-Fassung sampelt).
 
 
-## K2 SHADER-FLIP + WIRING
+## K2 SHADER-FLIP + WIRING (`src/render3d/worldfield.ts`)
 
-_(offen)_
+* Neuer exportierter GLSL-Block `GROUND_UV_GLSL` (Vorher-Zeilen 822–829 ersetzt):
+  `uvW` = flaechenabhaengige Welt-UV (Boden xz, Wand zy/xy wie gehabt),
+  `groundCell = floor(uvW / 4.0)`, `cellHash = fract(sin(dot(cell, vec2(127.1,311.7)))*43758.5453)`,
+  `variantIdx = floor(cellHash * 3.999)` (0…3), `variantOff` = 0,5er-Schritt in
+  den 2×2-Quadranten, `uv = uvW * 0.1250 + variantOff` → **4 m = 0,5 der
+  1024²-Textur = 512 px = 128 Texel/m**.
+* `buildGroundTileTexture4m(packed, layer)`: 6 `DataTexture` 1024² aus
+  `makeGroundTiles4mPacked()` (einmal im Konstruktor erzeugt, 24 MB Basis /
+  32 MB mit Mips). Filter unveraendert (Nearest mag, LinearMipmapLinear min,
+  Repeat, Mips) → **+0 Textur-Samples** (6 `texture2D` wie vorher, 6 Sampler),
+  **+0 Draw-Calls** (kein neues Mesh/Material).
+* 128-px-Satz (`makeGroundTiles`, `GROUND_TILE_PX`) bleibt in
+  `textures.ts` **bytegleich erhalten** (Hash-Pin im Test), wird aber vom
+  WorldField nicht mehr geladen.
+* Keine Aenderung an `main.ts`, `terrain.ts`, `groundtex.ts`, `public/v2/**`.
+
+### Nachher-Messung auf dem echten Boden (`?sim=bind`-Boden = WorldField-TERRAIN_FRAG, `~/games/.evidence/m11-weltkachel-4m-satz/bodenkachel-after.json`)
+
+| Metrik | Skala | VORHER | NACHHER | Gate | Urteil |
+|---|---|---|---|---|---|
+| **rep(1 m)** | 64 px/m | 0,4518 | **−0,1191** | ≤ 0,27 | **PASS** |
+| rep(2 m) | 64 px/m | −0,1111 | −0,4033 | – | ok |
+| rep(1 m) | 32 px/m | 0,1784 | −0,2833 | ≤ 0,27 | PASS |
+| **rep(4 m)** | 32 px/m | −2,4188 | **−2,3383** | ≤ 0 und nicht schlechter als +0,15 | **PASS** (+0,08) |
+| **rep(4 m)** | 16 px/m | −2,0031 | **−2,0336** | ≤ 0 | **PASS** |
+| Block-Zwillinge near (64 px) | 64 px/m | 0,2222 | **0,0000** | ≤ 0,2222 | **PASS** (Ziel 0 erreicht) |
+| Draw-Calls (Bodenkamera) | – | 6 | 6 | +0 | PASS |
+| Texturen / Programme | – | 13 / 5 | 13 / 5 | +0 | PASS |
+| JS-Fehler | – | 0 | 0 | 0 | PASS |
+| Renderer | – | Mesa Intel RPL-S | Mesa Intel RPL-S | Mesa | PASS |
+| Determinismus (2× gleicher Frame) | – | true | true | true | PASS |
+| Geometrie | – | – | 51 870 Dreiecke, 6 Calls | unveraendert | PASS |
+
+Gerenderte Pixel aendern sich in **66,8 %** der 1280×720-Flaeche (max Δ 105,7) —
+der Flip ist **nicht** toter Code (Gegenprobe zur Vorlane, die genau das belegte).
+
+Sicht: Linker/halber Vergleich `~/tmp/m11-worldgen-weltkachel-4m-satz/ortho64-vergleich.png`
+(Albedo-Draufsicht 64 px/m, Vorher links): die Vorher-Flaeche zeigt ein
+gleichmaessiges Stempel-Raster, die Nachher-Flaeche streut ohne erkennbare
+Kanten oder 4-m-Rasterlinien. Bewertung durch art-director in K4.
+
+`npx tsc --noEmit` rc=0, `npm run build` rc=0 (Chunk-Warnung bestand schon vorher).
+
 
 ## K3 PROBE + TEST
 

@@ -54295,8 +54295,13 @@
    "id": 33700,
    "title": "m11-worldgen-weltkachel-4m-satz K2 SHADER-FLIP + WIRING in worldfield.ts",
    "description": "worldfield.ts: alle drei Flaechen-UVs /4.0 (uv = vWorld.xz/4.0, 128 Texel/m bleibt), Variantenwahl per Hash der 4-m-Zelle, 2x2-Varianten je Layer in EINER 1024x1024-Textur (buildGroundTileTexture4m) + zellweisem UV-Offset; 6 Sampler bleiben, Draw-Calls +0, Textur-Samples +0. makeGroundTiles()/128er-Satz bytegleich und ungenutzt erhalten. Tabu: main.ts, terrain.ts, groundtex.ts, public/v2. AK: tsc rc=0, build rc=0, kein JS-Fehler, Probe startet; Zwischenstand sofort committen.",
-   "column": "todo",
-   "notes": [],
+   "column": "review",
+   "notes": [
+    {
+     "at": "2026-12-01T20:45:00Z",
+     "text": "K2 fertig: Shader-Flip auf uv=vWorld/4 (128 Texel/m), 4 Varianten per Zell-Hash aus 2x2-Pack (6 Sampler, +0 Samples/Draw-Calls); NACHHER rep(1 m)=-0,1191 (vorher 0,4518), rep(4 m)=-2,3383@32ppm (vorher -2,4188), Block-Zwillinge 0,2222->0, 66,8 % Pixel geaendert, 0 JS-Fehler, Mesa. tsc+build rc=0."
+    }
+   ],
    "created": "2026-12-01T20:21:12Z",
    "updated": "2026-12-01T20:21:12Z"
   },

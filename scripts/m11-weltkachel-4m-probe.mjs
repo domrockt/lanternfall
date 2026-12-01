@@ -400,6 +400,11 @@ window.__probeRun = async () => {
   // GPU-Upload der LIVE-Kacheln ist im WorldField-Konstruktor passiert.
   renderer.render(scene, camera);
   const mem = renderer.info.memory;
+  const draw = {
+    calls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+    programs: renderer.info.programs.length,
+  };
 
   return {
     shots,
@@ -443,6 +448,7 @@ window.__probeRun = async () => {
       },
     },
     tileSet,
+    draw,
     textures: {
       rendererTextures: mem.textures,
       rendererGeometries: mem.geometries,
@@ -520,6 +526,7 @@ try {
   result.periodicity = probe.periodicity;
   result.tileSet = probe.tileSet;
   result.textures = probe.textures;
+  result.draw = probe.draw;
   result.determinism = probe.determinism;
   result.anchor = probe.anchor;
   result.rendererString = probe.rendererString;
