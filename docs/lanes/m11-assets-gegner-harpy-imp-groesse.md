@@ -97,13 +97,21 @@ Hornspitze), die im 96→~50-px-Nearest-Frame unter dem 3-px-Silhouettenboden de
 liegen. `computeContentFill` zaehlt sie aber als Fuellung (87,5 %), obwohl der gezeichnete
 Frame nur ~84 % (harpy) bzw. ~83 % (imp) zeigt.
 
-**Regel (vorab festgelegt, `MIN_ROW_PX = 3`):** Je Zelle wird die Alpha-BBox am Ober- und
-Unterrand auf Zeilen mit **>= 3 deckenden Texeln** zurueckgeschnitten; nur diese Randzeilen
+**Regel (Iteration 2, `MIN_ROW_PX = 4`):** Je Zelle wird die Alpha-BBox am Ober- und
+Unterrand auf Zeilen mit **>= 4 deckenden Texeln** zurueckgeschnitten; nur diese Randzeilen
 werden transparent (RGB=0). Das Innere, die Zell-Zuordnung (0=S, 1=W, 2=N, 3=Spiegel(W)),
 das 96-px/4×4-Layout, binaeres Alpha und die Palette (max. 8 Toene je Zelle) bleiben
-unveraendert. 3 px ist exakt der Silhouettenboden der frozen Probe (`DIFF_FN`:
-"eine Zeile zaehlt nur als Silhouette, wenn sie >= 3 Figurenpixel hat") — damit messen
-Sheet und Renderer dieselbe Figur. Kein Re-Forge, kein Renderer-Eingriff.
+unveraendert. Kein Re-Forge, kein Renderer-Eingriff.
+
+**Warum 4 und nicht 3 (K4-Messung, ehrlich):** Iteration 1 (Commit 4c397a2f0) schnitt auf
+`>= 3` Texel (= exakt der 3-px-Silhouettenboden der Probe). Die Messung kippte aber zwischen
+Laeufen um 1–2 px: die verbliebenen 3-Texel-Spitzen sind bei 96 → ~47 Bild-px nur
+1,5–2 Bild-px breit und liegen damit UNTER dem 3-px-Zeilenboden; `bbox.y0` schwankte
+(harpy 27/28/29, imp 28/29), harpy las −0,06 bis −3,98 %, imp −0,48 bis −3,09 %. Mit
+`>= 4` Texeln sind die Randzeilen 5–8 Texel breit (≈ 3,3–4,0 Bild-px) und werden stabil
+gezaehlt. Das ist eine Zuschnitt-, keine Renderer-Aenderung; die Spike-Spitzen (Kamm/Horn)
+werden dabei um 2–4 Texel kuerzer (im 1x-Frame ~2 px, 4x-Beleg:
+`.../harpy-min3-vs-min4.png`).
 
 **Quelle:** die auf main abgenommene 384²-Ableitung (`atlas.png`), die den 512²-Block-Inhalt
 der Schmiede-Ableitung 1:1 traegt und in `m11-assets-gegner-sheet-hardalpha` binaer/1-px-Kontur
@@ -112,18 +120,36 @@ verwerfen; der Zuschnitt ist deshalb ein reiner Rand-Crop der validierten Ableit
 Bei imp wurde die Ableitung aus derselben Quelle (`imp_albedo.png`) in
 `m11-assets-zellframing-rest-a` mit Union-Bbox `{x0:-5,y0:-9,side:291}` erzeugt, bei harpy in
 `...-rest-b` mit `{x0:-11,y0:-10,side:296}` — beide Fenster bleiben unangetastet.
+Nach dem Zuschnitt laeuft **einmal** `hardenSheet` (1-px-Kontur auf die neu freigelegten
+Randzeilen, Alpha unveraendert), damit das PNG unter dem hardalpha-Tool idempotent bleibt
+(Test `render3d-sheet-hardalpha`); ohne diesen Schritt aenderte das Tool 40 Kontur-Texel.
 
 **Ergebnis (`--apply --write`, Beleg `~/games/.evidence/.../apply.json`):**
 
-| Typ | Fill vorher | Fill nachher | entfernte Fransenzeilen (Zellen) | Bleed | Alpha binaer | Palette max |
+| Typ | Fill vorher | Fill nachher | entfernte Fransenzeilen | Bleed | Alpha binaer | Palette max |
 |---|---|---|---|---|---|---|
-| harpy | 0,8750 (84 px) | **0,8542** (82 px) | 2 (r2c0: 1 oben + 1 unten) | 0/0 | ja | 8 |
-| imp | 0,8750 (84 px) | **0,8438** (81 px) | 3 (r1/r3c3: 2 oben + 1 unten u. a.) | 0/0 | ja | 8 |
+| harpy | 0,8750 (84 px) | **0,8229** (79 px) | 5 (r2c0: 1 oben + 4 Kammreihen) | 0/0 | ja | 8 |
+| imp | 0,8750 (84 px) | **0,8333** (80 px) | 4 (r1/r3c3 u. a.: 3 oben + 1 unten) | 0/0 | ja | 8 |
 
-Erwartete Quad-/Sichtaenderung: harpy ×0,875/0,8542 = **+2,4 %**, imp ×0,875/0,8438 = **+3,7 %**
-(K4 misst nach). Sheet-sha256 nach Fix: harpy `a582ed7f…cdba`, imp `d4cfd5db…615e`.
-Vorher/Nachher-4x-Kontaktbogen (unverzerrt): `~/games/.evidence/.../{harpy,imp}-vorher-nachher-4x.png`
-— sichtbar nur die 1–2-px-Spitzen kuerzer, Koerper/Silhouette unveraendert.
+Sheet-sha256 final: harpy `f48db918…20ba`, imp `dc046c74…b3d9`.
+Vorher/Nachher-4x-Kontaktbogen: `~/games/.evidence/.../{harpy,imp}-vorher-nachher-4x.png`
+und `harpy-min3-vs-min4.png` — Koerper/Silhouette unveraendert, nur die duennen Spitzen kuerzer.
+
+**KTX2-Rebake (dokumentierter Repo-Schritt, kein Handedit):** Nach der Sheet-Aenderung sind
+die per-Typ-Hashes im Manifest stale (`tests/render3d-atlas-ktx2-rebake.test.ts` fordert
+"neu backen"). Ausgefuehrt: `node scripts/m11-atlas-ktx2-bake.mjs` (HOME auf ein Temp-Verzeichnis
+umgelenkt, damit der fremde Evidence-Ordner `m11-render3d-atlas-compress` nicht ueberschrieben
+wird; `ASTCENC` gesetzt). Ergebnis: 4×4, 7 078 048 B, `checksum 3268502120`, Harpy/Imp-Hashes
+im Manifest = `f48db918…`/`dc046c74…`. Beleg `nachher/ktx2-bake-report-final.json`.
+
+**Fremd-Test-Pins (beabsichtigter Vertragswechsel, im Commit begruendet):** Vier Tests pinnen
+den alten Fill/Outlier-Stand: `render3d-gegner-kante-groesse` (Mess-Tabelle + Outlier),
+`render3d-gegner-klassen-bind-rest` (FILL-Drift-Pin), `render3d-gegner-klassenband`
+(MEASURED-Fill) und `render3d-sheet-hardalpha` (FILL_BASELINE). Die Vertraege selbst bleiben:
+Fill = Alpha-BBox bei Schwelle 127, Kompensation = 1/fill, Bogen-Pose <= Band-Obergrenze,
+Binarisierung aendert die Maske nicht. Nur die Ist-Zahlen der zwei bewusst geaenderten Sheets
+und die Outlier-Liste (jetzt nur noch `wisp`) werden nachgezogen. Grund: die alten Pins
+beschrieben genau den Defekt, den diese Lane behebt.
 
 **Folgen (bewusst, nicht in dieser Karte versteckt):**
 
@@ -135,3 +161,37 @@ Vorher/Nachher-4x-Kontaktbogen (unverzerrt): `~/games/.evidence/.../{harpy,imp}-
   klassenband, sheet-hardalpha). Das ist ein **beabsichtigter Vertragswechsel** dieser Lane;
   die Pins werden mit den K4-Messwerten aktualisiert und im Commit begruendet.
 
+
+## K4 NACHHER — gleiche frozen Probe + Gates (2026-12-01)
+
+Protokoll identisch zu K1: `--query noastc=1`, 1280×720, `?res=host&sim=bind`, Kamera
+`CAM_SETUP.game`, Huellkurven-Pose (frame 0/dir 2), 2 stabile Laeufe (Diff 0 zwischen den
+Laeufen: harpy 1,1599/1,1599 m, imp 0,8968/0,8967 m). Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, **0 JS-Fehler**.
+
+| Typ | Quad | Soll (h×1,06) | Figur vorher (K1-Median) | Delta | Figur nachher (K4) | Delta | Fill | Ziel |
+|---|---|---|---|---|---|---|---|---|
+| harpy | 1,4169 m | 1,1660 m | 1,1222 m | −3,76 % | **1,1599 m** | **−0,51 %** | 0,8229 | ±2,2 % |
+| imp | 1,0812 m | 0,9011 m | 0,8507 m | −5,58 % | **0,8968 m** | **−0,47 %** | 0,8333 | ±2,2 % |
+
+**Nachbar-Kontaktbogen (gleiche Probe/Kamera, 6 Typen, 0 JS-Fehler, alle im Band):**
+
+| Typ | Figur | Delta |
+|---|---|---|
+| skeleton | 1,1837 m | +1,52 % |
+| cultist | 1,1435 m | −1,94 % |
+| knight | 1,3394 m | +1,08 % |
+| harpy | 1,1600 m | −0,51 % |
+| wraith | 1,2515 m | −1,62 % |
+| imp | 0,8986 m | −0,27 % |
+
+In-Game-Kontaktbogen (in git): `shots/abnahme/m11-gegner-harpy-imp-groesse-nachher-kontaktbogen.png`
+(je Typ weich | hart | frame 0; harpy/imp stehen zwischen den Nachbarn, nicht angeschnitten).
+Voll-Belege: `~/games/.evidence/m11-assets-gegner-harpy-imp-groesse/nachher/`
+(`probe-final-run{1,2}.json`, `nachbarn-probe-final.json`, `kontaktbogen-nachbarn-final.png`).
+
+**Tore:** `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · volle Suite **5649/5649** gruen
+(535 Dateien) · 0 JS-Fehler · Fremd-Sheets unveraendert (Test c) · Zell-Bleed 0/0.
+
+**AD-Urteil:** folgt in K5 (art-director auf dem Kontaktbogen; Kriterien: harpy/imp gleich
+gross wie die Nachbarn, Silhouette nicht angeschnitten, Kanten hart, Lesbarkeit).
