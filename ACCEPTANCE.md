@@ -243,8 +243,15 @@ Nachträge, Restmängel).
 ## Offene Punkte / Restmängel
 
 - Balance: Kriterium (Dom-Zustimmung 2026-11-28 06:00Z): **Endlevel 25–40, 6/6 Läufe, Boss 20–60 s, kein Tod vor Minute 15** (`docs/qa/balance-criterion-2026-11-28.md`). Historisch: „Kael/Seed 101 Level 47“ ist **widerlegt** (8 Repro-Läufe: Level 28; Ursache Gem-Sammelquote 28,4 % bei M8-Dichte, `shots/m10-balance-kael-repro.json`/`-xp-budget.json`); Ist nach Fix `7629b2f` (Merge `e4d7fba`) und QA-Merge `4c04404`: 6/6 im Korridor 25–40 (Level 27–30, `shots/m10-balance-kael-final.json`).
-- Boss-Inszenierung: Knochenfürst spawnt am oberen Rand hinter der HP-Leiste
-  (art-director-Restpunkt; keine Abnahme-Blockade).
+- Boss-Inszenierung (ehem. „Knochenfürst spawnt am oberen Rand hinter der HP-Leiste"):
+  **erledigt/gegenstandslos** — Messung `scripts/m11-sicht-framing-boss-probe.mjs`
+  (bone_lord, 640×360 und 1280×720): Boss-BBox × HUD-Leiste **0 px²**, echte Silhouette
+  **106 px (640) / 212 px (1280)** unter dem oberen Rand (Grenze ≥ 6/≥ 12 px), 0 JS-Fehler,
+  iGPU-Renderer. Fix kam aus `m11-render3d-boss-spawn-komposition`, gepinnt in
+  `tests/render3d-sicht-framing-boss.test.ts` (Merge `abeb0088`); Belege
+  `shots/abnahme/m11-sicht-framing-boss-*-boss-*.png`, Lane-Doku
+  `docs/lanes/m11-render3d-sicht-framing-boss-closeup.md`. Offen bleibt nur die
+  Bildqualität des Boss-Kopfs (Bloom, AD 3/5) — Board #31020/#31021.
 - Heap: historisch fullrun +18,7 % (25,7 → 30,5 MB) und Realtime +15,8 % über dem
   15-%-Ziel (CDP-Diagnose 12,5 → 13,4 MB, kein JS-Objekt-Leak, Host-Last/GC-Streuung);
   **erledigt** durch `796fbaa`/`f176f10` — gemergter Stand 2×30 min **+6,8 %/+4,9 %**,

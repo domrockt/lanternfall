@@ -233,3 +233,29 @@ beide Dateien einzeln 3/3 bzw. 9/9 grün, Wiederholung des Volllaufs komplett gr
 - Closeup-Fix ist opt-in über `?sightFocusY=` / `?sightDolly=`; die Closeup-Sequenz im Spiel ruft
   sie noch ohne Parameter auf (Default-Umstellung bewusst nicht hier, Bitgleichheits-Vertrag).
 
+
+## Merge in main (2026-12-01) — Rebase, Belege, Karten
+
+- **Rebase (Pflicht):** Lane lief auf Basis `a63fa37e` (05:51Z); main war 87 Commits weiter.
+  `git rebase main` → 9 Commits neu aufgespielt. Konflikte nur in `.opencode/board.json`
+  (10×): jeweils **main-Stand behalten**, Lane-Karten danach neu auf dem main-Board angelegt
+  (kein Board-Rückfall, keine gelöschten Docs/Skripte anderer Lanes mehr im Diff — vor dem
+  Rebase zeigte `git diff main..lane` 188 Dateien mit Löschungen fremder Lanes).
+- Nach dem Rebase: `npm run build` rc=0, `npm test` **518/518 Dateien, 5457/5457 Tests grün**.
+- **Merge-Commit:** `abeb0088` (`--no-ff`), konfliktfrei; `git merge-base --is-ancestor`
+  rc=0. `.lane-done` war nicht getrackt (Lane endete ohne Marker) — `git rm --ignore-unmatch`
+  lief leer, nichts zu committen.
+- **Kontroll-Screenshots auf main:** `shots/merge-m11-render3d-sicht-framing-boss-closeup-check-960.png`
+  (960×540) und `...-check-1280.png` (1280×720), Sidecars daneben; 0 JS-Fehler.
+  Das 1280-Bild zeigt das bekannte **Dunkelfeld rechts/oben (Ground-Chunks noch nicht
+  gestreamt)** — **kein Merge-Regress**: Vorher-Baseline auf `bcbed062` (Pre-Merge-main) mit
+  demselben Befehl liefert dasselbe Bild (RMSE 0,35 %, mittlere Luma 6761,8 vs. 6762,5;
+  Wiederholung auf main RMSE 0,98 % zum eigenen Lauf). Bereits als Backlog-Karte
+  **#12969** („1280er Viewport – Ground-Chunks teils ungerendert“) erfasst. Kein reines
+  Schwarz ohne Struktur, daher kein Revert.
+- **Board:** Lane-Karten als `#31013`–`#31021` übernommen (`lane #30441`–`#30445`,
+  `#30847`–`#30850`); K1–K4 `done` (K3/K4 standen im Lane-Board noch auf `todo`, die Commits
+  `8fd0026e`/`88705186` sind aber in main), K5 `blocked` (AD 3/5 / 2/5, unverändert offen),
+  Restbedarf #31018–#31021 in `backlog`.
+- ACCEPTANCE.md: Restpunkt „Knochenfürst hinter der HP-Leiste“ auf erledigt/gegenstandslos
+  gesetzt (0 px², 106/212 px Abstand, Belege oben).
