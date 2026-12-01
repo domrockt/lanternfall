@@ -89,6 +89,8 @@ const SAMPLE_FIRST = 30 * 60;        // 0:30
 function runOne(seed, mode) {
   const combatOpt = mode === "off" ? false : mode; // "bot" / "player" (vor K2: truthy = Bot)
   const src = createSimBindSource(seed, { combat: combatOpt });
+  // Start-Waffenliste SOFORT nach dem Bau (nicht am Laufende: Level-ups wachsen).
+  const weaponsAtStart = (src.weapons ?? []).length;
 
   // Cap-Recycling markieren: removeAt-Wrapper (nur stepTick 2a ruft removeAt).
   const recycled = new Set();
@@ -175,7 +177,9 @@ function runOne(seed, mode) {
     seed,
     mode,
     combatMode: src.combatMode ?? null,
-    weaponsAtStart: (src.weapons ?? []).length,
+    weaponsAtStart,
+    weaponsAtEnd: (src.weapons ?? []).length,
+    levelAtEnd: src.level,
     tick: src.tick.value,
     aliveAtEnd: src.enemyCount(),
     observedUids: observed,

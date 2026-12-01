@@ -43,7 +43,7 @@ import { enemyHpScale } from "../src/logic/scaling";
 import { SIM_TICK_STEP } from "../src/sim/clock";
 import { SeededRng } from "../src/logic/rng";
 import { applyOneLevelUp, type ProgressionBuild } from "../src/sim/systems-progression";
-import { xpToNext } from "../src/sim/systems-waves";
+import { totalXpForLevel, xpToNext } from "../src/sim/systems-waves";
 
 const TICKS_PER_SECOND = 60;
 
@@ -303,6 +303,31 @@ describe("m11-render3d-entry-spielerkampf: Spielermodus der Bind-Quelle", () => 
     expect(targetIdx).toBeGreaterThan(-1);
     // Seeding VOR der Ziel-Registrierung (sonst startet der Spielermodus leer).
     expect(seedIdx).toBeLessThan(targetIdx);
+  });
+
+  it("Gem-Sammlung wird GENAU EINMAL gutgeschrieben (K4-Befund: Stale-Grant je Tick)", () => {
+    // Befund der Nachher-Messung: der wiederverwendete collect-Scratch wurde
+    // nicht geleert, seine LÄNGE blieb der historische Höchststand — der letzte
+    // Sammelwert wurde jeden Tick erneut gutgeschrieben (5 Grants/10 XP real
+    // vs. 5546 Grants/11 122 XP). Folge: der Spieler-Build sprang in 30 s auf
+    // L8/3 Waffen. Pin: eine Sammlung wächst die XP genau einmal.
+    const src = createSimBindSource(101, { combat: "player" });
+    const raw = src as unknown as {
+      gems: { drop(x: number, y: number, size: "large", rng: { next(): number }): void };
+      px: number;
+      py: number;
+    };
+    const totalXp = (): number => totalXpForLevel(src.level) + src.xp;
+    const before = totalXp();
+    raw.gems.drop(raw.px, raw.py, "large", { next: () => 0.5 }); // large = 18 XP
+    src.stepTick(); // Sammlung im selben Schritt (Sammel-Distanz < 10 px)
+    expect(totalXp()).toBe(before + 18);
+    expect(src.levelUpsEmitted).toBeGreaterThan(0); // Kette lief (18 >= xpToNext(1))
+    const afterCollect = totalXp();
+    const levelUpsAfterCollect = src.levelUpsEmitted;
+    for (let i = 0; i < 120; i++) src.stepTick();
+    expect(totalXp()).toBe(afterCollect);
+    expect(src.levelUpsEmitted).toBe(levelUpsAfterCollect);
   });
 
   // GLOBALER SCHALTER — muss der LETZTE Test dieser Datei bleiben: der Aufruf

@@ -1235,6 +1235,13 @@ export class SimBindSource implements SimSource {
     }
 
     // 4) Gems steppen → Sammlung über den echten XP-Pfad (LEVEL_UP-Ring).
+    //    BUCHHALTUNGS-FIX (m11-render3d-entry-spielerkampf K4): der Scratch
+    //    wird von GemDirectorSoA.step nur bis `n` überschrieben, seine LÄNGE
+    //    bleibt aber der historische Höchststand. Ohne Leeren wurde der letzte
+    //    Sammelwert JEDEN Tick erneut gutgeschrieben (Messung: 5546 Grants /
+    //    11 122 XP statt 5 Grants / 10 XP in 2 Minuten — der Spieler-Build
+    //    sprang dadurch in 30 s auf L8/3 Waffen und one-shottete wieder alles).
+    this.gemCollects.length = 0;
     const res = this.gems.step(dt, this.px, this.py, this.pickupRadiusPx, this.gemCollects);
     let xp = res.grantedPendingXp;
     for (let i = 0; i < res.collects.length; i++) xp += res.collects[i].value;
