@@ -1,7 +1,7 @@
 {
   "script": "scripts/m11-entry-hud-probe.mjs",
-  "tag": "nachher",
-  "at": "2026-12-01T20:45:29.635Z",
+  "tag": "nachher-r2",
+  "at": "2026-12-01T21:19:06.411Z",
   "renderers": {
     "native-1280x720": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
     "native-640x360": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
@@ -12,16 +12,16 @@
   "runs": {
     "native-1280x720": {
       "url": "http://127.0.0.1:5401/src/render3d/index.html?sim=bind&combatMode=player&probe=1",
-      "tick": 353,
+      "tick": 345,
       "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
       "scan": {
         "canvasIndex": 1,
         "canvasCount": 2,
-        "contentScale": 2,
-        "contentW": 1280,
+        "contentScale": 1,
+        "contentW": 1152,
         "backing": {
-          "w": 2560,
-          "h": 1600
+          "w": 1152,
+          "h": 720
         },
         "css": {
           "w": 1152,
@@ -39,13 +39,13 @@
           "h": 1600
         },
         "pixelCounts": {
-          "total": 71660,
-          "topBand40": 65688,
-          "strip": 61440,
-          "hp": 3816,
-          "xp": 25440,
-          "level": 672,
-          "timer": 840
+          "total": 16379,
+          "topBand40": 16222,
+          "strip": 13824,
+          "hp": 954,
+          "xp": 5720,
+          "level": 168,
+          "timer": 210
         },
         "plan": {
           "opsCount": 17,
@@ -62,17 +62,17 @@
             },
             {
               "text": "00:04",
-              "x": 625,
+              "x": 561,
               "y": 1
             },
             {
-              "text": "KILL 17",
-              "x": 1233,
+              "text": "KILL 16",
+              "x": 1105,
               "y": 1
             },
             {
               "text": "BOSS IN 296S",
-              "x": 604,
+              "x": 540,
               "y": 58
             }
           ],
@@ -80,7 +80,7 @@
             "kind": "rect",
             "x": 0,
             "y": 0,
-            "w": 1280,
+            "w": 1152,
             "h": 12,
             "colorIndex": 1,
             "alpha": 0.82
@@ -98,7 +98,7 @@
             "kind": "rect",
             "x": 5,
             "y": 8,
-            "w": 1270,
+            "w": 1142,
             "h": 4,
             "colorIndex": 4,
             "alpha": 1
@@ -110,7 +110,7 @@
             "h": 7
           },
           "timer": {
-            "x": 625,
+            "x": 561,
             "y": 1,
             "w": 30,
             "h": 7
@@ -130,8 +130,8 @@
             "inViewport": true
           },
           {
-            "w": 2560,
-            "h": 1600,
+            "w": 1152,
+            "h": 720,
             "css": {
               "x": 64,
               "y": 0,
@@ -154,59 +154,59 @@
             "x": 64,
             "y": 0,
             "w": 1152,
-            "h": 11
+            "h": 12
           },
-          "areaPx": 12672,
-          "changedPx": 12672
+          "areaPx": 13824,
+          "changedPx": 13824
         },
         "hp": {
           "onScreen": {
             "x": 69,
-            "y": 14,
-            "w": 95,
-            "h": 8
+            "y": 15,
+            "w": 106,
+            "h": 9
           },
-          "areaPx": 760,
-          "changedPx": 760
+          "areaPx": 954,
+          "changedPx": 954
         },
         "xp": {
           "onScreen": {
             "x": 69,
-            "y": 7,
-            "w": 1143,
+            "y": 8,
+            "w": 1142,
             "h": 4
           },
-          "areaPx": 4572,
-          "changedPx": 4572
+          "areaPx": 4568,
+          "changedPx": 4568
         },
         "level": {
           "onScreen": {
             "x": 69,
             "y": 1,
-            "w": 21,
-            "h": 6
+            "w": 24,
+            "h": 7
           },
-          "areaPx": 126,
-          "changedPx": 126
+          "areaPx": 168,
+          "changedPx": 168
         },
         "timer": {
           "onScreen": {
-            "x": 627,
+            "x": 625,
             "y": 1,
-            "w": 27,
-            "h": 6
+            "w": 30,
+            "h": 7
           },
-          "areaPx": 162,
-          "changedPx": 162
+          "areaPx": 210,
+          "changedPx": 210
         }
       },
       "perf": {
-        "p95Ms": 17.4,
+        "p95Ms": 17.2,
         "calls": 34
       },
       "errors": [],
-      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-native-1280x720-composite.png",
-      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-native-1280x720-hudonly.png"
+      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-r2-native-1280x720-composite.png",
+      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-r2-native-1280x720-hudonly.png"
     },
     "native-640x360": {
       "url": "http://127.0.0.1:5401/src/render3d/index.html?sim=bind&combatMode=player&probe=1",
@@ -215,11 +215,11 @@
       "scan": {
         "canvasIndex": 1,
         "canvasCount": 2,
-        "contentScale": 2,
-        "contentW": 1280,
+        "contentScale": 1,
+        "contentW": 576,
         "backing": {
-          "w": 2560,
-          "h": 1600
+          "w": 576,
+          "h": 360
         },
         "css": {
           "w": 576,
@@ -237,13 +237,13 @@
           "h": 1600
         },
         "pixelCounts": {
-          "total": 71660,
-          "topBand40": 65688,
-          "strip": 61440,
-          "hp": 3816,
-          "xp": 25440,
-          "level": 672,
-          "timer": 840
+          "total": 9467,
+          "topBand40": 9310,
+          "strip": 6912,
+          "hp": 954,
+          "xp": 2840,
+          "level": 168,
+          "timer": 210
         },
         "plan": {
           "opsCount": 17,
@@ -260,17 +260,17 @@
             },
             {
               "text": "00:04",
-              "x": 625,
+              "x": 273,
               "y": 1
             },
             {
               "text": "KILL 17",
-              "x": 1233,
+              "x": 529,
               "y": 1
             },
             {
               "text": "BOSS IN 296S",
-              "x": 604,
+              "x": 252,
               "y": 58
             }
           ],
@@ -278,7 +278,7 @@
             "kind": "rect",
             "x": 0,
             "y": 0,
-            "w": 1280,
+            "w": 576,
             "h": 12,
             "colorIndex": 1,
             "alpha": 0.82
@@ -296,7 +296,7 @@
             "kind": "rect",
             "x": 5,
             "y": 8,
-            "w": 1270,
+            "w": 566,
             "h": 4,
             "colorIndex": 4,
             "alpha": 1
@@ -308,7 +308,7 @@
             "h": 7
           },
           "timer": {
-            "x": 625,
+            "x": 273,
             "y": 1,
             "w": 30,
             "h": 7
@@ -328,8 +328,8 @@
             "inViewport": true
           },
           {
-            "w": 2560,
-            "h": 1600,
+            "w": 576,
+            "h": 360,
             "css": {
               "x": 32,
               "y": 0,
@@ -352,59 +352,59 @@
             "x": 32,
             "y": 0,
             "w": 576,
-            "h": 5
+            "h": 12
           },
-          "areaPx": 2880,
-          "changedPx": 2880
+          "areaPx": 6912,
+          "changedPx": 6912
         },
         "hp": {
           "onScreen": {
-            "x": 34,
-            "y": 7,
-            "w": 48,
-            "h": 4
+            "x": 37,
+            "y": 15,
+            "w": 106,
+            "h": 9
           },
-          "areaPx": 192,
-          "changedPx": 192
+          "areaPx": 954,
+          "changedPx": 954
         },
         "xp": {
           "onScreen": {
-            "x": 34,
-            "y": 4,
-            "w": 572,
-            "h": 1
+            "x": 37,
+            "y": 8,
+            "w": 566,
+            "h": 4
           },
-          "areaPx": 572,
-          "changedPx": 572
+          "areaPx": 2264,
+          "changedPx": 2264
         },
         "level": {
           "onScreen": {
-            "x": 34,
-            "y": 0,
-            "w": 11,
-            "h": 4
+            "x": 37,
+            "y": 1,
+            "w": 24,
+            "h": 7
           },
-          "areaPx": 44,
-          "changedPx": 44
+          "areaPx": 168,
+          "changedPx": 168
         },
         "timer": {
           "onScreen": {
-            "x": 313,
-            "y": 0,
-            "w": 14,
-            "h": 4
+            "x": 305,
+            "y": 1,
+            "w": 30,
+            "h": 7
           },
-          "areaPx": 56,
-          "changedPx": 56
+          "areaPx": 210,
+          "changedPx": 210
         }
       },
       "perf": {
-        "p95Ms": 17.3,
-        "calls": 36
+        "p95Ms": 17.5,
+        "calls": 34
       },
       "errors": [],
-      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-native-640x360-composite.png",
-      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-native-640x360-hudonly.png"
+      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-r2-native-640x360-composite.png",
+      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-r2-native-640x360-hudonly.png"
     },
     "host-1280x720": {
       "url": "http://127.0.0.1:5401/src/render3d/index.html?sim=bind&combatMode=player&probe=1&res=host",
@@ -597,12 +597,12 @@
         }
       },
       "perf": {
-        "p95Ms": 17,
-        "calls": 34
+        "p95Ms": 17.1,
+        "calls": 36
       },
       "errors": [],
-      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-host-1280x720-composite.png",
-      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-host-1280x720-hudonly.png"
+      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-r2-host-1280x720-composite.png",
+      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-r2-host-1280x720-hudonly.png"
     },
     "host-640x360": {
       "url": "http://127.0.0.1:5401/src/render3d/index.html?sim=bind&combatMode=player&probe=1&res=host",
@@ -612,10 +612,10 @@
         "canvasIndex": 1,
         "canvasCount": 2,
         "contentScale": 1,
-        "contentW": 1280,
+        "contentW": 640,
         "backing": {
-          "w": 1280,
-          "h": 720
+          "w": 640,
+          "h": 360
         },
         "css": {
           "w": 640,
@@ -633,11 +633,11 @@
           "h": 720
         },
         "pixelCounts": {
-          "total": 17915,
-          "topBand40": 17758,
-          "strip": 15360,
+          "total": 10235,
+          "topBand40": 10078,
+          "strip": 7680,
           "hp": 954,
-          "xp": 6360,
+          "xp": 3160,
           "level": 168,
           "timer": 210
         },
@@ -656,17 +656,17 @@
             },
             {
               "text": "00:04",
-              "x": 625,
+              "x": 305,
               "y": 1
             },
             {
               "text": "KILL 17",
-              "x": 1233,
+              "x": 593,
               "y": 1
             },
             {
               "text": "BOSS IN 296S",
-              "x": 604,
+              "x": 284,
               "y": 58
             }
           ],
@@ -674,7 +674,7 @@
             "kind": "rect",
             "x": 0,
             "y": 0,
-            "w": 1280,
+            "w": 640,
             "h": 12,
             "colorIndex": 1,
             "alpha": 0.82
@@ -692,7 +692,7 @@
             "kind": "rect",
             "x": 5,
             "y": 8,
-            "w": 1270,
+            "w": 630,
             "h": 4,
             "colorIndex": 4,
             "alpha": 1
@@ -704,7 +704,7 @@
             "h": 7
           },
           "timer": {
-            "x": 625,
+            "x": 305,
             "y": 1,
             "w": 30,
             "h": 7
@@ -724,8 +724,8 @@
             "inViewport": true
           },
           {
-            "w": 1280,
-            "h": 720,
+            "w": 640,
+            "h": 360,
             "css": {
               "x": 0,
               "y": 0,
@@ -748,59 +748,59 @@
             "x": 0,
             "y": 0,
             "w": 640,
-            "h": 6
+            "h": 12
           },
-          "areaPx": 3840,
-          "changedPx": 3840
+          "areaPx": 7680,
+          "changedPx": 7680
         },
         "hp": {
           "onScreen": {
-            "x": 3,
-            "y": 8,
-            "w": 53,
-            "h": 4
+            "x": 5,
+            "y": 15,
+            "w": 106,
+            "h": 9
           },
-          "areaPx": 212,
-          "changedPx": 212
+          "areaPx": 954,
+          "changedPx": 954
         },
         "xp": {
           "onScreen": {
-            "x": 3,
-            "y": 4,
-            "w": 635,
-            "h": 2
+            "x": 5,
+            "y": 8,
+            "w": 630,
+            "h": 4
           },
-          "areaPx": 1270,
-          "changedPx": 1270
+          "areaPx": 2520,
+          "changedPx": 2520
         },
         "level": {
           "onScreen": {
-            "x": 3,
+            "x": 5,
             "y": 1,
-            "w": 12,
-            "h": 3
+            "w": 24,
+            "h": 7
           },
-          "areaPx": 36,
-          "changedPx": 36
+          "areaPx": 168,
+          "changedPx": 168
         },
         "timer": {
           "onScreen": {
-            "x": 313,
+            "x": 305,
             "y": 1,
-            "w": 15,
-            "h": 3
+            "w": 30,
+            "h": 7
           },
-          "areaPx": 45,
-          "changedPx": 45
+          "areaPx": 210,
+          "changedPx": 210
         }
       },
       "perf": {
         "p95Ms": 17.1,
-        "calls": 36
+        "calls": 34
       },
       "errors": [],
-      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-host-640x360-composite.png",
-      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-host-640x360-hudonly.png"
+      "composite": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-r2-host-640x360-composite.png",
+      "hudOnly": "/home/ai/games/.evidence/m11-render3d-entry-hud/nachher-r2-host-640x360-hudonly.png"
     }
   },
   "pass": true

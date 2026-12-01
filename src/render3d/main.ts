@@ -59,6 +59,7 @@ import {
   hudContentScaleStep,
   hudDisplayScale,
   hudDisplaySize,
+  hudOverlaySize,
   hudShownScale,
   hudViewModelWithBoss,
   LevelupPanelFeed,
@@ -962,6 +963,12 @@ export function createRenderer(options: RendererOptions = {}): void {
   // resize() und setResolution dürfen NICHT unterschiedliche Auflösungen
   // für WebGL-CSS und HUD-Backing verwenden; daher EIN resize() für alles).
   const lowRes: { w: number; h: number } = { w: LOW_RES_W, h: LOW_RES_H };
+  // K4-Nachbesserung (AD R1): HUD-Backing in Anzeige-Geraetepixeln (nicht im
+  // Szenen-Backing) — sonst wird das HUD mit dem Szenen-Fit heruntergerechnet
+  // (0,9-Nearest-Downscale, Glyphen verlieren Zeilen/Spalten). resize() haelt
+  // hudRes aktuell; auf dem Zielgeraet (dpr 2, Backing = Anzeige-Geraetepixel)
+  // ist der Wert bitgleich zum Szenen-Backing.
+  const hudRes: { w: number; h: number } = { w: LOW_RES_W, h: LOW_RES_H };
   // K2: HUD-Overlay (ViewModel aus src/ui/hud.ts — framework-frei, nur gelesen)
   // über dem WebGL-Canvas; gleiche Low-Res-Auflösung, gleiche ganzzahlige Skala.
   const hudOverlay = createHudOverlay();
@@ -983,11 +990,16 @@ export function createRenderer(options: RendererOptions = {}): void {
     // Stufen (>= 1, Geraetegroesse) sind unveraendert — der Pfad greift nur
     // im Stufe-0-Fall.
     const shown = hudShownScale(window.innerWidth, window.innerHeight, rw, rh, scale);
+    const hud = hudOverlaySize(rw, rh, shown);
+    hudRes.w = hud.w;
+    hudRes.h = hud.h;
     canvas2.style.width = `${rw * shown}px`;
     canvas2.style.height = `${rh * shown}px`;
     stage.style.width = canvas2.style.width;
     stage.style.height = canvas2.style.height;
-    hudOverlay.resize(rw, rh, shown);
+    // HUD-Backing = Anzeige-Geraetepixel, CSS-Skala so, dass das HUD-Canvas
+    // exakt auf dem Szenen-Rechteck sitzt (w * scale === rw * shown).
+    hudOverlay.resize(hud.w, hud.h, hud.scale);
   }
   window.addEventListener("resize", resize);
   resize();
@@ -1978,7 +1990,7 @@ export function createRenderer(options: RendererOptions = {}): void {
     lastHudState = !bindSource && demoEvolutionReady
       ? { ...lastHudState, evolutionReady: demoEvolutionReady }
       : lastHudState;
-    const hudVm = hudViewModelWithBoss(lowRes.w, lowRes.h, lastHudState);
+    const hudVm = hudViewModelWithBoss(hudRes.w, hudRes.h, lastHudState);
     lastHudBanner = hudVm.boss;
     // K2-Nachtrag (Attribution): Rolling-ms HUD-Draw (Messhaken).
     const tHud = performance.now();

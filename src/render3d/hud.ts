@@ -816,6 +816,30 @@ function activeDpr(): number {
 }
 
 /**
+ * K4-Nachbesserung (AD R1, Lane m11-render3d-entry-hud): HUD-Canvas in
+ * **Anzeige-Geraetepixeln** anlegen statt im Szenen-Backing.
+ *
+ * Befund AD R1 (3/5, „sichtbar aber nicht lesbar"): das HUD lebte im
+ * 2560x1600-Backing und wurde mit 0,45 auf 1152 CSS-px heruntergerechnet —
+ * zusammen mit der Inhalts-Stufe k=2 ein 0,9-Nearest-Downscale, dem pro Glyphe
+ * eine Zeile und zwei Spalten fehlen (Level „1" wurde zu „│"). Jetzt:
+ * Backing = gerundete Anzeige-Geraetepixel (`resW*shown*dpr`), CSS-Skala =
+ * `cssW / w`. Damit rastert das HUD 1:1 auf das, was der Bildschirm zeigt:
+ * 1280x720-Fenster/native → 1152x720 (k=1, Glyphen 5x7), 640x360/host →
+ * 640x360 (k=1). Auf dem Zielgeraet (Backing = Anzeige-Geraetepixel) aendert
+ * sich NICHTS: 2560x1600-Backing, gezeigt auf 1280x800 CSS mit dpr 2 →
+ * w = 2560, Skala 0,5 — bitgleich zum Stand vor dieser Nachbesserung.
+ */
+export function hudOverlaySize(
+  resW: number, resH: number, shown: number, dpr: number = activeDpr(),
+): { w: number; h: number; scale: number } {
+  const cssW = resW * shown;
+  const w = Math.max(1, Math.round(cssW * Math.max(1, dpr)));
+  const scale = w > 0 ? cssW / w : 1;
+  return { w, h: Math.max(1, Math.round(resH * shown * Math.max(1, dpr))), scale };
+}
+
+/**
  * CSS-Stufe (CSS px je Backing-px) aus dem viewport-CSS-px-Fit UND dem DPR:
  * Geräte-Stufe = floor(min(viewport-device-px / Backing-px)) — ganzzahlig
  * (crisp-Regel, hudScaleStep) — und darauf die CSS-Stufe = Stufe / dpr

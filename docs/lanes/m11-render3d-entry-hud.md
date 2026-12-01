@@ -178,3 +178,41 @@ Laeufen `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
 4. Draw-Calls 34/36 = K0, p95 17,0-17,6 ms <= K0 (17,3-17,5 ms, Toleranz 0,1).
 5. Nur Disponent-Dateien angefasst (main.ts, hud.ts, Test, Probe, Doku, Shots,
    Board, .lane-done).
+
+---
+
+## AD R1 (#33782) — Urteil 3/5 FAIL, ein Hebel, eine Nachbesserung
+
+AD-Urteil (art-director, Skill `scene-review-vs-target`): **„sichtbar" erfüllt,
+„lesbar" nicht — 3/5.** Kriterien-Tabelle des AD: HP-Platte/Label/Füllung ok
+(1-px Slate-Kontur, #B8303F 4 px), XP ok, Kontrast >= 8:1, Palette sauber
+(nur PAL 0/4/10/20/21/25), 0 Ueberlappungen (HUD-Band endet y=21, Boss-Countdown
+y=52-58, KILL eigene Zone). **Hauptmangel:** Level „1" und Timer-Glyphen sind
+im Native-Shot ohne Pixelraster („1" nur 1-px-Stamm + 1 Punkt), weil das HUD im
+2560x1600-Backing lebte und mit 0,45 auf 1152 CSS heruntergerechnet wurde —
+zusammen mit Inhalts-Stufe k=2 ein **0,9-Nearest-Downscale**, dem pro Glyphe
+eine Zeile + zwei Spalten fehlen. Host-Shot (1:1) bewies: Design v1-konform.
+AD-Hinweis: 640x360 sei „derselbe HUD-Layer-Fehler" (LV-Text am oberen Rand
+abgeschnitten, „HP" 1 px) — **nicht** Render-Stufen-Frage; derselbe Hebel
+behebt es.
+
+**Umgesetzt (genau eine Nachbesserung, Commit folgt):**
+`hudOverlaySize()` (`src/render3d/hud.ts`) legt das HUD-Canvas in
+**Anzeige-Geraetepixeln** an (`resW*shown*dpr`), CSS-Skala = `cssW / w`;
+`main.ts` haelt `hudRes` in `resize()` aktuell und plant das ViewModel damit
+(frueher `lowRes`). Auf dem Zielgeraet (Backing = Anzeige-Geraetepixel, dpr 2)
+ist das bitgleich (2560x1600, Skala 0,5); im Fit-Fall rastert das HUD 1:1.
+
+**Zahlen nach der Nachbesserung (K3-R2, gleiche Pose/Seed):**
+
+| Lauf | HUD-Backing (vorher → jetzt) | sichtbare Kern-Pixel (Zonen 12/9/4/7/7 px hoch) |
+|---|---|---|
+| 1280x720 native | 2560x1600 → **1152x720, k=1** | 13824 / 954 / 4568 / 168 / 210 (Level-Zone 24x7 px 1:1) |
+| 640x360 native | 2560x1600 → **576x360, k=1** | 6912 / 954 / 2264 / 168 / 210 (Level-Zone 24x7 px 1:1) |
+| 1280x720 host | 1280x720 (unveraendert) | 15360 / 954 / 5080 / 168 / 210 |
+| 640x360 host | 1280x720 → **640x360, k=1** | 7680 / 954 / 2520 / 168 / 210 |
+
+Draw-Calls 34/36 unveraendert, p95 17,1-17,5 ms, 0 JS-Fehler, Renderer
+ANGLE Mesa RPL-S. Tests 11/11 (`hudOverlaySize`-Pin: Zielgeraet bitgleich,
+1152/640 je k=1, CSS-Rechteck == Szenen-Rechteck).
+Belege: `~/games/.evidence/m11-render3d-entry-hud/nachher-r2.json` + Shots.
