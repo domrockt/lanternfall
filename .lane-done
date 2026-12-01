@@ -1,0 +1,8 @@
+Lane m11-render3d-worldfield-nan-halt — heightNearest killt den Frame-Loop nicht mehr.
+Defekt (Altcode): chunkAt mit NaN -> field[NaN] -> undefined.cx -> TypeError; main.ts frame() ruft rAF erst am Ende -> Loop tot.
+Fix (worldfield.ts, #30788): finiteAxis() bildet NaN/±Infinity an der Eintrittsstelle auf die Feldmitte ab (heightNearest/cellAt/chunkAt), letzte Schranke auf WATER_PLANE_Y; kein globaler Clamp, gültige Werte bitgleich.
+Repro ohne Shim (vorher): direct 2 Throws, loopkill framesAdded=14 loopAlive=false, Stack worldfield->billboards.ts:1366->main.ts:1182.
+Nachher: 0 Throws, loopAlive=true, framesAdded=140. 10-min-Bot-Drift: killed=null, 0 JS-Fehler, Frame 21->165200, Tick 6->28465, Renderer Mesa RPL-S (kein SwiftShader).
+Test: tests/render3d-worldfield-nan-halt.test.ts 9/9; mit bodenhoehe 20/20; volle Suite 5443/5443 (--maxWorkers=6, Default-Parallelitaet ist vorbestehend flaky), tsc+build grün.
+Offen: Quelle der NaN-Sim-Position liegt ausserhalb dieser Lane; Vollsuite-Flake bei 517 Workern (Backlog-Kandidat).
+Belege: ~/games/.evidence/m11-render3d-worldfield-nan-halt/{vorher,nachher,nachher-drift,nachher-drift-hoehen}.json

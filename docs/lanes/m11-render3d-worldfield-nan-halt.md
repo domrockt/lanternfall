@@ -183,3 +183,19 @@ nicht dieser Diff.
 - Die eigentliche **Quelle** der NaN-Sim-Position (Bot-Drift → Sim-Entität mit
   NaN) liegt außerhalb dieser Lane/Dateien; dieser Fix hält den Frame-Loop
   stand, statt die Ursache zu beseitigen. Siehe K4-Drift-Beobachtung.
+
+## Abschluss (K5)
+
+| Karte | Commit | Ergebnis |
+|---|---|---|
+| #30787 K1 Repro (vor Fix) | `62bf03f9` | NaN → TypeError `undefined.cx`, Loop-Kill (framesAdded 14, loopAlive false) |
+| #30788 K2 Fix | `871a32b0` | `finiteAxis` → nicht-finit = Feldmitte, gültige Werte bitgleich |
+| #30789 K3 Test | `d397a895` + `58e4dab5` | 9 Tests; Bitgleichheit ganzes 1-m-Gitter + 5 Seeds + Grenzen |
+| #30790 K4 E2E | `9f38c9f2` | 10 min Drift: 0 Crashes, 0 JS-Fehler, Loop lebt |
+| #30791 K5 Doku | dieser Commit | tsc/build/volle Suite grün (5443 Tests), `.lane-done` |
+
+Abnahmekriterien: Repro auf Altcode fällt (2 Throws) und ist nach dem Fix PASS
+(0 Throws) ✓ · gültige Höhen bitgleich (Diff 0 über 16 384 Gitterpunkte + 5 Seeds)
+✓ · 10-min-Lauf ohne Crash/JS-Fehler, 0 Shims im Messpfad ✓ · keine Datei
+außerhalb des Bereichs geändert ✓ (`git diff --name-status 15397526..HEAD`:
+worldfield.ts, Test, Probe, Lane-Doku).
