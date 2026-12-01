@@ -126,9 +126,11 @@ darf diese nicht nutzen, sie muss die neuen Sheets laden.
   Rezeptfeld `preview_shift [24,-14]` zeigt den Kometen im Vorschau-Bild vor dem Helden
   (Sprite bleibt zentriert). Commit `6dd206c3b`.
 - Bogen nachgezogen (`33add0cd6`). Werkzeug: `preview_shift` + d00-Ausgabe (`8a50e1d`).
-- Re-Check-Urteil Runde 2: **siehe unten**.
-
-_(Runde-2-Urteil wird nach dem Kontrolleur-Lauf eingetragen)_
+- Re-Check-Urteil Runde 2: **PASS.** thorn 4/5 (Fächer ohne Mittelloch, sdelta 82,5/97,4; Stummel am
+  Einschlag, letzter Frame 6,9 % Peak), ember 4/5 (16/16 Richtungen belegt, Komet frei vor dem Helden,
+  Ring 4→9), Sturm 4/5, Laterne 4/5. Restnotizen des Kontrolleurs: thorn-F3-Einschlag ist ein 8-px-Weiß-
+  Chevron (klein), ember-Ring liest als offenes „C“ (17 ms Antizipation) – beide tolerierbar, keine
+  Paletten-/Blend-Abweichung, 0 off-palette. **Gesamturteil PASS.**
 
 ## Offen / Resthebel
 - Einbinden der 4 Sheets + Licht-Layer ins 3D-Spiel: eigene Lane (engine-dev) – `world_radius_px` →

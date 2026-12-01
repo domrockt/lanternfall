@@ -1,0 +1,16 @@
+m11-vfx-rezepte-restwaffen – 4 Basiswaffen als Rezepte + palettentreue Flipbooks, nach Vorbild Waffen-VFX (Claude).
+
+Ergebnis: art/vfx/recipes/{thorn,storm,lantern,ember}.json -> art/vfx/out/<name>/ (Frames, Sheet, JSON, Vorschau)
++ shots/abnahme/m11-vfx-<name>.gif + Sechs-Waffen-Bogen (Farbe + 1-bit) shots/abnahme/m11-vfx-sechs-waffen.png.
+Werkzeug vfxforge.py erweitert (~/games/.tools, c9d3cbd/f9f9a6f/65341c9/8a50e1d): Layer thorn, bolt, rune,
+lantern, pool, orbTrail, comet; directions (16), only_frames (Leerframes), frame_levels, Boden/Luft-Trennung,
+preview_shift. .bak-20261201 vor dem Umbau. Claudes Vorbild-Rezepte unveraendert.
+
+Gates (vfxforge): 4/4 VFXFORGE_DONE, offpalette 0, additive_outside_fx_light [], static_frames 0,
+Ausklang 5,7-19,3 % Peak (< 35 %). Add nur 13/17/18/20/22, kein Rot, kein Blau, Dorn ohne add.
+Hitbox = sichtbare Ausdehnung: thorn 6 (Kapsel 3x12), storm 12 (Scheibe), ember 3 (Kreis), lantern 54 Orbit/5 Treffer.
+
+vfx-check: thorn 4/5, storm 4/5, lantern 4/5, ember 4/5 -> Gesamturteil PASS (Runde 2 nach 2 Fixes:
+Faechter ab der Hand + Stummel am Einschlag, 16 Richtungsdateien + Ring 4->9 + preview_shift).
+src/** nicht angefasst (Einbinden = eigene Lane); deshalb kein build/test-Lauf noetig, nichts an src/tests geaendert.
+Offen: Bind-Lane (storm-Scheibe mit MAX blenden, Laternen-Flackern phasenversetzt), 6 Evolutionen.
