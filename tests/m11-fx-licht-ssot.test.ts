@@ -65,9 +65,9 @@ function scanHexLiterals(): Record<string, string[]> {
  */
 const ALLOWLIST: Record<string, { values: string[]; reason: string }> = {
   "src/render3d/bosses.ts": {
-    values: ["0x565c66", "0x59ffe6", "0xffb84d"],
+    values: ["0x565c66", "0xffb84d"],
     reason:
-      "FREMDER CLAIM (Bosse-Lane): Klöppel-Kontur 0x565c66, Klöppel-Emissive 0xffb84d (= PAL[20] amber), MOOR_QUEEN_GLOW_COLOR 0x59ffe6 = derselbe Türkis-Licht-Ton als DRITTE Kopie → Folgebedarf in der Lane-Doku (soll FX_LIGHT_V2.mushroomMirror importieren).",
+      "Klöppel-Kontur 0x565c66, Klöppel-Emissive 0xffb84d (= PAL[20] amber). MOOR_QUEEN_GLOW_COLOR ist seit Lane m11-render3d-fx-licht-ssot-rest (#33720) ein Import aus fxLights.ts — kein Türkis-Literal mehr.",
   },
   "src/render3d/chest.ts": {
     values: ["0x000000", "0x0000ff", "0x00ff00", "0xff0000", "0xffff00", "0xffffff"],
@@ -82,11 +82,6 @@ const ALLOWLIST: Record<string, { values: string[]; reason: string }> = {
   "src/render3d/hero.ts": {
     values: ["0x9aa0a8"],
     reason: "Held-Rim/Kontur-Ton (eigene Konstante der Hero-Lane), kein FX-Licht.",
-  },
-  "src/render3d/lights.ts": {
-    values: ["0x59ffe6", "0x8fa0a6"],
-    reason:
-      "FREMDER CLAIM (m11-render3d-mondboden-hemm, gestartet 17:38Z): WISP_LIGHT_COLOR = 0x59ffe6 (vierte Kopie des Türkis-Tons) und 0x8fa0a6 (= PAL[9] paleMist als Literal im Glint). Folgebedarf: beide auf fxLights/PAL ziehen, Karte wird nach Claim-Freigabe angelegt.",
   },
   "src/render3d/props.ts": {
     values: ["0x000000", "0x62d6cc", "0x7e8899", "0x8a948e", "0xb08868", "0xb0b0b0"],
@@ -165,13 +160,13 @@ describe("m11-fx-licht-ssot (b) Quell-Scan: keine neuen 0x-RGB-Literale in src/r
     }
   });
 
-  it("fxLights.ts ist der einzige Definitionsort: 0x59ffe6 im CODE nur bei den fremden Claims", () => {
+  it("fxLights.ts ist der einzige Definitionsort: 0x59ffe6 im CODE nirgends sonst", () => {
     const hits: string[] = [];
     for (const f of (readdirSync(ROOT) as string[]).filter((n: string) => n.endsWith(".ts"))) {
       if (/0x59ffe6/i.test(codeOnly(read(f)))) hits.push(`src/render3d/${f}`);
     }
-    // lights.ts + bosses.ts = fremder Claim (Allowlist oben, Folgebedarf Doku).
-    expect(hits).toEqual(["src/render3d/bosses.ts", "src/render3d/lights.ts"]);
+    // Rest-Kopien in lights.ts (K1 #33719) und bosses.ts (K2 #33720) sind weg.
+    expect(hits).toEqual([]);
     expect(hits).not.toContain("src/render3d/fxLights.ts");
     expect(hits).not.toContain("src/render3d/props.ts");
     expect(hits).not.toContain("src/render3d/water.ts");
