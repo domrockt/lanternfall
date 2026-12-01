@@ -138,10 +138,14 @@ export class Results extends Phaser.Scene {
     // ?debug=1&stress12 = Layout-Stressbeleg mit allen 12 moeglichen Waffennamen.
     // rowsTop 68: 12 Zeilen enden mit Icon bei 302..304 (Panel-Inneres bis
     // 306) und lassen 2px Luft zum Total-Label (59..66+oy).
+    // m11-ui-results-layout: includeBases -> 6 Waffen + 6 Entwicklungen als
+    // 12 eigene Zeilen (vorher kollabierte die Tabelle auf 6 und die untere
+    // Panelhaelfte blieb leer). Kopfblock (Header/Total) ist rechtsbuendig
+    // ueber der Wertspalte, nicht mehr unter dem zentrierten Untertitel.
     const stress = this.result.debug === true && hasFlag("stress12");
     const layout = stress
       ? layoutResultRows(stressEntries(), { width: W, oy, rowsTop: 68 })
-      : resultsLayout(this.result.damageByWeapon, { width: W, oy, rowsTop: 68 });
+      : resultsLayout(this.result.damageByWeapon, { width: W, oy, rowsTop: 68, includeBases: true });
     const totalDamage = stress
       ? layout.rows.reduce((sum, row) => sum + row.damage, 0)
       : damageTotal(this.result.damageByWeapon);
