@@ -61,6 +61,25 @@ SwiftShader).
 - Sicht: Frost-Ring rechts und der weiße Blitz-/Aura-Saum unten sind breite
   weiche Leuchtflächen; Ember-Kern ein weißer Punkt — genau der AD-Befund.
 
+### K1-Nachtrag (verbindliche Schwelle nach AD-Runde 1)
+
+Der AD-Befund (Runde 1, 2/5) zeigte: der 50-%-Alpha-Schnitt verschluckt weich
+gemalte Körper. Beleg aus der Quelle: `flail-kugel-f0` liegt zu **20,6 %** der
+512er-Fläche bei α 64..127 (Kugelkörper, RGB ~202,221,255) und nur zu 6,1 %
+bei α ≥ 128 (weißer Kern) → 984 statt ~4 300 sichtbare Texel, „weiße Sichel".
+Deshalb ist die verbindliche Rasterung (Skript + Test) jetzt:
+
+- **Deckungs-Schwelle 64/255 (25 %)**, weiterhin **binär** (0 halbtransparente
+  Pixel — der Vertrag bleibt).
+- **Vormultiplikation** `tex.rgb = mean(c·α)`: der FX-Shader zeichnet additiv
+  und ignoriert Textur-Alpha (`fx.ts:734`, `c = tex.rgb × Instanz`). Damit
+  entspricht der gebackene Texel exakt dem additiven Beitrag der weichen
+  Quelle (Energie erhalten, Kante hart).
+- Vorher wird mit **derselben Funktion/Schwelle** neu gemessen:
+  `fx-atlas-vorher64.json`, `sheet-83-vorher64.png`. Kennzahlen dabei:
+  5 212 sichtbare Farben max (128er, vormultipliziert), 2 134 Near-White-Pixel
+  max, max luma 255; die 512er-Quelle bleibt 50 815 RGBA-Farben.
+
 ## K1-Fix-Korridor (vor der Nachher-Messung festgelegt)
 
 Für alle 83 Dateien (nach Rebake) — identisch in K3-Nachweis und K4-Test:
@@ -69,10 +88,10 @@ Für alle 83 Dateien (nach Rebake) — identisch in K3-Nachweis und K4-Test:
 2. sichtbare Farben ≤ 8 (Palette aus dem Sprite selbst, kein Dithering).
 3. halbtransparente Pixel (0 < a < 255) == 0.
 4. kein Pixel mit Rec.709-Luma > 250.
-5. Alpha-BBox (a ≥ 128) je Achse innerhalb ±15 % der Vorher-BBox.
+5. Alpha-BBox (Deckung ≥ 64) je Achse innerhalb ±15 % der Vorher-BBox.
 
 Damit vergleichbar bleibt, wird die Vorher-BBox auf demselben 128er-Raster mit
-derselben Schwelle (a ≥ 128) gemessen. Tritt ein Sprite aus dem Korridor, wird
+derselben Schwelle (Deckung ≥ 64) gemessen (`vorher64`). Tritt ein Sprite aus dem Korridor, wird
 es NICHT per Hand nachgebessert; der Ausreißer wandert mit Zahl in diese Doku
 (Test-Vertrag bleibt).
 
@@ -80,14 +99,15 @@ es NICHT per Hand nachgebessert; der Ausreißer wandert mit Zahl in diese Doku
 
 `scripts/m11-fx-atlas-pixel-rebake.mjs --bake --src=…/source-512 --dst=public/v2/fx`:
 
-1. Area-Downsample 512 → 128 (alpha-gewichtet, 4×4-Box, exakt).
+1. Area-Downsample 512 → 128 (exakt 4×4-Box) und Vormultiplikation
+   `mean(c·α)` (additiver Beitrag; s. K1-Nachtrag).
 2. Palette ≤ 8 Töne: Seeds = Kern-Ton (hellste 3 %), Akzent-Ton (gesättigtste
    5 %), dominantester Ton; Rest per Median-Cut (größte Farb-Range,
    gewichteter Median). Keine Interpolation zwischen Tönen — jeder Pixel wird
    dem nächsten Palettenton zugeordnet (kein Dithering).
 3. Luma-Deckel 250: jeder Palettenton wird kanalweise abgedunkelt, bis
    Rec.709-Luma ≤ 250 (Near-White-Korridor; Kern bleibt als hellster Ton).
-4. Harte Alpha-Kante: a ≥ 128 → 255, sonst 0; transparente Pixel RGB = 0.
+4. Harte Alpha-Kante: Deckung ≥ 64 → 255, sonst 0; transparente Pixel RGB = 0.
 5. PNG RGBA8 128×128 (eigener Encoder, zlib level 9).
 
 (Temporärer Probelauf vor dem echten Bake: 83/83 Verstöße 0, danach echte
@@ -102,21 +122,22 @@ Zeilen. Kein RNG, stabile Sortier-Tiebreaker (r,g,b), Median-Cut deterministisch
 ## K3-Ergebnis (nach Bake, gemessen mit demselben Werkzeug)
 
 `--bake` + `--measure --tag=nachher` → **83/83 im Korridor, 0 Verstöße**
-(`~/games/.evidence/m11-render3d-fx-atlas-pixel/fx-atlas-nachher2.json` = Stand nach der
-Korrektur-Runde, `sheet-83-nachher2.png`,
-`fx-atlas-bake-report.json`):
+(`~/games/.evidence/m11-render3d-fx-atlas-pixel/fx-atlas-nachher.json` = finaler
+Stand, `sheet-83-nachher.png`, `fx-atlas-bake-report.json`). Referenz-Vorher =
+`vorher64` (gleiche Funktion/Schwelle):
 
-| Kennzahl | Vorher | Nachher |
+| Kennzahl | Vorher (vorher64) | Nachher |
 |---|---|---|
 | Dateien | 83 | 83 (keine gelöscht/umbenannt/neu) |
 | Bildmaße | 83/83 128×128 | 83/83 128×128 |
-| max. sichtbare Farben je Sprite | 3 011 | **8** |
-| halbtransparente Pixel (max./Sprite) | 8 237 (50,3 %) | **0** |
-| Pixel mit luma > 250 (max./Sprite) | 3 286 | **0** |
+| max. sichtbare Farben je Sprite (128er) | 5 212 | **8** |
+| Farben 512er-Quelle (RGBA, max.) | 50 815 | – |
+| halbtransparente Pixel (max./Sprite) | 8 245 (50,3 %) | **0** |
+| Pixel mit luma > 250 (max./Sprite) | 2 134 | **0** |
 | max. luma | 255,0 | **250,0** |
 | Alpha-BBox-Delta (max., 83 Sprites) | – | **0,00 %** (Ursprung + Größe identisch) |
-| Summe Dateibytes | 13 455 684 | 181 087 (1,3 %) |
-| Farben je Sprite (Ø / min) | – | 7,4 / ≤ 8 (24 Sprites haben < 8, weil ihre Cluster nach dem Downsample weniger distinct Töne haben) |
+| Summe Dateibytes | 13 455 684 | 221 166 (1,6 %) |
+| Farben je Sprite (Ø) | – | **8,0** (alle 83 nutzen 8 Töne) |
 | geänderte Pfade `git status public/v2/fx` | – | 83 × `M`, 0 `D`/`??` |
 | `git diff main -- src/render3d/fx.ts` | – | **0 Zeilen** |
 | `npx tsc --noEmit` / `npm test` | – | rc=0 / 508 Dateien · 5 346 Tests grün |
@@ -131,8 +152,9 @@ hatten **doppelte Palettentöne** (mehrere Median-Cut-Boxen fielen auf
 Skript: Aufnahme mit Mindestabstand 14 (RGB-Euklid), restliche Plätze mit
 häufigen, aber deutlich verschiedenen Tönen auffüllen (Score `count ×
 Abstand²`, stabiler Tiebreaker) — kein Hand-Tuning, keine neuen Farben.
-Ergebnis: 0 Duplikate, `flail-einschlag-f0` 8 distinct Töne, `storm-blitz-f0`
-7; Messung `fx-atlas-nachher2.json`, alle Korridore erneut grün (BBox 0,00 %).
+Ergebnis: 0 Duplikate; mit der finalen Vormultiplikation nutzen jetzt alle 83
+Sprites 8 distinct Töne (Rampen z. B. `flail-kugel-f0` L52/66/93/111/133/165/
+200/217, `thorn-projektil-f0` L77/94/119/169/182/207/235/248).
 
 **Bindungs-Befund (wichtig für „Treffer als weiße Kapsel“):** Der Runtime-Atlas
 bindet nur **59 der 83** Frames (`WEAPON_VFX_SPRITES`, Haupt-Flipbooks). Die
@@ -158,15 +180,16 @@ m25, 1280×720, echter Renderpfad, gleicher Kamera-Moment):
   `m11-fx-zielbild-ad-nachher.json`.
 - Gleicher Moment, 3×-nearest Vorher|Nachher je Signatur:
   `~/games/.evidence/m11-render3d-fx-atlas-pixel/ingame-crops/vergleich-<id>.png`.
-- Messbare Wirkung im Spielgeschehen (Diff-Fläche `effectPx`, Stand nach der
-  Korrektur-Runde): der weiche additive Saum fällt weg — Ember 2 370 → 2 073,
-  Frost 5 947 → 4 996, Flail 4 969 → 2 887, Storm 7 465 → 6 349,
-  Phoenix 34 351 → 31 831, Thorn-Storm 51 613 → 38 691. Sichtbar: Frost-
-  Kristalle und Flail-Bogen haben harte, blockige Kanten statt Leucht-Schliere;
-  Near-White bleibt 0 % (Gate `nearWhiteGroups`), FX-JS-p95 unverändert 0,1 ms.
-- Das ist die gewollte Richtung (weniger Wasch-Halo), kostet aber
-  Leuchtfläche: der Flail-Bogen und der Storm-Blitz sind im Chaos dünner
-  (AD-Urteil unten).
+- Messbare Wirkung im Spielgeschehen (Diff-Fläche `effectPx`, final): Ember
+  2 370 → 2 168, Frost 5 947 → 5 091, Flail 4 969 → 4 621, Storm 7 465 →
+  6 747, Thorn 1 205 → 2 059, Phoenix 34 351 → 32 095, Thorn-Storm 51 613 →
+  43 967. Die Vormultiplikation erhält die additive Leuchtenergie; die Kante
+  ist hart, der Wasch-Halo (weiche Alpha-Rampe) ist weg. Near-White bleibt
+  0 % (Gate `nearWhiteGroups`), FX-JS-p95 unverändert 0,1 ms.
+- Sichtbar: Flail-Kugel ist wieder eine **Stahlkugel mit Wölbung** (vorher
+  99,9 % ≥ luma 235, jetzt Mittel-Luma 101,8 / 0 % ≥ 235; 4 327 statt 984
+  sichtbare Texel), Thorn hat einen **Grünkern** (Mittel-Luma 161,2 statt
+  246,4), Frost-Kristalle/Ember/Storm zeigen klare Texel-Blöcke.
 
 ## Art-Director-Abnahme
 
