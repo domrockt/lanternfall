@@ -288,6 +288,22 @@ const DIFF_FN = async ({ w: withUrl, o: withoutUrl, box }) => {
   };
 };
 
+/** Atlas-Sampler live umschalten (A/B derselben Textur im selben Lauf):
+ *  "weich" = Altstand (LinearMipmapLinear + Mipmaps), "hart" = Lane-Fix. */
+const SETSAMPLER_FN = (mode) => {
+  const THREE = window.__lf3dBillboardAtlasDebug.THREE;
+  const tex = window.__lf3dBillboardAtlas.texture;
+  if (mode === "weich") {
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+  } else {
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+  }
+  tex.needsUpdate = true;
+  return { minFilter: tex.minFilter, mips: tex.generateMipmaps };
+};
+
 /** Szene bis auf die Billboards ausblenden (beleuchtungsneutral). */
 const ISO_FN = () => {
   const B = window.__lf3dBillboards;
@@ -379,8 +395,9 @@ try {
     if (argLimit > 0) typen = typen.slice(0, argLimit);
     result.typenListe = typen.map((t) => t.classId);
 
-    const messe = async (typ, poseName, frame, facing) => {
+    const messe = async (typ, poseName, frame, facing, sampler = "hart") => {
       const info = scan.find((s) => s.classId === typ);
+      await page.evaluate(SETSAMPLER_FN, sampler);
       await page.evaluate(PLACE_FN, { type: info.type, h: null, offsetM: 2.5, frame, facing });
       await page.evaluate(SETTLE_FN, 5);
       const hidden = await page.evaluate(ISO_FN);
@@ -458,8 +475,11 @@ try {
         varianten: {},
       };
       const pose = blocks?.pose ?? { frame: 0, dir: 0 };
-      e.varianten.huell = await messe(typ, "huell", pose.frame, pose.dir);
-      e.varianten.frame0 = await messe(typ, "frame0", 0, 0);
+      e.varianten.huell = await messe(typ, "huell", pose.frame, pose.dir, "hart");
+      // A/B im SELBEN Lauf: nur der Sampler der Textur unterscheidet sich.
+      e.varianten.huellWeich = await messe(typ, "huell-weich", pose.frame, pose.dir, "weich");
+      await page.evaluate(SETSAMPLER_FN, "hart");
+      e.varianten.frame0 = await messe(typ, "frame0", 0, 0, "hart");
       // Soll = classH * 1,06 = quadM * fillLaufzeit (Kette der Engine)
       const sollM = +(e.quadM * e.fillLaufzeit).toFixed(4);
       e.sollM = sollM;
@@ -511,35 +531,60 @@ try {
 const outJson = join(OUTDIR, "probe.json");
 writeFileSync(outJson, JSON.stringify(result, null, 2));
 
-// Kontaktbogen: 4x-Nearest-Crops je Typ (huell + frame0), vorher/nachher-namensgleich
+// Kontaktbogen: 4x-Nearest-Crops. Spalte 1 = alter Sampler (weich),
+// Spalte 2 = Lane-Fix (hart), Spalte 3 = Bogen-Pose frame 0.
 const typen = Object.keys(result.typen);
 if (typen.length > 0) {
+  const crop4 = join(OUTDIR, "crops");
+  mkdirSync(crop4, { recursive: true });
+  const zoom = async (shot, name) => {
+    if (!shot || !existsSync(shot)) return null;
+    const z = join(crop4, name);
+    const r = spawn("convert", [shot, "-filter", "point", "-resize", "400%", z]);
+    await new Promise((res) => r.on("close", res));
+    return z;
+  };
+  const label = (t, pose) => {
+    const v = result.typen[t].varianten[pose];
+    if (!v) return `${t}`;
+    return `${t} ${pose} q${v.quadM} ${v.figurM}m ${String(v.deltaProzent).padStart(6)}% weich${Math.round((v.kante?.anteilWeich ?? 0) * 100)}% st${v.kante?.alphaStufen ?? "-"}`;
+  };
+  const montage = async (tiles, cols, out) => {
+    const files = tiles.filter(Boolean);
+    if (files.length === 0) return null;
+    const args = [];
+    for (const f of files) args.push("-label", f.label, f.file);
+    const r = spawn("montage", [...args, "-tile", `${cols}x`, "-geometry", "+6+6",
+      "-background", "#101018", "-fill", "#e8e8f0", "-pointsize", "13", out]);
+    await new Promise((res) => r.on("close", res));
+    return out;
+  };
+
+  // Hauptbogen (K5): die 6 top6-Typen + je Spalte ein Pruef-Fall.
+  const bogen = typen.filter((t) => TOP6.includes(t));
+  const auswahl = bogen.length >= 4 ? bogen : typen.slice(0, 6);
   const tiles = [];
-  for (const t of typen) {
-    for (const pose of ["huell", "frame0"]) {
+  for (const t of auswahl) {
+    for (const pose of ["huellWeich", "huell", "frame0"]) {
       const v = result.typen[t].varianten[pose];
-      if (!v?.shot || !existsSync(v.shot)) continue;
-      tiles.push(v.shot);
+      const file = v ? await zoom(v.shot, `${t}-${pose}-4x.png`) : null;
+      tiles.push(file ? { file, label: label(t, pose) } : null);
     }
   }
   const sheet = join(SHOTDIR, `m11-gegner-kante-groesse-${argTag}-kontaktbogen.png`);
-  const crop4 = join(OUTDIR, "crops");
-  mkdirSync(crop4, { recursive: true });
-  const zoomed = [];
+  result.kontaktbogen = await montage(tiles, 3, sheet);
+
+  // Uebersicht aller gemessenen Typen: weich vs. hart.
+  const alle = [];
   for (const t of typen) {
-    for (const pose of ["huell", "frame0"]) {
+    for (const pose of ["huellWeich", "huell"]) {
       const v = result.typen[t].varianten[pose];
-      if (!v?.shot) continue;
-      const z = join(crop4, `${t}-${pose}-4x.png`);
-      const r = spawn("convert", [v.shot, "-filter", "point", "-resize", "400%", z]);
-      await new Promise((res) => r.on("close", res));
-      zoomed.push(z);
+      const file = v ? await zoom(v.shot, `${t}-${pose}-4x.png`) : null;
+      alle.push(file ? { file, label: label(t, pose) } : null);
     }
   }
-  const cols = 2;
-  const mont = spawn("montage", [...zoomed, "-tile", `${cols}x`, "-geometry", "+6+6", "-background", "#101018", sheet], { stdio: "ignore" });
-  await new Promise((res) => mont.on("close", res));
-  result.kontaktbogen = sheet;
+  const uebersicht = join(OUTDIR, "kontaktbogen-alle-weich-hart.png");
+  result.kontaktbogenAlle = await montage(alle, 4, uebersicht);
   result.cropsDir = crop4;
   writeFileSync(outJson, JSON.stringify(result, null, 2));
 }
