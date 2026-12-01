@@ -31,8 +31,11 @@ also 3 Spieler-Posen derselben Lichtung: Anker, +2,6 m x, +2,6 m z).
 | p1 (+2,6 m x) | 0,7 | 56,4 | 13,9 | **2,1** | 4 | **2,4** | 1,20 | 35,0 |
 | p2 (+2,6 m z) | 0,7 | 56,9 | 11,8 | **3,2** | 4 | **2,1** | 1,17 | 35,0 |
 
-Vergleich Lookdev **Stufe 5** (`lookdev-stage5.png`, gleiche lookmetrics-Definition):
-palette 100 %, warm 7 %, **green 19 %**, edge 6,9 %.
+Vergleich Lookdev (gleiche lookmetrics-Definition, selbst gemessen):
+- **Stufe 5** = Zielbild der Abnahme (`lookdev-stage5.png`): palette 100 %, luma 32,3, warm 8,6 %,
+  **green 31,6 %**, edge 8,2 %.
+- **Stufe 6** = die Briefing-Zahlen (`lookdev-stage6.png`): palette 100 %, luma 38,9, warm 7,0 %,
+  **green 19,3 %**, edge 6,9 %. Das Tor „green 12–30" ist an Stufe 6 kalibriert.
 
 **Befund:** Der Spielboden liest als flacher brauner Teppich mit einzelnen Stickern; `green_pct`
 1,5–3,2 % gegen 19 % im Lookdev, `edge_pct` 2,1–2,8 % gegen 6,9 %. Das ist genau der Hebel
@@ -76,7 +79,88 @@ AD ≥ 4/5 gegen `lookdev-stage5.png`.
 
 ---
 
-## K1 — Gras-Mesh und Shader (folgt)
-## K2 — Cluster-Placement je Chunk (folgt)
-## K3 — Nachher, Kontaktbogen und Perf (folgt)
+## K1 — Gras-Mesh und Shader (#34211)
+
+**Datei:** `src/render3d/grass.ts` (neu). Öffentliche API: `createGrassField(opts)`/`GrassField`
+(`group`, `count`, `update(cameraPos, tSec, lantern?)`).
+
+| Element | Umsetzung (Vorbild `lookdev.js`) |
+|---|---|
+| Geometrie | `InstancedMesh` aus **3 Kreuz-Quads à 0,5 m** (Vorbild 2 à 90°; +1 à 60° wegen AD-R1 „Bowtie/X"), echte **Ebenen-Normalen** je Quad — 6 Tris/Instanz |
+| Textur | **Atlas 64×16** = 4 Halm-Varianten à 16×16 (Instanz-Attribut `aVariant`), asymmetrische Halme mit Taper (Spitze 1 px, Wurzel 2–3 px), Innenhalme kürzer; **G-Kanal = Halm-Höhe**, Alpha-Test `discard(a < 0,5)`, Nearest |
+| Rampe | Halm-Höhe → mossNight(28) < 0,18 · mossDark(29) < 0,45 · marsh(30) < 0,80 · marshLight(31) (nur Spitze) — AD-R1 statt `floor(uv.y·3.99)` auf dem ganzen Quad |
+| Licht | Toon-Bänder (`band3`) wie der Boden: Mond 3 Bänder je Ebenen-Normale, Laterne 3 harte Ringe, `base 0,24+0,12·moon`, **Laternen-Mult 1,6** (AD-R1: Gras war heller als der Held), Warm-Tint 1,15/1,0/0,78 — nicht das Lookdev-Rohlicht (brennt unter der Post-Kette aus) |
+| Wind | Vertex-Sway, `floor(sway*32)/32` → Snap auf 1/32 m (Welt-Texel) |
+| Budget | 1 InstancedMesh = **1 Draw-Call**, `GRASS_MAX_INSTANCES = 4000`, `frustumCulled=false` (Fenster folgt der Kamera) |
+
+Die Rampe ist Test-gepinnt (`grassRampIndex`, Bandgrenzen 0,2506/0,5013/0,7519), der Wind-Snap
+(`snapGrassWind`, Ergebnis auf dem 1/32-Raster, Abweichung ≤ 1 Texel) und die Textur (16×16,
+Alpha nur 0/255, gleicher Seed ⇒ gleiche Pixel).
+
+## K2 — Cluster-Placement je Chunk (#34212)
+
+- **Zellen:** 8 m × 8 m (`GRASS_CELL_M`), Platzierung deterministisch aus `(cx, cy, seed)` —
+  zwei Aufrufe liefern identische Listen (Test), die Kamera bestimmt nur das Sichtfenster.
+- **Cluster:** Anker auf einem 4-m-Wertrauschen (Gate < 0,30 = kahl, AD-R1: nur ~⅔ bewachsen),
+  je Anker **4–16 Büschel in 0,25–0,75 m** (Briefing), Dichte 6,0 Büschel/m² in bewachsenen Zellen.
+- **Prop-Ringe:** Requisiten/Steine (`props.status.samples`) bekommen **10 Halme im Ring
+  R…1,2·R** (R = 1,1 m) — AD-R1: vorher standen Halme im Steinsockel.
+- **Verbote:** `scene.path > 0,15` (worldgen `pathWeight`), Lichtung < 3,2 m um den Spawn-Anker,
+  **Lichtkreis 2,5 m um den Helden dynamisch frei** (AD-R1: kein Gras im Laternenpool; Neuaufbau
+  bei > 1 m Bewegung), nicht begehbar (Wasser/Klippe/Fels via `walkableAt`).
+- **Sichtfenster:** Zellen im 30-m-Radius um die Kamera (`grassWindowCells`, rein + deterministisch);
+  über dem Budget wird **gleichmäßig ausgedünnt** (Stride) statt „nächste zuerst" — sonst ist der
+  Fernbereich kahl (Messung: 26 m nearest-first = green 7,1 %, 30 m + Stride = 12,8 %).
+- **Kein Frame-Rewrite:** Matrizen werden nur beim Zell-Wechsel geschrieben; Wind/Laterne laufen
+  über Uniforms (kein Per-Frame-Update der 4000 Matrizen).
+
+## K3 — Nachher, Kontaktbogen und Perf (#34213)
+
+**Probe:** `scripts/m11-look-gras-probe.mjs --label ad6 --grass`, gleiche 3 Posen wie K0,
+1280×720, Spiel-Kamera, Mesa Intel iGPU, 0 JS-Fehler.
+
+**AD-Runde 1** (Commit vor 175fe6857, Beleg `lookgras-nachher7-p0.png`): **FAIL 2/5** — „Bowtie"-Silhouette,
+Gras heller als der Held (Luma 83 vs Boden 56), Teppich auch in der Lichtung, 1-px-Halme ohne Taper.
+Korrekturen umgesetzt in Commit 175fe6857 (Varianten-Atlas, Ebenen-Normalen, 5-Stufen-Rampe,
+Laternen-Mult 1,6, Kahls-Schwelle, dynamischer Lichtkreis, Prop-Ring außen). Messreihe danach:
+green 13,5→11,1 (dunkler) → mit Kahls-Schwelle 0,30 und base 0,24 wieder **12,5 / 13,0 / 12,0**.
+
+| Messung | palette | luma_mean | warm_pct | **green_pct** | value_steps | **edge_pct** | Draw-Calls |
+|---|---|---|---|---|---|---|---|
+| Vorher p0 | 0,7 | 55,9 | 13,9 | 1,5 | 5 | 2,8 | 34,3 |
+| Vorher p1 | 0,7 | 56,4 | 13,9 | 2,1 | 4 | 2,4 | 35,0 |
+| Vorher p2 | 0,7 | 56,9 | 11,8 | 3,2 | 4 | 2,1 | 35,0 |
+| **Nachher p0** (ad6) | 0,7 | 54,3 | 14,2 | **12,5** | 6 | **8,6** | 34 |
+| **Nachher p1** (ad6) | 0,7 | 54,8 | 13,9 | **13,0** | 6 | **7,4** | 34 |
+| **Nachher p2** (ad6) | 0,7 | 55,4 | 11,5 | **12,0** | 7 | **6,6** | 34 |
+| Lookdev Stufe 5 (Zielbild) | 100 | 32,3 | 8,6 | **31,6** | 4 | 8,2 | — |
+| Lookdev Stufe 6 (Briefing) | 100 | 38,9 | 7,0 | 19,3 | 5 | 6,9 | — |
+
+**Tor des Hebels:** `green_pct` 12–30 → **12,5 / 13,0 / 12,0 PASS** (vorher 1,5–3,2; Tor an
+Lookdev Stufe 6 kalibriert). Gegen das ABNAHME-Bild Stufe 5 (green 31,6 %) ist die Gras-Ebene allein
+noch deutlich dünner — dort trägt zusätzlich der BODEN Grün (Material moss/grass), den diese Lane
+nicht hat (Boden-Grün = Hebel 1/`m11-render3d-boden*`).
+`edge_pct` 5–10 → **8,6 / 7,4 / 6,6 PASS** (vorher 2,1–2,8). Draw-Calls **34,3–35 → 34**
+(unabhängiger perf-check: **+1,0** gegen 34,8) ≤ +2 **PASS**. Belege: `~/games/.evidence/m11-look-gras-cluster/lookgras-nachher7.json` +
+`lookgras-nachher7-p{0,1,2}.png`; Kontaktbogen VORHER | NACHHER | Lookdev Stufe 5:
+`shots/abnahme/m11-look-gras-vergleich.png`.
+
+**Perf-A/B (gepaart, gleicher Sim-Zustand, 640×360, iGPU, Mesa Intel)** — unabhängig vom
+perf-check nachgemessen (2 Läufe, je 204/205 Messframes, 4 000 Instanzen, 0 JS-Fehler,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`):
+mit Gras **16,68 / 16,74 ms** avg (p95 18,1/17,5), ohne **16,64 / 16,59 ms** → Delta
+**+0,04 / +0,15 ms (< 1 %)**, Draw-Calls **+1,0**. Urteil perf-check: **PASS** auf dem iGPU-A/B.
+Ein Tablet-/APK-`fpsMin` ist NICHT messbar, solange `main.ts` die Ebene nicht einbaut (fremder
+Claim) — ersatzweise p95 ≈ 55–57 FPS, kein Einbruch > 2 FPS erkennbar.
+
+**Beobachtungen/Grenzen (ehrlich):**
+- Die Gras-Ebene hängt im **Probe-Pfad** (`attachGrassProbe`, Szene über `__lf3d.chest.stage.mesh.parent`,
+  Requisiten über `sceneInfo().propSamples`); `main.ts` ist fremdgeclaimt (`m11-render3d-entry-hud`).
+  Der Einbau ist 3 Zeilen (siehe K0), Bedarf in `.dispatch/requests.md` + teamchat an argus.
+- „Lichtung" ist statisch um den Spawn-Anker (3,2 m); die Kampf-Lichtung wandert mit dem Spieler.
+  Ein dynamischer Ausschluss um die Laterne wäre ein eigener Hebel (nicht in dieser Lane).
+- Das Gras liest als Büschel-Volumen, nicht als geschlossener Teppich wie im Lookdev: dort trägt
+  auch der BODEN Grün (Material moss/grass), im Spiel ist der Boden braun — `green_pct` kommt hier
+  allein aus den Halmen.
+
 ## K4 — Doku und `.lane-done` (folgt)

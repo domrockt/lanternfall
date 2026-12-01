@@ -620,11 +620,18 @@ export function attachGrassProbe(lf3d: {
     clearing: { x: lf3d.simSource?.player?.().x ?? 0, z: lf3d.simSource?.player?.().z ?? 0 },
   });
   scene.add(field.group);
+  // Vorab alloziert: kein Objekt-Literal je Frame (perf-check-Randbefund 1).
+  const cam = { x: 0, z: 0 };
+  const lamp: GrassLantern = { x: 0, y: 1.1, z: 0, gain: 1, radius: 5.6 };
   const tick = (): void => {
-    const p = lf3d.simSource?.player?.() ?? { x: 0, z: 0 };
-    // Kein force: Fenster wird nur bei Zellwechsel neu geschrieben (Wind/Laterne
-    // aktualisiert update() immer) — kein Matrix-Rewrite pro Frame.
-    field.update({ x: p.x, z: p.z }, performance.now() / 1000, { x: p.x, y: 1.1, z: p.z, gain: 1, radius: 5.6 });
+    const p = lf3d.simSource?.player?.() ?? cam;
+    cam.x = p.x;
+    cam.z = p.z;
+    lamp.x = p.x;
+    lamp.z = p.z;
+    // Kein force: Fenster wird nur bei Zellwechsel/Bewegung > 1 m neu geschrieben
+    // (Wind/Laterne aktualisiert update() immer) — kein Matrix-Rewrite pro Frame.
+    field.update(cam, performance.now() / 1000, lamp);
     requestAnimationFrame(tick);
   };
   field.update({ x: 0, z: 0 }, 0, undefined, true);
