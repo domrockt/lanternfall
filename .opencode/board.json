@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32303,
+  "next": 32310,
   "cards": [
     {
       "id": 1,
@@ -49972,6 +49972,136 @@
       ],
       "created": "2026-12-01T13:48:37Z",
       "updated": "2026-12-01T13:48:41Z"
+    },
+    {
+      "id": 32303,
+      "title": "m11-assets-gegner-sheet-hardalpha K1: VORHER-Messung 8 Atlanten (Alpha-Anteil, Toene/Zelle, Premultiply, Raster)",
+      "description": "Akzeptanzgrenze VOR Messung in Lane-Doku. Skript scripts/m11-sheet-hardalpha.mjs: je banshee/skeleton/scarecrow/bogzombie/cultist/harpy/imp/golem Zellraster 96px (cols/rows aus sheet.json), Anteil 0<a<255, Anteil 128<=a<255, Anteil Texel Luma>=200, distinkte Farben je Zelle, RGB-Premultiply-Check, Minimalkontur. JSON + Kontaktbogen 2x nearest nach ~/games/.evidence/m11-assets-gegner-sheet-hardalpha/. Fertig wenn: JSON fuer 8 Typen vorhanden, Werte in Lane-Doku, Baseline committet.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T13:58:32Z",
+          "by": "build",
+          "text": "Lane-Notiz (lane #31042): doing -> review: Commit 9fd87a95. Skript + K1-Zahlen in docs/lanes/m11-assets-gegner-sheet-hardalpha.md, JSON/2x-Bogen in ~/games/.evidence/m11-assets-gegner-sheet-hardalpha/."
+        },
+        {
+          "at": "2026-12-01T13:58:34Z",
+          "by": "build",
+          "text": "review → done: lane #31042, Merge 179b025c"
+        }
+      ],
+      "created": "2026-12-01T13:58:27Z",
+      "updated": "2026-12-01T13:58:34Z"
+    },
+    {
+      "id": 32304,
+      "title": "m11-assets-gegner-sheet-hardalpha K2: Umrechnung Binaer-Alpha + max 8 Toene je Zelle (--apply)",
+      "description": "Dasselbe Skript --apply: a>=128 -> 255 sonst 0 (Sattelfall 127 dokumentieren), RGB fuer Teil-Alpha vor Binarisierung ent-premultiplien, Farbe je Zelle auf max 8 Toene quantisieren. Zellgroesse/Reihenfolge/Posenanzahl/sheet.json/Dateinamen unveraendert, deterministisch (2. Lauf bitgleich, Hash im JSON). Fertig wenn: 8 Atlanten neu, alle mit 0 halbtransparenten Texeln, <=8 Toene/Zelle, Hash-Gleichheit belegt, Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T13:58:32Z",
+          "by": "build",
+          "text": "Lane-Notiz (lane #31043): doing -> review: Commit f225ddd9. partial 11980-14940 -> 0, Toene 1215-2535 -> 8 je Zelle, fill unveraendert; 2. --write bitgleich (sha256sum -c OK)."
+        },
+        {
+          "at": "2026-12-01T13:58:34Z",
+          "by": "build",
+          "text": "review → done: lane #31043, Merge 179b025c"
+        }
+      ],
+      "created": "2026-12-01T13:58:27Z",
+      "updated": "2026-12-01T13:58:34Z"
+    },
+    {
+      "id": 32305,
+      "title": "m11-assets-gegner-sheet-hardalpha K3: Bindung + Sichtbar-Hoehe im Renderer pruefen (nur lesen)",
+      "description": "Screenshot-Probe im laufenden Renderer: 8 Typen laden mit neuen Sheets (SHEET_CLASSES-Pfad), 0 404, 0 JS-Fehler. computeContentFill/contentFillForType nach Binarisierung -> Sichtbar-Hoehe je Typ gegen +-2,2%-Band. KEIN Fix in billboards.ts (fremder Claim). Fertig wenn: Zahl je Typ + Befund dokumentiert, 404/JS-Fehler-Zahl belegt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T13:58:32Z",
+          "by": "build",
+          "text": "Lane-Notiz (lane #31044): Commit ad7f6766. Probe: 8/8 Sheets, 16x200 0x404, 0 JS-Fehler, GPU-Textur partial=0/Toene=8; Hoehen-Delta 0,000 % bei allen 8 Typen. Befund ASTC-Default (atlas-combined.ktx2 veraltet) -> #32308."
+        },
+        {
+          "at": "2026-12-01T13:58:34Z",
+          "by": "build",
+          "text": "review → done: lane #31044, Merge 179b025c"
+        }
+      ],
+      "created": "2026-12-01T13:58:27Z",
+      "updated": "2026-12-01T13:58:34Z"
+    },
+    {
+      "id": 32306,
+      "title": "m11-assets-gegner-sheet-hardalpha K4: Test tests/render3d-sheet-hardalpha.test.ts (PNG-Decode)",
+      "description": "Test prueft committete PNGs direkt: 0 Texel mit 0<a<255 in den 8 Zellrastern, <=8 distinkte Farben je Zelle, Zellraster/Dateigroesse-Raster unveraendert, Umrechner deterministisch (Hash Re-Run gleich). Kein Screenshot-Vergleich. Fertig wenn: npx vitest run tests/render3d-sheet-hardalpha.test.ts gruen und Test rot bei absichtlich manipuliertem Sheet (Negativprobe).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T13:58:32Z",
+          "by": "build",
+          "text": "Lane-Notiz (lane #31045): Commit 59c688af. 8 Tests gruen, Negativprobe (a=200) -> 3 Tests FAIL, nach Restore gruen. tsc rc=0."
+        },
+        {
+          "at": "2026-12-01T13:58:34Z",
+          "by": "build",
+          "text": "review → done: lane #31045, Merge 179b025c"
+        }
+      ],
+      "created": "2026-12-01T13:58:27Z",
+      "updated": "2026-12-01T13:58:34Z"
+    },
+    {
+      "id": 32307,
+      "title": "m11-assets-gegner-sheet-hardalpha K5: NACHHER Kontaktbogen + AD >=4/5 + Lane-Doku + .lane-done",
+      "description": "Kontaktbogen vorher/nachher (2x + 4x) nach shots/abnahme/, AD-Urteil >=4/5 (harte Pixelstufen, keine Bilinear-Saeume, cultist/bogzombie auf dunklem Grund lesbar). docs/lanes/m11-assets-gegner-sheet-hardalpha.md mit Vorher/Nachher-Tabelle + Hoehen-Befund aus K3. tsc/build/volle Suite gruen. Danach .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T13:58:32Z",
+          "by": "build",
+          "text": "Lane-Notiz (lane #31046): AD-R2 PASS 4/5 (R1 3/5), Reviewer PASS ohne Blocker. Commits 575edb77 + 67d81aa9. tsc/build/Suite gruen, Renderer 8/8 / 0x404 / 0 JS-Fehler. Belege shots/abnahme/m11-sheet-hardalpha-{vorher-2x,nachher-2x,paar-4x,renderer-8typen}.png."
+        },
+        {
+          "at": "2026-12-01T13:58:34Z",
+          "by": "build",
+          "text": "review → done: lane #31046, Merge 179b025c"
+        }
+      ],
+      "created": "2026-12-01T13:58:27Z",
+      "updated": "2026-12-01T13:58:34Z"
+    },
+    {
+      "id": 32308,
+      "title": "m11-atlas-astc-rebake: atlas-combined.ktx2 aus den gehaerteten Gegner-Sheets neu backen",
+      "description": "Befund aus Lane m11-assets-gegner-sheet-hardalpha K3 (Commit ad7f6766): Der Default-Renderpfad nutzt auf ASTC-Geraeten (Intel-iGPU hier, Android GLES 3.2) public/v2/enemies/atlas-combined.{json,ktx2} (beide 200 in ~/games/.evidence/m11-assets-gegner-sheet-hardalpha/ingame-default-astc.json) - gebacken aus den ALTEN weichen Sheets. Die 8 Typ-Sheets sind inzwischen Binaer-Alpha + max 8 Toene, aber im Spiel (ohne ?noastc=1) noch nicht sichtbar. Abnahme: scripts/m11-atlas-ktx2-bake.mjs neu laufen (Qualitaetsgate unveraendert), dann mit Default-Pfad (ohne ?noastc=1) nachweisen, dass die 8 Typ-Bloecke der Laufzeit-Textur partial-Alpha = 0 und Toene/Zelle <= 8 haben; Vorher-Stand = ingame-default-astc.json dieser Lane. Fremder Claim (public/v2/enemies/atlas-combined.*).",
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-12-01T13:58:32Z",
+          "by": "build",
+          "text": "Lane-Notiz (lane #31047): Folgekarte aus K3-Befund, in der Lane backlog."
+        }
+      ],
+      "created": "2026-12-01T13:58:27Z",
+      "updated": "2026-12-01T13:58:32Z"
+    },
+    {
+      "id": 32309,
+      "title": "m11-assets-gegner-sheet-hardalpha Folge: Kontur-Ton lokal + Speckle-Cleanup (AD-R2 4/5, nicht blockierend)",
+      "description": "Aus AD-R2-Urteil (PASS 4/5, docs/lanes/m11-assets-gegner-sheet-hardalpha.md). Drei Restpunkte mit 8 Toenen je Typ loesbar, Werkzeug scripts/m11-sheet-hardalpha.mjs: 1) Kontur-Pass hellste Kante = hellster NEUTRALER Ton (Chroma < 0,25) statt global hellster Ton (Golem-Halo, Banshee-Arm-Innenkante). 2) Richtungs-/kantenbewusst: Lichtkante nur auf Aussenkanten mit leerem Nachbarn oben/links, Innenkanten keine; Treppenstufen durchziehen (Ist 15-19 % isolierte Lichtkanten-Texel). 3) Speckle-Cleanup 2x2-Mehrheitsfilter nur im Flaecheninneren; Zielwerte aus AD-Messung: skeleton 67 -> ~10, banshee 32, cultist 21, harpy 11. Zusaetzlich (Trade-off, Entscheidung noetig): scarecrow-Nase + bogzombie-Materialtrennung brauchen reservierten Gesichts-/Tunika-Ton (9-10 Toene). Abnahme: isolierte Farbinseln skeleton <= 15 und kein Typ ueber Vorher-Wert; 0 Lichtkanten-Texel auf Innenkanten; Golem-Halo weg (Sichtbeleg 4x); Kontrastspanne je Typ >= R2; partial-Alpha 0, Toene/Zelle <= 8, Silhouettenmaske + Spiegel-Vertrag bitgleich, Suite gruen; art-director >= 4/5.",
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-12-01T13:58:33Z",
+          "by": "build",
+          "text": "Lane-Notiz (lane #31048): Folgekarte aus AD-R2-Urteil (nicht blockierend), in der Lane backlog."
+        }
+      ],
+      "created": "2026-12-01T13:58:27Z",
+      "updated": "2026-12-01T13:58:33Z"
     }
   ]
 }
