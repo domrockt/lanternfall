@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34090,
+  "next": 34256,
   "cards": [
     {
       "id": 1,
@@ -54351,7 +54351,7 @@
       "id": 33802,
       "title": "m11-helligkeit-h4-klassenlift K4: AD-Abnahme",
       "description": "Skill scene-review-vs-target: Kontaktbogen + Ingame-Shot, >=4/5. Kriterien: dunkle Gegner mit sichtbarem Lichtrand, helle nicht flach/ausgebrannt, keine Neonflaeche, Stimmung unveraendert. Abnahme: AD-Urteil in Doku, Abnahme-Shot in shots/abnahme/, Commit.",
-      "column": "blocked",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T21:08:27Z",
@@ -54367,10 +54367,25 @@
           "at": "2026-12-01T21:32:00Z",
           "by": "build",
           "text": "doing \u2192 blocked: K4 AD FAIL 2/5 (art-director, scene-review-vs-target): Kriterien 3/4/2/4. Lift hellt den GANZEN Koerper (mudling/toad 121/255 vs Ring 56, +40..+65 statt +8..+29), Saum pink, Identitaet kippt (voidcaller navy->hellblau, treant orange); hellen Klassen unangetastet (4/5). MUSS (AD): LIFT 10->4, FACTOR_MAX 28->8, Ceil (115/255)^2.2, echtes G4-Tor bodyMed<=ring+25 und <=110, Rim aus dem Lift, Klassen-Deckel. R1+Erhalt bleiben dabei nicht gleichzeitig erreichbar -> Folgekarte 'klassen-zielwertiger Faktor' (Exponent 1,5-1,7 + weicher Cap 0,12). Fix-Stand committet+gemessen."
+        },
+        {
+          "at": "2026-12-01T22:36:46Z",
+          "by": "build",
+          "text": "blocked \u2192 doing: Resume (Versuch 1 Nachfolge): AD-Runde 2. MUSS-Liste umsetzen (Ueberlift zuruecknehmen, Rim/Saum kuehl, Klassen-Deckel, echtes G4-Tor), gleiche Probe neu messen, AD-Re-Abnahme."
+        },
+        {
+          "at": "2026-12-01T23:21:56Z",
+          "by": "build",
+          "text": "AD-Runde 2 (AD-MUSS 1-4 umgesetzt): Variante A additiv +52/255 + Deckel 88 gemessen (nachher2, 1280): R1 18/56, innerStd 8/56 FAIL (Deckel schneidet obere Koerperhaelfte). Kernbefund aus den Messpaaren: Post-Transferkurve x1,245 unter Prae-68/255, darueber Schulter (Prae 88 -> final 71); der Ring (56-67) liegt selbst in der Schulter => R1 (>=Ring+8 in belichteten Staenden) und innerStd sind mit einem Billboard-Hebel nicht gemeinsam erfuellbar (benoetigter Faktor je Klasse/Stand 1,4...131). Variante B: multiplikativer Klassen-Faktor 3,2 (5e48cd347), haelt den Koerper unter der Schulter (0,10 linear << 0,258) -> kein Clip. Messlauf nachher5 (14 dunkle Klassen, 1280) laeuft, GPU durch Parallel-Lane ~20x gedrosselt."
+        },
+        {
+          "at": "2026-12-01T23:30:28Z",
+          "by": "build",
+          "text": "doing \u2192 review: AD-Runde 2: PASS 4/5 (art-director). Hebel = Klassen-Faktor 3,2 multiplikativ fuer die 14 Albedo-dunklen Klassen, helle Faktor 1,0. Messung nachher5 (1280, 14 Klassen x 4 Staende): innerStd 53/56, AD-Korridor 56/56, Koerper max 75/255, Near-White 0%, R1 6/56 (nur unbelichteter Stand). Kernbefund: Post-Transferkurve x1,245 unter Prae-68/255, darueber Schulter; der Ring (64-71) liegt selbst in der Schulter => R1+innerStd mit Billboard-Hebel nicht gemeinsam erreichbar (Faktor je Klasse/Stand 1,4...131). Resthebel post.ts-Schulter oder Tor-Neudefinition (Lead). Offen: 2560 nicht neu gemessen (GPU durch Parallel-Lane gedrosselt), 4 AD-Nachbesserungen in der Lane-Doku."
         }
       ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T21:32:00Z"
+      "updated": "2026-12-01T23:30:28Z"
     },
     {
       "id": 33803,
@@ -54382,10 +54397,15 @@
           "at": "2026-12-01T21:32:00Z",
           "by": "build",
           "text": "todo \u2192 review: K5 Doku (Commit b65aef20f): Klassentabelle 30 Klassen vorher->nachher, Hebel Datei:Zeile, Gate-Bilanz, Erhalt, AD-Urteil 2/5 FAIL + MUSS-Liste, offene Punkte. Kein .lane-done (AD-Tor 4/5 nicht erreicht). build rc=0, tsc rc=0, npm test 6060/6060."
+        },
+        {
+          "at": "2026-12-01T23:30:09Z",
+          "by": "build",
+          "text": "Lane-Doku enthaelt jetzt K4 AD-Runde 2 (PASS 4/5), Transferkurven-Befund, Dreiecks-Kollision (3 Hebel x 3 Tore), Abnahme-Belege (build/tsc rc=0, 6056/6059 gruen, 3 fremde Fails) und 6 offene Punkte. .lane-done angelegt."
         }
       ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T21:32:00Z"
+      "updated": "2026-12-01T23:30:09Z"
     }
   ]
 }
