@@ -50997,19 +50997,30 @@
           "at": "2026-12-01T14:44:37Z",
           "by": "build",
           "text": "todo → doing: Probe bauen + Vorher-JSON auf aktuellem Build."
+        },
+        {
+          "at": "2026-12-01T14:54:08Z",
+          "by": "build",
+          "text": "Commit 3c91b2a55 (nur Probe + Vorher-Shots + Board). Vorher-JSON ~/games/.evidence/m11-render3d-chest-closeup-exposure/vorher/m11-chest-exposure-vorher.json: Closeup shadow p50 217/213 (=Deckel 216), Holz p50 176-201/Sat 0,24-0,35, Clip 0%; Normal lumaStd 17,7/21,0 Clip 0%; Renderer Mesa Intel RPL-S, 0 JS-Fehler. K1-JSON lag VOR dem ersten post.ts-Edit vor; Probe eingefroren. Auf review, sobald der K2-Arbeitsbaum committet ist (Board-Plugin verlangt sauberen Tree)."
         }
       ],
       "created": "2026-12-01T14:44:36Z",
-      "updated": "2026-12-01T14:44:37Z"
+      "updated": "2026-12-01T14:54:08Z"
     },
     {
       "id": 32583,
       "title": "m11-render3d-chest-closeup-exposure K2: Fix post.ts szenen-/reward-gebundenes Belichtungsband",
       "description": "Nur src/render3d/post.ts: Belichtung/Bloom nur im Truhen-Closeup-/Reward-Zustand korrigieren (bestehender Reward-Fenster-/Closeup-Flag). Kein globales Mittelband (abgelehnt: lumaStd 69,3->53,0). AK: Closeup Kontaktschatten sichtbar, Holz nicht creme, Normalszene-Uniformen identisch (A/B).",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T14:54:03Z",
+          "by": "build",
+          "text": "todo → doing: Basis = K1-JSON (Commit 3c91b2a55). Erster Fix-Anlauf: szenen-/closeup-gebundenes Bloom-/Exposure-Band in post.ts (uChestExpoOn via Reward-Fenster + projizierte Truhenhoehe) — messen."
+        }
+      ],
       "created": "2026-12-01T14:44:36Z",
-      "updated": "2026-12-01T14:44:36Z"
+      "updated": "2026-12-01T14:54:03Z"
     },
     {
       "id": 32584,
