@@ -120,6 +120,14 @@ Da die Ursache nicht in `terrain.ts` liegt, ist der K3-Beitrag die **Absicherung
 Lauf `after` auf dem K3-Build (Rebuild rc=0), gleiche Messung, gleiche Gates.
 Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler.
 
+Provenienz (zweite Quelle, direkt aus dem Roh-JSON gelesen):
+`~/games/.evidence/m11-render3d-ground-chunks-1280/after-ground-chunks.json`,
+`label=after`, `at=2026-12-01T06:24:13.611Z`, Script `scripts/m11-ground-chunks-1280-probe.mjs`,
+gepinnt vor der Messung: `lumaDark=14`, `smoothGrad=2`, `gateDarkSharePct=0`,
+`gateLumaTolerancePct=5`, `settleFrames=120`, `v1DelaysMs=[120,350,800,1800]`.
+21 Läufe (v1 3 Auflösungen × 5 Zeitpunkte + „moved", v2 3 Auflösungen × 2 Posen),
+Summe `jsErrors` = 0.
+
 | Auflösung (v1) | t≈200 ms rechts/unten | t≈0,5–0,8 s | t≈0,9–1,4 s | t≈1,9 s | 2 s Laufen |
 |---|---|---|---|---|---|
 | 640x360 | 74,4 / 73,2 | 21,1 / 20,9 | **2,8 / 2,6** | 2,8 / 2,6 | 3,0 / 3,6 |
