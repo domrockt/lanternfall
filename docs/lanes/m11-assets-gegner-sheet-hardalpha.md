@@ -138,6 +138,35 @@ schwarz), (b) die Quads sind mit `yRot = PI` gedreht und das Material ist `Front
 eine Kamera auf der +z-Seite sieht die Rueckseite (back-face culled). Fix nur in der
 Probe (Post + Kamera auf −z), kein Renderer-Edit.
 
+## K5 Abnahme (#31046)
+
+Kontaktboegen in git (`shots/abnahme/`, nearest-vergroessert, dunkler Grund):
+- `m11-sheet-hardalpha-vorher-2x.png` — 8 Typen, Stand `abeb0088` (vor der Lane)
+- `m11-sheet-hardalpha-nachher-2x.png` — derselbe Aufbau nach der Umrechnung
+- `m11-sheet-hardalpha-paar-4x.png` — je Typ vorher | nachher (Zelle dir0/frame0), 4x
+- `m11-sheet-hardalpha-renderer-8typen.png` — laufender Renderer (K3)
+
+### Nebenwirkung auf den bestehenden Test `render3d-zellframing-hoehe-top6` (Fremddatei, nachgezogen)
+
+Die volle Suite war nach der Umrechnung rot: `tests/render3d-zellframing-hoehe-top6.test.ts`
+pinnt `contentH` je Typ exakt, gemessen mit `ALPHA_SCHWELLE = 8` (`scripts/m11-zellframing-hoehe.mjs`).
+Genau diese Fransen (a = 8..127) entfernt die Binarisierung, also sinkt `contentH` um 0-2 px
+(Median ueber 16 Zellen): banshee 79,5 -> 78,5 · scarecrow 83 -> 81 · cultist 82 -> 81 ·
+bogzombie 80 -> 78 · golem 81,5 -> 81 · skeleton 77 -> 77. Daraus folgt eine um 0,6-2,5 %
+groessere "benoetigte Quad-Hoehe" in DIESER Metrik.
+Wichtig: der Renderer misst mit `BILLBOARD_ALPHA_TEST_BYTE = 127` (`byte > 127`) — dort ist
+die Texelmenge bitgleich, die Sichtbar-Hoehe aendert sich **nicht** (K3: Delta <= 0,006 %).
+Deshalb wurden **nur die 6 Baseline-Zahlen** nachgezogen (Begruendung im Testkopf, Assertions
+unveraendert) und eine Zeile in `/home/ai/games/.dispatch/requests.md` hinterlegt (Datei ist
+nicht in `claims.json`). Das ist die Ausnahme "Test pinnt alten Quellstand": Vertrag = contentH
+der AKTUELLEN Sheets, nicht der weichen Vorgaenger.
+
+### Technik
+
+- `npx tsc --noEmit` rc=0, `npm run build` rc=0 (Log `~/tmp/m11-assets-gegner-sheet-hardalpha-build.log`)
+- volle Suite: **519 Dateien / 5465 Tests gruen** (Log `~/tmp/m11-assets-gegner-sheet-hardalpha-test2.log`)
+- Renderer: 0 x 404, 0 JS-Fehler (K3)
+
 ## Vorher/Nachher
 
 Stand nach K2 (#31043, `node scripts/m11-sheet-hardalpha.mjs --apply --write`):
