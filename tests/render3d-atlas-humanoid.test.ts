@@ -53,7 +53,7 @@ describe("K4 Typ → Klasse/Sheet-Zuordnung (deterministisch)", () => {
     }
   });
 
-  it("SHEET_CLASSES deckt exakt die 22 Sheet-Klassen ab (16 Humanoide + 6 Forge-Sheets)", () => {
+  it("SHEET_CLASSES deckt exakt die 26 Sheet-Klassen ab (16 Humanoide + 10 Forge-Sheets)", () => {
     const ids = SHEET_CLASSES.map((s) => s.classId).sort();
     expect(ids).toEqual(
       [
@@ -61,6 +61,8 @@ describe("K4 Typ → Klasse/Sheet-Zuordnung (deterministisch)", () => {
         "harpy", "imp", "knight", "lich", "scarecrow", "skeleton", "voidcaller",
         "witchling", "wraith",
         "bat", "bog_rat", "crow", "reaper_bat", "spider", "wisp",
+        // enforced Forge-Sheets Runde 3 (Lane m11-assets-enforced-sheets-bind)
+        "horror", "toad", "wolf", "mudling",
       ].sort(),
     );
     // Sheet-Klassen dürfen KEIN Rezept-Bake sein (Rezepte sind die Humanoid-16
