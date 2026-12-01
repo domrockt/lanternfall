@@ -1,0 +1,28 @@
+Lane m11-render3d-fx-atlas-pixel — fertig (K1-K5, Karten #30239-#30243)
+
+Ziel: 83 Waffen-/Evo-FX-Sprites neu am 128er-Raster backen (Quelle 512px, bis
+50 815 RGBA-Farben) — harte Alpha-Kante, <=8 Toene, Luma<=250, nearest/1:1,
+ohne neues Artwork. src/render3d/fx.ts unberuehrt (fremder Claim).
+
+Ergebnis (83/83 im Korridor, 0 Verstoesse; fx-atlas-vorher64.json vs. nachher.json):
+- Bildmasse 83/83 128x128, Farben je Sprite max 8 (vorher 5 212), 0 halb-
+  transparente Pixel (vorher bis 50,3 %), max luma 250,0 (vorher 255),
+  Near-White-Pixel 0 (vorher 2 134 max), Alpha-BBox-Delta 0/83,
+  visiblePixels-Delta 0/83 (Form identisch), 13,5 MB -> 221 KB (1,6 %).
+- Belege: ~/games/.evidence/m11-render3d-fx-atlas-pixel/ (sheets, 4x-Crops,
+  JSONs, VERWORFEN-nachher2.md) + m11-render3d-fx-zielbild-abnahme/ (In-Game
+  m25 1280x720 vorher/nachher, 0 JS-Fehler, Mesa Intel iGPU).
+  Abnahme-Bilder in git: shots/abnahme/m11-fx-atlas-pixel-{sheet,ingame}-{vorher,nachher}.png
+
+Abnahme: art-director-Lauf auf der finalen 06:11-Serie = 4/5 PASS (bedingt):
+hartes Raster, keine weisse Kapsel (flail-kugel 101,8 / 0 % >=235 statt 248,6 /
+99,9 %), Kernfarben lesbar (flail Stahl, thorn gruen, ember orange, frost blau).
+Reviewer PASS (Reproduktion byte-identisch, BBox unabhaengig nachgerechnet).
+Tore: tsc rc=0, npm test 508 Dateien / 5 346 Tests gruen, git diff main --
+src/render3d/fx.ts = 0 Zeilen, 0 Datei geloescht/umbenannt.
+
+Offen (dokumentiert, nicht Blocker): (1) Projekt-Palette src/palette.ts nicht
+getroffen (0/83, 657 Toene) — Briefing erlaubte Sprite-eigene Palette, Entscheidung
+in ~/games/.dispatch/requests.md; (2) Despeckle frost/soul/wrath/thunder-seal
+(Inseln <=2 px); (3) Storm-Kontrast im M25-Bild; (4) NearestFilter + HIT-Bindung
+der *-einschlag-Tiles in fx.ts (fremder Claim, Job m11-render3d-fx-lod-fenster).

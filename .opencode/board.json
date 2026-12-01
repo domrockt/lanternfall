@@ -48247,17 +48247,22 @@
       "id": 30239,
       "title": "m11-render3d-fx-atlas-pixel K1: Vorher-Messung + Kontaktbogen + In-Game-Shot (1 Lauf, festschreiben)",
       "description": "Je Sprite (83): Farbanzahl, Anteil halbtransparenter Pixel, Kantenpixel 128<luma<255, Anteil Pixel >250, Alpha-BBox px. Mess-JSON + Kontaktbogen 83 Sprites + 4x-Nearest-Crops der 6 Waffen + In-Game-Shot M25 1280x720 echter Renderpfad. Belege nach ~/games/.evidence/m11-render3d-fx-atlas-pixel/, Vorher-Commit VOR dem Rebake. Akzeptanz: JSON mit 83 Eintraegen, alle genannten Felder, PNGs vorhanden, 0 JS-Fehler.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T05:29:14Z",
           "by": "build",
           "text": "doing → review: K1: 83/83 gemessen (max 50.815 RGBA-Farben, 30,9 % Halbtransparenz, 3.286 Near-White-Pixel, maxLuma 255), sheet-83 + 6 4x-Crops + In-Game M25 1280x720 (Atlas 59/59, 0 JS-Fehler, iGPU). Commit 335297b9."
+        },
+        {
+          "at": "2026-12-01T07:38:55Z",
+          "by": "build",
+          "text": "review → done: K1 abgeschlossen: Vorher-Messung vor dem Bake festgeschrieben (vorher64: max 5212 sichtbare Farben, 50,3% Halbtransparenz, 2134 Near-White). Belege fx-atlas-vorher.json/vorher64.json, sheet-83-vorher.png/-vorher64.png, In-Game gruppe-vorher-waffen.png (0 JS-Fehler, Mesa Intel iGPU). Commit 335297b9."
         }
       ],
       "created": "2026-12-01T05:18:18Z",
-      "updated": "2026-12-01T05:29:14Z"
+      "updated": "2026-12-01T07:38:55Z"
     },
     {
       "id": 30240,
@@ -48284,49 +48289,64 @@
       "id": 30241,
       "title": "m11-render3d-fx-atlas-pixel K3: Rebake 83 Dateien + Nachweis (128x128, <=8 Farben, 0 halbtransparent, kein Pixel>250)",
       "description": "83 Dateien neu schreiben. Nachweis: Bildmasse 128x128 unveraendert, 0 halbtransparente Pixel, <=8 Farben je Sprite, kein Pixel luma>250, kein Pfad-Delta (vite/build unberuehrt), Alpha-BBox +-15 %. Akzeptanz: Nachher-JSON 83/83 gruen + git diff zeigt nur public/v2/fx/*.png.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T05:34:01Z",
           "by": "build",
           "text": "todo → review: 83/83: 128x128, max 8 Farben, 0 halbtransparente Pixel, maxLuma 250, BBox-Delta 0,00 %, Bytes 13.455.684 -> 194.309. Nur public/v2/fx/*.png geaendert, fx.ts-Diff leer. Commit dd42f249."
+        },
+        {
+          "at": "2026-12-01T07:38:56Z",
+          "by": "build",
+          "text": "review → done: K3 abgeschlossen: 83/83 neu gebacken, 128x128, <=8 Toene, 0 halbtransparent, max luma 250,0, BBox-Delta 0/83; 13,5 MB -> 221 KB; 0 Pfad-Delta. Belege fx-atlas-nachher.json + sheet-83-nachher.png (06:11 final). Commits dd42f249/efac7c16/2e81a869."
         }
       ],
       "created": "2026-12-01T05:18:18Z",
-      "updated": "2026-12-01T05:34:01Z"
+      "updated": "2026-12-01T07:38:56Z"
     },
     {
       "id": 30242,
       "title": "m11-render3d-fx-atlas-pixel K4: tests/render3d-fx-atlas-pixel.test.ts (Byte-Read, ohne Renderer)",
       "description": "Pinnt fuer alle 83 Dateien: 128x128, Farbanzahl<=8, halbtransparente Pixel==0, kein Pixel>250, Alpha-BBox +-15 % der Vorher-BBox. Node/zlib-Decode, kein WebGL. Akzeptanz: npx vitest run tests/render3d-fx-atlas-pixel.test.ts gruen, tsc rc=0.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T05:34:01Z",
           "by": "build",
           "text": "todo → review: tests/render3d-fx-atlas-pixel.test.ts: 85 Tests gruen (83 Sprites + Dateiliste + Tile-Vertrag), tsc rc=0, npm test 5346/5346. Commit 0bfef9c3."
+        },
+        {
+          "at": "2026-12-01T07:38:56Z",
+          "by": "build",
+          "text": "review → done: K4 abgeschlossen: tests/render3d-fx-atlas-pixel.test.ts pinnt Korridor 1-5 + Vorher-BBox fuer 83 Dateien, ohne Renderer; 85 Tests gruen, tsc rc=0. Reviewer PASS (Reproduktion byte-identisch, BBox unabhaengig aus source-512 nachgerechnet). Nachtrag: Geister-Pixel (alpha=0 -> RGB 0) gepinnt (1cd5b1ce)."
         }
       ],
       "created": "2026-12-01T05:18:18Z",
-      "updated": "2026-12-01T05:34:01Z"
+      "updated": "2026-12-01T07:38:56Z"
     },
     {
       "id": 30243,
       "title": "m11-render3d-fx-atlas-pixel K5: Abnahme In-Game vorher/nachher + art-director >=4/5 + Doku + .lane-done",
       "description": "Kontaktbogen vorher/nachher (M25, gleicher Kamera-Moment) neben ZIELBILD.png + REF-effekt-winter.png; art-director >=4/5 (harte Pixelkante, kein Mixel, Treffer keine weisse Kapsel, Kern-Farbe lesbar). Doku docs/lanes/m11-render3d-fx-atlas-pixel.md, 0 JS-Fehler, fx.ts-Diff leer, .lane-done. Akzeptanz: AD-Urteil >=4/5 mit Belegpfad.",
-      "column": "doing",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T05:34:01Z",
           "by": "build",
           "text": "todo → doing: Nachher-In-Game-Shot M25 via zielbild-probe gestartet; danach art-director >=4/5 + Doku + .lane-done."
+        },
+        {
+          "at": "2026-12-01T07:38:56Z",
+          "by": "build",
+          "text": "doing → done: K5 abgeschlossen: art-director-Lauf auf der finalen 06:11-Serie = 4/5 PASS (bedingt); hartes Raster, keine weisse Kapsel (nearWhitePixels 0), Kernfarben lesbar, BBox/visiblePixels 0/83 Delta. In-Game m25 vorher/nachher + 6 4x-Crops in shots/abnahme + .evidence. Offene Punkte dokumentiert: PAL-Palette (requests.md), Despeckle, Storm-Kontrast, NearestFilter (fremder Claim). Commits 85ceb252/c4f505b7."
         }
       ],
       "created": "2026-12-01T05:18:18Z",
-      "updated": "2026-12-01T05:34:01Z"
+      "updated": "2026-12-01T07:38:56Z"
     }
   ]
 }
