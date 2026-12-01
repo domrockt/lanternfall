@@ -855,6 +855,16 @@ void main() {
     texture2D(uT3, uv).rgb * vW0.w +
     texture2D(uT4, uv).rgb * vW1.x +
     texture2D(uT5, uv).rgb * vW1.y;
+  if (uDbg > 6.5) {
+    // dbg=variant (K4-Sichtbeleg): 4-m-Zelle -> feste Farbe je Variante
+    // (rot/gruen/blau/gelb). Zeigt, dass der Zell-Hash wirklich 4 Varianten
+    // streut (keine Klumpen, kein 2x2-Muster) — reine Debug-Ausgabe.
+    vec3 vcol = variantIdx < 0.5 ? vec3(1.0, 0.0, 0.0)
+              : variantIdx < 1.5 ? vec3(0.0, 1.0, 0.0)
+              : variantIdx < 2.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 1.0, 0.0);
+    gl_FragColor = vec4(vcol, 1.0);
+    return;
+  }
   if (uDbg > 5.5) {
     // dbg=floor (K1-Probe): exakte Außenboden-Maske — magenta = Außenboden-Ring
     gl_FragColor = vRock.x > 5.5 ? vec4(1.0, 0.0, 1.0, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
@@ -2720,7 +2730,7 @@ export class WorldField {
         },
         uRockWallMix: { value: 0 },
         uWallFaceDamp: { value: wallFaceDampFromDbg(dbg) },
-        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : dbg === "floor" ? 6 : 0 },
+        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : dbg === "floor" ? 6 : dbg === "variant" ? 7 : 0 },
         uMoorNight: { value: [...MOOR_TONE.mossNight] }, // PAL 28 (Uniform-Verdrahtungs-Pin; Tonziel im Shader = TORF_TINT.tone)
         uMoorDark: { value: [...MOOR_TONE.mossDark] }, // PAL 29 (dito)
         uMoorMarsh: { value: [...MOOR_TONE.marsh] },

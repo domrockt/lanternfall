@@ -303,6 +303,31 @@ und #33541 (Kachel-Teppich) — hier nur als Befund notiert, kein Hebel.
 | G7 Technik | Calls/Samples +0, 0 Fehler, Mesa, tsc/build/Suite | 6→6, 6 Samples, 0 Fehler, Mesa, rc=0, 6056/6057 (s. K3) | **PASS** |
 | G8 Sicht | AD ≥ 4/5 | siehe unten | s. u. |
 
+### AD-Runde 1 (art-director, 2026-12-01T21:0xZ): **3,5 / 5 — unter dem Tor 4/5**
+
+Urteil woertlich zusammengefasst: technischer Auftrag „sauber und nachpruefbar
+erfuellt — keine 1-m-Stempel mehr, keine 4-m-Rasterlinie, keine Variantenkante",
+eigene unabhaengige Nachmessung bestaetigt (1-m-Periode 0,61 → 0,06 Luma,
+4-m-Lag-Faktor 0,27/1,75, Variantenanteil 25,0/25,0/25,0/25,0 %, Nachbar-gleich
+25,1/26,0 % bei Erwartung 25 %). **Warum nicht 4:** (a) der Gewinn ist im
+In-Game-Crop nicht unterscheidbar (mean |diff| 10/255), das **fremde**
+Strich-Raster dominiert den Frame; (b) zwei Beleg-Luecken — falsche
+Probe-Metadaten im After-JSON und keine Tablet-/Heap-Messung des 24-MB-Satzes.
+
+#### In Runde 2 behoben
+
+| AD-Punkt | Fix | Beleg |
+|---|---|---|
+| 1 · After-JSON behauptete `uv = vWorld.xz` / 2 Varianten / 2 MB | Metadaten kommen jetzt aus `Tex.GROUND_TILE4M_*` und echten Bytes (Bug war real: hartcodierter Alt-Block) | `bodenkachel-after2.json` → `uv = vWorld.xz/4 -> 1 Kachel = 4 m (512 px = 128 Texel/m), 4 Varianten als 2x2-Pack`, `tilePx 512`, `packedTexPx 1024`, `tileBytes 25 165 824` (24,0 MB), `makeGroundTiles4m x4 = 23,0 ms`, `makeGroundTiles4mPacked = 130,1 ms` |
+| 4 · kein Sichtbeleg der Variantenwahl | neuer Debug-Pfad `?dbg=variant` (`uDbg = 7`) faerbt die 4-m-Zelle rot/gruen/blau/gelb | `shots/abnahme/m11-weltkachel-4m-variantenkarte.png` (40 m = 10×10 Zellen, keine Klumpen, kein 2×2-Muster); Pixelanteile 29,9/21,1/26,0/20,7 % (Rest 2,3 % = fremde Meshes im Ortho-Bild) |
+| 3 · Mip-Bleed ungeprueft | Kantenmetrik auf dem gerenderten Bild: mittlere \|ΔLuma\| an den 4-m-Zellkanten gegen Innenkanten-Kontrolle | **0,994** bei 32 px/m (Zelle 128 px) und **1,008** bei 16 px/m (Fernband, Mip 3–4) — die Zellkante ist nicht von Innenkanten zu unterscheiden. Vorher an der alten 1-m-Kante: **1,180**. Der Satz bleibt bei Mips farblich neutral, weil die Variantenmittel nur ≤0,594 Luma auseinanderliegen (K1) — gewollt: im Fernband traegt die Detail-Aufloesung ohnehin nicht, die Anti-Wiederholung kommt aus `rep(4 m) = −2,03` statt aus Varianten-Distinktheit. |
+| 2 · Tablet/Heap unbelegt | **nicht in dieser Lane loesbar** (braucht APK-Build + Deploy). Als Karte #33703 mit Messauftrag angelegt: GPU-Texturspeicher/Heap auf dem Redmi Pad nach dem 24-MB-Satz, Fallback-Optionen (UV-Rotation je Zelle statt 4 Quadranten) dokumentiert | Karte #33703 |
+| 5 · Naht-Maximum 1,221 (Layer 3/Variante 4) | Beobachtungspunkt, unter Bestand 1,525 und unter der gerenderten 0,994/1,008-Messung | K1/K4-Tabellen |
+
+Neuer, kontrastfreier In-Game-Vergleich fuer die Sichtpruefung:
+`shots/abnahme/m11-weltkachel-4m-vergleich-lit.png` (Lit-Bereich, 2,5× nearest,
+links 1-m-Kachel / rechts 4-m-Kachel + 4 Varianten).
+
 ### Kontaktbogen / Abnahme-Bilder (in git)
 
 * `shots/abnahme/m11-weltkachel-4m-vergleich-ortho.png` — Vorher/Nachher der

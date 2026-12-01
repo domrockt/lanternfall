@@ -145,11 +145,11 @@ function floorOnly(on) {
     else o.visible = true;
   });
 }
-function drawAlbedo(pxPerM) {
+function drawDbg(pxPerM, dbgVal) {
   const cam = orthoCam(pxPerM);
   const mat = world.terrainMat;
   const prev = mat.uniforms.uDbg.value;
-  mat.uniforms.uDbg.value = 1; // rohe Splat-Albedo, ohne Toon/Fog/Makro-Ton
+  mat.uniforms.uDbg.value = dbgVal;
   floorOnly(true);
   world.update(cam.position, lights.lantern.position, 7.25);
   renderer.render(scene, cam);
@@ -158,6 +158,8 @@ function drawAlbedo(pxPerM) {
   mat.uniforms.uDbg.value = prev;
   return url;
 }
+/** rohe Splat-Albedo (uDbg = 1), ohne Toon/Fog/Makro-Ton */
+function drawAlbedo(pxPerM) { return drawDbg(pxPerM, 1); }
 
 function crop4(dataUrl, x0, y0, w, h) {
   return new Promise((res) => {
@@ -288,6 +290,12 @@ window.__probeRun = async () => {
   shots.orthoAlbedo32ppm = albedo32;
   const d32 = await imageData(albedo32);
 
+  // --- K4-Sichtbeleg: Variantenwahl als Farbkarte (uDbg = 7, 4-m-Zelle) ----
+  // 40 m Sichtfeld bei 32 px/m -> 10x10 Zellen; jede Zelle = eine Farbe.
+  const varmap = drawDbg(32, 7);
+  shots.variantMap32ppm = varmap;
+  const dvar = await imageData(varmap);
+
   // --- Kachelsatz-Statistik (CPU, ohne GPU): 4-m-Satz gegen 128er-Fassung --
   // Luma/Chroma je Layer, Naht (Wrap-Kante) gegen Innenkanten-Kontrolle,
   // Varianten-Distinktheit, Erzeugungszeit, Bytes. Degradiert sauber, solange
@@ -386,6 +394,35 @@ window.__probeRun = async () => {
     return out;
   })();
 
+  // K4: echtes Pack-Timing + Varianten-Farbkarte auszaehlen (kein Hardcoding).
+  const has4m = typeof Tex.makeGroundTiles4m === "function";
+  let genPackedMs = null;
+  if (has4m) {
+    const t0 = performance.now();
+    Tex.makeGroundTiles4mPacked();
+    genPackedMs = +(performance.now() - t0).toFixed(2);
+  }
+  const genSetMs = tileSet.set4m ? tileSet.set4m.genMsMin : null;
+  const variantShare = (() => {
+    const n = VW * VH;
+    let r = 0, g = 0, bl = 0, y = 0, other = 0;
+    for (let i = 0; i < n; i++) {
+      const o = i * 4;
+      const cr = dvar[o], cg = dvar[o + 1], cb = dvar[o + 2];
+      if (cr > 200 && cg < 60 && cb < 60) r++;
+      else if (cg > 200 && cr < 60 && cb < 60) g++;
+      else if (cb > 200 && cr < 60 && cg < 60) bl++;
+      else if (cr > 200 && cg > 200 && cb < 60) y++;
+      else other++;
+    }
+    return {
+      rot: +(r / n).toFixed(4), gruen: +(g / n).toFixed(4),
+      blau: +(bl / n).toFixed(4), gelb: +(y / n).toFixed(4),
+      other: +(other / n).toFixed(4),
+      cellsExpected: 4, method: "Zellfarben der uDbg=7-Karte (40 m Sichtfeld = 10x10 Zellen)",
+    };
+  })();
+
   // --- Kaltstart "Bodenkachel" (CPU-Erzeugung, min aus 3 Laeufen) --------
   let liveMs = Infinity, texSetMs = Infinity;
   for (let i = 0; i < 3; i++) {
@@ -408,21 +445,32 @@ window.__probeRun = async () => {
 
   return {
     shots,
-    livePath: {
-      renderer: "src/render3d/worldfield.ts TERRAIN_FRAG",
-      uvScale: "uv = vWorld.xz -> 1 Kachel = 1 m (Kommentar worldfield.ts:817)",
-      tilePx: GROUND_TILE_PX,
-      layers: GROUND_LAYERS,
-      tileBytes: GROUND_LAYERS * GROUND_TILE_PX * GROUND_TILE_PX * 4,
-      generators: {
-        "preview/textures.makeGroundTiles": liveMs,
-        "groundtex.makeGroundTextureData x VARIANTS": texSetMs,
-        variants: GROUND_TILE_VARIANTS,
-        groundtexPx: GROUND_TEX_PX,
-        groundtexTileM: GROUND_TILE_M,
-        groundtexSetBytes: GROUND_TILE_VARIANTS * GROUND_TEX_PX * GROUND_TEX_PX * 4,
-      },
-    },
+    livePath: has4m
+      ? {
+          renderer: "src/render3d/worldfield.ts TERRAIN_FRAG",
+          uvScale: "uv = vWorld.xz/" + Tex.GROUND_TILE4M_M + " -> 1 Kachel = " + Tex.GROUND_TILE4M_M +
+            " m (" + Tex.GROUND_TILE4M_PX + " px = " + (Tex.GROUND_TILE4M_PX / Tex.GROUND_TILE4M_M) +
+            " Texel/m), " + Tex.GROUND_TILE4M_VARIANTS + " Varianten als 2x2-Pack",
+          tilePx: Tex.GROUND_TILE4M_PX,
+          layers: GROUND_LAYERS,
+          packedTexPx: Tex.GROUND_TILE4M_PX * 2,
+          tileBytes: GROUND_LAYERS * (Tex.GROUND_TILE4M_PX * 2) * (Tex.GROUND_TILE4M_PX * 2) * 4,
+          variants: Tex.GROUND_TILE4M_VARIANTS,
+          generators: {
+            "preview/textures.makeGroundTiles4m x VARIANTS": genSetMs,
+            "preview/textures.makeGroundTiles4mPacked": genPackedMs,
+          },
+          old128SetBytes: GROUND_LAYERS * GROUND_TILE_PX * GROUND_TILE_PX * 4,
+        }
+      : {
+          renderer: "src/render3d/worldfield.ts TERRAIN_FRAG",
+          uvScale: "uv = vWorld.xz -> 1 Kachel = 1 m (128 Texel/m)",
+          tilePx: GROUND_TILE_PX,
+          layers: GROUND_LAYERS,
+          tileBytes: GROUND_LAYERS * GROUND_TILE_PX * GROUND_TILE_PX * 4,
+          generators: { "preview/textures.makeGroundTiles": liveMs },
+        },
+    variantShare,
     periodicity: {
       "live-1m-tile(64px/m)": {
         crop: bestCrop(dLive),
@@ -525,6 +573,7 @@ try {
   result.livePath = probe.livePath;
   result.periodicity = probe.periodicity;
   result.tileSet = probe.tileSet;
+  result.variantShare = probe.variantShare;
   result.textures = probe.textures;
   result.draw = probe.draw;
   result.determinism = probe.determinism;
@@ -560,7 +609,8 @@ result.gates = {
   rendererValid: result.rendererValid,
   shots: !!result.shots.boden1280 && !!result.shots.orthoAlbedo64ppm,
   periodicityMeasured: !!live && Number.isFinite(live.tile64px.rep),
-  coldStartMeasured: !!result.livePath && Number.isFinite(result.livePath.generators["preview/textures.makeGroundTiles"]),
+  coldStartMeasured: !!result.livePath && Object.values(result.livePath.generators ?? {}).some((v) => Number.isFinite(v)),
+  variantMap: !!result.variantShare && result.variantShare.other < 0.1,
   determinism: result.determinism?.same === true,
 };
 result.pass = Object.values(result.gates).every(Boolean);
