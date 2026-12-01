@@ -1,7 +1,7 @@
 {
  "name": "mudling",
  "kind": "character",
- "description": "One single round swamp mud creature: a closed heavy dome-shaped body wider than tall standing flat and heavy on the ground with a wide stable base, three smooth stacked tiers with a dark moss-night base skirt, a wide marsh-green mud middle and a dark moss-green rounded crest, smooth wet mud surface with a few large soft lumps, one embedded dark night-slate stone core bulging from the front of the middle tier, two large round glowing pale-amber eyes set side by side above the stone core, the whole silhouette one continuous closed blob, no limbs, flat shaded areas with three distinct tones, thick solid outline, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background, full body visible, facing the camera",
+ "image": "/home/ai/games/.assetforge/done/20261130-084422-mudling-konzept-392b/mudling-konzept_v3.png",
  "move": "hover",
  "finish": 20000,
  "px": 512,
@@ -14,6 +14,5 @@
   "#22382A",
   "#FFEEB0"
  ],
- "konzept_bild": "/home/ai/games/.assetforge/done/20261130-084422-mudling-konzept-392b/mudling-konzept_v3.png",
- "_lane": "m11-assets-gegner-8typen-reforge-w3 K1/K2 Anlauf 1: Schmiede-Figur aus der vom art-director gewaehlten Konzeptvariante (konzept_bild). Gruppe H = move hover (rig-frei, fusslos, finish 20000) nach wisp.json; Gruppe W = move walk, aufrecht-Chibi-Muster bog-rat.json/spider.json, kein advanced.height_m. Pins = Palette-Hex aus src/palette.ts, Rollen aus <typ>-prop.json. Hoehe kommt aus HEIGHT_M des Import-Skripts."
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe H): Anlauf 1 mit description+konzept_bild war AD-FAIL (slime 2/5 Weiss-Drift/Profil-Auge/Flanken-Rect, mudling 2/5 Creme-Koerper aus Augen-Pin, horror 3/5 Profil-Auge/Kontrast). Hebel gemaess Briefing: 'image' = K1-Wahl statt description (art-director). Kein hover_amp (slime/mudling), horror hover_amp 0.06; slime advanced cleanup rebuild."
 }

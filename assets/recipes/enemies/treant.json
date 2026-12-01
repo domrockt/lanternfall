@@ -1,7 +1,7 @@
 {
  "name": "treant",
  "kind": "character",
- "description": "A chibi-like small tree-person standing upright on two short thick root legs: a stout ember-brown trunk body (#7A331A) with a darker ember-shadow base band (#2B1410), one broad dark moss-green crown (#22382A) on top, two glowing pale-amber eyes set into the trunk, two short branch arms held away from the body with small mossy tips, simple flat bark ridges, the whole silhouette closed and heavy, clean flat colors with three distinct shading tones, thick solid outlines, bold simple silhouette, in A-pose facing the camera, full body visible, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "image": "/home/ai/games/.assetforge/done/20261201-123712-treant-konzept-6802/treant-konzept_v3.png",
  "move": "walk",
  "px": 512,
  "dirs": 8,
@@ -12,6 +12,5 @@
   "#2B1410",
   "#22382A"
  ],
- "konzept_bild": "/home/ai/games/.assetforge/done/20261201-123712-treant-konzept-6802/treant-konzept_v3.png",
- "_lane": "m11-assets-gegner-8typen-reforge-w3 K1/K2 Anlauf 1: Schmiede-Figur aus der vom art-director gewaehlten Konzeptvariante (konzept_bild). Gruppe H = move hover (rig-frei, fusslos, finish 20000) nach wisp.json; Gruppe W = move walk, aufrecht-Chibi-Muster bog-rat.json/spider.json, kein advanced.height_m. Pins = Palette-Hex aus src/palette.ts, Rollen aus <typ>-prop.json. Hoehe kommt aus HEIGHT_M des Import-Skripts."
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W): Anlauf 1 technisch gescheitert, kein AD-Urteil. Hebel gemaess Briefing: 'image' = K1-Wahl (art-director), Konzept steht aufrecht auf zwei Beinen. Pins aus treant-prop.json, kein advanced.height_m."
 }

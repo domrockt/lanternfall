@@ -7,6 +7,9 @@
  "dirs": 8,
  "frames": 8,
  "elev": 35,
- "pin_colors": ["#7A331A", "#CF6B26"],
- "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2: Anlauf 1 (20261201-130908-bomber-a192, description + konzept_bild) scheiterte technisch im Schritt 'animated' (Rig, RuntimeError animate exit 1) - kein AD-Urteil. Hebel gemaess Briefing Gruppe W: 'image' = K1-Wahl (art-director v3, steht aufrecht auf zwei kurzen Beinen). Pins/Rollen aus bomber-prop.json, kein advanced.height_m."
+ "pin_colors": [
+  "#7A331A",
+  "#CF6B26"
+ ],
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W): Anlauf 1 technisch gescheitert, kein AD-Urteil. Hebel gemaess Briefing: 'image' = K1-Wahl (art-director), Konzept steht aufrecht auf zwei Beinen. Pins aus bomber-prop.json, kein advanced.height_m."
 }

@@ -31,7 +31,8 @@ Gruppe W (`wolf`, `toad`, `bomber`, `treant`, `centipede`): `move: walk`, aufrec
 | bomber (Konzept) | W | 1 | 20261201-123612-bomber-konzept-cc7f | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
 | treant (Konzept) | W | 1 | 20261201-123712-treant-konzept-6802 | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
 | centipede (Konzept) | W | 1 | 20261201-123812-centipede-konzept-2d5a | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
-| mudling | H | 1 | 20261201-125135-mudling-bd19 | done | 63,39 | (K3) | | offen |
+| mudling | H | 1 | 20261201-125135-mudling-bd19 | done | 63,39 | 5-11/4-10/4-11/4-10 | AD 2/5 FAIL (Creme-Koerper aus Augen-Pin, Profil-Auge) | nein |
+| mudling | H | 2 | 20261201-131830-mudling-e13b | queue | | | image = Konzept v3 | nein |
 
 ### Konzept-Wahl (art-director, 2026-12-01)
 
@@ -52,14 +53,19 @@ Kontaktbogen der Wahl: `shots/abnahme/m11-gegner-reforge-w3-konzepte.png`.
 
 Figuren-Rezepte (Anlauf 1): `assets/recipes/enemies/{slime,mudling,horror,wolf,toad,bomber,treant,centipede}.json`
 mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
-| slime | H | 1 | 20261201-123946-slime-37a2 | done | 24,94 | (K3) | | offen |
-| horror | H | 1 | 20261201-124651-horror-5390 | done | 1,61 | (K3) | | offen |
-| wolf | W | 1 | 20261201-125812-wolf-7f77 | done | 61,60 | (K3) | | offen |
-| toad | W | 1 | 20261201-130352-toad-1600 | done | 89,32 | (K3) | | offen |
+| slime | H | 1 | 20261201-123946-slime-37a2 | done | 24,94 | 6-12/8-14/4-10/8-14 | AD 2/5 FAIL (Weiss-Drift, Profil-Auge, Flanken-Rect) | nein |
+| slime | H | 2 | 20261201-131830-slime-6559 | queue | | | image = Konzept v4, cleanup rebuild | nein |
+| horror | H | 1 | 20261201-124651-horror-5390 | done | 1,61 | 6-13/8-15/4-10/8-15 | AD 3/5 FAIL (Profil-Auge, Kontrast) | nein |
+| horror | H | 2 | 20261201-131830-horror-8d16 | queue | | | image = Konzept v3, hover_amp 0.06 | nein |
+| wolf | W | 1 | 20261201-125812-wolf-7f77 | done | 61,60 | 8-11/4-6/6-9/4-6 | AD 2/5 FAIL (Profil ohne Auge, Klingen-Arme, Weissmaske) | nein |
+| wolf | W | 2 | 20261201-131830-wolf-a3f4 | queue | | | Beschreibung korrigiert (Profil-Auge, Arm-Volumen, kein Weiss, Beine getrennt) + cleanup rebuild | nein |
+| toad | W | 1 | 20261201-130352-toad-1600 | done | 89,32 | 12-19/7-13/12-14/7-13 | AD 3/5 FAIL (Profil-Auge ohne Pupille, ein Fuss, Kite-Ruecken) | nein |
+| toad | W | 2 | 20261201-131830-toad-de5c | queue | | | Beschreibung korrigiert (Pupille, zwei Fuesse, Arm-Volumen) + cleanup rebuild | nein |
 | bomber | W | 1 | 20261201-130908-bomber-a192 | failed | – | – | technisch: RuntimeError step 'animated' (Rig, animate exit 1) | – |
-| bomber | W | 2 | | | | | Hebel: image = Konzept v3 (AD) | – |
-| treant | W | 1 | | | | | | – |
-| centipede | W | 1 | | | | | | – |
+| bomber | W | 2 | 20261201-131830-bomber-a1dd | queue | | | image = Konzept v3 (AD) | nein |
+| treant | W | 1 | 20261201-131405-treant-0c99 | failed | – | – | technisch: RuntimeError step 'animated' | nein |
+| treant | W | 2 | 20261201-131830-treant-b3c5 | queue | | | image = Konzept v3 (AD) | nein |
+| centipede | W | 1 | 20261201-131754-centipede-2fc8 | queue | | | | nein |
 
 **Zwischenfall 12:27-12:34Z:** 6 Picture-Submits (122701/122702) schlugen sofort mit Worker-seitigem `ModuleNotFoundError: No module named 'requests'` fehl (D:/assetfurnace Venv, forge_worker.py:195 -> mcp_server.py:108). Kein Rezept-/AD-Fehler; Retry 122836-wolf-konzept-9dfa lief 34 s sauber durch (Venv wieder da), danach die 5 uebrigen neu eingereicht. IDs der Fehlschlaege: horror-56f3, wolf-d21a, toad-7755, bomber-f51a, treant-1984, centipede-98a6 (1. Welle). Einzeln ok: slime 122553, wolf 122836, horror 123034. Danach wieder alle failed: toad bb78/950c, bomber 665e, treant c65f, centipede 27ab. **Erholung 12:35-12:39Z:** nach der Eskalation liefen toad/bomber/treant/centipede 86db/cc7f/6802/2d5a einzeln (submit+wait) sauber durch — Worker wieder ok. **Eskalation 12:34Z:** Zeile in ~/games/.dispatch/requests.md + teamchat-Post an claude (Venv D:/assetfurnace, mcp_server.py:108).
 

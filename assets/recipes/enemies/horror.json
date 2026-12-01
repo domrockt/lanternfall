@@ -1,7 +1,7 @@
 {
  "name": "horror",
  "kind": "character",
- "description": "One floating dark horror mass: a closed lopsided cloud of night-slate and deep night-mid shadow hovering freely in mid air above the ground, the rounded upper mass wider than tall with a clear front face, the lower edge tearing into four unequal short hanging tatters that end well above the ground, two very large round hot-red glowing eyes set wide on the front face, the whole silhouette one connected weightless shape, smooth matte mist surface with large flat shaded areas, no limbs, thick solid outline, stylised 3D game character render, dark fantasy, plain light grey background, full body visible, facing the camera",
+ "image": "/home/ai/games/.assetforge/done/20261201-123034-horror-konzept-9cfc/horror-konzept_v3.png",
  "move": "hover",
  "finish": 20000,
  "px": 512,
@@ -13,7 +13,6 @@
   "#17202E",
   "#E4574D"
  ],
- "konzept_bild": "/home/ai/games/.assetforge/done/20261201-123034-horror-konzept-9cfc/horror-konzept_v3.png",
- "_lane": "m11-assets-gegner-8typen-reforge-w3 K1/K2 Anlauf 1: Schmiede-Figur aus der vom art-director gewaehlten Konzeptvariante (konzept_bild). Gruppe H = move hover (rig-frei, fusslos, finish 20000) nach wisp.json; Gruppe W = move walk, aufrecht-Chibi-Muster bog-rat.json/spider.json, kein advanced.height_m. Pins = Palette-Hex aus src/palette.ts, Rollen aus <typ>-prop.json. Hoehe kommt aus HEIGHT_M des Import-Skripts.",
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe H): Anlauf 1 mit description+konzept_bild war AD-FAIL (slime 2/5 Weiss-Drift/Profil-Auge/Flanken-Rect, mudling 2/5 Creme-Koerper aus Augen-Pin, horror 3/5 Profil-Auge/Kontrast). Hebel gemaess Briefing: 'image' = K1-Wahl statt description (art-director). Kein hover_amp (slime/mudling), horror hover_amp 0.06; slime advanced cleanup rebuild.",
  "hover_amp": 0.06
 }
