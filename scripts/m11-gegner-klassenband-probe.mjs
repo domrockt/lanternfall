@@ -174,37 +174,43 @@ try {
     }
     const CELL = sp.CELL;
     const blocks = atlasHook.blocks;
-    const blockEdge = CELL * sp.ATLAS_COLS;
+    // Sichtbare Zellfüllung = (Alpha-BBox-Höhe je ZELLE) / CELL, Maximum über
+    // alle Frames × Richtungen des Blocks (Hüllkurve) — dieselbe Definition,
+    // die billboards.ts::computeContentFill für die Skalierung benutzt.
+    // (WIP-Iteration hatte fälschlich durch die Block-Kante 4·CELL geteilt;
+    // dadurch sah die Füllung ~4× zu klein aus.)
     const fillByBlock = [];
     for (let b = 0; b < blocks * blocks; b++) {
       const bx = b % blocks;
       const by = Math.floor(b / blocks);
-      let top = Infinity;
-      let bottom = -Infinity;
+      let best = { fillY: 0, bottomPadFrac: 0, topFrac: 0 };
       for (let dir = 0; dir < sp.ATLAS_ROWS; dir++) {
         for (let frame = 0; frame < sp.ATLAS_COLS; frame++) {
           const ox = (bx * sp.ATLAS_COLS + frame) * CELL;
           const oy = (by * sp.ATLAS_ROWS + dir) * CELL;
+          let top = -1;
+          let bottom = -1;
           for (let y = 0; y < CELL; y++) {
             const row = oy + y;
             let hit = false;
             for (let x = 0; x < CELL; x++) {
               if (data[(row * aw + ox + x) * 4 + 3] > 8) { hit = true; break; }
             }
-            if (hit) { if (row < top) top = row; if (row > bottom) bottom = row; }
+            if (hit) { if (top < 0) top = row; bottom = row; }
+          }
+          if (top >= 0) {
+            const fillY = (bottom - top + 1) / CELL;
+            if (fillY > best.fillY) {
+              best = {
+                fillY,
+                bottomPadFrac: (oy + CELL - (bottom + 1)) / CELL,
+                topFrac: (top - oy) / CELL,
+              };
+            }
           }
         }
       }
-      const empty = !Number.isFinite(top);
-      const blockTop = by * blockEdge;
-      fillByBlock[b] = empty
-        ? { fillY: 1, bottomPadFrac: 0, empty: true }
-        : {
-            fillY: (bottom - top + 1) / blockEdge,
-            bottomPadFrac: (blockTop + blockEdge - (bottom + 1)) / blockEdge,
-            topFrac: (top - blockTop) / blockEdge,
-            empty: false,
-          };
+      fillByBlock[b] = best.fillY > 0 ? { ...best, empty: false } : { fillY: 1, bottomPadFrac: 0, empty: true };
     }
 
     // ── Masken-Szene: nur das Billboard-Mesh vor Magenta ──
@@ -408,8 +414,10 @@ try {
         block: atlasHook.blocksPerType[t],
         sheetHeightM: bb.SHEET_CLASSES.find((x) => x.classId === c)?.heightM ?? null,
         heightsByClass: bb.HEIGHT_BY_CLASS.get(c) ?? null,
-        hookFill: hooks.contentFillForType(t),
-        hookHeight: hooks.billboardHeightForType(t),
+        hookFill: hooks.contentFillForType ? Number(hooks.contentFillForType(t).toFixed(3)) : null,
+        hookHeight: hooks.billboardHeightForType
+          ? Number(hooks.billboardHeightForType(t).toFixed(3))
+          : null,
       })),
       rows,
       sheetPng: sheet.toDataURL("image/png"),
@@ -449,8 +457,8 @@ try {
       worldHeightM: h,
       source: meta.sheetHeightM !== null ? "sheet" : "recipe",
       cellFillY: Number(fill.fillY.toFixed(3)),
-      hookFill: Number((meta.hookFill ?? 0).toFixed(3)),
-      hookHeight: Number((meta.hookHeight ?? 0).toFixed(3)),
+      hookFill: meta.hookFill ?? null,
+      hookHeight: meta.hookHeight ?? null,
       bottomPadFrac: Number(fill.bottomPadFrac.toFixed(3)),
       silPct: best.silPct,
       silMinPct: silMin,
