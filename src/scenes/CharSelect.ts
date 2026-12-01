@@ -127,6 +127,8 @@ export class CharSelect extends Phaser.Scene {
     // bleiben kontrastfest ueber dem strukturierten Grund.
     this.add.rectangle(cx, 140 + oy, W, 220, PAL[C.ink], 0.42).setDepth(1);
     new PixelText(this, cx, 16, "WÄHLE DEINEN CHARAKTER", C.lantern, "center").setScale(2).setDepth(4);
+    // m11-ui-menu-kontrast-rest #30302: Scan misst SEED-Zeile 10,85:1, START
+    // 9,13:1, Bonuszeilen (paleMist) 6,04:1 (vorher fog 2,77/2,48, mist 3,78).
     new PixelText(this, cx, 32, `SEED ${this.seed} · PFEILE/MAUS = WAHL`, C.bone, "center").setDepth(4);
 
     CHARACTER_LIST.forEach((char, i) => {
