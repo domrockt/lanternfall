@@ -124,7 +124,7 @@ Der erste Nachher-Lauf war rot (TapSteps/RepressSteps = 4) — Ursache war der
 fehlende Nav-Tick nach dem Loslassen (Catch-up, siehe K1); nach dem Nachtrag
 ist der Lauf gruen (1 Wiederholung der Messung, keine Grenze nachjustiert).
 
-## K4 Sicht (dieser Commit)
+## K4 Sicht (Commit 107d9a8aa)
 
 - `shots/abnahme/m11-ui-pause-hauptmenue-repeat-nachher-640x360.png`: nach
   1,2 s gehaltenem Stick steht die Markierung auf **AUFGABE** (11 Schritte ab
@@ -138,4 +138,31 @@ ist der Lauf gruen (1 Wiederholung der Messung, keine Grenze nachjustiert).
   **OPTIONEN** (genau 1 Flanken-Schritt) — der Unterschied ist im Bildpaar
   sichtbar (1 vs 11 Schritte).
 
+## K5 Gates (dieser Commit)
 
+- `npx tsc --noEmit` rc=0
+- `npm run build` rc=0 (Log `~/tmp/m11-ui-pause-hauptmenue-repeat/k5-build.log`)
+- `npm test` rc=0: **541 Dateien, 5728 Tests gruen** (Log
+  `~/tmp/m11-ui-pause-hauptmenue-repeat/k5-test2.log`). Erster Full-Lauf hatte
+  1 roten Fremdtest (`src/worldgen/terrain.test.ts`, TestTimeout 5000 ms bei
+  541 parallelen Workern); der Test ist in Isolation gruen (9/9) und von dieser
+  Lane nicht beruehrt (`src/worldgen/**` nicht im Diff) — Wiederholung des
+  Full-Laufs gruen.
+- Neue Tests: `tests/ui-pause-hauptmenue-repeat.test.ts` 14/14; bestehende
+  UI-/Menue-Tests unveraendert gruen (`m11-ui-pause-padrepeat`,
+  `m11-ui-gamepad-menues`, `ui-pause-quality`, `esc-pause`, `pad-start-pause`,
+  `pause-freeze`: 74/74).
+- Diff nur `src/scenes/UI.ts` + eigene Dateien (Test, Probe, Lane-Doku,
+  Abnahme-Shots). Kein `Title.ts`, kein `src/input/**`, kein `src/ui/**`.
+
+## Ergebnis / Grenzen
+
+- Pausen-Hauptmenue wiederholt jetzt wie Titel/Options-Overlay: gehaltener
+  Stick 11 Schritte in 1,2 s (vorher 1); nach Options-Close mit gehaltenem
+  Stick kein Stillstand (11 Schritte, erster nach 159 ms) und kein
+  Doppel-Schritt; Loslassen setzt zurueck (Tap danach wieder genau 1).
+- Options-Overlay-Verhalten unveraendert (`handlePadFrame(held, now)` +
+  Prime beim Oeffnen), Pause-Gate unveraendert (Sim-Zeit-Delta 0).
+- Tastatur-Pfad (`onKey`, `ev.repeat`-Filter) bewusst unveraendert; Level-Up-
+  und Truhen-Overlay nutzen weiter ihre Flanken (nicht Teil des Auftrags).
+- Belege: `~/games/.evidence/m11-ui-pause-hauptmenue-repeat/{vorher,nachher}/`.

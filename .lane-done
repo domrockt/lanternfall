@@ -1,0 +1,9 @@
+Lane m11-ui-pause-hauptmenue-repeat (.lane-done, 2026-12-01)
+Ziel: Pausen-Hauptmenue (FORTSETZEN/OPTIONEN/AUFGABE) auf dieselbe Repeat-/Sync-Semantik wie Titel/Options-Overlay.
+Fix: src/scenes/UI.ts handlePad nutzt MenuPadNav + menuPadStep(pauseNav, held, now); Overlay-Frames syncMenuPadNav, Rueckkehr primeMenuPadNav (kein Sofort-Schritt, kein Stillstand); Nav jeden Frame getickt (Loslass-Reset, kein Catch-up).
+Messung (Probe vorher -> nachher, ~/games/.evidence/m11-ui-pause-hauptmenue-repeat/):
+  gehaltener Stick 1,2 s: 1 -> 11 Fokus-Wechsel; Tap 60 ms: 1 -> 1; Loslassen: 0 Extraschritte (beide);
+  Overlay-Close mit gehaltenem Stick: 0 -> 11 Wechsel, erster nach 159 ms; 0 JS-Fehler; Pause-Gate 0.
+Gates: tsc rc=0, build rc=0, npm test 541 Dateien/5728 Tests gruen (1. Lauf: fremder terrain-Timeout, in Isolation gruen, Wiederholung gruen).
+Tests: tests/ui-pause-hauptmenue-repeat.test.ts (14 Faelle: Takt, Loslass-Reset, 1 Aktion/Zyklus, Overlay-Rueckkehr, Nav-Tick vor Fruehreturn, Quelltext-Pins).
+Doku: docs/lanes/m11-ui-pause-hauptmenue-repeat.md; Shots shots/abnahme/m11-ui-pause-hauptmenue-repeat-{vorher,nachher}-*.png.
