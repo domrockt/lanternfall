@@ -69,6 +69,7 @@ const result = {
   spec: null,
   rendererString: null,
   rendererValid: false,
+  spriteAtlas: null,
   errors: [],
   bands: [],
   board: null,
@@ -320,6 +321,22 @@ try {
   result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
   if (!result.rendererValid) result.errors.push(`Ungueltiger WebGL-Renderer: ${result.rendererString}`);
+  // K5-Beleg (Atlas-Folgebedarf): Sampler-Filter des Runtime-Atlasses DIREKT
+  // aus der Textur lesen (THREE.NearestFilter = 1000, LinearFilter = 1001).
+  result.spriteAtlas = await page.evaluate(() => {
+    const a = window.__lf3d?.weaponVfx?.atlas?.();
+    if (!a) return null;
+    const t = a.texture;
+    return {
+      ready: a.ready,
+      failed: a.failed,
+      loaded: a.loaded,
+      total: a.total,
+      magFilter: t ? t.magFilter : null,
+      minFilter: t ? t.minFilter : null,
+      mipmaps: t ? t.generateMipmaps : null,
+    };
+  });
 
   const spec = await page.evaluate(() => window.__lf3d.kamera.spec());
   const player = await page.evaluate(() => window.__lf3d.probePos());
@@ -484,6 +501,7 @@ console.log(JSON.stringify({
   pass: result.pass,
   acceptancePass: result.acceptancePass,
   fxLodSource: result.fxLodSource,
+  spriteAtlas: result.spriteAtlas,
   borderFarM: result.borderFarM,
   borderNearM: result.borderNearM,
   bands: result.bands.map((b) => ({

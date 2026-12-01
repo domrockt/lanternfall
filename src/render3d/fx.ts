@@ -325,7 +325,12 @@ export function loadFxSpriteAtlas(baseUrl: string = FX_SPRITE_BASE_URL): FxSprit
         // werden nie hochskaliert (Pin) und maximal 0.75× verkleinert —
         // LinearFilter ohne Mips reicht und hält die gemalten Kanten.
         const tex = new THREE.CanvasTexture(canvas);
-        tex.magFilter = THREE.LinearFilter;
+        // K5 (Lane m11-render3d-fx-lod-fenster, Folgebedarf der Atlas-Lane):
+        // die 128-px-Tiles werden 1:1 oder verkleinert gesampelt — magFilter
+        // Nearest hält die gebackene Pixelkante scharf (LinearFilter weichte
+        // sie auf, requests.md-Zeile der Atlas-Lane). minFilter bleibt Linear
+        // (Verkleinerung ohne Mipmaps: bilinear ist dort korrekt).
+        tex.magFilter = THREE.NearestFilter;
         tex.minFilter = THREE.LinearFilter;
         tex.generateMipmaps = false;
         tex.colorSpace = THREE.NoColorSpace;
