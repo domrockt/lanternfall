@@ -109,7 +109,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><style>body{margi
 import * as THREE from "three";
 import { LightsRig } from "/src/render3d/lights";
 import { WorldField, findWalkableAnchor, heightNearest, LANTERN_GROUND_RADIUS_M } from "/src/render3d/worldfield";
-import { DetailLayer } from "/src/render3d/details";
+import { DetailLayer, makeReeds } from "/src/render3d/details";
 
 const VW = ${VW};
 const VH = ${VH};
@@ -145,6 +145,15 @@ function playerCam(px, pz, dist, tiltDeg, fov, lift, vh) {
 function camGame(vh) { playerCam(anchor.x, anchor.z, 14, 50, 25, 0.6, vh); }
 function camBoden(vh) { playerCam(anchor.x, anchor.z + 2.5, 9, 62, 30, 0.15, vh); }
 function camOutside(vh) { playerCam(anchor.x + 7, anchor.z + 2, 7, 62, 30, 0.15, vh); }
+// Schilf-Gate (G3) braucht Reed-Pixel im Bild: naechster Schilf-Halm als Ziel.
+const reeds = makeReeds();
+let reedAnchor = { x: anchor.x, y: anchor.z };
+let reedBest = Infinity;
+for (const r of reeds) {
+  const d = (r.x - anchor.x) ** 2 + (r.y - anchor.z) ** 2;
+  if (d < reedBest) { reedBest = d; reedAnchor = { x: r.x, y: r.y }; }
+}
+function camUfer(vh) { playerCam(reedAnchor.x, reedAnchor.y, 9, 62, 30, 0.15, vh); }
 
 const camRight = new THREE.Vector3();
 const T = 7.25;
@@ -280,7 +289,7 @@ window.__probeRun = async () => {
     camFn(VH);
   };
 
-  for (const [poseName, camFn] of [["game", camGame], ["boden", camBoden]]) {
+  for (const [poseName, camFn] of [["game", camGame], ["boden", camBoden], ["ufer", camUfer]]) {
     setup(camFn);
     setWidths(null, "all");
     const offRef = shot(); // Boden-Referenz (nur Terrain/Welt)
@@ -348,7 +357,7 @@ window.__probeRun = async () => {
   const shots720 = {};
   renderer.setSize(1280, 720);
   camera.aspect = 1280 / 720;
-  for (const [name, camFn] of [["game", camGame], ["boden", camBoden], ["outside", camOutside]]) {
+  for (const [name, camFn] of [["game", camGame], ["boden", camBoden], ["outside", camOutside], ["ufer", camUfer]]) {
     camFn(720);
     restoreAll();
     renderFrame();
@@ -420,10 +429,14 @@ try {
   browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
-  page.on("pageerror", (e) => result.errors.push(`pageerror: ${e}`));
+  // Vite-HMR-Websocket-Rauschen fremder Lanes (Port 24678 belegt) ist Harness-
+  // Infrastruktur, kein Spiel-JS: filtern, echte pageerrors bleiben.
+  const harnessNoise = (t) => /WebSocket|\[vite\]|Failed to send error to Vite/i.test(t);
+  page.on("pageerror", (e) => { if (!harnessNoise(String(e))) result.errors.push(`pageerror: ${e}`); });
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     if (/Failed to load resource/.test(m.text())) return;
+    if (harnessNoise(m.text())) return;
     result.errors.push(`console: ${m.text()}`);
   });
   await page.goto(`http://127.0.0.1:${port}/__probe`, { waitUntil: "load" });
@@ -445,12 +458,12 @@ try {
   if (!result.rendererValid) result.errors.push(`Ungueltiger WebGL-Renderer: ${probe.rendererString}`);
 
   const files = {};
-  for (const [name, url] of Object.entries(probe.shots)) files[`${LABEL}-${name}-1280x720.png`] = url;
+  for (const [name, url] of Object.entries(probe.shots)) files[`${name}-1280x720.png`] = url;
   for (const [name, url] of Object.entries(files)) {
     const p = resolve(OUT, name);
     writeFileSync(p, Buffer.from(url.split(",")[1], "base64"));
     result.shots[name] = p;
-    if (name.includes("outside") || name.includes("boden")) {
+    if (name.startsWith(LABEL + "-") && (name.includes("outside") || name.includes("boden"))) {
       const ap = resolve(ABNAHME, `m11-decal-lichtterm-${name}`);
       writeFileSync(ap, Buffer.from(url.split(",")[1], "base64"));
       result.shots["abnahme/" + name] = ap;
@@ -486,8 +499,8 @@ if (LABEL === "after" && all.before) {
   const g = {};
   const bo = b.aggregate.game.out, ao = a.aggregate.game.out;
   const bi = b.aggregate.game.in, ai = a.aggregate.game.in;
-  const grassB = b.kinds.game.gras.all.spriteLuma, grassA = a.kinds.game.gras.all.spriteLuma;
-  const reedB = b.kinds.game.schilf.all.spriteLuma, reedA = a.kinds.game.schilf.all.spriteLuma;
+  const grassB = b.kinds.ufer.gras.all.spriteLuma, grassA = a.kinds.ufer.gras.all.spriteLuma;
+  const reedB = b.kinds.ufer.schilf.all.spriteLuma, reedA = a.kinds.ufer.schilf.all.spriteLuma;
   const mushB = b.kinds.game.pilzlicht.all.spriteLuma, mushA = a.kinds.game.pilzlicht.all.spriteLuma;
   g.G1_outside = {
     gate: `dLuma >= +${GATES.outsideMinDLuma} in >= ${GATES.outsideMinSharePct} %`,
