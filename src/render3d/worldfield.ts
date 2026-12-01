@@ -894,10 +894,17 @@ void main() {
     if (vRock.x > 4.5) crownMask = 1.0 - smoothstep(0.28, 0.42, dTop);
     float footMask = 1.0 - smoothstep(0.65, 0.875, dBot);
     if (crownMask > 0.001) {
-      vec2 uvCrown = vRock.x > 4.5
-        ? vec2((vWorld.x + vWorld.z) / ${ROCK_TILE_GLSL}, 0.38)
-        : vec2(uRock / ${ROCK_TILE_GLSL}, dTop / ${ROCK_TILE_GLSL});
-      rock = mix(rock, texture2D(uRockCrown, uvCrown).rgb, crownMask);
+      if (vRock.x > 4.5) {
+        // AD-R4 P3: Moos der Außenring-Kämme als 3–7-px-Segmente (1,15 m) mit
+        // 40–50 % Lücken und 1–2-px-Höhenvariation, Farbe aus der Moos-/
+        // Grünrampe statt des Salbeigraus der Felskrone (AD: "Kratzer/Barcode").
+        float seg = floor(uRock / 1.15);
+        float hs = fract(sin(seg * 12.9898 + 4.1414) * 43758.5453);
+        crownMask *= (hs < 0.45 ? 0.0 : 1.0) * (0.55 + 0.45 * fract(hs * 7.0));
+        rock = mix(rock, vec3(${TORF_MOSS_GLSL}), crownMask * 0.8);
+      } else {
+        rock = mix(rock, texture2D(uRockCrown, vec2(uRock / ${ROCK_TILE_GLSL}, dTop / ${ROCK_TILE_GLSL})).rgb, crownMask);
+      }
     }
     if (footMask > 0.001) {
       rock = mix(rock, texture2D(uRockFoot, vec2(uRock / ${ROCK_TILE_GLSL}, 1.0 - dBot / ${ROCK_TILE_GLSL})).rgb, footMask);
@@ -1473,9 +1480,9 @@ export function outerFloorSplatAt(x: number, z: number): FloorSplat {
  *  Distanz). Vorher 5,5-m-Zellen mit 0,0967-Sprung: im freien Band (≈ 84 px)
  *  standen 1–1,3 Zellen, also EINE Platte statt Ringe (AD: 72 % lokal flach). */
 export function outerFloorTintMulAt(x: number, z: number): number {
-  const n = clamp01(floorNoise(x, z, 5.5, 0x81a3));
-  const level = Math.min(5, Math.floor(n * 6));
-  return 0.70 + (level + 0.5) * 0.0967;
+  const n = clamp01(floorNoise(x, z, 2.2, 0x81a3));
+  const level = Math.min(3, Math.floor(n * 4));
+  return 0.70 + (level + 0.5) * 0.15;
 }
 
 /**
@@ -2288,7 +2295,11 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       const leanA = leanBase + (hashR(s, salt ^ 0xce, SEED ^ 0x6b2d) - 0.5) * 0.6;
       const leanB = leanBase + (hashR(s, salt ^ 0xcf, SEED ^ 0x6b2e) - 0.5) * 0.6;
       const faceTint = row.faceTint * (0.85 + 0.3 * hashR(s, salt ^ 0x99, SEED ^ 0x6b20));
-      const crestTint = row.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0xaa, SEED ^ 0x6b21));
+      // AD-R4 P3: Deckflächen-Tint nur auf jeder dritten Platte (Hash) — sonst
+      // wiederholt sich die helle Kante auf jeder Platte ("Barcode").
+      const crestTint = hashR(s, salt ^ 0xab, SEED ^ 0x6b22) < 0.34
+        ? row.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0xaa, SEED ^ 0x6b21))
+        : 1;
       if (axis === "x") {
         // Kamm-Face zur Karte (+x bei West-Kamm), Deckfläche nach außen
         const mark = buf.pos.length / 3;

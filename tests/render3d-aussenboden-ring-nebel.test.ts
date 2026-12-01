@@ -132,10 +132,12 @@ describe("aussenboden-ring-nebel: Sichtbarkeit im Overview (AD-R4-1, #32211)", (
     }
   });
 
-  it("Tonstufen sind gequantelt (6 harte Stufen, kein weicher Gradient)", () => {
-    const values = new Set<number>();
-    for (const [x, z] of SAMPLES) values.add(Math.round(outerFloorTintMulAt(x, z) * 1000) / 1000);
-    expect(values.size).toBe(6);
+  it("Tonstufen sind gequantelt (4 harte Stufen à 0,15, kein weicher Gradient)", () => {
+    // AD-R4 P2: 8–10 Luma Sprung je Stufe auf 2,2-m-Zellen — sonst liest das
+    // Band als eine Platte (72 % lokal flach).
+    const values = [...new Set(SAMPLES.map(([x, z]) => Math.round(outerFloorTintMulAt(x, z) * 1000) / 1000))].sort((a, b) => a - b);
+    expect(values).toHaveLength(4);
+    for (let i = 1; i < values.length; i++) expect(values[i] - values[i - 1]).toBeGreaterThanOrEqual(0.14);
     for (const v of values) {
       expect(v).toBeGreaterThan(0.7);
       expect(v).toBeLessThan(1.3);
