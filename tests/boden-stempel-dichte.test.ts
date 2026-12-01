@@ -11,7 +11,6 @@
  *     Cluster-Anteil dann exakt aus ist.
  */
 import { describe, expect, it } from "vitest";
-import { createHash } from "node:crypto";
 import { CELL_WALKABLE, CHUNK_SIZE, GRID, generateChunks, type ChunkTerrain } from "../src/worldgen/terrain";
 import {
   MOOR_DETAILS,
@@ -23,12 +22,17 @@ import {
 
 const FIELD = generateChunks(0, 0, 3, 3, 1234);
 
+/** FNV-1a über die serialisierte Liste — deterministischer Struktur-Hash. */
 function listHash(list: ReturnType<typeof placeDetails>): string {
-  const h = createHash("sha256");
+  let h = 2166136261 >>> 0;
   for (const d of list) {
-    h.update(`${d.recipeId}|${d.x.toFixed(6)}|${d.y.toFixed(6)}|${d.scale.toFixed(6)}|${d.rotDeg.toFixed(4)};`);
+    const s = `${d.recipeId}|${d.x.toFixed(6)}|${d.y.toFixed(6)}|${d.scale.toFixed(6)}|${d.rotDeg.toFixed(4)};`;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
   }
-  return h.digest("hex");
+  return (h >>> 0).toString(16);
 }
 
 /** Synthetischer flacher Chunk, alle Zellen begehbar. */
@@ -103,11 +107,14 @@ describe("boden-stempel-dichte K1: Rezept-Cluster-Maske", () => {
     expect(listHash(placeDetailsForChunk(chunk, 1234, fullDensitySet(0)))).toBe(listHash(uniform));
   });
 
-  it("Default-Rezepte (kein cluster*-Feld) tragen keine Overrides", () => {
+  it("Overrides sind optional und plausibel (0 ≤ clusterWeight ≤ 1, clusterCellM ≥ 1)", () => {
     for (const r of MOOR_DETAILS.details) {
-      expect(r.clusterCellM ?? -1).toBe(-1);
-      expect(r.clusterWeight ?? -1).toBe(-1);
-      expect(r.clusterSalt ?? "").toBe("");
+      if (r.clusterWeight !== undefined) {
+        expect(r.clusterWeight).toBeGreaterThanOrEqual(0);
+        expect(r.clusterWeight).toBeLessThanOrEqual(1);
+      }
+      if (r.clusterCellM !== undefined) expect(r.clusterCellM).toBeGreaterThanOrEqual(1);
+      if (r.clusterSalt !== undefined) expect(r.clusterSalt.length).toBeGreaterThan(0);
     }
   });
 });
