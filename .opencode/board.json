@@ -54491,27 +54491,38 @@
       "id": 33904,
       "title": "m11-render3d-pickups-kamerafacing K0 VERIFY-FIRST Vorher-Beleg",
       "description": "Probe scripts/m11-pickups-facing-probe.mjs (Gates im Kopf fixiert, max 2 Edits) misst Gem-/Herz-Seitenhoehe (px) bei 0/45/90 Grad Kameraazimut, Draw-Calls, Texturen, p95-Frame-Zeit, Verhaltens-Fingerprint. Abnahme: VORHER-JSON (shots/abnahme/m11-pickups-facing-before.json) + 3-Azimut-Kontaktbogen belegen Seitenhoehe 0 px bei 90 Grad, gültiger Renderer, 0 JS-Fehler; Produktionsdateien unangetastet; ein Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T21:07:04Z",
           "by": "build",
           "text": "todo → doing: Probe bauen (Gates im Kopf fixiert), Vorher-Messung, dann Fix."
+        },
+        {
+          "at": "2026-12-01T21:21:49Z",
+          "by": "build",
+          "text": "doing → review: Commit 049e1afbd (+WIP-Checkpoint 355fedede): Probe mit vorab fixierten Gates, Vorher-JSON + Kontaktbogen. Ist: Gem/Herz Seitenhoehe 0 px bei 90 Grad, 45 Grad Breite 32->21 / 74->50 px, Draw-Calls 1, Texturen 1, p95 0,1 ms, Renderer ANGLE Intel (gueltig), 0 JS-Fehler. G4-Sanity (>=60 px) FAIL fuer Gem (31 px Silhouette: 11/32 Texel) — Gate NICHT nachtraeglich angepasst, im JSON/Doku als Spezifikationsfehler dokumentiert; Abnahme-Gates PASS."
         }
       ],
       "created": "2026-12-01T21:07:00Z",
-      "updated": "2026-12-01T21:07:04Z"
+      "updated": "2026-12-01T21:21:49Z"
     },
     {
       "id": 33905,
       "title": "m11-render3d-pickups-kamerafacing K1 Fix Gems kamerafacing",
       "description": "Gem-Billboards frontal zur Kamera: Kamera-Erfassung onBeforeRender (Muster billboards.ts Muss 4) + faceQ.copy(camera.quaternion) im Instanz-Loop, optionales Kamera-Arg (Legacy bitgleich), kein neuer Draw-Call/Textur/Render-Ebene. Abnahme: Zwischenmessung 3 Azimute Gem 90 Grad > 0 px und >= 80 % Frontalhoehe, 0/45 Grad +-1 px, Draw-Calls +0, ein Commit #Karte.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:21:49Z",
+          "by": "build",
+          "text": "todo → doing: Kamera-Erfassung onBeforeRender + faceQ im Instanz-Loop."
+        }
+      ],
       "created": "2026-12-01T21:07:00Z",
-      "updated": "2026-12-01T21:07:00Z"
+      "updated": "2026-12-01T21:21:49Z"
     },
     {
       "id": 33906,

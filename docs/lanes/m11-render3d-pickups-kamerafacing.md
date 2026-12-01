@@ -101,3 +101,55 @@ Belege: `~/games/.evidence/m11-render3d-pickups-kamerafacing/probe-before.json`,
 0° Gem/Herz voll lesbar · 45° sichtbar schmal (Gem 32→21 px Breite, Herz 74→50)
 · 90° **beide komplett aus dem Bild** (leere Kacheln). Exakt der Defekt-Typ aus
 dem Powerups-Vorbild.
+
+## K1 — Fix Gems: Kamera-Facing über Kamera-Erfassung (#33905)
+
+`src/render3d/pickups.ts`:
+
+1. **Kamera-Quelle ohne Aufrufer-Änderung** — Konstruktor setzt
+   `mesh.onBeforeRender = (_r, _s, camera) => { this.lastCamera = camera; }`
+   (Muster `billboards.ts:1156-1165` „Muss 4", kein Alloc im Frame; der Mesh
+   existiert ab Start mit `count = 0` und ist `frustumCulled = false`, die
+   Kamera ist also vor dem ersten Pickup erfasst).
+2. **Rotation** — `render(lantern, time, camera?)`: `cam = camera ?? lastCamera`,
+   `face = faceQ.copy(cam.quaternion)` (Scratch-Quaternion, je Frame einmal)
+   bzw. `this.q` (Identität, Legacy-Stand) ohne Kamera.
+3. **Instanz-Loop** — `mat4.compose(pos, face, scale)` statt `(pos, this.q, …)`.
+   Position/Skala-Berechnung unverändert (compose-Semantik: Rotation berührt
+   Translation nicht).
+
+Kein neuer Draw-Call, keine neue Textur, keine zweite Render-Ebene, kein
+Boden-Ribbon. Park-Slots (Konstruktor + Ende von `render()`) bleiben Identität
+mit Skala 0,001 auf `PARK_M` — unsichtbar, bewusst nicht angefasst.
+
+### Zwischenmessung nach K1 (Probe, Modus `after`)
+
+Alle Instanzen (Gem, Herz, Elite) stehen jetzt aus jedem Azimut frontal:
+
+| Azimut | Gem H/B (px) | Herz H/B (px) | Elite H/B (px) |
+|---|---|---|---|
+| 0° | 31 / 32 | 75 / 74 | 104 / 99 |
+| 45° | 31 / 32 | 75 / 74 | 104 / 99 |
+| **90°** | **31 / 32** | **75 / 74** | **104 / 99** |
+| 90° ohne Kamera-Arg (onBeforeRender-Fallback, main.ts-Pfad) | 31 / 32 | – | – |
+
+Seitenhöhe/Frontalhöhe: **100 %** für Gem, Herz und Elite (Tor ≥ 80 %: PASS);
+Seitenhöhe 31 px / 75 px (> 0: PASS). Kosten: Draw-Calls **1 → 1**, Texturen
+**1 → 1**, p95-CPU-Frame-Zeit **0,1 → 0,1 ms** (Δ 0), Verhaltens-Fingerprint
+**identisch** (Gems/Herzen nach 120 Ticks fixer Seed bitgleich), 0 JS-Fehler,
+Renderer gültig.
+
+**G7-Ausreißer Herz @45° (ehrlich):** 73 px (vorher) → 75 px (nachher), also
+**+2 px** statt der im Briefing geforderten ±1 px. Ursache ist die Perspektive
+der **flachen** Plane vor dem Fix, keine Größen-/Verzerrungsänderung: die
+Herz-Silhouette ist 74 px breit, ihre Randspalten liegen bei 45° um
+±0,32 m in der Tiefe versetzt; bei 6 m Kameraabstand und 37 px Halbhöhe
+verschiebt das die Randzeilen um 37 px · 0,32/6 ≈ 2 px. Beim Gem (15 px
+Halbhöhe) ist derselbe Effekt 0,8 px → gemessen +1 px. Nach dem Fix ist 45°
+exakt frontal (75 px = Frontalwert), Breite 74 px = Frontalbreite — **keine
+Verzerrung**, die Abweichung ist der alte perspektivische Randfehler. Gate
+bleibt unverändert auf ±1 px stehen (kein Nachtunen der Assertion).
+
+Belege: `~/games/.evidence/m11-render3d-pickups-kamerafacing/probe-after.json`
++ `pickups-after-{gem,heart}-{0,45,90}.png` + Kontaktbogen; Commit-Kopie
+`shots/abnahme/m11-pickups-facing-zwischen-k1.json`.

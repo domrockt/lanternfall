@@ -438,6 +438,20 @@ export class PickupsLayer {
   private readonly collects: { value: number; size: GemSize }[] = [];
   private readonly mat4 = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
+  /**
+   * Kamera-Facing-Quaternion (K1/K2, Lane m11-render3d-pickups-kamerafacing):
+   * Scratch, je render() einmal aus der Kamera kopiert — Instanz-Quaternion =
+   * Kamera-Quaternion (Muster powerups.ts K2, Vorbild
+   * m11-render3d-powerups-popring).
+   */
+  private readonly faceQ = new THREE.Quaternion();
+  /**
+   * Kamera der letzten echten Renderung (`mesh.onBeforeRender`, Muster
+   * billboards.ts "Muss 4"). Nötig, weil `main.ts` (fremder Claim)
+   * `render(lantern, time)` OHNE Kamera-Argument aufruft: der Layer erfasst
+   * die Kamera selbst, ein Frame verzögert (bei stehender Kamera exakt).
+   */
+  private lastCamera: THREE.Camera | null = null;
   private readonly pos = new THREE.Vector3();
   private readonly scale = new THREE.Vector3();
   /** Herz-Sammelkontingent (Telemetrie/Probe). */
@@ -479,6 +493,13 @@ export class PickupsLayer {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
     scene.add(this.mesh);
+
+    // Kamera-Erfassung für das Kamera-Facing (K1/K2): der Aufrufer main.ts
+    // übergibt keine Kamera (fremder Claim) — die Kamera der echten Renderung
+    // wird hier mitgelesen (Muster billboards.ts Muss 4, kein Alloc im Frame).
+    this.mesh.onBeforeRender = (_renderer, _scene, camera) => {
+      this.lastCamera = camera as THREE.Camera;
+    };
 
     // Alle Slots initial parken (kein Geister-Render, Muster simSource.ts).
     this.pos.set(PARK_M, PARK_M, PARK_M);
@@ -607,8 +628,23 @@ export class PickupsLayer {
    * sichtbar, Gems werden geclippt). Slots ≥ total werden neu geparkt
    * (Review-Sollte 2: auch nach Schrumpfen keine Leichen-Matrizen).
    * Keine Allokation im Hot Path (Matrix-/Vec-Scratch, aData in-place).
+   *
+   * Kamera-Facing (K1/K2, Lane m11-render3d-pickups-kamerafacing, Vorbild
+   * m11-render3d-powerups-popring): ALLE Instanzen (Gems aller Stufen,
+   * Elite-Kristall, Herzen) teilten den Defekt „Identitäts-Quaternion = feste
+   * Normale +z" — bei 90° Kameraazimut war die Fläche 0 px (Pickup unsichtbar).
+   * Ist eine Kamera übergeben (oder per `onBeforeRender` erfasst), wird JE
+   * Frame EINMAL `faceQ.copy(camera.quaternion)` gesetzt und für jede Instanz
+   * in `mat4.compose(pos, face, scale)` genutzt: Plane-Normale (lokal +z) zeigt
+   * entgegen der Kamera-Blickrichtung, das Billboard steht aus JEDEM
+   * Kamerawinkel frontal. Positionen sind von der Rotation unberührt
+   * (compose-Semantik) — Drop-/Sog-/Sammel-Verhalten bleibt bitgleich.
+   * Ohne Kamera (Node-Tests ohne Renderer) bleibt der alte Stand (Identität)
+   * bitgleich.
    */
-  render(lantern: THREE.Vector3, time: number): void {
+  render(lantern: THREE.Vector3, time: number, camera?: THREE.Camera): void {
+    const cam = camera ?? this.lastCamera;
+    const face = cam ? this.faceQ.copy(cam.quaternion) : this.q;
     const mat = this.mesh.material as THREE.ShaderMaterial;
     (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
     mat.uniforms.uTime.value = time;
@@ -647,7 +683,7 @@ export class PickupsLayer {
       const h = pickupHeightM(cell);
       this.pos.set(wx, gy0 + hover + bobY, wz);
       this.scale.set(h, h, h);
-      this.mat4.compose(this.pos, this.q, this.scale);
+      this.mat4.compose(this.pos, face, this.scale);
       this.mesh.setMatrixAt(i, this.mat4);
       d[i * 3] = cell;
       d[i * 3 + 1] = 0;
