@@ -108,6 +108,11 @@ describe("paletteLut — Bau und Vertrag", () => {
     expect(BLOOD_BAND.includes(lutIndex("#6d2b33"))).toBe(true);
     // Gefahr-Warnton (Mischung crimson über Nachtboden).
     expect(BLOOD_BAND.includes(lutIndex("#7a1f2e"))).toBe(true);
+    // Heißes Rot bleibt rot, obwohl der Rotkeil bei 31° endet (h = 27,3°).
+    expect(BLOOD_BAND.includes(lutIndex("#e4574d"))).toBe(true);
+    // Rost-/Glut-Albedo (gemessene Quelle des AD-R2-Lecks) ist KEIN Blut.
+    expect(BLOOD_BAND.includes(lutIndex("#511709"))).toBe(false);
+    expect(BLOOD_BAND.includes(lutIndex("#5f3c38"))).toBe(false);
   });
 
   it("Warm/Moos bleibt Welt: Glut, Pool, Prop-Albedo, Boden, Türkis", () => {
@@ -122,12 +127,17 @@ describe("paletteLut — Bau und Vertrag", () => {
   });
 
   it("Hue-Regel: Grenze liegt zwischen Gegner-Rot (≤36°) und Glut (>36°)", () => {
-    // Gemessene Hue-Werte (Lane-Doku K2): fleshWarm 35,8° / emberDark 38,6°.
-    expect(BLOOD_HUE_MAX).toBe(36);
+    // Gemessene Hue-Werte (Lane-Doku K2): hotRed 27,3° / Rost rgb(81,23,9) 34,7°.
+    expect(BLOOD_HUE_MAX).toBe(31);
     expect(BLOOD_HUE_MIN).toBe(335);
-    expect(BLOOD_CHROMA_MIN).toBe(0.045);
-    expect(isBloodHue(0xff / 255, 0x8a / 255, 0x6b / 255)).toBe(true); // fleshWarm 35,8°
+    expect(BLOOD_CHROMA_MIN).toBe(0.06);
+    expect(isBloodHue(0xe4 / 255, 0x57 / 255, 0x4d / 255)).toBe(true); // hotRed 27,3°
+    expect(isBloodHue(81 / 255, 23 / 255, 9 / 255)).toBe(false); // Rost-Albedo 34,7° (AD-R2-Leck)
     expect(isBloodHue(0x4d / 255, 0x22 / 255, 0x14 / 255)).toBe(false); // emberDark 38,6°
+    // Entsättigtes Rostbraun (C 0,050, gemessener AD-R2-Leckrest) ist kein Rot.
+    expect(isBloodHue(95 / 255, 60 / 255, 56 / 255)).toBe(false);
+    // fleshWarm (35,8°) ist jetzt bewusst Welt: der Rotkeil endet bei 31°.
+    expect(isBloodHue(0xff / 255, 0x8a / 255, 0x6b / 255)).toBe(false);
     // Neutralgrau hat keinen stabilen Hue → nie Rot.
     expect(isBloodHue(0.3, 0.3, 0.3)).toBe(false);
     // Bat-Albedo liegt klar im Rotkeil (Hue 15,9°, Chroma 0,126).

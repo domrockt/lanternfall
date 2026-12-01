@@ -39,18 +39,23 @@ export const BLOOD_BAND: readonly number[] = [23, 24, 25, 26, 27];
 
 /**
  * HUE-BAND der Rot-Ausnahme (K2, ersetzt die Abstands-Margin 0.6): ein Ton
- * gilt als „Rot", wenn sein OKLab-Hue höchstens `BLOOD_HUE_MAX` (36°) oder
+ * gilt als „Rot", wenn sein OKLab-Hue höchstens `BLOOD_HUE_MAX` (31°) oder
  * mindestens `BLOOD_HUE_MIN` (335°) ist UND das Chroma
- * `BLOOD_CHROMA_MIN` (0,045) erreicht. Gemessen an den echten Quellfarben
+ * `BLOOD_CHROMA_MIN` (0,06) erreicht (gesättigtes Rot, kein entsättigtes
+ * Rostbraun). Gemessen an den echten Quellfarben
  * (Lane-Doku K2): Bat-Albedo #9c3e49 Hue 15,9° → Blut; crimson 19,7°,
- * hotRed 27,3°, bloodNight 3,1°, fleshWarm 35,8° → Blut; emberDark 38,6°,
+ * hotRed 27,3°, bloodNight 3,1° → Blut. Die Rost-/Glut-Albedo der Props
+ * (gemessene Quelle rgb(81,23,9), Hue 34,7°) sowie emberDark 38,6°,
  * emberBrown 39,2°, emberOrange 42,0°, flame 50,6°, Pool 64–78°, Moos 107°
- * → Welt. Der Abstand 36/38,6° ist die gemessene Grenze zwischen Gegner-Rot
- * und Glut-Warm.
+ * → Welt. Grenzen: 31° liegt zwischen Gegner-Rot (≤27,3°) und Rost (≥32,6°),
+ * Chroma 0,06 zwischen Gegner-Rot (≥0,071 auch abgedunkelt) und entsättigtem
+ * Rostbraun (≤0,052). Mit 36°/0,045 leckten 4 341 Rost-Pixel ins Blut-Band
+ * (AD R2); mit 31°/0,06 bleiben 7 von 307 200 Pixel (0,002 %) im gemessenen
+ * Weltbild (t = 20 s, ohne sichtbare Gegner).
  */
-export const BLOOD_HUE_MAX = 36;
+export const BLOOD_HUE_MAX = 31;
 export const BLOOD_HUE_MIN = 335;
-export const BLOOD_CHROMA_MIN = 0.045;
+export const BLOOD_CHROMA_MIN = 0.06;
 
 /**
  * Dither-Stärke vor dem LUT-Lookup. Vorbild 0,03 ≈ eine halbe LUT-Zelle
