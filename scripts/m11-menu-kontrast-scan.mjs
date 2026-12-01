@@ -93,19 +93,20 @@ const SCAN_SRC = `
     return { x0, y0, x1, y1, colorIdx };
   }
 
-  /** Oberkante des ui_frame-Rahmens eines Menue-Knopfs (NineSlice im Container). */
-  function lfButtonTop(text) {
-    const c = text.parentContainer;
-    if (!c || !c.list) return null;
-    for (const o of c.list) {
-      const isFrame = o && (String(o.texture?.key ?? "") === "ui_frame"
-        || /nineslice/i.test(String(o.type ?? "")));
-      if (isFrame) {
-        const b = o.getBounds();
-        return { top: b.top, bottom: b.bottom, left: b.left, right: b.right };
+  /** Oberkanten aller sichtbaren ui_frame-Rahmen (Menue-Knoepfe). */
+  function lfFrameRects(scene) {
+    const out = [];
+    const visit = (obj, parentVisible) => {
+      if (obj == null) return;
+      if (Array.isArray(obj)) { for (const c of obj) visit(c, parentVisible); return; }
+      const visible = parentVisible && obj.visible !== false;
+      if (visible && obj.texture && String(obj.texture.key) === "ui_frame") {
+        try { const b = obj.getBounds(); out.push({ top: b.top, bottom: b.bottom }); } catch { /* skip */ }
       }
-    }
-    return null;
+      if (obj.list) for (const c of obj.list) visit(c, visible);
+    };
+    visit(scene.children, true);
+    return out;
   }
 
   function lfIntersect(a, b) {
@@ -150,8 +151,9 @@ const SCAN_SRC = `
       if (!scene) { result.scenes[sceneName] = { error: "szene fehlt" }; continue; }
 
       const texts = lfCollectTexts(scene);
+      const frames = lfFrameRects(scene);
       const textEntries = [];
-      let kael = null, buttonTop = null;
+      let kael = null;
       for (const t of texts) {
         const rect = lfTextRect(t);
         if (!rect) continue;
@@ -171,11 +173,7 @@ const SCAN_SRC = `
           medianRatio: Math.round(medianRatio * 100) / 100,
           worstRatio: Math.round(worstRatio * 100) / 100,
         });
-        if (/^KAEL\b/.test(String(t.valueText))) kael = rect;
-        if (["START", "OPTIONEN", "CREDITS"].includes(String(t.valueText))) {
-          const b = lfButtonTop(t);
-          if (b && (buttonTop === null || b.top < buttonTop)) buttonTop = b.top;
-        }
+        if (/^KAEL\\s/.test(String(t.valueText))) kael = rect;
       }
       const textContrastFails = textEntries.filter((t) => t.medianRatio < ${CONTRAST_MIN});
 
@@ -195,6 +193,27 @@ const SCAN_SRC = `
         }
       }
 
+      // Knopfrahmen direkt unter der KAEL-Zeile (0..40 px darunter) = Knopfreihe.
+      let buttonTop = null;
+      if (kael) {
+        for (const f of frames) {
+          if (f.top > kael.y1 - 2 && f.top < kael.y1 + 40) {
+            if (buttonTop === null || f.top < buttonTop) buttonTop = f.top;
+          }
+        }
+      }
+      // Fallback, falls der Rahmen nicht als ui_frame erfasst wurde: Knopftext
+      // sitzt bei menu.ts y=-3 im Container, Rahmenoberkante = Container-y-11.
+      let buttonTopSource = buttonTop === null ? null : "frame";
+      if (buttonTop === null) {
+        for (const t of textEntries) {
+          if (["START", "OPTIONEN", "CREDITS"].includes(t.text)) {
+            const top = t.rect[1] + 3 - 11;
+            if (buttonTop === null || top < buttonTop) buttonTop = top;
+          }
+        }
+        if (buttonTop !== null) buttonTopSource = "buttontext-8";
+      }
       const gap = (kael && buttonTop !== null)
         ? Math.round((buttonTop - kael.y1) * 100) / 100 : null;
 
@@ -207,6 +226,8 @@ const SCAN_SRC = `
         overlaps,
         overlapCount: overlaps.length,
         kaelButtonGap: gap,
+        buttonTopSource,
+        frameCount: frames.length,
         texts: textEntries,
       };
     }
