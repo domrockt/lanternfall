@@ -100,6 +100,23 @@ Abnahme-Shots: `shots/abnahme/m11-water-rim-kante-nachher-{S,N,W}.png`
 > art-director-Urteil: _wird nach dem Review eingetragen_ (S und N je ≥ 4/5
 > gefordert, „kein harter Strich“, Übergang glaubwürdig).
 
+## K5 — Doku, Gates, Abschluss (Commit siehe `git log`, #30700)
+
+Gates auf dem Lane-Stand (nach K1–K4):
+
+| Gate | Ergebnis |
+|---|---|
+| `npx tsc --noEmit` | rc=0 |
+| `npm run build` | rc=0 (inkl. Prop-GLB-Copy, nur Chunk-Size-Hinweis) |
+| `npm test` | **515 Dateien / 5422 Tests grün**, rc=0 |
+| `git status --ignored` | nur `.opencode/board.json` (Kartenbuchung), keine Reste im Worktree |
+
+Geänderte Dateien der Lane: `src/render3d/water.ts` (1 Zeile),
+`tests/render3d-water-rim-kante.test.ts` (neu),
+`scripts/m11-water-rim-kante-probe.mjs` (neu),
+`docs/lanes/m11-render3d-water-rim-kante.md`, `shots/abnahme/m11-water-rim-kante-*.png`.
+Nichts außerhalb der Disponent-Zuteilung.
+
 ## Offene Punkte
 
 - **mp** liegt mit 1 px an der Messschwelle; 0,016 m würde die Linie dort
