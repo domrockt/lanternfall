@@ -603,7 +603,8 @@ vec3 applyMistKeepQuant(vec3 col, vec3 world, float keep) {
   float fog = clamp(dist / 200.0, 0.0, 1.0) * keep;
   col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX);
   float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
-  float mistQ = step(0.5, mistPatch + (bayer4(gl_FragCoord.xy) - 0.5) * 0.22);
+  float mistDither = mix(5.0, 0.8, smoothstep(24.0, 90.0, dist));
+  float mistQ = step(0.5, mistPatch + (bayer4(world.xz * mistDither) - 0.5) * 0.22);
   float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistQ * 0.5 * keep;
   return mix(mix(col, uMist, mist), uFog, fog);
 }
@@ -887,10 +888,31 @@ void main() {
     // 4 harte Stufen 0,775/0,925/1,075/1,225 (1:1 outerFloorTintMulAt);
     // Stufenkanten mit 4x4-Bayer gedithert (Pixel-Art, kein Flimmern).
     // Dazu +45 % Mondlicht (role-6-only, R4a) und die gequantelte Mist-Atmo.
-    float qCell = clamp(vnoise(vWorld.xz / 3.2), 0.0, 0.9999);
-    float qLvl = clamp(floor(qCell * 4.0 + (bayer4(gl_FragCoord.xy) - 0.5) * 0.4), 0.0, 3.0);
+    // AD-R6: Zellgröße wächst mit der Distanz — 1,7-m-Noise wäre im Fernband
+    // (60–140 m) < 1 px und mittelt zur Platte (AD: „große Rechteck-Platten").
+    float fdist = length(vWorld - uCamPos);
+    float farT = smoothstep(24.0, 90.0, fdist);
+    float cellM = mix(1.7, 5.2, farT);
+    float qCell = clamp(0.62 * vnoise(vWorld.xz / cellM) + 0.38 * vnoise(vWorld.xz / (cellM * 0.45) + 11.3), 0.0, 0.9999);
+    // AD-R5/R6: Dither nur NAHE der Stufengrenze (±0,08 Stufe) — sonst liegt
+    // ein regelmäßiges Welt-Raster über der ganzen Fläche (6-px-Periode bei
+    // 32 texel/m). Weltraum-gekoppelt (bayer4(vWorld.xz*5)), kein gl_FragCoord.
+    float qRaw = qCell * 4.0;
+    float qF = fract(qRaw);
+    float qNear = step(min(qF, 1.0 - qF), 0.08);
+    float qLvl = clamp(floor(qRaw + (bayer4(vWorld.xz * mix(5.0, 0.8, farT)) - 0.5) * 0.35 * qNear), 0.0, 3.0);
     float fTint = 0.70 + (qLvl + 0.5) * 0.15;
-    gl_FragColor = vec4(toLinear(applyToonRampFloor6(albedo * vTint * fTint * 1.45, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
+    // AD-R6 Formsprache statt Korn: Moospolster (rund, weiche Kante, +8 %) und
+    // Felsstücke (harte Kante, −10 %) benennen Flecken — der Boden liest als
+    // Torf/Moos/Fels statt nur als verrauschtes Feld. Größen skalieren mit der
+    // Distanz (sonst < 1 px im Fernband).
+    float padMask = smoothstep(0.60, 0.74, vnoise(vWorld.xz / mix(0.9, 3.0, farT) + 31.7));
+    float chipMask = step(0.82, vnoise(vWorld.xz / mix(0.45, 2.4, farT) + 7.9)) * (1.0 - 0.6 * farT);
+    // Feinkorn (welt-gekoppelt, Zellgröße mit Distanz → kein Sub-Pixel-Moiré):
+    // ±4,5 % Luma, gibt der Fläche Korn INNERHALB der Polster (AD: 1-px-Sprenkel < 3 %).
+    float grain = (vnoise(vWorld.xz / mix(0.16, 1.4, farT) + 3.1) - 0.5) * 0.10;
+    float formMul = 1.0 + 0.08 * padMask - 0.10 * chipMask + grain;
+    gl_FragColor = vec4(toLinear(applyToonRampFloor6(albedo * vTint * fTint * formMul * 1.45, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
     return;
   }
   if (vRock.x > 0.5) {
@@ -1818,13 +1840,19 @@ function buildOuterSeamFogGeometry(): THREE.BufferGeometry {
   const c: [number, number, number] = [Math.pow(base[0], 2.2), Math.pow(base[1], 2.2), Math.pow(base[2], 2.2)];
   const pos: number[] = [];
   const col: number[] = [];
-  // Wolken-Profil (relativ zur Bandbreite): leise vom Wandfuß aufsteigend,
-  // Peak bei 55 %, zum Boden hin auslaufend — keine harte Kante innen.
+  // AD-R5 (Must-fix 3): Wolken-Profil mit 7 Alpha-Stufen statt 4 — der
+  // Wandfuß liest als Volumen (leise → Peak → Auslaufen), nicht als ein
+  // heller Streifen mit harter Parallelkante. Bandbreite unverändert
+  // (widthM 1,5 m, Briefing-Korridor 1–3 m).
+  const A = OUTER_SEAM_FOG.alpha;
   const steps: Array<[number, number, number, number]> = [
-    [0, W * 0.18, OUTER_SEAM_FOG.alpha * 0.1, OUTER_SEAM_FOG.alpha * 0.55],
-    [W * 0.18, W * 0.55, OUTER_SEAM_FOG.alpha * 0.55, OUTER_SEAM_FOG.alpha],
-    [W * 0.55, W * 0.78, OUTER_SEAM_FOG.alpha, OUTER_SEAM_FOG.alpha * 0.5],
-    [W * 0.78, W, OUTER_SEAM_FOG.alpha * 0.5, 0],
+    [0, W * 0.1, A * 0.08, A * 0.3],
+    [W * 0.1, W * 0.3, A * 0.3, A * 0.7],
+    [W * 0.3, W * 0.48, A * 0.7, A * 1.0],
+    [W * 0.48, W * 0.62, A * 1.0, A * 0.85],
+    [W * 0.62, W * 0.76, A * 0.85, A * 0.45],
+    [W * 0.76, W * 0.9, A * 0.45, A * 0.18],
+    [W * 0.9, W, A * 0.18, 0],
   ];
   const quad = (
     a: [number, number, number], b: [number, number, number],
@@ -1861,18 +1889,23 @@ function buildOuterSeamFogGeometry(): THREE.BufferGeometry {
         Math.sin((t0 / OUTER_SEAM_FOG.waveLenM) * Math.PI * 2 + phase);
       for (let k = 0; k < steps.length; k++) {
         const [d0, d1, a0, a1] = steps[k];
-        // Außenkante (letzte Stufe): 1-px-Hash-Dither — jeder ~1-m-Abschnitt
-        // bekommt gehasht Alpha 0 oder 0,6·Rand, damit die Kante nicht als
-        // 1-px-Linie durchläuft.
+        // AD-R5: Alpha entlang der Wand hashed moduliert (0,75–1,15) — der
+        // Verlauf der Stufen ist nicht mehr über die ganze Wand gleich,
+        // keine gerade Parallelkante zum Wandfuß.
+        const aMod = 0.75 + 0.4 * hashR(s * 7 + k, side * 13 + 0x7f4, SEED ^ 0x7e03);
+        // Außenkante (letzte Stufe): 1-px-Hash-Dither — jeder ~0,6-m-Abschnitt
+        // bekommt gehasht Alpha 0 / 0,3 / 0,6 des Randes, damit die Kante nicht
+        // als 1-px-Linie durchläuft (AD-R5: 3 → 5 Splits).
         if (k === steps.length - 1) {
-          for (let m = 0; m < 3; m++) {
-            const u0 = t0 + ((t1 - t0) * m) / 3;
-            const u1 = t0 + ((t1 - t0) * (m + 1)) / 3;
-            const aOut = hashR(s * 3 + m, side * 17 + 0x7f3, SEED ^ 0x7e02) < 0.5 ? 0 : a0 * 0.6;
+          for (let m = 0; m < 5; m++) {
+            const u0 = t0 + ((t1 - t0) * m) / 5;
+            const u1 = t0 + ((t1 - t0) * (m + 1)) / 5;
+            const hr = hashR(s * 5 + m, side * 17 + 0x7f3, SEED ^ 0x7e02);
+            const aOut = hr < 0.34 ? 0 : hr < 0.67 ? a0 * 0.3 : a0 * 0.6;
             quad(at(u0, S + wave + d0), at(u1, S + wave + d0), at(u1, S + wave + d1), at(u0, S + wave + d1), [a0, a0, aOut, aOut]);
           }
         } else {
-          quad(at(t0, S + wave + d0), at(t1, S + wave + d0), at(t1, S + wave + d1), at(t0, S + wave + d1), [a0, a0, a1, a1]);
+          quad(at(t0, S + wave + d0), at(t1, S + wave + d0), at(t1, S + wave + d1), at(t0, S + wave + d1), [a0 * aMod, a0 * aMod, a1 * aMod, a1 * aMod]);
         }
       }
     }
@@ -2163,7 +2196,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   // AD-R4 (Versuch 2): quadweise Streuung fast aus — sie lief als parallele
   // Ring-Streifen zur Wand ("Wellblech"). Die organischen Flecken kommen aus
   // outerFloorTintMulAt (gequanteltes 5,5-m-Rauschen, 2-D-Patches).
-  const FLOOR_PATCH_JITTER = [0.02, 0.02, 0.03] as const;
+  const FLOOR_PATCH_JITTER = [0.06, 0.06, 0.05] as const;
   // K2-Nachbesserung (Ring-Nebel): RADIALE Unterteilung. Vorher war jede Zone
   // EIN 580 m tiefer Streifen — die Flecken liefen nur LÄNGS der Kante und
   // bildeten parallele Bänder (AD-R1-Kritik "Wellblech"). Jetzt liegen die
@@ -2203,7 +2236,12 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         // K2: zusätzlich je 2–3-m-Quadrat ein gehashter Ton-Splitter (Mottling
         // wie Kies/Moos, 10–15 px) — bricht die Restfläche unter dem 0,02-%-Raster.
         const speck = 1 + 0.02 * (2 * hashR(q2, salt ^ 0x5a, SEED ^ 0x70f2) - 1);
-        const step = tint * speck * (1 + FLOOR_PATCH_JITTER[zi] * (2 * hashR(q, salt, SEED ^ 0x70f1) - 1));
+        // AD-R5 (Must-fix 2): je Quad eine zweite, gröbere Sub-Tint-Stufe
+        // (±5 %) — die großen Fern-Quads standen sonst als einfarbige Platten.
+        const sub = 1 + 0.12 * (2 * hashR(q, salt ^ 0x5c, SEED ^ 0x70f3) - 1);
+        // AD-R5: Quad-Jitter 0,02/0,03 → 0,06/0,05 (sichtbare, aber gedämpfte
+        // Tonflecken je Ring-Quad statt einer einfarbigen Zonenfläche).
+        const step = tint * speck * sub * (1 + FLOOR_PATCH_JITTER[zi] * (2 * hashR(q, salt, SEED ^ 0x70f1) - 1));
         const mark = buf.pos.length / 3;
         if (alongZ) {
           barrierQuad(buf, [x0, floorY, t0], [x1, floorY, t0], [x1, floorY, t1], [x0, floorY, t1], [0, 1, 0], step);
