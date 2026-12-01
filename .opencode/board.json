@@ -51467,25 +51467,36 @@
       "id": 32801,
       "title": "m11-tests-klassenband-fill-pins K2: Pins + Doku-Tabelle auf Messwerte",
       "description": "tests/render3d-gegner-klassenband.test.ts und docs/lanes/m11-render3d-gegner-klassenband.md fill-Spalte fuer die 6 Klassen auf gemessene Werte ziehen; nur Zahlen, keine Assertion abschwaechen. Abnahme: Diff zeigt nur Zahlen/Strings.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T16:02:17Z",
           "by": "build",
           "text": "todo → doing: K2: voidcaller-Fill-Pin + Doku-Zelle auf 0,896/0,8958; übrige 5 bereits korrekt durch bind-rest K5."
+        },
+        {
+          "at": "2026-12-01T16:03:03Z",
+          "by": "build",
+          "text": "doing → review: K2: voidcaller-Fill 0,875->0,8958 im Test, Doku-Zelle 0,896. Diff nur Zahlen/Kommentar, keine Assertion geaendert. tsc 0, vitest 19/19. Commit dc466eae7."
         }
       ],
       "created": "2026-12-01T15:53:28Z",
-      "updated": "2026-12-01T16:02:17Z"
+      "updated": "2026-12-01T16:03:03Z"
     },
     {
       "id": 32802,
       "title": "m11-tests-klassenband-fill-pins K3: Gate suite+build+grep",
       "description": "npx vitest run tests/render3d-gegner-klassenband.test.ts gruen, npm run build rc=0, grep: fuer die 6 Klassen kein 1,000 mehr in Test und Doku. Abnahme: Befehle + Ausgabe im Commit/Board.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T16:03:03Z",
+          "by": "build",
+          "text": "todo → doing: K3 Gate: vitest + build + grep 1,000."
+        }
+      ],
       "created": "2026-12-01T15:53:28Z",
-      "updated": "2026-12-01T15:53:28Z"
+      "updated": "2026-12-01T16:03:03Z"
     },
     {
       "id": 32803,
