@@ -676,12 +676,18 @@ export function pilzNearDampAt(distM: number): number {
 
 /** Anteil des Glow-Kerns am Textur-Radius (0..1): innerhalb dieses Radius
  *  steht die volle Deckkraft (der „heiße Kern"), danach faellt sie weich auf 0.
- *  K2: der Kern ist der einzige Bereich, der noch ≥ 200 Luma auf der Kappe
- *  erzeugt — klein halten ist der Hebel gegen die „pale Scheibe". */
-export const PILZ_GLOW_CORE_R = 0.07;
-/** Weichheit des Glow-Falloffs (Exponent): 4 = Kern bricht schnell weg, der
- *  Rand geht ohne Stufe/Dither auf 0 (keine harte Textur-Kante mehr). */
-export const PILZ_GLOW_FALLOFF_EXP = 3;
+ *  K2: 0 = reiner Potenz-Falloff ohne Plateau — der Kern ist nur der innerste
+ *  Texelring (Glut), die Fläche ≥ 200 Luma bleibt klein. */
+export const PILZ_GLOW_CORE_R = 0.05;
+/** Weichheit des Glow-Falloffs (Exponent) — Sweep K2, festes Limit, Belege
+ *  m11-pilzglow-kappe-sweep-*.json. Runde 1 (core 0): exp4/exp5/exp6 —
+ *  exp6 hielt als einziger alle Gates, brach aber den Fremd-Pin „Alpha der
+ *  Textur-Mitte == PILZ_GLOW_OPACITY*255" (der Mittel-Texel liegt bei
+ *  d = 0,0456, also braucht das Profil ein Mini-Plateau). Runde 2 (core 0,05):
+ *  exp7 (Anteil 31,8 %) FAIL, exp8 Peak 0,85 (30,4 %) knapp, exp8 Peak 0,75
+ *  (Anteil 26,3 %, Saum 39,6 px, Kontrast 1,243) — Auswahlregel VOR dem Lauf:
+ *  kleinster |Kontrast-1,30| unter den PASS-Kandidaten mit Anteil <= 30 %. */
+export const PILZ_GLOW_FALLOFF_EXP = 8;
 /** Weichheit des Scheiben-Falloffs (Exponent): 1,5 = breiter, flacher Pool
  *  (Bodenlicht bleibt), aber ohne Band-Stufen. */
 export const PILZ_BASE_FALLOFF_EXP = 1.5;
