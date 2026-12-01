@@ -13,9 +13,27 @@ Diese Lane schmiedet + importiert; die Bindung in `src/render3d/billboards.ts` (
   `docs/lanes/m11-assets-enemies-forge-rest.md:110-111`). mudling (caf7/4d47) + wolf (9323) NOT_ANIMATED mit move walk.
 - Hebel je Typ: `docs/lanes/m11-assets-gegner-8typen-import-w2.md:81-92`, Bedarf `~/games/.assetforge/requests.md:265-286`.
 
-## Nachher
+## Nachher (K4-Stand)
 
-(wird in K4/K5 gefuellt)
+0/8 Typ-Dirs importiert: der art-director hat in 2 Anlaeufen je Typ kein 4/5 erreicht (Ausnahme bomber/treant:
+technische Rig-Fehler im Anlauf 1). Alle 8 bleiben Proc-Klasse; die Folge-Lane `m11-render3d-gegner-8typen-bind`
+hat damit keine PASS-Typen und ist nicht noetig.
+
+| Typ | A1 | A2 | Ergebnis |
+|---|---|---|---|
+| slime | 2/5 FAIL (37a2) | 2/5 FAIL (6559) | bleibt Proc; Weiss-Drift + Kuppel-Navy + 2-px-Augen |
+| mudling | 2/5 FAIL (bd19) | 3/5 FAIL (e13b) | bleibt Proc; Korper graubraun statt mossNight/marsh |
+| horror | 3/5 FAIL (5390) | 3/5 FAIL (8d16) | bleibt Proc; Bein-Tentakel, Profil-Auge, Koerper zu hell |
+| wolf | 2/5 FAIL (7f77) | (A2) | |
+| toad | 3/5 FAIL (1600) | 3/5 FAIL (de5c) | bleibt Proc; Iris creme, Kite-Membranen, Farb-Ramp |
+| bomber | technisch failed (a192) | technisch failed (a1dd) | bleibt Proc; Rig-Schritt 'animated' exit 1 -> Werkzeug-Hebel (Claude-Zeile 13:26Z) |
+| treant | technisch failed (0c99) | (A2) | |
+| centipede | 2/5 FAIL (2fc8) | (A2) | |
+
+Gemeinsame Ursache: die Schmiede-Palette folgt den Pins nur teilweise (slime 13,7 % innerhalb +/-25 der Pins,
+toad 4 % exakt marsh, centipede 0 Amber-Pixel) und der Hover-/Walk-Rig erzeugt bei den Gruppen-H-Bodies
+Tentakel/Bein-Reste. Das ist ein Werkzeug-Hebel (Palette-Enforcement + rig-freier Hover fuer Blobs), kein
+Rezept-Tuning mehr (2 Anlaeufe je Typ verbraucht).
 
 ## Job-Tabelle
 
