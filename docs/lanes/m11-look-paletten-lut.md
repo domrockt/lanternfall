@@ -186,3 +186,60 @@ offline mit identischer LUT, 3 Läufe):
 wie im Vorbild** — die Fläche ist eine Quelle-/Kompositionsfrage (Hebel 1/2),
 nicht eine Dither-Frage; ein stärkerer Dither würde das Bild mit einem Raster
 „retten", das im Lookdev nicht existiert.
+
+---
+
+## K2 — Rot-Ausnahme + Vertragstests (2026-12-01)
+
+**Dateien:** `src/render3d/paletteLut.ts` (`BLOOD_BAND`, `BLOOD_MARGIN`,
+`nearestPalette`, `buildPaletteLutData(margin)`), `tests/m11-look-paletten-lut.test.ts`.
+
+### Testlauf (Vertrag, nicht Ist-Verhalten)
+
+```
+$ npx vitest run tests/m11-look-paletten-lut.test.ts
+ Test Files  1 passed (1)
+      Tests  10 passed | 1 skipped (11)
+```
+
+Der geskippte Test ist der Analyse-Modus (`PAL_ANALYZE=1`, druckt die
+Margin-Tabelle aus K1 — kein Vertrag). Geprüft:
+
+| Vertrag | Test | Ergebnis |
+|---|---|---|
+| LUT deterministisch (zwei Bauten bytegleich) | „LUT ist deterministisch" | 0 abweichende Bytes |
+| jede LUT-Farbe ist PAL-Farbe, Alpha 255 | „jede LUT-Farbe ist eine Palettenfarbe" | 0 Fremdtöne, ≥ 24 genutzte PAL-Töne |
+| Blut-Band **nicht** in der Welt-LUT | „margin 0 ⇒ keine Blut-Farbe" | 0 Treffer aus 23–27 |
+| crimson/hotRed bleiben rot | „Rot-Ausnahme" | `#b8303f` → 25, `#e4574d` → 26 |
+| Laternen-Pool/Prop-Albedo **nicht** rot | dieselbe Prüfung | `#a9650f` → 18, `#74562a` → 16, `#38382c` → 29, `#ffb84d` → 20 |
+| `?lut=0` schaltet ab, Default an | „?lut=0 schaltet den Schritt ab" | true/false wie fixiert |
+| Dither + LUT sind der LETZTE Schritt | „LUT-Block NACH der Körnung und VOR der Ausgabe" | grain < lut < gl_FragColor |
+
+### Rot-Beleg im echten Bild (nicht nur im Unit-Test)
+
+Rot-Anteil = Pixel mit `r > 89`, `r > 1,45·g`, `r > 1,35·b` (ImageMagick
+`-fx`, gleiche Maske für alle Bilder; Welt-Canvas ohne HUD, 1280×720):
+
+| Bild | Rot-Anteil |
+|---|---|
+| VORHER (`before-90211-seed90211-world.png`) | **2,52 %** |
+| NACHHER (`after-90211-seed90211-world.png`, LUT an) | **3,24 %** |
+| Kontrolle t=40 s, `?lut=0` (`red40-nolut…`) | 9,80 % |
+| Kontrolle t=40 s, LUT an (`red40…`) | **6,48 %** |
+
+Gate „Rot-Anteil nicht < Vorher − 2 pp": 3,24 % ≥ 2,52 % − 2 pp → **erfüllt**.
+Der Rückgang in der Kontrolle (9,80 → 6,48 %) ist die erwartete Quantisierung auf
+die fünf Blut-Töne (23–27); Rot bleibt als Rot lesbar, es wird nur auf die
+Palette gesnappt.
+
+**Paletten-Histogramm des Nachher-Weltbildes** (Beweis, dass nichts anderes
+durchkommt): 25 verschiedene Farben, alle aus `PAL`; Top: `#22382a` mossDark
+68,1 %, `#2a3547` blueGrey 9,8 %, `#3a4a5c` fogBlue 3,5 %, `#3d5a38` marsh 3,5 %,
+`#4d2214` emberDark 3,1 %, `#16261e` mossNight 2,9 %.
+
+```bash
+# Reproduktion Rot-Anteil (eine Zeile je Bild)
+convert <bild>.png -fx '(r>0.35 && r>g*1.45 && r>b*1.35)?1:0' -format "%[fx:mean*100]" info:
+# Reproduktion Histogramm
+convert <bild>.png -format %c histogram:info:- | sort -rn | head
+```
