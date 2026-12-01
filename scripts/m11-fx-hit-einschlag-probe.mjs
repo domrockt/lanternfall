@@ -60,6 +60,8 @@ const OUT = resolve(arg("out", resolve(homedir(), "games/.evidence/m11-render3d-
 const SHOTS = resolve(arg("shots", resolve("shots/abnahme")));
 const [VW, VH] = String(arg("viewport", "1280x720")).split("x").map(Number);
 const W = String(arg("weapon", "neutral"));
+/** HITs je Frame (AD-Muss 1: Einzeltreffer-Beleg braucht --hits 1; Default 3 = Stapel). */
+const HITS = Math.max(1, Math.min(3, Number(arg("hits", "3")) || 3));
 
 /** Fixierte Gates (s. Kopf) — hier EINMAL als Konstanten. */
 const GATES = {
@@ -259,6 +261,7 @@ const result = {
   lane: "m11-render3d-fx-hit-einschlag",
   tag: TAG,
   weaponMode: W,
+  hitsPerFrame: HITS,
   at: new Date().toISOString(),
   entry: "dist/render3d/index.html?sim=bind&probe=1&res=host&combat=0 (ECHTER Game-Entry)",
   viewport: [VW, VH],
@@ -361,7 +364,7 @@ try {
   // OFFENEM Boden 3 m oestlich des Spielers (nicht in der Laternen-Lichtpfuetze
   // des Startpunkts — sonst misst die ROI nur den Hintergrund). HIT_HEIGHT 0,9 m
   // liegt dann frei im dunklen Moorboden.
-  await page.evaluate(() => {
+  await page.evaluate((HITS) => {
     const st = { on: true, n: 0 };
     window.__probeHits = st;
     const loop = () => {
@@ -369,14 +372,14 @@ try {
       const ring = window.__lf3d.fx.ring;
       const p = window.__lf3d.simSource.player();
       st.n++;
-      for (let i = 0; i < 3; i++) {
-        const ox = 3.0 + (i - 1) * 0.25;
+      for (let i = 0; i < HITS; i++) {
+        const ox = 3.0 + (i - (HITS - 1) / 2) * 0.25;
         ring.pushHit(st.n * 7 + i, -1, (p.x + ox) * 32, p.z * 32, 45);
       }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
-  });
+  }, HITS);
   await page.waitForTimeout(120);
 
   // Drei exakte Treffer-Frames (Readback, Loop haelt den Treffer aktiv).
