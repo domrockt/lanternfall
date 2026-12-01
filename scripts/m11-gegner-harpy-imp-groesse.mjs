@@ -37,6 +37,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { inflateSync, deflateSync } from "node:zlib";
 import { createHash } from "node:crypto";
 
@@ -318,56 +319,61 @@ function reportOf(m) {
   return rest;
 }
 
-const args = parseArgs(process.argv.slice(2));
-const doApply = !!args.apply;
-const doWrite = !!args.write;
-const outPath = expandHome(String(args.out ?? `${EVIDENCE}/${doApply ? "apply" : "probe"}.json`));
-const report = {
-  script: "scripts/m11-gegner-harpy-imp-groesse.mjs",
-  mode: doApply ? "apply" : "probe",
-  at: new Date().toISOString(),
-  zellLayout: { cellPx: CELL, cols: COLS, rows: ROWS, zellen: COLS * ROWS },
-  regel: {
-    alphaSchwelle: ALPHA,
-    minZeilenPixel: MIN_ROW_PX,
-    herkunft: "3-px-Silhouettenboden der frozen Probe (scripts/m11-gegner-kante-groesse-probe.mjs, DIFF_FN)",
-  },
-  typen: {},
-};
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const doApply = !!args.apply;
+  const doWrite = !!args.write;
+  const outPath = expandHome(String(args.out ?? `${EVIDENCE}/${doApply ? "apply" : "probe"}.json`));
+  const report = {
+    script: "scripts/m11-gegner-harpy-imp-groesse.mjs",
+    mode: doApply ? "apply" : "probe",
+    at: new Date().toISOString(),
+    zellLayout: { cellPx: CELL, cols: COLS, rows: ROWS, zellen: COLS * ROWS },
+    regel: {
+      alphaSchwelle: ALPHA,
+      minZeilenPixel: MIN_ROW_PX,
+      herkunft: "3-px-Silhouettenboden der frozen Probe (scripts/m11-gegner-kante-groesse-probe.mjs, DIFF_FN)",
+    },
+    typen: {},
+  };
 
-for (const t of TYPES) {
-  const m = measureType(t);
-  const eintrag = { vorher: reportOf(m) };
-  if (doApply) {
-    const changes = trimFringeRows(m.img);
-    eintrag.aenderungen = changes;
-    eintrag.nachher = { ...reportOf({ ...m, ...statsOf(m.img) }), sha256NachherPng: null };
-    if (doWrite) {
-      const png = encodePngRgba(m.img.width, m.img.height, m.img.rgba);
-      writeFileSync(m.path, png);
-      eintrag.nachher.sha256NachherPng = createHash("sha256").update(png).digest("hex");
+  for (const t of TYPES) {
+    const m = measureType(t);
+    const eintrag = { vorher: reportOf(m) };
+    if (doApply) {
+      const changes = trimFringeRows(m.img);
+      eintrag.aenderungen = changes;
+      eintrag.nachher = { ...reportOf({ ...m, ...statsOf(m.img) }), sha256NachherPng: null };
+      if (doWrite) {
+        const png = encodePngRgba(m.img.width, m.img.height, m.img.rgba);
+        writeFileSync(m.path, png);
+        eintrag.nachher.sha256NachherPng = createHash("sha256").update(png).digest("hex");
+      }
     }
+    report.typen[t] = eintrag;
   }
-  report.typen[t] = eintrag;
+
+  // Gates (nur im apply-Modus sinnvoll): Bleed 0, Fill im Korridor, Alpha binaer.
+  let pass = true;
+  for (const [t, e] of Object.entries(report.typen)) {
+    const ist = (doApply ? e.nachher : e.vorher);
+    const fillOk = ist.fill >= FILL_MIN && ist.fill <= FILL_MAX;
+    const bleedOk = ist.bleed.top === 0 && ist.bleed.bottom === 0;
+    const alphaOk = ist.alphaBinaer;
+    e.gates = { fillOk, bleedOk, alphaOk, fillKorridor: [FILL_MIN, FILL_MAX] };
+    if (!(fillOk && bleedOk && alphaOk)) pass = false;
+  }
+  report.pass = pass;
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, JSON.stringify(report, null, 1) + "\n");
+  for (const [t, e] of Object.entries(report.typen)) {
+    const v = e.vorher, n = e.nachher;
+    const line = `${t}: fill ${v.fill}${n ? ` -> ${n.fill}` : ""} | Bleed ${JSON.stringify((n ?? v).bleed)} | Alpha binaer ${(n ?? v).alphaBinaer} | Palette max ${(n ?? v).paletteMax.max}`;
+    console.log(line);
+  }
+  console.log(`pass=${pass} -> ${outPath}`);
+  process.exitCode = pass || !doApply ? 0 : 2;
+  if (!(pass || !doApply)) process.exit(2);
 }
 
-// Gates (nur im apply-Modus sinnvoll): Bleed 0, Fill im Korridor, Alpha binaer.
-let pass = true;
-for (const [t, e] of Object.entries(report.typen)) {
-  const ist = (doApply ? e.nachher : e.vorher);
-  const fillOk = ist.fill >= FILL_MIN && ist.fill <= FILL_MAX;
-  const bleedOk = ist.bleed.top === 0 && ist.bleed.bottom === 0;
-  const alphaOk = ist.alphaBinaer;
-  e.gates = { fillOk, bleedOk, alphaOk, fillKorridor: [FILL_MIN, FILL_MAX] };
-  if (!(fillOk && bleedOk && alphaOk)) pass = false;
-}
-report.pass = pass;
-mkdirSync(dirname(outPath), { recursive: true });
-writeFileSync(outPath, JSON.stringify(report, null, 1) + "\n");
-for (const [t, e] of Object.entries(report.typen)) {
-  const v = e.vorher, n = e.nachher;
-  const line = `${t}: fill ${v.fill}${n ? ` -> ${n.fill}` : ""} | Bleed ${JSON.stringify((n ?? v).bleed)} | Alpha binaer ${(n ?? v).alphaBinaer} | Palette max ${(n ?? v).paletteMax.max}`;
-  console.log(line);
-}
-console.log(`pass=${pass} -> ${outPath}`);
-process.exit(pass || !doApply ? 0 : 2);
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
