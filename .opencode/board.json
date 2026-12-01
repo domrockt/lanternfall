@@ -55275,27 +55275,38 @@
       "id": 34583,
       "title": "m11-tests-decal-lichtterm-scope K0: Repro positionsabhaengige Diff-Assertion (Scratch-Branch, 1 fail)",
       "description": "Scratch-Branch scratch/scope-repro von main + EINE Kommentarzeile in src/render3d/worldfield.ts committen, `npx vitest run tests/m11-decal-lichtterm.test.ts` belegen: 1 fail mit 'src/render3d/worldfield.ts darf nicht im Lane-Diff sein'. Log nach ~/games/.evidence/m11-tests-decal-lichtterm-scope/. Branch danach loeschen, worldfield-Edit NIE auf der Lane committen. Abnahme: Log zeigt 13/14 mit exakt dieser Assertion; lane branch diff enthaelt keine src/-Datei.",
-      "column": "doing",
+      "column": "review",
       "assignee": "test-auditor",
       "notes": [
         {
           "at": "2026-12-01T23:21:29Z",
           "by": "build",
           "text": "todo → doing: K0 Repro gestartet (Scratch-Branch scratch/scope-repro von main, 1 worldfield-Kommentarzeile)"
+        },
+        {
+          "at": "2026-12-01T23:22:19Z",
+          "by": "build",
+          "text": "doing → review: K0 belegt: scratch/scope-repro (1 worldfield-Kommentarzeile, commit c08f08bbd) -> 1 failed | 13 passed, Assertion 'worldfield.ts darf nicht im Lane-Diff sein'. Log ~/games/.evidence/m11-tests-decal-lichtterm-scope/k0-repro.log, Branch geloescht. Commit 9be009982."
         }
       ],
       "created": "2026-12-01T23:21:26Z",
-      "updated": "2026-12-01T23:21:29Z"
+      "updated": "2026-12-01T23:22:19Z"
     },
     {
       "id": 34584,
       "title": "m11-tests-decal-lichtterm-scope K1: Diff-Assertion branch-scoped (nur Testdatei)",
       "description": "In tests/m11-decal-lichtterm.test.ts die git-diff-Assertion nur auswerten, wenn `git branch --show-current` 'decal-lichtterm' enthaelt; auf main/fremden Branches skip, Grep-Assertion (keine Marke in lights/worldfield/terrain) bleibt immer aktiv. Keine der 13 anderen Assertions abschwaechen, Begruendung als Kommentar. Abnahme: Scratch-Branch mit worldfield-Kommentar 14/14 gruen, main 14/14 gruen; nur Testdatei im Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "test-auditor",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T23:22:19Z",
+          "by": "build",
+          "text": "todo → doing: K1 Fix in tests/m11-decal-lichtterm.test.ts (branch-scoped)"
+        }
+      ],
       "created": "2026-12-01T23:21:26Z",
-      "updated": "2026-12-01T23:21:26Z"
+      "updated": "2026-12-01T23:22:19Z"
     },
     {
       "id": 34585,
