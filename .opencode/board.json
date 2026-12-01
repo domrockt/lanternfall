@@ -47565,40 +47565,56 @@
       "id": 29600,
       "title": "m11-assets-zellframing-rest-b K2: Import je Typ (Union-Bbox + Rand)",
       "description": "Atlas je Typ aus 8x8-Forge-Kontaktbogen (Zellgroesse = Bildbreite/8, Zeilen [0,2,4,mirror2], Spalten [0,2,4,6]) mit gemeinsamer Union-Bbox + Rand neu ableiten; cellPx 96 / 4x4 und Frames/Anker unveraendert. sheet.json-Herleitung ergaenzen. Abnahme: Nachher-Probe 0 Kontakt je Typ.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T03:00:18Z",
           "by": "build",
           "text": "todo → doing: Start: Union-Bbox-Crop + Rand-Inset je Typ"
+        },
+        {
+          "at": "2026-12-01T03:08:19Z",
+          "by": "build",
+          "text": "doing → review: Commit 1f923647 (K2) + abceeb00: 7 Atlanten 0/16 TOP+BOT, Layout/Anker unverändert."
         }
       ],
       "created": "2026-12-01T02:51:19Z",
-      "updated": "2026-12-01T03:00:18Z"
+      "updated": "2026-12-01T03:08:19Z"
     },
     {
       "id": 29601,
       "title": "m11-assets-zellframing-rest-b K3: Verifikation (0 Kontakt, Metadaten, Suite)",
       "description": "Nachher-Probe 0/16 je Typ (7/7), sheet.json cellPx 96/cols 4/rows 4/framesSource/dirsSource unveraendert, tests/render3d-zellframing-rest-b.test.ts (Pins 4x4/cellPx 96/Anker/Spiegelvertrag/0 Kantenpixel) gruen, npx tsc --noEmit rc=0, npm test gruen, npm run build gruen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T03:05:08Z",
           "by": "build",
           "text": "todo → doing: Start: Nachher-Probe, Test-Datei, tsc, npm test, build"
+        },
+        {
+          "at": "2026-12-01T03:08:19Z",
+          "by": "build",
+          "text": "doing → review: Commit abceeb00: Nachher-Probe 7/7×0/16 (0/7 mit Kontakt), Test 35 grün, Suite 500/5096, Build rc=0, Runtime Mesa RPL-S 7/7 Atlanten 0 JS-Fehler."
         }
       ],
       "created": "2026-12-01T02:51:19Z",
-      "updated": "2026-12-01T03:05:08Z"
+      "updated": "2026-12-01T03:08:19Z"
     },
     {
       "id": 29602,
       "title": "m11-assets-zellframing-rest-b K4: Sicht + Doku + .lane-done",
       "description": "Kontaktbogen vorher/nachher 4x-Nearest (7 Typen) nach shots/abnahme/m11-zellframing-rest-b-kontaktbogen.png, In-Game-Screenshot mit mehreren Typen (Renderer Mesa Intel RPL-S, kein SwiftShader, 0 JS-Fehler), art-director >=4/5, docs/lanes/m11-assets-zellframing-rest-b.md + .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T03:08:19Z",
+          "by": "build",
+          "text": "todo → doing: Start: Kontaktbogen vorher/nachher, In-Game-Screenshot, art-director, Doku + .lane-done"
+        }
+      ],
       "created": "2026-12-01T02:51:19Z",
-      "updated": "2026-12-01T02:51:19Z"
+      "updated": "2026-12-01T03:08:19Z"
     }
   ]
 }
