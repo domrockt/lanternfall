@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30691,
+  "next": 30696,
   "cards": [
     {
       "id": 1,
@@ -47831,9 +47831,15 @@
       "id": 29892,
       "title": "m11-assets-zellframing-rest-a K1: Vermessung Vorher — Gate-Probe auf 8 Atlanten + Skript",
       "description": "Probe-Skript scripts/m11-enemy-zellframing-rest-a.mjs (Mehrtyp-Modus, Exit rc=2 bei Zellkontakt>0) auf abom/lich/voidcaller/bat/reaper_bat/ghoul/imp/gargoyle. Abnahme: Zellkontakt-Zahlen je Typ (TOP/BOT bei cellPx 96/4x4) reproduzieren die Inventar-Messung aus requests.md (abom 13/6, lich 14/14, voidcaller 14/13, bat 12/14, reaper_bat 10/14, ghoul 12/8, imp 9/12, gargoyle 9/8); Abweichung dokumentiert; Zahlen in docs/lanes/m11-assets-zellframing-rest-a.md + JSON-Beleg in ~/games/.evidence/.",
-      "column": "review",
+      "column": "done",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T07:41:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #29892, Merge branch m11-render3d-fx-atlas-pixel"
+        }
+      ],
       "created": "2026-12-01T03:26:13Z",
       "updated": "2026-12-01T03:26:13Z"
     },
@@ -47841,9 +47847,15 @@
       "id": 29893,
       "title": "m11-assets-zellframing-rest-a K2: Import — Union-Bbox-Randcrop je Typ, Atlanten neu ableiten",
       "description": "Je Typ Rand-Crop/Union-Bbox-Inset aus der vorhandenen Quelle (sheet.json quelle.doneDir/_albedo.png, 8x8-Kontaktbogen) mit wisp-Parameter-Muster (margin 4 px auf 96er-Zelle), cellPx 96 / 4x4 unveraendert, Zeile 3 = Spiegel von Zeile 1. Kein Forge-Re-Render, keine 512er-Neuforgung. Abnahme: 8 atlas.png neu geschrieben, sheet.json nur quelle/herleitung ergaenzt, Probe zeigt 0/0 Zellkontakt je Typ; git diff nur die 8 Typ-Dirs + Skript.",
-      "column": "review",
+      "column": "done",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T07:41:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #29893, Merge branch m11-render3d-fx-atlas-pixel"
+        }
+      ],
       "created": "2026-12-01T03:26:13Z",
       "updated": "2026-12-01T03:26:13Z"
     },
@@ -47851,9 +47863,15 @@
       "id": 29894,
       "title": "m11-assets-zellframing-rest-a K3: Verifikation — Probe 0/0 je Typ, Test, Suite gruen",
       "description": "Probe nachher 8/8 Typen 0/0 Zellkontakt TOP/BOT; tests/render3d-zellframing-rest-a.test.ts pinnt 4x4, cellPx 96, framesSource/dirsSource/worldHeightM je Typ, 0 opake Pixel an y=0/y=95, >=2 px Rand, Spiegel-Vertrag Zeile 3 = Spiegel Zeile 1; kein Test anderer Typen angefasst. Abnahme: npx vitest run tests/render3d-zellframing-rest-a.test.ts gruen, npm test gruen, tsc rc=0, npm run build rc=0.",
-      "column": "review",
+      "column": "done",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T07:41:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #29894, Merge branch m11-render3d-fx-atlas-pixel"
+        }
+      ],
       "created": "2026-12-01T03:26:13Z",
       "updated": "2026-12-01T03:26:13Z"
     },
@@ -47861,9 +47879,15 @@
       "id": 29895,
       "title": "m11-assets-zellframing-rest-a K4: Sicht + Doku — Kontaktbogen vorher/nachher + In-Game-Shot",
       "description": "Kontaktbogen shots/abnahme/m11-zellframing-rest-a-kontaktbogen.png (4x-Nearest-Crops, vorher/nachher, 8 Typen) + In-Game-Screenshot mit mehreren dieser Gegner (Renderer-Beleg Mesa Intel RPL-S, kein SwiftShader, 0 JS-Fehler im Boot). Doku-Abschnitt mit Zahlen + art-director-Urteil >=4/5 + .lane-done. Abnahme: Bilder im Spielgeschehen ohne angeschnittene Gliedmassen, AD >=4/5, Lane-Doku vollstaendig, .lane-done committet.",
-      "column": "review",
+      "column": "done",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T07:41:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #29895, Merge branch m11-render3d-fx-atlas-pixel"
+        }
+      ],
       "created": "2026-12-01T03:26:13Z",
       "updated": "2026-12-01T03:26:13Z"
     },
@@ -48850,6 +48874,111 @@
       "notes": [],
       "created": "2026-12-01T07:29:57Z",
       "updated": "2026-12-01T07:29:57Z"
+    },
+    {
+      "id": 30691,
+      "title": "m11-render3d-fx-atlas-pixel K1: Vorher-Messung + Kontaktbogen + In-Game-Shot (1 Lauf, festschreiben)",
+      "description": "Je Sprite (83): Farbanzahl, Anteil halbtransparenter Pixel, Kantenpixel 128<luma<255, Anteil Pixel >250, Alpha-BBox px. Mess-JSON + Kontaktbogen 83 Sprites + 4x-Nearest-Crops der 6 Waffen + In-Game-Shot M25 1280x720 echter Renderpfad. Belege nach ~/games/.evidence/m11-render3d-fx-atlas-pixel/, Vorher-Commit VOR dem Rebake. Akzeptanz: JSON mit 83 Eintraegen, alle genannten Felder, PNGs vorhanden, 0 JS-Fehler.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T05:29:14Z",
+          "by": "build",
+          "text": "doing → review: K1: 83/83 gemessen (max 50.815 RGBA-Farben, 30,9 % Halbtransparenz, 3.286 Near-White-Pixel, maxLuma 255), sheet-83 + 6 4x-Crops + In-Game M25 1280x720 (Atlas 59/59, 0 JS-Fehler, iGPU). Commit 335297b9."
+        },
+        {
+          "at": "2026-12-01T07:38:55Z",
+          "by": "build",
+          "text": "review → done: K1 abgeschlossen: Vorher-Messung vor dem Bake festgeschrieben (vorher64: max 5212 sichtbare Farben, 50,3% Halbtransparenz, 2134 Near-White). Belege fx-atlas-vorher.json/vorher64.json, sheet-83-vorher.png/-vorher64.png, In-Game gruppe-vorher-waffen.png (0 JS-Fehler, Mesa Intel iGPU). Commit 335297b9."
+        }
+      ],
+      "created": "2026-12-01T05:18:18Z",
+      "updated": "2026-12-01T07:38:55Z"
+    },
+    {
+      "id": 30692,
+      "title": "m11-render3d-fx-atlas-pixel K2: scripts/m11-fx-atlas-pixel-rebake.mjs (512->128, <=8 Toene, harte Alpha, Luma<=250)",
+      "description": "Skript: Quelle 512 -> Ziel 128 (Area-Downsample), Quantisierung <=8 Toene aus Sprite-Palette (Kern-Toene erhalten, keine Interpolation), alpha>=128->255 sonst 0, Luma-Deckel 250 fuer Palettentoene, RGBA8 PNG, Dateinamen/Raster unveraendert. Akzeptanz: Skript laeuft deterministisch, 2 Modi (measure/bake), keine Aenderung an fx.ts.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T05:29:14Z",
+          "by": "build",
+          "text": "todo → doing: Rebake-Skript geschrieben, Probelauf auf Temp-Kopie: 83/83, 0 Verstoesse, 8 Farben, 0 Halbtransparenz, luma<=250, BBox-Delta 0,00 %."
+        },
+        {
+          "at": "2026-12-01T07:22:11Z",
+          "by": "build",
+          "text": "doing → done: K2 abgeschlossen: scripts/m11-fx-atlas-pixel-rebake.mjs in b9e67dbc/45cdd2a7 committet (Palette <=8 mit Mindestabstand, 25%-Alpha-Kante + Vormultiplikation, Luma<=250). Determinismus: 2 Bakes byte-identisch (0 Diff-Zeilen). Probelauf 83/83 Verstoesse 0. Kein Skript-Delta mehr im Worktree."
+        }
+      ],
+      "created": "2026-12-01T05:18:18Z",
+      "updated": "2026-12-01T07:22:11Z"
+    },
+    {
+      "id": 30693,
+      "title": "m11-render3d-fx-atlas-pixel K3: Rebake 83 Dateien + Nachweis (128x128, <=8 Farben, 0 halbtransparent, kein Pixel>250)",
+      "description": "83 Dateien neu schreiben. Nachweis: Bildmasse 128x128 unveraendert, 0 halbtransparente Pixel, <=8 Farben je Sprite, kein Pixel luma>250, kein Pfad-Delta (vite/build unberuehrt), Alpha-BBox +-15 %. Akzeptanz: Nachher-JSON 83/83 gruen + git diff zeigt nur public/v2/fx/*.png.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T05:34:01Z",
+          "by": "build",
+          "text": "todo → review: 83/83: 128x128, max 8 Farben, 0 halbtransparente Pixel, maxLuma 250, BBox-Delta 0,00 %, Bytes 13.455.684 -> 194.309. Nur public/v2/fx/*.png geaendert, fx.ts-Diff leer. Commit dd42f249."
+        },
+        {
+          "at": "2026-12-01T07:38:56Z",
+          "by": "build",
+          "text": "review → done: K3 abgeschlossen: 83/83 neu gebacken, 128x128, <=8 Toene, 0 halbtransparent, max luma 250,0, BBox-Delta 0/83; 13,5 MB -> 221 KB; 0 Pfad-Delta. Belege fx-atlas-nachher.json + sheet-83-nachher.png (06:11 final). Commits dd42f249/efac7c16/2e81a869."
+        }
+      ],
+      "created": "2026-12-01T05:18:18Z",
+      "updated": "2026-12-01T07:38:56Z"
+    },
+    {
+      "id": 30694,
+      "title": "m11-render3d-fx-atlas-pixel K4: tests/render3d-fx-atlas-pixel.test.ts (Byte-Read, ohne Renderer)",
+      "description": "Pinnt fuer alle 83 Dateien: 128x128, Farbanzahl<=8, halbtransparente Pixel==0, kein Pixel>250, Alpha-BBox +-15 % der Vorher-BBox. Node/zlib-Decode, kein WebGL. Akzeptanz: npx vitest run tests/render3d-fx-atlas-pixel.test.ts gruen, tsc rc=0.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T05:34:01Z",
+          "by": "build",
+          "text": "todo → review: tests/render3d-fx-atlas-pixel.test.ts: 85 Tests gruen (83 Sprites + Dateiliste + Tile-Vertrag), tsc rc=0, npm test 5346/5346. Commit 0bfef9c3."
+        },
+        {
+          "at": "2026-12-01T07:38:56Z",
+          "by": "build",
+          "text": "review → done: K4 abgeschlossen: tests/render3d-fx-atlas-pixel.test.ts pinnt Korridor 1-5 + Vorher-BBox fuer 83 Dateien, ohne Renderer; 85 Tests gruen, tsc rc=0. Reviewer PASS (Reproduktion byte-identisch, BBox unabhaengig aus source-512 nachgerechnet). Nachtrag: Geister-Pixel (alpha=0 -> RGB 0) gepinnt (1cd5b1ce)."
+        }
+      ],
+      "created": "2026-12-01T05:18:18Z",
+      "updated": "2026-12-01T07:38:56Z"
+    },
+    {
+      "id": 30695,
+      "title": "m11-render3d-fx-atlas-pixel K5: Abnahme In-Game vorher/nachher + art-director >=4/5 + Doku + .lane-done",
+      "description": "Kontaktbogen vorher/nachher (M25, gleicher Kamera-Moment) neben ZIELBILD.png + REF-effekt-winter.png; art-director >=4/5 (harte Pixelkante, kein Mixel, Treffer keine weisse Kapsel, Kern-Farbe lesbar). Doku docs/lanes/m11-render3d-fx-atlas-pixel.md, 0 JS-Fehler, fx.ts-Diff leer, .lane-done. Akzeptanz: AD-Urteil >=4/5 mit Belegpfad.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T05:34:01Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-In-Game-Shot M25 via zielbild-probe gestartet; danach art-director >=4/5 + Doku + .lane-done."
+        },
+        {
+          "at": "2026-12-01T07:38:56Z",
+          "by": "build",
+          "text": "doing → done: K5 abgeschlossen: art-director-Lauf auf der finalen 06:11-Serie = 4/5 PASS (bedingt); hartes Raster, keine weisse Kapsel (nearWhitePixels 0), Kernfarben lesbar, BBox/visiblePixels 0/83 Delta. In-Game m25 vorher/nachher + 6 4x-Crops in shots/abnahme + .evidence. Offene Punkte dokumentiert: PAL-Palette (requests.md), Despeckle, Storm-Kontrast, NearestFilter (fremder Claim). Commits 85ceb252/c4f505b7."
+        }
+      ],
+      "created": "2026-12-01T05:18:18Z",
+      "updated": "2026-12-01T07:38:56Z"
     }
   ]
 }
