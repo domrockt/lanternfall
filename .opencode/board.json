@@ -54276,25 +54276,36 @@
       "id": 33759,
       "title": "m11-render3d-wasser-palette-ssot K1: bytegleiche Literale aus PAL",
       "description": "PAL_RGB_WATER/PAL_RGB_DEEP aus PAL[C.fogBlue]/PAL[C.night] ableiten (identische Rechnung ((v>>16)&255)/255), kein Shader-/Uniform-Wechsel; tests/m11-fx-licht-ssot.test.ts Allowlist-Eintrag water.ts entfernen (Duplikat aufgeloest, Grund im Commit). AK: Guard-Test gruen, npx vitest run tests/m11-wasser-palette-ssot.test.ts + tests/m11-fx-licht-ssot.test.ts gruen, tsc rc=0, kein 0x3a4a5c/0x101724 im Code von water.ts.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T20:25:54Z",
           "by": "build",
           "text": "todo → doing: Start: PAL_RGB_WATER/DEEP aus PAL[C.fogBlue]/PAL[C.night]."
+        },
+        {
+          "at": "2026-12-01T20:28:01Z",
+          "by": "build",
+          "text": "doing → review: Commit 69e0b092e: PAL[C.fogBlue]/PAL[C.night] via WATER_LOOK_COLORS, Rechnung unveraendert; Guard 9/9 + fx-licht 12/12 gruen, build rc=0, Suite 6053/6053."
         }
       ],
       "created": "2026-12-01T20:21:59Z",
-      "updated": "2026-12-01T20:25:54Z"
+      "updated": "2026-12-01T20:28:01Z"
     },
     {
       "id": 33760,
       "title": "m11-render3d-wasser-palette-ssot K2: Nachher-Beleg Wertneutralitaet",
       "description": "Gleicher Shot/Pose wie K0 nach dem Umbau: after.json + Pixel-Diff VORHER/NACHHER. AK: Pixel-Diff <= 0,05 %, mittlere Luma-Aenderung Wasser <= 0,5, Renderer-String echt (nicht SwiftShader), 0 JS-Fehler, Belege ~/games/.evidence/m11-wasser-palette-ssot/after.json.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T20:28:01Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Shot + Pixel-Diff gegen before.png."
+        }
+      ],
       "created": "2026-12-01T20:21:59Z",
-      "updated": "2026-12-01T20:21:59Z"
+      "updated": "2026-12-01T20:28:01Z"
     },
     {
       "id": 33761,

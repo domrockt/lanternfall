@@ -1,0 +1,74 @@
+{
+  "script": "scripts/m11-wasser-palette-probe.mjs",
+  "mode": "page",
+  "label": "after",
+  "at": "2026-12-01T20:34:02.937Z",
+  "stage": "Dev-Page dist/render3d/index.html?res=host&sim=bind, Kamera \"shore\", 1280x720, Pose am Anker eingefroren",
+  "gates": {
+    "pixelDiffPctMax": 0.05,
+    "lumaDeltaWaterMax": 0.5,
+    "scope": "Wasser-Luma/Mittelton der Wasser-Roi (Live-Page)",
+    "pass": {
+      "rendererValid": true,
+      "noJsErrors": true,
+      "waterVisible": true
+    }
+  },
+  "errors": [],
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "determinism": null,
+  "info": {
+    "calls": 28,
+    "triangles": 609642
+  },
+  "metrics": {
+    "fullFrame": {
+      "lumaMean": 46,
+      "lumaMedian": 51.81
+    },
+    "water": {
+      "pixelsSampled": 82518,
+      "pctOfFrame": 35.8,
+      "lumaMean": 31.5,
+      "lumaMedian": 28.07
+    },
+    "topColors": [
+      {
+        "color": "#413a2f",
+        "pct": 2.3
+      },
+      {
+        "color": "#423b30",
+        "pct": 1.9
+      },
+      {
+        "color": "#40392f",
+        "pct": 1.4
+      },
+      {
+        "color": "#40392e",
+        "pct": 1.3
+      },
+      {
+        "color": "#37392a",
+        "pct": 1.1
+      },
+      {
+        "color": "#413a30",
+        "pct": 1
+      },
+      {
+        "color": "#383a2b",
+        "pct": 1
+      },
+      {
+        "color": "#393b2b",
+        "pct": 1
+      }
+    ]
+  },
+  "diff": null,
+  "shot": "/home/ai/games/.evidence/m11-wasser-palette-ssot/after.png",
+  "pass": true
+}

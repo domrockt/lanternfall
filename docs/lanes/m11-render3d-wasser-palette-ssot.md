@@ -61,3 +61,66 @@ Probe: `scripts/m11-wasser-palette-probe.mjs` (kein FPS → ohne flock), statisc
 
 Belege (außerhalb git): `~/games/.evidence/m11-wasser-palette-ssot/before.{png,json}`;
 Abnahme-Kopie `shots/abnahme/m11-wasser-palette-before.png`.
+
+## K1 — Umbau (bytegleich, kein Verhaltenswechsel)
+
+`src/render3d/water.ts` (Commit `69e0b092e`):
+
+```ts
+const palRgb = (index: number): { r: number; g: number; b: number } => {
+  const v = PAL[index];
+  return { r: ((v >> 16) & 255) / 255, g: ((v >> 8) & 255) / 255, b: (v & 255) / 255 };
+};
+export const PAL_RGB_WATER = palRgb(WATER_LOOK_COLORS.water); // PAL[C.fogBlue]  = 0x3a4a5c
+export const PAL_RGB_DEEP = palRgb(WATER_LOOK_COLORS.deep);   // PAL[C.night]    = 0x101724
+```
+
+- Rechnung identisch (`((v>>16)&255)/255`), keine Float-Rundung, kein Shader-/Uniform-Umbau,
+  kein neuer Uniform, keine Änderung an Wellen/Schaum/Geometrie.
+- `tests/m11-wasser-palette-ssot.test.ts` (c) pinnt byte-exakt: `round(r*255)<<16 | …` = `0x3a4a5c`
+  bzw. `0x101724` und die Float-Kanäle `=== ((v>>16)&255)/255`. Guard (a)/(b) grün → **9/9**.
+- **Fremddatei (unvermeidbar, dokumentiert in `.dispatch/requests.md` 20:27Z):**
+  `tests/m11-fx-licht-ssot.test.ts` führte `water.ts` in seiner Allowlist mit genau diesen zwei
+  Literalen als „Folgebedarf". Der Test vergleicht die Ist-Liste **exakt**; ohne die Zeile wird er
+  durch die gewollte Änderung rot (belegt: `1 failed | 11 passed`), mit Entfernen des Eintrags
+  grün (keine Assertion geändert, nur die eingelöste Altlast-Zeile entfernt). Datei war von keinem
+  Job beansprucht (`claims.json` geprüft).
+
+Gate dieser Karte: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test` **6053/6053** grün.
+
+## K2 — Nachher-Beleg: Wertneutralität
+
+Zwei Belege, weil der Live-Render **zeitabhängig** ist (Wellen/Glints/HUD; ein Live-Pixel-Diff
+misst die Animation, nicht die Farbänderung — Befund siehe unten):
+
+1. **Live-Dev-Page** (`before.json` / `after.json`, Kamera `shore`, Wasser-ROI 35,8 %):
+
+   | Messwert | VORHER | NACHHER | Delta |
+   |---|---|---|---|
+   | Luma Wasser (Mittel) | 31,51 | 31,50 | **−0,01** |
+   | Luma Wasser (Median/Mittelton) | 28,07 | 28,07 | **0,00** |
+   | Luma Vollbild (Mittel) | 46,00 | 46,00 | 0,00 |
+   | Renderer | Mesa Intel RPL-S | Mesa Intel RPL-S | — |
+   | JS-Fehler | 0 | 0 | — |
+
+   (Der Live-Vollbild-Pixel-Diff ist **kein** Gate: zwei Läufe derselben Seite zeigen 81,4 % geänderte
+   Pixel bei identischer Luma — Animation, nicht Farbe. Deshalb Beleg 2.)
+
+2. **Deterministischer Einzelframe** (`before-det.json` / `after-det.json`): Vite-Dev-Page mit den
+   Produktionsmodulen (`TerrainRing` + `WaterSurface` + `LightsRig`), feste Zeit **T = 7,25 s**,
+   feste Kamera über Wasser (Zelle 28/50, 50,1 % Wasseranteil), 2× Render in derselben Page
+   **bitgleich** (Determinismus-Beleg). Pixelvergleich gegen das VORHER-Bild derselben Bühne
+   (VORHER-Lauf mit `git show <K0>:src/render3d/water.ts`, danach zurückgespielt):
+
+   | Gate (vorab fixiert) | Grenze | Ist |
+   |---|---|---|
+   | Pixel-Diff (Anteil Pixel mit Kanal-Delta > 0) | ≤ 0,05 % | **0,000 %** (0 von 921 600 px) |
+   | max. Kanaldelta | — | **0** |
+   | mittlere Luma-Änderung Wasser | ≤ 0,5 | **0,000** (ROI 460 771 px) |
+   | Luma-Änderung Vollbild | — | 0,000 (19,314 → 19,314) |
+   | SHA-256 `before-det.png` vs `after-det.png` | — | **identisch** (`0f170a6b…`) |
+   | Renderer-String | kein SwiftShader | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` |
+   | JS-Fehler | 0 | 0 |
+
+Belege (außerhalb git): `~/games/.evidence/m11-wasser-palette-ssot/{before,after,before-det,after-det}.{png,json}`;
+Abnahme-Kopien in git: `shots/abnahme/m11-wasser-palette-{before,after,det}.png` + `…-{before,after,det}.json`.
