@@ -14,9 +14,13 @@
  * belegt die Probe scripts/m11-water-rim-kante-probe.mjs
  * (~/games/.evidence/m11-render3d-water-rim-kante/{vorher,nachher}-rim-kante.json).
  */
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs/path bereit.
 import { readFileSync } from "node:fs";
+// @ts-ignore
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+
+declare const __dirname: string;
 
 import {
   DEEP_BASE_LUM,
