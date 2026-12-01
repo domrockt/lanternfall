@@ -195,7 +195,7 @@ jetzt plausibel“, 26/30 Silhouetten klar lesbar). Zwei „muss neu“-Befunde:
 Dazu zwei Nachbesserungs-Hinweise: crow-Spannweite 2,2 m bei 0,85 m Höhe,
 und der Bogen ist kein Lesbarkeits-Beleg (Masken-Szene ohne Lichter).
 
-## K4b (#28205): Fußpunkt-Ausgleich (AD-Befund)
+## K4b (#29439): Fußpunkt-Ausgleich (AD-Befund)
 
 Hebel in `billboards.ts` (kein Atlas, kein Rezept): `computeContentFill`
 misst jetzt zusätzlich den leeren **Bodenrand** der Zell-Pose und
@@ -234,6 +234,26 @@ springt der Gegner im Lauf). Der Kontaktbogen zeichnet die Bodenzeile jetzt
 cyan ein und schreibt den Fuß-Versatz je Zelle an (`fuss +x px`), Flieger mit
 `flieger`-Flag.
 
+### AD-Sichtprüfung Runde 2 (#29439): **PASS 4/5**
+
+Art-Director auf `nachher2-kontaktbogen.png` + Vergleichsleiste:
+
+- **Fußpunkt-Befund aus R1 nachprüfbar behoben:** 27/30 Klassen |Fuß| ≤ 0,5 px
+  (skeleton −0,0, slime +0,4, centipede ±0,5, treant −0,5); die Ausreißer sind
+  Posen, nicht Systemfehler (knight 1,0–5,6 px und gargoyle −0,3–4,7 px streuen
+  pro Richtung wie ein Schrittzyklus, horror +4,9 px ist `flieger`). Die
+  R1-Werte (bat 1,40 m, centipede 0,83 m schwebend) sind weg.
+- **Größenverhältnisse plausibel:** unabhängig nachgerechneter Maßstab über
+  alle 30 Klassen 43,9–48,0 px/m (±4 %), keine Riesen-Zwerge; 464/480
+  Richtungsframes im jeweiligen Band.
+- **Ehrliche Einschränkung, im Bogen ausgewiesen:** „30/30“ gilt für die
+  Hüllkurve (`silMax`), nicht pro Frame — crow liegt in 8/16 Richtungen bei
+  3,19–3,33 % gegen die Untergrenze 4,34 % (Flügel angelegt). Deckt sich mit
+  der Posen-Minima-Notiz in K5 (offener Punkt 1).
+- Kein 4,5, weil der Belegkanal eine Masken-Szene ohne Lichter ist und 7 Zellen
+  als schwarze Blöcke erscheinen (Lesbarkeit im beleuchteten Frame bleibt
+  Folgekarte, s. offener Punkt 4).
+
 **Zu AD-Punkt 2 (bat schwarz):** Die gebundene bat-Klasse ist KEIN
 Schmiede-Sheet, sondern das Prop-Rezept `assets/recipes/enemies/bat-prop.json`
 mit `colorRole: nightMid/night` (dunkles Nachtblau) — der Vergleich mit dem
@@ -244,6 +264,35 @@ vorbestehend (auch im Vorher-Bogen schwarz) und nicht durch diese Lane
 verursacht; Lesbarkeit im beleuchteten Frame + Rezeptfarbe ist als Folgekarte
 notiert (offener Punkt 5). Die Größenmessung (BBox in Pixeln) ist von der
 Farbe unabhängig.
+
+## Reviewer-R2 (vor K5): Kontaktschatten + Byte-Scan
+
+Der Reviewer gab im ersten Durchgang **FAIL** — zu Recht: die Kontakt-Ellipse
+bekam das füllungs-kompensierte Quad-`h` (`contactShadowScale(h)`), wuchs also
+um `1/fill` (bat 5,32 × 2,66 m unter einem 1,0-m-Tier, centipede 3,17 m).
+Die Masken-Probe blendet Bodenschatten aus, deshalb war das unbelegt.
+
+**Fix (billboards.ts):**
+
+- Neue reine Funktion `billboardShadowHeightM(quadH, fill, compensated)`
+  rechnet auf die **Körperhöhe** zurück (`quad · fill / 1,06`); Mock-Typen und
+  `o.h`-Overrides (`compensated = false`) bleiben unverändert. Beide
+  Instanz-Pfade (Sim + Probe-Override) nutzen sie. Ergebnis: Schattenhöhe =
+  `heightM` der Klasse für alle 30 Klassen (bat-Ellipse 1,10 m statt 5,32 m).
+- Der Alpha-BBox-Scan ist jetzt als reine Funktion `measureCellContent(...)`
+  exportiert; `computeContentFill` ruft sie je Zelle auf. Damit ist der
+  Byte-Scan ohne Browser testbar — inklusive der Falle „Blockkante statt
+  Zellkante“ (WIP-Fehler, 4× zu groß) und der Alpha-Schwelle > 8.
+- Richtungs-Achse im Scan explizit `ATLAS_DIRS` (Shader-/Bake-Achse,
+  `mod(facing, ATLAS_DIRS)`) statt `ATLAS_ROWS`. Heute beide 4 — die Kopplung
+  ist damit nicht mehr zufällig.
+- 5 neue Tests (`Byte-Scan + Schattenhöhe (R2)`), Datei jetzt 19/19.
+
+**Gegencheck am gerenderten Frame** (`nachher3.json`, gleiche Probe, iGPU,
+`errors: []`): 30/30 im Band, `fails []`, `meanSilOverQuad 0,803`; alle
+`cellFillY` bitgleich zu `nachher2.json` (die Extraktion verschiebt keine
+Füllung), `feetOffPx`/`silMax` nur Pixel-Jitter (skeleton 6,94 → 7,08 %,
+toad −0,1 → −2,8 px).
 
 ## K5 (#28204): Doku, Erhalt, offene Punkte
 
@@ -268,13 +317,22 @@ Nicht angefasst: `main.ts`, `worldfield.ts`, `bosses.ts`, Atlas-Erzeugung
   496 Dateien; die 5 billboards-/Zielgrößen-Pin-Dateien einzeln 54/54 grün).
 - K4b-Erhalt gegengeprüft: `nachher2.json` 30/30 im Band, Bodenklassen
   |Fuß| ≤ 2,7 px, Flieger > 0; Renderer iGPU, `errors: []`.
+- **AD-Sichtprüfung R2 (#29439): PASS 4/5** (Begründung s. K4b-Abschnitt);
+  Abnahme-Kriterium der Lane „AD ≥ 4/5 auf dem Vergleichs-Kontaktbogen“ erfüllt.
+- `tests/render3d-gegner-klassenband.test.ts` 19/19 grün (10 K3 + 4 K4b +
+  5 Reviewer-R2); volle Suite **5047/5047** (496 Dateien).
+- Reviewer-R2-Befunde behoben: Kontaktschatten aus der Körperhöhe (nicht aus
+  dem 1/fill-gestreckten Quad), Byte-Scan als reine Funktion getestet,
+  Dir-Achse `ATLAS_DIRS`. Gegencheck `nachher3.json`: 30/30 im Band,
+  Füllungen bitgleich (`cellFillY`).
 - Bosse unberührt (`bosses.ts` nicht im Diff, Bosse ≥ 15 % bleiben wie sie
   sind), Gegner-Band unverändert 6–8 % × h/1,1 ± 0,3 pp.
 
 **Offene Punkte / nicht Teil dieser Lane:**
 
 1. **Posen-Minima:** Einzelne Animationsposen liegen knapp unter der
-   Bandunterkante (crow 3,33 %, slime 3,47 %) — Folge eines Hüllkurven-Fits.
+   Bandunterkante (crow 3,33 %, slime 3,47 %; AD-R2 zählt crow in 8/16
+   Richtungen bei 3,19–3,33 % gegen 4,34 %) — Folge eines Hüllkurven-Fits.
    Wenn im Spiel „gekrümmte“ Posen zu klein wirken, wäre der Hebel ein
    Per-Frame-Fit mit Pumpe-Gefahr (eigene Karte, AD-Entscheidung).
 2. **Bosse:** Zielgröße ≥ 15 % bei 2,4–3,0 m ist separat zu messen (nicht in
@@ -288,14 +346,30 @@ Nicht angefasst: `main.ts`, `worldfield.ts`, `bosses.ts`, Atlas-Erzeugung
    `crow` hat bei 0,85 m Höhe ~3,3 m Spannweite (AD-Nachbesserung). Beides ist
    Rezept-/Atlas-Thema (nicht in dieser Lane geclaimt) — Beleg:
    `nachher2.json` (`silW`, `cellFillY`), Bogen-Zellen 3/7.
+   AD-R2 verschärft: crow misst 157 px Breite (≈3,4 m) bei 40 px Höhe und wird
+   vom 160-px-Tile angeschnitten; centipede hat `fill` 0,12 → Quad 18,3 %
+   Bildhöhe (≈8× Leerfläche/Overdraw) bei 2,22 % sichtbarer Silhouette. Beides
+   braucht eine Breiten-/Masse-Regel bzw. einen Atlas-Zuschnitt — eigene Karte,
+   nicht in K4b nachgedreht.
+   **Breite generell ungemessen (Reviewer-R2):** die Probe prüft nur die
+   Y-Achse. Da uniform skaliert wird, wächst mit der Höhe auch die Breite
+   (bat-Quad 4,84 m, centipede 2,88 m bei 2,19 % Höhe); `silW` steht im JSON,
+   wird aber von keinem Kriterium bewertet. Ein Kriterium „`silW` ≤ 2·h bzw.
+   Bildbreiten-Anteil“ fehlt.
 5. **Nachbar-Karte** (nicht meine): Bei `render3d-zielgroesse-klassen` liegt
    noch der Weltmaß-Selbstzertifikat-Vergleich (`after-k2.json`, bog_rat
    4,29 %) im Doku-Text; die gerenderte Silhouette ist 4,31–4,58 % — zufällig
    nahe, aber die Zahl war methodisch falsch. Vermerk für Board-Hygiene.
+6. **Sheet-Bind-Sprung (Reviewer-R2, nit):** Nicht-reale Typen bekommen vor
+   dem asynchronen `applySheets` den 1,06-Faktor nicht — beim Bind springen
+   sie um +6 %. Der Sprung passiert nur beim Boot (einmalig), ist aber sichtbar,
+   wenn das Laden lange dauert. Fix wäre, den Faktor auch im Mock-Pfad
+   anzuwenden (ändert Mock-Höhen — eigene Karte).
 
 **Belege:** `~/games/.evidence/m11-render3d-gegner-klassenband/`
 (`vorher.json`, `nachher.json`, `nachher2.json` (K4b + Fußspalte),
-`vorher-kontaktbogen.png`, `nachher-kontaktbogen.png`,
-`nachher2-kontaktbogen.png`, `debug*.json/png` aus dem WIP-Probe).
+`nachher3.json` (Reviewer-R2-Gegencheck), `vorher-kontaktbogen.png`,
+`nachher-kontaktbogen.png`, `nachher2-kontaktbogen.png`,
+`nachher3-kontaktbogen.png`, `debug*.json/png` aus dem WIP-Probe).
 Abnahme-Bilder in git: `shots/abnahme/m11-gegner-klassenband-nachher.png`
 (K4b-Stand) und `shots/abnahme/m11-gegner-klassenband-vorher-nachher.png`.

@@ -551,6 +551,57 @@ export function enemyBillboardHeightM(classHeightM: number, contentFill: number)
 }
 
 /**
+ * Rein (Reviewer-R2-Fix): **Körperhöhe** aus der kompensierten Quad-Höhe —
+ * Rückrechnung von `enemyBillboardHeightM`. Das Quad ist seit K2 um
+ * 1/Zellfüllung gestreckt (plus 1,06 Hüllkurven-Faktor); der Kontaktschatten
+ * gehört aber zur FIGUR, nicht zum transparenten Planenrand. Ohne diese
+ * Rückrechnung wuchs die Ellipse um 1/fill: centipede 8,5× (3,17 m), bat 4,8×
+ * (5,32 m) unter einem 1,0-m-Tier — Reviewer-Befund zu `contactShadowScale(h)`.
+ * `compensated = false` (Mock/Fallback, `o.h`-Override) ⇒ unverändert.
+ */
+export function billboardShadowHeightM(
+  quadHeightM: number, contentFill: number, compensated: boolean,
+): number {
+  if (!compensated) return quadHeightM;
+  const fill = Number.isFinite(contentFill) && contentFill > 0 ? Math.max(0.05, contentFill) : 1;
+  return (quadHeightM * fill) / ENEMY_ENVELOPE_TARGET_FACTOR;
+}
+
+/**
+ * Rein (Reviewer-R2): Alpha-BBox EINER Atlas-Zelle aus dem RGBA8-Byte-Puffer
+ * des Bakes messen. `cellCol`/`cellRow` sind ABSOLUTE Zell-Koordinaten im
+ * Atlas, `cell` die Zellkante in px. Rückgabe:
+ *   fill          = sichtbare Körperhöhe / Zellhöhe (0..1, 0 = leer)
+ *   bottomPadFrac = leere Zeilen unter dem Körper / Zellhöhe
+ * Bewusst frei von WebGL, damit der Byte-Scan (und die Falle „Blockkante statt
+ * Zellkante“ — WIP-Fehler, der alle Klassen 4× zu groß skalierte) als reine
+ * Funktion getestet werden kann. Alpha-Schwelle > 8 wie im Bake-Pfad.
+ */
+export function measureCellContent(
+  data: ArrayLike<number>, width: number, cellCol: number, cellRow: number, cell: number,
+): { fill: number; bottomPadFrac: number } {
+  const ox = cellCol * cell;
+  const oy = cellRow * cell;
+  let top = -1;
+  let bottom = -1;
+  for (let y = 0; y < cell; y++) {
+    const row = oy + y;
+    let hit = false;
+    for (let x = 0; x < cell; x++) {
+      if (data[(row * width + ox + x) * 4 + 3] > 8) { hit = true; break; }
+    }
+    if (hit) {
+      if (top < 0) top = row;
+      bottom = row;
+    }
+  }
+  if (top < 0) return { fill: 0, bottomPadFrac: 0 };
+  return {
+    fill: (bottom - top + 1) / cell,
+    bottomPadFrac: (oy + cell - (bottom + 1)) / cell,
+  };
+}
+/**
  * Rein (Test K4-Nachbesserung): Fußpunkt-Ausgleich. Die Billboard-Plane hängt
  * an ihren FÜSSEN (`geo.translate(0, 0.5, 0)`, pos.y = Boden), die Zelle ist
  * unten aber nicht immer voll: der sichtbare Körper beginnt `bottomPadFrac`
@@ -1042,34 +1093,22 @@ export class BillboardLayer {
       const by = Math.floor(b / blocks);
       let maxFrac = 0;
       let maxPad = 0;
-      for (let dir = 0; dir < ATLAS_ROWS; dir++) {
+      // Richtungs-Achse ist ATLAS_DIRS (Shader-/Bake-Achse `mod(facing, ATLAS_DIRS)`),
+      // nicht ATLAS_ROWS — heute beide 4, die Kopplung ist damit explizit.
+      for (let dir = 0; dir < ATLAS_DIRS; dir++) {
         for (let frame = 0; frame < ATLAS_COLS; frame++) {
-          const ox = (bx * ATLAS_COLS + frame) * cell;
-          const oy = (by * ATLAS_ROWS + dir) * cell;
-          let top = -1;
-          let bottom = -1;
-          for (let y = 0; y < cell; y++) {
-            const row = oy + y;
-            let hit = false;
-            for (let x = 0; x < cell; x++) {
-              if (data[(row * width + ox + x) * 4 + 3] > 8) { hit = true; break; }
-            }
-            if (hit) {
-              if (top < 0) top = row;
-              bottom = row;
-            }
-          }
-          if (top >= 0) {
-            const frac = (bottom - top + 1) / cell;
-            // Fußpunkt (K4b): Bodenrand der ZELL-POSE, die die Hüllkurve
-            // definiert (höchste Silhouette = Kompositions-Pose im Bogen).
-            // Diese Pose steht auf dem Grund; Lauf-/Flügelposen haben einen
-            // anderen Bodenrand und weichen natürlich um wenige Pixel ab
-            // (kein Per-Pose-Offset — sonst springt der Gegner im Lauf).
-            if (frac > maxFrac) {
-              maxFrac = frac;
-              maxPad = (oy + cell - (bottom + 1)) / cell;
-            }
+          const cellCol = bx * ATLAS_COLS + frame;
+          const cellRow = by * ATLAS_ROWS + dir;
+          const m = measureCellContent(data, width, cellCol, cellRow, cell);
+          if (m.fill <= 0) continue;
+          // Fußpunkt (K4b): Bodenrand der ZELL-POSE, die die Hüllkurve
+          // definiert (höchste Silhouette = Kompositions-Pose im Bogen).
+          // Diese Pose steht auf dem Grund; Lauf-/Flügelposen haben einen
+          // anderen Bodenrand und weichen natürlich um wenige Pixel ab
+          // (kein Per-Pose-Offset — sonst springt der Gegner im Lauf).
+          if (m.fill > maxFrac) {
+            maxFrac = m.fill;
+            maxPad = m.bottomPadFrac;
           }
         }
       }
@@ -1131,6 +1170,16 @@ export class BillboardLayer {
     // Untergrenze nur gegen Entartung (leere/kaputte Zelle): sehr flache
     // Kreaturen (centipede ~0,13) müssen ihre echte Hüllkurve behalten.
     return Math.max(0.05, f);
+  }
+
+  /**
+   * Reviewer-R2-Fix: Höhe für die Kontakt-Ellipse. Der Körper ist
+   * `quadHeight × fill / 1,06`, nicht das gestreckte Quad — sonst wächst der
+   * Schatten um 1/fill (bat 5,32 m, centipede 3,17 m). Mock-Typen und
+   * `o.h`-Overrides werden nicht kompensiert und bleiben unverändert.
+   */
+  private shadowHeightFor(type: number, quadH: number, compensated: boolean): number {
+    return billboardShadowHeightM(quadH, this.contentFillForType(type), compensated);
   }
 
   /**
@@ -1303,7 +1352,8 @@ export class BillboardLayer {
       // Umrechnung ist gepinnt (tests/render3d-billboard-licht.test.ts);
       // Anhebung über Konvexität, Sample am Ellipsenrand (±0.6 m, K1:
       // Ellipse versank auf dem Laternen-Hügel).
-      const s = contactShadowScale(h);
+      // Reviewer-R2: Höhe der FIGUR, nicht des gefüllungs-gestreckten Quads.
+      const s = contactShadowScale(this.shadowHeightFor(type, h, this.atlas.isRealType(type)));
       const hNE = heightNearest(sim.x[i] + 0.6, sim.z[i] + 0.6);
       const hSE = heightNearest(sim.x[i] + 0.6, sim.z[i] - 0.6);
       const hSW = heightNearest(sim.x[i] - 0.6, sim.z[i] - 0.6);
@@ -1365,7 +1415,9 @@ export class BillboardLayer {
       d[i * 3 + 1] = o.frame;
       d[i * 3 + 2] = this.facingOverride ?? o.facing;
 
-      const s = contactShadowScale(h);
+      const s = contactShadowScale(
+        this.shadowHeightFor(type, h, o.h === undefined && this.atlas.isRealType(type)),
+      );
       const hNE = heightNearest(o.x + 0.6, o.z + 0.6);
       const hSE = heightNearest(o.x + 0.6, o.z - 0.6);
       const hSW = heightNearest(o.x - 0.6, o.z - 0.6);

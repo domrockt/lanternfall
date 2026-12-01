@@ -31,9 +31,11 @@ import {
   billboardClassHeightM,
   billboardGroundOffsetM,
   billboardMinScreenFactor,
+  billboardShadowHeightM,
   billboardWispDarkBoost,
   enemyBillboardHeightM,
   enemyEnvelopeHeightM,
+  measureCellContent,
 } from "../src/render3d/billboards";
 import {
   ATLAS_COLS,
@@ -297,6 +299,96 @@ describe("m11-render3d-gegner-klassenband: Fußpunkt (K4b, AD-Befund #28203)", (
         // 3 px = 0,05 m bei 25 m; größere Abweichung = Fußpunkt-Regression.
         expect(Math.abs(v.feetOffPx), `${id} Fuß auf Grund`).toBeLessThanOrEqual(3);
       }
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Reviewer-R2-Befunde: (1) Kontaktschatten erbte die Füllungs-Kompensation,
+// (2) der Byte-Scan war nur über die Browser-Probe geprüft (zirkulär).
+// ---------------------------------------------------------------------------
+describe("m11-render3d-gegner-klassenband: Byte-Scan + Schattenhöhe (R2)", () => {
+  /** Synthetischer RGBA8-Atlas: `cols`×`rows` Zellen à `cell` px, alle leer. */
+  function blankAtlas(cols: number, rows: number, cell: number): Uint8Array {
+    return new Uint8Array(cols * cell * rows * cell * 4);
+  }
+  function paint(
+    data: Uint8Array, width: number, cell: number,
+    col: number, row: number, y0: number, y1: number, alpha = 255,
+  ): void {
+    for (let y = y0; y <= y1; y++) {
+      const py = row * cell + y;
+      for (let x = 0; x < cell; x++) {
+        data[(py * width + col * cell + x) * 4 + 3] = alpha;
+      }
+    }
+  }
+
+  it("misst Füllhöhe und Bodenrand relativ zur ZELLKANTE (nicht zur Blockkante)", () => {
+    const cell = 8;
+    const cols = 2;
+    const rows = 2;
+    const width = cols * cell;
+    const data = blankAtlas(cols, rows, cell);
+    // Zelle (0,0): Körper in den Zeilen 2..5 → 4 von 8 px, 2 px Bodenrand.
+    paint(data, width, cell, 0, 0, 2, 5);
+    const m = measureCellContent(data, width, 0, 0, cell);
+    expect(m.fill).toBeCloseTo(4 / 8, 6);
+    expect(m.bottomPadFrac).toBeCloseTo(2 / 8, 6);
+    // Der WIP-Fehler war `/ blockEdge` (4× zu klein) — hier explizit ausgeschlossen.
+    expect(m.fill).not.toBeCloseTo(4 / 32, 3);
+    // Nachbarzellen bleiben unberührt (Indexierung col/row, keine Vertauschung).
+    expect(measureCellContent(data, width, 1, 0, cell).fill).toBe(0);
+    expect(measureCellContent(data, width, 0, 1, cell).fill).toBe(0);
+    expect(measureCellContent(data, width, 1, 1, cell).fill).toBe(0);
+  });
+
+  it("zeilenweise Unterscheidung: Körper in Zelle (1,1) landet nicht in (0,1)", () => {
+    const cell = 8;
+    const width = 2 * cell;
+    const data = blankAtlas(2, 2, cell);
+    paint(data, width, cell, 1, 1, 4, 7); // untere Hälfte von Zelle (1,1)
+    const target = measureCellContent(data, width, 1, 1, cell);
+    expect(target.fill).toBeCloseTo(4 / 8, 6);
+    expect(target.bottomPadFrac).toBeCloseTo(0, 6);
+    expect(measureCellContent(data, width, 0, 1, cell).fill).toBe(0);
+    expect(measureCellContent(data, width, 1, 0, cell).fill).toBe(0);
+  });
+
+  it("Alpha-Schwelle > 8 (wie im Bake): 8 zählt nicht, 9 zählt", () => {
+    const cell = 8;
+    const width = cell;
+    const faint = blankAtlas(1, 1, cell);
+    paint(faint, width, cell, 0, 0, 0, 7, 8);
+    expect(measureCellContent(faint, width, 0, 0, cell).fill).toBe(0);
+    const visible = blankAtlas(1, 1, cell);
+    paint(visible, width, cell, 0, 0, 0, 7, 9);
+    expect(measureCellContent(visible, width, 0, 0, cell).fill).toBe(1);
+  });
+
+  it("Kontaktschatten nutzt die Körperhöhe, nicht das gestreckte Quad", () => {
+    // bat: fill 0,219 → Quad wäre 4,84 m; Schatten muss ~1,0 m bleiben
+    // (vor dem Fix: sx = 4,84·1,1 = 5,32 m unter einem 1,0-m-Tier).
+    const batQuad = enemyBillboardHeightM(1.0, 0.219);
+    const batShadow = billboardShadowHeightM(batQuad, 0.219, true);
+    expect(batShadow).toBeCloseTo(1.0, 6);
+    expect(batShadow * 1.1).toBeLessThan(1.2); // Ellipse ≤ 1,2 m statt 5,32 m
+    // centipede (fill 0,125): 0,34 m Tier, Quad 2,88 m, Schatten 0,34 m.
+    const centQuad = enemyBillboardHeightM(0.34, 0.125);
+    expect(billboardShadowHeightM(centQuad, 0.125, true)).toBeCloseTo(0.34, 6);
+    // Ohne Kompensation (Mock/Fallback, o.h-Override) bleibt alles wie bisher.
+    expect(billboardShadowHeightM(2.5, 0.2, false)).toBe(2.5);
+    // Entartete Füllung: keine Division durch 0, keine Vergrößerung.
+    expect(billboardShadowHeightM(1.5, 0, true)).toBeCloseTo(1.5 / ENEMY_ENVELOPE_TARGET_FACTOR, 6);
+    expect(billboardShadowHeightM(1.5, NaN, true)).toBeCloseTo(1.5 / ENEMY_ENVELOPE_TARGET_FACTOR, 6);
+  });
+
+  it("alle 30 Klassen: Schattenhöhe = Klassen-heightM (kein 1/fill-Wachstum)", () => {
+    for (const m of MEASURED) {
+      const quad = enemyBillboardHeightM(m.h, m.fill);
+      const shadow = billboardShadowHeightM(quad, m.fill, true);
+      expect(shadow, `${m.id} Schatten = Körper`).toBeCloseTo(m.h, 6);
+      expect(shadow, `${m.id} Schatten ≤ Quad`).toBeLessThanOrEqual(quad + 1e-9);
     }
   });
 });
