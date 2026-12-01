@@ -1,0 +1,6 @@
+m11-render3d-decal-lichtterm — Mond-/Hemisphaeren-Term in DETAIL_FRAG (src/render3d/details.ts:756-778).
+ERGEBNIS: flache Boden-Decals tragen nachts ausserhalb des Laternenkreises +10,55 Luma ueber dem Boden (77,1 % der Pixel >= +6; VORHER -36,41 / 1,6 %); innen Δ 0,84 (keine Doppel-Aufhellung), Gras +6,6 %, Schilf +5,6 %, Pilzlicht 0,0, Draw-Calls +0, Uniforms +2, p95 0,3 ms, 0 JS-Fehler, Renderer Mesa/Intel.
+HEBEL: details.ts:653-720 (Konstanten + JS-Spiegel decalMoonAmount/decalBrightTaper) und :756-778 (moonTerm: uLightDir aus lights.ts MOON_DIR, MOON_GROUND_TINT, Laternenmaske 2,45-5,5 m, AD-R1 Luma-Daempfung 0,06-0,30 linear, isMush aus).
+AD: Lichtterm selbst 4/5 PASS (AD-R2); Gesamtbild 3/5, weil die Sichtziele Kiesel/Laub/Halme und Aussenboden-Textur an fremden Claims haengen (assets/world/detail-set.ts, worldfield/groundtex.ts) — dort als Resthebel dokumentiert.
+ABNAHME: npm run build rc=0, npx tsc --noEmit rc=0, npx vitest run 5987/5987 (eigene 14), Probe-Gates G1-G8 gruen.
+BELEGE: ~/games/.evidence/m11-render3d-decal-lichtterm/ (probe.json before/after, scene/, 1280x720-PNGs) + shots/abnahme/m11-decal-lichtterm-*.png. Doku: docs/lanes/m11-render3d-decal-lichtterm.md.
