@@ -224,3 +224,24 @@ grün (Korridor 1–5 + Vorher-BBox ±15 %) + neu:
   Fastweiß-Anteil ≤ 35 %.
 
 Ergebnis: **176 Assertions grün**, `npx tsc --noEmit` rc=0.
+
+## K5 — Abschluss (ohne `.lane-done`)
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npx tsc --noEmit` | rc=0 |
+| `npm run build` | rc=0 (17 Prop-GLBs nach `dist/v2/props`) |
+| volle Suite `npx vitest run` | **5507 Tests / 514 Dateien grün**, rc=0 |
+| Abnahme-Lauf JS-Fehler | 0 (`m11-fx-zielbild-ad-ad3.json`, `errors: []`) |
+| Renderer-String | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — gültig (kein SwiftShader) |
+| Doku | diese Datei + Belege in `~/games/.evidence/m11-render3d-fx-atlas-feinschliff/` |
+
+Ein Lauf der vollen Suite lief vorher in einen **5-s-Timeout** von
+`src/worldgen/terrain.test.ts` (Parallel-Last, 5,2 s statt des 5-s-Limits);
+allein und im zweiten Volllauf grün (1,4 s / 5507 Tests) — Flake, kein
+Zusammenhang mit den FX-Sprites (Worldgen importiert kein FX).
+
+**`.lane-done` bewusst NICHT angelegt:** Kriterium „storm als Blitz lesbar im
+M25-Bild" hängt am fremden Modulator (`src/render3d/weaponsVfx.ts`, Job-Zeile in
+`~/games/.dispatch/requests.md`). Karte K4 ist `blocked`, K5 bis auf
+`.lane-done` erfüllt; die Lane endet hier ordentlich ohne `lane-done`.
