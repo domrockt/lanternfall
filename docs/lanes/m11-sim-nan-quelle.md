@@ -20,7 +20,7 @@ Claims), ebenso `tests/render3d-worldfield-nan-halt.test.ts`.
 Probe `scripts/m11-sim-nan-quelle-probe.mjs` (kein src-Edit, Messpfad ohne
 route-Patch/Shims): echter v2-Entry `src/render3d/index.html?sim=bind`, Bot,
 Kampf an (Default), keine Pose-Pins. Im Probe-Browser wird
-`RealSimBindSource.prototype.stepTick` gepatcht und **nach jedem Sim-Tick**
+`SimBindSource.prototype.stepTick` gepatcht und **nach jedem Sim-Tick**
 `Number.isFinite` auf `x/y/vx/vy` von Spieler, allen Gegnern und aktiven
 Bossen geprüft (Projektile/Gems als Rechenketten-Kontext). Beim ersten NaN
 wird der Lauf gestoppt und Entität/Felder/hp/Tick/letzte 20 Sim-Events
@@ -84,6 +84,52 @@ Die Eingaben sind im Bot-Drift nachweislich endlich; deshalb kein Fix.
 `k1-replay-20min.json`, `vorher.json` (Negativ-Digest), Screenshots
 `k1-*.png`.
 
+## K2 — Endgame-Burst: der Stressfall der Vorgänger-Lane
+
+Der dokumentierte NaN-Stressfall ist der **Endgame-Burst** (500 Gegner per
+Debug-Spawn, 855 232 gezählte NaN-`heightNearest`-Aufrufe,
+`m11-perf-endgame-burst-budget.md`). Die Probe hat dafür erzwungene
+Randbedingungen (`--burst-count/--burst-after/--burst-ticks`): dichter Ring um
+den Bot, danach weiter `stepTick()` mit Per-Tick-Check.
+
+| Lauf | Basis-Tick | Burst | geprüfte Ticks | Entitäten nach Spawn | erster NaN | JS-Fehler |
+|---|---|---|---|---|---|---|
+| `replay` (`k2-burst-1000.json`) | 55 000 (≈15,3 min) | **1 000 `bog_rat`** am Ring | 62 133 | 1 002 | **keiner** | 0 |
+
+**Auch unter 1000 gleichzeitig lebenden Gegnern + Kampf entsteht keine
+nicht-finite Sim-Koordinate** (7200 Ticks = 2 Sim-Minuten nach dem Burst).
+
+### Rechenkette und Erst-Erzeuger (Code, belegt)
+
+Alle Schreibzugriffe auf Sim-Positionen laufen über diese Stellen:
+
+| Stelle | Wert kommt aus | Endlich, solange … |
+|---|---|---|
+| `src/render3d/simSource.ts:710-713` | `stepEnemyMovement` → `soa.x/y/vx/vy` | Eingaben endlich (unten geprüft) |
+| `src/render3d/simSource.ts:733-739` | Boss `b.x += b.dirX·speed·dt`, danach `clampWorld` | `b.x`, `dirX`, `speed`, `dt` endlich; `dirX = ddx/dist` nur bei `dist > 0.0001` |
+| `src/render3d/simSource.ts:814-844` | `spawnAt` → `clampSpawnPoint` | Spawn-Position/Ringwinkel endlich |
+| `src/sim/systems-movement.ts:stepEnemyMovement` | `x0 + (move·speed + vx + sep·speed·1.2)·dt`, dann `clampWorld` | siehe Kandidaten-Audit: Normalisierung `hypot(...) || 1`, Separation mit `fallbackDir`, `clampKnockbackSpeed` |
+| `src/render3d/simSource.ts:1378-1412` (`mirrorRenderView`) | `pxToM(soa.x/y)` bzw. `PARK_M` | SoA endlich; tote/leere Slots = `PARK_M` (‑1000, finit) |
+
+Damit ist die Rechenkette vollständig: **es gibt keinen beobachteten
+Erst-Erzeuger**. Die Stellen, die NaN nur *weiterreichen* würden
+(`knockbackVector`, `stepPlayerMovement`-Schwelle, `clampWorld`,
+`clampKnockbackSpeed`), bekommen im Bind-Pfad nachweislich endliche Eingaben
+(Bot: `cos/sin·0,6`, `dt=1/60`, `speed=64`, `terrainFactor=1`; Spawn- und
+Boss-Pfade endlich; Separation NaN-sicher). Die Behauptung der Vorgänger-Lane
+(„Sim-Entität mit NaN im Bot-Drift“) ist damit widerlegt: ihre eigene
+Drift-Aufzeichnung zeigt 0–1 lebende Gegner und keinen Kampf/knockback.
+
+**K2-Urteil: kein reproduzierbarer Erst-Erzeuger in `src/sim/` (oder im
+Bind-Bridge-Code) → kein Quell-Fix.** Ein zusätzlicher Guard wäre der im
+Briefing verbotene Blind-Fix („einen zweiten Guard zu bauen ist KEIN Fix“).
+Der dokumentierte Endgame-NaN der Perf-Lane ist damit **nicht** als
+Sim-Positions-NaN bestätigt; seine `heightNearest`-NaN-Aufrufe stammen aus dem
+Probe-Aufbau (Pose-Pin/30×-Shim + Messfenster), nicht aus einer belegten
+Sim-Entität.
+
+## K3 — Regressionstest (folgt in Karte #31188)
+
 ## Offene Punkte
 
 - **Bot-Drift-Szene ist kein NaN-Erzeuger** (20-min-Limit, 62 529 Ticks per
@@ -92,5 +138,6 @@ Die Eingaben sind im Bot-Drift nachweislich endlich; deshalb kein Fix.
   **nicht bestätigt**; ihre eigene Drift-Aufzeichnung zeigt 0–1 lebende Gegner
   (kein Kampf-/Knockback-Pfad).
 - Der dokumentierte NaN-Stressfall ist der **Endgame-Burst** (500 Gegner,
-  Debug-Spawn). Er wird in dieser Lane als erzwungene Randbedingung separat
-  geprüft (K2); ein src-Fix folgt nur bei belegtem Erst-Erzeuger (K3).
+  Debug-Spawn). In K2 mit **1 000 Gegnern** + Kampf über 7 200 Ticks geprüft:
+  0 NaN, 0 JS-Fehler (`k2-burst-1000.json`). Ein src-Fix folgt nur bei
+  belegtem Erst-Erzeuger — es gibt keinen.
