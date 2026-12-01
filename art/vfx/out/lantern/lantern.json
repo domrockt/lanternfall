@@ -35,7 +35,7 @@
   6,
   7
  ],
- "notes": "v1 = Styleguide 4.6: Laterne 10x13 mit emberShadow-Rahmen (deckend alpha), Kappe/Fuss/Kette in denselben Zeilen, Flamme <= 4x6 im Glas (add, Dauer-Ausnahme). Auftauchen F1-F3 klein->gross ueber scales (kein Mesh-Scaling), Flacker-Loop F4-F7 mit hold 3/2/4/2 = 150/100/200/100 ms 1:1 aus dem Guide, F8 Flamme schrumpft, F9 Woelkchen fog (alpha). Orbit-Spur als runde Nachbilder (amber->flame->emberOrange, add) mit drift pro Frame; Lichtpool 3 harte Baender 8x5/14x9/20x13 unter der Laterne (ground, add). Flacker-Phasen sind hier pro Instanz eine Phase; die Phasenverschiebung mehrerer Laternen macht die Bind-Lane (Offset je Instanz). R2: Orbit-Spur sitzt fest HINTER der Laterne (drift 0, sonst loest sie sich vom Koerper); Animation der Spur ueber frame_levels (Helligkeit) statt Positionsdrift - die Orbitbewegung selbst macht die Bind-Lane (Position je Frame/Instanz).",
+ "notes": "v1 = Styleguide 4.6: Laterne 10x13 mit emberShadow-Rahmen (deckend alpha), Kappe/Fuss/Kette in denselben Zeilen, Flamme <= 4x6 im Glas (add, Dauer-Ausnahme). Auftauchen F1-F3 klein->gross ueber scales (kein Mesh-Scaling), Flacker-Loop F4-F7 mit hold 3/2/4/2 = 150/100/200/100 ms 1:1 aus dem Guide, F8 Flamme schrumpft, F9 Woelkchen fog (alpha). Orbit-Spur als runde Nachbilder (amber->flame->emberOrange, add) mit drift pro Frame; Lichtpool 3 harte Baender 8x5/14x9/20x13 unter der Laterne (ground, add). Flacker-Phasen sind hier pro Instanz eine Phase; die Phasenverschiebung mehrerer Laternen macht die Bind-Lane (Offset je Instanz). R2: Orbit-Spur sitzt fest HINTER der Laterne (drift 0, sonst loest sie sich vom Koerper); Animation der Spur ueber frame_levels (Helligkeit) statt Positionsdrift - die Orbitbewegung selbst macht die Bind-Lane (Position je Frame/Instanz). R3 (aus dem 6-Waffen-Bogen): Flamme fuellt das Glas fast ganz (Breite 4/4/3/4), sonst liest der Rahmen als Streifen statt als Laterne.",
  "blends": [
   "add",
   "alpha"
@@ -85,11 +85,11 @@
    0.2
   ],
   "silhouette_delta_pct": [
-   77.3,
-   83.9,
-   11.0,
-   17.6,
-   17.6,
+   78.3,
+   86.4,
+   9.2,
+   13.5,
+   13.5,
    12.7,
    16.0,
    94.9
