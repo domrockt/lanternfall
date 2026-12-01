@@ -1,0 +1,20 @@
+Lane m11-render3d-levelup-wahl-echt — FERTIG
+
+Ist (vorher): Level-up-Wahl war Kosmetik. Panel-Offers (hud.ts, levelupOfferSeed(level))
+und Grant-Offers (powerups.ts consumeLevelUp, eigener RNG) waren zwei Quellen; der Grant
+lief im LEVEL_UP-Ereignis mit Angebot 0 (Baseline: Panel bot flail 3, Build bekam flail 2;
+Taste/Maus aenderten nichts; 17/37/37 Ticks bei offenem Panel).
+
+Jetzt: Spielermodus puffert die Panel-Offers (eine SSOT), haelt die Sim an und grantet
+nach der Wahl offers[i] via grantLevelUp — Tastatur 1-3/Pfeile+Enter UND Maus/Touch
+(pointerdown -> levelupCardIndexAt). Bot-Pfad bitgleich (consumeLevelUp, Angebot 0).
+
+Messwerte (after.json, Mesa RPL-S, 0 JS-Fehler): 3 Level-Ups, Picks Index 0 (Taste 1),
+1 (Taste 2), 2 (Maus-Kartenmitte) landen GEWAEHLT == ANGEWENDET im Build;
+Tick-Delta bei offenem Panel 0 (vorher 17/37/37), danach 42-46 Ticks/0,7 s;
+640x360 Maus-Pick ember NEU; Timeout-Fallback live: 21,7 s, Angebot 0, Sim laeuft weiter.
+Tests: 19/19 neu + volle Suite 541 Dateien / 5833 Tests gruen; npm run build rc=0.
+
+Offen: Touch auf dem Redmi Pad nicht am Geraet gemessen (gleicher Pointer-Pfad, Geometrie
+aufloesungsunabhaengig); Bot-Modus zeigt weiterhin ein Panel ohne Build-Wirkung (bewusst).
+Details: docs/lanes/m11-render3d-levelup-wahl-echt.md

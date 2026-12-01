@@ -53,3 +53,80 @@ keyboardPick            true*   (*dito: schliesst, ohne Grant)
    wie das gerenderte Panel).
 4. Bot/`combatMode !== "player"`: Sofort-Grant von Angebot 0 über den bisherigen
    `consumeLevelUp()`-Pfad — unverändert, bitgleich.
+
+## Umsetzung (K1–K3, Commits)
+
+| Karte | Commit | Datei | Inhalt |
+|---|---|---|---|
+| K1 | `db6fee459` | `src/render3d/powerups.ts` | `grantLevelUp(offers, index)` → `applyOffer(offers[index])`; Bounds-Check (nicht ganzzahlig/außerhalb/leer) = stiller No-op; kein RNG. `consumeLevelUp()` (Bot) unverändert: eigener RNG, Angebot 0. |
+| K2 | `f0510a05b` | `src/render3d/hud.ts` | `begin(level, weapons, passives)` erzeugt die Angebote EINMAL beim Ereignis (Angebots-SSOT); `pick(index)`/Timeout liefern `LevelupResolution {level, offers, index, timeout}`; `takeResolution()` genau einmal. `levelupCardRects(viewportW, viewportH)` + `levelupCardIndexAt(x, y, w, h, count)` rein/ohne DOM — `levelupPanelViewModel` nutzt dieselben Rechtecke (kein zweites Layout). |
+| K3 | `90c3d6428` | `src/render3d/main.ts` | Spielermodus (`combatMode === "player"`): LEVEL_UP → `begin()` statt Sofort-Grant; `levelupPaused = playerCombat && levelupFeed.open` → **kein** `source.advance(dt)`; `panelClockS += dt` trägt Timeout/Render-Uhr; im Frame `takeResolution()` → `grantLevelUp(res.offers, res.index)`; `pointerdown` auf das Canvas → `levelupCardIndexAt` (Client → Backing → Content-Auflösung via `hudContentScaleStep`). Taste 1–3 / Pfeile+Enter nutzen denselben `pick`-Vertrag. Bot-Pfad unverändert. |
+| K4 | `cefbbd059` | `tests/render3d-levelup-wahl-echt.test.ts` | 19 Pins (a)–(e) siehe unten. |
+| K5 | `ded966ea7` | `scripts/m11-levelup-wahl-echt-probe.mjs` | Probe + Abnahme-Shots. |
+
+**Vertragsänderung (begründet):** zwei Rohtext-Pins erwarteten
+`levelupFeed.fields(sim.time, …)` (`tests/render3d-hud-levelup-panel.test.ts`,
+`tests/render3d-levelup-anschluss.test.ts`). Sie pinnen jetzt `panelClockS`:
+mit `sim.time` würde der 20-s-Timeout mit der (korrekt stehenden) Sim einfrieren
+— der alte Pin hielt also den Zustand fest, in dem die Welt im Panel *weiterlief*.
+Alle übrigen Pins (`tests/simsource-levelup.test.ts` Grant-Menge/IDs,
+hud-levelup-panel-Semantik, anschluss-Fan-out) blieben unverändert grün.
+
+## Belege (K5, nach dem Fix)
+
+`scripts/m11-levelup-wahl-echt-probe.mjs after` →
+`~/games/.evidence/m11-render3d-levelup-wahl-echt/after.json`; Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (kein SwiftShader),
+0 JS-Fehler, alle Gates grün:
+
+| Level | Eingabe | gewählt | Build VOR → NACH | angewendet | Tick-Delta offen | Ticks danach |
+|---|---|---|---|---|---|---|
+| L2 | Taste `1` | Index 0 `flail 2` | `flail 1` → `flail 2` | ja | 0 | 46 / 0,7 s |
+| L3 | Taste `2` | Index 1 `flail 3` | `flail 2` → `flail 3` | ja | 0 | 42 / 0,7 s |
+| L4 | **Maus** Kartenmitte (818, 383) | Index 2 `heart 1` | `+ p:heart:1` | ja | 0 | 42 / 0,7 s |
+| L5 | **Maus** 640×360 Karte 2 | Index 1 `ember 1` (NEU) | `+ w:ember:1` | ja | — | — |
+
+`gewaehlt == angewendet` in allen Fällen; `noGrantBeforeChoice` = wahr
+(Build bei offenem Panel unverändert — der Grant wartet auf die Wahl).
+
+**Timeout-Fallback live** (`~/games/.evidence/…/timeout-fallback.json`): ohne
+Eingabe schließt das Panel nach 21,7 s Wanduhr, `resolution {index: 0,
+timeout: true, offerId: "weapon:flail:2"}`, Build `flail 1 → 2`, Tick-Delta
+offen 0, danach 42 Ticks/0,7 s — Pause endet, kein Stillstand.
+
+**Gates `after`:** `picksApplied, mousePick, keyboardPick, worldPausedWhileOpen,
+tickResumesAfterPick, panelClosedByChoice, noGrantBeforeChoice, threeDistinctPicks,
+jsErrors, rendererValid` = alle `true`. (`before`: `picksApplied`,
+`worldPausedWhileOpen`, `noGrantBeforeChoice` = `false`.)
+
+## Abnahme-Shots (in git)
+
+- `shots/abnahme/m11-levelup-wahl-echt-panel-1280.png` / `…-panel-1280-2x.png`
+  (Panel offen, 3 Karten, Fußzeile „1-3, PFEILE + ENTER ODER MAUS")
+- `shots/abnahme/m11-levelup-wahl-echt-panel-640.png` (640×360-Content, 2× CSS)
+- `shots/abnahme/m11-levelup-wahl-echt-build-1280.png` (Welt läuft nach der Wahl,
+  HUD zeigt den Build)
+
+## Tests / Build
+
+- `npx vitest run tests/render3d-levelup-wahl-echt.test.ts` → 19/19 grün
+- `npm test` → 541 Dateien / 5833 Tests grün
+- `npm run build` (tsc --noEmit + vite build) → rc=0
+- `npx tsc --noEmit` → rc=0
+
+## Offene Punkte
+
+1. **Touch auf dem Gerät** ist über `pointerdown` mitgedeckt (Playwright-Maus
+   erzeugt denselben Pointer-Pfad), aber nicht auf dem Redmi Pad gemessen —
+   Gerätebeleg (`device-bridge`) steht aus; die Koordinatenrechnung ist
+   auflösungsunabhängig über `hudContentScaleStep`.
+2. **Panel-Uhr vs. Sim-Zeit:** `elapsed_s` im Panel zählt jetzt Render-Zeit
+   (vorher Sim-Zeit). Im laufenden Spiel sind beide ~gleich; nur bei stehender
+   Sim (Panel offen) ist das der gewollte Unterschied. Kein Pin auf den Zahlenwert.
+3. **Bot-Modus** zeigt weiterhin ein Panel, dessen `pick` den Build nicht ändert
+   (Sofort-Grant ist dort gelaufen) — bewusst unverändert (Bitgleich-Pflicht).
+   Sollte der Bot optisch „wählen", wäre das eine eigene Karte (Panel im
+   Bot-Modus ausblenden oder auf die Grant-Offers umstellen).
+4. `scripts/m11-levelup-wahl-echt-probe.mjs` brauchte drei kleine Stand-Fixes
+   (PIL → ImageMagick, Klick-Timing-Instrumentierung); danach eingefroren.
+
