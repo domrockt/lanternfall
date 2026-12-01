@@ -1,0 +1,8 @@
+Lane m11-gfx-skipto-textur-guard — Befund NICHT reproduzierbar (kein Blind-Fix).
+Messung (flock .lf-perf.lock, Host, Renderer ANGLE/Intel RPL-S, kein SwiftShader):
+- 2x Probe (skipTo 1490, 33x10-s bis Results): 0x "Texture key already in use", FPS avg 59,9 / 59,1, 6/6 Bosse, 6 Truhen, dawn, 0 JS-Fehler.
+- 1x Original m10-v10-final.mjs --host --m25: 0 Meldungen, FPS 60,0, 6/6 Bosse, 6 Truhen, dawn, 0 JS-Fehler.
+- QA-Stand 5731ab22 hatte identischen Guard -> 22x vom 28.11. nicht mehr belegbar (Build-/Mess-Artefakt-Hypothese).
+Code-Befund: einzige chunk_-Add-Stelle GroundRenderer.ts:956 via acquireChunkCanvas (exists-Guard :265, Aktive-Key-Sperre :1038/:1074); Run.ts:1770 skipTo legt keine Textur an.
+Nachher: tests/m11-skipto-textur-guard.test.ts (5 Tests, Quell-Audit + 600-s-Churn idempotent), Suite 6049/6049, build+tsc rc=0.
+Restrisiko: Wiederholungs-Check beim naechsten v1.0-Gate (Probe liefert Stack -> Datei:Zeile).
