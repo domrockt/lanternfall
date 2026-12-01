@@ -54491,21 +54491,33 @@
       "id": 33944,
       "title": "m11-gfx-skipto-textur-guard K0 VERIFY: Repro-Probe + VORHER-JSON (22x Texture key chunk_*)",
       "description": "Probe scripts/m11-skipto-textur-guard-probe.mjs startet Host-Lauf skipTo(1490) mit 6x10-s-Fenstern und zaehlt Console-/pageerror-Meldungen 'Texture key already in use' mit Key und Frame. Abnahme: VORHER-JSON committet, Grenzen fixiert (0 Fehler nach Fix, 6/6 Bosse+6 Truhen im Guard-Lauf, FPS avg >= VORHER-2, 0 neue JS-Fehler). (lane #33738)",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:01:55Z",
+          "by": "build",
+          "text": "review → done: lane #33738, Merge 9819ffdfb – nach Merge-Kontrolle (Screenshots 960/1280 sauber) geschlossen."
+        }
+      ],
       "created": "2026-12-01T21:01:14Z",
-      "updated": "2026-12-01T21:01:14Z"
+      "updated": "2026-12-01T21:01:55Z"
     },
     {
       "id": 33945,
       "title": "m11-gfx-skipto-textur-guard K1 LOKALISIEREN: Stack der chunk_*-Meldungen auf Add-Stelle",
       "description": "Stack/Caller der Meldungen auf die ungeschuetzte Add-Stelle zurueckfuehren; Befund Datei:Zeile in docs/lanes/m11-gfx-skipto-textur-guard.md. Kriterium: konkrete Stelle belegt oder (nicht reproduzierbar) K0-Doku mit 2 Laeufen. (lane #33739)",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:01:55Z",
+          "by": "build",
+          "text": "review → done: lane #33739, Merge 9819ffdfb – nach Merge-Kontrolle (Screenshots 960/1280 sauber) geschlossen."
+        }
+      ],
       "created": "2026-12-01T21:01:14Z",
-      "updated": "2026-12-01T21:01:14Z"
+      "updated": "2026-12-01T21:01:55Z"
     },
     {
       "id": 33946,
@@ -54527,21 +54539,33 @@
       "id": 33947,
       "title": "m11-gfx-skipto-textur-guard K3 NACHHER + TEST tests/m11-skipto-textur-guard.test.ts",
       "description": "Probe 2x mit 0 Meldungen, Unit-Test pinnt Idempotenz (2. Add gleicher Key ohne Duplikat, Registry-Zahl konstant, Reuse), Guard-Lauf gruen, FPS avg >= VORHER-2. (lane #33741)",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:01:55Z",
+          "by": "build",
+          "text": "review → done: lane #33741, Merge 9819ffdfb – nach Merge-Kontrolle (Screenshots 960/1280 sauber) geschlossen."
+        }
+      ],
       "created": "2026-12-01T21:01:14Z",
-      "updated": "2026-12-01T21:01:14Z"
+      "updated": "2026-12-01T21:01:55Z"
     },
     {
       "id": 33948,
       "title": "m11-gfx-skipto-textur-guard K4 Doku + .lane-done",
       "description": "docs/lanes/m11-gfx-skipto-textur-guard.md mit Ursache Datei:Zeile, Vorher/Nachher-Zaehlung, Guard-Lauf, offenen Punkten; .lane-done angelegt. Kriterium: build/tsc/test rc=0 belegt. (lane #33742)",
-      "column": "review",
+      "column": "done",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:01:55Z",
+          "by": "build",
+          "text": "review → done: lane #33742, Merge 9819ffdfb – nach Merge-Kontrolle (Screenshots 960/1280 sauber) geschlossen."
+        }
+      ],
       "created": "2026-12-01T21:01:14Z",
-      "updated": "2026-12-01T21:01:14Z"
+      "updated": "2026-12-01T21:01:55Z"
     }
   ]
 }
