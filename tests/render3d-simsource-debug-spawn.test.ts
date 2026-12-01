@@ -59,8 +59,8 @@ describe("debugSpawnEnemyNearPlayer (m11-render3d-simsource-debug-spawn)", () =>
     expect(after.length - before).toBe(12);
     // Alle neuen Slots tragen den Typ "bat" (defIndex aus ENEMY_LIST).
     const batIndex = ENEMY_LIST.indexOf(ENEMIES.bat);
-    const bats = after.filter((e) => e.type === batIndex);
-    expect(bats.length).toBeGreaterThanOrEqual(12);
+    // Exakt die NEUEN Slots sind bats (kein Typ-Drift im Hook-Pfad).
+    expect(after.slice(before).every((e) => e.type === batIndex)).toBe(true);
   });
 
   it("(b) platziert alle Gegner im Ring 3–8 m um die Spielerpose", () => {
@@ -100,18 +100,62 @@ describe("debugSpawnEnemyNearPlayer (m11-render3d-simsource-debug-spawn)", () =>
   it("(d) ohne Aufruf bleibt der Sim-Zustands-Hash unverändert", () => {
     const a = createSimBindSource();
     const b = createSimBindSource();
-    for (let i = 0; i < 600; i++) {
+    // B durchläuft den Hook-EINSTIEG mit reinen No-ops (n = 0): Validierung +
+    // RNG-Aufbau dürfen keinen Sim-Zustand anfassen.
+    for (let i = 1; i <= 600; i++) {
+      a.stepTick();
+      b.stepTick();
+      if (i === 300) {
+        const before = stateHash(b);
+        expect(b.debugSpawnEnemyNearPlayer("bat", 0, 99)).toBe(0);
+        expect(stateHash(b)).toBe(before);
+      }
+    }
+    // Kein Aufruf mit n > 0 auf beiden Seiten → bitgleicher Zustand.
+    expect(stateHash(a)).toBe(stateHash(b));
+    // Ein echter Aufruf ändert NUR die Gegnerliste, nie den Tick.
+    const tickBefore = a.tickNow();
+    expect(a.debugSpawnEnemyNearPlayer("wisp", 4, 1)).toBe(4);
+    expect(a.tickNow()).toBe(tickBefore);
+  });
+
+  it("(f) Wellen-Strom bleibt unberührt: identische Spawn-Typfolge", () => {
+    // Beweis gegen den Briefing-Kern "greift nicht in den Wellen-Generator":
+    // Quelle A und B laufen identisch; B bekommt zusätzlich 5 Debug-Ritter.
+    // Wäre der Hook am Wellen-RNG beteiligt, wichen Typ und REIHENFOLGE der
+    // nächsten 400 Wave-Spawns ab. Ohne Kampf gibt es keine Tode → die
+    // SoA-Reihenfolge IST die Spawn-Reihenfolge; die 5 Ritter stehen als
+    // geschlossener Block genau hinter dem 200-Tick-Präfix (kein Sortieren,
+    // keine Annahme über natürliche Ritter).
+    const allTypes = (src: SimBindSource): number[] => {
+      const soa = src.simView.enemies;
+      const out: number[] = [];
+      for (let i = 0; i < soa.count; i++) {
+        if ((soa.flags[i] & ENEMY_FLAGS.alive) === 0) continue;
+        out.push(soa.type[i]);
+      }
+      return out;
+    };
+    const a = createSimBindSource();
+    const b = createSimBindSource();
+    for (let i = 0; i < 200; i++) {
       a.stepTick();
       b.stepTick();
     }
-    expect(stateHash(a)).toBe(stateHash(b));
-    // Der Hook existiert, wird aber nicht aufgerufen → Zustand bleibt gleich.
-    expect(typeof a.debugSpawnEnemyNearPlayer).toBe("function");
-    expect(stateHash(a)).toBe(stateHash(b));
-    // Und ein Aufruf verändert NUR die Gegnerliste, nicht den Tick.
-    const tickBefore = a.tickNow();
-    a.debugSpawnEnemyNearPlayer("wisp", 4, 1);
-    expect(a.tickNow()).toBe(tickBefore);
+    const n200 = allTypes(a).length;
+    expect(n200).toBeGreaterThan(0);
+    const knightIdx = ENEMY_LIST.indexOf(ENEMIES.knight);
+    expect(b.debugSpawnEnemyNearPlayer("knight", 5, 31337)).toBe(5);
+    for (let i = 0; i < 400; i++) {
+      a.stepTick();
+      b.stepTick();
+    }
+    const ta = allTypes(a);
+    const tb = allTypes(b);
+    expect(tb.length).toBe(ta.length + 5);
+    expect(tb.slice(0, n200)).toEqual(ta.slice(0, n200));
+    expect(tb.slice(n200, n200 + 5).every((t) => t === knightIdx)).toBe(true);
+    expect(tb.slice(n200 + 5)).toEqual(ta.slice(n200));
   });
 
   it("(e) unbekannter Typ wirft klar, n <= 0 ist No-op", () => {
@@ -123,5 +167,27 @@ describe("debugSpawnEnemyNearPlayer (m11-render3d-simsource-debug-spawn)", () =>
     expect(src.debugSpawnEnemyNearPlayer("bat", 0, 1)).toBe(0);
     expect(src.debugSpawnEnemyNearPlayer("bat", -5, 1)).toBe(0);
     expect(aliveWithDistance(src).length).toBe(before);
+  });
+
+  it("(g) platziert nur auf begehbaren worldfield-Zellen (Seed-Drift-Pin)", async () => {
+    // Der Hook spiegelt den worldfield-Seed (1234). Ändert eine Welt-Lane den
+    // Seed bzw. die Maske, müssen die platzierten Gegner trotzdem auf
+    // begehbaren Zellen des ECHTEN Feldes stehen — sonst FAIL statt stiller
+    // Wasser-Spawns in Abnahme-Shots.
+    const { walkableAt } = await import("../src/render3d/worldfield");
+    const src = createSimBindSource();
+    let placed = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      placed += src.debugSpawnEnemyNearPlayer("bat", 8, seed);
+    }
+    expect(placed).toBe(160);
+    const soa = src.simView.enemies;
+    let checked = 0;
+    for (let i = 0; i < soa.count; i++) {
+      if ((soa.flags[i] & ENEMY_FLAGS.alive) === 0) continue;
+      expect(walkableAt(pxToM(soa.x[i]), pxToM(soa.y[i]))).toBe(true);
+      checked++;
+    }
+    expect(checked).toBe(160);
   });
 });
