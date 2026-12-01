@@ -51151,7 +51151,7 @@
       "id": 32752,
       "title": "m11-render3d-pilzglow-kappe-dampf K4: NACHHER-Messung + Gates + AD",
       "description": "Dieselbe eingefrorene Probe --label nachher. Gates: Kappen-Rim-Anteil >=200 Luma <=31 %, Blass-Saum <=60 px, Kontrast Kappe/Boden 1,20-1,40, node scripts/m11-boden-licht-probe.mjs --gate PASS, 0 JS-Fehler, Renderer Mesa iGPU, tsc/build/Suite grün, art-director >=4/5 auf 1280x720 UND 2560x1600.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T16:31:16Z",
@@ -51162,25 +51162,35 @@
           "at": "2026-12-01T16:49:57Z",
           "by": "build",
           "text": "Gates gruen nach AD-Hebel Tex96: 28,52 %/44,2 px/1,249 (960), 29,19 %/60,5/1,232 (1280), 29,8 %/128,6/1,207 (2560), boden-licht --gate rc=0, 0 JS-Fehler. AD Re-Abnahme Runde 2 laeuft."
+        },
+        {
+          "at": "2026-12-01T17:14:34Z",
+          "by": "build",
+          "text": "doing → review: Commit e5054bf96: Gates gruen, AD-PASS 4/5 auf 1280+2560, Reviewer-PASS (4 Befunde eingearbeitet), boden-licht --gate rc=0."
         }
       ],
       "created": "2026-12-01T15:33:52Z",
-      "updated": "2026-12-01T16:49:57Z"
+      "updated": "2026-12-01T17:14:34Z"
     },
     {
       "id": 32753,
       "title": "m11-render3d-pilzglow-kappe-dampf K5: Lane-Doku + Abschluss",
       "description": "docs/lanes/m11-render3d-pilzglow-kappe-dampf.md mit Vorher/Nachher-Tabelle, Hebel + Datei:Zeile, AD-Urteil; .lane-done nur bei erfüllten K4-Gates. Abnahme: Doku enthält alle K4-Zahlen mit Belegpfad, git status clean.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T17:14:14Z",
           "by": "build",
           "text": "todo → doing: Lane-Doku + .lane-done finalisieren."
+        },
+        {
+          "at": "2026-12-01T17:14:34Z",
+          "by": "build",
+          "text": "doing → review: Commit 799b36f92: Lane-Doku final + .lane-done. Gates erfuellt, AD 4/5 (1280+2560), Reviewer PASS."
         }
       ],
       "created": "2026-12-01T15:33:52Z",
-      "updated": "2026-12-01T17:14:14Z"
+      "updated": "2026-12-01T17:14:34Z"
     }
   ]
 }
