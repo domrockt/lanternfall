@@ -530,6 +530,52 @@ export const HEIGHT_BY_CLASS: ReadonlyMap<string, number> = new Map([
 // ───────────────────────────────────────────────────────────────────────────
 export const ENEMY_ENVELOPE_TARGET_FACTOR = 1.06;
 
+/**
+ * Kante (Lane m11-render3d-gegner-kante-und-groesse K2): Alpha-Test des
+ * Billboard-Shaders. Der Shader verwirft alles unter dieser Deckung
+ * (`discard`), es gibt kein Blending — die Silhouettenkante ist damit
+ * grundsaetzlich binaer. Der Defekt (AD-Nebenbefund 2026-12-01: weiche,
+ * halbtransparente Raender an Haenden/Schweif/Aermeln) kam aus dem
+ * MINIFIKATIONS-Sampler: `magFilter` war schon Nearest, `minFilter` lief als
+ * `LinearMipmapLinear` mit Mipmaps. Bei ~66 Bild-px aus einer 96er-Zelle
+ * mittelt die Mip-Kette Alpha UND Farbe ueber Nachbartexel → duenne
+ * Gliedmassen fallen unter den Test, die Kante bekommt eine Mischrampe.
+ * Der Billboard-Pfad besitzt das Material, also erzwingt er den harten
+ * Vertrag auf der Textur, die er tatsaechlich sampled (auch nach dem
+ * asynchronen ASTC-Upgrade in sprites.ts, das die Textur austauscht).
+ */
+export const BILLBOARD_ALPHA_TEST = 0.5;
+
+/** Alpha-Byte-Schwelle, ab der ein Texel GEZEICHNET wird (a >= 128 ≙ 0,502).
+ *  Der Fill wird mit genau dieser Schwelle gemessen (K3): die Fuellung, die
+ *  die Groessen-Kompensation teilt, muss die GEZEICHNETE Silhouette sein. */
+export const BILLBOARD_ALPHA_TEST_BYTE = Math.round(BILLBOARD_ALPHA_TEST * 255) - 1; // 127
+
+/**
+ * Harter Sampler-Vertrag fuer den Gegner-Atlas (K2): Vergroesserung UND
+ * Verkleinerung Nearest, keine Mipmaps. Mutiert die uebergebene Textur
+ * (Eigentum des Billboard-Layers zur Laufzeit, sprites.ts bleibt unberuehrt)
+ * und laedt sie nur neu, wenn sich etwas geaendert hat. Rueckgabe = dieselbe
+ * Textur (Ketten-freundlich).
+ */
+export function hardenBillboardAtlasSampler<T extends THREE.Texture>(tex: T): T {
+  let dirty = false;
+  if (tex.magFilter !== THREE.NearestFilter) {
+    tex.magFilter = THREE.NearestFilter;
+    dirty = true;
+  }
+  if (tex.minFilter !== THREE.NearestFilter) {
+    tex.minFilter = THREE.NearestFilter;
+    dirty = true;
+  }
+  if (tex.generateMipmaps) {
+    tex.generateMipmaps = false;
+    dirty = true;
+  }
+  if (dirty) tex.needsUpdate = true;
+  return tex;
+}
+
 /** Rein (Test K4): Ziel-Höhe der sichtbaren Silhouetten-Hüllkurve in Metern. */
 export function enemyEnvelopeHeightM(classHeightM: number): number {
   return classHeightM * ENEMY_ENVELOPE_TARGET_FACTOR;
@@ -575,10 +621,14 @@ export function billboardShadowHeightM(
  *   bottomPadFrac = leere Zeilen unter dem Körper / Zellhöhe
  * Bewusst frei von WebGL, damit der Byte-Scan (und die Falle „Blockkante statt
  * Zellkante“ — WIP-Fehler, der alle Klassen 4× zu groß skalierte) als reine
- * Funktion getestet werden kann. Alpha-Schwelle > 8 wie im Bake-Pfad.
+ * Funktion getestet werden kann. `alphaThreshold` ist die Byte-Schwelle
+ * „zählt als Inhalt“: Default 8 wie im Bake-Pfad; `computeContentFill` misst
+ * mit BILLBOARD_ALPHA_TEST_BYTE (127), also der Schwelle, ab der der Shader
+ * das Texel tatsaechlich zeichnet (K3 dieser Lane).
  */
 export function measureCellContent(
   data: ArrayLike<number>, width: number, cellCol: number, cellRow: number, cell: number,
+  alphaThreshold = 8,
 ): { fill: number; bottomPadFrac: number } {
   const ox = cellCol * cell;
   const oy = cellRow * cell;
@@ -588,7 +638,7 @@ export function measureCellContent(
     const row = oy + y;
     let hit = false;
     for (let x = 0; x < cell; x++) {
-      if (data[(row * width + ox + x) * 4 + 3] > 8) { hit = true; break; }
+      if (data[(row * width + ox + x) * 4 + 3] > alphaThreshold) { hit = true; break; }
     }
     if (hit) {
       if (top < 0) top = row;
@@ -726,7 +776,7 @@ void main() {
   // flipY=false → Canvas-Zeile 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
   vec2 uvCell = cellPx / edge + vec2(mx, 1.0 - vUv.y) / edge;
   vec4 c = texture2D(uAtlas, uvCell);
-  if (c.a < 0.5) discard; // Alpha-Test, kein Blending
+  if (c.a < ${BILLBOARD_ALPHA_TEST.toFixed(2)}) discard; // Alpha-Test, kein Blending
 
   // Bevel-Normale (K2): Silhouetten-Kanten kippen zur Außenseite → Laterne/
   // Mond treffen die zugewandte Seite (Zielbild: Licht-Seite + Schattenseite).
@@ -938,10 +988,15 @@ export class BillboardLayer {
   private bottomPadByBlock: number[] = [];
   /** K4b: Flieger/Schweber je Block (Rezept-Animation procFlyFlap/procHover). */
   private hoverByBlock: boolean[] = [];
+  /** K2 (Kante): zuletzt auf den harten Sampler gebrachte Atlas-Textur —
+   *  Identitaets-Check im Frame (sprites.ts tauscht sie beim ASTC-Upgrade). */
+  private lastHardenedTexture: THREE.Texture | null = null;
 
   constructor(sim: SimView, scene: THREE.Scene) {
     this.sceneRef = scene;
     this.atlas = buildAtlasOrMock(REAL_CLASSES);
+    hardenBillboardAtlasSampler(this.atlas.texture); // K2: harte Pixelkante
+    this.lastHardenedTexture = this.atlas.texture;
     this.atlasStatus = this.atlas.status;
     this.computeContentFill();
     // Debug-/Probe-Hook (m11-render3d-billboard-probe.mjs liest den Status)
@@ -1099,7 +1154,7 @@ export class BillboardLayer {
         for (let frame = 0; frame < ATLAS_COLS; frame++) {
           const cellCol = bx * ATLAS_COLS + frame;
           const cellRow = by * ATLAS_ROWS + dir;
-          const m = measureCellContent(data, width, cellCol, cellRow, cell);
+          const m = measureCellContent(data, width, cellCol, cellRow, cell, BILLBOARD_ALPHA_TEST_BYTE);
           if (m.fill <= 0) continue;
           // Fußpunkt (K4b): Bodenrand der ZELL-POSE, die die Hüllkurve
           // definiert (höchste Silhouette = Kompositions-Pose im Bogen).
@@ -1221,6 +1276,8 @@ export class BillboardLayer {
     if (entries.length === 0) return; // alles Fallback — Atlas bleibt wie er ist
     const old = this.atlas;
     this.atlas = buildAtlasOrMock([...REAL_CLASSES, ...entries]);
+    hardenBillboardAtlasSampler(this.atlas.texture); // K2: harte Pixelkante
+    this.lastHardenedTexture = this.atlas.texture;
     this.atlasStatus = this.atlas.status;
     this.computeContentFill(); // K2: neue Sheet-Blöcke → neue Füllhöhen
     this.sheetsReady = true;
@@ -1276,6 +1333,14 @@ export class BillboardLayer {
   /** Pro Frame: Positionen/Frames aus der SimView in Instanz-Attribute schreiben. */
   update(sim: SimView, lantern: THREE.Vector3, time: number): void {
     const mat = this.mesh.material as THREE.ShaderMaterial;
+    // K2 (Kante): sprites.ts tauscht die Atlas-Textur asynchron gegen die
+    // ASTC-Variante (Mip-Kette gebacken). Der Billboard-Pfad erzwingt auf der
+    // jeweils aktiven Textur den harten Sampler — Identitaets-Check, damit
+    // nach dem Tausch kein Frame mit weicher Minifikation rendert.
+    const activeTex = mat.uniforms.uAtlas.value as THREE.Texture;
+    if (activeTex !== this.lastHardenedTexture) {
+      this.lastHardenedTexture = hardenBillboardAtlasSampler(activeTex);
+    }
     (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
     mat.uniforms.uTime.value = time;
     // K2: sparsame Pool-Bind (0 Allokation im gebundenen Zustand).
