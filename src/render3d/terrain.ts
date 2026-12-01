@@ -38,7 +38,61 @@ export const HEIGHT_GRID: number = GEN_GRID; // 33×33 Höhen pro Chunk (1 m Ras
 export const WORLD_SEED = 1234;
 
 /** Sichtbarer Ring: 3×3 Chunks um den Spieler (Leitfaden: sichtbar + 1). */
-const RADIUS = 1;
+export const TERRAIN_RING_RADIUS = 1;
+const RADIUS = TERRAIN_RING_RADIUS;
+
+/**
+ * Sichtbarer Bodenausschnitt der Spiel-Kamera in Metern — REINE Geometrie
+ * (K2/K3, Lane m11-render3d-ground-chunks-1280, Befund-Karte #12969).
+ *
+ * Vertrag: der Ring haengt am CHUNK des Spielers, nicht am Spieler selbst.
+ * Steht der Spieler in einer Chunk-Ecke, deckt ein Ring mit Radius r auf der
+ * gegenueberliegenden Seite nur noch r × CHUNK_SIZE ab. `need` ist deshalb die
+ * groesste Halb-Ausdehnung des sichtbaren Boden-Rechtecks um den Spieler
+ * (fern/nah/links/rechts) — genau die Zahl, die `ringRadiusForHalfExtentM()`
+ * in einen Chunk-Radius uebersetzt.
+ *
+ * Kamera (SSOT: CAM_SETUP.game in main.ts): `distM` entfernt, `tiltDeg` nach
+ * unten geneigt, vertikales `fovDeg`, Seitenverhaeltnis `aspect` (>= 1).
+ * Die Bodenebene schneidet den Frustum im Bereich [nah, fern] vor dem
+ * Kamera-Nadir; die Horizontale waechst mit der Distanz (weiteste Kante).
+ * Defensive Klemmung: Neigung − halber FOV bleibt > 1°, damit tan nicht
+ * ausartet (kein Infinity in der Ring-Rechnung).
+ */
+export function groundFootprintHalfExtentM(
+  distM: number,
+  tiltDeg: number,
+  fovDeg: number,
+  aspect: number,
+): number {
+  if (!(distM > 0) || !(fovDeg > 0)) return 0;
+  const tilt = (Math.min(89, Math.max(1, tiltDeg)) * Math.PI) / 180;
+  const halfV = (Math.min(89, Math.max(1, fovDeg)) * Math.PI) / 360;
+  const height = distM * Math.sin(tilt); // Kamerahoehe ueber dem Boden
+  const back = distM * Math.cos(tilt); // Kamera-Nadir liegt hinter dem Spieler
+  const farTilt = Math.max(1e-3, tilt - halfV); // flachster Strahl (ferne Kante)
+  const nearTilt = Math.min(Math.PI / 2 - 1e-3, tilt + halfV); // steilster (nah)
+  const furthest = height / Math.tan(farTilt);
+  const nearest = height / Math.tan(nearTilt);
+  const tanHalfH = Math.tan(halfV) * Math.max(1, aspect);
+  const halfWidthFar = furthest * tanHalfH;
+  const forward = furthest - back; // vor dem Spieler (Blickrichtung)
+  const behind = back - nearest; // hinter dem Spieler (naeher an der Kamera)
+  return Math.max(forward, behind, halfWidthFar, 0);
+}
+
+/** Halb-Ausdehnung, die ein Ring mit `radius` im Worst Case sicher abdeckt
+ *  (Spieler in der Chunk-Ecke → nur `radius` × CHUNK_SIZE zur Gegenkante). */
+export function ringCoverageHalfExtentM(radius: number = TERRAIN_RING_RADIUS): number {
+  return Math.max(0, radius) * CHUNK_SIZE;
+}
+
+/** Kleinster Ring-Radius, der `needM` abdeckt — nie 0, weil der Ring am Chunk
+ *  des Spielers haengt (Radius 0 deckte in der Spieler-Ecke 0 m ab). */
+export function ringRadiusForHalfExtentM(needM: number): number {
+  if (!(needM > 0)) return 1;
+  return Math.max(1, Math.ceil(needM / CHUNK_SIZE));
+}
 
 /**
  * Geländehöhe in Metern an Weltposition — delegiert an den echten Worldgen-
