@@ -99,3 +99,47 @@ lautet deshalb **64** (Begründung im Test-Kommentar); die Semantik des Fixes
 Belege: `npx vitest run tests/sim-events.test.ts tests/render3d-fx-hit-einschlag.test.ts`
 → 53/53 grün, `npx tsc --noEmit` rc=0.
 
+---
+
+## K3 — Messung (A/B nur Filter, identischer Build)
+
+Werkzeug: `scripts/m11-fx-nearest-probe.mjs` — abgeleitet von
+`scripts/m11-fx-zielbild-ad-probe.mjs` (gleiche Pose/Seed/Frame-Zählung,
+`?zielszene=m25`); **einzige** Erweiterung: `--filter=linear|nearest` ersetzt
+im Probe-Kontext (Route-Interception von `src/render3d/fx.ts`) die
+magFilter-Zeile. Produktionscode bleibt unberührt, beide Läufe sind sonst
+bytegleich verdrahtet.
+
+Läufe (Renderer jeweils gültig, 0 JS-Fehler, 300 Gegner):
+- `node scripts/m11-fx-nearest-probe.mjs --tag=vorher --filter=linear`
+- `node scripts/m11-fx-nearest-probe.mjs --tag=nachher --filter=nearest`
+- `node scripts/m11-fx-nearest-probe.mjs --analyze`
+
+| Kennzahl (storm, 1280×720) | Linear | Nearest | Delta |
+|---|---|---|---|
+| Kern/Ring-Kontrast | 18,52 % | **59,55 %** | **+221,5 %** (Tor ≥ +15 %) |
+| Kern-Luma | 218,15 | 208,53 | −4,4 % |
+| Kern b−r | 16,44 | 23,26 | +6,82 |
+| Knochen p99 | 157,82 | 154,25 | — |
+| Kern : Knochen | 1,382 | 1,352 | −0,03 |
+| Harte Kanten (Sobel-Share) | 0,577 | 0,569 | −0,008 |
+| Draw-Calls / Tris | 30 / 773 430 | 30 / 773 430 | 0 |
+
+- `texFilters` belegt: vorher `mag=1006 Linear`, nachher `mag=1003 Nearest`,
+  `min=1006 Linear`, `mips=false` — beide Läufe wie gefordert.
+- Sprite-seitig (3× nearest, Vorlane-Census) 58,9/63,4/38,6/38,3 % und
+  `rampMedian`/`alphaStufen` unverändert (Filter sampelt nur, Sprite-Pixel
+  bleiben bitgleich; `spritesWithIslandsLe2 = 0`, `maxMidToneShare = 0,726822`).
+- **Nebenbefund:** mein Zusatz-Tor „kein Effekt verliert In-Game-Sobel-Kanten"
+  schlägt für `frost` (0,741→0,529), `wrath_pendulum`, `eternal_winter`, `thorn`
+  an — nicht Teil der Abnahme (der Still wird zeitbasiert bei 60 % TTL
+  captured, also ggf. anderer Flipbook-Frame); Hypothese nicht separat belegt,
+  bleibt Restpunkt.
+
+Belege: `~/games/.evidence/m11-render3d-fx-nearest/` (`fx-nearest-vorher.json`,
+`fx-nearest-nachher.json`, `fx-nearest-analysis.json`, `fx-nearest-summary.md`,
+Stills/Sheets), Abnahme-Bilder in git:
+`shots/abnahme/m11-fx-nearest-{vorher,nachher}-{1x,4x}.png` (Crop 218×218 @
+195,75; 4× per Nearest-Replikation).
+
+
