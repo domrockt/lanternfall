@@ -54256,34 +54256,51 @@
       "id": 33718,
       "title": "m11-render3d-fx-licht-ssot-rest K0 VERIFY: Ist-Belege + Renderer-Vorher-Probe",
       "description": "Nur lesen/messen, kein Produktcode. Belege: grep-Zaehler 0x59ffe6/0x8fa0a6 in src/render3d/*.ts mit Datei:Zeile; fxLights-Exporte; scripts/m11-fx-licht-ssot-rest-probe.mjs rendert die Muster-Zielszene der Vorlane und schreibt VORHER-PNG + Luma/Pixel-Statistik + grep-Zaehler nach ~/games/.evidence/m11-render3d-fx-licht-ssot-rest/. Grenzen VOR dem Fix im Skript-Header + JSON fixiert (Pixel-Diff <= 0,05 %, |dLuma| <= 0,5, Draw-Calls/Texturen gleich, 0 JS-Fehler, Mesa-Renderer). Abnahme: JSON + PNG vorhanden, Zahlen in der Lane-Doku, Commit.",
-      "column": "doing",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T20:26:22Z",
+          "by": "build",
+          "text": "doing → review: K0 fertig (Commit f89ffb7c3): Probe --tag=vorher rc=0, G1-G8 gruen, G9 rot belegt = 11 freie Kopien (bosses 3, lights 6, eliteRim 1, post 1). Renderer Mesa RPL-S. Beleg ~/games/.evidence/m11-render3d-fx-licht-ssot-rest/vorher-probe.json"
+        }
+      ],
       "created": "2026-12-01T20:19:53Z",
-      "updated": "2026-12-01T20:19:53Z"
+      "updated": "2026-12-01T20:26:22Z"
     },
     {
       "id": 33719,
       "title": "m11-render3d-fx-licht-ssot-rest K1 lights.ts: WISP/Glint/FIREFLY an SSOT",
       "description": "lights.ts: WISP_LIGHT_COLOR = FX_LIGHT_V2.mushroomMirror (Import aus fxLights.ts), hot 0x8fa0a6 -> PAL[C.paleMist], FIREFLY_LIGHT_COLOR auf PAL/FX_LIGHT_V2-Referenz (Wert unveraendert). Keine neuen Hex-Literale; Kommentare umformulieren. Abnahme: npx tsc --noEmit rc=0, grep 0x59ffe6/0x8fa0a6 in lights.ts = 0, Werte bitgleich (Test K3), Commit #K1.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T20:25:48Z",
           "by": "build",
           "text": "backlog → doing: lights.ts: WISP aus FX_LIGHT_V2.mushroomMirror, hot=PAL[C.paleMist], Kommentare ohne Hex"
+        },
+        {
+          "at": "2026-12-01T20:26:22Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig (Commit 676c4a3fc): WISP_LIGHT_COLOR=FX_LIGHT_V2.mushroomMirror, hot=PAL[C.paleMist], alle Hex-Kommentare referenziert; tsc rc=0, grep lights.ts 0/0."
         }
       ],
       "created": "2026-12-01T20:19:53Z",
-      "updated": "2026-12-01T20:25:48Z"
+      "updated": "2026-12-01T20:26:22Z"
     },
     {
       "id": 33720,
       "title": "m11-render3d-fx-licht-ssot-rest K2 bosses.ts: MOOR_QUEEN_GLOW_COLOR als Import",
       "description": "bosses.ts: MOOR_QUEEN_GLOW_COLOR = Import aus fxLights.ts (FX_LIGHT_V2.mushroomMirror), kein Literal, Kommentar ohne Hex. Abnahme: tsc rc=0, grep 0x59ffe6 in bosses.ts = 0, Wert identisch (Test K3), Commit #K2.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T20:26:22Z",
+          "by": "build",
+          "text": "backlog → doing: bosses.ts MOOR_QUEEN_GLOW_COLOR als Import"
+        }
+      ],
       "created": "2026-12-01T20:19:53Z",
-      "updated": "2026-12-01T20:19:53Z"
+      "updated": "2026-12-01T20:26:22Z"
     },
     {
       "id": 33721,
