@@ -31,6 +31,7 @@ import {
   MOON_SHADOW_TAKT,
   PILZ_BASE_OPACITY,
   PILZ_GLOW_OPACITY,
+  PILZ_GLOW_TEX_SIZE,
   PILZ_NEAR_BAND_M,
   PILZ_NEAR_DAMP_MIN,
   PILZ_LIGHT_COLOR,
@@ -172,6 +173,29 @@ describe("K3 Regressionsschutz: weicher Falloff + weiche Scheibe", () => {
       if (alphas[i] !== 0) expect(run).toBeLessThan(4); // 0 am Rand ist erlaubt
     }
     expect(alphas[alphas.length - 1]).toBe(0); // Rand laeuft weich auf 0 aus
+  });
+
+  it("Gerenderte Glow-Textur: 96 Texel (3 m x 32 Texel/m, AD-K4-Hebel) statt 32", () => {
+    // AD-Abnahme Runde 1: 32 Texel ueber 3,0 m = 9,4 cm/Texel gegen 3,1 cm
+    // Szenenraster -> Rechteck-Kern mit 6-px-Treppen bei 2560. Darum 3 m x 32/m.
+    expect(PILZ_GLOW_TEX_SIZE).toBe(96);
+    const rig = rigWithNearAndFar();
+    const map = (rig.pilzGlows[0].material as THREE.SpriteMaterial).map as THREE.DataTexture;
+    expect(map.image.width).toBe(PILZ_GLOW_TEX_SIZE);
+    const data = map.image.data as Uint8Array;
+    const S = PILZ_GLOW_TEX_SIZE;
+    const c = (S - 1) / 2;
+    const at = (x: number, y: number) => data[(y * S + x) * 4 + 3];
+    expect(at(Math.round(c), Math.round(c))).toBe(Math.round(PILZ_GLOW_OPACITY * 255));
+    expect(at(0, 0)).toBe(0);
+    // monoton fallend vom Zentrum nach aussen (kein Band-Plateau ausser Kern)
+    let prev = 256;
+    for (let x = Math.round(c); x < S; x++) {
+      const a = at(x, Math.round(c));
+      expect(a).toBeLessThanOrEqual(prev);
+      prev = a;
+    }
+    expect(prev).toBe(0);
   });
 
   it("Boden-Scheibe: eigene weiche Rampe (Peak 1, Rand 0), lineare Filterung", () => {

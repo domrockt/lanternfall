@@ -51140,10 +51140,16 @@
       "id": 32752,
       "title": "m11-render3d-pilzglow-kappe-dampf K4: NACHHER-Messung + Gates + AD",
       "description": "Dieselbe eingefrorene Probe --label nachher. Gates: Kappen-Rim-Anteil >=200 Luma <=31 %, Blass-Saum <=60 px, Kontrast Kappe/Boden 1,20-1,40, node scripts/m11-boden-licht-probe.mjs --gate PASS, 0 JS-Fehler, Renderer Mesa iGPU, tsc/build/Suite grün, art-director >=4/5 auf 1280x720 UND 2560x1600.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T16:31:16Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Messung gelaufen: Gates gruen (26,43 % / 39,8 px / 1,242), boden-licht --gate PASS, 1280+2560 gemessen; AD laeuft."
+        }
+      ],
       "created": "2026-12-01T15:33:52Z",
-      "updated": "2026-12-01T15:33:52Z"
+      "updated": "2026-12-01T16:31:16Z"
     },
     {
       "id": 32753,

@@ -692,6 +692,14 @@ export const PILZ_GLOW_FALLOFF_EXP = 8;
  *  (Bodenlicht bleibt), aber ohne Band-Stufen. */
 export const PILZ_BASE_FALLOFF_EXP = 1.5;
 
+/** Textur-Kante des gerenderten Glows in Texeln. AD-Abnahme K4 (Runde 1,
+ *  #32752): 32² über 3,0 m = 9,4 cm/Texel gegen 3,1 cm Szenenraster (32/m) —
+ *  der Glut-Kern las bei 2560 als Rechteck mit 6-px-Treppen („harte
+ *  Textur-Kante"). Darum 96² = 3 m × 32 Texel/m (glatte 1–2-px-Stufen am
+ *  Gerätebildschirm); der 32²-Default bleibt fuer den Fremd-Pin
+ *  tests/render3d-fernglint-basis.test.ts (dort ist S = 32 einkodiert). */
+export const PILZ_GLOW_TEX_SIZE = 96;
+
 /** Radialer Pilz-Glow als DataTexture (Muster makeLanternGlowTexture, 32²).
  *  K2 (pilzglow-kappe-dampf): statt 4 HARTer Helligkeitsbänder mit Dither-Saum
  *  (der als Stufen-/Sticker-Kante um die Kappe las) jetzt ein stetiger
@@ -702,8 +710,8 @@ export const PILZ_BASE_FALLOFF_EXP = 1.5;
  *  gesättigten Kern, NICHT einen warmen Farbton: eine warme Kernfarbe wuerde
  *  den Teal-SSOT-Pin (tests/render3d-fernglint-basis.test.ts) und den
  *  türkis-Korridor des ZIELBILDs brechen. (Export nur für den Test-Pin.) */
-export function makePilzGlowTexture(): THREE.DataTexture {
-  const S = 32;
+export function makePilzGlowTexture(size: number = 32): THREE.DataTexture {
+  const S = size;
   const ssot = PILZ_LIGHT_COLOR; // PROP_PILZ_EMISSIVE — SSOT, kein Duplikat
   const hot = 0x8fa0a6; // paleMist (PAL 9) — kühler Weiß-Kern des Glints
   const data = new Uint8Array(S * S * 4);
@@ -1036,7 +1044,7 @@ export class LightsRig {
     // beim Cluster-Bind angelegt (ensurePilzGlowPool) — Build-Zeit-Allokation,
     // 0 im Frame. K2 (pilzglow-kappe-dampf): Glow = weicher Kern-Falloff,
     // Scheibe = eigene breite Smooth-Rampe (keine Band-/Dither-Kante).
-    this.pilzGlowTex = makePilzGlowTexture();
+    this.pilzGlowTex = makePilzGlowTexture(PILZ_GLOW_TEX_SIZE);
     this.pilzBaseTex = makePilzBaseTexture();
 
     // K2 (tuerkis-korridor): 4 türkis Punktlichter an den Irrlichtern —
