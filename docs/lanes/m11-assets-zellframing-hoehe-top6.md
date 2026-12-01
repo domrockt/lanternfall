@@ -61,3 +61,23 @@ sichtbare Figur ist aktuell 12–17 % zu klein (Figur ist 0,875–1,358 m statt 
 `contentH >= 92` tritt bei keinem Typ auf → alle 6 werden kompensiert. `worldHeightM` wurde in
 der Git-Historie dieser Sheets noch nie geaendert (je 1 Treffer in `git log -S`), es gibt also
 keine Vorkompensation, die doppelt wirken koennte.
+
+## K2 Apply (2026-12-01)
+
+`node scripts/m11-zellframing-hoehe.mjs --apply` → 6/6 `worldHeightM geschrieben`;
+Beleg `~/games/.evidence/m11-assets-zellframing-hoehe-top6/after.json`.
+
+`git diff -U0 -- public/v2/enemies/` zeigt **genau 6 geaenderte Zeilen**, je Typ nur der
+`worldHeightM`-Wert, alle anderen Keys byte-gleich:
+
+| Typ | alt | neu | Faktor |
+|---|---|---|---|
+| banshee   | 1.2  | 1.449 | 1.2075 |
+| skeleton  | 1.1  | 1.371 | 1.2468 |
+| scarecrow | 1.3  | 1.504 | 1.1566 |
+| cultist   | 1.1  | 1.288 | 1.1707 |
+| bogzombie | 1.05 | 1.26  | 1.2000 |
+| golem     | 1.6  | 1.885 | 1.1779 |
+
+Kein bestehender Test pinnt einen dieser sechs Werte exakt (`grep worldHeightM tests/`: nur
+`> 0`-Checks und Boss-/Coven-Manifeste) → keine Fremd-Pins nachzuziehen.

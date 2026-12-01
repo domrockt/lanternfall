@@ -4,7 +4,7 @@
   "cellPx": 96,
   "cols": 4,
   "rows": 4,
-  "worldHeightM": 1.3,
+  "worldHeightM": 1.504,
   "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
   "framesSource": [
     0,
