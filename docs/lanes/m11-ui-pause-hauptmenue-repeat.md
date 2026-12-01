@@ -64,7 +64,78 @@ Shots `shots/abnahme/m11-ui-pause-hauptmenue-repeat-vorher-{640x360,1280x720}.pn
 Damit ist der in der Vorlane dokumentierte Rest am Ist-Stand reproduziert:
 HOLD=1 (Flanke) und RETURN=0 (still bis Loslassen).
 
-## K1 Fix (folgt)
+## K1 Fix (Commits 377d0810 + 6513e9c1)
 
-(Pending — Karte #32935.)
+Nur `src/scenes/UI.ts`:
+
+- Der Pausen-Zweig nutzt jetzt die **Kern-Navigation** statt eigener Kanaele:
+  `this.pauseNav: MenuPadNav` + `menuPadStep(this.pauseNav, held, now)` (wie
+  `Title.ts`), Fokus-Delta ueber `menuPadFocusDelta`. `held` kommt aus
+  `readGamepadMoveActions(snap)` (gehaltene Richtungen, Stick + D-Pad-Buttons).
+- Der Repeat-Takt kommt ausschliesslich aus `MENU_REPEAT_FIRST_MS` (200) /
+  `MENU_REPEAT_NEXT_MS` (100) im Kern — keine neuen Magic Numbers in UI.ts.
+- Flanken-Pfad bleibt: kurze Taps (60 ms, ein Frame) feuern sofort; Tastatur
+  laeuft unveraendert ueber `onKey`; die Listen-Overlays (Level-Up/Truhe)
+  nutzen weiter ihre `a`-Flanken.
+- Die Nav wird **jeden Frame** getickt (`navAction` vor dem
+  „keine Aktion“-Fruehreturn). Ohne diesen Tick blieb der Kanal nach dem
+  Loslassen „held“ mit alter `lastFireMs` und holte beim naechsten Press
+  mehrere Schritte nach — die Nachher-Probe hat das belegt (Tap nach
+  1,2-s-Hold = 4 Schritte statt 1), der Nachtrag-commit behebt es.
+- Options-Overlay-Pfad unveraendert: `handlePadFrame(held, now)` vor dem
+  Fruehreturn, Prime beim Oeffnen (`options.open(this.lastPadHeld)`).
+
+## K2 Overlay-Rueckkehr + Tests (Commit 556abc5d)
+
+- Solange ein Overlay offen ist (`options` / Level-Up / Truhe), wird die
+  Pausen-Navigation mit `syncMenuPadNav(pauseNav, held)` gesynct (Kanaele
+  zurueck, Confirm/Back als Flanke verbraucht).
+- Beim ersten Live-Frame danach primet `primeMenuPadNav(pauseNav, held, now)`:
+  ein gehaltener Stick loest **keinen Sofort-Schritt** aus (Flanke konsumiert),
+  der Repeat laeuft nach 200 ms weiter (**kein Stillstand**). Ohne Prime wuerde
+  der gehaltene Stick sofort feuern (Regressionstest pinnt das).
+- `onPauseChanged` resettet die Nav (`resetMenuPadNav` + Prime-Flag).
+- `tests/ui-pause-hauptmenue-repeat.test.ts` (14 Faelle, gruen): Repeat-Takt
+  200/100 ms (>= 8 Schritte in 1,2 s, erster sofort), Loslass-Reset + neuer
+  Press sofort, 60-ms-Tap = genau 1 Schritt und danach Ruhe, max. 1 Aktion je
+  Frame, Pad-D-Pad ueber denselben Held-Pfad, Overlay-Rueckkehr (kein
+  Sofort-Schritt / kein Stillstand / Loslass danach wieder genau 1),
+  Quelltext-Pins (menuPadStep(held), sync+prime Reihenfolge, Nav-Tick vor dem
+  Fruehreturn, Options-Pfad unveraendert, keine eigenen Takt-Konstanten).
+
+## K3 Nachher-Probe (dieser Commit)
+
+Gleiche Probe (`--tag nachher`) gegen den Fix-Stand:
+
+| Messung | Vorher | Nachher |
+|---|---|---|
+| Fokus-Wechsel in 1,2 s gehaltenem Stick (HOLD) | 1 | **11** (Abstand 100/116 ms, erster nach 200 ms) |
+| Einzel-Tap 60 ms (TAP) | 1 | 1 |
+| Wechsel nach Loslassen 500 ms (RELEASE) | 0 | 0 |
+| neuer Press nach Loslassen | 1 | 1 |
+| Options-Overlay oeffnet pro A-Zyklus (CONFIRM) | 1 | 1 |
+| Fokus-Wechsel in 1,2 s nach Overlay-Close mit gehaltenem Stick (RETURN) | 0 (still) | **11**, erster nach **159 ms** (kein Sofort-Schritt) |
+| Overlay bleibt nach Close zu | ja | ja |
+| Sim-Zeit-Delta waehrend Pause | 0 | 0 |
+| JS-Fehler | 0 | 0 |
+
+Beleg: `~/games/.evidence/m11-ui-pause-hauptmenue-repeat/nachher/probe-nachher.json`.
+Der erste Nachher-Lauf war rot (TapSteps/RepressSteps = 4) — Ursache war der
+fehlende Nav-Tick nach dem Loslassen (Catch-up, siehe K1); nach dem Nachtrag
+ist der Lauf gruen (1 Wiederholung der Messung, keine Grenze nachjustiert).
+
+## K4 Sicht (dieser Commit)
+
+- `shots/abnahme/m11-ui-pause-hauptmenue-repeat-nachher-640x360.png`: nach
+  1,2 s gehaltenem Stick steht die Markierung auf **AUFGABE** (11 Schritte ab
+  FORTSETZEN) — Rahmen in Laternenfarbe + amber Label, Footer/Fokus sichtbar,
+  kein Clipping.
+- `shots/abnahme/m11-ui-pause-hauptmenue-repeat-nachher-1280x720.png`: nach
+  Options-Close mit weiter gehaltenem Stick ist das Overlay **zu** und die
+  Markierung auf **AUFGABE** weitergelaufen (Rueckkehr ab OPTIONEN) — kein
+  Sofort-Sprung auf OPTIONEN, Markierung sichtbar mitgelaufen.
+- Vergleich `vorher-640x360`: nach 1,2 s haengt die Markierung auf
+  **OPTIONEN** (genau 1 Flanken-Schritt) — der Unterschied ist im Bildpaar
+  sichtbar (1 vs 11 Schritte).
+
 
