@@ -97,3 +97,31 @@ Kein Rebake, keine Änderung an `public/v2/**` — nur Lesen der Bindung:
 **Ergebnis:** Für keine Wunsch-Art fehlt eine Kachel — es gibt nichts
 nachzubacken und keine Art zurückzustellen. Der Resthebel „Atlas-Kachel nötig"
 greift nicht.
+
+---
+
+## K2 (#32916) — Einbau: keine fehlende Art, kein Render-Eingriff
+
+K0 hat gezeigt, dass alle Wunsch-Arten schon als Instanzen laufen; K1, dass
+jede ihre Atlas-Kachel hat. Damit ist der Einbau-Teil des Briefings
+**gegenstandslos** — es wird keine Art ergänzt und keine bestehende Art
+angefasst (Briefing: „bereits vorhandene Arten mit Dichte belegen und NICHT
+anfassen").
+
+Was diese Lane stattdessen liefert, ist der **Vertrag** für die Ebene
+(`tests/render3d-nahband-decals.test.ts`, 4/4 grün):
+
+1. Dichte-Tabelle je Art im Nahband (Korridor-Minima; Ist-Werte im Testkopf),
+2. Arten-Abdeckung: kein `sprite<N>`-Fallback, alle sieben Wunsch-Arten > 0,
+3. Seed-Determinismus: `detailInventory()` zweimal ⇒ strukturell identisch
+   (Position, Skala, Rotation, Reihenfolge),
+4. Nahband-Zähler ist rein/monoton.
+
+**Budget +0 Draw-Calls (strukturell, nicht nur gemessen):** alle flachen
+Decals (Sprite 8–14) und die bisherigen flachen Arten (Kiesel, Laub, Klumpen,
+Knochen) landen in EINEM instanzierten Mesh — `DetailLayer` baut genau zwei
+Detail-Meshes (`buildDetailMesh(flat)` und `(upright)`, `details.ts` Z. 1207 ff.),
+die Art wird nur über `iMeta.y` (Sprite-Index) im selben Draw gewählt. Eine
+zusätzliche flache Art kostet also 0 Draw-Calls; in dieser Lane wurde ohnehin
+keine hinzugefügt. Messung: 9 Calls/Frame bei 640×360 **und** 1280×720
+(`nahband-decals-{before,after}.json`).
