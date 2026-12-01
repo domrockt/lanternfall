@@ -230,7 +230,18 @@ const DIFF_FN = async ({ w: withUrl, o: withoutUrl, box }) => {
     );
   };
   let mnx = 1e9, mny = 1e9, mxx = -1, mxy = -1, n = 0;
+  // Ausreisser-Denoise: eine Zeile zaehlt nur als Silhouette, wenn sie >= 3
+  // Figurenpixel hat. Ein waehrend der Messung nachladendes Prop (GLB) oder
+  // eine 1-px-Linie zwischen den beiden Shots wuerde sonst die BBox aufspannen
+  // (belegt: bat 129 px statt 47 px bei identischer Pose/Kamera).
+  const rowCount = new Int32Array(Math.max(1, y1 - y0 + 1));
   for (let y = y0; y <= y1; y++) {
+    let c = 0;
+    for (let x = x0; x <= x1; x++) if (dAt(x, y) > 10) c++;
+    rowCount[y - y0] = c;
+  }
+  for (let y = y0; y <= y1; y++) {
+    if (rowCount[y - y0] < 3) continue;
     for (let x = x0; x <= x1; x++) {
       // Silhouette = JEDES von der (uniformen) Hintergrundfarbe abweichende
       // Pixel ueber dem Rauschboden — sonst fallen dunkle Randtexel
