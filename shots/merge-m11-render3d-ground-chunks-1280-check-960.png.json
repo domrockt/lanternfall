@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5429/?debug=1",
+  "scene": "run",
+  "commands": [],
+  "out": "shots/merge-m11-render3d-ground-chunks-1280-check-960.png",
+  "gif": null,
+  "jsErrors": []
+}
