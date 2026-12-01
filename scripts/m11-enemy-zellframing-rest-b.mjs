@@ -422,17 +422,19 @@ function loadAtlas(t) {
   return { path, buf, img: decodePng(buf) };
 }
 
-function measure(t) {
+function measure(t, sollMode = "inventar") {
   const { path, buf, img } = loadAtlas(t);
   const res = countCellEdges(img, CELL);
   const topCells = res.cells.filter((c) => c.top > 0);
   const bottomCells = res.cells.filter((c) => c.bottom > 0);
+  const soll = sollMode === "ziel" ? { top: 0, bottom: 0 } : t.soll;
   return {
     type: t.id,
     atlas: path,
     atlas_sha256_16: createHash("sha256").update(buf).digest("hex").slice(0, 16),
     image: { width: img.width, height: img.height, cols: res.cols, rows: res.rows, cellPx: CELL },
-    soll: t.soll,
+    soll,
+    inventar: t.soll,
     ist: {
       zellenTopBelegt: topCells.length,
       zellenBottomBelegt: bottomCells.length,
@@ -440,8 +442,8 @@ function measure(t) {
       bottomPixelSumme: res.cells.reduce((s, c) => s + c.bottom, 0),
     },
     abweichung: {
-      top: topCells.length - t.soll.top,
-      bottom: bottomCells.length - t.soll.bottom,
+      top: topCells.length - soll.top,
+      bottom: bottomCells.length - soll.bottom,
     },
     pass: topCells.length === 0 && bottomCells.length === 0,
     cells: res.cells,
@@ -450,7 +452,8 @@ function measure(t) {
 
 function probe(args) {
   const outPath = expandHome(String(args.out ?? `${EVIDENCE}/probe-${args.tag ?? "vorher"}.json`));
-  const types = TYPES.map(measure);
+  const sollMode = String(args.soll ?? "inventar") === "ziel" ? "ziel" : "inventar";
+  const types = TYPES.map((t) => measure(t, sollMode));
   for (const t of types) {
     const def = TYPES.find((x) => x.id === t.type);
     const srcPath = srcFile(def);
@@ -479,9 +482,11 @@ function probe(args) {
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(report, null, 1) + "\n");
   // Vorher-Atlanten als Beleg-Kopie sichern (fuer den Kontaktbogen vorher/nachher).
-  const snapDir = expandHome(`${EVIDENCE}/atlas-vorher`);
-  mkdirSync(snapDir, { recursive: true });
-  for (const t of types) writeFileSync(resolve(snapDir, `${t.type}.png`), readFileSync(t.atlas));
+  if ((args.tag ?? "vorher") === "vorher") {
+    const snapDir = expandHome(`${EVIDENCE}/atlas-vorher`);
+    mkdirSync(snapDir, { recursive: true });
+    for (const t of types) writeFileSync(resolve(snapDir, `${t.type}.png`), readFileSync(t.atlas));
+  }
   for (const t of types) {
     console.log(
       `${t.type.padEnd(10)} TOP ${t.ist.zellenTopBelegt}/16 (soll ${t.soll.top}) BOT ${t.ist.zellenBottomBelegt}/16 (soll ${t.soll.bottom})` +

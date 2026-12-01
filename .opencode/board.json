@@ -47580,10 +47580,16 @@
       "id": 29601,
       "title": "m11-assets-zellframing-rest-b K3: Verifikation (0 Kontakt, Metadaten, Suite)",
       "description": "Nachher-Probe 0/16 je Typ (7/7), sheet.json cellPx 96/cols 4/rows 4/framesSource/dirsSource unveraendert, tests/render3d-zellframing-rest-b.test.ts (Pins 4x4/cellPx 96/Anker/Spiegelvertrag/0 Kantenpixel) gruen, npx tsc --noEmit rc=0, npm test gruen, npm run build gruen.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T03:05:08Z",
+          "by": "build",
+          "text": "todo → doing: Start: Nachher-Probe, Test-Datei, tsc, npm test, build"
+        }
+      ],
       "created": "2026-12-01T02:51:19Z",
-      "updated": "2026-12-01T02:51:19Z"
+      "updated": "2026-12-01T03:05:08Z"
     },
     {
       "id": 29602,

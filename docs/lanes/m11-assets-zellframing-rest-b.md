@@ -32,3 +32,50 @@ Hinweis Quell-Kontaktbogen: bei crow/harpy (R4/C6), knight (R0/C2) und wraith
 Crop kann nur den sichtbaren Inhalt mit Rand versehen; sollte dort eine
 Gliedmasse im Bogen selbst beschnitten sein, ist das ein Befund für den
 art-director (kein Re-Forge in dieser Lane).
+
+## K2 Import je Typ (#29600)
+
+`node scripts/m11-enemy-zellframing-rest-b.mjs --import --margin 4` (rc=0).
+Je Typ: gemeinsame Union-Bbox über die 16 genutzten Zellen (Zeilen [0,2,4],
+Spalten [0,2,4,6]) + 4 px Rand-Inset, quadratisches Fenster, LANCZOS 1:1 auf
+96 px je Zelle. Quelle = vorhandener 8×8-Kontaktbogen (`quelle.doneDir`),
+kein Re-Forge; Atlas-Layout 384²/4×4, framesSource/dirsSource/Spiegel-Vertrag
+und `worldHeightM` unverändert.
+
+| Typ | srcCell | Fenster (side@x,y) | sha256_16 nachher | TOP/16 | BOT/16 |
+|---|---|---|---|---|---|
+| bog_rat | 281 | 286@-2,2 | 11e88da81b098241 | 0 | 0 |
+| witchling | 278 | 293@-6,-10 | bfcde4c19770d165 | 0 | 0 |
+| crow | 274 | 298@-11,-11 | 8a24f302149a86ff | 0 | 0 |
+| harpy | 273 | 296@-11,-10 | f423bcd12161f31d | 0 | 0 |
+| knight | 284 | 308@-11,-18 | 15b30eea02892c27 | 0 | 0 |
+| wraith | 276 | 299@-10,-10 | 28eaabd35dfdd9b1 | 0 | 0 |
+| spider | 298 | 304@-2,-2 | c2474106f6c9f2c9 | 0 | 0 |
+
+Folge der größeren Union-Fenster: die Figur steht etwas kleiner in der Zelle
+(transparente Fläche vorher → nachher: bog_rat 61 691 → 46 810 opake Pixel,
+spider 54 277 → 41 423; das ist der Preis für den Rand). `worldHeightM` bleibt
+gleich, d. h. im Spiel wird die Figur ~12–18 % kleiner dargestellt als vorher —
+bewusst, weil vorher Gliedmaßen an der Zellkante abgeschnitten waren.
+
+`sheet.json` ergänzt nur `zellframing` (Lane, Fenster, Rand, Vorher-Werte) und
+einen Satz in `herleitung`; Layout-Felder unverändert.
+
+## K3 Verifikation (#29601)
+
+- Nachher-Probe (`--probe --tag nachher --soll ziel`): **0/16 TOP und 0/16 BOT
+  bei 7/7 Typen**, Summe 0/7 Typen mit Kontakt (rc=0).
+  Beleg: `~/games/.evidence/m11-assets-zellframing-rest-b/probe-nachher.json`.
+- Mindest-Rand je Zelle (alle 4 Seiten, alpha ≥ 8): 3 px bei 6 Typen, 4 px bei
+  spider — Testpin ≥ 2 px.
+- `tests/render3d-zellframing-rest-b.test.ts`: 35 Tests grün (Format 384²/4×4,
+  0 Kantenpixel, Rand ≥ 2 px, Layout-/Anker-Pins inkl. `worldHeightM`,
+  Quelle, Spiegel-Vertrag Zeile 3 = Spiegel von Zeile 1).
+- `npx tsc --noEmit` rc=0; `npm test` **500 Dateien / 5096 Tests grün**;
+  `npm run build` rc=0.
+- Runtime-Beleg am dist (`--runtime`): Renderer
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (kein
+  SwiftShader), alle 7 Atlanten über `/v2/enemies/<typ>/atlas.png` als 384²
+  geladen, **0 JS-Fehler**.
+  Beleg: `~/games/.evidence/m11-assets-zellframing-rest-b/runtime.json`.
+
