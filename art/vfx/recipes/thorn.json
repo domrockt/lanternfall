@@ -1,0 +1,165 @@
+{
+ "name": "thorn",
+ "size": 128,
+ "frames": 6,
+ "fps": 20,
+ "hold": [
+  1,
+  1,
+  1,
+  2,
+  1,
+  1
+ ],
+ "mount": "ground",
+ "pivot": [
+  64,
+  64
+ ],
+ "world_radius_px": 6,
+ "hitbox": "capsule 3x12",
+ "hitbox_shape": "capsule",
+ "hitbox_source": "Styleguide 4.4 (weapons.ts hat fuer thorn kein radius-Feld); halbe Kapsellaenge 12/2 = 6",
+ "active_frames": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "directions": 16,
+ "notes": "v1 = Styleguide 4.4: F1 voller Faechter (7 Dornen, 12 Grad Abstand = 72 Grad) ohne Ausholen + 4x4 bone Spawn-Flash, F2/F3 Flug 14->24->34 px (Dornen selbst formstabil, die Salve wandert), F4 Einschlag-Blast 100 ms, F5 Splitter, F6 Stummel-Decal 2x3 als Rest (< 35 %). Dornen deckend alpha, 1-px ink-Umriss Pflicht, 1-px ink-Schlagschatten (eigene Layer, um 1 px versetzt). KEIN additives Element, kein Licht (Dorn bleibt dunkel, das ist seine Identitaet).",
+ "layers": [
+  {
+   "type": "thorn",
+   "part": "shadow",
+   "dy": 1,
+   "count": 7,
+   "spread_deg": 72,
+   "angle_deg": 0,
+   "r0": 8,
+   "r1": 30,
+   "t0": 0.0,
+   "t1": 0.55,
+   "len": 12,
+   "half_wid": 1.5,
+   "seed": 17,
+   "only_frames": [
+    0,
+    1,
+    2
+   ],
+   "ramp": [
+    "ink"
+   ],
+   "cut": 0.2,
+   "stagger": 0.42
+  },
+  {
+   "type": "thorn",
+   "part": "shaft",
+   "count": 7,
+   "spread_deg": 72,
+   "angle_deg": 0,
+   "r0": 8,
+   "r1": 30,
+   "t0": 0.0,
+   "t1": 0.55,
+   "len": 12,
+   "half_wid": 1.5,
+   "barb_u": 0.62,
+   "barb_len": 2.0,
+   "seed": 17,
+   "only_frames": [
+    0,
+    1,
+    2
+   ],
+   "ramp": [
+    "boneLight",
+    "marshLight",
+    "marsh"
+   ],
+   "cut": 0.12,
+   "outline": "ink",
+   "stagger": 0.42
+  },
+  {
+   "type": "core",
+   "r0": 2,
+   "r1": 2.5,
+   "t0": 0.0,
+   "t1": 0.5,
+   "spikes": 0,
+   "only_frames": [
+    0
+   ],
+   "ramp": [
+    "bone",
+    "paleMist",
+    "mist"
+   ],
+   "cut": 0.3
+  },
+  {
+   "type": "core",
+   "r0": 3,
+   "r1": 7,
+   "t0": 0.0,
+   "t1": 1.0,
+   "spikes": 5,
+   "only_frames": [
+    3
+   ],
+   "ramp": [
+    "boneLight",
+    "bone",
+    "paleMist",
+    "mist"
+   ],
+   "cut": 0.2,
+   "outline": "ink",
+   "dx": 30
+  },
+  {
+   "type": "speckle",
+   "count": 28,
+   "r_max": 30,
+   "t0": 0.5,
+   "t1": 1.0,
+   "size": 2,
+   "seed": 8,
+   "only_frames": [
+    4
+   ],
+   "ramp": [
+    "bone",
+    "paleMist",
+    "mist"
+   ],
+   "cut": 0.15
+  },
+  {
+   "type": "thorn",
+   "part": "shaft",
+   "count": 7,
+   "spread_deg": 72,
+   "angle_deg": 0,
+   "r0": 16,
+   "r1": 16,
+   "len": 3,
+   "half_wid": 1.2,
+   "barb_len": 0,
+   "seed": 17,
+   "only_frames": [
+    5
+   ],
+   "ramp": [
+    "bone",
+    "paleMist",
+    "mist"
+   ],
+   "cut": 0.2,
+   "stagger": 0.0
+  }
+ ]
+}
