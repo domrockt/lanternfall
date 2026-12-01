@@ -120,3 +120,48 @@ Rand links sichtbar abgedunkelt ist. Die Wurzel (stehende Finger) trifft die
 Metrik sauber (0,80). Bewertung daher per 8x-Crop (AD), die Zahl wird ehrlich
 mit Befund dokumentiert statt die Schwelle nachträglich zu verschieben.
 
+## K4 AD-Abnahme (#28671)
+
+### Runde 1 — FAIL 3/5 (art-director, 03:5xZ)
+
+Befunde: Lesbarkeit/Korridor/Twig/Draws **ok**; aber (a) 97,9 %/93,1 % der
+Objektpixel in *einem* 10-Luma-Bucket → flächiger Emissive-Glow statt Holz
+(„selbstleuchtender brauner Aufkleber"), (b) am liegenden totholzast **kein**
+Kontaktbogen (unterste 4 Zeilen Δ ≤ 1,2 Luma), (c) die typ-Shots lagen im
+Laternenpool und belegten „lesbar im Schatten" nicht.
+
+### Runde 1 → Fix (Commit 602f014d)
+
+1. **Material-Zeichnung:** Emissive multiplikativ moduliert mit
+   Atlas-Albedo (`diffuseColor`-Luma / 0,035 ≈ Kachelmittel, Floor 0,82) und
+   Oben-Licht (`normal.y`, Floor 0,62); Intensität 1,15 → 1,55 kompensiert den
+   Mittelwert (1,55 × ≈0,74 ≈ 1,15). Messung: p10/p90-Spreizung
+   **63,3/92,6 = 29,3 Luma** (totholzast) bzw. **33,9/100,4 = 66,5** (wurzel)
+   statt ~6 im K3-Stand → 3+ lesbare Stufen.
+2. **Kontaktbogen:** `heightM` 0,07 → 0,14, `factor` 0,30 — und der Bogen dämpft
+   jetzt zusätzlich die **lit Albedo** (`diffuseFloor` 0,42), weil die gebackene
+   Cream-Lichtkante am reinen Emissive-Saum vorbeiging. 8x-Crop: unterste
+   4 Zeilen der Wurzel ≈ 55 Luma gegen Mittelband ≈ 69 (Verhältnis 0,80),
+   totholzast 4-Zeilen-Band 0,60–0,71 Luma-Verhältnis (2–4 px dunkler Saum).
+3. **Schatten-Beleg:** je Extra die Instanz mit dem größten Abstand zu allen
+   `moor-laternenpfahl`-Instanzen (> 20 m), Pose dorthin, ein Frame warten
+   (Pose → `sim.player`), dann `setLookAt` → nächste Instanz = dieses Exemplar.
+   Neue Shots `shots/abnahme/m11-propsgltf-extras-tint-nachher-schatten-*.png`
+   (kein Laternenpool im Bild, Bronze bleibt lesbar).
+4. **Probe-Härtung:** `p10/p90` + `bow4` (unterste 4 Zeilen ÷ Mittelband) im
+   JSON, spread-freie Min/Max (V8-Stack-Limit bei >65k Maskenpixeln),
+   Draw-Calls über `__lf3d.info` (K1 hatte `null`).
+
+### Mess-Streuung (ehrlich, 2 Läufe identischer Build)
+
+Die A/B-Maske ist **nicht** lauf-stabil: Laternen-Flackern verschiebt die
+Twig-Region um ±7 Luma, und die „größte Insel" wechselt zwischen Läufen.
+Beleg (gleicher Build, 2 Läufe): bow4 0,60/0,86 vs 0,71/1,37; Twig
+typ_totholzast 85,1 vs 91,7. Deshalb: Bogen und Twig-Erhalt werden **im
+8x-Crop bzw. am Übersichts-Shot** entschieden (Übersicht-Luma 37,0 → 37,2,
+Δ0,2), die Zahlen nur als Bereich dokumentiert. Die Extras-Materialien sind
+die einzigen geänderten Materialien; die Mesh-Liste (26 Meshes, 6 Bake-Gruppen)
+und Atlas-4-Tris (56 960) sind unverändert, Calls 44–48 je Frame je nach
+Live-Szene.
+
+
