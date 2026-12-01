@@ -442,8 +442,13 @@ export const BILLBOARD_LANTERN_FIGURE_LUMA = 0.05;
  *  vorher bei 25–36/255 (linear 0,010–0,024); Ziel ≥ 74/255 (linear ≈ 0,10
  *  nach Post-Gate) ⇒ Faktor = 0,10/0,012 ≈ 8,3 → 8. Das Neon-Risiko der h3
  *  (helle Klassen 145–164/255) ist durch das Klassen-Gate ausgeschlossen;
- *  zusaetzlich kappt BILLBOARD_CLASS_LIFT_CEIL_LUMA jeden Pixel auf 140/255. */
-export const BILLBOARD_MOON_DARK_LIFT = 8;
+ *  zusaetzlich kappt BILLBOARD_CLASS_LIFT_CEIL_LUMA jeden Pixel auf 140/255.
+ *  K3-Kalibrierung (Fix-Iteration 2, EINE Iteration): Faktor 8 liess die
+ *  dunkelsten Klassen bei Koerper 71,2/255 (Ring 67,2) = −4 unter dem Tor
+ *  (horror); 8 · 75,2/71,2 = 8,45 → auf 10 gesetzt (Reserve fuer die
+ *  2560-Aufloesung). Unabhaengig davon braucht das DOF-Band mehr Lift
+ *  (Post-Tilt-Shift waescht den Koerper: −4 Luma), s. CLASS_DOF_LIFT. */
+export const BILLBOARD_MOON_DARK_LIFT = 10;
 /** Weiches Ausblenden des Lifts ueber die Toon-Stufengrenze (Soft-Knee auf
  *  der Stufe, nicht auf der Luma — deshalb kein Detailverlust). */
 export const BILLBOARD_MOON_LIFT_STEP_HI = 0.5;
@@ -507,7 +512,11 @@ export const BILLBOARD_CLASS_GAIN = 1;
 /** Untergrenze der Klassen-Albedo im Nenner (Division/Kappung). */
 export const BILLBOARD_CLASS_ALBEDO_MIN = 0.05;
 /** Obergrenze des Defizit-Faktors (G4-Deckel kappt zusaetzlich pixelweise). */
-export const BILLBOARD_CLASS_FACTOR_MAX = 24;
+export const BILLBOARD_CLASS_FACTOR_MAX = 28;
+/** Zusatz-Lift im DOF-Randband (relativ, nur dunkle Klassen): die Post-
+ *  Tilt-Shift-Unschaerfe senkt den Koerper-Median dort um ~4 Luma (K3:
+ *  69,8 vs Ring 66,4 ⇒ +3,4 statt +8). Vor der Unschaerfe kompensiert. */
+export const BILLBOARD_CLASS_DOF_LIFT = 0.35;
 
 /**
  * Rein (Test K2): Schwelle dunkel/hell aus den gemessenen Klassen-Albedo-Lumas
@@ -569,13 +578,15 @@ export function billboardClassDeficitFactor(classAlbedoLuma: number, threshold: 
  * hellen Stufe). Helle Klassen: exakt 1. Zwischenband: nur die dunkle Stufe.
  */
 export function billboardMoonClassLift(
-  classAlbedoLuma: number, threshold: number, light: number,
+  classAlbedoLuma: number, threshold: number, light: number, bandF = 0,
 ): number {
   const gate = billboardClassLiftGate(classAlbedoLuma, threshold);
   if (gate <= 0) return 1;
   const stepDark = 1 - smoothstep01(BILLBOARD_MOON_LIFT_STEP_LO, BILLBOARD_MOON_LIFT_STEP_HI, light);
   const mask = Math.max(stepDark, gate);
-  const factor = billboardClassDeficitFactor(classAlbedoLuma, threshold);
+  const band = Math.min(1, Math.max(0, bandF));
+  const factor = billboardClassDeficitFactor(classAlbedoLuma, threshold)
+    * (1 + BILLBOARD_CLASS_DOF_LIFT * band);
   return 1 + (factor - 1) * gate * mask;
 }
 
@@ -1083,9 +1094,12 @@ void main() {
   // (Steigung 1 linear) — anders als ein Floor.
   float lfStepDark = 1.0 - smoothstep(${BILLBOARD_MOON_LIFT_STEP_LO.toFixed(2)}, ${BILLBOARD_MOON_LIFT_STEP_HI.toFixed(2)}, light);
   // K3-Fix: Defizit-Faktor — je dunkler die Klassen-Albedo, desto mehr Lift
-  // (Faktor = LIFT·(Schwelle/Albedo), geklemmt [LIFT, FACTOR_MAX]).
+  // (Faktor = LIFT·(Schwelle/Albedo), geklemmt [LIFT, FACTOR_MAX]); im
+  // DOF-Randband zusaetzlich CLASS_DOF_LIFT (Kompensation der Post-Unschaerfe).
+  float lfBand = smoothstep(${BILLBOARD_DOF_BAND_SHARP_NDC.toFixed(2)}, ${BILLBOARD_DOF_BAND_FULL_NDC.toFixed(2)}, abs(vNdcY));
   float lfClassFactor = clamp(${BILLBOARD_MOON_DARK_LIFT.toFixed(1)}
-    * (uClassThresh / max(lfClassLuma, ${BILLBOARD_CLASS_ALBEDO_MIN.toFixed(2)})), ${BILLBOARD_MOON_DARK_LIFT.toFixed(1)}, ${BILLBOARD_CLASS_FACTOR_MAX.toFixed(1)});
+    * (uClassThresh / max(lfClassLuma, ${BILLBOARD_CLASS_ALBEDO_MIN.toFixed(2)})), ${BILLBOARD_MOON_DARK_LIFT.toFixed(1)}, ${BILLBOARD_CLASS_FACTOR_MAX.toFixed(1)})
+    * (1.0 + ${BILLBOARD_CLASS_DOF_LIFT.toFixed(2)} * lfBand);
   float lfDarkLift = 1.0 + (lfClassFactor - 1.0)
     * lfClassDark * max(lfStepDark, lfClassDark);
   // G4-Deckel (K1): kein Pixel ueber 140/255 (linear (140/255)^2,2); das
@@ -1120,7 +1134,7 @@ void main() {
   float aU2 = texture2D(uAtlas, uvCell + vec2(0.0, 2.0 * texel)).a;
   float aD2 = texture2D(uAtlas, uvCell + vec2(0.0, -2.0 * texel)).a;
   float isEdge2 = (aL2 < 0.5 || aR2 < 0.5 || aU2 < 0.5 || aD2 < 0.5) ? 1.0 : 0.0;
-  float bandF = smoothstep(${BILLBOARD_DOF_BAND_SHARP_NDC.toFixed(2)}, ${BILLBOARD_DOF_BAND_FULL_NDC.toFixed(2)}, abs(vNdcY));
+  float bandF = lfBand;
   float edgeDraw = max(isEdge, bandF * isEdge2);
   col += rimF * edgeDraw * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_RIM_STRENGTH};
   // Nacht-Kontur-Rim (Vorgänger-Lane K2): Zusatz zur Basis-Rim-Stärke — trägt die
