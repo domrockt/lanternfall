@@ -27,6 +27,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   countCellEdges,
   decodePng,
@@ -34,6 +35,9 @@ import {
   importAtlas,
   sourceInfo,
 } from "./m11-enemy-zellframing-rest-b.mjs";
+
+// Re-Export fuer den Test (Tests importieren nur dieses Werkzeug).
+export { decodePng, encodePngRgba, countCellEdges };
 
 const ROOT = resolve(import.meta.dirname, "..");
 const LANE = "m11-assets-enforced-sheets-import-ad";
@@ -348,17 +352,20 @@ function doImport() {
   writeFileSync(join(EVIDENCE, "import.json"), JSON.stringify(report, null, 2) + "\n");
 }
 
-const mode = process.argv.includes("--probe")
-  ? "probe"
-  : process.argv.includes("--variants")
-    ? "variants"
-    : process.argv.includes("--import")
-      ? "import"
-      : null;
-if (mode === "probe") probe();
-else if (mode === "variants") variants();
-else if (mode === "import") doImport();
-else {
-  console.error("Aufruf: --probe | --variants | --import");
-  process.exit(2);
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const mode = process.argv.includes("--probe")
+    ? "probe"
+    : process.argv.includes("--variants")
+      ? "variants"
+      : process.argv.includes("--import")
+        ? "import"
+        : null;
+  if (mode === "probe") probe();
+  else if (mode === "variants") variants();
+  else if (mode === "import") doImport();
+  else {
+    console.error("Aufruf: --probe | --variants | --import");
+    process.exit(2);
+  }
 }
