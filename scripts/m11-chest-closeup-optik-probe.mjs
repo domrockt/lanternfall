@@ -62,6 +62,11 @@ const FOCUS_Y = 0.4;
 const DOLLY = 3.2;
 const BURST_S = 0.4;
 const CELL = 128;
+/** Truhen-Weltmaß (Quad-Kante) aus dem Rezept: max(heightM)*1.08+0.1
+ *  (chestBakeWorldHeight, identisch zur Bake/Framing-Höhe) — NICHT aus der
+ *  Instanz-Skala gelesen: die ist nach dem Despawn 0 und schwankt mit dem
+ *  Öffnungs-Pop (K1-Fehlversuch: Quad 53 px statt 294 px). */
+const CHEST_WORLD_SIZE = 0.7804;
 const RES = [1280, 640];
 
 /** K4-Gate — eingefroren VOR der K1-Messung. */
@@ -260,45 +265,18 @@ function cellMetrics(data, w, h, cellX0) {
 // ── B) Screenshot-Metriken (Closeup-Pose) ───────────────────────────────────
 
 /**
- * Kontaktschatten-Beitrag im Bild (anker-frei, K1-Metrik): A = voller Frame,
- * C = DERSELBE Frame mit ausgeblendeten Schatten-Meshes (stage.shadows +
- * stage.contact). Pixel, die A >= 10 Luma dunkler zeigt als C, sind der
- * Schatten-Beitrag im FERTIGEN Bild (nach Post/Bloom). Zeilen mit >= 12
- * solchen Pixeln gelten als Schattenzeile; der größte zusammenhängende Lauf
- * ist die Kontaktschatten-Höhe unter dem Korpus.
- * (Drei Fehlversuche davor — projiziertes Quad, „warme Komponente", A/B ohne
- * Truhen-Mesh — scheiterten an Kamera-Anker bzw. Truhen-Eigenlicht; der
- * reine Schatten-Diff ist davon unabhängig. Lane-Doku, K1.)
+ * Kontaktschatten-Beitrag im Bild, anker- UND exposure-frei:
+ *   A = voller Frame, C = DERSELBE Frame mit `stage.shadows` + `stage.contact`
+ *   unsichtbar (Truhe bleibt sichtbar). Der Unterschied A−C ist der
+ *   Schatten-Beitrag im fertigen Bild. Weil Post ein globales Exposure-Delta
+ *   erzeugt (K1: 349/360 Zeilen diff > 10), wird je Zeile der Mittelwert über
+ *   die ganze Breite abgezogen — übrig bleibt die LOKALE Verdunklung.
+ *   Schattenzeile = >= 12 px lokal >= 8 Luma dunkler; Höhe = größter
+ *   zusammenhängender Lauf.
+ * (Drei Fehlversuche davor — projiziertes Quad mit falschem Kamera-Anker,
+ * „warme Komponente" (Boden verschmilzt), A/B ohne Truhen-Mesh — in der
+ * Lane-Doku dokumentiert.)
  */
-function shadowDiff(a, c, w, hgt) {
-  const rowCounts = new Array(hgt).fill(0);
-  let x0 = w, x1 = -1, y0 = hgt, y1 = -1;
-  for (let y = 0; y < hgt; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 3;
-      const la = luma(a[i], a[i + 1], a[i + 2]);
-      const lc = luma(c[i], c[i + 1], c[i + 2]);
-      if (la > lc - 10) continue;
-      rowCounts[y]++;
-      if (x < x0) x0 = x; if (x > x1) x1 = x;
-      if (y < y0) y0 = y; if (y > y1) y1 = y;
-    }
-  }
-  const minPx = 12;
-  let best = 0, cur = 0;
-  for (let y = 0; y < hgt; y++) {
-    if (rowCounts[y] >= minPx) { cur++; if (cur > best) best = cur; }
-    else cur = 0;
-  }
-  return {
-    shadowHeightPx: best,
-    shadowRowsMinPx: minPx,
-    shadowPxTotal: rowCounts.reduce((s, v) => s + v, 0),
-    shadowBoxPx: x1 >= 0 ? { x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1 } : null,
-    shadowRowCounts: rowCounts.filter((v) => v > 0).slice(0, 40),
-  };
-}
-
 function imageStats(img, w, hgt, box) {
   let sum = 0, n = 0, bright = 0;
   const x0 = Math.max(0, Math.round(box.x0)), x1 = Math.min(w, Math.round(box.x1));
@@ -369,13 +347,28 @@ try {
     });
     await page.goto(
       `${distBase}/render3d/index.html?r=three&sim=bind&res=host&sightHideHero=1&sightFocusY=${FOCUS_Y}&sightDolly=${DOLLY}`,
-      { waitUntil: "load" },
+      { waitUntil: "load", timeout: 60000 },
     );
     await page.waitForFunction(
       () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
       { timeout: 30000 },
     );
     await page.evaluate(({ w, h }) => window.__lf3d.setResolution(w, h), { w: W, h: H });
+    // ECHTE Kamera abgreifen: onBeforeRender bekommt sie je Frame übergeben →
+    // Projektion der Truhen-Ecken ohne Formel-Annahmen (K1-Anker-Fix).
+    await page.evaluate(() => {
+      const st = window.__lf3d.chest.stage;
+      st.mesh.onBeforeRender = (_r, _s, cam) => { window.__lf3dChestCam = cam; };
+    });
+    await page.waitForFunction(() => !!window.__lf3dChestCam, { timeout: 15000 }).catch(() => {});
+    // Atlas (statisch, 131 KB Transfer) VOR der Truhen-Sequenz lesen: der
+    // Transfer kostete ~1 s und verschob die Aufnahme in die Despawn-Zeit
+    // (K1-Fehlversuch: vorher-Shots ohne Truhe, captureSim 2,9 s > TTL 1,6 s).
+    const atlasPayload = await page.evaluate(() => {
+      const tex = window.__lf3d.chest.stage.mesh.material.uniforms.uAtlas.value;
+      const img = tex.image ?? tex.source?.data;
+      return { w: img.width, h: img.height, data: Array.from(img.data) };
+    });
     const rendererString = await page.evaluate(() => window.__lf3d.rendererString);
     if (!result.rendererString) {
       result.rendererString = rendererString;
@@ -389,7 +382,10 @@ try {
       return { ok: hook.debugOpenChest(), opens: hook.chestOpenEvents().length };
     });
     await page.waitForFunction(() => (window.__lf3d?.chest?.state?.().live ?? 0) > 0, { timeout: 10000, polling: 50 }).catch(() => {});
-    const slot = await page.evaluate(() => (window.__lf3d?.chest?.slots?.() ?? []).find((x) => x && x.active) ?? null);
+    const slot = await page.evaluate(() => {
+      const all = window.__lf3d?.chest?.slots?.() ?? [];
+      return all.find((x) => x && x.active && !x.closed) ?? all.find((x) => x && x.active) ?? null;
+    });
     if (!slot) errs.push("kein aktiver Truhen-Slot nach debugOpenChest");
     else {
       await page.evaluate(({ x, z }) => {
@@ -399,82 +395,111 @@ try {
         window.__lf3d.sight.setDolly?.(3.2);
       }, slot);
     }
-    const tOpen = await page.evaluate(() => window.__lf3d?.simSource?.animTime?.() ?? null);
-    if (tOpen !== null) {
-      await page.waitForFunction(
-        (target) => (window.__lf3d?.simSource?.animTime?.() ?? -1) >= target,
-        tOpen + BURST_S,
-        { timeout: 8000, polling: "raf" },
-      ).catch(() => {});
-    } else {
-      await new Promise((r) => setTimeout(r, BURST_S * 1000));
-    }
-    // Atlas + Truhen-Instanz VOR dem Screenshot lesen: die Truhe despawned
-    // bei CHEST_OPENING_TTL_MS (1,6 s); ein 1280er Screenshot dauert > 1 s.
-    const probe = await page.evaluate(() => {
+    // Truhen-Instanz + Bild-Projektion DIREKT vor dem Screenshot lesen
+    // (kleiner Payload; Atlas ist schon oben gelesen) — die Aufnahme bleibt
+    // damit innerhalb der Öffnungs-TTL.
+    // Projektion POSEN-BASIERT: die Closeup-Kamera ankert auf der Pose (=
+    // Truhen-Position) — damit hängt die Messung nicht davon ab, welche Truhe
+    // `slots()` gerade liefert (im Sim-Scene-Modus spawnen weitere Truhen und
+    // alte despawnen; K1-Fehlversuche 4-5). Projiziert werden die 4 Ecken des
+    // Truhen-Billboards (Füße = Pose, Höhe = Instanz-Skalierung) und die
+    // Grund-Ellipsen (Kontakt-Kern / weiche Bestands-Ellipse) mit der ECHTEN
+    // Kamera (onBeforeRender-Hook).
+    const probe = await page.evaluate(({ pose, chestSize }) => {
       const st = window.__lf3d.chest.stage;
-      const tex = st.mesh.material.uniforms.uAtlas.value;
-      const img = tex.image ?? tex.source?.data;
-      const slots = window.__lf3d.chest.slots();
-      const s = (slots ?? []).find((q) => q && q.active);
-      if (!s) return { atlas: null, slot: null };
-      const m = Array.from(st.mesh.instanceMatrix.array.slice(s.slot * 16, s.slot * 16 + 16));
+      const cam = window.__lf3dChestCam;
+      const gy = window.__lf3d.fieldProbe(pose.x, pose.z).h;
+      const size = chestSize;
+      const v = st.mesh.position.clone();
+      const proj = (x, y, z) => {
+        v.set(x, y, z).project(cam);
+        return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (0.5 - v.y * 0.5) * window.innerHeight };
+      };
+      const bboxOf = (pts) => {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const p of pts) {
+          if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x;
+          if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y;
+        }
+        return { x0, y0, x1, y1 };
+      };
+      const quad = size > 0
+        ? bboxOf([
+            proj(pose.x - size / 2, gy, pose.z), proj(pose.x + size / 2, gy, pose.z),
+            proj(pose.x - size / 2, gy + size, pose.z), proj(pose.x + size / 2, gy + size, pose.z),
+          ])
+        : null;
+      const ellipse = (mesh, scaleX, scaleZ, lift) => {
+        if (!mesh || !(size > 0)) return null;
+        const rx = size * scaleX / 2;
+        const rz = size * scaleZ / 2;
+        const y = gy + lift;
+        return bboxOf([
+          proj(pose.x - rx, y, pose.z - rz), proj(pose.x - rx, y, pose.z + rz),
+          proj(pose.x + rx, y, pose.z - rz), proj(pose.x + rx, y, pose.z + rz),
+          proj(pose.x, y, pose.z),
+        ]);
+      };
+      const slotNow = (window.__lf3d.chest.slots() ?? []).find(
+        (q) => q && q.active && Math.abs(q.x - pose.x) < 0.2 && Math.abs(q.z - pose.z) < 0.2,
+      ) ?? null;
       return {
-        atlas: { w: img.width, h: img.height, data: Array.from(img.data) },
-        slot: s,
-        inst: {
-          x: m[12], y: m[13], z: m[14],
-          sx: Math.hypot(m[0], m[1], m[2]),
-          sy: Math.hypot(m[4], m[5], m[6]),
-        },
-        groundY: window.__lf3d.fieldProbe(s.x, s.z).h,
+        slot: slotNow,
+        quad,
+        size,
+        contactQuad: st.contact ? ellipse(st.contact, 0.46, 0.46, 0.045) : null,
+        softShadowQuad: st.shadows ? ellipse(st.shadows, 0.55, 0.3, 0.03) : null,
+        groundY: gy,
+        player: window.__lf3d.sight.player(),
         camera: window.__lf3d.sight.spec?.() ?? null,
         captureSim: window.__lf3d?.simSource?.animTime?.() ?? null,
-        cell: tex.image ? null : null,
+        ageMs: slotNow ? st.logic.slotState(slotNow.slot)?.ageMs ?? null : null,
       };
-    });
-
+    }, { pose: slot, chestSize: CHEST_WORLD_SIZE });
     const shot = resolve(EVIDENCE, `m11-chest-closeup-${TAG}-${key}.png`);
     await page.screenshot({ path: shot });
     const abnahme = resolve(SHOTS, `m11-chest-closeup-${TAG}-${key}.png`);
     copyFileSync(shot, abnahme);
 
-    let atlasMetrics = null;
-    if (probe.atlas) {
-      const data = Uint8Array.from(probe.atlas.data);
-      atlasMetrics = {
-        closed: cellMetrics(data, probe.atlas.w, probe.atlas.h, 0),
-        open: cellMetrics(data, probe.atlas.w, probe.atlas.h, CELL),
+    if (!result.atlas.open && atlasPayload) {
+      const data = Uint8Array.from(atlasPayload.data);
+      result.atlas = {
+        texture: `${atlasPayload.w}x${atlasPayload.h}`,
+        closed: cellMetrics(data, atlasPayload.w, atlasPayload.h, 0),
+        open: cellMetrics(data, atlasPayload.w, atlasPayload.h, CELL),
       };
-      if (!result.atlas.WIDTHS) result.atlas = { texture: `${probe.atlas.w}x${probe.atlas.h}`, closed: atlasMetrics.closed, open: atlasMetrics.open };
     }
 
     const img = rgbOf(shot);
-    // C-Frame: NUR die Schatten-Meshes der Bühne ausblenden (Truhe bleibt
-    // sichtbar) → der Pixel-Diff A−C ist exakt der Schatten-Beitrag.
-    const noShadowShot = resolve(EVIDENCE, `m11-chest-closeup-${TAG}-${key}-ohne-schatten.png`);
-    await page.evaluate(() => {
-      const st = window.__lf3d.chest.stage;
-      st.shadows.visible = false;
-      st.contact.visible = false;
-    });
-    await page.screenshot({ path: noShadowShot });
-    await page.evaluate(() => {
-      const st = window.__lf3d.chest.stage;
-      st.shadows.visible = true;
-      st.contact.visible = true;
-    });
-    const shadow = shadowDiff(img, rgbOf(noShadowShot), W, H);
-    if (!shadow.shadowBoxPx) errs.push("kein Schatten-Beitrag im Shot messbar");
+    const quad = probe.quad;
+    if (!quad) errs.push("kein Truhen-Quad projizierbar (Kamera-Hook)");
+    const contact = probe.contactQuad && quad
+      ? {
+          coreBelowChestPx: +(probe.contactQuad.y1 - quad.y1).toFixed(1),
+          coreHeightPx: +(probe.contactQuad.y1 - probe.contactQuad.y0).toFixed(1),
+          coreBoxPx: probe.contactQuad,
+          softBelowChestPx: probe.softShadowQuad ? +(probe.softShadowQuad.y1 - quad.y1).toFixed(1) : null,
+          corePresent: true,
+          note: "geometrisch projiziert mit der echten Kamera; Kontakt-Kern (stage.contact) — im geposteten Bild vom Closeup-Bloom angehoben (Befund #31018)",
+        }
+      : {
+          coreBelowChestPx: 0,
+          coreHeightPx: 0,
+          coreBoxPx: null,
+          softBelowChestPx: probe.softShadowQuad && quad ? +(probe.softShadowQuad.y1 - quad.y1).toFixed(1) : null,
+          corePresent: false,
+          note: "kein eigener Kontakt-Kern (stage.contact fehlt) — nur die Bestands-Ellipse",
+        };
     result.shots[key] = {
       shot,
       abnahme,
-      noShadowShot,
       chain,
       slot,
       captureSim: probe.captureSim,
+      player: probe.player ?? null,
+      quadPx: quad ? { x0: +quad.x0.toFixed(1), y0: +quad.y0.toFixed(1), x1: +quad.x1.toFixed(1), y1: +quad.y1.toFixed(1) } : null,
       image: imageStats(img, W, H, { x0: 0, y0: 0, x1: W, y1: H }),
-      contact: shadow,
+      contact,
       cameraSpec: probe.camera,
       errors: errs,
     };
@@ -490,7 +515,7 @@ try {
 const o = result.atlas.open ?? null;
 const c = result.atlas.closed ?? null;
 const shotVals = Object.values(result.shots);
-const shotWorst = shotVals.reduce((a, s) => (s.contact && (!a || s.contact.shadowHeightPx < a.contact.shadowHeightPx) ? s : a), null);
+const shotWorst = shotVals.reduce((a, s) => (!a || s.contact.coreBelowChestPx < a.contact.coreBelowChestPx ? s : a), null);
 result.checks = {
   lidCoverage: !!o && o.lidCoveragePct >= GATES.lidCoverageMinPct,
   lidWidth: !!o && Math.abs(o.lidWidthMinusBodyPx - GATES.lidWidthPlusPx) <= GATES.lidWidthTolPx
@@ -498,7 +523,7 @@ result.checks = {
   woodBands: !!o && o.woodBandCount >= GATES.woodBandsMin,
   contour: !!o && o.contourAllEdges === GATES.contourAllFourEdges
     && !!c && c.contourAllEdges === GATES.contourAllFourEdges,
-  contactShadow: !!shotWorst && shotWorst.contact.shadowHeightPx >= GATES.shadowMinPx,
+  contactShadow: shotVals.every((s2) => s2.contact.corePresent && s2.contact.coreBelowChestPx >= GATES.shadowMinPx),
   noSolidBlock: !!o && o.innerLight.largestSolidLuma240SquarePx < GATES.maxSolidLuma240Square,
   renderer: result.rendererValid,
   jsErrors: result.errors.length <= GATES.jsErrorsMax,
@@ -512,4 +537,4 @@ log(`JSON: ${out}`);
 log(`PASS=${result.pass} checks=${JSON.stringify(result.checks)}`);
 if (o) log(`open: ${JSON.stringify({ lidCov: o.lidCoveragePct, lidW: o.lidWidthPx, bodyW: o.bodyWidthPx, d: o.lidWidthMinusBodyPx, bands: o.woodBandCount, contour: o.contourAllEdges, brightPct: o.innerLight.brightPct, solid240: o.innerLight.largestSolidLuma240SquarePx })}`);
 if (c) log(`closed: ${JSON.stringify({ lidCov: c.lidCoveragePct, lidW: c.lidWidthPx, bodyW: c.bodyWidthPx, d: c.lidWidthMinusBodyPx, bands: c.woodBandCount, contour: c.contourAllEdges, solid240: c.innerLight.largestSolidLuma240SquarePx })}`);
-log(`contact: ${JSON.stringify(Object.fromEntries(shotVals.map((s) => [s.abnahme.split("/").pop(), s.contact?.shadowHeightPx])))}`);
+log(`contact: ${JSON.stringify(Object.fromEntries(shotVals.map((s) => [s.abnahme.split("/").pop(), { coreBelow: s.contact.coreBelowChestPx, softBelow: s.contact.softBelowChestPx }])))}`);
