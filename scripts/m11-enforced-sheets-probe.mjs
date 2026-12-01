@@ -266,6 +266,35 @@ try {
       })()`);
 
     const raw = await collect();
+    // Draw-Call-Attribution: der Billboard-Layer ist per Konstruktion EIN
+    // InstancedMesh + EIN Shadow-InstancedMesh. Gemessen wird die Differenz
+    // „sichtbar − versteckt" im gepinnten Frame (2 angrenzende Frames), weil
+    // die Gesamt-Calls der übrigen Welt mit der Culling-Lage schwanken.
+    const billboardCalls = await page.evaluate(async () => {
+      const b = window.__lf3dBillboards;
+      const info = window.__lf3d.info;
+      // renderer.info.autoReset=false (main.ts): die Zahl gilt für den Frame
+      // zwischen reset und render. Deshalb erst nach rAF+Timeout lesen = Ende
+      // des Frames, dann ist der Wert der volle Frame.
+      const sample = () =>
+        new Promise((res) => {
+          requestAnimationFrame(() => setTimeout(() => res(info.render.calls), 0));
+        });
+      const frames = async (n) => {
+        for (let i = 0; i < n; i++) await sample();
+      };
+      await frames(2);
+      const on = await sample();
+      b.mesh.visible = false;
+      b.shadows.visible = false;
+      await frames(3);
+      const off = await sample();
+      b.mesh.visible = true;
+      b.shadows.visible = true;
+      await frames(2);
+      return { on, off, delta: on - off, meshes: "1 InstancedMesh + 1 Shadow-InstancedMesh" };
+    });
+    raw.draw.billboardLayer = billboardCalls;
     const shot = `${PREFIX}.png`;
     await page.screenshot({ path: shot });
     result.shot = shot;
@@ -328,7 +357,7 @@ try {
         `[enforced-probe] ${id}: block=${t.block} sheetAtlas=${t.sheetAtlas} offPalette=${t.offSheetPalette}/px=${t.blockAlphaPx} distinct=${t.blockDistinct} h=${t.heightM} (soll ${t.expect.heightM}) hover=${t.hover} draw=${JSON.stringify(result.frame)}`,
       );
     }
-    console.log(`[enforced-probe] jsErrors: ${non404.length} PASS=${result.pass} → ${OUT}`);
+    console.log(`[enforced-probe] billboardDraw=${JSON.stringify(result.frame.billboardLayer)} jsErrors: ${non404.length} PASS=${result.pass} → ${OUT}`);
   } finally {
     await browser.close();
   }

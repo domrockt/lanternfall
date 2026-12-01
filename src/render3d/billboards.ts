@@ -93,10 +93,15 @@ export const SHEET_CLASSES: { classId: string; heightM: number; hover?: true }[]
   { classId: "reaper_bat", heightM: 1.15 },
   { classId: "spider", heightM: 0.59 },
   { classId: "wisp", heightM: 0.95, hover: true }, // Flamme ohne Beine (Rezept move "hover")
+  // Enforced Forge-Sheets Runde 3 (Lane m11-assets-enforced-sheets-import-ad):
+  // 96-px-Zellen, Palette-Re-Snap, harte Alpha; heightM = -prop-Rezept (SSOT).
+  { classId: "horror", heightM: 1.35, hover: true }, // schweber, move "hover"
+  { classId: "toad", heightM: 0.74 },
+  { classId: "wolf", heightM: 0.72 },
+  { classId: "mudling", heightM: 0.94 },
 ];
 export const RECIPE_CLASS_IDS = [
-  "wolf", "slime", "toad", "centipede", "mudling", // quadrupede + Blobs
-  "horror", // schweber
+  "slime", "centipede", // quadrupede + Blobs
   "bomber", "treant", // sonderformen
 ];
 
