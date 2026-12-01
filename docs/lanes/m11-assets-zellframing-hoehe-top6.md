@@ -133,3 +133,61 @@ Das Skript exportiert `messeTyp()` und `cli()`; die CLI laeuft nur bei direktem 
 (`process.argv[1] === fileURLToPath(import.meta.url)`), der Import aus dem Test hat keine
 Nebenwirkungen. **Hinweis:** `--apply` ist nicht idempotent (ein zweiter Lauf wuerde doppelt
 kompensieren) — Eingabe ist immer der unkompensierte Stand.
+
+## K4 In-Game-Beleg (2026-12-01)
+
+`node scripts/m11-zellframing-hoehe.mjs --ingame` — echter Renderpfad (`?res=host&sim=bind`,
+1280x720, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, **0 JS-Fehler**).
+Methode je Typ: Figur per Probe-Hook `setInstanceOverride` einzeln vor die Spiel-Kamera setzen
+(2,5 m vor dem Anker, ~27 m Kameraabstand), alle uebrigen Meshes + Bodenschatten aus (Lichter
+bleiben), Screenshot mit/ohne Billboard-Mesh → Hide-Diff → Alpha-BBox in CSS-px; Meter aus der
+eigenen Fuss-Kopf-Projektion (`quadPxCss / Instanz-Skala`, damit die Distanznaeherung
+rausfaellt). Je Typ frischer Seitenzustand. Vorher/Nachher im **selben Lauf**.
+Beleg-JSON: `~/games/.evidence/m11-assets-zellframing-hoehe-top6/ingame.json`,
+Einzel-Shots `ingame-<typ>-{vorher,nachher,nachher-sheet,fein}.png`, Szene-Shots
+`ingame-szene-{vorher,nachher,sim}.png`. Kontaktbogen: `shots/abnahme/m11-zellframing-hoehe-top6-kontaktbogen.png`.
+
+| Typ | Soll | Figur VORHER (Quad=Soll) | Delta | Quad Briefing-Formel | Figur | Delta | Quad kalibriert | Figur NACHHER | Delta |
+|---|---|---|---|---|---|---|---|---|---|
+| banshee | 1.2 | 0.96 | −20.22 % | 1.449 | 1.16 | −3.60 % | 1.531 | 1.23 | +2.12 % |
+| skeleton | 1.1 | 0.87 | −21.03 % | 1.371 | 1.07 | −2.86 % | 1.433 | 1.12 | +1.39 % |
+| scarecrow | 1.3 | 1.09 | −16.08 % | 1.504 | 1.27 | −2.44 % | 1.533 | 1.29 | −0.44 % |
+| cultist | 1.1 | 0.91 | −16.86 % | 1.288 | 1.07 | −2.62 % | 1.330 | 1.10 | −0.36 % |
+| bogzombie | 1.05 | 0.89 | −14.97 % | 1.260 | 1.07 | +2.10 % | 1.233 | 1.05 | +0.30 % |
+| golem | 1.6 | 1.22 | −23.98 % | 1.885 | 1.43 | −10.48 % | 2.073 | 1.58 | −0.97 % |
+
+**Befund:** Im heutigen Renderpfad ist die sichtbare Figur **15–24 % zu klein** (0,87 m statt
+1,10 m … 1,22 m statt 1,60 m) — genau die Zellfuellung, die beim Neu-Crop verloren ging.
+Die *gemessene* Fuellung im Render ist 0,760–0,850 (banshee 0,798 / skeleton 0,790 /
+scarecrow 0,839 / cultist 0,831 / bogzombie 0,850 / golem 0,760) und liegt damit systematisch
+etwas unter der Fuellung des Sheet-Atlasses (0,802–0,865): im kombinierten Atlas und im
+Alpha-Test des Shaders geht an den Kanten noch etwas verloren.
+
+**Ziel-Quad-Hoehen fuer die Renderer-Lane** (aus der gemessenen Render-Fuellung, damit die
+Silhouette exakt die Soll-Welthoehe trifft — Toleranz erfuellt: −0,4 … +2,1 %):
+
+| Typ | Soll | Ziel-Quad (kalibriert) | Faktor vs. Soll |
+|---|---|---|---|
+| banshee | 1.20 | 1.531 | 1.276 |
+| skeleton | 1.10 | 1.433 | 1.303 |
+| scarecrow | 1.30 | 1.533 | 1.179 |
+| cultist | 1.10 | 1.330 | 1.209 |
+| bogzombie | 1.05 | 1.233 | 1.174 |
+| golem | 1.60 | 2.073 | 1.296 |
+
+Die Briefing-Formel `Soll * 96/contentH` (Sheet-Median) trifft es bis auf golem (−10,5 %) schon
+gut (−3,6 … +2,1 %); der Unterschied kommt daher, dass `contentH` ein Median ueber alle 16
+Zellen ist, waehrend im Frame nur Zelle (0,0) zu sehen ist und der Atlas/Alpha-Test die Kanten
+zusaetzlich beschneidet. **Empfehlung an `m11-render3d-gegner-klassenband`:** Fuellung am
+*gerenderten* Block messen (nicht am Sheet-Median) und den Faktor pro Klasse kalibrieren; die
+Spalte „Ziel-Quad" ist die direkt verwendbare Zahl.
+
+**Abnahme K4:** Silhouette trifft die Soll-Welthoehe ±5 % (max. Abweichung 2,12 %, 6/6 PASS),
+Vorher-Zustand messbar zu klein (−15 … −24 %), iGPU-Renderer, 0 JS-Fehler, Kontaktbogen
+`shots/abnahme/m11-zellframing-hoehe-top6-kontaktbogen.png` (je Typ links Quad=Soll, rechts
+kalibriert).
+
+Hinweis zur Messung: im isolierten Frame bleibt der Held sichtbar (er haengt nicht am
+Billboard-Mesh); die BBox wird deshalb um die projizierte Figur gecroppt, der Held liegt
+ausserhalb. Die Zahlen sind Reproduktionen mit je frischem Seitenzustand — ohne Reload
+kollabierten die Messungen ab dem zweiten Typ (Debug-Hook-Zustand), deshalb der Reload je Typ.

@@ -334,16 +334,15 @@ const DIFF_FN = async ({ w: withUrl, o: withoutUrl, box }) => {
 const ISO_FN = () => {
   const B = window.__lf3dBillboards;
   const scene = B.mesh.parent;
-  const keep = new Set([B.mesh, B.shadows]);
+  // Nur MESHES ausblenden — Lichter/Fog bleiben (sonst aendert sich die
+  // gesamte Ausleuchtung und der Hide-Diff misst das Licht statt der Figur).
   window.__lf3dIsoHidden = [];
-  for (const c of scene.children) {
-    if (keep.has(c)) continue;
-    window.__lf3dIsoHidden.push([c, c.visible]);
-    c.visible = false;
-  }
-  window.__lf3dIsoBg = { background: scene.background, fog: scene.fog };
-  scene.background = null;
-  scene.fog = null;
+  scene.traverse((o) => {
+    if (o === B.mesh || o === B.shadows) return;
+    if (!(o.isMesh || o.isInstancedMesh || o.isPoints || o.isSprite)) return;
+    window.__lf3dIsoHidden.push([o, o.visible]);
+    o.visible = false;
+  });
   return window.__lf3dIsoHidden.length;
 };
 
@@ -352,11 +351,6 @@ const RESTORE_FN = () => {
   const scene = B.mesh.parent;
   for (const [c, v] of window.__lf3dIsoHidden ?? []) c.visible = v;
   window.__lf3dIsoHidden = [];
-  if (window.__lf3dIsoBg) {
-    scene.background = window.__lf3dIsoBg.background;
-    scene.fog = window.__lf3dIsoBg.fog;
-    window.__lf3dIsoBg = null;
-  }
   return true;
 };
 
@@ -457,10 +451,22 @@ export async function ingame() {
       result.typenScan = await page.evaluate(SCAN_FN, TYPEN);
 
       /** Eine Variante messen: platzieren, mit/ohne Mesh screenshotten, diffen. */
+      const cropUmFigur = (proj) => {
+        const padX = Math.max(26, proj.quadPxCss * 0.8);
+        const x0 = Math.min(proj.foot.x, proj.head.x) - padX;
+        const x1 = Math.max(proj.foot.x, proj.head.x) + padX;
+        const y0 = Math.min(proj.foot.y, proj.head.y) - 22;
+        const y1 = Math.max(proj.foot.y, proj.head.y) + 8;
+        return { x0, y0, x1, y1 };
+      };
+
       const messeVariante = async (typ, typeIndex, h, name) => {
         await page.evaluate(PLACE_FN, { type: typeIndex, h, offsetM: 2.5 });
         await page.evaluate(SETTLE_FN, 5);
         const ausgeblendet = await page.evaluate(ISO_FN);
+        // Bodenschatten in BEIDEN Shots aus: er haengt als Kind am Mesh und
+        // wuerde beim Ausblenden mitverschwinden → BBox zu gross.
+        await page.evaluate(() => { window.__lf3dBillboards.shadows.visible = false; });
         await page.evaluate(SETTLE_FN, 3);
         const proj = await page.evaluate(PROJ_FN);
         const withShot = `${PREFIX}-${typ}-${name}.png`;
@@ -470,15 +476,19 @@ export async function ingame() {
         const withoutShot = `${PREFIX}-${typ}-${name}-ohne.png`;
         await page.screenshot({ path: withoutShot });
         await page.evaluate(() => { window.__lf3dBillboards.mesh.visible = true; });
+        await page.evaluate(() => { window.__lf3dBillboards.shadows.visible = true; });
         await page.evaluate(RESTORE_FN);
         await page.evaluate(SETTLE_FN, 2);
         const diff = await page.evaluate(DIFF_FN, {
           w: `data:image/png;base64,${readFileSync(withShot).toString("base64")}`,
           o: `data:image/png;base64,${readFileSync(withoutShot).toString("base64")}`,
-          box: { x0: 0, y0: 0, x1: proj.cssW - 1, y1: proj.cssH - 1 },
+          // Crop um die projizierte Figur: die DOM-HUD (Timer/Kills) und der
+          // Boss-Banner aendern sich zwischen den Shots und wuerden die BBox
+          // sonst aufspannen.
+          box: cropUmFigur(proj),
         });
         // Perspektivische Kamera: px pro Meter = (cssH/2) / (tan(fov/2) * dist)
-        const pxProMeterBoden = (proj.cssH / 2) / (Math.tan((proj.camFov * Math.PI) / 360) * proj.dCamBoden);
+        const pxProMeterBoden = proj.quadPxCss / proj.instanz.scaleY; // exakt: eigene Fuss-Kopf-Projektion
         const pxProMeterMatrix = (proj.cssH / 2) / (Math.tan((proj.camFov * Math.PI) / 360) * proj.dCamMatrix);
         const figurM = diff.hoehePx / pxProMeterBoden;
         return {
@@ -492,6 +502,7 @@ export async function ingame() {
           figurePx: diff.hoehePx,
           figureW: diff.breitePx,
           diffPixels: diff.diffPixels,
+          bbox: diff.bbox,
           figurM: Number(figurM.toFixed(4)),
           figurAnteilQuad: Number((figurM / h).toFixed(4)),
           bildhoeheProzent: Number(((diff.hoehePx / proj.cssH) * 100).toFixed(2)),
@@ -500,8 +511,25 @@ export async function ingame() {
         };
       };
 
+      const ladeSeite = async () => {
+        await page.goto(`${base}/render3d/index.html?res=host&sim=bind`, { waitUntil: "load", timeout: 30000 });
+        await page.waitForFunction(
+          () => window.__lf3dBillboardAtlas && window.__lf3dBillboardAtlas.sheetsReady === true,
+          null, { timeout: 25000 },
+        );
+        await page.evaluate(() => {
+          window.__lf3d.sight.setCamera("game");
+          window.__lf3d.sight.setPose(window.__lf3d.anchor.x, window.__lf3d.anchor.z);
+        });
+        await page.evaluate(SETTLE_FN, 45);
+        return page.evaluate(SCAN_FN, TYPEN);
+      };
+
       for (const typ of TYPEN) {
-        const info = result.typenScan[typ];
+        // Frischer Seitenzustand je Typ: der Override-/Isolations-Hook ist ein
+        // Debug-Pfad; ein Reload haelt die Messungen unabhaengig.
+        const scanFrisch = await ladeSeite();
+        const info = scanFrisch[typ];
         if (!info || info.block < 0 || info.type < 0) {
           result.typen[typ] = { error: `Klasse nicht im Live-Atlas (block ${info?.block}, type ${info?.type})` };
           continue;
@@ -523,12 +551,16 @@ export async function ingame() {
         eintrag.quadKalibriert = runde3(soll / fillRender);
         eintrag.varianten.nachherSheet = await messeVariante(typ, info.type, eintrag.quadSheetFormel, "nachher-sheet");
         eintrag.varianten.nachher = await messeVariante(typ, info.type, eintrag.quadKalibriert, "nachher");
+        // Zweiter Kalibrierschritt (Perspektive/AA sind nicht exakt linear).
+        eintrag.quadFein = runde3(eintrag.quadKalibriert * (soll / eintrag.varianten.nachher.figurM));
+        eintrag.varianten.fein = await messeVariante(typ, info.type, eintrag.quadFein, "fein");
         const v = eintrag.varianten;
-        eintrag.deltaProzent = Number((((v.nachher.figurM / soll) - 1) * 100).toFixed(2));
+        eintrag.deltaProzent = Number((((v.fein.figurM / soll) - 1) * 100).toFixed(2));
+        eintrag.deltaKalibriertProzent = Number((((v.nachher.figurM / soll) - 1) * 100).toFixed(2));
         eintrag.deltaSheetProzent = Number((((v.nachherSheet.figurM / soll) - 1) * 100).toFixed(2));
         eintrag.vorherZuKleinProzent = Number((((v.vorher.figurM / soll) - 1) * 100).toFixed(2));
         eintrag.pass =
-          Math.abs(v.nachher.figurM / soll - 1) <= TOLERANZ &&
+          Math.abs(v.fein.figurM / soll - 1) <= TOLERANZ &&
           v.vorher.figurM < soll * (1 - TOLERANZ);
         result.typen[typ] = eintrag;
       }
@@ -536,7 +568,7 @@ export async function ingame() {
       // Szene-Shots (6 Typen in einer Reihe) — Vorher/Nachher im selben Lauf.
       for (const name of ["vorher", "nachher"]) {
         const types = TYPEN.map((t) => result.typen[t].typeIndex);
-        const hs = TYPEN.map((t) => result.typen[t].varianten[name].quadM);
+        const hs = TYPEN.map((t) => result.typen[t].varianten[name === "nachher" ? "fein" : name].quadM);
         const scene = await page.evaluate(SCENE_FN, { types, hs, spacing: 2.1 });
         await page.evaluate(SETTLE_FN, 6);
         const shot = `${PREFIX}-szene-${name}.png`;
@@ -572,7 +604,7 @@ export async function ingame() {
       t,
       String(e.contentHSheet ?? "-"),
       String(e.sollM ?? "-"),
-      String(e.quadKalibriert ?? "-"),
+      String(e.quadFein ?? "-"),
       String(v.vorher?.figurM ?? "-"),
       String(v.nachher?.figurM ?? "-"),
       String(e.deltaProzent ?? "-"),
