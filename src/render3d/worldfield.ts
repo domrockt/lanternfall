@@ -435,6 +435,12 @@ export const ROCK_ROLE_FOG_BANK = 4;
 /** AD-Runde 2: Außenring-Kämme — Fels-Pfad wie die Wand, aber mit
  *  Ambient-Untergrenze (kein Pixel im Mondschatten unter ~Luma 18). */
 export const ROCK_ROLE_OUTER_RIDGE = 5;
+/** K1-Instrumentierung (Lane m11-render3d-aussenboden-ring-nebel): eigener
+ *  Rolle-Code für die Außenboden-Ringe — im Shader 1:1 der Rolle-3-Pfad
+ *  (bitgleiches Bild), aber ?dbg=floor rendert NUR diese Fläche magenta →
+ *  die Probe hat eine exakte Außenboden-Maske (keine Projektions-Schätzung,
+ *  die Wasser/Feld mitzählt). */
+export const ROCK_ROLE_OUTER_FLOOR = 6;
 /**
  * K3 (kulisse-fix-sued, G6): Nebelhorizont-Bahn hinter dem N-Backdrop — flache
  * uFog-Bahn OHNE Distanznebel (sie selbst IST der Horizont), deckt die
@@ -798,6 +804,11 @@ void main() {
     texture2D(uT3, uv).rgb * vW0.w +
     texture2D(uT4, uv).rgb * vW1.x +
     texture2D(uT5, uv).rgb * vW1.y;
+  if (uDbg > 5.5) {
+    // dbg=floor (K1-Probe): exakte Außenboden-Maske — magenta = Außenboden-Ring
+    gl_FragColor = vRock.x > 5.5 ? vec4(1.0, 0.0, 1.0, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
   if (uDbg > 3.5) {
     // dbg=poolrel (Lane m11-render3d-pool-wasch): clamp(lumaSrc/lumaTgt, 1±clamp)
     // des Moor-Nahbands in R (÷2 codiert) — die Probe misst daraus POOL_WASH.center
@@ -1890,7 +1901,9 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         // K2: Rolle 3 = fog-reduziert — sonst komprimiert der Distanznebel die
         // Tint-Stufen in EINE Luma-Band (Vorher: 41 % Einheitsband) und die
         // Zonierung wäre unsichtbar. applyMist bleibt unangetastet.
-        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY, floorY);
+        // K1 (Ring-Nebel): eigene Rolle 6 — Shader-Pfad identisch, nur die
+        // ?dbg=floor-Maske der Probe trennt Außenboden von der Kulisse.
+        barrierRock(buf, mark, ROCK_ROLE_OUTER_FLOOR, floorY, floorY);
       }
     }
   }
@@ -2319,7 +2332,7 @@ export class WorldField {
         },
         uRockWallMix: { value: 0 },
         uWallFaceDamp: { value: wallFaceDampFromDbg(dbg) },
-        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : 0 },
+        uDbg: { value: dbg === "albedo" ? 1 : dbg === "weights" ? 2 : dbg === "path" ? 3 : dbg === "floor" ? 6 : 0 },
         uMoorNight: { value: [...MOOR_TONE.mossNight] }, // PAL 28 (Uniform-Verdrahtungs-Pin; Tonziel im Shader = TORF_TINT.tone)
         uMoorDark: { value: [...MOOR_TONE.mossDark] }, // PAL 29 (dito)
         uMoorMarsh: { value: [...MOOR_TONE.marsh] },
