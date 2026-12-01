@@ -15,6 +15,16 @@ noetig), `tests/render3d-entry-hud.test.ts` (neu),
 `src/render3d/simSource.ts`, `src/ui/*`, `src/render3d/index.html` NICHT
 geschrieben (nur gelesen).
 
+**Einzige Ausnahme (begruendet, `.dispatch/requests.md`):**
+`tests/main-bossmirror-live.test.ts` Z.136 pinnte den Rohtext
+`hudViewModelWithBoss(lowRes.w, lowRes.h, lastHudState)` — also die
+RENDER-Aufloesung als HUD-VM-Aufloesung. Nach der AD-R1-Nachbesserung plant das
+HUD auf `hudRes` (Anzeige-Geraetepixel, Commit d8c3206a9); der Vertrag des
+Waechters (VM ueber `hudViewModelWithBoss` + Banner-Hook, kein Demo-Doppelbau)
+ist unveraendert, nur die Dimensionsquelle. Der Pin akzeptiert deshalb jetzt
+`lowRes|hudRes` (Kommentar im Test nennt Lane/Commit/Grund). Alle 560
+Testdateien / 6055 Tests gruen.
+
 ---
 
 ## K0 (#33778) — Verify-first: Ist-Stand, Zahlen
