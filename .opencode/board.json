@@ -52893,27 +52893,38 @@
       "id": 33368,
       "title": "m11-render3d-fx-licht-ssot K2: Guard-Test tests/m11-fx-licht-ssot.test.ts",
       "description": "(a) Werte-Pin hex/Gain exakt, (b) Quell-Scan src/render3d/**: jedes 0x-RGB-Literal ausserhalb fxLights.ts muss in begruendeter Allowlist stehen (lights.ts:266/387 als Folgebedarf), (c) Ableitungs-Test PAL-Ton+Gain = gepinnter Wert, (d) Determinismus (keine Zufallsquelle). Abnahme: Test gruen, Rotlauf belegt (Literal testweise eingefuegt -> rot, im Commit-Text dokumentiert, wieder entfernt), Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T19:08:10Z",
           "by": "build",
           "text": "todo → doing: Start Guard-Test"
+        },
+        {
+          "at": "2026-12-01T19:11:42Z",
+          "by": "build",
+          "text": "doing → review: 12/12 gruen, Rotlauf belegt (0x123456 in props.ts -> FAIL mit exakter Meldung, danach entfernt). Commit 269300e56."
         }
       ],
       "created": "2026-12-01T18:49:45Z",
-      "updated": "2026-12-01T19:08:10Z"
+      "updated": "2026-12-01T19:11:42Z"
     },
     {
       "id": 33369,
       "title": "m11-render3d-fx-licht-ssot K3: Nachher-Probe + Bitgleichheits-Tore",
       "description": "Gleiche Probe/Gates wie K0 nach dem Refactor: Pixel-Diff <= 0,05 % je Region UND |dLuma| <= 0,5, 0 JS-Fehler, Draw-Calls +0, npx tsc --noEmit rc=0, npm run build rc=0. Belege nach shots/abnahme/m11-fx-licht-ssot-*.png + ~/games/.evidence/. Abweichung = Import-Fehler suchen, Gates NICHT lockern. Abnahme: Gate-JSON pass=true, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T19:11:42Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Probe + Bitgleichheits-Tore"
+        }
+      ],
       "created": "2026-12-01T18:49:45Z",
-      "updated": "2026-12-01T18:49:45Z"
+      "updated": "2026-12-01T19:11:42Z"
     },
     {
       "id": 33370,

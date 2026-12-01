@@ -15,6 +15,7 @@
  *      (die Licht-Ausnahme ist damit belegt, nicht behauptet).
  *  (d) DETERMINISMUS: fxLights.ts enthält keine Zufalls-/Zeitquelle.
  */
+// @ts-ignore — node:fs ohne @types/node im Projekt (Muster render3d-shader-wrap-rest)
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PAL, C } from "../src/palette";
@@ -47,7 +48,7 @@ const HEX6 = /0x[0-9a-fA-F]{6}\b/g;
 /** Gefundene RGB-Literale je Datei (kommentarfrei, eindeutig, sortiert). */
 function scanHexLiterals(): Record<string, string[]> {
   const out: Record<string, string[]> = {};
-  for (const f of readdirSync(ROOT).filter((n) => n.endsWith(".ts")).sort()) {
+  for (const f of (readdirSync(ROOT) as string[]).filter((n: string) => n.endsWith(".ts")).sort()) {
     const src = codeOnly(read(f));
     const hits = [...new Set((src.match(HEX6) ?? []).map((h) => h.toLowerCase()))].sort();
     if (hits.length) out[`src/render3d/${f}`] = hits;
@@ -166,7 +167,7 @@ describe("m11-fx-licht-ssot (b) Quell-Scan: keine neuen 0x-RGB-Literale in src/r
 
   it("fxLights.ts ist der einzige Definitionsort: 0x59ffe6 im CODE nur bei den fremden Claims", () => {
     const hits: string[] = [];
-    for (const f of readdirSync(ROOT).filter((n) => n.endsWith(".ts"))) {
+    for (const f of (readdirSync(ROOT) as string[]).filter((n: string) => n.endsWith(".ts"))) {
       if (/0x59ffe6/i.test(codeOnly(read(f)))) hits.push(`src/render3d/${f}`);
     }
     // lights.ts + bosses.ts = fremder Claim (Allowlist oben, Folgebedarf Doku).
