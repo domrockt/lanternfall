@@ -47863,11 +47863,17 @@
       "id": 30038,
       "title": "m11-render3d-weapon-vfx-live K3: Test-Pin Live-Waffen-VFX",
       "description": "Test tests/render3d-weapon-vfx-live.test.ts: bei aktivem Waffen-Event >=1 spawnWeaponFx-Aufruf; ohne Events / ?fx=0 exakt 0; Determinismus zweier Laeufe gleicher Seed identisch. Abnahme: npx vitest run tests/render3d-weapon-vfx-live.test.ts gruen.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T04:21:19Z",
+          "by": "build",
+          "text": "backlog → review: K3 Test-Pin gruen: 10/10 (Delta/Baseline/Reaktivierung/ohne Events/Determinismus/echter Combat-Sim-Pfad/Verkabelungs-Waechter inkl. ?fx=0). Volle Suite 5129/5129 gruen. Commit ea72b08c."
+        }
+      ],
       "created": "2026-12-01T03:50:35Z",
-      "updated": "2026-12-01T03:50:35Z"
+      "updated": "2026-12-01T04:21:19Z"
     },
     {
       "id": 30039,

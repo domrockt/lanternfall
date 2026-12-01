@@ -112,6 +112,22 @@ Blink-Stricheln.
 
 Offen — Urteil wird nachgereicht.
 
+### K3-Nachweis zur Laufzeit (`?fx=0`)
+
+`dist/render3d/index.html?sim=bind&probe=1&fx=0`, 2 400 Sim-Ticks warmgelaufen:
+60 Projektile (echtes Waffenfeuer), aber `weaponVfx.enabled=false` und
+**spawns = 0** — das Flag hält (`~/games/.evidence/m11-render3d-weapon-vfx-live/fx0-gate.json`).
+
+### Boot-Gate
+
+`dist/render3d/index.html` ohne Query: unverändert der dokumentierte,
+gepinnte Verweigerungs-Pfad (`tests/render3d-mocksim-exit.test.ts`:
+„Entry verweigert den Start“), kein neuer Throw durch diese Lane
+(`~/games/.evidence/m11-render3d-weapon-vfx-live/boot-gate.json`). Der
+Brief-Satz „ohne Query wirft nicht“ steht im Widerspruch zum gepinnten
+Vertrag der Vorgänger-Lane (Start nur mit `?sim=bind`/`?mock=1`); hier
+bewusst NICHT geändert, als offener Punkt notiert.
+
 ## Offene Punkte
 
 - Evolutions-Signaturen (persistente Evo-Sprites) sind weiterhin nur in der
