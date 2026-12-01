@@ -54298,27 +54298,38 @@
       "id": 33660,
       "title": "m11-render3d-waffenparitaet-v1 K2 thorn + storm + lantern: Faecher, Blitze+ Kette, Orbit",
       "description": "thorn = Faecher 0,85 rad in Blickrichtung, Pierce/life 1,2 aus SSOT, kein Homing; storm = count Blitze auf Gegner im Bild (Box 290/190), ab Stufe 4 Kettenblitz (Sprung 110 px, 0,75x Schaden, max 8); lantern = kreisende Lichter (Orbit-Radius/Dauer aus SSOT, Treffer e.radius+9, Gegner-Cooldown 0,3 s). Abnahme: Probe/Test pinnen je Waffe Verhalten + SSOT-Werte, Offscreen-Kills sinken, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T20:33:53Z",
           "by": "build",
           "text": "todo → doing: K2 angelaufen: thorn-Faecher ohne Homing, storm Kettenblitz+Zielbox, lantern-Orbit."
+        },
+        {
+          "at": "2026-12-01T20:43:33Z",
+          "by": "build",
+          "text": "doing → review: K2 commit 65c4b0b86: thorn=Fächer 0,85 rad ohne Homing (Leben 1,2 s, r 4 px, Pierce SSOT); storm=Zielbox 290/190 + Kettenblitz ab Stufe 4 (110 px, 0,75x, max 8) mit combatRng-Zielwahl; lantern=Orbit 2,1 rad/s, Treffer 9 px, 0,3-s-Gegner-Cooldown, Standzeit aus SSOT. 7 neue Tests, tests/render3d 2393 gruen, tsc rc=0."
         }
       ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T20:33:53Z"
+      "updated": "2026-12-01T20:43:33Z"
     },
     {
       "id": 33661,
       "title": "m11-render3d-waffenparitaet-v1 K3 ember: Homing nur im Bild +10 %",
       "description": "ember bleibt Homing-Projektil, Zielwahl nur im sichtbaren Bereich +10 % Rand. Abnahme: Test pinnt Rand (Ziel bei 1,05x Halbbreite erlaubt, 1,15x nicht), Probe-Offscreen-Anteil, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T20:43:33Z",
+          "by": "build",
+          "text": "todo → doing: K3 angelaufen: ember-Zielwahl nur im Bild +10 %."
+        }
+      ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T20:22:25Z"
+      "updated": "2026-12-01T20:43:33Z"
     },
     {
       "id": 33662,

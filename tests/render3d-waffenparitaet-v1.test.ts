@@ -62,6 +62,7 @@ interface Probe {
   entities: BindEnemyView[];
   projectiles: BindProjectileView[];
   fireDirectWeapon(w: BindWeaponView, behavior: string): number;
+  fireWeapon(w: BindWeaponView): number;
   fireStorm(w: BindWeaponView): number;
   fireLanternOrbs(w: BindWeaponView): number;
   stepLanternOrbits(dt: number): void;
@@ -331,5 +332,56 @@ describe("K2 lantern: kreisende Lichter (Orbit), kein Radius-Puls", () => {
     expect(hpAfterFirst).toBeLessThan(100);
     p.stepLanternOrbits(1 / 60);
     expect(e.hp).toBe(hpAfterFirst); // Cooldown 0,3 s noch nicht abgelaufen
+  });
+});
+
+describe("K3 ember: Homing bleibt, Zielwahl im Bild +10 %", () => {
+  function emberWeapon(): BindWeaponView & { speed: number; pierce: number } {
+    return {
+      id: "ember", weaponId: "ember", damage: 10, cooldown: 0.9, count: 1,
+      radius: 8, timer: 0, slow: 0, freeze: 0, speed: 190, pierce: 0,
+    };
+  }
+
+  it("Ziel knapp hinter der Bildkante (1,05x halbe Breite) wird anvisiert", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.lookX = 1;
+    p.lookY = 0;
+    p.weapons[0].timer = 999; // Startwaffe stilllegen
+    placeEnemy(src, 320 * 1.05, 0, 999);
+    const w = emberWeapon();
+    p.weapons.push(w);
+    expect(p.fireWeapon(w)).toBe(1);
+    const shot = p.projectiles.filter((q) => q.active);
+    expect(shot).toHaveLength(1);
+    expect(shot[0].target).not.toBeNull(); // +10 % Rand greift
+  });
+
+  it("Ziel bei 1,15x halber Breite bleibt unangetastet (kein Offscreen-Ziel)", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.lookX = 1;
+    p.lookY = 0;
+    p.weapons[0].timer = 999;
+    const far = placeEnemy(src, 320 * 1.15, 0, 999);
+    const w = emberWeapon();
+    p.weapons.push(w);
+    expect(p.fireWeapon(w)).toBe(0);
+    expect(p.projectiles.filter((q) => q.active)).toHaveLength(0);
+    expect(far.hp).toBe(999);
+  });
+
+  it("SSOT: ember/Schussradius und Homing-Anker bleiben erhalten", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.weapons[0].timer = 999;
+    placeEnemy(src, 120, 60, 999);
+    const w = emberWeapon();
+    p.weapons.push(w);
+    expect(p.fireWeapon(w)).toBe(1);
+    const shot = p.projectiles.filter((q) => q.active)[0];
+    expect(shot.target).not.toBeNull();
+    expect(shot.weaponId).toBe("ember");
   });
 });

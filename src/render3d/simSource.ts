@@ -235,6 +235,13 @@ const FROST_SLOW_TIME_S = 1.4;
 const THORN_FAN_SPREAD_RAD = 0.85;
 const THORN_PROJECTILE_LIFE_S = 1.2;
 const THORN_PROJECTILE_RADIUS_PX = 4;
+/**
+ * ember-Zielwahl (K3): Homing bleibt, aber das Ziel muss im Sicht-Anker liegen —
+ * mit 10 % Rand (Claude-Entscheid 2026-12-01: "im Bild plus etwa 10 %"), damit
+ * ein Gegner direkt hinter der Bildkante noch angenommen wird.
+ */
+const EMBER_VIEW_MARGIN = 1.1;
+
 /** thorn-Projektil-Spezifikation aus der v1 (kein Homing, Leben 1,2 s, r 4 px). */
 const THORN_SPEC = Object.freeze({
   homing: false,
@@ -1951,10 +1958,10 @@ export class SimBindSource implements SimSource {
    * Liefert die Anzahl gespawnter Projektile.
    */
   /** Liegt der Gegner im Sichtfeld-Anker (logischer Screen um den Spieler)? */
-  private enemyInView(e: BindEnemy): boolean {
+  private enemyInView(e: BindEnemy, margin = 1): boolean {
     return (
-      Math.abs(e.x - this.px) <= GAME_WIDTH / 2
-      && Math.abs(e.y - this.py) <= GAME_HEIGHT / 2
+      Math.abs(e.x - this.px) <= (GAME_WIDTH / 2) * margin
+      && Math.abs(e.y - this.py) <= (GAME_HEIGHT / 2) * margin
     );
   }
 
@@ -1976,11 +1983,17 @@ export class SimBindSource implements SimSource {
     // Waffe tötet offscreen (der Schuss startet am Spieler, das Ziel liegt im
     // Sichtfeld-Anker). Bot/aus unverändert (Bitgleich-Pflicht).
     const viewBound = this.combatMode === "player";
+    // K3: ember darf knapp hinter der Bildkante anvisieren (+10 %), alle
+    // anderen Projektile bleiben exakt im Sicht-Anker.
+    const aimMargin = viewBound
+      && (WEAPONS as Record<string, WeaponDef | undefined>)[w.weaponId]?.behavior === "ember"
+      ? EMBER_VIEW_MARGIN
+      : 1;
     let target: BindEnemy | null = null;
     let best = Number.POSITIVE_INFINITY;
     for (const e of this.entities) {
       if (!e.alive) continue;
-      if (viewBound && !this.enemyInView(e)) continue;
+      if (viewBound && !this.enemyInView(e, aimMargin)) continue;
       const d = (e.x - this.px) ** 2 + (e.y - this.py) ** 2;
       if (d < best) {
         best = d;
@@ -2007,7 +2020,7 @@ export class SimBindSource implements SimSource {
     let fired = 0;
     for (let i = 0; i < w.count; i++) {
       const angle = baseAngle + (i - (w.count - 1) / 2) * PROJECTILE_SPREAD_RAD;
-      if (this.spawnProjectile(w, angle, bossFocus !== null && i === 0 ? bossFocus : null)) fired++;
+      if (this.spawnProjectile(w, angle, bossFocus !== null && i === 0 ? bossFocus : null, undefined, aimMargin)) fired++;
     }
     return fired;
   }
@@ -2022,6 +2035,7 @@ export class SimBindSource implements SimSource {
     angle: number,
     bossFocus: number | null,
     spec?: { homing: boolean; life: number; radius: number },
+    aimMargin = 1,
   ): boolean {
     let p = this.projectiles.find((q) => !q.active);
     if (!p) {
@@ -2048,7 +2062,7 @@ export class SimBindSource implements SimSource {
     p.target = spec && !spec.homing
       ? null
       : bossFocus === null
-        ? this.nearestEnemy(this.combatMode === "player")
+        ? this.nearestEnemy(this.combatMode === "player", aimMargin)
         : null;
     p.hits.length = 0;
     p.hitBoss = bossFocus ?? -1;
@@ -2061,12 +2075,12 @@ export class SimBindSource implements SimSource {
    * `inViewOnly` (K3): Spielermodus-Anker für das Projektil-Homing — kein
    * Ziel außerhalb des Sichtfelds.
    */
-  private nearestEnemy(inViewOnly = false): BindEnemy | null {
+  private nearestEnemy(inViewOnly = false, viewMargin = 1): BindEnemy | null {
     let target: BindEnemy | null = null;
     let best = Number.POSITIVE_INFINITY;
     for (const e of this.entities) {
       if (!e.alive) continue;
-      if (inViewOnly && !this.enemyInView(e)) continue;
+      if (inViewOnly && !this.enemyInView(e, viewMargin)) continue;
       const d = (e.x - this.px) ** 2 + (e.y - this.py) ** 2;
       if (d < best) {
         best = d;
