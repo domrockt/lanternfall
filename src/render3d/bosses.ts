@@ -772,6 +772,26 @@ uniform float uAlpha; // Spawn-Einblendung 0..1 (K3 presenz) — Dither, kein Bl
 varying vec2 vUv;
 varying vec3 vWorld;
 
+#ifdef COVEN_OUTLINE
+// Coven-Gruppe (Lane m11-render3d-coven-gruppe, AD-R1 Punkt 1+3): 1-Texel-
+// Silhouetten-Kontur in dunklem Rot, damit die Figuren bei 1× (1280×720)
+// gegen das Nachtgrün stehen und treppige Hutkanten/Laternenkreise eine
+// ruhige Kante bekommen. Nur DIESE drei Billboards setzen das Define — der
+// gemeinsame Boss-Pfad (BellGolem/MoorQueen/Brücken) kompiliert unverändert.
+uniform vec3 uOutlineColor; // linear (BOSS_FRAG gibt linear aus)
+uniform vec2 uTexel;        // 1 Atlas-Texel in UV
+uniform float uOutlineOn;   // 0 = aus (Vorher-Messung), 1 = an
+
+/** Alpha einer UV, aber nur innerhalb der eigenen Frame-Zelle (sonst 0 —
+ *  verhindert Kontur-Bleed aus dem Nachbarframe des 8×8-Sheets). */
+float covAlpha(vec2 uvv) {
+  vec2 lo = uUvBase + uTexel * 0.5;
+  vec2 hi = uUvBase + uUvCell - uTexel * 0.5;
+  if (uvv.x < lo.x || uvv.x > hi.x || uvv.y < lo.y || uvv.y > hi.y) return 0.0;
+  return texture2D(uAtlas, uvv).a;
+}
+#endif
+
 // 4x4-Bayer-Raster (exakt, kleinzahlig): Screen-Door-Einblendung im Pixel-
 // Raster — Alpha-Test-Semantik und Tiefenschreiben bleiben intakt (kein
 // transparent-Blending, keine Sortier-Artefakte). Bewusst KEIN float-Trick
@@ -796,9 +816,30 @@ void main() {
   // flipY=false → Canvas-Zeile 0 = v=0; Plane-v=0 ist UNTEN → v kippen.
   vec2 uv = uUvBase + vec2(vUv.x, 1.0 - vUv.y) * uUvCell;
   vec4 c = texture2D(uAtlas, uv);
-  if (c.a < 0.5) discard; // Alpha-Test statt Blending (§6.3), Tiefe schreiben
   float fade = 1.0 - uAlpha;
-  if (fade > 0.0 && uAlpha <= bayerMask(gl_FragCoord.xy)) discard; // Einblend-Dither
+  bool ditherOut = fade > 0.0 && uAlpha <= bayerMask(gl_FragCoord.xy);
+  if (c.a < 0.5) {
+#ifdef COVEN_OUTLINE
+    // 1-Texel-Kontur: Nachbar-Alpha im 8er-Umfeld (nur eigene Zelle).
+    if (uOutlineOn > 0.5 && !ditherOut) {
+      float na = 0.0;
+      na = max(na, covAlpha(uv + vec2(-uTexel.x, 0.0)));
+      na = max(na, covAlpha(uv + vec2( uTexel.x, 0.0)));
+      na = max(na, covAlpha(uv + vec2(0.0, -uTexel.y)));
+      na = max(na, covAlpha(uv + vec2(0.0,  uTexel.y)));
+      na = max(na, covAlpha(uv + vec2(-uTexel.x, -uTexel.y)));
+      na = max(na, covAlpha(uv + vec2( uTexel.x, -uTexel.y)));
+      na = max(na, covAlpha(uv + vec2(-uTexel.x,  uTexel.y)));
+      na = max(na, covAlpha(uv + vec2( uTexel.x,  uTexel.y)));
+      if (na >= 0.5) {
+        gl_FragColor = vec4(uOutlineColor, 1.0);
+        return;
+      }
+    }
+#endif
+    discard; // Alpha-Test statt Blending (§6.3), Tiefe schreiben
+  }
+  if (ditherOut) discard; // Einblend-Dither
   // Einblend-Lesbarkeit (art-director K4): überlebende Dither-Pixel glimmen auf
   // dunklem Grund auf (Faktor 1 + 0,3 · Rest-Fade); bei uAlpha=1 exakt 1.
   float lift = 1.0 + 0.3 * fade;
@@ -2921,6 +2962,30 @@ export const COVEN_GROUP = {
   footPadFrac: { priesterin: 2 / 128, akolyth1: 4 / 128, akolyth2: 3 / 128 } as Record<CovenRole, number>,
 } as const;
 
+/**
+ * Coven-Silhouetten-Kontur (AD-R1 Punkt 1 „Silhouette steht nicht gegen das
+ * Nachtgrün" + Punkt 3 „treppige Hutkanten/Laternenkreise"): 1 Atlas-Texel
+ * dunkelroter Rand um die Alpha-Silhouette, im Fragment-Shader aus den
+ * Nachbar-Texeln der EIGENEN Frame-Zelle gebildet. Kein Re-Forge (die drei
+ * Subject-Atlanten bleiben Erhalt) und nur die Coven-Gruppe setzt das
+ * Shader-Define `COVEN_OUTLINE` — BellGolem, MoorQueen und der Brücken-Pfad
+ * kompilieren unverändert (Erhalt-Pins grün).
+ *
+ * `colorLinear`: BOSS_FRAG gibt linear aus; sRGB ≈ #8c2323 (dunkelrot, aber
+ * messbar heller als der Nachtboden — ein dunklerer Rand würde mit dem Grund
+ * verschmelzen, K4-Kantenmessung |ΔLuma| an den Silhouetten-Rändern).
+ */
+export const COVEN_OUTLINE = {
+  colorLinear: [0.26, 0.016, 0.016] as [number, number, number],
+  /** Kontur-Radius in Atlas-Texeln (1 Texel ≈ 1 Bild-px bei 1:1 @128er Zelle). */
+  texels: 1,
+} as const;
+
+/** Uniform-Werte der Kontur für einen Atlas [w, h]: Radius als UV-Vektor. */
+export function covenOutlineUv(atlasW: number, atlasH: number): [number, number] {
+  return [COVEN_OUTLINE.texels / atlasW, COVEN_OUTLINE.texels / atlasH];
+}
+
 /** Platzierung einer Rolle relativ zum Gruppen-Fußpunkt [x, z] (Meter). */
 export function covenRoleOffset(role: CovenRole): [number, number] {
   if (role === "priesterin") return [0, 0];
@@ -3040,6 +3105,10 @@ export class CovenGroupLayer {
         vertexShader: BOSS_VERT,
         fragmentShader: BOSS_FRAG,
         side: THREE.DoubleSide,
+        // Nur die Coven-Gruppe aktiviert die 1-Texel-Silhouetten-Kontur
+        // (COVEN_OUTLINE, AD-R1 Punkt 1+3); alle anderen Boss-Materialien
+        // kompilieren ohne das Define exakt wie vorher.
+        defines: { COVEN_OUTLINE: 1 },
         uniforms: {
           uAtlas: { value: part.atlas },
           uNormal: { value: part.normal ?? texWhite() },
@@ -3049,6 +3118,9 @@ export class CovenGroupLayer {
           uLanternPos: { value: new THREE.Vector3() },
           uMoonDir: { value: MOON_LIGHT_DIR.clone() },
           uAlpha: { value: 1 },
+          uOutlineColor: { value: new THREE.Vector3(...COVEN_OUTLINE.colorLinear) },
+          uTexel: { value: new THREE.Vector2(...covenOutlineUv(atlasW, atlasH)) },
+          uOutlineOn: { value: 1 },
         },
       });
       const mesh = new THREE.Mesh(geo, mat);
@@ -3108,6 +3180,13 @@ export class CovenGroupLayer {
 
   setShadowsVisible(v: boolean): void {
     this.shadows.visible = v;
+  }
+
+  /** Schaltet die 1-Texel-Silhouetten-Kontur an/aus (Messung Vorher/Nachher). */
+  setOutline(v: boolean): void {
+    for (const e of this.entries) {
+      (e.mat.uniforms.uOutlineOn.value as number) = v ? 1 : 0;
+    }
   }
 }
 
@@ -3280,6 +3359,83 @@ export function bootCovenGruppeProbe(): void {
       renderer.render(scene, camera);
       stats[e.role] = maskStats(readFrame(), background);
     }
+
+    // --- Kantenkontrast (AD-R1 Punkt 1: „Roben verschwinden im Nachtgrün") ---
+    // |ΔLuma| an der Silhouetten-Außenkante (Nachbar ohne Figur), Mittel + Anteil
+    // der Randpixel mit ΔLuma >= 10/255. Kontur an (Auslieferstand) vs. aus
+    // (Vorher-Vergleich) im selben Lauf, damit der Hebel messbar bleibt.
+    const edgeStats = (frame: Uint8Array, masks: Record<string, Uint8Array>) => {
+      const union = new Uint8Array(W * H);
+      for (const role in masks) {
+        const m = masks[role];
+        for (let k = 0; k < W * H; k++) if (m[k]) union[k] = 1;
+      }
+      const luma = new Float32Array(W * H);
+      for (let k = 0; k < W * H; k++) {
+        const i = k * 4;
+        luma[k] = 0.2126 * frame[i] + 0.7152 * frame[i + 1] + 0.0722 * frame[i + 2];
+      }
+      const out: Record<string, unknown> = {};
+      for (const role in masks) {
+        const m = masks[role];
+        let edgeN = 0;
+        let dSum = 0;
+        let hard = 0;
+        let rgSum = 0;
+        let n = 0;
+        let lSum = 0;
+        for (let y = 1; y < H - 1; y++) {
+          for (let x = 1; x < W - 1; x++) {
+            const k = y * W + x;
+            if (!m[k]) continue;
+            n++;
+            lSum += luma[k];
+            let d = 0;
+            let rg = 0;
+            let nb = 0;
+            for (const q of [k - 1, k + 1, k - W, k + W]) {
+              if (union[q]) continue;
+              d += Math.abs(luma[k] - luma[q]);
+              // Rot/Grün-Trennung: Nachtboden ist grün, die Robe/Kontur rot.
+              rg += frame[k * 4] - frame[k * 4 + 1] - (frame[q * 4] - frame[q * 4 + 1]);
+              nb++;
+            }
+            if (!nb) continue;
+            edgeN++;
+            d /= nb;
+            rg /= nb;
+            dSum += d;
+            rgSum += rg;
+            if (d >= 10) hard++;
+          }
+        }
+        out[role] = {
+          pixels: n,
+          figureLuma127: +(lSum / Math.max(1, n)).toFixed(2),
+          edgePixels: edgeN,
+          edgeDeltaLumaMean: +(dSum / Math.max(1, edgeN)).toFixed(2),
+          edgeFracContrast10: +(hard / Math.max(1, edgeN)).toFixed(3),
+          edgeDeltaRGMean: +(rgSum / Math.max(1, edgeN)).toFixed(2),
+        };
+      }
+      return out;
+    };
+    const contrast: Record<string, unknown> = {};
+    for (const on of [false, true]) {
+      l.setOutline(on);
+      const masks: Record<string, Uint8Array> = {};
+      for (const e of l.entries) {
+        l.setVisible("all", false);
+        l.setVisible(e.role, true);
+        renderer.render(scene, camera);
+        masks[e.role] = maskStats(readFrame(), background).mask;
+      }
+      l.setVisible("all", true);
+      renderer.render(scene, camera);
+      contrast[on ? "outlineOn" : "outlineOff"] = edgeStats(readFrame(), masks);
+    }
+    l.setOutline(true);
+
     l.setVisible("all", true);
     l.setShadowsVisible(true);
 
@@ -3360,9 +3516,11 @@ export function bootCovenGruppeProbe(): void {
         minGapPx: COVEN_GROUP.minGapPx,
         shadowScaleFrac: COVEN_GROUP.shadowScaleFrac,
         groundLiftM: COVEN_GROUP.groundLiftM,
+        outline: { texels: COVEN_OUTLINE.texels, colorLinear: COVEN_OUTLINE.colorLinear },
       },
       figures,
       pairs,
+      contrast,
     };
   }
 
