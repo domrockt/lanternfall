@@ -1,0 +1,26 @@
+Lane m11-render3d-sicht-framing-boss-closeup (Karten #30441-#30445) — FERTIG
+
+Ziel: Boss-Spawn- und Closeup-Framing ueber Anker/Blickziel loesen, CAM_SETUP (dist/tilt/fov/lift) unangetastet.
+
+Befund K1/K2: Boss-Spawn ist auf main bereits behoben (Anker front 0,5 / side 2,6; echte Silhouette
+106 px (640) / 212 px (1280) unter dem Rand, 0 px^2 Ueberlappung mit der HUD-Boss-Leiste).
+Die ACCEPTANCE-Zeile "Knochenfuerst spawnt am oberen Rand hinter der HP-Leiste" ist damit veraltet.
+K2 pinnt die Verkabelung ueber BOSS_SPAWN_ANCHOR_FRONT_M/SIDE_M.
+
+Closeup war der echte offene Punkt: 82,91/82,97 % Hintergrund im zentralen 40%-ROI, Subjekt +38/+77 px zu tief.
+Fix K3: sightCloseupFocusY (Subjekt-Mitte) + sightCloseupDolly (3,2 m an der Blickachse, geklemmt auf >= dist/3),
+opt-in via ?sightFocusY= / ?sightDolly= bzw. sight.setFocusY/setDolly; Default-Pfad bitgleich.
+
+Nachher (gleiche Probe, iGPU Mesa Intel Graphics RPL-S, 0 JS-Fehler):
+- Hintergrund-Anteil zentraler 40%-ROI: 82,91 -> 41,35 % (640) | 82,97 -> 41,23 % (1280), Grenze <= 55 % PASS
+- Subjekt-Mitte gegen Bildmitte: +38,4 -> -2,1 px (640) | +76,7 -> -3,0 px (1280)
+- Boss: 0 px^2 Ueberlappung, Abstand oben 106 px (640) / 212 px (1280)
+
+Tests K4: tests/render3d-sicht-framing-boss.test.ts 10/10 (+ render3d-sight-lookat 22/22), CAM_SETUP-Pins gruen.
+Prueflauf: npx tsc --noEmit rc=0, npm run build rc=0, npm test 512/512 Dateien / 5307/5307 Tests gruen.
+
+Belege: ~/games/.evidence/m11-render3d-sicht-framing-boss-closeup/ (JSON vorher/nachher),
+shots/abnahme/m11-sicht-framing-boss-{vorher,nachher}-{boss,closeup}-{640x360,1280x720}.png.
+AD-Sicht: AD_NOTE (4 Bilder, Vision).
+
+Offen: Closeup-Fix ist opt-in; Default-Umstellung waere eine eigene Karte. ACCEPTANCE-Zeile beim Merge streichen.
