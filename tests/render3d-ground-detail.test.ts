@@ -23,14 +23,23 @@ import {
 import { SPRITE_COUNT } from "../src/worldgen/preview/textures";
 
 const NEW_RECIPES = ["detail_clod", "detail_mushlight", "detail_bone"] as const;
-/** Mindestanzahl je Typ auf dem 3×3-Feld (Erwartung ≈ Dichte · 9 · ~0.9 Cluster-Mittel). */
+/** Mindestanzahl je Typ auf dem 3×3-Feld (Erwartung ≈ Dichte · 9 · ~0.9 Cluster-Mittel).
+ *
+ * Vertragsänderung 2026-12-01 (Lane m11-render3d-boden-stempel-dichte, Dom-
+ * Briefing „Boden liest als Stempel-Teppich"): die alten Floors (tuft 1800,
+ * pebble 800, leaf 400, clod 300) aus m11-render3d-ground-detail (29.11.)
+ * pinnten den dichten Teppich fest. Das neue Soll ist ausdrücklich WENIGER
+ * Masse (Gesamt ≤ 55 % des Ist, tuft/pebble/moss_fleck deutlich seltener).
+ * Neue Floors = ~65 % des neuen Ist (3×3, Seed 1234) — sie fangen weiterhin
+ * „Art verschwunden/zu dünn" ab, ohne die absichtliche Ausdünnung zu blocken.
+ */
 const MIN_PER_TYPE: Record<string, number> = {
-  detail_tuft: 1800, // R3: geteiltes Cluster-Feld (22 % kahl) senkt den Mittelwert leicht
-  detail_pebble: 800,
-  detail_leaf: 400,
-  detail_clod: 300,
-  detail_mushlight: 80,
-  detail_bone: 150,
+  detail_tuft: 620, // Ist 945 (vorher 1 950)
+  detail_pebble: 260, // Ist 391 (vorher 1 207)
+  detail_leaf: 130, // Ist 202 (vorher 541)
+  detail_clod: 150, // Ist 241 (vorher 895)
+  detail_mushlight: 80, // Ist 102 (unverändert)
+  detail_bone: 120, // Ist 179 (vorher 528)
 };
 
 const FIELD = generateChunks(0, 0, 3, 3, 1234);

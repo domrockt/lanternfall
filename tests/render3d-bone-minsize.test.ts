@@ -16,7 +16,9 @@
  *  3. Instanzenzahl/Positionen bitgleich: die Platzierung (placeDetails, Seed
  *     1234, 3×3) bleibt unberührt — detailDisplaySize ist rein und ändert nur
  *     Breite/Höhe; Knochen-Anzahl und -Positionen entsprechen dem Pin aus der
- *     ground-detail-Lane (After-Endstand: bone 528).
+ *     ground-detail-Lane. Der Anzahl-Pin wurde am 2026-12-01 mit der neuen
+ *     Dichte-Tabelle der Lane m11-render3d-boden-stempel-dichte auf 179
+ *     gesetzt (vorher 528) — Platzierung/Sprite-Bindung bleiben der Vertrag.
  *  4. Rechnerische Kern-Größe an game-Distanz aus Konstanten (Canvas-Stub-Muster
  *     der render3d-Tests für den Modul-Graph): Projektion fov 25°, Buffer 360 px,
  *     dist 14 → px/m; heller Kern = 11/32 der Sprite-Breite (textures.ts
@@ -96,14 +98,16 @@ describe("bone-minsize (m11-render3d-bone-minsize #17893)", () => {
     }
   });
 
-  it("Platzierung deterministisch/pinned: Knochen-Anzahl 528 (Seed 1234, 3×3), Positionen und Sprite unverändert", () => {
+  it("Platzierung deterministisch/pinned: Knochen-Anzahl 179 (Seed 1234, 3×3), Positionen und Sprite unverändert", () => {
     // Hinweis: buildDetailData ist privat — die Breite/Höhe-Spalten (einzige vom
     // Fix berührte Stelle) sind über den detailDisplaySize-Pin im Test darüber
     // abgedeckt; hier wird die Platzierungs-Determinismus-Seite gepinnt.
     const list = placeDetails(FIELD, 1234, MOOR_DETAILS);
     const counts = byType(list);
-    // Pin aus der ground-detail-Lane (After-Endstand, detail-after.json)
-    expect(counts["detail_bone"]).toBe(528);
+    // Pin: Platzierung deterministisch. Zahl 2026-12-01 auf 179 gesetzt
+    // (Dichte-Tabelle der Lane m11-render3d-boden-stempel-dichte, vorher 528);
+    // dieser Test prüft Platzierung/Sprite-Bindung, nicht die Dichte-Politik.
+    expect(counts["detail_bone"]).toBe(179);
     const bones = list.filter((d) => d.recipeId === "detail_bone");
     // Positionen hängen nicht von der Darstellungsgröße ab: zweimal platzieren
     // → bitgleich; und die ersten Positionen entsprechen dem deterministischen Pin.

@@ -74,32 +74,45 @@ export interface DetailSet {
   details: DetailRecipe[];
 }
 
-/** Moor-Deko: dichte Grasbüschel, Kieselstreue, verwehtes Laub. */
+/** Moor-Deko: dichte Grasbüschel, Kieselstreue, verwehtes Laub.
+ *
+ * K2 (m11-render3d-boden-stempel-dichte): Dichte-Tabelle neu — der flache
+ * Decal-Teppich war ~1,2 Stempel/m² (11 077 flache Instanzen auf 128×128 m,
+ * 22 % Kahle Cluster-Zellen blieben unsichtbar). Neu: Masse (tuft/pebble/leaf/
+ * clod/bone/moss_fleck/tritte) deutlich runter, strukturgebende Makro-Arten
+ * (crack/root/rinne/moss_isle/puddle) halten oder steigen leicht und bekommen
+ * ein EIGENES Cluster-Feld (gruppierte Risse/Wurzeln/Inseln statt Fläche).
+ * Zahlen: scripts/m11-boden-stempel-dichte-tune.mjs (Suchlauf, 14 Iterationen).
+ */
 export const MOOR_DETAILS: DetailSet = {
   id: "moor-details",
   label: "Moor-Detail-Streuung (Büschel, Kiesel, Laub)",
   details: [
     {
+      // K2: 420 → 207. Büschel war mit 3 927 Instanzen (0,43/m²) die zweite
+      // Teppich-Quelle; 1 884 auf 128×128 m lesen als Grasflecken, nicht Raster.
       id: "detail_tuft",
       sprite: DETAIL_TUFT,
       sizeM: [0.55, 0.4],
-      densityPerChunk: 420,
+      densityPerChunk: 207,
       scaleJitter: [0.7, 1.5],
       upright: true,
     },
     {
+      // K2: 260 → 88 (2 412 → 785). Kiesel bleiben Streuung, kein Raster.
       id: "detail_pebble",
       sprite: DETAIL_PEBBLE,
       sizeM: [0.22, 0.13],
-      densityPerChunk: 260,
+      densityPerChunk: 88,
       scaleJitter: [0.6, 1.4],
       upright: false,
     },
     {
+      // K2: 150 → 48 (1 103 → 406). Laub ist Akzent, nicht Fläche.
       id: "detail_leaf",
       sprite: DETAIL_LEAF,
       sizeM: [0.16, 0.16],
-      densityPerChunk: 150,
+      densityPerChunk: 48,
       scaleJitter: [0.7, 1.3],
       upright: false,
     },
@@ -108,15 +121,18 @@ export const MOOR_DETAILS: DetailSet = {
       // Lehmklumpen: dunkle Erd-Brocken, Hebel gegen die flächige Moorfläche.
       // R3 (art-director): 0.55 m + Dichte 200 — flache Sprites verkürzen stark,
       // kleiner/ dunkler gehen sie im Tagesgrün unter (Fokus-Shot-Beweis).
+      // K2 (stempel-dichte): 200 → 48 (1 790 → 485); Klumpen bleiben als
+      // einzelne Brocken, statt die Fläche zu pflastern.
       id: "detail_clod",
       sprite: DETAIL_CLOD,
       sizeM: [0.55, 0.34],
-      densityPerChunk: 200,
+      densityPerChunk: 48,
       scaleJitter: [0.6, 1.5],
       upright: false,
     },
     {
       // Pilzlichter: seltene Licht-Akzente (glühende Hut-Spitze), aufrecht.
+      // K2: unverändert (204) — Leuchtpunkte sind Lesbarkeit, keine Masse.
       id: "detail_mushlight",
       sprite: DETAIL_MUSHLIGHT,
       sizeM: [0.22, 0.38],
@@ -127,83 +143,107 @@ export const MOOR_DETAILS: DetailSet = {
     {
       // Knochen-Reste: Moor-Gerüst-Funde, flach. R3 (art-director): Dichte
       // 48 → 110 — 198 auf 96×96 m sind zu dünn für ein 640×360-Frustum.
+      // K2: 110 → 42 (1 060 → 357) — Funde bleiben Einzelstücke; sie waren
+      // nach R3 als Flächenfüller zu dicht für „Gerüst-Fund".
       id: "detail_bone",
       sprite: DETAIL_BONE,
       sizeM: [0.5, 0.16],
-      densityPerChunk: 110,
+      densityPerChunk: 42,
       scaleJitter: [0.7, 1.3],
       upright: false,
     },
     // --- K2 (m11-world-boden-detail): Boden-Decals gegen die einfarbige Fläche
     {
       // Torfriss: verzweigte Dunkellinie, austrocknender Torf (ZIELBILD).
+      // K2: 170 → 185 (1 177 → 1 184) + EIGENES Cluster-Feld 6 m: Risse laufen
+      // in Feldern, statt als gleichmäßiges Raster über die Fläche zu liegen.
       id: "detail_crack",
       sprite: DETAIL_CRACK,
       sizeM: [1.7, 0.6],
-      densityPerChunk: 170,
+      densityPerChunk: 185,
       scaleJitter: [0.7, 1.4],
       upright: false,
       maxSlopeM: 0.035,
+      clusterCellM: 6,
+      clusterSalt: "stempel-crack",
     },
     {
       // Nasse Pfütze: schlammiger Nass-Fleck mit kühlem Mondglanz-Streich.
+      // K2: 60 → 59 (487 → 507) + eigenes 6-m-Cluster-Feld: Pfützen in Senken.
       id: "detail_puddle",
       sprite: DETAIL_PUDDLE,
       sizeM: [1.1, 0.8],
-      densityPerChunk: 60,
+      densityPerChunk: 59,
       scaleJitter: [0.7, 1.5],
       upright: false,
       maxSlopeM: 0.04,
+      clusterCellM: 6,
+      clusterSalt: "stempel-puddle",
     },
     {
       // Fußspuren: 4 Tritt-Ovale in Folge (Pfad im Schlamm).
+      // K2: 130 → 74 (1 145 → 618) — Spuren sind Weg-Marken, kein Teppich.
       id: "detail_tritte",
       sprite: DETAIL_TRITTE,
       sizeM: [1.0, 0.4],
-      densityPerChunk: 130,
+      densityPerChunk: 74,
       scaleJitter: [0.7, 1.3],
       upright: false,
     },
     {
       // Wasser-Rinne: geschwungene Lehmfahne (abfließendes Wasser).
+      // K2: 90 → 79 (617 → 664) + eigenes 8-m-Cluster-Feld: Rinnen bilden
+      // Abfluss-Züge statt gleichmäßig verteilter Einzelfahnen.
       id: "detail_rinne",
       sprite: DETAIL_RINNE,
       sizeM: [1.8, 0.5],
-      densityPerChunk: 90,
+      densityPerChunk: 87,
       scaleJitter: [0.7, 1.4],
       upright: false,
       maxSlopeM: 0.045,
+      clusterCellM: 8,
+      clusterSalt: "stempel-rinne",
     },
     {
       // Moos-Insel: Polster mit dunklem Rand — Makro-Layer (K3), gedecktes
       // Moosgrün aus der SCHILF_RAMP-Familie, kein Leuchtkern. Größe 1.6 m
-      // (R1-Sichtprüfung: 2,2 m las als „grüner Teppich“).
+      // (R1-Sichtprüfung: 2,2 m las als „grüner Teppich").
+      // K2: 50 → 40 (315 → 338) + eigenes 5-m-Cluster-Feld: Inseln gruppieren
+      // sich zu Moos-Feldern (Rand bleibt lesbar, Fläche wird nicht Teppich).
       id: "detail_moss_isle",
       sprite: DETAIL_MOSS_ISLE,
       sizeM: [1.6, 1.4],
-      densityPerChunk: 50,
+      densityPerChunk: 40,
       scaleJitter: [0.75, 1.5],
       upright: false,
       maxSlopeM: 0.06,
+      clusterCellM: 5,
+      clusterSalt: "stempel-moss-isle",
     },
     {
       // Moos-Fleck: kleiner Kern-Layer, füllt die Ränder der Inseln aus.
+      // K2: 180 → 63 (1 662 → 591) — der Fleck war die dritte Teppich-Quelle
+      // (0,18/m²); als Rand-Füllung reicht ein Viertel.
       id: "detail_moss_fleck",
       sprite: DETAIL_MOSS_FLECK,
       sizeM: [0.8, 0.7],
-      densityPerChunk: 180,
+      densityPerChunk: 63,
       scaleJitter: [0.7, 1.4],
       upright: false,
     },
     {
       // Freiliegende Wurzel: dunkle Schwunglinie mit Seitenwurzeln.
+      // K2: 100 → 106 (856 → 888) + eigenes 7-m-Cluster-Feld: Wurzeln laufen
+      // in Bündeln (Baum-Standorte), nicht als Einzelstriche überall.
       id: "detail_root",
       sprite: DETAIL_ROOT,
       sizeM: [1.3, 0.4],
-      densityPerChunk: 100,
+      densityPerChunk: 106,
       scaleJitter: [0.7, 1.4],
       upright: false,
       maxSlopeM: 0.04,
+      clusterCellM: 7,
+      clusterSalt: "stempel-root",
     },
   ],
 };

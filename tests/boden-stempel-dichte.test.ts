@@ -21,6 +21,8 @@ import {
 } from "../assets/world/detail-set";
 
 const FIELD = generateChunks(0, 0, 3, 3, 1234);
+/** 4×4 = 128 m: exakt das Renderfeld aus src/render3d/worldfield.ts (K0-Basis). */
+const FIELD4 = generateChunks(0, 0, 4, 4, 1234);
 
 /** FNV-1a über die serialisierte Liste — deterministischer Struktur-Hash. */
 function listHash(list: ReturnType<typeof placeDetails>): string {
@@ -115,6 +117,32 @@ describe("boden-stempel-dichte K1: Rezept-Cluster-Maske", () => {
       }
       if (r.clusterCellM !== undefined) expect(r.clusterCellM).toBeGreaterThanOrEqual(1);
       if (r.clusterSalt !== undefined) expect(r.clusterSalt.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("K2: Gesamt-Dichte ≤ 55 % des K0-Ist, Makro-Arten nicht unter Ist", () => {
+    const counts: Record<string, number> = {};
+    const list = placeDetails(FIELD4, 1234, MOOR_DETAILS);
+    for (const d of list) counts[d.recipeId] = (counts[d.recipeId] ?? 0) + 1;
+    // K0-Ist (4×4, seed 1234, Probe 2026-12-01): 16 755 placeDetails-Instanzen
+    // (+309 Deko: reed/glow/wisp = 16 899 DetailLayer gesamt).
+    expect(list.length).toBeLessThanOrEqual(Math.round(16755 * 0.55));
+    // Strukturgebende Makro-Arten halten ihr K0-Niveau (Dom-Briefing K2).
+    expect(counts["detail_crack"] ?? 0).toBeGreaterThanOrEqual(1177);
+    expect(counts["detail_root"] ?? 0).toBeGreaterThanOrEqual(856);
+    expect(counts["detail_rinne"] ?? 0).toBeGreaterThanOrEqual(617);
+    expect(counts["detail_moss_isle"] ?? 0).toBeGreaterThanOrEqual(315);
+    // Die drei häufigsten Teppich-Arten sind deutlich seltener (≤ 60 % vom Ist).
+    expect(counts["detail_tuft"] ?? 0).toBeLessThanOrEqual(Math.round(3927 * 0.6));
+    expect(counts["detail_pebble"] ?? 0).toBeLessThanOrEqual(Math.round(2412 * 0.6));
+    expect(counts["detail_moss_fleck"] ?? 0).toBeLessThanOrEqual(Math.round(1662 * 0.6));
+    // Makro-Arten clustern mit eigenem Salz; Masse-Arten bleiben auf dem
+    // geteilten Feld (echte kahle Flecken).
+    for (const id of ["detail_crack", "detail_root", "detail_rinne", "detail_moss_isle", "detail_puddle"]) {
+      expect(MOOR_DETAILS.details.find((r) => r.id === id)?.clusterSalt, id).toBeTruthy();
+    }
+    for (const id of ["detail_tuft", "detail_pebble", "detail_leaf", "detail_clod", "detail_moss_fleck"]) {
+      expect(MOOR_DETAILS.details.find((r) => r.id === id)?.clusterSalt, id).toBeUndefined();
     }
   });
 });
