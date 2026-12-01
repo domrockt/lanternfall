@@ -201,10 +201,10 @@ export const FX_MULTI_QUAD = true;
  * Sprite-Atlas der gebundenen Waffen-/Evo-FX (Lane m11-render3d-fx-sprites-bind
  * K2): die 59 gebundenen Flipbook-Frames (WEAPON_VFX_SPRITES, Zuordnungstabelle
  * docs/lanes/m11-render3d-fx-sprites-bind.md K1) werden zur Laufzeit aus
- * `public/v2/fx/<name>-f<N>.png` (512 px) in EINEN 1024²-Atlas geblittet
- * (128-px-Tiles, 8×8 = 64 Slots ≥ 59; 4 MB VRAM statt ~83 MB Einzeltexturen —
- * Android-Budget) und über ein zusätzliches Instanz-Attribut `iSprite`
- * (tile0, frames, 0, flag) im Quad-Shader gesampelt. EIN zusätzlicher Draw-Call
+ * `public/v2/fx/<name>-f<N>.png` (512 px) in EINEN 1024×1280-Atlas geblittet
+ * (128-px-Tiles, 8×10 = 80 Slots für 59 Frames + 10 Einschläge; 5,0 MiB VRAM
+ * statt ~83 MB Einzeltexturen — Android-Budget) und über ein zusätzliches
+ * Instanz-Attribut `iSprite` (tile0, frames, 0, flag) im Quad-Shader gesampelt. EIN zusätzlicher Draw-Call
  * (gleiche Attribut-Gruppe), statt 83 Einzelbindungen (§10).
  *
  * - **Kein Upscale (Pin):** 32 Texel/m — größte gebundene Quad-Kante 3 m →
@@ -220,8 +220,20 @@ export const FX_MULTI_QUAD = true;
  *   billboards.ts-Mock-Fallback.
  */
 export const FX_SPRITE_TILE_PX = 128;
+/** Spalten des Runtime-Atlas; row-major (tile = row·Spalten + col). */
 export const FX_SPRITE_ATLAS_TILES = 8;
+/**
+ * Zeilen (K2, Lane m11-render3d-hit-evo-atlas): 8×8 war mit 64/64 voll, die
+ * 5 Evo-/Lantern-Einschläge brauchen Platz. 8×10 = 80 Slots, 69 belegt.
+ * RGBA8 1024×1280 = 5,0 MiB statt 4,0 MiB (+1,0 MiB ≪ +8-MB-Android-Budget).
+ */
+export const FX_SPRITE_ATLAS_ROWS = 10;
+/** Breite in px (bestehender Pin: TILE_PX × Spalten). */
 export const FX_SPRITE_ATLAS_PX = FX_SPRITE_TILE_PX * FX_SPRITE_ATLAS_TILES; // 1024
+/** Höhe in px (Zeilen × TILE_PX) — Canvas-Höhe und v-Tile-Schritt. */
+export const FX_SPRITE_ATLAS_HEIGHT_PX = FX_SPRITE_TILE_PX * FX_SPRITE_ATLAS_ROWS; // 1280
+/** Gesamtkapazität in Tiles (Spalten × Zeilen). */
+export const FX_SPRITE_ATLAS_SLOTS = FX_SPRITE_ATLAS_TILES * FX_SPRITE_ATLAS_ROWS; // 80
 /** Weltpixel-Dichte des Renderers (32 Texel/m, Leitfaden) — Upscale-Pin-Basis. */
 export const FX_SPRITE_TEXEL_PER_M = 32;
 /** Basis-URL der FX-Sprites (public/v2/fx wird unter /v2/fx serviert). */
@@ -231,7 +243,7 @@ export const FX_SPRITE_BASE_URL = "/v2/fx";
 export interface FxSpriteTileRef {
   /** Frame-Dateiname ohne Endung (z. B. "ember-projektil-f0"). */
   readonly name: string;
-  /** Atlas-Tile-Index 0..63 (Zeile-major: tile = row·8 + col). */
+  /** Atlas-Tile-Index 0..79 (Zeile-major: tile = row·8 + col). */
   readonly tile: number;
 }
 
@@ -253,15 +265,10 @@ export function fxSpriteTiles(): readonly FxSpriteTileRef[] {
 
 /**
  * Einschlag-Tiles der Basiswaffen (K2, Lane m11-render3d-fx-hit-einschlag):
- * die 5 gebackenen `*-einschlag-f0`-Sprites der Basiswaffen füllen den
- * 8×8-Atlas EXAKT auf (59 + 5 = 64 Tiles) — kein größerer Atlas, keine zweite
- * Textur, kein zusätzlicher Draw-Call. `lantern` hat kein Einschlag-Tile und
- * fällt auf das neutrale Default-Tile zurück; die Evolutions-Einschläge
- * (phoenix/eternal-winter/thorn-storm/wrath-pendulum) bleiben ungebunden
- * (kein Platz im 64er-Atlas, heute kein Verbraucher — Folge-Karte, wenn das
- * Sim-Event eine Waffen-ID liefert).
- *
- * Warum `flail` als Default: körperlicher, waffen-neutraler Aufprall (grauer
+ * die 5 gebackenen `*-einschlag-f0`-Sprites der Basiswaffen belegen die Tiles
+ * 59…63. Die Evolutions-/Lantern-Einschläge stehen getrennt darunter
+ * (`FX_HIT_IMPACT_EVO_BASES`, Tiles 64…68) — der 8×10-Atlas hat 80 Slots.
+ * `flail` bleibt Default: körperlicher, waffen-neutraler Aufprall (grauer
  * 8-Ton-Stern mit dunkler Kontur), lesbar auf dunklem Moorboden UND auf der
  * warmen Laternen-Lichtpfütze — und kein Elementar-Signal, das eine falsche
  * Waffe suggeriert.
@@ -273,14 +280,28 @@ export const FX_HIT_IMPACT_BASES: readonly string[] = [
   "thorn-einschlag",
   "storm-einschlag",
 ];
+/**
+ * Einschlag-Tiles der Evolutionswaffen + `lantern` (K2, Lane
+ * m11-render3d-hit-evo-atlas): eigenes Artwork je Element (Feuer/Eis/Natur/
+ * Gold), damit Doms „Effekte ausgereift"-Kern nicht mehr auf dem neutralen
+ * flail-Stern sitzt. Reihenfolge = Tile 64…68 (stabil; nie umsortieren).
+ */
+export const FX_HIT_IMPACT_EVO_BASES: readonly string[] = [
+  "lantern-einschlag",
+  "phoenix-einschlag",
+  "wrath-pendulum-einschlag",
+  "eternal-winter-einschlag",
+  "thorn-storm-einschlag",
+];
 /** Neutrales Einschlag-Tile (Default ohne Waffen-ID im Sim-Event). */
 export const FX_HIT_IMPACT_DEFAULT_BASE = "flail-einschlag";
 
 /**
  * Waffe → Einschlag-Tile-Basis. Das Sim-Event `HIT` trägt seit Lane
  * m11-render3d-hit-waffen-id die numerische Waffe (`SimEvent.weaponId`,
- * aufgelöst über `fxHitImpactTileForSimWeapon`). Unbekannte/fehlende Waffe
- * (auch Evolutionswaffen, deren Einschlag im 8×8-Atlas keinen Platz hat) →
+ * aufgelöst über `fxHitImpactTileForSimWeapon`). Seit
+ * m11-render3d-hit-evo-atlas haben auch die Evolutionswaffen und `lantern`
+ * eigene Tiles. `thunder_seal`/`soul_beacon` bleiben (noch) ohne Artwork →
  * neutrales Default-Tile.
  */
 export const FX_HIT_IMPACT_BY_WEAPON: Readonly<Record<string, string>> = {
@@ -289,7 +310,11 @@ export const FX_HIT_IMPACT_BY_WEAPON: Readonly<Record<string, string>> = {
   frost: "frost-einschlag",
   thorn: "thorn-einschlag",
   storm: "storm-einschlag",
-  lantern: FX_HIT_IMPACT_DEFAULT_BASE,
+  lantern: "lantern-einschlag",
+  phoenix: "phoenix-einschlag",
+  wrath_pendulum: "wrath-pendulum-einschlag",
+  eternal_winter: "eternal-winter-einschlag",
+  thorn_storm: "thorn-storm-einschlag",
 };
 
 /**
@@ -303,9 +328,19 @@ export function fxHitImpactTiles(): readonly FxSpriteTileRef[] {
   return FX_HIT_IMPACT_BASES.map((b, i) => ({ name: `${b}-f0`, tile: base + i }));
 }
 
+/**
+ * Evo-/Lantern-Einschläge als Atlas-Tiles (64…68), direkt hinter den
+ * Basis-Einschlägen. Getrennt von `fxHitImpactTiles()`, damit der bestehende
+ * Basis-Vertrag (59…63) unverändert bleibt.
+ */
+export function fxHitImpactEvoTiles(): readonly FxSpriteTileRef[] {
+  const base = fxSpriteTiles().length + FX_HIT_IMPACT_BASES.length; // 64
+  return FX_HIT_IMPACT_EVO_BASES.map((b, i) => ({ name: `${b}-f0`, tile: base + i }));
+}
+
 /** Frame-Name → Tile-Index (Konstruktor-Zeit, für writeQuad-Lookup). */
 const FX_SPRITE_TILE_BY_NAME: ReadonlyMap<string, number> = new Map(
-  [...fxSpriteTiles(), ...fxHitImpactTiles()].map((t) => [t.name, t.tile]),
+  [...fxSpriteTiles(), ...fxHitImpactTiles(), ...fxHitImpactEvoTiles()].map((t) => [t.name, t.tile]),
 );
 
 /**
@@ -350,7 +385,7 @@ export interface FxSpriteAtlasStatus {
   failed: boolean;
   /** Geladene Frames (Probe-Telemetrie). */
   loaded: number;
-  /** Erwartete Frames (FX_SPRITE_FRAME_COUNT). */
+  /** Erwartete Tiles (59 Frames + 10 Einschläge = 69). */
   total: number;
 }
 
@@ -367,20 +402,23 @@ function spritePlaceholderTexture(): THREE.DataTexture {
 /**
  * Runtime-Atlas laden (nur Browser-Kontext): lädt alle gebundenen Frames,
  * blittet sie auf 128-px-Tiles (Downsample 512→128, geglättet — eine
- * Pixelgröße) in eine 1024²-Canvas und erzeugt die Atlas-Textur. `null` in
+ * Pixelgröße) in eine 1024×1280-Canvas und erzeugt die Atlas-Textur. `null` in
  * node (kein DOM — FxLayer-Konstruktor bleibt node-fähig für fx-layer-Tests;
  * dort rendert alles prozedural). Ein fehlgeschlagener Frame → `failed`
  * (dauerhaft prozedural), keine Ausnahme.
  */
 export function loadFxSpriteAtlas(baseUrl: string = FX_SPRITE_BASE_URL): FxSpriteAtlasStatus | null {
   if (typeof document === "undefined") return null;
-  // Waffen-/Evo-Frames + die 5 Einschlag-Tiles (K2) — zusammen genau 64/64.
-  const tiles = [...fxSpriteTiles(), ...fxHitImpactTiles()];
+  // Waffen-/Evo-Frames + Basis-Einschläge + Evo-/Lantern-Einschläge (69 Tiles).
+  const tiles = [...fxSpriteTiles(), ...fxHitImpactTiles(), ...fxHitImpactEvoTiles()];
+  if (tiles.length > FX_SPRITE_ATLAS_SLOTS) {
+    throw new Error(`fx-atlas: ${tiles.length} Tiles > ${FX_SPRITE_ATLAS_SLOTS} Slots (8×10)`);
+  }
   const status: FxSpriteAtlasStatus = { texture: null, ready: false, failed: false, loaded: 0, total: tiles.length };
   try {
     const canvas = document.createElement("canvas");
     canvas.width = FX_SPRITE_ATLAS_PX;
-    canvas.height = FX_SPRITE_ATLAS_PX;
+    canvas.height = FX_SPRITE_ATLAS_HEIGHT_PX;
     const ctx = canvas.getContext("2d")!;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
@@ -483,22 +521,29 @@ function palTriple(index: number): [number, number, number] {
 const HIT_COLOR = palTriple(19); // flameBright — warmer Treffer-Blitz
 
 /**
- * Einschlag-Tint je Waffe (K4-Fix, AD-Muss 4): der Einschlag ist ein
- * GRAUES 8-Ton-Tile, das im Sprite-Pfad mit der Instanz-Farbe multipliziert
- * wird — ohne eigenen Tint wäre jeder Treffer gleich warm-weiß (AD-Kriterium C
- * „zwei Waffen unterscheidbar" FAIL). Die Tabelle liefert die Farbfamilie je
- * Waffe (physisch warm-weiß / Feuer / Kälte / Grün / Blass) aus der
- * PICO-8-Palette. Sie greift, sobald das Sim-Event eine Waffen-ID mitliefert
- * (`fxHitTintForWeapon`); heute (ID unbekannt) ist das Ergebnis BITGLEICH zu
- * `HIT_COLOR` — der Erhalt-Pin der Sim-Events bleibt.
+ * Einschlag-Tint je Waffe (K4-Fix, AD-Muss 4): die BASIS-Einschläge sind
+ * GRAUE 8-Ton-Tiles, die im Sprite-Pfad mit der Instanz-Farbe multipliziert
+ * werden — ohne eigenen Tint wäre jeder Treffer gleich warm-weiß (AD-Kriterium
+ * C „zwei Waffen unterscheidbar" FAIL). Die Tabelle liefert die Farbfamilie je
+ * Basiswaffe (physisch warm-weiß / Feuer / Kälte / Grün / Blass) aus der
+ * Palette. Unbekannt/leer (auch `thunder_seal`/`soul_beacon`) → `HIT_COLOR`
+ * bitgleich zum bisherigen Verhalten.
  */
 export const FX_HIT_TINT_BY_WEAPON: Readonly<Record<string, [number, number, number]>> = {
   flail: HIT_COLOR, // physisch, warm-weiß (Palette 19 flameBright)
-  lantern: HIT_COLOR,
   ember: palTriple(18), // Feuer (18 flame)
   frost: palTriple(9), // Kälte (9 paleMist — kühlster Palettenton)
   thorn: palTriple(31), // Natur (31 marshLight)
   storm: palTriple(11), // Blass/Bone (11 boneLight → kühler Blitz)
+  // Evo-/Lantern-Einschläge (Lane m11-render3d-hit-evo-atlas): diese Tiles
+  // sind bereits elementar EINGEFÄRBT (Palette-Snap der farbigen Artworks).
+  // Ein Farb-Tint würde sie doppelt tönen (Reviewer-Messung: Luma ×0,48–0,61);
+  // deshalb nahezu neutral (13 lanternWhite) — die Element-Farbe steckt im Tile.
+  lantern: palTriple(13),
+  phoenix: palTriple(13),
+  wrath_pendulum: palTriple(13),
+  eternal_winter: palTriple(13),
+  thorn_storm: palTriple(13),
 };
 
 /** Tint des Einschlags für eine Waffe; unbekannt/leer → HIT_COLOR (bitgleich). */
@@ -892,9 +937,10 @@ void main() {
     float row = floor(tile / ${FX_SPRITE_ATLAS_TILES.toFixed(1)});
     vec2 lo = vP * 0.5 + 0.5;
     float tu = ${(FX_SPRITE_TILE_PX / FX_SPRITE_ATLAS_PX).toFixed(5)};
+    float tv = ${(FX_SPRITE_TILE_PX / FX_SPRITE_ATLAS_HEIGHT_PX).toFixed(5)};
     vec2 uv = vec2(
       (col + lo.x) * tu,
-      1.0 - (row + 1.0 - lo.y) * tu
+      1.0 - (row + 1.0 - lo.y) * tv
     );
     c = texture2D(uAtlas, uv).rgb * vCol.rgb * vCol.a * flick;
   }
@@ -1265,8 +1311,9 @@ export class FxLayer implements SimEventHandler {
       // prozeduralen Glow-Kapsel rendert der Treffer das gebackene 8-Ton-
       // Einschlag-Tile (128 px, harte Alpha-Kante, NearestFilter). Seit
       // m11-render3d-hit-waffen-id traegt das HIT-Event die Waffe
-      // (`event.weaponId`, SIM_WEAPON_ID) → je Basiswaffe ihr `*-einschlag-f0`;
-      // unbekannt/fehlend (inkl. Evolutionswaffen) → neutrales Default-Tile 60.
+      // (`event.weaponId`, SIM_WEAPON_ID) → je Basiswaffe/Evolution ihr
+      // `*-einschlag-f0` (Tiles 59…68); unbekannt/fehlend → neutrales
+      // Default-Tile 60.
       // Geometrie UNVERAENDERT (height/size/ttl wie bisher); fehlt das Tile
       // (-1) oder ist der Atlas nicht bereit, faellt `update()` auf die
       // bisherige Glow-Maske zurueck.

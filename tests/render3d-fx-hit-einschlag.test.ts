@@ -31,6 +31,7 @@ import {
   FX_HIT_IMPACT_DEFAULT_BASE,
   FX_HIT_IMPACT_TILE_DEFAULT,
   FX_SIZE,
+  FX_SPRITE_ATLAS_SLOTS,
   FX_SPRITE_ATLAS_TILES,
   FX_SPRITE_FRAME_COUNT,
   FX_TTL,
@@ -75,8 +76,10 @@ describe("K3 (a) — HIT-Zweig zeigt auf einen echten Atlas-Tile-Eintrag", () =>
       expect(fxSpriteTileOf(t.name)).toBe(t.tile);
       expect(existsSync(`${FX_DIR}/${t.name}.png`), t.name).toBe(true);
     });
-    // 8x8-Atlas bleibt ausreichend: 59 + 5 = 64 == Kapazitaet (kein Umbau).
-    expect(fxSpriteTiles().length + tiles.length).toBe(FX_SPRITE_ATLAS_TILES * FX_SPRITE_ATLAS_TILES);
+    // Kein Ueberlauf: die Basis-Einschlaege passen in die Atlas-Kapazitaet
+    // (seit m11-render3d-hit-evo-atlas 8x10 = 80 Slots; die Evo-Tiles 64-68
+    // kommen additiv dazu, s. tests/render3d-hit-evo-atlas.test.ts).
+    expect(fxSpriteTiles().length + tiles.length).toBeLessThanOrEqual(FX_SPRITE_ATLAS_SLOTS);
   });
 
   it("HIT-Slot traegt genau dieses Tile (kein null-Frame) und 1 Frame", () => {
@@ -95,8 +98,9 @@ describe("K3 (b) — unbekannte Waffe → Fallback ohne Crash", () => {
       expect(id, set).toBeTruthy();
       expect(fxHitImpactTileForWeapon(id)).toBe(fxSpriteTileOf(`${set}-f0`));
     }
-    // lantern hat kein eigenes Einschlag-Tile → neutral, kein -1/kein Crash.
-    expect(fxHitImpactTileForWeapon("lantern")).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+    // lantern hat seit m11-render3d-hit-evo-atlas ein eigenes Einschlag-Tile.
+    expect(fxHitImpactTileForWeapon("lantern")).toBe(fxSpriteTileOf("lantern-einschlag-f0"));
+    expect(fxHitImpactTileForWeapon("lantern")).not.toBe(FX_HIT_IMPACT_TILE_DEFAULT);
     expect(fxHitImpactTileForWeapon("gibts-nicht")).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
     expect(fxHitImpactTileForWeapon("")).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
     expect(fxHitImpactTileForWeapon(null)).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
@@ -221,7 +225,7 @@ describe("HIT-Waffen-Kennung → Tile/Tint (SIM_WEAPON_ID)", () => {
   });
 
   it("(d) unbekannte/fehlende Kennung → Default-Tile + HIT_COLOR, kein Crash", () => {
-    for (const id of [SIM_WEAPON_ID.NONE, 0, 7, 999, -42, Number.NaN]) {
+    for (const id of [SIM_WEAPON_ID.NONE, 0, 99, 999, -42, Number.NaN]) {
       expect(fxHitImpactTileForSimWeapon(id)).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
       expect(fxHitTintForSimWeapon(id)).toEqual(fxHitTintForWeapon(null));
     }

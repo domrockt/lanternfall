@@ -256,15 +256,17 @@ describe("SimEvent.weaponId: Ring, Producer, Nicht-HIT-Determinismus, Slot-Vertr
     }
   });
 
-  it("(a2) simWeaponIdOf: Basiswaffen stabil, Evolutions/leer/unbekannt → NONE", () => {
+  it("(a2) simWeaponIdOf: Basis + Evo stabil, thunder_seal/soul_beacon/leer/unbekannt → NONE", () => {
     expect(SIM_WEAPON_ID_BY_ID).toEqual({
       ember: 1, flail: 2, frost: 3, thorn: 4, storm: 5, lantern: 6,
+      phoenix: 7, wrath_pendulum: 8, eternal_winter: 9, thorn_storm: 10,
     });
     for (const [name, id] of Object.entries(SIM_WEAPON_ID_BY_ID)) {
       expect(simWeaponIdOf(name)).toBe(id);
     }
-    expect(simWeaponIdOf("phoenix")).toBe(SIM_WEAPON_ID.NONE);
-    expect(simWeaponIdOf("eternal_winter")).toBe(SIM_WEAPON_ID.NONE);
+    // Noch ohne eigenes Einschlag-Tile (offener Punkt der Evo-Atlas-Lane):
+    expect(simWeaponIdOf("thunder_seal")).toBe(SIM_WEAPON_ID.NONE);
+    expect(simWeaponIdOf("soul_beacon")).toBe(SIM_WEAPON_ID.NONE);
     expect(simWeaponIdOf("gibts-nicht")).toBe(SIM_WEAPON_ID.NONE);
     expect(simWeaponIdOf("")).toBe(SIM_WEAPON_ID.NONE);
     expect(simWeaponIdOf(null)).toBe(SIM_WEAPON_ID.NONE);

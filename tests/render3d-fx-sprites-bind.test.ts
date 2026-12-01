@@ -28,7 +28,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
+  FX_SPRITE_ATLAS_HEIGHT_PX,
   FX_SPRITE_ATLAS_PX,
+  FX_SPRITE_ATLAS_ROWS,
+  FX_SPRITE_ATLAS_SLOTS,
   FX_SPRITE_ATLAS_TILES,
   FX_SPRITE_FRAME_COUNT,
   FX_SPRITE_TILE_PX,
@@ -88,7 +91,7 @@ describe("K4.1 — alle 12 Signaturen haben Sprite-Bindung", () => {
     const tiles = fxSpriteTiles();
     expect(tiles).toHaveLength(WEAPON_VFX_SPRITE_FRAMES_TOTAL);
     expect(FX_SPRITE_FRAME_COUNT).toBe(WEAPON_VFX_SPRITE_FRAMES_TOTAL);
-    expect(tiles.length).toBeLessThanOrEqual(FX_SPRITE_ATLAS_TILES * FX_SPRITE_ATLAS_TILES);
+    expect(tiles.length).toBeLessThanOrEqual(FX_SPRITE_ATLAS_SLOTS);
     const seen = new Set<number>();
     let prev = -1;
     for (const t of tiles) {
@@ -112,8 +115,9 @@ describe("K4.2 — kein Sprite > 1× hochskaliert (eine Pixelgröße, 32 Texel/m
       const plan = weaponVfxPlan(id)!;
       const texels = plan.size * FX_SPRITE_TEXEL_PER_M;
       expect(texels, `${id}: ${texels.toFixed(1)} Texel`).toBeLessThanOrEqual(FX_SPRITE_TILE_PX);
-      // Vertrag: Atlas ist 1024² aus 8×8 Tiles à 128 px
+      // Vertrag: Atlas ist 8 Spalten × 10 Zeilen à 128 px (1024×1280).
       expect(FX_SPRITE_ATLAS_PX).toBe(FX_SPRITE_ATLAS_TILES * FX_SPRITE_TILE_PX);
+      expect(FX_SPRITE_ATLAS_HEIGHT_PX).toBe(FX_SPRITE_ATLAS_ROWS * FX_SPRITE_TILE_PX);
     }
   });
 });

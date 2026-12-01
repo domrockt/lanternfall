@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33414,
+  "next": 33420,
   "cards": [
     {
       "id": 1,
@@ -52923,6 +52923,146 @@
       "notes": [],
       "created": "2026-12-01T18:40:28Z",
       "updated": "2026-12-01T18:40:28Z"
+    },
+    {
+      "id": 33414,
+      "title": "m11-render3d-hit-evo-atlas K0 VERIFY-FIRST: Atlas-Ist + Zielgeometrie + VRAM",
+      "description": "Ist-Atlas zaehlen (Slots, Zellgroesse, Format, VRAM), Tile- und SIM_WEAPON_ID-Tabelle zitieren, Zielgeometrie mit VRAM-Rechnung VOR dem Bake festlegen (<= +8 MB). Kein Probe-Edit. Abnahme: Beleg-Tabelle in docs/lanes/m11-render3d-hit-evo-atlas.md + Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:04:20Z",
+          "by": "build",
+          "text": "backlog → doing: K0 VERIFY-FIRST gestartet: Ist-Atlas + Zielgeometrie."
+        },
+        {
+          "at": "2026-12-01T17:08:37Z",
+          "by": "build",
+          "text": "doing → review: K0-Beleg in docs/lanes/m11-render3d-hit-evo-atlas.md: 59+5=64/64, 8x8 128px RGBA8 4,0 MiB, kein ASTC im FX-Pfad; Ziel 8x10 = 5,0 MiB (+1,0 MiB, mips +2,7 MiB) << +8 MB. Commit 1e9673669."
+        },
+        {
+          "at": "2026-12-01T18:45:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33117, Merge branch m11-render3d-hit-evo-atlas"
+        }
+      ],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T17:08:37Z"
+    },
+    {
+      "id": 33415,
+      "title": "m11-render3d-hit-evo-atlas K1 VORHER: Readback 4 Evos + lantern = Tile 60",
+      "description": "Readback mit phoenix/eternal_winter/thorn_storm/wrath_pendulum/lantern: alle spriteTile=60, 0 JS-Fehler. Beleg JSON in ~/games/.evidence/m11-render3d-hit-evo-atlas/ + Kontaktbogen shots/abnahme/m11-hit-evo-atlas-*.png. Abnahme: JSON + Bild + Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:08:37Z",
+          "by": "build",
+          "text": "backlog → doing: K1 VORHER: Readback der 5 Waffen."
+        },
+        {
+          "at": "2026-12-01T17:12:23Z",
+          "by": "build",
+          "text": "doing → review: K1-Beleg: vorher.json + Kontaktbogen (shots/abnahme/m11-hit-evo-atlas-kontakt-vorher.png): alle 5 spriteTiles=[60], 0 JS-Fehler. Commit ad3b40280."
+        },
+        {
+          "at": "2026-12-01T18:45:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33118, Merge branch m11-render3d-hit-evo-atlas"
+        }
+      ],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T17:12:23Z"
+    },
+    {
+      "id": 33416,
+      "title": "m11-render3d-hit-evo-atlas K2 Bake + Mapping: 5 Evo-Einschlaege",
+      "description": "5 neue Einschlag-Tiles backen (scripts/m11-fx-hit-evo-atlas-bake.mjs, Palette-SSOT, harte Alpha, Luma<=250), Atlas 8x10, SIM_WEAPON_ID 7-11 + fx.ts Tabellen; Basis 59-63 unveraendert, Default 60. Abnahme: Bake-Report 0 Verstoesse + tsc rc=0 + Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:12:23Z",
+          "by": "build",
+          "text": "backlog → doing: K2 Bake (8x10, 5 Tiles) + SIM_WEAPON_ID/fx.ts-Mapping."
+        },
+        {
+          "at": "2026-12-01T17:32:46Z",
+          "by": "build",
+          "text": "doing → review: K2: 5 Tiles (0 Verstoesse, deterministisch, SHA im Report), Atlas 8x10 69/80, SIM-IDs 7-10, Default 60. Commit 7cc64e711."
+        },
+        {
+          "at": "2026-12-01T18:45:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33119, Merge branch m11-render3d-hit-evo-atlas"
+        }
+      ],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T17:32:46Z"
+    },
+    {
+      "id": 33417,
+      "title": "m11-render3d-hit-evo-atlas K3 Tests: tests/render3d-hit-evo-atlas.test.ts",
+      "description": "5 neue IDs -> eigenes Tile; 6 Basis-Tiles unveraendert; unbekannt -> 60/HIT_COLOR; Atlas-Readback keine 64/64-Ueberbelegung, Format/VRAM im Budget, keine dunklen Inseln <=2 px; 2 Bakes SHA-gleich. Abnahme: npx vitest run tests/render3d-hit-evo-atlas.test.ts gruen + Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:31:38Z",
+          "by": "build",
+          "text": "backlog → doing: K3 Testdatei tests/render3d-hit-evo-atlas.test.ts."
+        },
+        {
+          "at": "2026-12-01T17:32:46Z",
+          "by": "build",
+          "text": "doing → review: K3: tests/render3d-hit-evo-atlas.test.ts 13/13 gruen, tsc rc=0. Commit 1001732dc."
+        },
+        {
+          "at": "2026-12-01T18:45:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33120, Merge branch m11-render3d-hit-evo-atlas"
+        }
+      ],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T17:32:46Z"
+    },
+    {
+      "id": 33418,
+      "title": "m11-render3d-hit-evo-atlas K4 NACHHER: gemeinsamer Frame + AD >=3,5/5",
+      "description": "Frame mit phoenix + eternal_winter: zwei verschiedene unterscheidbare Tiles, 0 JS-Fehler, AD-Sichturteil >=3,5/5 (Feuer vs Eis auf einen Blick), Build rc=0, tsc rc=0, Suite gruen. Abnahme: Beleg JSON + shot + AD-Urteil + Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:32:46Z",
+          "by": "build",
+          "text": "backlog → doing: K4 NACHHER: gemeinsamer Frame + AD + build/suite."
+        },
+        {
+          "at": "2026-12-01T18:35:59Z",
+          "by": "build",
+          "text": "doing → review: K4 PASS: Frame [65,67] (phoenix/eternal_winter), 0 JS-Fehler, AD R3 3,5/5 PASS (R1/R2 je 3,0 FAIL, 2 Fix-Runden). Suite 542/5845 gruen, build/tsc rc=0. Commit 211af8682."
+        },
+        {
+          "at": "2026-12-01T18:45:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33121, Merge branch m11-render3d-hit-evo-atlas"
+        }
+      ],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T18:35:59Z"
+    },
+    {
+      "id": 33419,
+      "title": "m11-render3d-hit-evo-atlas K5 Abschluss: Doku + .lane-done",
+      "description": "Doku vollstaendig, offene Punkte ehrlich gelistet, .lane-done (5-10 Zeilen + Messwerte) committet. Abnahme: .lane-done im Commit, git status --ignored sauber.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T18:35:59Z",
+          "by": "build",
+          "text": "backlog → done: Doku + .lane-done committet (4946bfa1b). Offene Punkte in docs/lanes/m11-render3d-hit-evo-atlas.md K5."
+        }
+      ],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T18:35:59Z"
     }
   ]
 }
