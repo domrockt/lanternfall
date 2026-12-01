@@ -113,6 +113,43 @@ Ist-Stand genauso vorhanden.
   `npm run build` rc=0.
 - AD-Abnahme: siehe Abschnitt „AD" unten.
 
+## AD-Abnahme (art-director, K3) — 2 PASS, 1 bekannt, 1 FAIL
+
+Geprüft: `shots/abnahme/m11-enforced-sheets-<typ>-bind-ingame-{640,1280}.png`
+(+ 4×-Kontaktbögen `*-kontakt.png`, 5–6×-Crops des AD). Seed 90210, Nacht,
+Laternenkreis warm, 1024 Gegner.
+
+| Typ | Note | Urteil | Begründung (AD) |
+|---|---|---|---|
+| horror | **3,5** | **FAIL** | Vorne klar (schwebender Navy-Klumpen, 2 rote Ring-Augen, Hover-Schatten). **Im Spiel kollabiert der 10-Farben-Körper auf EINE Wertstufe `#1B212D` (39 k px)** ≈ Pond `#17202e–#1e2a3a` + derselbe hellblaue Rim → bei 640 sind Horror (Rücken/Seite) und Wasserlache nicht unterscheidbar; nur 4 von 8 Facings haben Augen. |
+| toad | **4,0** | PASS | 3 Grünstufen `#5C9520/#2F5021/#181A0B` + Auge `#DFA32D`, Beine/Arm lesbar, 1-px-Kontur, bei 640 (~28 px = 3,9 %) als Frosch-Kreatur erkennbar. |
+| wolf | **3,5** | PASS (bekannt) | Kein Bind-Defekt: ~90 % Körperpixel = Near-Black `#060C1A`, Augen `#825A1F` (1–2 px) → liest als schwarzer Spitzohr-Schatten. Bekannte Anatomie-/Kontrast-Schwäche (Re-Forge-Bitte steht). |
+| mudling | **4,0** | PASS | Grüne Kugel mit Creme-Augen + Dunkelmund, sitzt auf dem Boden (kein Schweben), ~45 px = 6,2 % (Band 5,1–6,8 %). |
+
+**AD-„muss neu": nichts** — die Sheets sind pixelgleich zum R2-Stand, kein Re-Forge
+für die Bindung nötig. **Technik sauber:** Atlas/Höhen/Hover, Alpha-Kante ohne Halo,
+Rim/Schatten korrekt; der hellblaue Saum im Spiel ist der Shader-Rim
+(`billboards.ts:873/877`), nicht ein Sheet-Rand.
+
+**Einordnung des horror-FAIL (wichtig, damit es nicht falsch einsortiert wird):**
+Der AD ordnet die Ursache ausdrücklich **Shader-/Szenenwerten** zu, nicht dem Import
+oder der Bindung — die Sheet-Palette selbst ist Navy (`#101724 … #3a4a5c`), also
+dieselbe Familie wie das Moorwasser; der Nacht-Toon + `BILLBOARD_NIGHT_FLOOR_LUMA`
+drückt sie auf eine Stufe. Das ist **kein Rückschritt durch diese Lane** (der
+Proc-Bake davor war ebenfalls ein dunkler Navy-Klumpen), aber das Abnahmekriterium
+„horror ≥ 4/5" ist damit **nicht erfüllt**. Hebel (bewusst nicht hier gebaut, weil
+`billboards.ts` von `m11-render3d-helligkeit-nachbesser-h3-klassenlift` beansprucht
+wird und eine globale Floor-Änderung alle Klassen trifft):
+1. klassenspezifischer Nacht-Floor für horror (Körperleiter +1 Stufe, `billboards.ts`,
+   `BILLBOARD_NIGHT_FLOOR_LUMA`-Pfad), **oder**
+2. Pond-Farbe abdunkeln/grünstichiger (`worldfield`/`water`, tabu hier) — damit trennt
+   sich der Navy-Klumpen ohne Eingriff an der Klasse.
+3. Rotaugen als 1-px-Akzent auch in Rücken-/Seitenframe (wäre Asset/Import, nur per
+   Re-Import — Budget-Sperre).
+Bedarf steht in `.dispatch/requests.md`, Empfehlung Folgejob
+`m11-render3d-horror-nacht-kontrast` mit Mess-Tor „Horror-Körper-Luma − Pond-Luma ≥ 8,
+bei 640 in ≥ 6/8 Facings als Kreatur lesbar".
+
 ## K4 — Doku + Abschluss (#33593)
 
 Diese Datei + `.lane-done`.
