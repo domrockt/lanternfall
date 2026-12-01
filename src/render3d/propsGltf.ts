@@ -332,13 +332,6 @@ export interface PropBakeSource {
   atlasSizePx: number;
   /** Lineare Vertex-Color (propBakeColorLinear) — bei Sil-only-Teilen weiß. */
   color: { r: number; g: number; b: number };
-  /**
-   * Kontaktbogen am Fuß (nur Kleindeko-Extras, K2): die untersten `frac` der
-   * Geometrie-Höhe (lokal, 0 = Fuß) bekommen die Vertex-Color mit `factor`
-   * multipliziert → dunkler Saum, der das Teil am Boden erdet (1–2 px in der
-   * Nahsicht). Ohne Angabe bleibt die Geometrie bitgleich.
-   */
-  contactBow?: { frac: number; factor: number };
 }
 
 /**
@@ -375,8 +368,61 @@ export const EXTRA_BRONZE_ZIEL = 0x7a4a2a;
  */
 export const EXTRA_BRONZE_EMISSIVE_INTENSITY = 1.15;
 
-/** Kontaktbogen: unterste 14 % der Extra-Höhe auf 50 % Helligkeit. */
-export const EXTRA_KONTAKTBOGEN = { frac: 0.14, factor: 0.5 } as const;
+/**
+ * Kontaktbogen am Fuß (AD-Vorgabe „lesbarer Kontaktbogen", 1–2 px): der
+ * Emissive-Term wird in den untersten `heightM` Metern (lokal, Fuß = y 0) auf
+ * `factor` abgesenkt — ein dunkler Saum, der das Teil am Boden erdet. Als
+ * SHADER-Term, weil ein Vertex-Color-Bogen am Emissive-Term wirkungslos wäre
+ * (Emissive kennt keine Vertex-Farbe) und Geometrie-Varianten den Draw-Vertrag
+ * ändern würden.
+ */
+export const EXTRA_KONTAKTBOGEN = { heightM: 0.07, factor: 0.35 } as const;
+
+/**
+ * Shader-Chunks des Kontaktbogens (rein, testbar): `localY / heightM` läuft im
+ * Vertex-Shader in `vLfBowH` (0 = Fuß … 1 = oberhalb des Bogens), der Fragment-
+ * Shader dämpft damit den Emissive-Term. Getrennt gehalten, damit der Unit-Test
+ * den Patch-Inhalt prüfen kann, ohne WebGL zu brauchen.
+ */
+export function extrasContactBowChunks(bow: { heightM: number; factor: number }): {
+  vertexCommon: string;
+  vertexBegin: string;
+  fragmentCommon: string;
+  fragmentEmissive: string;
+} {
+  return {
+    vertexCommon: "#include <common>\nvarying float vLfBowH;",
+    vertexBegin: `#include <begin_vertex>\n\tvLfBowH = clamp(position.y / ${bow.heightM.toFixed(3)}, 0.0, 1.0);`,
+    fragmentCommon: "#include <common>\nvarying float vLfBowH;",
+    fragmentEmissive:
+      `\tvec3 totalEmissiveRadiance = emissive;\n` +
+      `\ttotalEmissiveRadiance *= mix(${bow.factor.toFixed(2)}, 1.0, smoothstep(0.0, 1.0, vLfBowH));`,
+  };
+}
+
+/**
+ * Hängt den Kontaktbogen in das Material der Extras-Gruppe (K2): kettet den
+ * vorhandenen `onBeforeCompile` (applyPropsNightAmbient) und setzt einen EIGENEN
+ * Program-Cache-Key — sonst teilte die Extras-Gruppe das Programm der anderen
+ * Atlas-Gruppen und der Patch würde fremde Materialien treffen oder verloren
+ * gehen (applyPropsNightAmbient nutzt einen konstanten Key).
+ */
+export function applyExtrasContactBow(mat: THREE.Material): void {
+  const prevObc = mat.onBeforeCompile;
+  const chunks = extrasContactBowChunks(EXTRA_KONTAKTBOGEN);
+  mat.onBeforeCompile = (shader, renderer) => {
+    if (typeof prevObc === "function") prevObc.call(mat, shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", chunks.vertexCommon)
+      .replace("#include <begin_vertex>", chunks.vertexBegin);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", chunks.fragmentCommon)
+      .replace("\tvec3 totalEmissiveRadiance = emissive;", chunks.fragmentEmissive);
+  };
+  const prevKey = mat.customProgramCacheKey;
+  const prevKeyStr = typeof prevKey === "function" ? prevKey.call(mat) : "";
+  mat.customProgramCacheKey = () => `${prevKeyStr}+extras-bow`;
+}
 
 /**
  * Emissive-Farbe eines Extra-Backes (rein): Bronze nur für die 2 Kleindeko-
@@ -424,15 +470,6 @@ export function bakePropInstances(src: PropBakeSource): THREE.BufferGeometry {
 
   const v = new THREE.Vector3();
   const nm = new THREE.Matrix3();
-  // Kontaktbogen (nur wenn angefordert): Schwellwert in LOKALER Höhe; die
-  // Geometrie ist auf den Fuß translatiert (min.y = 0) → frac-Anteil der Höhe.
-  let bowMaxY = -Infinity;
-  const bow = src.contactBow;
-  if (bow) {
-    if (!srcGeo.boundingBox) srcGeo.computeBoundingBox();
-    const bb = srcGeo.boundingBox;
-    if (bb) bowMaxY = bb.min.y + (bb.max.y - bb.min.y) * bow.frac;
-  }
   for (let k = 0; k < count; k++) {
     const mat = src.matrices[k];
     const off = k * per;
@@ -440,7 +477,6 @@ export function bakePropInstances(src: PropBakeSource): THREE.BufferGeometry {
     const base = mat.elements[13];
     for (let i = 0; i < per; i++) {
       const o = off + i;
-      const localY = sp.getY(i);
       v.fromBufferAttribute(sp, i).applyMatrix4(mat);
       pos[o * 3] = v.x; pos[o * 3 + 1] = v.y; pos[o * 3 + 2] = v.z;
       v.fromBufferAttribute(sn, i).applyMatrix3(nm).normalize();
@@ -449,8 +485,7 @@ export function bakePropInstances(src: PropBakeSource): THREE.BufferGeometry {
         uv[o * 2] = remapUvIntoTile(su.getX(i), src.uvRect, src.atlasSizePx);
         uv[o * 2 + 1] = remapUvIntoTileV(su.getY(i), src.uvRect, src.atlasSizePx);
       }
-      const f = bow && localY <= bowMaxY ? bow.factor : 1;
-      col[o * 3] = src.color.r * f; col[o * 3 + 1] = src.color.g * f; col[o * 3 + 2] = src.color.b * f;
+      col[o * 3] = src.color.r; col[o * 3 + 1] = src.color.g; col[o * 3 + 2] = src.color.b;
       baseY[o] = base;
     }
   }
@@ -1173,8 +1208,6 @@ export class PropFieldGltf {
       matrices: THREE.Matrix4[];
       image: CanvasImageSource | null;
       color: { r: number; g: number; b: number };
-      /** K2: Kontaktbogen am Fuß (nur die 2 Kleindeko-Extras). */
-      contactBow?: { frac: number; factor: number };
     }
     const bakeEntries: BakeEntry[] = [];
     const bakeImagesByKey = new Map<string, CanvasImageSource | null>();
@@ -1424,8 +1457,6 @@ export class PropFieldGltf {
           // ≤ 1 kann die nächtliche Ambient-Crunch nicht kompensieren (Messung
           // Steine 35 vs. Boden 50 sRGB). Ring-Extras unverändert.
           color: extra.wandfuss ? { r: 1, g: 1, b: 1 } : propBakeColorLinear(typ, !!asset.map),
-          // K2: die 2 Kleindeko-Extras bekommen den Kontaktbogen am Fuß.
-          contactBow: EXTRA_BRONZE_KEYS.has(extra.name) ? EXTRA_KONTAKTBOGEN : undefined,
         });
         if (asset.map && !bakeImagesByKey.has(extra.name)) bakeImagesByKey.set(extra.name, asset.map.image as CanvasImageSource);
         this.status.glbInstances += spots.length;
@@ -1525,6 +1556,7 @@ export class PropFieldGltf {
         if (isExtrasOnlyGroup(g.keys)) {
           mat.emissive.setHex(EXTRA_BRONZE_ZIEL);
           mat.emissiveIntensity = EXTRA_BRONZE_EMISSIVE_INTENSITY;
+          applyExtrasContactBow(mat); // Fuß-Saum (Shader-Term, kein neuer Draw)
         }
         const mesh = new THREE.Mesh(merged, mat);
         mesh.castShadow = g.shadow; // Shadow-Split: exakt die castenden Extras (K1)

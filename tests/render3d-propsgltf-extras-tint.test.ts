@@ -23,8 +23,9 @@ import {
   EXTRA_KONTAKTBOGEN,
   PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK,
   atlasTileRect,
-  bakePropInstances,
+  applyExtrasContactBow,
   extraBronzeEmissive,
+  extrasContactBowChunks,
   isExtrasOnlyGroup,
   propBakeColorLinear,
   propBakeGroups,
@@ -94,50 +95,44 @@ describe("Bronze-Tint der 2 Kleindeko-Extras (K2)", () => {
 });
 
 describe("Kontaktbogen am Fuß (K2)", () => {
-  it("ohne contactBow bleibt die Vertex-Color bitgleich (Bestands-Typen)", () => {
-    const color = { r: 1.2, g: 0.8, b: 0.4 };
-    const out = bakePropInstances({
-      geo: testGeo(), matrices: [identityMatrix()], uvRect: atlasTileRect(0), atlasSizePx, color,
-    });
-    const col = out.getAttribute("color") as THREE.BufferAttribute;
-    for (let i = 0; i < col.count; i++) {
-      expect(col.getX(i)).toBeCloseTo(color.r, 7);
-      expect(col.getY(i)).toBeCloseTo(color.g, 7);
-      expect(col.getZ(i)).toBeCloseTo(color.b, 7);
-    }
+  it("Bogen ist ein schmaler, deutlich dunklerer Fuß-Saum", () => {
+    expect(EXTRA_KONTAKTBOGEN.heightM).toBeGreaterThan(0.03); // > 1 px in Nahsicht
+    expect(EXTRA_KONTAKTBOGEN.heightM).toBeLessThan(0.15); // nur der Fuß, nicht das halbe Teil
+    expect(EXTRA_KONTAKTBOGEN.factor).toBeLessThan(0.6); // sichtbar dunkler
+    expect(EXTRA_KONTAKTBOGEN.factor).toBeGreaterThan(0.1); // kein schwarzer Balken
   });
 
-  it("unterste frac der Höhe ist dunkler, Rest exakt Basis", () => {
-    const color = { r: 2.0, g: 1.0, b: 0.6 };
-    const geo = testGeo();
-    geo.computeBoundingBox();
-    const maxY = geo.boundingBox!.max.y;
-    const out = bakePropInstances({
-      geo, matrices: [identityMatrix()], uvRect: atlasTileRect(0), atlasSizePx, color,
-      contactBow: EXTRA_KONTAKTBOGEN,
-    });
-    const pos = out.getAttribute("position") as THREE.BufferAttribute;
-    const col = out.getAttribute("color") as THREE.BufferAttribute;
-    const baseY = 2; // Instanz-Translation y
-    let bowVerts = 0;
-    let bodyVerts = 0;
-    for (let i = 0; i < col.count; i++) {
-      const localY = pos.getY(i) - baseY;
-      if (localY <= maxY * EXTRA_KONTAKTBOGEN.frac + 1e-6) {
-        bowVerts++;
-        expect(col.getX(i)).toBeCloseTo(color.r * EXTRA_KONTAKTBOGEN.factor, 6);
-        expect(col.getY(i)).toBeCloseTo(color.g * EXTRA_KONTAKTBOGEN.factor, 6);
-        expect(col.getZ(i)).toBeCloseTo(color.b * EXTRA_KONTAKTBOGEN.factor, 6);
-      } else {
-        bodyVerts++;
-        expect(col.getX(i)).toBeCloseTo(color.r, 6);
-      }
-    }
-    expect(bowVerts).toBeGreaterThan(0);
-    expect(bodyVerts).toBeGreaterThan(0);
-    expect(EXTRA_KONTAKTBOGEN.factor).toBeLessThan(0.75); // sichtbar dunkler
-    expect(EXTRA_KONTAKTBOGEN.frac).toBeGreaterThan(0.05);
-    expect(EXTRA_KONTAKTBOGEN.frac).toBeLessThan(0.25);
+  it("Shader-Chunks: Vertex liefert die Höhe, Fragment dämpft den Emissive-Term", () => {
+    const c = extrasContactBowChunks(EXTRA_KONTAKTBOGEN);
+    expect(c.vertexCommon).toContain("varying float vLfBowH;");
+    expect(c.vertexBegin).toContain("#include <begin_vertex>");
+    expect(c.vertexBegin).toContain("position.y / 0.070");
+    expect(c.fragmentCommon).toContain("varying float vLfBowH;");
+    // Dämpfung MUSS auf totalEmissiveRadiance liegen (Emissive kennt keine
+    // Vertex-Farbe; ein Vertex-Color-Bogen wäre am Emissive-Term wirkungslos).
+    expect(c.fragmentEmissive).toContain("totalEmissiveRadiance = emissive;");
+    expect(c.fragmentEmissive).toContain("totalEmissiveRadiance *= mix(0.35, 1.0, smoothstep(0.0, 1.0, vLfBowH));");
+  });
+
+  it("applyExtrasContactBow kettet den Night-Ambient-Patch und trennt den Cache-Key", () => {
+    const mat = new THREE.MeshToonMaterial();
+    const calls: string[] = [];
+    mat.onBeforeCompile = () => { calls.push("night"); };
+    mat.customProgramCacheKey = () => "lf-prop-night-ambient";
+    applyExtrasContactBow(mat);
+    const shader: any = {
+      vertexShader: "void main() {\n#include <common>\n#include <begin_vertex>\n}",
+      fragmentShader: "void main() {\n#include <common>\n\tvec3 totalEmissiveRadiance = emissive;\n}",
+    };
+    mat.onBeforeCompile(shader, {} as never);
+    expect(calls).toEqual(["night"]); // Vorheriger Patch bleibt aktiv
+    expect(shader.vertexShader).toContain("vLfBowH");
+    expect(shader.fragmentShader).toContain("totalEmissiveRadiance *= mix(0.35");
+    expect(mat.customProgramCacheKey()).toBe("lf-prop-night-ambient+extras-bow");
+    // Andere Materialien behalten ihren Key (kein Leak des Programms).
+    const other = new THREE.MeshToonMaterial();
+    other.customProgramCacheKey = () => "lf-prop-night-ambient";
+    expect(other.customProgramCacheKey()).toBe("lf-prop-night-ambient");
   });
 });
 
