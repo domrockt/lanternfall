@@ -155,3 +155,10 @@ uebrigen Probes uebernehmen sollten (Opts statt URL-Default).
 Nicht in dieser Lane gefixt (Tabu: fremde `scripts/m11-*-probe.mjs`).
 
 
+## Merge (2026-12-01)
+
+- Rebase auf main (Pflicht) ohne inhaltliche Konflikte; nur `.opencode/board.json` kollidierte (je Commit) — auf main-Stand aufgeloest, Lane-Karten danach per `board_add` neu angelegt (`lane #33386`-`#33390` → `#33609`-`#33613`).
+- Merge `0583f839b4a9ac0ef0b618a8edec8d1afbcdc649` (`--no-ff`). `git merge-base --is-ancestor m11-perf-probe-combat-flag main` rc=0.
+- `.lane-done` nach dem Merge entfernt (`87cbae659`), damit keine neue Lane den Marker erbt.
+- Build + Tests auf main gruen: `npm run build` ok, `npm test` 554 Dateien / 5977 Tests gruen.
+- Kontroll-Screenshots (`--wait 4000`, 0 JS-Fehler): `shots/merge-m11-perf-probe-combat-flag-check-960.png`, `shots/merge-m11-perf-probe-combat-flag-check-1280.png` — Spielfeld vollstaendig (Terrain, Requisiten, Wasser, Held), keine schwarzen Streifen im Canvas.
