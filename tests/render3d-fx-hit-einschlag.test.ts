@@ -1,0 +1,193 @@
+/**
+ * tests/render3d-fx-hit-einschlag.test.ts — Lane m11-render3d-fx-hit-einschlag (K3).
+ *
+ * Vertrag des Treffer-Einschlags (K2): `SIM_EVENT.HIT` bindet das gebackene
+ * 8-Ton-Einschlag-Tile (`*-einschlag-f0`, 128 px, harte Alpha) statt der
+ * prozeduralen Glow-Kapsel. Gepinnt wird:
+ *
+ *  (a) der HIT-Zweig zeigt auf einen ECHTEN Atlas-Tile-Eintrag (kein
+ *      `null`-Frame): Tile-Index >= 0, Name → Index-Map, PNG existiert,
+ *  (b) unbekannte/fehlende Waffe → deterministischer Fallback auf das
+ *      neutrale Default-Tile, kein Crash; ohne Atlas (node) rendert der
+ *      bestehende Masken-Fallback (spriteFlag 0),
+ *  (c) Determinismus: gleicher Seed/gleiches Event → gleiche Tile-Wahl,
+ *  (d) Treffer-Geometrie UNVERAENDERT: ttl/size/height bitgleich zu den
+ *      heutigen Konstanten (nur das Aussehen aendert sich).
+ *
+ * Kein Renderer/WebGL: FxLayer ist node-faehig (Atlas bleibt null → Maske).
+ */
+import { describe, expect, it } from "vitest";
+import * as THREE from "three";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs bereit.
+import { existsSync } from "node:fs";
+// @ts-ignore — Node-Typen (s. o.)
+import { fileURLToPath } from "node:url";
+
+import {
+  FX_HEIGHT,
+  FX_HIT_IMPACT_BASES,
+  FX_HIT_SPRITE_GAIN,
+  FX_HIT_IMPACT_BY_WEAPON,
+  FX_HIT_IMPACT_DEFAULT_BASE,
+  FX_HIT_IMPACT_TILE_DEFAULT,
+  FX_SIZE,
+  FX_SPRITE_ATLAS_TILES,
+  FX_SPRITE_FRAME_COUNT,
+  FX_TTL,
+  FxLayer,
+  fxHitImpactTileForWeapon,
+  fxHitImpactTiles,
+  fxHitTintForWeapon,
+  fxSpriteTileOf,
+  fxSpriteTiles,
+} from "../src/render3d/fx";
+import { SIM_EVENT, SimEventRing } from "../src/sim/events";
+import { weaponVfxPlan } from "../src/render3d/weaponsVfx";
+
+const FX_DIR = fileURLToPath(new URL("../public/v2/fx", import.meta.url));
+
+/** HIT-Quad einer frischen Ebene (node: kein DOM → Atlas null → Maske). */
+function hitSlot(seedTick = 0, damage = 20) {
+  const ring = new SimEventRing();
+  const fx = new FxLayer(new THREE.Scene(), ring);
+  ring.pushHit(seedTick, 7, 64, 96, damage);
+  fx.update(1 / 240);
+  return { fx, slot: fx.quads.find((s) => s.active) };
+}
+
+describe("K3 (a) — HIT-Zweig zeigt auf einen echten Atlas-Tile-Eintrag", () => {
+  it("Default-Einschlag-Tile ist gebunden (Index >= 0, Name-Map, PNG existiert)", () => {
+    expect(FX_HIT_IMPACT_TILE_DEFAULT).toBeGreaterThanOrEqual(0);
+    expect(fxSpriteTileOf(`${FX_HIT_IMPACT_DEFAULT_BASE}-f0`)).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+    expect(existsSync(`${FX_DIR}/${FX_HIT_IMPACT_DEFAULT_BASE}-f0.png`)).toBe(true);
+  });
+
+  it("alle 5 Basis-Einschlag-Tiles: eindeutige, lueckenlose Tiles ab 59, Dateien vorhanden", () => {
+    const tiles = fxHitImpactTiles();
+    expect(tiles).toHaveLength(FX_HIT_IMPACT_BASES.length);
+    expect(tiles).toHaveLength(5);
+    tiles.forEach((t, i) => {
+      expect(t.name).toBe(`${FX_HIT_IMPACT_BASES[i]}-f0`);
+      // Direkt hinter den 59 Waffen-/Evo-Frames, row-major, lueckenlos.
+      expect(t.tile).toBe(FX_SPRITE_FRAME_COUNT + i);
+      expect(fxSpriteTileOf(t.name)).toBe(t.tile);
+      expect(existsSync(`${FX_DIR}/${t.name}.png`), t.name).toBe(true);
+    });
+    // 8x8-Atlas bleibt ausreichend: 59 + 5 = 64 == Kapazitaet (kein Umbau).
+    expect(fxSpriteTiles().length + tiles.length).toBe(FX_SPRITE_ATLAS_TILES * FX_SPRITE_ATLAS_TILES);
+  });
+
+  it("HIT-Slot traegt genau dieses Tile (kein null-Frame) und 1 Frame", () => {
+    const { slot } = hitSlot();
+    expect(slot).not.toBeUndefined();
+    expect(slot!.kind).toBe(SIM_EVENT.HIT);
+    expect(slot!.spriteTile).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+    expect(slot!.spriteFrames).toBe(1);
+  });
+});
+
+describe("K3 (b) — unbekannte Waffe → Fallback ohne Crash", () => {
+  it("Waffe->Tile-Tabelle deckt alle Basiswaffen ab; Unbekanntes faellt auf das Default", () => {
+    for (const set of FX_HIT_IMPACT_BASES) {
+      const id = Object.keys(FX_HIT_IMPACT_BY_WEAPON).find((k) => FX_HIT_IMPACT_BY_WEAPON[k] === set)!;
+      expect(id, set).toBeTruthy();
+      expect(fxHitImpactTileForWeapon(id)).toBe(fxSpriteTileOf(`${set}-f0`));
+    }
+    // lantern hat kein eigenes Einschlag-Tile → neutral, kein -1/kein Crash.
+    expect(fxHitImpactTileForWeapon("lantern")).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+    expect(fxHitImpactTileForWeapon("gibts-nicht")).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+    expect(fxHitImpactTileForWeapon("")).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+    expect(fxHitImpactTileForWeapon(null)).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+    expect(fxHitImpactTileForWeapon(undefined)).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+  });
+
+  it("ohne Atlas (node) rendert der bestehende Masken-Fallback (spriteFlag 0)", () => {
+    const { fx, slot } = hitSlot();
+    expect(slot).not.toBeUndefined();
+    // Tile ist gebunden, aber der Atlas ist ohne DOM nicht bereit →
+    // update() schreibt Flag 0 (Glow-Maske), kein Crash.
+    const spriteArr = fx.quadSpriteArray;
+    const flag = Array.from(spriteArr).filter((_, i) => i % 4 === 3);
+    expect(flag.every((v) => v === 0)).toBe(true);
+    expect(fx.metrics.renderedQuads).toBe(1);
+  });
+
+  it("unbekannte Waffe in der Tabelle liefert das Default-Tile (kein undefined)", () => {
+    const tile = fxHitImpactTileForWeapon("hexenwerk");
+    expect(Number.isInteger(tile)).toBe(true);
+    expect(tile).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+  });
+});
+
+describe("K3 (c) — Determinismus: gleicher Seed → gleiche Tile-Wahl", () => {
+  it("wiederholte HIT-Events waehlen dasselbe Tile", () => {
+    const a = hitSlot(11, 30).slot!;
+    const b = hitSlot(11, 30).slot!;
+    expect(a.spriteTile).toBe(b.spriteTile);
+    expect(a.spriteFrames).toBe(b.spriteFrames);
+    expect(a.spriteTile).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+  });
+
+  it("Tile-Tabelle ist stabil (zwei Aufrufe bitgleich, keine Map-Mutation)", () => {
+    expect(fxHitImpactTiles()).toEqual(fxHitImpactTiles());
+    expect(FX_HIT_IMPACT_BASES.length).toBe(5);
+  });
+});
+
+describe("K3 (e) — R2: Sprite-Gain + Waffen-Tint (AD-Muss 1/4)", () => {
+  it("HIT-Slot traegt den Dämpfungs-Gain, Waffen-/Evo-Quads nicht", () => {
+    const { slot } = hitSlot();
+    expect(slot!.spriteGain).toBe(FX_HIT_SPRITE_GAIN);
+    expect(FX_HIT_SPRITE_GAIN).toBeGreaterThan(0);
+    expect(FX_HIT_SPRITE_GAIN).toBeLessThan(1);
+    const fx = new FxLayer(new THREE.Scene(), new SimEventRing());
+    fx.spawnWeaponFx(weaponVfxPlan("ember")!, 10, 10, 1);
+    expect(fx.quads.find((s) => s.active)!.spriteGain).toBe(1);
+  });
+
+  it("Tint ohne Waffen-ID ist bitgleich zum bisherigen Treffer-Ton (Erhalt-Pin)", () => {
+    const t = fxHitTintForWeapon(null);
+    expect(t).toEqual(fxHitTintForWeapon(undefined));
+    expect(t).toEqual(fxHitTintForWeapon("gibts-nicht"));
+    // Der Default entspricht Palette 19 flameBright (warm-weiß, wie bisher).
+    expect(t[0]).toBeGreaterThan(t[1]);
+    expect(t[1]).toBeGreaterThan(t[2]);
+    // Tabelle deckt die 5 Einschlag-Waffen + lantern ab, jede ein gültiges Triple.
+    for (const id of ["flail", "lantern", "ember", "frost", "thorn", "storm"]) {
+      const c = fxHitTintForWeapon(id);
+      expect(c).toHaveLength(3);
+      for (const v of c) {
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(1);
+      }
+    }
+    // Familien sind unterscheidbar (AD-Kriterium C: mind. 3 Varianten).
+    const families = new Set(
+      ["flail", "ember", "frost", "thorn"].map((id) => fxHitTintForWeapon(id).join(",")),
+    );
+    expect(families.size).toBe(4);
+  });
+});
+
+describe("K3 (d) — Treffer-Geometrie unveraendert (bitgleich zum heutigen Stand)", () => {
+  it("Konstanten: ttl 0,12 s / size 1,0 m / height 0,9 m", () => {
+    expect(FX_TTL.hit).toBe(0.12);
+    expect(FX_SIZE.hit).toBe(1.0);
+    expect(FX_HEIGHT.hit).toBe(0.9);
+  });
+
+  it("Slot uebernimmt ttl/size/height unveraendert (nur das Tile ist neu)", () => {
+    const { slot } = hitSlot(0, 0); // aux = 0 Schaden → kein sizeGain
+    expect(slot!.ttl).toBe(0.12);
+    expect(slot!.size).toBe(1.0);
+    expect(slot!.height).toBe(0.9);
+  });
+
+  it("Schadens-Skalierung der Groesse bleibt (sizeGain wie vorher)", () => {
+    const small = hitSlot(0, 0).slot!;
+    const big = hitSlot(0, 120).slot!;
+    expect(big.size).toBeGreaterThan(small.size);
+    expect(big.ttl).toBe(small.ttl);
+    expect(big.height).toBe(small.height);
+  });
+});

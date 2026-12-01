@@ -36,6 +36,7 @@ import {
   FxLayer,
   fxSpriteTileOf,
   fxSpriteTiles,
+  fxHitImpactTileForWeapon,
 } from "../src/render3d/fx";
 import {
   WEAPON_VFX_IDS,
@@ -203,14 +204,19 @@ describe("K4.4 — Bindung sitzt auf dem Haupt-Quad, Fallback prozedural", () =>
       expect(s.spriteTile).toBe(-1);
       expect(s.spriteFrames).toBe(0);
     }
-    // Sim-Event (HIT): Ein-Quad-Vertrag, sprite-frei.
+    // Sim-Event (HIT): seit Lane m11-render3d-fx-hit-einschlag (K2) bindet der
+    // Treffer das neutrale `flail-einschlag-f0`-Tile (8-Ton-Einschlag statt
+    // Glow-Kapsel). Der alte Pin "Sim-Events sprite-frei" ist damit abgelöst;
+    // im node-Kontext bleibt der Masken-Fallback aktiv (kein Atlas → Flag 0,
+    // siehe naechster Test).
     const ring2 = new SimEventRing();
     const fx2 = new FxLayer(new THREE.Scene(), ring2);
     ring2.pushHit(0, 7, 64, 96, 20);
     fx2.update(1 / 240);
     const hit = fx2.quads.find((s) => s.active);
     expect(hit).not.toBeNull();
-    expect(hit!.spriteTile).toBe(-1);
+    expect(hit!.spriteTile).toBe(fxHitImpactTileForWeapon(null));
+    expect(hit!.spriteFrames).toBe(1);
   });
 
   it("node-Fallback: ohne DOM/Atlas wird prozedural gerendert (spriteFlag 0)", () => {

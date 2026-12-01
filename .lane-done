@@ -1,0 +1,24 @@
+Lane m11-render3d-fx-hit-einschlag (Karten #32602-#32607) — Treffer-Einschlag
+(SIM_EVENT.HIT) rendert statt der prozeduralen weißen Glow-Kapsel die gebackenen
+8-Ton-Einschlag-Sprites. AD R2 PASS 4/5.
+
+Kernzahlen (1280x720, echter Entry ?sim=bind&probe=1&combat=0, Canvas-Readback):
+- VORHER: 11 367 ROI-px, lumaMax 216,5, share>=250 0 %, 2 568 Farben, edgeShare 0,031, coreFill 0,37.
+- NACHHER Einzeltreffer: 7 886 px, lumaMax 216,2, share>=250 0 %, 2 834 Farben, edgeShare 0,275, coreFill 0,123.
+- NACHHER 3er-Stapel: 11 000 px, edgeShare 0,242; Atlas 64/64 (5 Basis-Einschlag-Tiles fuellen den
+  8x8-Atlas exakt), HIT-Slot Tile 60 (flail-einschlag, 1 Frame), semiTexels 0, 0 JS-Fehler.
+- tsc rc=0, npm run build rc=0, npm test 5656/5656 gruen (535 Dateien), geziehlte FX-Suiten 139/139.
+
+Hebel: src/render3d/fx.ts (HIT-Zweig Z.~1219 bindet FX_HIT_IMPACT_TILE_DEFAULT,
+fxHitImpactTiles() Z.~300 haengt 5 Tiles an fxSpriteTiles() an, FX_HIT_BY_WEAPON/
+FX_HIT_TINT_BY_WEAPON + fxHitImpactTileForWeapon/fxHitTintForWeapon als Anschluss).
+Fallback: fehlt das Tile oder der Atlas, rendert die bisherige Glow-Maske.
+
+Folgebedarf (nicht in dieser Lane loesbar, im AD-Urteil bestaetigt):
+- Sim-Job: Waffen-ID im SimEvent (src/sim/events.ts + Treffer-Producer) -> dann greifen
+  FX_HIT_IMPACT_BY_WEAPON und FX_HIT_TINT_BY_WEAPON ohne Renderer-Umbau.
+- Tile/Bake-Job (public/v2/fx Tabu): Richtungsachse statt Radialsymmetrie, Dither-Flecken,
+  Kontur als innenliegender Tonwert-Ring (additiv traegt kein Schwarz).
+- Blend/Post-Job (post.ts/fremder Claim): sichtbare 1-px-Kontur (zweiter normal geblendeter
+  Draw oder Alpha-Test) + Bloom-Daempfung im Trefferbereich; Pfuetzen-Kontrast belegen.
+- Evo-Einschlaege (phoenix/ew/thorn-storm/wrath-pendulum) brauchen Atlas-Platz (8x10).

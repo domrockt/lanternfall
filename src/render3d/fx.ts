@@ -8,8 +8,10 @@
  * (Treffer, Tode, Truhen-Moment unsichtbar).
  *
  * Effekt-Mapping (K1):
- * - HIT        → Treffer-Blitz (warmes Billboard; `aux` = Schaden skaliert die
- *                Intensität, gedämpft — Near-White-Hebel: Maximum 1.0).
+ * - HIT        → gebackener 8-Ton-Einschlag (`*-einschlag-f0`-Tile, K2 der
+ *                Lane m11-render3d-fx-hit-einschlag; `aux` = Schaden skaliert
+ *                die Intensität, gedämpft — Near-White-Hebel: Maximum 1.0).
+ *                Fehlt das Tile, rendert die alte prozedurale Glow-Maske.
  * - DEATH      → Verlösch-Funken am Slot (glutfarbenes, flackernd schrumpfendes
  *                Billboard).
  * - CHEST      → Glow-Puls an der Truhen-Mitte (Dauer/Helligkeit; Phasen-Hebel
@@ -249,9 +251,60 @@ export function fxSpriteTiles(): readonly FxSpriteTileRef[] {
   return out;
 }
 
+/**
+ * Einschlag-Tiles der Basiswaffen (K2, Lane m11-render3d-fx-hit-einschlag):
+ * die 5 gebackenen `*-einschlag-f0`-Sprites der Basiswaffen füllen den
+ * 8×8-Atlas EXAKT auf (59 + 5 = 64 Tiles) — kein größerer Atlas, keine zweite
+ * Textur, kein zusätzlicher Draw-Call. `lantern` hat kein Einschlag-Tile und
+ * fällt auf das neutrale Default-Tile zurück; die Evolutions-Einschläge
+ * (phoenix/eternal-winter/thorn-storm/wrath-pendulum) bleiben ungebunden
+ * (kein Platz im 64er-Atlas, heute kein Verbraucher — Folge-Karte, wenn das
+ * Sim-Event eine Waffen-ID liefert).
+ *
+ * Warum `flail` als Default: körperlicher, waffen-neutraler Aufprall (grauer
+ * 8-Ton-Stern mit dunkler Kontur), lesbar auf dunklem Moorboden UND auf der
+ * warmen Laternen-Lichtpfütze — und kein Elementar-Signal, das eine falsche
+ * Waffe suggeriert.
+ */
+export const FX_HIT_IMPACT_BASES: readonly string[] = [
+  "ember-einschlag",
+  "flail-einschlag",
+  "frost-einschlag",
+  "thorn-einschlag",
+  "storm-einschlag",
+];
+/** Neutrales Einschlag-Tile (Default ohne Waffen-ID im Sim-Event). */
+export const FX_HIT_IMPACT_DEFAULT_BASE = "flail-einschlag";
+
+/**
+ * Waffe → Einschlag-Tile-Basis. Das Sim-Event `HIT` trägt heute KEINE Waffe
+ * (`SimEvent` = kind/tick/index/x/y/aux, aux = Schaden) — die Tabelle ist der
+ * vorbereitete Zuordnungspunkt, sobald die Sim eine ID mitgibt (offener Punkt,
+ * Lane-Doku K5). Unbekannte/fehlende Waffe → neutrales Default-Tile.
+ */
+export const FX_HIT_IMPACT_BY_WEAPON: Readonly<Record<string, string>> = {
+  ember: "ember-einschlag",
+  flail: "flail-einschlag",
+  frost: "frost-einschlag",
+  thorn: "thorn-einschlag",
+  storm: "storm-einschlag",
+  lantern: FX_HIT_IMPACT_DEFAULT_BASE,
+};
+
+/**
+ * Einschlag-Frames als Atlas-Tiles — ANSCHLUSS an die 59 Waffen-/Evo-Frames
+ * (Tile 59…63). Getrennt von `fxSpriteTiles()`, damit der Pin
+ * `FX_SPRITE_FRAME_COUNT == WEAPON_VFX_SPRITE_FRAMES_TOTAL` (59) unberührt
+ * bleibt: die Einschlag-Frames sind eine Renderer-Zugabe, keine Waffen-Signatur.
+ */
+export function fxHitImpactTiles(): readonly FxSpriteTileRef[] {
+  const base = fxSpriteTiles().length; // 59 — keine Abhaengigkeit auf die Konstante (Init-Reihenfolge)
+  return FX_HIT_IMPACT_BASES.map((b, i) => ({ name: `${b}-f0`, tile: base + i }));
+}
+
 /** Frame-Name → Tile-Index (Konstruktor-Zeit, für writeQuad-Lookup). */
 const FX_SPRITE_TILE_BY_NAME: ReadonlyMap<string, number> = new Map(
-  fxSpriteTiles().map((t) => [t.name, t.tile]),
+  [...fxSpriteTiles(), ...fxHitImpactTiles()].map((t) => [t.name, t.tile]),
 );
 
 /**
@@ -264,6 +317,22 @@ const FX_SPRITE_TILE_BY_BASE: ReadonlyMap<string, number> = new Map(
 
 /** Gebundene Frames gesamt (Atlas-Belegung, Test/Probe). */
 export const FX_SPRITE_FRAME_COUNT = fxSpriteTiles().length;
+
+/** Tile-Index des neutralen Einschlag-Tiles oder -1 (→ Glow-Masken-Fallback). */
+export const FX_HIT_IMPACT_TILE_DEFAULT = FX_SPRITE_TILE_BY_NAME.get(`${FX_HIT_IMPACT_DEFAULT_BASE}-f0`) ?? -1;
+
+/**
+ * Tile-Index des Einschlags für eine Waffe (deterministisch, ohne Allokation):
+ * bekannte Waffe → ihr Einschlag-Tile, unbekannt/leer → neutrales Default.
+ * Fehlt das Tile im Atlas (-1), rendert der HIT-Zweig die bisherige
+ * prozedurale Glow-Maske (Fallback-Pflicht des Briefings).
+ */
+export function fxHitImpactTileForWeapon(weaponId: string | null | undefined): number {
+  if (!weaponId) return FX_HIT_IMPACT_TILE_DEFAULT;
+  const base = FX_HIT_IMPACT_BY_WEAPON[weaponId];
+  if (!base) return FX_HIT_IMPACT_TILE_DEFAULT;
+  return FX_SPRITE_TILE_BY_NAME.get(`${base}-f0`) ?? FX_HIT_IMPACT_TILE_DEFAULT;
+}
 
 /** Tile-Index eines Frame-Namens oder -1 (kein Sprite → prozedural). */
 export function fxSpriteTileOf(name: string): number {
@@ -304,7 +373,8 @@ function spritePlaceholderTexture(): THREE.DataTexture {
  */
 export function loadFxSpriteAtlas(baseUrl: string = FX_SPRITE_BASE_URL): FxSpriteAtlasStatus | null {
   if (typeof document === "undefined") return null;
-  const tiles = fxSpriteTiles();
+  // Waffen-/Evo-Frames + die 5 Einschlag-Tiles (K2) — zusammen genau 64/64.
+  const tiles = [...fxSpriteTiles(), ...fxHitImpactTiles()];
   const status: FxSpriteAtlasStatus = { texture: null, ready: false, failed: false, loaded: 0, total: tiles.length };
   try {
     const canvas = document.createElement("canvas");
@@ -410,6 +480,38 @@ function palTriple(index: number): [number, number, number] {
 }
 
 const HIT_COLOR = palTriple(19); // flameBright — warmer Treffer-Blitz
+
+/**
+ * Einschlag-Tint je Waffe (K4-Fix, AD-Muss 4): der Einschlag ist ein
+ * GRAUES 8-Ton-Tile, das im Sprite-Pfad mit der Instanz-Farbe multipliziert
+ * wird — ohne eigenen Tint wäre jeder Treffer gleich warm-weiß (AD-Kriterium C
+ * „zwei Waffen unterscheidbar" FAIL). Die Tabelle liefert die Farbfamilie je
+ * Waffe (physisch warm-weiß / Feuer / Kälte / Grün / Blass) aus der
+ * PICO-8-Palette. Sie greift, sobald das Sim-Event eine Waffen-ID mitliefert
+ * (`fxHitTintForWeapon`); heute (ID unbekannt) ist das Ergebnis BITGLEICH zu
+ * `HIT_COLOR` — der Erhalt-Pin der Sim-Events bleibt.
+ */
+export const FX_HIT_TINT_BY_WEAPON: Readonly<Record<string, [number, number, number]>> = {
+  flail: HIT_COLOR, // physisch, warm-weiß (Palette 19 flameBright)
+  lantern: HIT_COLOR,
+  ember: palTriple(18), // Feuer (18 flame)
+  frost: palTriple(9), // Kälte (9 paleMist — kühlster Palettenton)
+  thorn: palTriple(31), // Natur (31 marshLight)
+  storm: palTriple(11), // Blass/Bone (11 boneLight → kühler Blitz)
+};
+
+/** Tint des Einschlags für eine Waffe; unbekannt/leer → HIT_COLOR (bitgleich). */
+export function fxHitTintForWeapon(weaponId: string | null | undefined): [number, number, number] {
+  if (!weaponId) return HIT_COLOR;
+  return FX_HIT_TINT_BY_WEAPON[weaponId] ?? HIT_COLOR;
+}
+
+/**
+ * Daempfung des Einschlag-Sprite-Pfads (AD-Muss 1, 15:3xZ): additiv addierte
+ * Einschläge sättigten den Kern zur Weiß-Platte; 0,62 hält die oberen
+ * Tonstufen (202/225) im Frame getrennt, ohne den Treffer unsichtbar zu machen.
+ */
+export const FX_HIT_SPRITE_GAIN = 0.62;
 const DEATH_COLOR = palTriple(17); // emberOrange — verlöschende Glut
 const CHEST_COLOR = palTriple(21); // lantern — warmes Truhen-Glow
 const BOSS_RING_COLOR = palTriple(25); // crimson — Bossauftritt (Gefahr)
@@ -475,6 +577,14 @@ export interface FxQuadSlot {
   spriteModR: number;
   spriteModG: number;
   spriteModB: number;
+  /**
+   * Daempfung NUR fuer den Sprite-Pfad (K4-Fix, Lane m11-render3d-fx-hit-
+   * einschlag): additiv gestapelte Einschlag-Tiles sättigten den Kern zu einer
+   * flachen Weiss-Platte (AD-Befund 15:3xZ: „30×30-Mitte = 1 Ton"), die
+   * gebackene 8-Ton-Leiter war im Frame nicht mehr getrennt. 1 = unveraendert
+   * (alle Waffen-/Evo-Sprites + der Masken-Fallback), HIT = 0,62.
+   */
+  spriteGain: number;
 }
 
 /** Ein Bodenring-Effekt-Slot (Konstruktor-Objekt, wird wiederverwendet). */
@@ -1088,7 +1198,7 @@ export class FxLayer implements SimEventHandler {
         active: false, kind: -1, x: 0, groundY: 0, z: 0, height: 0,
         size: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0, effIntensity: 0, seed: 0,
         form: 0, variant: 0, dist2: 0, tintR: 0, tintG: 0, tintB: 0,
-        spriteTile: -1, spriteFrames: 0, spriteModR: 0, spriteModG: 0, spriteModB: 0,
+        spriteTile: -1, spriteFrames: 0, spriteModR: 0, spriteModG: 0, spriteModB: 0, spriteGain: 1,
       };
     }
     this.quads = quads;
@@ -1121,7 +1231,24 @@ export class FxLayer implements SimEventHandler {
         FX_INTENSITY.hitBase + Math.max(0, event.aux) * FX_INTENSITY.hitPerDamage,
       );
       const sizeGain = Math.min(FX_HIT_SIZE_GAIN.maxGain, Math.max(0, event.aux) * FX_HIT_SIZE_GAIN.perDamage);
-      this.writeQuad(slot, event.kind, wx, wz, FX_HEIGHT.hit, FX_SIZE.hit + sizeGain, FX_TTL.hit, HIT_COLOR, intensity, seedPhase);
+      // Tint je Waffe (AD-Muss 4): ohne Waffen-ID im Event bitgleich HIT_COLOR.
+      const hitTint = fxHitTintForWeapon(null);
+      // Einschlag-Sprite (K2, Lane m11-render3d-fx-hit-einschlag): statt der
+      // prozeduralen Glow-Kapsel rendert der Treffer das gebackene 8-Ton-
+      // Einschlag-Tile (128 px, harte Alpha-Kante, NearestFilter). Das
+      // Sim-Event traegt heute keine Waffen-ID → deterministisch das neutrale
+      // Default-Tile; `fxHitImpactTileForWeapon` ist der Zuordnungspunkt fuer
+      // den Tag, an dem die Sim die Waffe mitliefert. Geometrie UNVERAENDERT
+      // (height/size/ttl wie bisher); fehlt das Tile (-1) oder ist der Atlas
+      // nicht bereit, faellt `update()` auf die bisherige Glow-Maske zurueck.
+      this.writeQuad(
+        slot, event.kind, wx, wz, FX_HEIGHT.hit, FX_SIZE.hit + sizeGain, FX_TTL.hit,
+        hitTint, intensity, seedPhase, 0, 0, 1, 0, 0,
+        FX_HIT_IMPACT_TILE_DEFAULT, 1,
+      );
+      // Sprite-Pfad gedaempft (AD-Muss 1): der additive Peak darf die oberen
+      // Tonstufen des 8-Ton-Tiles nicht zu einer Platte zuklaten.
+      slot.spriteGain = FX_HIT_SPRITE_GAIN;
       return;
     }
     if (event.kind === SIM_EVENT.DEATH) {
@@ -1262,6 +1389,7 @@ export class FxLayer implements SimEventHandler {
     // Frame-Update über die Atlas-Bereitschaft (Fallback flag=0 → Maske).
     slot.spriteTile = spriteTile;
     slot.spriteFrames = spriteFrames;
+    slot.spriteGain = 1; // Sprite-Pfad ungedaempft; HIT-Zweig setzt den Wert danach
     // Kern-Tint (Lane m11-render3d-fx-kern-sat K2): Spawn-Zeit, nicht Frame-
     // Zeit. Identität (tintSat 1 / hueDeg 0) schreibt das Triple BITGLEICH
     // (Sim-Events + ember); nur die Zielsignaturen von WEAPON_VFX_CORE_TINT
@@ -1480,7 +1608,7 @@ export class FxLayer implements SimEventHandler {
       colArr[o] = useSprite ? s.spriteModR : s.tintR;
       colArr[o + 1] = useSprite ? s.spriteModG : s.tintG;
       colArr[o + 2] = useSprite ? s.spriteModB : s.tintB;
-      colArr[o + 3] = intensity;
+      colArr[o + 3] = useSprite ? intensity * s.spriteGain : intensity;
       metaArr[live * 4] = age01;
       metaArr[live * 4 + 1] = s.seed;
       metaArr[live * 4 + 2] = s.form;
