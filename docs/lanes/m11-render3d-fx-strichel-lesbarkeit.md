@@ -131,3 +131,65 @@ main.ts-Verkabelung), ist die Messung mit `--tag nachher2` zu wiederholen —
 dann sind HIT-Quads live und die Attribution ändert sich. Bis dahin bleibt
 `fx.ts`/`weaponsVfx.ts` unverändert (kein Risiko für die post-Lane-Gates).
 
+## K3 — Tests + Nachher-Probe (Reproduzierbarkeit) + AD-Sichtprüfung
+
+Da K2 **kein** src-Edit ist, prüft die Nachher-Probe die **Wiederholbarkeit**
+der K1-Messung (gleicher Code, anderer Animationsmoment), nicht eine Wirkung.
+
+**Probe:** `npx tsx scripts/m11-fx-strichel-probe.mjs --tag=nachher` (rc=0, ohne
+flock — keine FPS-Messung). Beleg:
+`~/games/.evidence/m11-render3d-fx-strichel-lesbarkeit/m11-fx-strichel-nachher.json`
+(+ `chaos-nachher-full.png`, `strichel-nachher-zoom-{a..d}.png`,
+`effect-nachher-*.png`). Renderer A/B: `ANGLE (Intel, Mesa Intel(R) Graphics
+(RPL-S), OpenGL ES 3.2)` — iGPU, kein SwiftShader; JS-/Probe-Fehler 0.
+
+| Gate | Vorher (00:07Z) | Nachher (02:08Z) | Urteil |
+|---|---|---|---|
+| V1 Länge | 97.6 % ≤ 12 px (Med 2, p90 7, n=1083) | 98.3 % ≤ 12 px (Med 2, p90 6, n=1098) | PASS, gleiche Klasse |
+| V2 Dicke | Med 1 px, Max 3 px | Med 1 px, Max 3 px | PASS, identisch |
+| V3 Duty | Med 0.063, Max 0.688 | Med 0.063, Max 0.813 | PASS (beide < 0.9) |
+| V4 Dichte | 0.088 % | 0.083 % | PASS, gleiche Klasse |
+| V5 FX-Trennung | FX 107–379 px | FX 107–379 px (identisch) | PASS |
+| V6 FX-Dauer | Treffer 0.12 s, Sign. ≤ 0.75 s | Treffer 0.12 s, Sign. ≤ 0.75 s | PASS |
+| V7 Erhalt | Kühl-Chroma frost 0.28 / EW 0.54 | Kühl-Chroma min 0.28 ([frost, eternal_winter]) | PASS |
+| V8 Beleg | iGPU, 0 Fehler | iGPU, 0 Fehler | PASS |
+
+Attribution Nachher: Gegner 955 (87 %), Boden/Props 143 (13 %), Held 0;
+`fxState.liveQuads = 22`, `quadKinds = [101]` wie vorher. Farbfamilien der
+Tracks: white 288 / amber 403 / other 525 (vorher 243/464/494) — die
+white/amber-Aufteilung schwankt mit der Animation, die Größenklasse nicht.
+**Alle 8 Gates PASS, Streuung nur innerhalb der fixierten Grenzen.**
+
+**Guard-Test:** `tests/render3d-fx-strichel-lesbarkeit.test.ts` (11 Tests, grün)
+pinnt die K1/K2-Entscheidung als Vertrag: V5 (alle 12 Signaturen ≥ 2×12 px und
+≥ 24 px bei 14 m/116 px/m, `WEAPON_VFX_SHOT_BASE_PX = 24`, `FX_SIZE`-Billboards),
+V6 (TTL-Deckel, Near-White-Intensitäten ≤ 1.0), V7 (Kühl-Chroma ≥ 0.05 für
+frost/eternal_winter, Warm-Ids = Identität mit Chroma 0, 32 Palettenfarben
+unverändert). Eine spätere FX-Änderung kann die Trennung damit nicht still
+verletzen. (Beim ersten tsc-Lauf war die Palette-Assertion falsch typisiert —
+`PAL` ist ein indiziertes Array, kein Name-Objekt; korrigiert.)
+
+**AD-Sichtprüfung:** `art-director` hat die 4×-Zoom-Crops vorher/nachher und
+den vollen Chaos-Frame gesichtet (Belege in `shots/abnahme/m11-fx-strichel-nachher-zoom-{a..d}.png`).
+→ **VERDICT: PASS, Note 4/5**, Lane-Abnahme als „dokumentiertes Ok mit
+Zahlenbeleg". Befund je Crop:
+
+| Crop | Ort (Original-px) | AD-Beobachtung |
+|---|---|---|
+| a | 360,120–520,240 | Pilzhut-Knäuel: helle Linien laufen exakt auf den **Kappenrändern**; in der Mitte Skelett-Rippen — keine freien Striche |
+| b | 120,300–280,420 | 1-px-Saum = **Kappenrand** (nur oben-links hell, folgt der Kuppe); dahinter Rippen; ein ~12-px-Kurzstrich liest als Halm |
+| c | 360,480–520,600 | Orange-Feuerzone: **weiche Glowsäume + runde Ember-Tupfer** (incl. 4-Punkt-Glint), keine 1-px-Geraden |
+| d | 120,120–280,240 | helle Linien folgen **haargenau der Silhouette** (Kappenrand, Knochenkanten) |
+
+Vollframe-Zusatz: amber Ember-Dashes + Stern-Glint sitzen **auf dem Feuerring**
+(Effekt-zugehörig, korrekt VFX). AD-Fazit: kein Crop zeigt weiße Zufallslinien
+ohne Träger; die zwei Größenklassen (≥ 107 px FX vs. ≤ 12 px Strichel) sind
+sichtbar bestätigt. **Keine belegte Lesbarkeits-Abweichung ⇒ kein FX-Eingriff.**
+
+Vom AD benannte, NICHT als FX-Fix gewertete Kosmetik (offener Bedarf, nicht
+diese Lane): (1) Pilz-Kappen-Oberkanten wirken bei kaltem Glow stellenweise fast
+weiß/gleichmäßig („Sticker-Outline") → Prop-Rim, `env-artist`/`pixel-artist`;
+(2) ein isolierter blass-cyaner ~15-px-Strich neben dem Wisp (unter der
+Track-Schwelle, liest als Wisp-Schweif); (3) 2 statische 15/19-px-Knochenkanten
+stehender Skelette (duty 1.0) — Gegner-Rim/`eliteRim`, nicht VFX.
+

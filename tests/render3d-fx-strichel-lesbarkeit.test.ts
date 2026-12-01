@@ -126,9 +126,8 @@ describe("V7 Erhalt — Kuehl-Chroma und Farb-SSOT unberuehrt", () => {
   });
 
   it("Palette unveraendert: 32 eindeutige Farben", () => {
-    const keys = Object.keys(PAL);
-    expect(keys.length).toBe(32);
-    const values = new Set(keys.map((k) => (PAL as Record<string, number>)[k]));
+    expect(PAL.length).toBe(32);
+    const values = new Set<number>(PAL);
     expect(values.size).toBe(32);
   });
 });
