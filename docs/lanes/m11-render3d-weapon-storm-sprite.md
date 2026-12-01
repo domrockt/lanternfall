@@ -144,3 +144,20 @@ Bedarf: `/home/ai/games/.dispatch/requests.md` (Datei `src/render3d/fx.ts`).
 - Die stranded Branch `m11-render3d-fx-atlas-feinschliff` (Sprite-Seite fertig,
   In-Game-Lesbarkeit offen) ist damit belegt entriegelbar → Merge-Job mit
   Pflicht-Rebase einplanen (nicht selbst mergen).
+
+## Merge (01.12., Lane → main)
+
+- Rebase auf main (`main` 6e83e05d5) + `git merge --no-ff` = **acceaed10**;
+  Konflikt nur `.opencode/board.json` (main-Board behalten, Lane-Karten
+  #32662–#32666 als #32860–#32864 neu angelegt, Notiz `lane #<alt>`).
+  Rebase-Stand: build rc=0, Suite 5698/5698; main danach ebenfalls grün.
+- Kontroll-Shots (nach Merge, `--wait 4000`, sauber, kein Schwarz im
+  Spielfeld): `shots/merge-m11-render3d-weapon-storm-sprite-check-960.png`,
+  `...-check-1280.png` (+ Sidecar-JSONs).
+- **Vorsicht für spätere Merge-Jobs:** ein fremdes `git pull --rebase -X
+  theirs` im Lane-Worktree (01.12. 16:07Z) hat die bereits gemergte
+  Lane-Historie auf einen älteren Stand gekürzt (`10aec8b73`, nur 3 Commits,
+  alter „weißer Modulator"-Sprite + Board-#32780–#32784). Der Branch wurde
+  auf den Merge-Commit `ccca13dfb` zurückgesetzt, damit ein erneuter Merge
+  den finalen Stand (harte Blitzform, Unlit-Gain [1.05,1.25,1.45]) nicht
+  zurückdreht.
