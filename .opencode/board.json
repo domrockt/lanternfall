@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33160,
+  "next": 33228,
   "cards": [
     {
       "id": 1,
@@ -52657,6 +52657,66 @@
       ],
       "created": "2026-12-01T15:33:52Z",
       "updated": "2026-12-01T17:14:34Z"
+    },
+    {
+      "id": 33222,
+      "title": "m11-render3d-gegner-hoehe-zellkompensation K0 VERIFY-FIRST: Zellinhalt + Ist-Bildhoehe 21 Typen messen",
+      "description": "Alpha-BBox je 96er-Zelle aus public/v2/enemies/<typ>/atlas.png (nur lesen) + gerenderte Bildhoehe je Typ (Masken-Probe). Tabelle Typ -> InhaltsH/ZellPx -> Ist%% -> Soll%% in docs/JSON. Abnahme: 21 Typen gemessen, Renderer-String notiert, Ist-Werte im Zielband -> Befund commit + .lane-done ohne src-Aenderung.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T17:27:49Z",
+          "by": "build",
+          "text": "todo → doing: Start: Ist-Messung (Zellinhalt + gerenderte Bildhoehe) 21 Forge-Typen, Werkzeug = vorhandene klassenband-Probe, Output nach ~/games/.evidence/m11-render3d-gegner-hoehe-zellkompensation/."
+        }
+      ],
+      "created": "2026-12-01T17:27:39Z",
+      "updated": "2026-12-01T17:27:49Z"
+    },
+    {
+      "id": 33223,
+      "title": "m11-render3d-gegner-hoehe-zellkompensation K1 Hebel: zentrale Hoehen-Kompensation aus Inhalts-Bbox in billboards.ts",
+      "description": "EINE Stelle (billboards.ts): Quad-Hoehe aus gemessener Inhalts-BBox, Faktor ZellPx/InhaltsH gedeckelt, Tabelle als Pin. Abnahme: tsc rc=0, Normalklasse 6-8%% bzw. proportional, keine Magic-Numbers je Typ, kein public/v2-Rebake.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T17:27:39Z",
+      "updated": "2026-12-01T17:27:39Z"
+    },
+    {
+      "id": 33224,
+      "title": "m11-render3d-gegner-hoehe-zellkompensation K2 Erhalt: Helligkeit/Rim, zbFade/Mipmap, Draw-Calls +0",
+      "description": "Vorher-Baseline (main-Stand) selbst messen und committen. Abnahme: Helligkeits-/Rim-Werte unveraendert, Sampler-Verhalten unveraendert, Draw-Calls/Frame +0, bosses.ts/hero.ts unberuehrt.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T17:27:39Z",
+      "updated": "2026-12-01T17:27:39Z"
+    },
+    {
+      "id": 33225,
+      "title": "m11-render3d-gegner-hoehe-zellkompensation K3 Messung Vorher/Nachher: 21 Typen + Ingame M25",
+      "description": "Kontaktbogen aller 21 Typen aus derselben Kamera + Ingame-Shot Minute-25-Dichte, je Typ Bildhoehe in %% (JSON), Renderer-String. Tor: alle 21 im Band, Streuung <= 0,5 pp, Draw-Calls +0, 0 JS-Fehler.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T17:27:39Z",
+      "updated": "2026-12-01T17:27:39Z"
+    },
+    {
+      "id": 33226,
+      "title": "m11-render3d-gegner-hoehe-zellkompensation K4 AD-Abnahme scene-review-vs-target",
+      "description": "Kontaktbogen + Ingame >= 4/5: Groessen stimmen, Silhouetten nicht verzerrt (Seitenverhaeltnis), keine Fusslinien-Schwebe, Pixel-Schaerfe wie Vorlane.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T17:27:39Z",
+      "updated": "2026-12-01T17:27:39Z"
+    },
+    {
+      "id": 33227,
+      "title": "m11-render3d-gegner-hoehe-zellkompensation K5 Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-gegner-hoehe-zellkompensation.md (Tabelle, Hebel, Vorher/Nachher, AD-Urteil, Pins) + .lane-done. Abnahme: npm test gruen, tsc/build rc=0, Belege in ~/games/.evidence/ und shots/abnahme/.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T17:27:39Z",
+      "updated": "2026-12-01T17:27:39Z"
     }
   ]
 }
