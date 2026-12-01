@@ -607,6 +607,9 @@ export class Title extends Phaser.Scene {
     // m10-title-bestwert-spacing K2: Abstand Bestwerte-Zeile <-> Knopfreihe
     // ueber titleStatsLayout() geregelt (art-director Posten 6: >= 4 interne
     // px Puffer, vorher handgesetzte y-Werte). Anker unveraendert.
+    // m11-ui-menu-kontrast-rest #30303: Scan misst den echten Puffer als
+    // 7 px (KAEL-Unterkante bis ui_frame-Oberkante) in 640x360, 1280x720
+    // und 780x360@3; vorher 1 px.
     const stats = titleStatsLayout();
     new PixelText(this, cx, stats.statsTop + oy, "BESTWERTE", C.lantern, "center").setDepth(4);
     new PixelText(this, cx, stats.miraY + oy, `MIRA   ${metaLine(meta.mira)}`, C.bone, "center").setDepth(4);
