@@ -47919,17 +47919,22 @@
       "id": 30167,
       "title": "m11-render3d-gegner-klassenband K4: Nachher-Probe + AD-Kontaktbogen",
       "description": "--tag vorher|nachher Probe; Kontaktbogen 'alle Klassen nebeneinander' (Vergleichsleiste) im echten Frame; art-director-Sichtprüfung ≥4/5 (Größenverhältnisse plausibel, keine Riesen-Zwerge-Ausreißer), 0 JS-Fehler, Renderer iGPU (kein SwiftShader). Abnahme: AD-Urteil in Karte + nachher.json. (lane #28203)",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T04:23:53Z",
           "by": "build",
           "text": "Merge 7f8ce392 (lane #28203) in main uebernommen; Lane-Karte geschlossen."
+        },
+        {
+          "at": "2026-12-01T04:24:01Z",
+          "by": "build",
+          "text": "doing → done: lane #28203, Merge 7f8ce392"
         }
       ],
       "created": "2026-12-01T04:20:28Z",
-      "updated": "2026-12-01T04:23:53Z"
+      "updated": "2026-12-01T04:24:01Z"
     },
     {
       "id": 30168,
