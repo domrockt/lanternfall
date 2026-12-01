@@ -1,0 +1,16 @@
+{
+ "name": "wolf",
+ "kind": "character",
+ "description": "A chibi-like small wolf-person standing upright on two short furry legs: one big round head with two pointed ears sitting clearly on top of a smaller plump pear-shaped body with a visible neck step so head and body read as two separate shapes from every side, smooth short blue-grey fur (#2A3547) with a night-slate chest and head (#1E2A3A), a lighter muzzle, two large round glossy pale-amber eyes set wide so both side profiles show one large dark eye, a bushy tail hanging behind, short arms with small paw hands held away from the body, clean flat fur colors with three distinct shading tones, thick solid outlines, bold simple silhouette, in A-pose facing the camera, full body visible including the tail, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": [
+  "#2A3547",
+  "#1E2A3A"
+ ],
+ "konzept_bild": "/home/ai/games/.assetforge/done/20261201-122836-wolf-konzept-9dfa/wolf-konzept_v3.png",
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K1/K2 Anlauf 1: Schmiede-Figur aus der vom art-director gewaehlten Konzeptvariante (konzept_bild). Gruppe H = move hover (rig-frei, fusslos, finish 20000) nach wisp.json; Gruppe W = move walk, aufrecht-Chibi-Muster bog-rat.json/spider.json, kein advanced.height_m. Pins = Palette-Hex aus src/palette.ts, Rollen aus <typ>-prop.json. Hoehe kommt aus HEIGHT_M des Import-Skripts."
+}

@@ -24,13 +24,13 @@ Gruppe W (`wolf`, `toad`, `bomber`, `treant`, `centipede`): `move: walk`, aufrec
 
 | Typ | Gruppe | Anlauf | Job-ID | Status | pin_share % | Bodenzeile (px) | Note | importiert |
 |---|---|---|---|---|---|---|---|---|
-| slime (Konzept) | H | 1 | | | – | – | Worker-Probe, ERSTER Submit | – |
-| horror (Konzept) | H | 1 | | | – | – | | – |
-| wolf (Konzept) | W | 1 | | | – | – | | – |
-| toad (Konzept) | W | 1 | | | – | – | | – |
-| bomber (Konzept) | W | 1 | | | – | – | | – |
-| treant (Konzept) | W | 1 | | | – | – | | – |
-| centipede (Konzept) | W | 1 | | | – | – | | – |
+| slime (Konzept) | H | 1 | 20261201-122553-slime-konzept-5eac | done | – | – | 4 Varianten, AD-Wahl ausstehend | – |
+| horror (Konzept) | H | 1 | 20261201-123034-horror-konzept-9cfc | done | – | – | Einzelsubmit nach Venv-Fehler, 4 Varianten | – |
+| wolf (Konzept) | W | 1 | 20261201-122836-wolf-konzept-9dfa | done | – | – | Retry nach Venv-Fehler, 4 Varianten | – |
+| toad (Konzept) | W | 1 | 20261201-123512-toad-konzept-86db | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
+| bomber (Konzept) | W | 1 | 20261201-123612-bomber-konzept-cc7f | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
+| treant (Konzept) | W | 1 | 20261201-123712-treant-konzept-6802 | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
+| centipede (Konzept) | W | 1 | 20261201-123812-centipede-konzept-2d5a | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
 | mudling | H | 1 | | | | | Konzept vorhanden: done/20261130-084422-mudling-konzept-392b/mudling-konzept_v1.png | – |
 | slime | H | 1 | | | | | | – |
 | horror | H | 1 | | | | | | – |
@@ -39,6 +39,8 @@ Gruppe W (`wolf`, `toad`, `bomber`, `treant`, `centipede`): `move: walk`, aufrec
 | bomber | W | 1 | | | | | | – |
 | treant | W | 1 | | | | | | – |
 | centipede | W | 1 | | | | | | – |
+
+**Zwischenfall 12:27-12:34Z:** 6 Picture-Submits (122701/122702) schlugen sofort mit Worker-seitigem `ModuleNotFoundError: No module named 'requests'` fehl (D:/assetfurnace Venv, forge_worker.py:195 -> mcp_server.py:108). Kein Rezept-/AD-Fehler; Retry 122836-wolf-konzept-9dfa lief 34 s sauber durch (Venv wieder da), danach die 5 uebrigen neu eingereicht. IDs der Fehlschlaege: horror-56f3, wolf-d21a, toad-7755, bomber-f51a, treant-1984, centipede-98a6 (1. Welle). Einzeln ok: slime 122553, wolf 122836, horror 123034. Danach wieder alle failed: toad bb78/950c, bomber 665e, treant c65f, centipede 27ab. **Erholung 12:35-12:39Z:** nach der Eskalation liefen toad/bomber/treant/centipede 86db/cc7f/6802/2d5a einzeln (submit+wait) sauber durch — Worker wieder ok. **Eskalation 12:34Z:** Zeile in ~/games/.dispatch/requests.md + teamchat-Post an claude (Venv D:/assetfurnace, mcp_server.py:108).
 
 Bodenzeilen-Vergleich (gemessen 2026-12-01, unterste Zeile alpha>=8 je Zelle, Spanne je Atlas-Reihe, 96-px-Zellen):
 bog_rat 3-6 px, spider 2-6, skeleton 7-11, wisp (Schweber) 7-11.

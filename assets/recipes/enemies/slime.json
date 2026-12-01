@@ -1,0 +1,21 @@
+{
+ "name": "slime",
+ "kind": "character",
+ "description": "One single round swamp slime creature: a closed massive dome-shaped body wider than tall sitting flat and heavy on the ground with a wide stable base, three smooth stacked dome tiers rising to a rounded crest, smooth cold fog-blue grey jelly surface over the lower body with one step darker blue-grey on the crest tier, two large round glowing pale-amber eyes set side by side deep into the front of the middle tier, the whole silhouette one continuous soft blob with a single closed outline, no limbs, no mouth, soft flat shaded areas with three distinct tones, thick solid outline, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background, full body visible, facing the camera",
+ "move": "hover",
+ "finish": 20000,
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": [
+  "#3A4A5C",
+  "#2A3547",
+  "#FFB84D"
+ ],
+ "konzept_bild": "/home/ai/games/.assetforge/done/20261201-122553-slime-konzept-5eac/slime-konzept_v4.png",
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K1/K2 Anlauf 1: Schmiede-Figur aus der vom art-director gewaehlten Konzeptvariante (konzept_bild). Gruppe H = move hover (rig-frei, fusslos, finish 20000) nach wisp.json; Gruppe W = move walk, aufrecht-Chibi-Muster bog-rat.json/spider.json, kein advanced.height_m. Pins = Palette-Hex aus src/palette.ts, Rollen aus <typ>-prop.json. Hoehe kommt aus HEIGHT_M des Import-Skripts.",
+ "advanced": {
+  "cleanup": "rebuild"
+ }
+}
