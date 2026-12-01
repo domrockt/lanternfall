@@ -1,0 +1,7 @@
+Lane m11-render3d-props-holz-tint — Teil-Lieferung (Grafik-Todo 1.16, AD-Folgebedarf kleindeko-bind Hinweis 1)
+Geliefert: PROP_ZIEL_TYP["moor-totholzast"|"moor-wurzel"] = "holz" (warmer SSOT-Multiplikator PROP_ZIEL_HOLZ 0xb08868 statt kühlem PROP_NIGHT_TINT), Test-Pin 6/6, Bestands-Einträge bitgleich, placeInstances/cull unberührt.
+NICHT erreicht: sichtbarer Tint der Extras. probe woodMean totholzast #91846a vorher = nachher (Δ ≤ 0,1), wurzel #c2802f → #c8832d (minimal heller). Isolation: sichtbarer Extras-Pfad (Atlas-Kachel 4 / Sil-/Hull-Gruppe) ignoriert Vertex-Color (0 magenta/cyan px im Rot-/Cyan-Build, count=0 ändert ~1700 px).
+Ursache/Übergabe: echter Hebel ist src/render3d/propsGltf.ts (in diesem Auftrag Tabu); Folgekarte #28078 + Job m11-render3d-propsgltf-extras-tint (STARTBAR, propsGltf claim-frei) setzen dort an — dieser Job erwartet die props.ts-Einträge aus dieser Lane.
+AD K4: FAIL 2/5, Vorher/Nachher identisch; Empfehlung für Folge: aufhellen/sättigen (Bronze ~#7a4a2a) statt abdunkeln, Kontaktbogen als 4x-Nearest-Crops.
+Verifikation 2026-12-01T00:0xZ: npx tsc --noEmit rc=0 · npx vitest run 5019/5019 grün (493 Dateien) · npm run build rc=0 · Renderer-Beleg Mesa Intel RPL-S, 0 JS-Fehler.
+Karten: K1 #26758 done · K2 #26759 done · K3 #26760 blocked · K4 #26761 blocked. Belege: ~/games/.evidence/m11-render3d-props-holz-tint/, Doku docs/lanes/m11-render3d-props-holz-tint.md.
