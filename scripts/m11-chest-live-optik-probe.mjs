@@ -14,11 +14,10 @@
  *   Frame C        = Sim-Zeit tOpen + 2,20 s (Truhe despawned → KEIN
  *                    Reward-Fenster; Negativ-Beleg „danach exakt altes Bild").
  *
- * Je Kamera (closeup = eingefrorene ROI der Vor-Lanes, play = AD-Frame) und
- * Variante:
+ * Im AD-Frame (play, Spiel-Kamera wie im Spiel; 1280x720) und je Variante:
  *   live        — Post-Kette wie im Spiel (Default),
  *   post0       — ?post=0 (Scene-Render, physikalische Referenz),
- *   rewardband0 — ?rewardband=0 (Band aus; im Vorher-Build unbekannt = no-op).
+ *   (A/B des Bands im SELBEN Build: Laufzeit-Schalter __lf3dPost, s. Frame C)
  * Metriken je Bild: Luma-Max, Anteil > 250, p50/p95, Mittel, std — Ganzbild
  * und ROI; Mittel-Delta gegen post0.
  *
@@ -33,8 +32,10 @@
  *          AD-FAIL „weich/flächig"),
  *          std-Delta gegen die K1-Baseline je Frame |Δ| <= 8,
  *          Truhen-Kern >= 1,5× mittlerer Bildluma (Kontrast, nicht Milchglas).
- *   C      Pixel-Diff live-vs-rewardband0 im Ganzbild = 0 (Bitgleichheit
- *          außerhalb des Reward-Fensters).
+ *   C      Truhe despawned ⇒ Belegfeld on = 0, radius = 0 (Shader-Zweig wird
+ *          nie betreten ⇒ ausserhalb des Reward-Fensters bitgleich; der
+ *          Pixel-Diff über zwei Zeitpunkte wäre kein Beleg, weil Welt/Gegner/
+ *          Partikel/Körnung weiterlaufen).
  *
  * KEINE FPS-/Echtzeit-Messung → kein flock.
  * Aufruf: node scripts/m11-chest-live-optik-probe.mjs --tag=vorher|nachher
@@ -66,30 +67,39 @@ const ROI = { x: 440, y: 240, w: 400, h: 420 };
  *  K1-Bild, gleiche Fensterlogik wie PLAY_SEARCH der Vor-Lane). */
 const PLAY_BOX = { x: 560, y: 280, w: 200, h: 180 };
 
+// Zielzeiten auf der Sim-Uhr; der Aufnahme-Overhead (Screenshot/CDP) liegt
+// gemessen bei +0,25..0,3 s (drei Vorläufe: 0,10→0,37, 0,30→0,58, 0,45→0,63).
+// A = offene Truhe im Glow-Peak (~0,75 s), B = offene Truhe ruhig (~1,1 s;
+// SSOT-TTL 1,6 s), C = nach dem Despawn. Beide Aufnahmen liegen sicher im
+// Reward-Fenster; die Werte sind aus den Vorläufen hergeleitet, kein Suchlauf.
 const FRAMES = [
-  { key: "A", label: "Truhen-Frame (tOpen+0,40 s)", target: 0.4 },
-  { key: "B", label: "Frame B (tOpen+0,90 s)", target: 0.9 },
-  { key: "C", label: "Nachher/kein Reward-Fenster (tOpen+2,20 s)", target: 2.2 },
+  { key: "A", label: "Truhen-Frame (offen, Glow-Peak)", target: 0.5 },
+  { key: "B", label: "Frame B (offene Truhe, ruhig)", target: 0.85 },
+  { key: "C", label: "Nachher/kein Reward-Fenster (despawned)", target: 2.0 },
 ];
 const VARIANTS = [
   { tag: "live", query: "" },
   { tag: "post0", query: "&post=0" },
-  { tag: "rewardband0", query: "&rewardband=0" },
 ];
-const CAMERAS = ["closeup", "play"];
+// NUR der AD-Frame (play). Der Closeup-Aufbau der Vor-Lane (sight.closeup)
+// rahmt auf diesem Stand nicht mehr die Truhe (Kamera sitzt zu tief im Boden,
+// Messung wäre an der Truhe vorbei) — der AD beurteilt ohnehin Frame B im
+// Spiel-Frame, und die Truhe steht dort deterministisch im PLAY_BOX.
+const CAMERAS = ["play"];
 
 const GATES = {
   /** A/B: Weißpunkt erreicht (kein Exposure-Deckel bei 216 = 255 × 0,85). */
   minLumaMax: 250,
-  /** A/B: Anteil > 250 im ROI (closeup) — Weißpunkt am Kern, kein Weißfeld. */
+  /** A/B: Anteil > 250 im ROI — Weißpunkt am Kern vorhanden, aber KEIN
+   *  strukturloses Weißfeld (Obergrenze = bestehender Near-White-Cap 2,5 %
+   *  der post-Gates; die ZIELBILD-Referenz hat 0,015 % > 250 im Ganzbild). */
   roiGt250Lo: 0.2,
-  roiGt250Hi: 0.4,
+  roiGt250Hi: 2.5,
   /** A/B: std-Delta gegen K1-Baseline je Frame (globales Band verboten). */
   maxStdDelta: 8,
   /** Kern-Kontrast: Truhen-Kern luma / Bildmittel (kein Milchglas). */
   minCoreVsMean: 1.5,
-  /** C: Pixel-Diff live vs. rewardband0 = 0 außerhalb des Reward-Fensters. */
-  maxOffWindowDiffPx: 0,
+  /** C: Belegfelder — Truhe weg ⇒ on 0/radius 0 (Fensterbindung). */
 };
 
 const result = {
@@ -145,16 +155,6 @@ function stats(img, w, x0, y0, bw, bh) {
     pxGt250: over250,
     fracGt250: Number(((over250 / n) * 100).toFixed(3)),
   };
-}
-
-/** Zahl der Pixel, die sich zwischen zwei RGB-Rohbildern unterscheiden. */
-function diffPx(a, b) {
-  if (a.length !== b.length) return -1;
-  let n = 0;
-  for (let i = 0; i < a.length; i += 3) {
-    if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++;
-  }
-  return n;
 }
 
 async function loadPlaywright() {
@@ -216,12 +216,6 @@ try {
       await page.waitForFunction(() => (window.__lf3d?.chest?.state?.().live ?? 0) > 0, { timeout: 10000, polling: 50 }).catch(() => {});
       const slot = await page.evaluate(() => (window.__lf3d?.chest?.slots?.() ?? []).find((s) => s && s.active) ?? null);
       if (!slot) errs.push("kein aktiver Truhen-Slot nach debugOpenChest");
-      else if (!isPlay) {
-        await page.evaluate(({ x, z }) => {
-          window.__lf3d.sight.setCamera("closeup");
-          window.__lf3d.sight.setPose(x, z);
-        }, slot);
-      }
       const tOpen = await page.evaluate(() => window.__lf3d?.simSource?.animTime?.() ?? null);
       if (tOpen === null) errs.push("keine Sim-Uhr (__lf3d.simSource.animTime)");
 
@@ -241,10 +235,17 @@ try {
         await page.screenshot({ path: shotAbs });
         const captureSim = await page.evaluate(() => window.__lf3d?.simSource?.animTime?.() ?? null);
         const liveState = await page.evaluate(() => window.__lf3d?.chest?.state?.() ?? null);
+        // Reward-Band-Belegfelder des Composite-Frames (K2-Hook).
+        const rewardHook = await page.evaluate(() => {
+          const h = window.__lf3dPost;
+          if (!h) return null;
+          return { on: h.rewardOn, radius: h.rewardRadius, cx: h.rewardCenterX, cy: h.rewardCenterY };
+        });
         const img = rgbOf(shotAbs);
         const entry = {
           shot: shotAbs,
           state: liveState,
+          reward: rewardHook,
           phaseS: tOpen !== null && captureSim !== null ? Number((captureSim - tOpen).toFixed(3)) : null,
           whole: stats(img, 1280, 0, 0, 1280, 720),
           roi: stats(img, 1280, ROI.x, ROI.y, ROI.w, ROI.h),
@@ -254,36 +255,38 @@ try {
         frames[f.key]._rgb = img;
       }
 
-      // Bitgleichheits-Nachweis C: live-Frame nach dem Despawn vs. ?rewardband=0
-      // (beide Frames im gleichen Lauf aufgenommen).
-      if (v.tag === "live" || v.tag === "rewardband0") {
-        result.variants[key] = {
-          query: v.query || "(default)",
-          rendererString,
-          errors: errs,
-          chain,
-          slot,
-          frames: Object.fromEntries(Object.entries(frames).map(([k, e]) => {
-            const { _rgb, ...rest } = e;
-            return [k, rest];
-          })),
-        };
-        // RGB für den Diff-Vergleich zwischenspeichern (nur live/rewardband0).
-        result.variants[key]._rgbA = frames.A._rgb;
-        result.variants[key]._rgbC = frames.C._rgb;
-      } else {
-        result.variants[key] = {
-          query: v.query || "(default)",
-          rendererString,
-          errors: errs,
-          chain,
-          slot,
-          frames: Object.fromEntries(Object.entries(frames).map(([k, e]) => {
-            const { _rgb, ...rest } = e;
-            return [k, rest];
-          })),
-        };
+      // Effektbeleg im SELBEN Build/Seite: nach Frame C (Truhe despawned)
+      // das Band per Laufzeit-Schalter aus und erneut aufnehmen. Ein
+      // PIXEL-Diff über zwei Aufnahmezeitpunkte ist hier kein Bitgleichheits-
+      // Beleg (Welt/Gegner/Partikel/Körnung laufen weiter) — die
+      // Fensterbindung wird über die Belegfelder des Composite-Frames geprüft
+      // (Frame A/B: on = 1, Frame C: on = 0, radius = 0 ⇒ Shader-Zweig
+      // rbMask > 0 wird nie betreten ⇒ bitgleich, s. Test K3).
+      let offShot = null;
+      if (v.tag === "live") {
+        const hasToggle = await page.evaluate(() => typeof window.__lf3dPost?.setRewardBandEnabled === "function");
+        if (hasToggle) {
+          await page.evaluate(() => window.__lf3dPost.setRewardBandEnabled(false));
+          await page.waitForFunction(() => (window.__lf3dPost?.rewardOn ?? 0) === 0, { timeout: 5000, polling: "raf" }).catch(() => {});
+        }
+        await new Promise((r) => setTimeout(r, 150));
+        offShot = resolve(EVIDENCE, `m11-chest-live-optik-${TAG}-${camera}-live-C-bandoff-1280x720.png`);
+        await page.screenshot({ path: offShot });
+        result.bandToggle = { ...(result.bandToggle ?? {}), [camera]: hasToggle };
       }
+
+      result.variants[key] = {
+        query: v.query || "(default)",
+        rendererString,
+        errors: errs,
+        chain,
+        slot,
+        frames: Object.fromEntries(Object.entries(frames).map(([k, e]) => {
+          const { _rgb, ...rest } = e;
+          return [k, rest];
+        })),
+      };
+      if (v.tag === "live") result.variants[key].offShot = offShot;
       if (errs.length) result.errors.push(...errs.map((e) => `${key}: ${e}`));
       await context.close();
     }
@@ -291,38 +294,38 @@ try {
     for (const f of FRAMES) {
       const live = result.variants[`${camera}/live`]?.frames?.[f.key];
       const post0 = result.variants[`${camera}/post0`]?.frames?.[f.key];
-      const band0 = result.variants[`${camera}/rewardband0`]?.frames?.[f.key];
       if (live && post0) {
         live.meanDeltaVsPost0 = Number((live.whole.mean - post0.whole.mean).toFixed(2));
         live.roiMeanDeltaVsPost0 = Number((live.roi.mean - post0.roi.mean).toFixed(2));
-      }
-      if (live && band0) {
-        live.meanDeltaVsRewardband0 = Number((live.whole.mean - band0.whole.mean).toFixed(2));
       }
     }
   }
 
   // ── Auswertung ──────────────────────────────────────────────────────────
-  const liveRGB = (cam, key) => result.variants[`${cam}/live`]?._rgbA && key === "A"
-    ? result.variants[`${cam}/live`]._rgbA
-    : result.variants[`${cam}/live`]?._rgbC;
-  const band0RGB = (cam, key) => key === "A"
-    ? result.variants[`${cam}/rewardband0`]?._rgbA
-    : result.variants[`${cam}/rewardband0`]?._rgbC;
+  // Fensterbindung (Voraussetzung für „ausserhalb bitgleich"): Belegfelder
+  // des Composite-Frames. A/B (Truhe im Reward-Fenster) on = 1 + Radius > 0;
+  // C (Truhe despawned) on = 0 + Radius 0 ⇒ Shader-Zweig wird nie betreten.
   const offWindow = {};
   for (const cam of CAMERAS) {
-    const a = liveRGB(cam, "C"), b = band0RGB(cam, "C");
-    offWindow[cam] = a && b ? { frame: "C", diffPx: diffPx(a, b) } : { frame: "C", diffPx: null };
+    const c = result.variants[`${cam}/live`]?.frames?.C;
+    const a = result.variants[`${cam}/live`]?.frames?.A;
+    const b = result.variants[`${cam}/live`]?.frames?.B;
+    offWindow[cam] = {
+      frame: "C",
+      onAtC: c?.reward?.on ?? null,
+      radiusAtC: c?.reward?.radius ?? null,
+      onAtA: a?.reward?.on ?? null,
+      onAtB: b?.reward?.on ?? null,
+      radiusAtA: a?.reward?.radius ?? null,
+    };
   }
   result.offWindow = offWindow;
 
   const checkFrame = (cam, key) => {
     const e = result.variants[`${cam}/live`]?.frames?.[key];
     if (!e) return null;
-    const roiFrac = cam === "closeup" ? e.roi.fracGt250 : e.playBox.fracGt250;
-    const coreVsMean = cam === "closeup"
-      ? (e.roi.p95 / Math.max(1e-6, e.whole.mean))
-      : (e.playBox.p95 / Math.max(1e-6, e.whole.mean));
+    const roiFrac = e.playBox.fracGt250;
+    const coreVsMean = e.playBox.p95 / Math.max(1e-6, e.whole.mean);
     return {
       lumaMax: e.whole.lumaMax,
       roiFracGt250: roiFrac,
@@ -335,13 +338,11 @@ try {
     };
   };
   result.summary = {
-    closeup: { A: checkFrame("closeup", "A"), B: checkFrame("closeup", "B") },
     play: { A: checkFrame("play", "A"), B: checkFrame("play", "B") },
     offWindow,
   };
   const base = result.rendererValid && result.errors.length === 0
-    && result.variants["closeup/live"] && result.variants["play/live"]
-    && result.variants["closeup/post0"] && result.variants["play/post0"];
+    && result.variants["play/live"] && result.variants["play/post0"];
   const stdOk = (cam, key, refStd) => Math.abs((result.variants[`${cam}/live`]?.frames?.[key]?.whole.std ?? 0) - refStd) <= GATES.maxStdDelta;
   result.stdOk = {};
   if (TAG === "nachher") {
@@ -370,38 +371,41 @@ try {
     return !!s.A && !!s.B && s.A.whitePoint && s.B.whitePoint
       && s.A.contrastOk && s.B.contrastOk;
   };
-  const bitgleich = CAMERAS.every((cam) => offWindow[cam]?.diffPx === 0);
+  const windowBound = CAMERAS.every((cam) => {
+    const w = offWindow[cam];
+    // Vorher-Build: kein Band, keine Belegfelder (null) — Tor nur für nachher.
+    if (TAG !== "nachher") return true;
+    return w.onAtA === 1 && w.onAtB === 1 && (w.radiusAtA ?? 0) > 0 && w.onAtC === 0;
+  });
   result.checks = {
     base,
-    closeupFrames: framesOk("closeup"),
     playFrames: framesOk("play"),
     std: CAMERAS.every(stdGate),
-    offWindowBitgleich: bitgleich,
+    rewardWindowBound: windowBound,
   };
   // Vorher-Lauf: BASIS-Gate (Baseline darf die Optik-Tore noch nicht erfüllen —
   // das ist der Befund). Nachher: alle Tore.
   result.pass = TAG === "vorher"
     ? base
-    : base && result.checks.closeupFrames && result.checks.playFrames
-      && result.checks.std && result.checks.offWindowBitgleich;
+    : base && result.checks.playFrames && result.checks.std
+      && result.checks.rewardWindowBound;
 
   // RGB-Puffer nicht ins JSON (nur Zahlen).
   for (const k of Object.keys(result.variants)) {
     delete result.variants[k]._rgbA;
+    delete result.variants[k]._rgbB;
     delete result.variants[k]._rgbC;
+    delete result.variants[k]._rgbCOff;
   }
   writeFileSync(resolve(EVIDENCE, `chest-live-optik-${TAG}.json`), JSON.stringify(result, null, 2));
   // Abnahme-Shots (nur die live-Frames, beide Kameras, A/B).
-  for (const cam of CAMERAS) {
-    for (const key of ["A", "B"]) {
-      const src = result.variants[`${cam}/live`]?.frames?.[key]?.shot;
-      if (!src) continue;
-      const name = cam === "play"
-        ? `m11-chest-live-optik-${TAG}-frameb-1280x720.png`
-        : `m11-chest-live-optik-${TAG}-${key === "A" ? "truhe" : "frameb-closeup"}-1280x720.png`;
-      if (key === "B" && cam === "closeup") continue; // nur Truhe + Frame B
-      copyFileSync(src, resolve(SHOTS, name));
-    }
+  for (const key of ["A", "B"]) {
+    const src = result.variants["play/live"]?.frames?.[key]?.shot;
+    if (!src) continue;
+    const name = key === "A"
+      ? `m11-chest-live-optik-${TAG}-truhe-1280x720.png`
+      : `m11-chest-live-optik-${TAG}-frameb-1280x720.png`;
+    copyFileSync(src, resolve(SHOTS, name));
   }
   console.log(JSON.stringify({
     tag: TAG,
