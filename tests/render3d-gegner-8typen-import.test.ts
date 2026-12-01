@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs/path bereit.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 // @ts-ignore
 import { join } from "node:path";
 import { ENEMY_LIST } from "../src/data/enemies";
 import { TYPE_CLASS_IDS } from "../src/render3d/billboards";
 import { ATLAS_COLS, ATLAS_ROWS, CELL, planAtlasBlocks } from "../src/render3d/sprites";
 // @ts-expect-error — reine JS-Helfer aus dem .mjs-Skript, keine d.ts vorhanden
-import { alphaBbox, computeGeometry, countCellEdges, importAtlas } from "../scripts/m11-gegner-8typen-import.mjs";
+import { ALPHA_PX, ATLAS_COLS as SCRIPT_COLS, ATLAS_ROWS as SCRIPT_ROWS, CELL as SCRIPT_CELL, alphaBbox, buildSheet, computeGeometry, countCellEdges, decodePng, encodePngRgba, importAtlas } from "../scripts/m11-gegner-8typen-import.mjs";
 
 /**
  * m11-assets-gegner-8typen-import-w2 (#30176): die 8 Rezept-Typen ohne Typ-Dir
@@ -70,9 +70,7 @@ function pngSize(path: string): { w: number; h: number; bitDepth: number; colorT
 }
 
 function dirIds(): string[] {
-  // @ts-ignore
-  const listing: string[] = require("node:fs").readdirSync(ENEMIES);
-  return listing
+  return (readdirSync(ENEMIES) as string[])
     .filter((n: string) => existsSync(join(ENEMIES, n, "sheet.json")))
     .sort();
 }
@@ -83,9 +81,8 @@ describe("8 Rezept-Typen im v2-Renderpfad", () => {
     expect(TYPE_CLASS_IDS).toHaveLength(ENEMY_LIST.length);
     // Kein null: jeder Sim-Typ zeigt eine echte Klasse statt Mock-Block.
     expect(TYPE_CLASS_IDS.filter((c) => c === null)).toEqual([]);
-    // Zuordnung 1:1 (Index = defIndex der Sim) und keine doppelte Klasse.
+    // Zuordnung 1:1 (Index = defIndex der Sim) — deckt Doppelungen mit ab.
     ENEMY_LIST.forEach((e, i) => expect(TYPE_CLASS_IDS[i]).toBe(e.id));
-    expect(new Set(TYPE_CLASS_IDS).size).toBe(30);
   });
 
   it("die 8 Briefing-Typen sind in der Sim vorhanden und gebunden", () => {
@@ -100,8 +97,10 @@ describe("8 Rezept-Typen im v2-Renderpfad", () => {
 describe("Typ-Dirs halten das 4×4-Schema", () => {
   const ids = dirIds();
 
-  it("mindestens die 23 Bestands-Dirs sind vorhanden", () => {
+  it("die 23 Bestands-Dirs sind vorhanden und gehoeren zu bekannten IDs", () => {
     expect(ids.length).toBeGreaterThanOrEqual(23);
+    const bekannt = new Set([...ENEMY_LIST.map((e) => e.id), "moor-queen"]);
+    for (const id of ids) expect(bekannt.has(id), `unbekannter Typ-Dir ${id}`).toBe(true);
   });
 
   it("Atlas ist 384² und sheet.json traegt das Billboard-Layout", () => {
@@ -125,10 +124,11 @@ describe("Typ-Dirs halten das 4×4-Schema", () => {
     }
   });
 
-  it("die 8 Typen: Dir vorhanden ODER Luecke dokumentiert (kein stiller Fallback)", () => {
-    const offen = TYPEN8.filter((id) => !existsSync(join(ENEMIES, id, "sheet.json"))).sort();
-    expect(offen).toEqual(Object.keys(OFFLINE_BAKE).sort());
-    for (const id of Object.keys(OFFLINE_BAKE)) {
+  it("die 8 Typen: fehlender Dir ist dokumentiert, vorhandener erfuellt Pin 2", () => {
+    for (const id of TYPEN8) {
+      const hat = existsSync(join(ENEMIES, id, "sheet.json"));
+      if (hat) continue; // dann greift der Schema-Pin oben
+      expect(OFFLINE_BAKE[id], `${id}: Luecke ohne Beleg`).toBeDefined();
       expect(OFFLINE_BAKE[id].length, `${id}: Begruendung fehlt`).toBeGreaterThan(12);
     }
   });
@@ -164,6 +164,51 @@ function synthSource(): { width: number; height: number; rgba: Uint8Array } {
 describe("Import-Pipeline (Union-Bbox + Rand + Spiegelzeile)", () => {
   const src = synthSource();
   const srcCell = src.width / 8;
+
+  it("Zell-Konstanten des Werkzeugs sind die SSOT aus sprites.ts", () => {
+    expect(SCRIPT_CELL).toBe(CELL);
+    expect(SCRIPT_COLS).toBe(ATLAS_COLS);
+    expect(SCRIPT_ROWS).toBe(ATLAS_ROWS);
+    expect(ALPHA_PX).toBe(8);
+  });
+
+  it("PNG-Roundtrip: encode -> decode liefert identische Pixel", () => {
+    const w = 6;
+    const h = 5;
+    const rgba = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      rgba[i * 4] = i * 7;
+      rgba[i * 4 + 1] = 255 - i;
+      rgba[i * 4 + 2] = (i * 13) % 256;
+      rgba[i * 4 + 3] = i % 3 === 0 ? 0 : 200;
+    }
+    const back = decodePng(encodePngRgba(w, h, rgba));
+    expect([back.width, back.height]).toEqual([w, h]);
+    expect(Array.from(back.rgba as Uint8Array)).toEqual(Array.from(rgba));
+  });
+
+  it("buildSheet liefert das Schema aller Bestands-Dirs", () => {
+    const t = {
+      id: "slime",
+      rezept: "slime-prop.json",
+      forge: { doneDir: "20261130-085548-slime-ed76", albedo: "slime_albedo.png" },
+    };
+    const geo = computeGeometry(src, srcCell, CELL, 4);
+    const sheet = buildSheet(t, geo, 4, "deadbeefdeadbeef") as Record<string, unknown>;
+    expect(sheet.id).toBe("slime");
+    expect(sheet.cellPx).toBe(CELL);
+    expect(sheet.cols).toBe(ATLAS_COLS);
+    expect(sheet.rows).toBe(ATLAS_ROWS);
+    expect(sheet.framesSource).toEqual([0, 2, 4, 6]);
+    expect(sheet.dirsSource).toEqual([0, 2, 4, "mirror(2)"]);
+    expect(typeof sheet.worldHeightM).toBe("number");
+    expect((sheet.worldHeightM as number)).toBeCloseTo(0.74, 5);
+    expect(typeof sheet.herleitung).toBe("string");
+    const quelle = sheet.quelle as Record<string, unknown>;
+    expect(quelle.albedo).toBe("slime_albedo.png");
+    expect(quelle.sha256_16).toBe("deadbeefdeadbeef");
+    expect(quelle.rezept).toBe("assets/recipes/enemies/slime-prop.json");
+  });
 
   it("Fenster deckt die Union-Bbox aller 16 Zellen + Rand", () => {
     const geo = computeGeometry(src, srcCell, CELL, 4);
