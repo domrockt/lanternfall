@@ -1092,9 +1092,15 @@ export class SimBindSource implements SimSource {
     if (wanted <= 0) return 0;
     const rng = new SeededRng(seed >>> 0);
     const chunks = new Map<string, ReturnType<typeof generateChunk>>();
+    // Feld-Ausdehnung in Chunks: WORLD_SIZE (px) → Meter / CHUNK_SIZE = 4,
+    // identisch zu worldfield.ts FIELD_CHUNKS (= SIM_SIZE_M / CHUNK_SIZE).
+    const fieldChunks = Math.round(pxToM(WORLD_SIZE) / CHUNK_SIZE);
     const walkable = (xm: number, zm: number): boolean => {
       const cx = Math.floor(xm / CHUNK_SIZE);
       const cz = Math.floor(zm / CHUNK_SIZE);
+      // Außerhalb des Feldes gibt es keine Maske (auch wenn der Welt-Clamp
+      // heute deckungsgleich ist) — nicht in fremde Chunks generieren.
+      if (cx < 0 || cz < 0 || cx >= fieldChunks || cz >= fieldChunks) return false;
       const key = `${cx},${cz}`;
       let chunk = chunks.get(key);
       if (!chunk) {
@@ -1121,9 +1127,15 @@ export class SimBindSource implements SimSource {
         const distM = Math.hypot(pxToM(sp.x - this.px), pxToM(sp.y - this.py));
         if (distM < DEBUG_SPAWN_RING_MIN_M || distM > DEBUG_SPAWN_RING_MAX_M) continue;
         if (!walkable(pxToM(sp.x), pxToM(sp.y))) continue;
+        const before = this.entities.length;
         this.spawnAt(typ, sp.x, sp.y);
-        placed++;
-        break;
+        // placed zählt nur echte Platzierungen (spawnAt könnte am Deckel
+        // früh zurückkehren — der Guard oben macht das heute unerreichbar,
+        // die Zählung bleibt aber exakt).
+        if (this.entities.length > before) {
+          placed++;
+          break;
+        }
       }
     }
     return placed;
