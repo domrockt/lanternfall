@@ -496,6 +496,18 @@ export const BILLBOARD_CLASS_THRESHOLD_SPAN = 0.12;
 /** Mindest-Relativabstand der beiden Albedo-Cluster (log): darunter gilt die
  *  Verteilung als nicht trennbar → Schwelle 0 = kein Lift (alter Zustand). */
 export const BILLBOARD_CLASS_MIN_SPLIT = 0.15;
+/** Defizit-Gain des Klassen-Lifts: Faktor = LIFT · (Schwelle / Klassen-Albedo)^GAIN,
+ *  begrenzt auf [LIFT, FACTOR_MAX]. Damit bekommt die fast schwarze Klasse
+ *  (treant Albedo 0,124: Faktor ≈ 22) mehr Lift als die schon mittelhelle
+ *  dunkle Klasse (bog_rat 0,294: ≈ 9,2) — der Messbefund K3 ist, dass ein
+ *  GLEICHER Faktor die fast schwarzen Klassen nicht ueber den Ring hebt
+ *  (treant 57/255 vs Ring 65 ⇒ noch −7), waehrend er die mittleren schon
+ *  clip-induziert flach druecken wuerde. */
+export const BILLBOARD_CLASS_GAIN = 1;
+/** Untergrenze der Klassen-Albedo im Nenner (Division/Kappung). */
+export const BILLBOARD_CLASS_ALBEDO_MIN = 0.05;
+/** Obergrenze des Defizit-Faktors (G4-Deckel kappt zusaetzlich pixelweise). */
+export const BILLBOARD_CLASS_FACTOR_MAX = 24;
 
 /**
  * Rein (Test K2): Schwelle dunkel/hell aus den gemessenen Klassen-Albedo-Lumas
@@ -538,6 +550,19 @@ export function billboardClassLiftGate(classAlbedoLuma: number, threshold: numbe
 }
 
 /**
+ * Rein (Test K2): Defizit-Faktor einer dunklen Klasse — je kleiner die
+ * gemessene Klassen-Albedo, desto staerker der Lift (Referenz = Schwelle).
+ * Helle Klassen werden hier nicht aufgerufen (Gate = 0); Rueckgabe ist auf
+ * [BILLBOARD_MOON_DARK_LIFT, BILLBOARD_CLASS_FACTOR_MAX] begrenzt.
+ */
+export function billboardClassDeficitFactor(classAlbedoLuma: number, threshold: number): number {
+  if (!(threshold > 0) || !(classAlbedoLuma > 0)) return 1;
+  const ratio = threshold / Math.max(classAlbedoLuma, BILLBOARD_CLASS_ALBEDO_MIN);
+  const f = BILLBOARD_MOON_DARK_LIFT * Math.pow(ratio, BILLBOARD_CLASS_GAIN);
+  return Math.min(BILLBOARD_CLASS_FACTOR_MAX, Math.max(BILLBOARD_MOON_DARK_LIFT, f));
+}
+
+/**
  * Rein (Test K2): multiplikativer Klassen-Lift — GLSL-Spiegel von
  * `1 + (LIFT−1)·gate·max(1−smoothstep(0.36,0.50,light), gate)`. Dunkle
  * Klassen: Faktor LIFT auf allen Toon-Stufen (genau die h3-Luecke an der
@@ -550,7 +575,8 @@ export function billboardMoonClassLift(
   if (gate <= 0) return 1;
   const stepDark = 1 - smoothstep01(BILLBOARD_MOON_LIFT_STEP_LO, BILLBOARD_MOON_LIFT_STEP_HI, light);
   const mask = Math.max(stepDark, gate);
-  return 1 + (BILLBOARD_MOON_DARK_LIFT - 1) * gate * mask;
+  const factor = billboardClassDeficitFactor(classAlbedoLuma, threshold);
+  return 1 + (factor - 1) * gate * mask;
 }
 
 /**
@@ -1056,7 +1082,11 @@ void main() {
   // Stufe), helle Klassen exakt 1. Ein Faktor erhaelt den Binnenkontrast
   // (Steigung 1 linear) — anders als ein Floor.
   float lfStepDark = 1.0 - smoothstep(${BILLBOARD_MOON_LIFT_STEP_LO.toFixed(2)}, ${BILLBOARD_MOON_LIFT_STEP_HI.toFixed(2)}, light);
-  float lfDarkLift = 1.0 + ${(BILLBOARD_MOON_DARK_LIFT - 1).toFixed(1)}
+  // K3-Fix: Defizit-Faktor — je dunkler die Klassen-Albedo, desto mehr Lift
+  // (Faktor = LIFT·(Schwelle/Albedo), geklemmt [LIFT, FACTOR_MAX]).
+  float lfClassFactor = clamp(${BILLBOARD_MOON_DARK_LIFT.toFixed(1)}
+    * (uClassThresh / max(lfClassLuma, ${BILLBOARD_CLASS_ALBEDO_MIN.toFixed(2)})), ${BILLBOARD_MOON_DARK_LIFT.toFixed(1)}, ${BILLBOARD_CLASS_FACTOR_MAX.toFixed(1)});
+  float lfDarkLift = 1.0 + (lfClassFactor - 1.0)
     * lfClassDark * max(lfStepDark, lfClassDark);
   // G4-Deckel (K1): kein Pixel ueber 140/255 (linear (140/255)^2,2); das
   // Koerper-Mittel kann das Neon-Tor damit nicht reissen.
