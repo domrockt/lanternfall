@@ -15,7 +15,20 @@ import { RUINS_SET } from "../../assets/world/ruins-set";
 // Exports (Anker-Quelle „sichtbare Ruinen“) — propsGltf.ts bleibt DRAUSSEN.
 import { placeProps, ruinLandmarks, type RuinAnchor } from "../worldgen/props";
 import { makeSpriteAtlas, SPRITE_COUNT, SPRITE_GLOW, SPRITE_REED } from "../worldgen/preview/textures";
-import { FIELD, hashR, heightNearest, makeMoodUniforms, type MoodUniforms } from "./worldfield";
+import {
+  FIELD,
+  LANTERN_GROUND_RADIUS_M,
+  MOON_GROUND_TINT,
+  hashR,
+  heightNearest,
+  makeMoodUniforms,
+  type MoodUniforms,
+} from "./worldfield";
+// Lane m11-render3d-decal-lichtterm K1: effektiver Laternen-Reaktionsradius der
+// gepatchten Welt-Materialien (applyLanternReaction klemmt auf 5,5 m) — die
+// Mond-Aufhellung endet genau dort, wo die Laterne anfaengt (keine Doppel-
+// Aufhellung). materials.ts importiert details.ts nicht (kein Zyklus).
+import { PROP_LANTERN_REACTION_RADIUS_M } from "./materials";
 // Lane m11-render3d-tuerkis-irrlichter (K2): das Nacht-Tor der Irrlichter hängt
 // an derselben Tageszeit-Kurve wie Wasser-/Post-Pfade — NUR Konsum, daynight.ts
 // bleibt unangetastet (Dawn-Start/Rundenlänge sind dort SSOT).
@@ -638,6 +651,71 @@ void main() {
 }
 `;
 
+/**
+ * Mond-/Hemisphaeren-Term der Boden-Decals (Lane m11-render3d-decal-lichtterm K1).
+ *
+ * Befund (Dora 2026-12-01): DETAIL_FRAG hatte keinen Lichtterm — flache Decals
+ * blieben nachts ausserhalb des Laternenkreises dunkel-auf-dunkel (Baseline K0:
+ * dLuma Decal−Boden -36,4 bei >=6 m Laternenabstand, nur 1,6 % der Pixel >= +6).
+ *
+ * Herkunft der Werte (keine freien Zahlen):
+ *  - Richtung/Farbe: Uniform `uLightDir` — lights.ts schreibt dort MOON_DIR
+ *    (-0,8/0,3/-0,52, lights.ts:82) hinein; SSOT zur Laufzeit, keine Kopie.
+ *  - Tint: MOON_GROUND_TINT (worldfield.ts:381) — derselbe Mond-Grundtint, den
+ *    der Boden daneben traegt (importiert, keine Kopie).
+ *  - Toon-Charakter: flaches Decal (n = up) hat dot ≈ 0,30 wie der flache
+ *    Boden in worldfield.applyToonRamp (Stufe "low", worldfield.ts:629).
+ *  - AMBIENT/DIFFUSE kalibriert aus der K0-Baseline EINMAL (kein Loop):
+ *    Boden 65,6 / Decal 29,2 (display) → linear 0,043 / 0,009; Ziel +6..+12
+ *    Luma ueber dem Boden ⇒ additive 0,060 linear (+ 0,02 diffuse·0,3);
+ *    zwei kalibrierte Zwischenstaende (0,048 → +5,2 Mittel / 44,9 % Anteil;
+ *    0,056 → +8,8 / 56,5 %), Ziel sind +6 in >= 60 % der Stichproben.
+ *  - Aufrechte Halme/Schilf: eigener, welterfester Normalenvektor (Vertex-Pfad:
+ *    up + 0,55·Mondazimut — kamera- und windunabhaengig) mit dem Gate G3
+ *    (-10 %..+15 % Luma) entsprechend kleinerem Anteil (0,06).
+ *  - Laternenkreis: Maske 0 innerhalb LANTERN_GROUND_RADIUS_M (worldfield.ts:237,
+ *    importiert), voll ab PROP_LANTERN_REACTION_RADIUS_M (materials.ts:84,
+ *    importiert) — dort hellt bereits die Laternen-Reaktion auf.
+ */
+export const DECAL_MOON_AMBIENT = 0.060;
+export const DECAL_MOON_DIFFUSE = 0.02;
+export const DECAL_MOON_UPRIGHT_SCALE = 0.06;
+/** Neigung des Halm-Normalenvektors zum Mondazimut (weltfest, dimensionslos). */
+export const DECAL_MOON_UPRIGHT_TILT = 0.55;
+/** AD-R1 (Helle Decal-Albedos wirkten als "Leuchtspaene", z. B. Knochen/Schiefer
+ *  `#ADB0A6` = Luma 175 auf Luma-50-Boden): der Mond-Term wird luma-abhaengig
+ *  gedaempft — voll bis zur Boden-Luma (~65 display ≈ 0,06 linear), 0 ab
+ *  Luma ~147 (0,30 linear). Dunkle Decals (die eigentliche Zielflaeche) bleiben
+ *  unveraendert; bereits helle Albedos werden nicht weiter aufgehellt. */
+export const DECAL_MOON_BRIGHT_FROM = 0.06;
+export const DECAL_MOON_BRIGHT_TO = 0.30;
+
+/** Reiner JS-Spiegel der Luma-Daempfung (GLSL smoothstep) fuer den Test. */
+export function decalBrightTaper(ownLinearLuma: number): number {
+  const t = Math.min(1, Math.max(0, (ownLinearLuma - DECAL_MOON_BRIGHT_FROM) / (DECAL_MOON_BRIGHT_TO - DECAL_MOON_BRIGHT_FROM)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/** Reiner JS-Spiegel des GLSL-Terms (Test-Pin): additiver Linear-Anteil eines
+ *  Decals ohne Tint/Maske. `flat` = Boden-Stempel (n = up), sonst aufrechter
+ *  Halm. `moonDir` = normierte Mondrichtung (uLightDir). */
+export function decalMoonAmount(flat: boolean, moonDir: readonly [number, number, number]): number {
+  const [mx, my, mz] = moonDir;
+  const len = Math.hypot(mx, my, mz) || 1;
+  const dx = mx / len, dy = my / len, dz = mz / len;
+  let nx = 0, ny = 1, nz = 0;
+  if (!flat) {
+    const az = Math.hypot(dx, dz) || 1;
+    const r = DECAL_MOON_UPRIGHT_TILT;
+    nx = (dx / az) * r; nz = (dz / az) * r; ny = 1;
+    const nl = Math.hypot(nx, ny, nz);
+    nx /= nl; ny /= nl; nz /= nl;
+  }
+  const d = Math.max(0, nx * dx + ny * dy + nz * dz);
+  const scale = flat ? 1 : DECAL_MOON_UPRIGHT_SCALE;
+  return (DECAL_MOON_AMBIENT + DECAL_MOON_DIFFUSE * d) * scale;
+}
+
 export const DETAIL_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
@@ -648,6 +726,12 @@ uniform vec3 uCamPos;
 uniform vec3 uFog;
 uniform vec3 uMist;
 uniform float uTime;
+// Lane m11-render3d-decal-lichtterm K1: Mondrichtung kommt aus dem geteilten
+// Welt-Uniform (lights.ts schreibt MOON_DIR hinein), uLampPos spiegelt die
+// Laternen-Position der bestehenden Reaktion, uFlat trennt Stempel von Halmen.
+uniform vec3 uLightDir;
+uniform vec3 uLampPos;
+uniform float uFlat;
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 void main() {
   vec4 c = texture2D(uAtlas, vUv);
@@ -669,7 +753,29 @@ void main() {
   fog *= 1.0 - isMush * 0.7;
   vec3 col = mix(mix(c.rgb, uMist, mist), uFog, fog);
   col = mix(col, col * 1.1, isMush);
-  gl_FragColor = vec4(toLinear(col), 1.0);
+  // Mond-/Hemisphaeren-Anteil (K1, Herleitung an den Konstanten oben):
+  // flache Stempel liegen mit n = up in derselben Toon-Stufe wie der Boden
+  // daneben; Halme bekommen einen welterfesten Normalenvektor (up + Neigung
+  // zum Mondazimut — NICHT kamerabhaengig wie das Billboard, nicht wind-
+  // abhaengig wie die Sway-Phase). Laternenkreis bleibt aussen vor (Maske 0
+  // bis LANTERN_GROUND_RADIUS_M, voll ab dem Reaktionsradius), Nebelferne
+  // bleibt neblig (1-fog). Pilzlicht (isMush) exakt unveraendert.
+  vec3 mdir = normalize(uLightDir + vec3(1e-5));
+  vec3 up = vec3(0.0, 1.0, 0.0);
+  vec3 az = normalize(vec3(mdir.x, 0.0, mdir.z) + vec3(1e-4, 0.0, 0.0));
+  vec3 nDecal = uFlat > 0.5 ? up : normalize(up + az * ${DECAL_MOON_UPRIGHT_TILT.toFixed(2)});
+  float moonD = clamp(dot(nDecal, mdir), 0.0, 1.0);
+  float upShare = uFlat > 0.5 ? 1.0 : ${DECAL_MOON_UPRIGHT_SCALE.toFixed(3)};
+  float lampD = length(vWorld.xz - uLampPos.xz);
+  float lampMask = smoothstep(${LANTERN_GROUND_RADIUS_M.toFixed(2)}, ${PROP_LANTERN_REACTION_RADIUS_M.toFixed(2)}, lampD);
+  // AD-R1: luma-abhaengige Daempfung — bereits helle Albedos duerfen nicht
+  // weiter Richtung Near-White wandern (sonst "glowing pebbles").
+  float ownLum = dot(toLinear(c.rgb), vec3(0.2126, 0.7152, 0.0722)); // rohe Albedo (AD-R2: nicht col nach Mist/Fog)
+  float brightTaper = 1.0 - smoothstep(${DECAL_MOON_BRIGHT_FROM.toFixed(2)}, ${DECAL_MOON_BRIGHT_TO.toFixed(2)}, ownLum);
+  vec3 moonTerm = vec3(${MOON_GROUND_TINT.map((v) => v.toFixed(2)).join(", ")})
+    * (${DECAL_MOON_AMBIENT.toFixed(3)} + ${DECAL_MOON_DIFFUSE.toFixed(3)} * moonD)
+    * upShare * lampMask * (1.0 - fog) * brightTaper * (1.0 - isMush);
+  gl_FragColor = vec4(toLinear(col) + moonTerm, 1.0);
 }
 `;
 
@@ -1018,6 +1124,11 @@ function buildDetailMesh(data: Float32Array, upright: boolean, atlasTex: THREE.T
       uFog: mood.uFog,
       uMist: mood.uMist,
       uTime: mood.uTime,
+      // K1: uLightDir = geteiltes Welt-Uniform (lights.ts setzt MOON_DIR);
+      // uLampPos wird in DetailLayer.update aus der gepatchten Laternen-
+      // Position gespiegelt (Fallback Kamera = Spieler-Anker).
+      uLightDir: mood.uLightDir,
+      uLampPos: { value: new THREE.Vector3() },
       uFlat: { value: upright ? 0 : 1 },
     },
     side: THREE.DoubleSide,
@@ -1273,6 +1384,14 @@ export class DetailLayer {
     for (const child of this.group.children) {
       const mat = (child as THREE.Mesh).material as THREE.ShaderMaterial;
       (mat.uniforms.uCamRight.value as THREE.Vector3).copy(camRight);
+      // K1: Laternen-Position fuer die Mond-Maske. applyLanternReaction haengt
+      // uLanternPos an dieses Material (erst nach dem ersten lights.update) —
+      // vorhandene Referenz spiegeln, sonst Kamera (= Spieler-Anker) als Naeherung.
+      const lamp = mat.uniforms.uLampPos?.value as THREE.Vector3 | undefined;
+      if (lamp) {
+        const src = mat.uniforms.uLanternPos?.value as THREE.Vector3 | undefined;
+        lamp.copy(src ?? camPos);
+      }
     }
   }
 }

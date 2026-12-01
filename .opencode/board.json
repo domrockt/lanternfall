@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33652,
+  "next": 33658,
   "cards": [
     {
       "id": 1,
@@ -54120,6 +54120,137 @@
       ],
       "created": "2026-12-01T18:55:06Z",
       "updated": "2026-12-01T20:03:49Z"
+    },
+    {
+      "id": 33652,
+      "title": "m11-render3d-decal-lichtterm K0: VERIFY-FIRST — Werte-Herkunft + Probe + Baseline",
+      "description": "details.ts DETAIL_VERT/FRAG + Materialaufbau gelesen; Mondfarbe/-richtung als Quellkopie verankert; scripts/m11-decal-lichtterm-probe.mjs mit vorab fixierten Gates; VORHER-Messung (JSON + 1280x720-Shot, Renderer-String, 0 JS-Fehler) committet. Abnahme: probe.json label=before vorhanden, Gates im Skriptkopf dokumentiert, Kein Produktionscode geaendert.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T19:24:34Z",
+          "by": "build",
+          "text": "todo → doing: K0 gestartet (verify-first, 20-min-Box)"
+        },
+        {
+          "at": "2026-12-01T20:06:49Z",
+          "by": "build",
+          "text": "doing → review: K0 done: Probe+Gates fixiert, VORHER-Baseline (game out dLuma -36,41 / 1,6% >=+6), Commit 295b5d91a"
+        },
+        {
+          "at": "2026-12-01T20:09:15+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33547, Merge branch m11-render3d-decal-lichtterm"
+        }
+      ],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T20:06:49Z"
+    },
+    {
+      "id": 33653,
+      "title": "m11-render3d-decal-lichtterm K1: Mond-/Hemisphere-Term in DETAIL_FRAG",
+      "description": "Lichtterm im Fragment (flache Decals Normale up, aufrechte Halme kamera-/windunabhaengig), Distanz-Fade wie vorhandene Ausblendung, c.a<0.5 discard + harte Kante unveraendert, kein Licht im Laternenkreis (keine Doppel-Aufhellung), isMush (Sprite 6) unveraendert. Abnahme: npx tsc --noEmit rc=0, Zwischenstand committet.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T20:06:49Z",
+          "by": "build",
+          "text": "todo → review: K1 done: Mond-/Hemisphaeren-Term in DETAIL_FRAG (uLightDir/uLampPos, Maske 2,45-5,5 m, isMush aus), Commit 855347c29"
+        },
+        {
+          "at": "2026-12-01T20:09:15+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33548, Merge branch m11-render3d-decal-lichtterm"
+        }
+      ],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T20:06:49Z"
+    },
+    {
+      "id": 33654,
+      "title": "m11-render3d-decal-lichtterm K2: Gates messen (Nachher)",
+      "description": "Probe label=after: dLuma Decal-Boden ausserhalb Laternenkreis >= +6 in >=60% der Pixel-Stichproben; innerhalb +-1 (vs before); Gras/Schilf-Luma -10..+15 %; Pilzlicht (6) +-1; Draw-Calls +0; neue Uniforms/Material <=2; p95 Frame-Zeit +<=0,1 ms; 0 JS-Fehler. Abnahme: probe.json after mit allen Gates, Renderer-String gueltig.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T20:06:49Z",
+          "by": "build",
+          "text": "todo → review: K2 done: alle Gates gruen (aussen +10,55/77,1%, innen 0,84, Gras +6,6/Schilf +5,6%, Pilz 0,0, Calls +0, +2 Uniforms, p95 0,3ms), Commit f080836a2"
+        },
+        {
+          "at": "2026-12-01T20:09:15+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33549, Merge branch m11-render3d-decal-lichtterm"
+        }
+      ],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T20:06:49Z"
+    },
+    {
+      "id": 33655,
+      "title": "m11-render3d-decal-lichtterm K3: Tests tests/m11-decal-lichtterm.test.ts",
+      "description": "Determinismus (gleicher Tick -> gleiches Bild), Quell-Pins fuer den Lichtterm, Grenz-Pins der drei Luma-Gates, Quell-Grep dass lights.ts/worldfield.ts/terrain.ts nicht im Diff sind. Abnahme: npx vitest run tests/m11-decal-lichtterm.test.ts gruen.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T20:06:49Z",
+          "by": "build",
+          "text": "todo → review: K3 done: 14 Tests gruen (Term/Maske/Determinismus/Luma-Grenzen/Fremd-Claims), Suite 5987/5987, Commit e18383f67"
+        },
+        {
+          "at": "2026-12-01T20:09:15+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33550, Merge branch m11-render3d-decal-lichtterm"
+        }
+      ],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T20:06:49Z"
+    },
+    {
+      "id": 33656,
+      "title": "m11-render3d-decal-lichtterm K4: NACHHER-Shots + AD-Abnahme",
+      "description": "1280x720 Nahband nachts ausserhalb + innerhalb Laternenkreis; AD (scene-review-vs-target) >=3,5/5: Kiesel/Laub/Halme als Formen lesbar, Boden nicht flaechig schwarz, Laternenkreis unveraendert, keine glowing pebbles. Abnahme: AD-Urteil + 2 Shots in shots/abnahme/.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T20:06:49Z",
+          "by": "build",
+          "text": "todo → review: K4: AD-R2 Lichtterm 4/5 PASS, Gesamtbild 3/5 (Sichtziele Kiesel/Laub/Halme + Aussenboden an Fremd-Claims detail-set.ts/worldfield); Term laut AD abnahmefaehig, Commit d87be2218"
+        },
+        {
+          "at": "2026-12-01T20:09:15+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33551, Merge branch m11-render3d-decal-lichtterm"
+        }
+      ],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T20:06:49Z"
+    },
+    {
+      "id": 33657,
+      "title": "m11-render3d-decal-lichtterm K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-decal-lichtterm.md mit Hebel, Werte-Herkunft, Vorher/Nachher-Tabelle, AD-Urteil, offenen Punkten; .lane-done mit Kernzahlen. Abnahme: Dateien committet, npm run build + npm test gruen.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T20:06:49Z",
+          "by": "build",
+          "text": "todo → review: K5 done: docs/lanes/m11-render3d-decal-lichtterm.md + .lane-done, Commit 38b84655e"
+        },
+        {
+          "at": "2026-12-01T20:09:15+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33552, Merge branch m11-render3d-decal-lichtterm"
+        }
+      ],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T20:06:49Z"
     }
   ]
 }
