@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 31062,
+  "next": 31087,
   "cards": [
     {
       "id": 1,
@@ -49383,6 +49383,86 @@
       "notes": [],
       "created": "2026-12-01T12:54:19Z",
       "updated": "2026-12-01T12:54:37Z"
+    },
+    {
+      "id": 31082,
+      "title": "m11-render3d-worldfield-nan-halt K1: Reproduktion ohne Shim (Probe + vorher.json, Commit vor Fix)",
+      "description": "scripts/m11-worldfield-nan-probe.mjs treibt heightNearest/cellAt mit NaN/±Infinity/1e30 ohne Shims; Beleg: Exception+Stack mit Datei/Zeile, Loop-Kill; JSON nach ~/games/.evidence/m11-render3d-worldfield-nan-halt/vorher.json; Commit als Anker VOR dem Fix. (lane #30787)",
+      "column": "done",
+      "assignee": "m11-render3d-worldfield-nan-halt",
+      "notes": [
+        {
+          "at": "2026-12-01T13:03:56Z",
+          "by": "build",
+          "text": "lane #30787, Merge a1b480de"
+        }
+      ],
+      "created": "2026-12-01T13:03:51Z",
+      "updated": "2026-12-01T13:03:56Z"
+    },
+    {
+      "id": 31083,
+      "title": "m11-render3d-worldfield-nan-halt K2: Fix in worldfield.ts (nicht-finite x/z an der Eintrittsstelle)",
+      "description": "Abnahme: Number.isFinite-Guard in heightNearest/cellAt/chunkAt vor jeder field[]-Indizierung; kein Throw; gueltige Samples bitgleich; nur src/render3d/worldfield.ts; Verhalten im Doku-Kopf. (lane #30788)",
+      "column": "done",
+      "assignee": "m11-render3d-worldfield-nan-halt",
+      "notes": [
+        {
+          "at": "2026-12-01T13:03:56Z",
+          "by": "build",
+          "text": "lane #30788, Merge a1b480de"
+        }
+      ],
+      "created": "2026-12-01T13:03:51Z",
+      "updated": "2026-12-01T13:03:56Z"
+    },
+    {
+      "id": 31084,
+      "title": "m11-render3d-worldfield-nan-halt K3: Regressionstest tests/render3d-worldfield-nan-halt.test.ts",
+      "description": "Abnahme: NaN/+Infinity/1e30 werfen nicht und liefern endliche Hoehen; Pins ueber N Seeds fuer gueltige Samples bitgleich; Assertion NICHT ans Ist anpassen. (lane #30789)",
+      "column": "done",
+      "assignee": "m11-render3d-worldfield-nan-halt",
+      "notes": [
+        {
+          "at": "2026-12-01T13:03:56Z",
+          "by": "build",
+          "text": "lane #30789, Merge a1b480de"
+        }
+      ],
+      "created": "2026-12-01T13:03:51Z",
+      "updated": "2026-12-01T13:03:56Z"
+    },
+    {
+      "id": 31085,
+      "title": "m11-render3d-worldfield-nan-halt K4: Ende-zu-Ende-Beleg 10 min Bot-Drift ohne Crash",
+      "description": "Abnahme: Probe ohne Shim, 10 min Drift, 0 Crashes/0 jsErrors, Frame-Zaehler waechst (Loop lebt), heightNearest im Korridor, Renderer=Mesa RPL-S (kein SwiftShader) im JSON; Vorher/Nachher gleiche Probe. (lane #30790)",
+      "column": "done",
+      "assignee": "m11-render3d-worldfield-nan-halt",
+      "notes": [
+        {
+          "at": "2026-12-01T13:04:01Z",
+          "by": "build",
+          "text": "review → done: lane #30790, Merge a1b480de (rebase auf d49ac0d6, K4-Beleg 10 min Drift 0 Crashes)"
+        }
+      ],
+      "created": "2026-12-01T13:03:51Z",
+      "updated": "2026-12-01T13:04:01Z"
+    },
+    {
+      "id": 31086,
+      "title": "m11-render3d-worldfield-nan-halt K5: Doku + tsc/build/Tests + .lane-done",
+      "description": "Abnahme: docs/lanes/m11-render3d-worldfield-nan-halt.md mit Stack/Fix/Testzahlen/Vorher-Nachher; npx tsc --noEmit + npm run build + volle vitest-Suite gruen; .lane-done 5-10 Zeilen. (lane #30791)",
+      "column": "done",
+      "assignee": "m11-render3d-worldfield-nan-halt",
+      "notes": [
+        {
+          "at": "2026-12-01T13:03:56Z",
+          "by": "build",
+          "text": "lane #30791, Merge a1b480de"
+        }
+      ],
+      "created": "2026-12-01T13:03:51Z",
+      "updated": "2026-12-01T13:03:56Z"
     }
   ]
 }
