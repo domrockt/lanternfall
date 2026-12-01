@@ -1,0 +1,107 @@
+# Lane m11-render3d-hit-evo-atlas — eigene Einschläge für die Evolutionswaffen
+
+**Ziel:** Den in `docs/lanes/m11-render3d-hit-waffen-id.md` (Offene Punkte,
+Punkt 2) belegten Rest schließen: der 8×8-Einschlag-Atlas ist mit **64/64
+voll**; die 4 Evolutionswaffen (`phoenix`, `eternal_winter`, `thorn_storm`,
+`wrath_pendulum`) und `lantern` fallen alle auf das Default-Tile 60
+(`flail-einschlag`) zurück. Diese Lane gibt ihnen eigene Einschlag-Tiles und
+erweitert den Atlas auf 8×10.
+
+Arbeitsstand: Branch `m11-render3d-hit-evo-atlas`, Worktree
+`/home/ai/games/lf-lanes/m11-render3d-hit-evo-atlas`.
+
+---
+
+## K0 VERIFY-FIRST — Ist-Atlas + Zielgeometrie (kein Probe-Edit)
+
+### Ist-Atlas (Readback aus `src/render3d/fx.ts` + Dateisystem)
+
+| Größe | Ist |
+|---|---|
+| Zellgröße | `FX_SPRITE_TILE_PX = 128` |
+| Raster | `FX_SPRITE_ATLAS_TILES = 8` → 8×8, **1024×1024 px** |
+| Belegte Slots | 59 gebundene Waffen-/Evo-Frames (`fxSpriteTiles()`) + 5 Basis-Einschläge (`fxHitImpactTiles()`) = **64/64** |
+| Format | `THREE.CanvasTexture` (Canvas 2D → **RGBA8**), `generateMipmaps = false`, `magFilter = Nearest`, `minFilter = Linear`, `NoColorSpace` |
+| VRAM | 1024·1024·4 B = 4 194 304 B = **4,0 MiB** (keine Mips im FX-Pfad) |
+| ASTC/KTX2 | **nicht** im FX-Atlas (KTX2/ASTC gibt es nur für den Gegner-Atlas `public/v2/enemies/atlas-combined.ktx2`, `src/render3d/sprites.ts`). Der FX-Atlas ist immer RGBA8 → RGBA8 ist hier der Worst Case, nicht ASTC. |
+| Dateien in `public/v2/fx/` | **83 PNG**, davon **9 Einschlag-Tiles** à 128×128 RGBA8 (5 Basis gebunden + `phoenix`, `eternal-winter`, `thorn-storm`, `wrath-pendulum` **vorhanden, aber ungebunden**; `lantern-einschlag` fehlt) |
+
+Belegt per `ls public/v2/fx/*.png | wc -l` = 83, PNG-IHDR der 9
+`*einschlag*`-Dateien = 128×128, depth 8, colorType 6 (RGBA8, non-interlaced).
+
+### Tile-Tabelle (Zitat `src/render3d/fx.ts`, Ist)
+
+```ts
+export const FX_SPRITE_TILE_PX = 128;
+export const FX_SPRITE_ATLAS_TILES = 8;
+export const FX_SPRITE_ATLAS_PX = FX_SPRITE_TILE_PX * FX_SPRITE_ATLAS_TILES; // 1024
+...
+export const FX_HIT_IMPACT_BASES: readonly string[] = [
+  "ember-einschlag", "flail-einschlag", "frost-einschlag",
+  "thorn-einschlag", "storm-einschlag",
+];
+export const FX_HIT_IMPACT_DEFAULT_BASE = "flail-einschlag";
+export function fxHitImpactTiles(): readonly FxSpriteTileRef[] {
+  const base = fxSpriteTiles().length; // 59
+  return FX_HIT_IMPACT_BASES.map((b, i) => ({ name: `${b}-f0`, tile: base + i }));
+}
+```
+
+→ Tile **59 ember, 60 flail (Default), 61 frost, 62 thorn, 63 storm**.
+
+### `SIM_WEAPON_ID`-Tabelle (Zitat `src/sim/events.ts`, Ist)
+
+```ts
+export const SIM_WEAPON_ID = {
+  NONE: -1, ember: 1, flail: 2, frost: 3, thorn: 4, storm: 5, lantern: 6,
+} as const;
+export const SIM_WEAPON_ID_BY_ID = {
+  ember: 1, flail: 2, frost: 3, thorn: 4, storm: 5, lantern: 6,
+};
+export function simWeaponIdOf(weaponId) { ... } // unbekannt → NONE
+```
+
+`phoenix`/`eternal_winter`/`thorn_storm`/`wrath_pendulum` fehlen → `NONE` →
+Renderer-Default Tile 60. `lantern` hat eine ID (6), aber **kein**
+Einschlag-Tile → ebenfalls Default 60 (siehe Tabelle in
+`m11-render3d-hit-waffen-id.md`).
+
+### Zielgeometrie (VOR dem Bake festgelegt)
+
+**8 Spalten × 10 Zeilen = 80 Slots**, weiter 128-px-Zellen (kein Upscale,
+kein Downscale der gebackenen Tiles), weiter RGBA8-Canvas ohne Mips.
+
+| Rechnung | Wert |
+|---|---|
+| Neu: 1024 × 1280 px | 1 310 720 px |
+| VRAM RGBA8 | 1 310 720 · 4 B = 5 242 880 B = **5,0 MiB** |
+| Delta gegen Ist | **+1,0 MiB** (+25 %) |
+| Reserve mit Mip-Kette (×4/3) | 6 991 573 B ≈ **6,7 MiB** → Delta **+2,7 MiB** |
+
+**Entscheidung:** 8×10 ist sicher im Budget (`+1,0 MiB` RGBA8, `+2,7 MiB`
+inkl. hypothetischer Mips — beides ≪ **+8 MB** Obergrenze). 16×8 (128 Slots,
+8 MiB = +4 MiB) wäre ebenfalls im Budget, verschwendet aber 59 Slots; 8×10
+nutzt 69/80 und lässt 11 Slots Reserve für spätere Evos (`thunder_seal`,
+`soul_beacon`) bzw. weitere Formen. Spaltenzahl bleibt **8**, damit die
+Tile-Indizes 0…63 unverändert bleiben (nur der Shader braucht zusätzlich die
+Zeilen-/Höhenkonstante für `v`).
+
+### Ziel-Mapping (K2)
+
+| Waffe | Sim-ID | Tile | Atlas-Basis | Tint |
+|---|---|---|---|---|
+| ember | 1 | 59 | `ember-einschlag` | 18 flame |
+| flail | 2 | 60 (Default) | `flail-einschlag` | `HIT_COLOR` (19) |
+| frost | 3 | 61 | `frost-einschlag` | 9 paleMist |
+| thorn | 4 | 62 | `thorn-einschlag` | 31 marshLight |
+| storm | 5 | 63 | `storm-einschlag` | 11 boneLight |
+| **lantern** | 6 | **64** | `lantern-einschlag` | 21 lantern |
+| **phoenix** | **7** | **65** | `phoenix-einschlag` | 18 flame (heißer Kern 20 amber) |
+| **wrath_pendulum** | **8** | **66** | `wrath-pendulum-einschlag` | 26 hotRed |
+| **eternal_winter** | **9** | **67** | `eternal-winter-einschlag` | 9 paleMist |
+| **thorn_storm** | **10** | **68** | `thorn-storm-einschlag` | 31 marshLight |
+| unbekannt/fehlend | -1 | 60 | `flail-einschlag` | `HIT_COLOR` |
+
+Stabile, nie wiederverwendete IDs: 7–10 sind neu und werden nicht neu belegt.
+`thunder_seal`/`soul_beacon` bleiben bewusst außen vor (kein Einschlag-Artwork
+vorhanden, nicht Teil des Briefings) → offener Punkt.

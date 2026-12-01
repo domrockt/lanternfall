@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33077,
+  "next": 33123,
   "cards": [
     {
       "id": 1,
@@ -52165,6 +52165,66 @@
       ],
       "created": "2026-12-01T16:25:21Z",
       "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 33117,
+      "title": "m11-render3d-hit-evo-atlas K0 VERIFY-FIRST: Atlas-Ist + Zielgeometrie + VRAM",
+      "description": "Ist-Atlas zaehlen (Slots, Zellgroesse, Format, VRAM), Tile- und SIM_WEAPON_ID-Tabelle zitieren, Zielgeometrie mit VRAM-Rechnung VOR dem Bake festlegen (<= +8 MB). Kein Probe-Edit. Abnahme: Beleg-Tabelle in docs/lanes/m11-render3d-hit-evo-atlas.md + Commit.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T17:04:20Z",
+          "by": "build",
+          "text": "backlog → doing: K0 VERIFY-FIRST gestartet: Ist-Atlas + Zielgeometrie."
+        }
+      ],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T17:04:20Z"
+    },
+    {
+      "id": 33118,
+      "title": "m11-render3d-hit-evo-atlas K1 VORHER: Readback 4 Evos + lantern = Tile 60",
+      "description": "Readback mit phoenix/eternal_winter/thorn_storm/wrath_pendulum/lantern: alle spriteTile=60, 0 JS-Fehler. Beleg JSON in ~/games/.evidence/m11-render3d-hit-evo-atlas/ + Kontaktbogen shots/abnahme/m11-hit-evo-atlas-*.png. Abnahme: JSON + Bild + Commit.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T17:04:17Z"
+    },
+    {
+      "id": 33119,
+      "title": "m11-render3d-hit-evo-atlas K2 Bake + Mapping: 5 Evo-Einschlaege",
+      "description": "5 neue Einschlag-Tiles backen (scripts/m11-fx-hit-evo-atlas-bake.mjs, Palette-SSOT, harte Alpha, Luma<=250), Atlas 8x10, SIM_WEAPON_ID 7-11 + fx.ts Tabellen; Basis 59-63 unveraendert, Default 60. Abnahme: Bake-Report 0 Verstoesse + tsc rc=0 + Commit.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T17:04:17Z"
+    },
+    {
+      "id": 33120,
+      "title": "m11-render3d-hit-evo-atlas K3 Tests: tests/render3d-hit-evo-atlas.test.ts",
+      "description": "5 neue IDs -> eigenes Tile; 6 Basis-Tiles unveraendert; unbekannt -> 60/HIT_COLOR; Atlas-Readback keine 64/64-Ueberbelegung, Format/VRAM im Budget, keine dunklen Inseln <=2 px; 2 Bakes SHA-gleich. Abnahme: npx vitest run tests/render3d-hit-evo-atlas.test.ts gruen + Commit.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T17:04:17Z"
+    },
+    {
+      "id": 33121,
+      "title": "m11-render3d-hit-evo-atlas K4 NACHHER: gemeinsamer Frame + AD >=3,5/5",
+      "description": "Frame mit phoenix + eternal_winter: zwei verschiedene unterscheidbare Tiles, 0 JS-Fehler, AD-Sichturteil >=3,5/5 (Feuer vs Eis auf einen Blick), Build rc=0, tsc rc=0, Suite gruen. Abnahme: Beleg JSON + shot + AD-Urteil + Commit.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T17:04:17Z"
+    },
+    {
+      "id": 33122,
+      "title": "m11-render3d-hit-evo-atlas K5 Abschluss: Doku + .lane-done",
+      "description": "Doku vollstaendig, offene Punkte ehrlich gelistet, .lane-done (5-10 Zeilen + Messwerte) committet. Abnahme: .lane-done im Commit, git status --ignored sauber.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-01T17:04:17Z",
+      "updated": "2026-12-01T17:04:17Z"
     }
   ]
 }
