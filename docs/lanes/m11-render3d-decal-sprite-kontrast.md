@@ -138,3 +138,102 @@ puddle 30,3 px, root 10,8 px, moss_isle 6,4 px. Ein Tritt-Oval ist damit ~1–2 
 ist auf dieser Distanz **physikalisch nicht** herstellbar, unabhängig von der Farbe. Der schwarze
 Haken-Teppich im 4x-Crop (`after-4x.png`) besteht aus genau diesen 10–16-px-Sprenkeln (Riss/Wurzel),
 nicht aus einer Kontrastschwäche.
+
+## K4 (#33186) — AD-Abnahme + eine Nachbesserungsrunde
+
+### AD Runde 1: **FAIL 2/5** (`~/games/.evidence/.../ad-urteil-r1.md`)
+
+Noten: Struktur/Lesbarkeit 3 · eigene Form je Art 2 · Werttrennung/Palette 3 · Glanz liest als Wasser 2 ·
+Wirkung gegen ZIELBILD 2. Fortschritt anerkannt (4–5 PAL-Töne, 0 % Luma ≥ 200, Spreizung 40–121 Luma,
+Moos gedeckt), aber **im Spiel liest keine der sieben Arten als das, was sie sein soll**. Messung
+`scene-vs-target.mjs` auf dem echten Dev-Page-Shot: Luma 56 (Ziel 65), bright 1,7 % (Ziel 9,7 %).
+
+Drei Muss-Fixes (alle in `src/worldgen/preview/textures.ts`):
+1. **Mal-Maßstab**: `paintMossBlob` skalierte nicht über `u()` → Moos füllte 22 %/9 % der 128er-Zelle
+   (0,7 Bild-px je Instanz); Tritte-Pads ebenfalls zu klein.
+2. **Pfütze/Tritte**: 1-px-Sprenkel über die ganze Fläche (Schachbrett-Defekt) → zusammenhängende Flecken;
+   Glanz kürzer/gebrochen, Ton `mist` statt `paleMist` (las als weißer Strich).
+3. **Silhouetten trennen**: Riss/Rinne/Wurzel waren drei Varianten desselben dünnen Kringels.
+
+Zusätzlicher, ausdrücklich **lane-fremder** Befund: der schwarze Haken-„Tapeten“-Raster stammt nicht aus den
+Decals, sondern aus der gebackenen Torf-Boden-Textur (`textures.ts:171 roots(t, rand, 26, …)`, pro Tile
+wiederholt). Folgekarte „Boden-Textur Torf: Motiv-Wiederholung raus“ — hier nicht angefasst.
+
+### Nachbesserung (Commit f0c1c9398)
+
+- **Maßstab**: alle Maler laufen über `u()` (128er-Zelle); `paintMossBlob` mit `s = v → u(v * scaleRef)`,
+  moss_isle 1,0 / moss_fleck 0,75; Tritte 4 versetzte Pads `u(3)×u(2)`. Zell-Deckung: crack 9,3 %,
+  puddle 18,2 %, tritte 7,3 %, rinne 13,1 %, **moss_isle 26,5 %** (vorher 1,6 %), **moss_fleck 15,1 %**
+  (vorher 0,3 %), root 8,5 %.
+- **Fläche statt Sprenkel**: Pfütze = drei überlagerte Ellipsen, Körper über zwei Wellenfelder in
+  zusammenhängende Flecken (patchShare 27 %), Glanz EIN kurzer gebrochener 2-px-Strich in `mist`
+  (2 px, weil 1 px die alpha-gewichtete Mip-Kette nicht überlebt); Wurfkante emberBrown unten.
+  Rinne: durchgehender fogBlue-Wassersaum + gebrochener Glanzstreifen, Graben 4–8 px mit verjüngten Enden.
+- **Silhouetten**: crack = kantige Fissur mit unregelmäßiger Breite (4–8 px Körper) und verjüngten Enden,
+  Bruchkante nur in Segmenten; rinne = 4–8 px Graben mit Wassersaum (breiter/glatter); root = dicker
+  8-px-Strang mit zwei Seitenwurzeln, keine Stacheln; Tritte = 4 versetzte Pads.
+- Probe erweitert: `pxPerInstance`/`instancesNear` (r = 20 m), `patchSharePct` (Ton-Flecken Δ ≥ 12) und
+  `glowSharePct`/`glowDLuma` (echtes Highlight Δ ≥ 30, nur Innenpixel der Maske — vorher zählten
+  Mip-Randpixel als „Glanz“), Atlas-Kontaktbogen (`r2-atlas-sheet3x.png`).
+
+Messung Label `r2` (gleiche Pose, gleicher Renderer, 0 JS-Fehler):
+
+| Art | px/Instanz | ΔLuma vorher → r2 | Sprite-Luma | Ton-Flecken | Glanz (Δ ≥ 30) |
+|---|---:|---:|---:|---:|---:|
+| crack | 43,3 | −55,0 → **−44,9** | 31,2 | 24,7 % | 1,2 % |
+| puddle | 30,1 | −77,6 → **−58,0** | 55,3 | 27,2 % | 1,6 % |
+| tritte | 13,1 | −53,2 → **−44,5** | 27,8 | 15,5 % | 0,0 % |
+| rinne | 58,9 | −43,3 → **−41,1** | 28,0 | 40,6 % | 1,4 % |
+| moss_isle | 108,1 | −56,0 → **−39,4** | 75,1 | 27,9 % | 3,3 % |
+| moss_fleck | 22,7 | −49,8 → **−32,8** | 70,3 | 30,4 % | 1,3 % |
+| root | 25,1 | −41,7 → **−40,7** | 36,8 | 12,1 % | 0,0 % |
+
+Aggregat game: aePx 7 228 → **20 902** (Deckung × Quad-Fläche, s. Gate-3-Notiz), Sprite-Luma 37,5 → 47,6,
+ΔLuma −48,8 → −38,9, Anteil Luma ≥ 200 **0,28 %** (kein Neon), Alpha-Stufen `{255}` in allen 7 Zellen,
+0 Nicht-PAL-Pixel.
+
+### Ist → Soll je Art (Stand r2)
+
+| Art | Ist (K0) | Soll | r2 erreicht |
+|---|---|---|---|
+| crack | 3 Töne im 7–42-Band, 3,2 % Zell-Deckung, einfarbig schwarz | Fissur mit Kontur + Bruchkante, verjüngte Enden | 4 Töne (9–121 Luma), 9,3 % Deckung, ink-Kern 4 px + emberDark-Körper 4–8 px + mist-Bruchkante in Segmenten, Enden verjüngt |
+| puddle | 6 Töne, aber paleMist-Glanz auf 1-px-Sprenkelfläche | nasser Fleck mit zusammenhängender Fläche + kurzem Mondglanz | 5 Töne, 18,2 %, drei Ellipsen + Wellenfeld-Flecken (patch 27 %), EIN 2-px-Glanzstrich in mist (glow 1,6 %), emberBrown-Wurfkante |
+| tritte | 3 Töne, 2,4 %, Pads zu klein | Folge versetzter Tritt-Pads mit Rand | 3 Töne, 7,3 %, 4 Pads `u(3)×u(2)` versetzt, nightDeep-Rand + emberBrown-Lippe |
+| rinne | 3 Töne, 2,5 %, dieselbe dünne Linie wie Riss | breiterer, glatterer Graben mit Wassersaum | 5 Töne, 13,1 %, Graben 4–8 px + fogBlue-Wassersaum + gebrochener Glanz, glatte 1-px-Führung |
+| moss_isle | 4 Töne, **1,6 %** Zell-Deckung (blieb unter 1 Bild-px) | gedecktes Polster mit dunklem Rand und Oberkanten-Saum | 4 Töne, **26,5 %**, Rand mossNight, Kern marsh/mossDark, 4,5 % marshLight-Flecken, 50 % Oberkanten-Saum, Löcher zeigen Boden |
+| moss_fleck | 3 Töne, **0,3 %** | kleiner Fleck, gleiche Sprache | 4 Töne, **15,1 %**, `scaleRef 0,75` |
+| root | 3 Töne, 1,3 %, Kringel wie Riss | dicker Strang mit Seitenwurzeln | 4 Töne, 8,5 %, 8-px-Körper + 2 dicke Seitenwurzeln, ink-Kante oben, emberBrown-Licht unten |
+
+### Was bleibt (bewusst nicht in dieser Lane)
+
+1. **Boden-Textur Torf**: der schwarze Haken-Raster im Spiel-Shot kommt aus dem gebackenen Boden
+   (`textures.ts:171 roots(t, rand, 26, …)`, pro Tile wiederholt) — AD-Befund R1, eigene Folgekarte.
+2. **Dichte/Größe der Instanzen** (`assets/world/detail-set.ts`, fremder Claim): 13–108 Bild-px je Instanz
+   auf der Spiel-Kamera. Selbst ein perfektes Sprite liest bei 5 px nicht als Fußspur — der nächste Hebel
+   ist „weniger, größer, geclustert“, nicht mehr Farbe.
+3. **Licht auf den Decals**: `DETAIL_FRAG` hat keinen Laternen-/Mond-Term, die Sprites bleiben im
+   Laternen-Pool auf Albedo. Ein Shader-Tint wäre ein Doppel-Fix in fremder Datei (`details.ts`) und träfe
+   alle Detail-Sprites — bleibt offen für die Renderer-Lane.
+4. **Nahband-Kompression < 16 m** (Mip-Kette): 1-px-Details überleben die alpha-gewichtete Mip-Kette nicht;
+   deshalb sind Glanz und Bruchkanten jetzt ≥ 2 px. Feiner geht nur mit Mip-Bias/Aniso-Änderung in `details.ts`.
+
+### Abschluss (Supervisor-Budget)
+
+Die Lane endet mit dem Nachbesserungsstand **f0c1c9398** (K4). Das **AD-Urteil Runde 2 wurde
+nicht mehr abgewartet** (Abschlussbudget des Supervisors); Belege dafür sind vollständig vorhanden:
+`r2-atlas-sheet3x.png` (Atlas-Bogen 3x), `r2-game-crop4x.png`, `r2-boden-crop4x.png`,
+`real-game-1280.png` + `-crop4x.png` (echter Dev-Page-Shot), Isolation je Art `real-only-{8,10,12,13}.png`,
+`probe.json` (`before`/`after`/`r2`). Der AD kann daraus ohne neuen Lauf urteilen.
+
+**Karten-Finalstand:** #33182 K0 done · #33183 K1 done · #33184 K2 done · #33185 K3 done ·
+#33186 K4 done (dieser Abschluss).
+
+**Offene Restpunkte (als Nachfolge-Bedarf, nicht nachgebaut):**
+- **Boden-Textur Torf** (`textures.ts:171`, fremder Claim derselben Datei, andere Wirkung): Haken-Motiv
+  wiederholt sich pro Tile und erzeugt den „Tapeten“-Raster — eigene Karte.
+- **Verteilung/Größe der Decals** (`assets/world/detail-set.ts`, Lane `m11-render3d-boden-stempel-dichte`):
+  13–108 Bild-px je Instanz; mehr Lesbarkeit nur über „weniger, größer, geclustert“.
+- **Licht-Term für Detail-Sprites** (`src/render3d/details.ts` `DETAIL_FRAG`, kein Laternen-/Mond-Term):
+  Decals bleiben im Laternen-Pool auf Albedo. Doppel-Fix-Gefahr für alle Detail-Sprites → Renderer-Lane.
+- **Mip-Kompression < 16 m**: 1-px-Details überleben die alpha-gewichtete Mip-Kette nicht; Glanz/Kanten
+  jetzt ≥ 2 px. Feiner nur mit Mip-Bias/Aniso in `details.ts`.

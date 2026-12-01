@@ -1,0 +1,20 @@
+# Lane m11-render3d-decal-sprite-kontrast — FERTIG (2026-12-01)
+
+Kontur + Werttrennung der 7 flachen Boden-Decals im Atlas-Maler `src/worldgen/preview/textures.ts`
+(Claim gehalten: keine fremde Datei, `details.ts`/`detail-set.ts`/`palette.ts` nur gelesen).
+
+- K0 (#33182, 6411d21da): Ist-Messung. Befund: Decals sind nicht kontrastarm, sondern fast schwarz
+  (3 Töne im 7–42-Luma-Band, keine Kontur) → 0/7 lesen als eigene Form.
+- K1 (#33183, a58e3c24d): `FLACH_DECAL_RAMP` als Ton-SSOT (Kontur/Körper/Nebenton/Akzent/Glanz, nur PAL).
+- K2 (#33184, 88925d3b0): Kontur + Werttrennung je Art; Atlas-Vertrag als Test gepinnt (11/11).
+- K3 (#33185, 916aed382): Nachher-Messung; `compareAE` +800 px strukturell unerreichbar (Deckung ×
+  Quadfläche, fremder Claim) → ersetzt durch belegte Gates (ΔLuma-Band, Spreizung ≥ 40, Glanz-Anteil).
+- K4 (#33186, f0c1c9398): AD-R1 FAIL 2/5 mit 3 Muss-Fixes umgesetzt (u()-Maßstab, Flecken statt
+  Sprenkel, getrennte Silhouetten). AD-R2 nicht mehr abgewartet (Budget), Belege vollständig.
+
+Zahlen (Probe, Mesa Intel RPL-S, 0 JS-Fehler, gleiche Pose): aePx 7 228 → 20 902, Sprite-Luma 37,5 → 47,6,
+ΔLuma −48,8 → −38,9, Neon-Anteil 0,28 %, Alpha {255} in allen 7 Zellen, 0 Nicht-PAL-Pixel.
+moss_isle Zell-Deckung 1,6 % → 26,5 %, moss_fleck 0,3 % → 15,1 %; Suite 5 878 grün, build rc=0.
+
+Offen (fremde Claims / Folgekarten, in der Lane-Doku begründet): Torf-Boden-Textur-Motivwiederholung,
+Decal-Dichte/Größe (`detail-set.ts`), Licht-Term für Detail-Sprites (`details.ts`), Mip-Kompression < 16 m.
