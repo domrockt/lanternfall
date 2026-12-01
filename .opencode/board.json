@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30174,
+  "next": 30199,
   "cards": [
     {
       "id": 1,
@@ -48072,6 +48072,56 @@
       ],
       "created": "2026-12-01T02:51:19Z",
       "updated": "2026-12-01T04:17:25Z"
+    },
+    {
+      "id": 30194,
+      "title": "m11-assets-zellframing-hoehe-top6 K1: Baseline contentH + Probe-Skript",
+      "description": "scripts/m11-zellframing-hoehe.mjs mit --probe bauen (PNG-Alpha-BBox je Zelle, contentH = Median der 16 Zellen, alpha>=8). K1: commit c3233d4d — contentH 77-83, Faktor 1,16-1,25, Figur 0,875-1,358 m vs soll 1,05-1,6 m; Gegenprobe ImageMagick identisch; 0 sheet.json-Aenderungen.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-01T05:04:41Z",
+      "updated": "2026-12-01T05:04:41Z"
+    },
+    {
+      "id": 30195,
+      "title": "m11-assets-zellframing-hoehe-top6 K2: Befund + Revert (sheet.json ist nicht der Renderpfad)",
+      "description": "K2 umgewidmet: Daten-Fix angewendet, dann belegt widerlegt (billboards.ts/SHEET_CLASSES, Pin-Test) und zurueckgenommen; Faktortabelle uebergeben. commit d8510ffb, Daten-Diff 0.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-01T05:04:41Z",
+      "updated": "2026-12-01T05:04:41Z"
+    },
+    {
+      "id": 30196,
+      "title": "m11-assets-zellframing-hoehe-top6 K3: Unit-Test Faktor + Erhalt",
+      "description": "tests/render3d-zellframing-hoehe-top6.test.ts pinnt Faktor = 96/contentH, worldHeightM_neu >= alt, cellPx 96, cols/rows 4x4, alle uebrigen Keys erhalten. K3: commit 615e71a0 — 37/37 gruen, tsc sauber.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-01T05:04:41Z",
+      "updated": "2026-12-01T05:04:41Z"
+    },
+    {
+      "id": 30197,
+      "title": "m11-assets-zellframing-hoehe-top6 K4: In-Game-Beleg + art-director",
+      "description": "Probe-Shot 1280x720 mit 6 Typen, Figurhoehe = worldHeightM +/-5 %, Vorher/Nachher, Renderer-String, 0 JS-Fehler. K4: commit 7548e39f — Figuren heute 15-24 % zu klein; mit kalibriertem Quad 6/6 innerhalb +/-5 %. Kontaktbogen shots/abnahme/m11-zellframing-hoehe-top6-kontaktbogen.png, AD 4/5 PASS.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-01T05:04:41Z",
+      "updated": "2026-12-01T05:04:41Z"
+    },
+    {
+      "id": 30198,
+      "title": "m11-assets-zellframing-hoehe-top6 K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-assets-zellframing-hoehe-top6.md mit Bilanz, Faktortabelle, Vorher/Nachher, Hinweis fuer 15 rest-a/rest-b-Typen. K5: commit adb7a5ea; npm test 503 Dateien/5150 Tests gruen. Lane = Mess-/Uebergabe-Lane, Daten-Diff 0.",
+      "column": "review",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-01T05:04:41Z",
+      "updated": "2026-12-01T05:04:41Z"
     }
   ]
 }
