@@ -108,4 +108,50 @@ Suite: `npx tsc --noEmit` rc=0, `npm test` **500 Dateien / 5102 Tests gruen** (r
 Belege: `~/games/.evidence/m11-assets-zellframing-rest-a/probe-nachher-k3.json`,
 `sheets-vorher.json` / `sheets-nachher.json`, Logs `~/tmp/m11-assets-zellframing-rest-a/k3-*.log`.
 
+## K4 — Sicht + Doku
+
+Sicht-Belege (in git, `shots/abnahme/`):
+
+- `m11-zellframing-rest-a-kontaktbogen.png` — 8 Typen, je Typ **vorher** (oben) und **nachher**
+  (unten), 3x-Nearest, S-Richtung Frame 0-3, Zellkante jeweils am Bildrand der Zelle. Vorher
+  beruehren Koepfe/Fuesse/Fluegel den Zellrand, nachher steht rundum transparenter Rand.
+- `m11-zellframing-rest-a-ingame.png` — echter Renderpfad (`/render3d/index.html?sim=bind&probe=1&res=host`),
+  1280x720; die 8 Typen per Debug-Inszenierung (`__lf3dSimBind.source.spawnAt`, kein Spielverhalten
+  geaendert) um den Spieler gestellt.
+- `m11-zellframing-rest-a-ingame-crop.png` — 1,8x-Nearest-Crop derselben Aufnahme; darin klar
+  erkennbar: **abom** (rot), **voidcaller** (schwarze Robe, orange Amulett), **gargoyle** (grau);
+  im Vollbild zusaetzlich **lich** (blaue Robe/Krone), **imp** (orange), ein weiterer grauer
+  Humanoid (ghoul/gargoyle) und ein Flieger — alle stehend mit sichtbaren Fuessen, keine
+  angeschnittenen Gliedmassen.
+
+Renderer-Beleg (`~/games/.evidence/m11-assets-zellframing-rest-a/ingame-shot.json`):
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — **Mesa Intel RPL-S, kein
+SwiftShader**, 0 JS-Fehler (pageerror + console.error) im Boot und im Shot-Zeitraum.
+
+Abnahme-Urteil des art-director: **4/5 — Abnahme erfuellt** (Kriterium >= 4/5).
+
+- Eigene AD-Messung aller vier Kanten (x=0, x=95, y=0, y=95): **0 opake Pixel in allen 16 Zellen
+  je Typ** — nicht nur TOP/BOT.
+- Vorher echte Anschnitte belegt (lich-Krone flach, imp Fluegelspitzen, bat Fluegel rechts, ghoul
+  Koepfe oben, abom Faust/Unterarm, gargoyle Flosse); nachher alle Gliedmassen vollstaendig.
+- Figur wurde **nicht weicher** (Inhalt 83-87 von 96 px hoch, vorher 96 = beschnitten), Palette je
+  Typ intakt (voidcaller weiterhin dunkle Robe + oranges Amulett, kein Grau).
+- In-Game: abom (rot) klar lesbar, Arme/Beine/Zehen vollstaendig, Silhouette + Akzentfarbe gegen den
+  Torfboden eindeutig, Schatten getrennt.
+
+**Offener Nebenbefund (kein Blocker, AD „nachbessern"):** `worldHeightM` ist unveraendert, das
+Billboard haengt an der vollen 96er-Zelle. Weil die Figur jetzt ~83-87 px statt 96 px fuellt,
+erscheinen die Gegner ~10-13 % kleiner (schmal: reaper_bat 93 -> 67 px Breite, voidcaller 75 -> 60).
+Abom liegt im Shot bei ~7,1 % Bildhoehe, das Zielband fuer 1,5 m ist 8,2-10,9 % — also **knapp unter
+Band**. Relativgroessen untereinander bleiben konsistent.
+Bewusst NICHT in dieser Lane geheilt: `worldHeightM` gehoert zum Sheet-Vertrag, den K3 als
+unveraendert pinnt; nur 8 von 22 Typen zu skalieren wuerde die Typen untereinander verschieben (die
+Schwester-Lane top6 hat dasselbe Thema). Vorschlag als Folge-Job: `worldHeightM` je Typ mit
+`96/InhaltsH` kompensieren oder das Billboard an die Inhalts-Bbox statt an die Zelle haengen —
+**einmal fuer alle Typen**, nicht je Lane.
+
+Folgebedarf als Zeile in `~/.dispatch/requests.md` eingetragen.
+
+
+
 
