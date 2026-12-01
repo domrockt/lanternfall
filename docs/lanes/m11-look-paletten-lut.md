@@ -293,7 +293,9 @@ convert <bild>.png -format %c histogram:info:- | sort -rn | head
 
 | Beleg | Pfad |
 |---|---|
-| Nachher-Shots 3 Seeds (1280×720, Welt ohne HUD) | `~/games/.evidence/m11-look-paletten-lut/after-<seed>-seed<seed>-world.png` + `after-<seed>.json` |
+| Nachher-Shots 3 Seeds R2 (1280×720, Welt ohne HUD) | `~/games/.evidence/m11-look-paletten-lut/after2-<seed>-seed<seed>-world.png` + `after2-<seed>.json` |
+| Nachher-Shots R1 (Dither 0,03, vor R2) | `~/games/.evidence/m11-look-paletten-lut/after-<seed>-…-world.png` |
+| Rot-A/B im SELBEN Frame (LUT an/aus) | `~/games/.evidence/m11-look-paletten-lut/redlive-lut-{an,aus,an2}.png` |
 | Vorher-Shots 3 Seeds | `~/games/.evidence/m11-look-paletten-lut/before-<seed>-…-world.png` |
 | Rot-Kontrollen t=40 s (`?lut=0` / LUT an) | `red40-nolut-*` / `red40-*` |
 | **Kontaktbogen VORHER \| NACHHER \| Vorbild Stufe 3** | `shots/abnahme/m11-look-lut-vergleich.png` (in git) |
@@ -301,6 +303,18 @@ convert <bild>.png -format %c histogram:info:- | sort -rn | head
 
 **Kontaktbogen:** `montage -label … before-90210-…-world.png after-90210-…-world.png
 ~/games/.lookdev/shots/lookdev-stage3.png -tile 3x1 -geometry 640x360+6+6`.
+
+### R2-Messung (3 Seeds, nach Hue-Band + Dither 0,01)
+
+```json
+{"seed":90210,"palette_pct":100.0,"luma_mean":52.5,"focal_ratio":1.14,"warm_pct":5.8,"green_pct":74.5,"value_steps":3,"edge_pct":2.0,"flat_run_pct":44.9}
+{"seed":90211,"palette_pct":100.0,"luma_mean":52.4,"focal_ratio":1.13,"warm_pct":5.8,"green_pct":74.7,"value_steps":3,"edge_pct":2.0,"flat_run_pct":45.6}
+{"seed":90212,"palette_pct":100.0,"luma_mean":52.4,"focal_ratio":1.13,"warm_pct":5.7,"green_pct":74.7,"value_steps":3,"edge_pct":1.9,"flat_run_pct":45.5}
+```
+
+Gegenüber R1 (Dither 0,03): `flat_run` 47,4 → 45,5, `luma` 53,1 → 52,4 (kein
+Gitter mehr, s. 4×-Crop in K2). `drawCalls` 36–38, 0 JS-Fehler, Renderer Mesa
+Intel. Seed 90210 meldet `seedPatched:false` (er IST der Default-Seed 90210).
 
 ### Schalter-A/B `?lut=0` (Gate: liefert das Vorher-Bild)
 
