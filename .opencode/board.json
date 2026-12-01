@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32735,
+  "next": 32775,
   "cards": [
     {
       "id": 1,
@@ -51181,6 +51181,142 @@
       ],
       "created": "2026-12-01T15:36:51Z",
       "updated": "2026-12-01T15:37:11Z"
+    },
+    {
+      "id": 32769,
+      "title": "m11-render3d-simsource-debug-spawn K0: VERIFY-FIRST Debug-API/Seed-Ist",
+      "description": "Belegen, was src/render3d/simSource.ts heute an Debug-API exportiert (__lf3dSimBind, debug*-Methoden, Spawn-Pfade) und welchen Seed/RNG-Hebel die echte Spawn-Kette nutzt. Abnahme: Doku-Absatz mit Signaturen + Zitaten (Datei:Zeile) + Entscheidung, ob K1-K3 Restdefizit bleiben.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T15:02:14Z",
+          "by": "build",
+          "text": "todo → doing: K0 VERIFY-FIRST gestartet"
+        },
+        {
+          "at": "2026-12-01T15:28:31Z",
+          "by": "build",
+          "text": "doing → review: Commit 12d7722a9 – K0-Doku (Debug-API-Ist, kein Nicht-Boss-Spawn-Hook)."
+        },
+        {
+          "at": "2026-12-01T15:50:40+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32689, Merge branch m11-render3d-simsource-debug-spawn"
+        }
+      ],
+      "created": "2026-12-01T15:02:04Z",
+      "updated": "2026-12-01T15:28:31Z"
+    },
+    {
+      "id": 32770,
+      "title": "m11-render3d-simsource-debug-spawn K1: VORHER-Probe 1280x720 sichtbare Gegner im Laternenkreis",
+      "description": "scripts/m11-debug-spawn-near-player-probe.mjs: 1280x720, ?sim=bind + Kamera game, fester Seed, zaehlt sichtbare Gegner im Laternenkreis (Messmethodik der Lesbarkeits-Lanes nur lesen). Abnahme: VORHER-Wert + PNG-Beleg nach ~/games/.evidence/ dokumentiert, Commit VOR dem Fix.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T15:28:31Z",
+          "by": "build",
+          "text": "todo → review: Commit aa1324b08 – K1 Probe+Beleg, VORHER 13 Nahband / 7-9 <=9m, '0' war Level-Up-Modal."
+        },
+        {
+          "at": "2026-12-01T15:50:40+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32690, Merge branch m11-render3d-simsource-debug-spawn"
+        }
+      ],
+      "created": "2026-12-01T15:02:04Z",
+      "updated": "2026-12-01T15:28:31Z"
+    },
+    {
+      "id": 32771,
+      "title": "m11-render3d-simsource-debug-spawn K2: Fix debugSpawnEnemyNearPlayer(typ,n,seed) in simSource.ts",
+      "description": "Deterministisch n Gegner eines Typs im Ring 3-8 m um die Spielerpose, begehbare Zellen (kein Wasser/ausserhalb), kein Eingriff in Tick/Wellen-Generator, nur ueber Debug-Bindung erreichbar. Abnahme: tsc rc=0, Signaturen in Doku.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T15:28:02Z",
+          "by": "build",
+          "text": "todo → doing: K2 Fix startet"
+        },
+        {
+          "at": "2026-12-01T15:31:10Z",
+          "by": "build",
+          "text": "doing → review: Commit 146c0f50e – Hook in simSource.ts, tsc rc=0."
+        },
+        {
+          "at": "2026-12-01T15:50:40+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32691, Merge branch m11-render3d-simsource-debug-spawn"
+        }
+      ],
+      "created": "2026-12-01T15:02:04Z",
+      "updated": "2026-12-01T15:31:10Z"
+    },
+    {
+      "id": 32772,
+      "title": "m11-render3d-simsource-debug-spawn K3: Test debug-spawn (a-e) gruen",
+      "description": "tests/render3d-simsource-debug-spawn.test.ts pinnt: genau n Gegner des Typs; Distanzen in [3,8] m; gleicher Seed = identische Positionen; ohne Aufruf Sim-Zustands-Hash unveraendert; unbekannter Typ = klarer Fehler/No-op statt Crash. Abnahme: npx vitest run Datei rc=0.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T15:31:10Z",
+          "by": "build",
+          "text": "todo → review: Commit 4755f538c – Test a-e 5/5 gruen."
+        },
+        {
+          "at": "2026-12-01T15:50:40+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32692, Merge branch m11-render3d-simsource-debug-spawn"
+        }
+      ],
+      "created": "2026-12-01T15:02:04Z",
+      "updated": "2026-12-01T15:31:10Z"
+    },
+    {
+      "id": 32773,
+      "title": "m11-render3d-simsource-debug-spawn K4: NACHHER >=10 Gegner im Laternenkreis + Gates",
+      "description": "Gleiche Probe nach Fix: >=10 Gegner im Laternenkreis, 0 JS-Fehler, tsc rc=0, build rc=0, Suite gruen; shots/abnahme/m11-debug-spawn-1280x720.png als Beweisbild. Abnahme: Zahlen + Shot + AD-Hinweis (nur Belegfaehigkeit).",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T15:31:02Z",
+          "by": "build",
+          "text": "todo → doing: K4 NACHHER-Probe + Gates"
+        },
+        {
+          "at": "2026-12-01T15:50:40+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32773, Merge branch m11-render3d-simsource-debug-spawn (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T15:02:04Z",
+      "updated": "2026-12-01T15:31:02Z"
+    },
+    {
+      "id": 32774,
+      "title": "m11-render3d-simsource-debug-spawn K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-simsource-debug-spawn.md (API-Signatur, Grenzen, Vorher/Nachher, Nutzungshinweis fuer Folge-Lanes) + .lane-done mit Kernzahlen. Abnahme: Commit, Lane-Doku nennt Vorher/Nachher + Gates.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T15:35:37Z",
+          "by": "build",
+          "text": "todo → doing: K5 Doku + .lane-done"
+        },
+        {
+          "at": "2026-12-01T15:50:40+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32774, Merge branch m11-render3d-simsource-debug-spawn (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T15:02:04Z",
+      "updated": "2026-12-01T15:35:37Z"
     }
   ]
 }

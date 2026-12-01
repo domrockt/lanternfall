@@ -34,7 +34,8 @@ import {
   type EnemyMirrorSource,
 } from "../sim/state";
 import { SimView as RealSimView } from "../sim/view";
-import { pxToM } from "../sim/units";
+import { pxToM, mToPx } from "../sim/units";
+import { CELL_WALKABLE, CHUNK_SIZE, generateChunk } from "../worldgen/terrain";
 import {
   clampSpawnPoint,
   clampWorld,
@@ -96,6 +97,21 @@ import type { SimSource } from "./mockSim";
 
 /** Fixer Seed der Bind-Quelle (Determinismus-Tor, Test + Probe). */
 export const SIM_BIND_SEED = 90210;
+
+/**
+ * Welt-Seed des sichtbaren Feldes für die Begehbarkeits-Prüfung des
+ * Debug-Spawns. `src/render3d/worldfield.ts` baut sein Feld mit `SEED = 1234`
+ * (dort nicht exportiert); der Generator `src/worldgen/terrain.ts` ist
+ * three-frei und liefert dieselbe Maske. Ändert sich der worldfield-Seed,
+ * muss dieser Wert mitgezogen werden (Lane-Doku, K2).
+ */
+const DEBUG_SPAWN_WORLD_SEED = 1234;
+
+/** Debug-Spawn-Ring (K2): 3–8 m um die Spielerpose (Meter). */
+const DEBUG_SPAWN_RING_MIN_M = 3;
+const DEBUG_SPAWN_RING_MAX_M = 8;
+/** Verwerfungs-Versuche je Gegner (Wasser/Fels/Feldrand → nächster Kandidat). */
+const DEBUG_SPAWN_ATTEMPTS = 64;
 
 /**
  * Kapazität des Level-Up-Rings (K1 m11-render3d-simsource-levelup): Level-Ups
@@ -672,6 +688,10 @@ export class SimBindSource implements SimSource {
       (window as unknown as Record<string, unknown>).__lf3dSimBind = {
         source: this,
         debugOpenChest: () => this.debugOpenChest(),
+        // K2 (Lane m11-render3d-simsource-debug-spawn): deterministischer
+        // Nicht-Boss-Spawn für Belag-/Lesbarkeits-Shots (Typ, Anzahl, Seed).
+        debugSpawnEnemyNearPlayer: (typ: string, n: number, seed: number) =>
+          this.debugSpawnEnemyNearPlayer(typ as EnemyId, n, seed),
         chestOpenEvents: () => this.chestOpenEvents.map((e) => ({ ...e })),
         evolutionsAccepted: () => this.evolutionsAccepted.map((e) => ({ ...e })),
       };
@@ -1044,6 +1064,81 @@ export class SimBindSource implements SimSource {
   debugSpawnBoss(index: number): void {
     if (index < 0 || index >= BOSS_COUNT) throw new Error(`Boss-Index außerhalb: ${index}`);
     this.spawnBossAt(index);
+  }
+
+  /**
+   * Debug-/Beleg-Hook (Lane m11-render3d-simsource-debug-spawn, Board #32282):
+   * spawnt `n` Gegner vom Typ `typ` in einem Ring 3–8 m um die aktuelle
+   * Spielerpose — für reproduzierbare Belag-/Lesbarkeits-Shots (≥ 10 Gegner
+   * mit Boden/Schatten im Nahfeld). KEIN Spielverhalten:
+   * - eigener `SeededRng(seed)`; `this.rng` (Wellen-Strom), `spawnBudget`,
+   *   Minuten-Zähler und Boss-Director bleiben unberührt → ohne Aufruf
+   *   bitgleiches Spielverhalten (Test-Pin K3).
+   * - begehbare Zellen: Welt-Clamp wie `spawnAt` (`clampSpawnPoint`) PLUS
+   *   Feld-Maske des sichtbaren Geländes (`CELL_WALKABLE`, Generator
+   *   `src/worldgen/terrain.ts` mit dem worldfield-Seed 1234 — three-frei).
+   *   Kandidaten auf Wasser/Fels/Klippe oder außerhalb des Feldes werden
+   *   verworfen (max. 64 Versuche je Gegner).
+   * - Rückgabe: tatsächlich platzierte Anzahl (≤ n; Deckel
+   *   `ENEMY_SOA_CAPACITY`). Unbekannter Typ → klarer Fehler.
+   * Positionen stehen sofort im SoA; der Renderer zieht sie im nächsten Tick
+   * (die Probe wartet 1 s).
+   */
+  debugSpawnEnemyNearPlayer(typ: EnemyId, n: number, seed: number): number {
+    if (!Object.prototype.hasOwnProperty.call(ENEMIES, typ)) {
+      throw new Error(`Unbekannter Gegnertyp: ${String(typ)}`);
+    }
+    const wanted = Number.isFinite(n) ? Math.floor(n) : 0;
+    if (wanted <= 0) return 0;
+    const rng = new SeededRng(seed >>> 0);
+    const chunks = new Map<string, ReturnType<typeof generateChunk>>();
+    // Feld-Ausdehnung in Chunks: WORLD_SIZE (px) → Meter / CHUNK_SIZE = 4,
+    // identisch zu worldfield.ts FIELD_CHUNKS (= SIM_SIZE_M / CHUNK_SIZE).
+    const fieldChunks = Math.round(pxToM(WORLD_SIZE) / CHUNK_SIZE);
+    const walkable = (xm: number, zm: number): boolean => {
+      const cx = Math.floor(xm / CHUNK_SIZE);
+      const cz = Math.floor(zm / CHUNK_SIZE);
+      // Außerhalb des Feldes gibt es keine Maske (auch wenn der Welt-Clamp
+      // heute deckungsgleich ist) — nicht in fremde Chunks generieren.
+      if (cx < 0 || cz < 0 || cx >= fieldChunks || cz >= fieldChunks) return false;
+      const key = `${cx},${cz}`;
+      let chunk = chunks.get(key);
+      if (!chunk) {
+        chunk = generateChunk(cx, cz, DEBUG_SPAWN_WORLD_SEED);
+        chunks.set(key, chunk);
+      }
+      const gx = Math.min(CHUNK_SIZE - 1, Math.max(0, Math.floor(xm) - cx * CHUNK_SIZE));
+      const gz = Math.min(CHUNK_SIZE - 1, Math.max(0, Math.floor(zm) - cz * CHUNK_SIZE));
+      return chunk.mask[gz * CHUNK_SIZE + gx] === CELL_WALKABLE;
+    };
+    let placed = 0;
+    for (let i = 0; i < wanted; i++) {
+      if (this.entities.length >= ENEMY_SOA_CAPACITY) break;
+      for (let attempt = 0; attempt < DEBUG_SPAWN_ATTEMPTS; attempt++) {
+        const a = rng.next() * Math.PI * 2;
+        const rM =
+          DEBUG_SPAWN_RING_MIN_M + rng.next() * (DEBUG_SPAWN_RING_MAX_M - DEBUG_SPAWN_RING_MIN_M);
+        const x = this.px + Math.cos(a) * mToPx(rM);
+        const y = this.py + Math.sin(a) * mToPx(rM);
+        // Weltgrenze: derselbe Clamp wie der normale Spawn-Pfad; ein
+        // geklemmter Kandidat verletzt den 3–8-m-Ring → verwerfen.
+        const sp = clampSpawnPoint(x, y);
+        if (sp.x !== x || sp.y !== y) continue;
+        const distM = Math.hypot(pxToM(sp.x - this.px), pxToM(sp.y - this.py));
+        if (distM < DEBUG_SPAWN_RING_MIN_M || distM > DEBUG_SPAWN_RING_MAX_M) continue;
+        if (!walkable(pxToM(sp.x), pxToM(sp.y))) continue;
+        const before = this.entities.length;
+        this.spawnAt(typ, sp.x, sp.y);
+        // placed zählt nur echte Platzierungen (spawnAt könnte am Deckel
+        // früh zurückkehren — der Guard oben macht das heute unerreichbar,
+        // die Zählung bleibt aber exakt).
+        if (this.entities.length > before) {
+          placed++;
+          break;
+        }
+      }
+    }
+    return placed;
   }
 
   /**
