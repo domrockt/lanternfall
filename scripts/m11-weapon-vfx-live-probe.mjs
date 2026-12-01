@@ -1,7 +1,7 @@
 /**
  * m11-weapon-vfx-live-probe.mjs — Lane m11-render3d-weapon-vfx-live (K1/K4).
  *
- * Beleg am ECHTEN Game-Entry (dist/render3d/index.html?sim=bind&probe=1&res=host
+ * Beleg am ECHTEN Game-Entry (dist/render3d/index.html?sim=bind&probe=1&res=host&combat=bot
  * — main.ts, NICHT ein Probe-Harness): die gemalten Waffen-Shot-Sprites werden
  * im Frame-Pfad über `spawnWeaponFx(weaponVfxPlan(id), x, z, seedSalt)` aus dem
  * echten Waffenfeuer der Bind-Quelle gespawnt (K2). Die Probe misst:
@@ -42,7 +42,7 @@ const result = {
   script: "scripts/m11-weapon-vfx-live-probe.mjs",
   tag: TAG,
   at: new Date().toISOString(),
-  entry: "dist/render3d/index.html?sim=bind&probe=1&res=host (ECHTER Game-Entry, main.ts)",
+  entry: "dist/render3d/index.html?sim=bind&probe=1&res=host&combat=bot (ECHTER Game-Entry, main.ts)",
   rendererString: null,
   rendererValid: false,
   warmup: { ticksRun: 0, aliveStart: 0, aliveEnd: 0, minEnemies: MIN_ENEMIES },
@@ -103,7 +103,7 @@ try {
     if (r.status() >= 400) lastFailedUrl = r.url();
   });
 
-  await page.goto(`${base}/render3d/index.html?sim=bind&probe=1&res=host`, { waitUntil: "load" });
+  await page.goto(`${base}/render3d/index.html?sim=bind&probe=1&res=host&combat=bot`, { waitUntil: "load" });
   await page.waitForFunction(() => !!window.__lf3d, { timeout: 25000 });
   await page.waitForFunction(() => window.__lf3d.simSource.injected === true, { timeout: 10000 });
 

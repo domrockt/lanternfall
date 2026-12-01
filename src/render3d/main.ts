@@ -35,7 +35,7 @@ import { PickupsLayer } from "./pickups";
 // Spawn/Öffnung aus der echten Truhen-Kette der Bind-Quelle (chestSpawnEvents/
 // chestOpenEvents), Optik (Rezept/Bake/Shader/SSOT-Maschine) unverändert.
 import { ChestStage } from "./chest";
-import type { BindChestOpenEvent, BindChestSpawnEvent } from "./simSource";
+import type { BindChestOpenEvent, BindChestSpawnEvent, BindCombatMode } from "./simSource";
 import { biomeWeights } from "../worldgen/biome";
 import { WORLD_SEED } from "./terrain";
 import { LightsRig } from "./lights";
@@ -689,6 +689,27 @@ export const LIVE_EVO_SIGNATURE_IDS: readonly string[] = WEAPON_VFX_IDS.filter(
   (id) => weaponVfxPlan(id)?.evolution === true,
 );
 
+/**
+ * Evo-Fächer-Auswahl je Kampf-Modus (K2c m11-render3d-entry-spielerkampf).
+ *
+ * Befund K1: der Fächer war an den BOT-Build gekoppelt (der führte alle 6
+ * Evolutionswaffen und spiegelte sie als Signaturen). Im Spielermodus besitzt
+ * der Held anfangs nur seine Startwaffe — ohne Evolution darf auch keine
+ * Signatur erscheinen („keine Evo-Fächer ohne Evolution", AD-Kriterium K4).
+ *
+ * - `"bot"` → alle Signaturen (bisheriges Verhalten, bitgleich).
+ * - sonst (player/null) → nur angenommene Evolutionen, Reihenfolge wie
+ *   LIVE_EVO_SIGNATURE_IDS; leere Liste → kein Fächer.
+ */
+export function liveEvoSignatureIdsFor(
+  mode: BindCombatMode | null,
+  accepted: readonly { id: string }[],
+): readonly string[] {
+  if (mode === "bot") return LIVE_EVO_SIGNATURE_IDS;
+  if (accepted.length === 0) return [];
+  return LIVE_EVO_SIGNATURE_IDS.filter((id) => accepted.some((a) => a.id === id));
+}
+
 /** Signatur-Fächer rechts des Spielers (Grad, 0 = +x) — Spiegel der m25-Referenz. */
 export const LIVE_EVO_ANGLE_DEG: readonly number[] = [-60, -36, -12, 12, 36, 60];
 
@@ -915,6 +936,11 @@ export function createRenderer(options: RendererOptions = {}): void {
     },
   };
   if (bindSource) {
+    // K2c (m11-render3d-entry-spielerkampf): Start-Build des Spielermodus in
+    // die Build-SSOT legen, BEVOR das Annahme-Ziel registriert wird — sonst
+    // zeigt Level-up-Panel/HUD einen leeren Build und der Spielermodus startet
+    // ohne Waffe. Bot/null bleiben unverändert (bitgleich).
+    if (bindSource.combatMode === "player") powerupsLayer.build = bindSource.playerStartBuild();
     // K2 (m11-render3d-main-chest-reward-target): Annahme-Ziel der Truhen-Kette
     // an die Build-SSOT binden (Muster ChestRewardTarget-Kommentar in
     // simSource.ts, Folgebedarf m11-sim-evo-chest-bind K4). Die Bind-Quelle
@@ -1181,6 +1207,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   // sobald die vorige Signatur ihre TTL erreicht hat (alle 6 live, abwechselnd).
   const liveEvoLastSpawn: number[] = LIVE_EVO_SIGNATURE_IDS.map(() => Number.NEGATIVE_INFINITY);
   const liveEvoTtl: number[] = LIVE_EVO_SIGNATURE_IDS.map(() => 0);
+  /** Erlaubte Raster-Positionen im aktuellen Build (Scratch, kein Frame-Allokat). */
+  const liveEvoAllowed: number[] = [];
   let liveEvoCursor = 0;
   let liveEvoTime = 0;
   let liveEvoSpawns = 0;
@@ -1225,6 +1253,20 @@ export function createRenderer(options: RendererOptions = {}): void {
   function maybeSpawnLiveEvoSignature(): void {
     if (!bindSource || LIVE_EVO_SIGNATURE_IDS.length === 0) return;
     if ((bindSource.enemyCount?.() ?? 0) <= 0) return;
+    // K2c: im Spielermodus nur Angenommenes (Bot: alle 6, bitgleich), siehe
+    // liveEvoSignatureIdsFor. Leere Liste → kein Fächer ohne Evolution.
+    const allowedIds = liveEvoSignatureIdsFor(
+      bindSource.combatMode,
+      bindSource.evolutionsAccepted,
+    );
+    if (allowedIds.length === 0) return;
+    // Erlaubte Positionen im LIVE_EVO_*-Raster (Winkel/Radius/TTL bleiben je
+    // Index stabil; kein Allokat im Frame — Scratch-Array wird geleert).
+    liveEvoAllowed.length = 0;
+    for (let k = 0; k < LIVE_EVO_SIGNATURE_IDS.length; k++) {
+      if (allowedIds.includes(LIVE_EVO_SIGNATURE_IDS[k])) liveEvoAllowed.push(k);
+    }
+    if (liveEvoAllowed.length === 0) return;
     // Lesbarkeits-Deckel (AD R2): nie alle 6 parallel. Höchstens
     // LIVE_EVO_MAX_LIVE Signaturen gleichzeitig, der Cursor dreht je Schuss
     // weiter (alle 6 kommen über die Zeit dran).
@@ -1233,7 +1275,7 @@ export function createRenderer(options: RendererOptions = {}): void {
       if (liveEvoTime - liveEvoLastSpawn[k] < liveEvoTtl[k]) live++;
     }
     if (live >= LIVE_EVO_MAX_LIVE) return;
-    const i = liveEvoCursor % LIVE_EVO_SIGNATURE_IDS.length;
+    const i = liveEvoAllowed[liveEvoCursor % liveEvoAllowed.length];
     const plan = weaponVfxPlan(LIVE_EVO_SIGNATURE_IDS[i]);
     if (!plan) return;
     const a = (LIVE_EVO_ANGLE_DEG[i] * Math.PI) / 180;
@@ -2014,17 +2056,12 @@ if (typeof window !== "undefined") {
       "[lf3d] Keine Quelle beim Boot: ?sim=bind (echte Sim-Kette) oder ?mock=1 (Debug-Mock) erforderlich.",
     );
   } else {
-    // Lane m11-render3d-weapon-vfx-live K2: Im ECHTEN Entry (?sim=bind) den
-    // Waffen-Auto-Bot der Bind-Quelle freischalten. Befund K1: ohne Combat
-    // feuert keine Waffe (bindCombatEnabled=false) — dann gäbe es kein echtes
-    // Waffenfeuer und die gemalten Schuss-Sprites blieben unsichtbar (Dom
-    // 2026-11-30: Zauber/Waffen nicht als Platzhalter). Der Schalter ist der
-    // dokumentierte Opt-in der Quelle (enableBindCombat, simSource.ts) — kein
-    // src-Edit. Mock-Pfad (?mock=1) bleibt unverändert.
-    // Ausstieg für Bestands-Probes, die den bisherigen (combat-freien) Entry
-    // brauchen: ?combat=0. Default an, weil der Entry ohne Waffenfeuer kein
-    // Waffen-VFX zeigen kann (K1).
-    if (simBind && q.get("combat") !== "0") enableBindCombat();
+    // Lane m11-render3d-entry-spielerkampf K2c (Dom 2026-12-01): Der Entry
+    // startet mit dem SPIELER-BUILD (Startwaffe des sichtbaren Helden auf L1,
+    // v1-HP-Skalierung) — der Guard-Bot der Bind-Quelle (6 Evo-Waffen L8)
+    // one-shottete Tier-0 und ließ kaum Gegner ins Bild (K1-Probe).
+    // Ausdrückliche Bot-Anforderung bleibt bitgleich: ?combat=bot. Aus: ?combat=0.
+    if (simBind && q.get("combat") !== "0") enableBindCombat(q.get("combat") === "bot" ? "bot" : "player");
     createRenderer(simBind ? { simSource: createSimBindSource() } : {});
   }
 }

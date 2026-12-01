@@ -1,0 +1,19 @@
+Lane m11-render3d-entry-spielerkampf — FERTIG (6 Karten, 7 Commits; K4 = WIP-Commit + Abnahme-Commit)
+
+Ziel: 3D-Entry startet mit Spieler-Build (Kael/flail L1, Level-ups ueber die
+Grant-Kette, v1-HP-Skalierung inkl. Elite x3) statt Guard-Bot (6 Evo L8).
+Bot bleibt bitgleich, aber nur noch per ?combat=bot / {combat:true|"bot"} /
+enableBindCombat() ohne Argument.
+
+Messung (Probe, 3 Seeds, 0:00-2:00; vorher/nachher identische Methode):
+  V Bot:   trefferBisTod 1,00 | TTK 0,89 s | 0,03 Gegner im Bild | 22,7 Kills/min | 78,7 % offscreen
+  0 aus:   -                  | -         | 19,65 Gegner         | 0 Kills
+  N Spieler: trefferBisTod 1,23 (0:00-1:00) | TTK 1,58 s (1,78x V) | 0,15 Gegner (4,4x V) | 23,8 Kills/min | 70,6 % offscreen
+Gates: G1 PASS (1,234 in [1,10;2,00]) · G2 PASS (1,58 >= 1,067) · G3 PASS (0,147 > 0,033) · G4 PASS (519 Dateien/5468 Tests gruen, tsc 0)
+Entry (dist, 1280x720, Mesa Intel RPL-S): Default combatMode player / 1 Waffe flail / heroId kael / 0 JS-Fehler;
+?combat=bot = 6 Waffen; ?combat=0 = combatActive false. Guard + vfx-live mit &combat=bot: 7/7 Gates bzw. 13/13, pass.
+AD: 2/5 FAIL — Spieler-Build ist korrekt, aber es stehen weiter kaum Gegner im Bild (Hauptursache ausserhalb
+der Lane: Kamera/Sichtfeld, Spawnring 380 px > halbe Bilddiagonale 367 px, Bind-Waffe = Homing-Projektil mit
+Reichweite 440 px). Folgebedarf in requests.md (a)-(e).
+Belege: ~/games/.evidence/m11-render3d-entry-spielerkampf/{vorher,nachher,entry-abnahme,guard-combat-bot,m11-weapon-vfx-live-combat-bot}.json
+        shots/abnahme/m11-entry-spielerkampf-*.png · Doku: docs/lanes/m11-render3d-entry-spielerkampf.md

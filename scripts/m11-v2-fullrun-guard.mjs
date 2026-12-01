@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // M11-v2-Endurance-Guard (Lane m11-v2-endurance-guard, K1/K2): beschleunigter
 // 30-min-Sim-Lauf (timeScale 30) auf dem RENDER3D-Entry
-// (/src/render3d/index.html?sim=bind&res=host) — das erste v2-Gate-Äquivalent
+// (/src/render3d/index.html?sim=bind&res=host&combat=bot) — das erste v2-Gate-Äquivalent
 // zu scripts/m10-fullrun-guard.mjs, das auf dem 2D-Entry läuft.
 //
 // Technik (Muster scripts/m11-zielszene-m25-probe.mjs): Route-Interception von
@@ -222,7 +222,7 @@ if (typeof window !== "undefined") {
   const pollSamples = [];
   const screenshots = {};
   try {
-    await page.goto(`${BASE}/src/render3d/index.html?sim=bind&res=host`, { waitUntil: "load" });
+    await page.goto(`${BASE}/src/render3d/index.html?sim=bind&res=host&combat=bot`, { waitUntil: "load" });
     await page.waitForFunction(
       () => Boolean(window.__lf3d && window.__lfGuard),
       null,
@@ -423,7 +423,7 @@ if (typeof window !== "undefined") {
       lane: "m11-v2-endurance-guard",
       kind: "v2-guard-run",
       seed: 90210,
-      entry: "src/render3d/index.html?sim=bind&res=host",
+      entry: "src/render3d/index.html?sim=bind&res=host&combat=bot",
       timeScale: TIME_SCALE,
       resolution: { width: 1280, height: 720, dpr: 1, stage: "host (native Stufe 1280x720)" },
       simSeconds: Math.round(simS * 10) / 10,
