@@ -1,0 +1,213 @@
+{
+ "name": "lantern",
+ "size": 128,
+ "frames": 9,
+ "fps": 20,
+ "hold": [
+  1,
+  1,
+  1,
+  3,
+  2,
+  4,
+  2,
+  1,
+  1
+ ],
+ "mount": "billboard",
+ "pivot": [
+  64,
+  64
+ ],
+ "world_radius_px": 54,
+ "orbit_radius_px": 54,
+ "hitbox": "circle r=5 (Laternenkoerper)",
+ "hitbox_shape": "circle",
+ "hitbox_radius_px": 5,
+ "hitbox_source": "Styleguide 4.6 Trefferkreis r=5; sichtbare Ausdehnung des Effekts = Orbit-Radius aus src/data/weapons.ts:133-140 (34-62), hier L6 = 54",
+ "active_frames": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "notes": "v1 = Styleguide 4.6: Laterne 10x13 mit emberShadow-Rahmen (deckend alpha), Kappe/Fuss/Kette in denselben Zeilen, Flamme <= 4x6 im Glas (add, Dauer-Ausnahme). Auftauchen F1-F3 klein->gross ueber scales (kein Mesh-Scaling), Flacker-Loop F4-F7 mit hold 3/2/4/2 = 150/100/200/100 ms 1:1 aus dem Guide, F8 Flamme schrumpft, F9 Woelkchen fog (alpha). Orbit-Spur als runde Nachbilder (amber->flame->emberOrange, add) mit drift pro Frame; Lichtpool 3 harte Baender 8x5/14x9/20x13 unter der Laterne (ground, add). Flacker-Phasen sind hier pro Instanz eine Phase; die Phasenverschiebung mehrerer Laternen macht die Bind-Lane (Offset je Instanz). R2: Orbit-Spur sitzt fest HINTER der Laterne (drift 0, sonst loest sie sich vom Koerper); Animation der Spur ueber frame_levels (Helligkeit) statt Positionsdrift - die Orbitbewegung selbst macht die Bind-Lane (Position je Frame/Instanz). R3 (aus dem 6-Waffen-Bogen): Flamme fuellt das Glas fast ganz (Breite 4/4/3/4), sonst liest der Rahmen als Streifen statt als Laterne.",
+ "layers": [
+  {
+   "type": "pool",
+   "ground": true,
+   "blend": "add",
+   "dx": 0,
+   "dy": -54,
+   "bands": [
+    [
+     4,
+     2,
+     1.0
+    ],
+    [
+     7,
+     4,
+     0.62
+    ],
+    [
+     10,
+     6,
+     0.28
+    ]
+   ],
+   "grow": [
+    0.35,
+    0.65,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.45
+   ],
+   "ramp": [
+    "amber",
+    "flame",
+    "emberOrange"
+   ],
+   "cut": 0.05
+  },
+  {
+   "type": "orbTrail",
+   "r": 54,
+   "a_lead": -90,
+   "drift": 0,
+   "count": 5,
+   "spacing_deg": 5,
+   "blob": 1,
+   "level": 0.9,
+   "only_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "blend": "add",
+   "ramp": [
+    "amber",
+    "flame",
+    "emberOrange"
+   ],
+   "cut": 0.15,
+   "frame_levels": {
+    "3": 1.0,
+    "4": 0.82,
+    "5": 1.0,
+    "6": 0.88,
+    "7": 0.7
+   }
+  },
+  {
+   "type": "lantern",
+   "part": "frame",
+   "dx": 0,
+   "dy": -54,
+   "scales": [
+    0.55,
+    0.75,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "ramp": [
+    "emberShadow",
+    "emberDark",
+    "ink"
+   ],
+   "cut": 0.2
+  },
+  {
+   "type": "lantern",
+   "part": "flame",
+   "dx": 0,
+   "dy": -54,
+   "hs": [
+    4,
+    6,
+    5,
+    6,
+    4,
+    6,
+    5,
+    2,
+    0
+   ],
+   "ws": [
+    4,
+    4,
+    3,
+    4,
+    4,
+    4,
+    3,
+    1,
+    0
+   ],
+   "scales": [
+    0.55,
+    0.75,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "only_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "blend": "add",
+   "ramp": [
+    "lanternWhite",
+    "glow",
+    "lantern",
+    "amber"
+   ],
+   "cut": 0.2
+  },
+  {
+   "type": "speckle",
+   "count": 7,
+   "r_max": 12,
+   "t0": 0.9,
+   "t1": 1.0,
+   "size": 2,
+   "seed": 12,
+   "only_frames": [
+    8
+   ],
+   "ramp": [
+    "fog",
+    "mist"
+   ],
+   "cut": 0.2
+  }
+ ]
+}

@@ -1,0 +1,93 @@
+{
+ "name": "storm",
+ "size": 128,
+ "frames": 8,
+ "fps": 24,
+ "hold": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "mount": "billboard",
+ "pivot": [
+  64,
+  64
+ ],
+ "world_radius_px": 12,
+ "hitbox": "circle r=12",
+ "hitbox_shape": "circle",
+ "hitbox_source": "Styleguide 4.5 Bodenscheibe r 10-14 (= Hitbox); weapons.ts hat fuer storm kein radius-Feld",
+ "active_frames": [
+  0,
+  1,
+  2,
+  4
+ ],
+ "notes": "v1 = Styleguide 4.5: F1 Runen-Glyphe 7x7 (boneLight, alpha, 42 ms statt 17 ms = Raster des 24-fps-Flipbooks), F2 Schock A, F3 Zickzack B (beide 1-px-Kern lanternWhite + 1 px glow add, kalter Zacken-Halo boneLight/paleMist alpha), F4 LEER, F5 verblasste Kopie A (frame_level 0.6), F6 LEER, F7 Fizzle-Funken, F8 Scheibe klingt ab (amber->flame->emberOrange). Kein Blau (nicht in der Palette). Die Leerframes sind die Signatur: nur die Sturmrune flackert an und aus. Abweichung: Bodenscheibe liegt im add-Kanal; Flaeche > 16 px\u00b2 muesste nach 2/3 MAX nutzen - das Werkzeug kennt nur add/alpha, die Bindung muss die Scheibe mit MAX blenden (in der Rezept-Notiz fuer die Bind-Lane vermerkt). Kettenhop-Segment als eigener Zickzack auf F5 mit Ziel-Funkenstern.",
+ "blends": [
+  "add",
+  "alpha"
+ ],
+ "directions": 1,
+ "files": [
+  "storm-f0.png",
+  "storm-f1.png",
+  "storm-f2.png",
+  "storm-f3.png",
+  "storm-f4.png",
+  "storm-f5.png",
+  "storm-f6.png",
+  "storm-f7.png",
+  "storm-light-f0.png",
+  "storm-light-f1.png",
+  "storm-light-f2.png",
+  "storm-light-f3.png",
+  "storm-light-f4.png",
+  "storm-light-f5.png",
+  "storm-light-f6.png",
+  "storm-light-f7.png",
+  "storm-light-ground-f0.png",
+  "storm-light-ground-f1.png",
+  "storm-light-ground-f2.png",
+  "storm-light-ground-f3.png",
+  "storm-light-ground-f4.png",
+  "storm-light-ground-f5.png",
+  "storm-light-ground-f6.png",
+  "storm-light-ground-f7.png"
+ ],
+ "qa": {
+  "offpalette_pct": 0.0,
+  "additive_outside_fx_light": [],
+  "coverage_pct_per_frame": [
+   3.8,
+   6.0,
+   6.0,
+   5.0,
+   6.4,
+   3.1,
+   1.5,
+   0.4
+  ],
+  "silhouette_delta_pct": [
+   66.1,
+   37.2,
+   24.7,
+   49.2,
+   81.8,
+   88.0,
+   91.6
+  ],
+  "static_frames": 0,
+  "empty_frames": [],
+  "peak_frame": 4,
+  "last_frame_coverage_pct": 0.4,
+  "last_frame_vs_peak_pct": 5.7,
+  "pass": true
+ },
+ "tool": "vfxforge.py"
+}

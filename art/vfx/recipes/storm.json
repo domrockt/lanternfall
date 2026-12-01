@@ -1,0 +1,246 @@
+{
+ "name": "storm",
+ "size": 128,
+ "frames": 8,
+ "fps": 24,
+ "hold": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "mount": "billboard",
+ "pivot": [
+  64,
+  64
+ ],
+ "world_radius_px": 12,
+ "hitbox": "circle r=12",
+ "hitbox_shape": "circle",
+ "hitbox_source": "Styleguide 4.5 Bodenscheibe r 10-14 (= Hitbox); weapons.ts hat fuer storm kein radius-Feld",
+ "active_frames": [
+  0,
+  1,
+  2,
+  4
+ ],
+ "notes": "v1 = Styleguide 4.5: F1 Runen-Glyphe 7x7 (boneLight, alpha, 42 ms statt 17 ms = Raster des 24-fps-Flipbooks), F2 Schock A, F3 Zickzack B (beide 1-px-Kern lanternWhite + 1 px glow add, kalter Zacken-Halo boneLight/paleMist alpha), F4 LEER, F5 verblasste Kopie A (frame_level 0.6), F6 LEER, F7 Fizzle-Funken, F8 Scheibe klingt ab (amber->flame->emberOrange). Kein Blau (nicht in der Palette). Die Leerframes sind die Signatur: nur die Sturmrune flackert an und aus. Abweichung: Bodenscheibe liegt im add-Kanal; Flaeche > 16 px² muesste nach 2/3 MAX nutzen - das Werkzeug kennt nur add/alpha, die Bindung muss die Scheibe mit MAX blenden (in der Rezept-Notiz fuer die Bind-Lane vermerkt). Kettenhop-Segment als eigener Zickzack auf F5 mit Ziel-Funkenstern.",
+ "layers": [
+  {
+   "type": "pool",
+   "ground": true,
+   "blend": "add",
+   "bands": [
+    [
+     8,
+     8,
+     1.0
+    ],
+    [
+     11,
+     11,
+     0.5
+    ],
+    [
+     14,
+     14,
+     0.18
+    ]
+   ],
+   "grow": [
+    1.0,
+    1.15,
+    1.15,
+    1.15,
+    1.1,
+    0.9,
+    0.62,
+    0.32
+   ],
+   "ramp": [
+    "amber",
+    "flame",
+    "emberOrange"
+   ],
+   "cut": 0.05
+  },
+  {
+   "type": "bolt",
+   "part": "halo",
+   "x0": 0,
+   "y0": 0,
+   "x1": 0,
+   "y1": -46,
+   "bends": 6,
+   "amp": 5,
+   "halo_w": 2,
+   "seed": 41,
+   "only_frames": [
+    1,
+    2,
+    4
+   ],
+   "ramp": [
+    "boneLight",
+    "paleMist",
+    "mist"
+   ],
+   "cut": 0.1
+  },
+  {
+   "type": "bolt",
+   "part": "core",
+   "x0": 0,
+   "y0": 0,
+   "x1": 0,
+   "y1": -46,
+   "bends": 6,
+   "amp": 5,
+   "seed": 41,
+   "wid": 2,
+   "only_frames": [
+    1,
+    2,
+    4
+   ],
+   "frame_levels": {
+    "4": 0.5
+   },
+   "blend": "add",
+   "ramp": [
+    "glow"
+   ],
+   "cut": 0.1
+  },
+  {
+   "type": "bolt",
+   "part": "core",
+   "x0": 0,
+   "y0": 0,
+   "x1": 0,
+   "y1": -46,
+   "bends": 6,
+   "amp": 5,
+   "seed": 41,
+   "wid": 1,
+   "only_frames": [
+    1,
+    2,
+    4
+   ],
+   "frame_levels": {
+    "4": 0.5
+   },
+   "blend": "add",
+   "ramp": [
+    "lanternWhite",
+    "glow"
+   ],
+   "cut": 0.1
+  },
+  {
+   "type": "bolt",
+   "part": "halo",
+   "x0": 12,
+   "y0": -8,
+   "x1": 40,
+   "y1": -20,
+   "bends": 3,
+   "amp": 3,
+   "halo_w": 2,
+   "seed": 77,
+   "only_frames": [
+    4
+   ],
+   "ramp": [
+    "boneLight",
+    "paleMist",
+    "mist"
+   ],
+   "cut": 0.1
+  },
+  {
+   "type": "bolt",
+   "part": "core",
+   "x0": 12,
+   "y0": -8,
+   "x1": 40,
+   "y1": -20,
+   "bends": 3,
+   "amp": 3,
+   "seed": 77,
+   "wid": 2,
+   "only_frames": [
+    4
+   ],
+   "blend": "add",
+   "ramp": [
+    "lanternWhite",
+    "glow"
+   ],
+   "cut": 0.1
+  },
+  {
+   "type": "core",
+   "dx": 40,
+   "dy": -20,
+   "r0": 2,
+   "r1": 3,
+   "t0": 0.0,
+   "t1": 1.0,
+   "spikes": 4,
+   "only_frames": [
+    4
+   ],
+   "blend": "add",
+   "ramp": [
+    "glow",
+    "amber",
+    "emberOrange"
+   ],
+   "cut": 0.2
+  },
+  {
+   "type": "rune",
+   "dx": 0,
+   "dy": 0,
+   "size": 7,
+   "variant": 1,
+   "only_frames": [
+    0
+   ],
+   "ramp": [
+    "boneLight",
+    "bone"
+   ],
+   "cut": 0.3
+  },
+  {
+   "type": "sparks",
+   "count": 9,
+   "a_from": 200,
+   "a_to": 340,
+   "r0": 10,
+   "speed": 22,
+   "len": 3,
+   "t0": 0.0,
+   "t1": 1.0,
+   "seed": 31,
+   "only_frames": [
+    6,
+    7
+   ],
+   "blend": "add",
+   "ramp": [
+    "flameBright",
+    "amber",
+    "emberOrange"
+   ],
+   "cut": 0.1
+  }
+ ]
+}
