@@ -170,9 +170,13 @@ function measure(items, proof) {
 
   const headerText = texts.find((t) => t.text === "SCHADEN PRO WAFFE");
   const totalText = texts.find((t) => String(t.text).startsWith("GESAMT"));
-  // Balken: h=5, links bei cx+112; Fuellung ist nie breiter. y-absteigend.
-  const bars = rects.filter((it) => it.h === 5 && it.w <= 90 && it.w >= 2).sort((a, b) => a.y - b.y);
-  const barX = bars.length ? Math.min(...bars.map((b) => b.x)) : null;
+  // Balken: h=5, beginnen alle an DERSELBEN x (cx+112). Die x-Kante wird aus den
+  // breiten Balken bestimmt, damit die 6 px schmalen Legenden-Swatches (gleiche
+  // Hoehe, andere x) nicht als Balken zaehlen.
+  const wideBars = rects.filter((it) => it.h === 5 && it.w >= 10);
+  const barX = wideBars.length ? Math.min(...wideBars.map((b) => b.x)) : null;
+  const bars = barX == null ? [] : rects.filter((it) => it.h === 5 && it.x === barX)
+    .sort((a, b) => a.y - b.y);
   const firstBarY = bars.length ? bars[0].y : null;
   const row1 = firstBarY != null ? firstBarY - 3 : null; // barBg.y = row.y + 3
   // Namenszeilen: rechte Tabellenhaelfte (x >= cx), ab Zeile 1, links vom Balken.

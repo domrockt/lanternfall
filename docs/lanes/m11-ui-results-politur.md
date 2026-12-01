@@ -116,7 +116,18 @@ mitgeprueft (kein Konflikt mit Kopfblock/Untertitel).
 
 ## K4 — Vertragstest (#30970)
 
-_(offen)_
+`tests/results-politur.test.ts` (14 Tests) pinnt: Raster-Tupel 52/60/68 (+oy) bzw.
+8/8, Wertspaltenanker (`valueRight = cx+208`, links/rechts 10/11, alle Werte auf dem
+Anker, im Band), 17-Zeichen-Name einzeilig mit 8 px Luft (auch Stress-Set 12
+Namen), Einheit K fuer Zeilen und Total (inkl. nachrechenbarer Summe `3700K`),
+Legende = genau 2 Eintraege mit `PAL[C.lantern]`/`PAL[C.paleMist]` (identisch mit
+den Balkenfarben), Swatch-Geometrie 6x5 + kein Overlap mit Untertitel/Kopfblock,
+12 Zeilen/0 Overlaps/Panel-Clip. Kein Screenshot-Vergleich.
+
+**Rot-Nachweis:** mit dem Layout-Stand aus K1 (`b42de5ac`, ohne `RESULTS_GRID`/
+`formatDamageThousands`/Legende) laufen **11 von 14 Tests rot**, 3 gruen; mit dem
+Fix 14/14 gruen. Probe-Messfix (Balken vs. 6-px-Legenden-Swatch trennen,
+`proof().overlaps` ist eine Zahl) ist mitcommittet; Zahlen der Probe unveraendert.
 
 ## K5 — NACHHER + AD + Abschluss (#30971)
 
