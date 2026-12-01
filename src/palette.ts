@@ -83,6 +83,37 @@ export const C = {
 
 export type ColorIndex = keyof typeof C;
 
+/**
+ * FX_LIGHT — Single Source of Truth für **FX-Lichtfarben** (max. 10 Töne).
+ *
+ * Entscheidung Dom/Claude 2026-12-01 (Option b): FX-Licht (Glow-Kern, Halo,
+ * Funke, Beam, Punktlicht, Rim) zieht seine Farbe ausschließlich aus dieser
+ * Gruppe. Einträge sind **PAL-Indizes** — die Hex-Werte bleiben unverändert in
+ * `PAL`, es gibt keine neuen Farben, kein Tuning und keinen Rebake.
+ *
+ * Auswahl = warmes Licht-Band aus `PAL` (12–22). Bewusst NICHT enthalten:
+ * `emberShadow` (14, Kontur/Naht/Innenraum) und `emberDark` (15, dunkles Holz-/
+ * Dawn-Band) — beide sind Schatten-/Materialtöne, kein emittierendes Licht.
+ * Damit sind 9 von 10 Plätzen belegt; ein weiterer FX-Licht-Ton darf nur durch
+ * ausdrückliche Freigabe dazukommen.
+ */
+export const FX_LIGHT = [
+  12, // candleWhite  — Kerzenweiß (UI-Text, Damage-Numbers, Lichtkern)
+  13, // lanternWhite — Laternenweiß (Glow-Kern, Kettenblitz, Truhen-Strahl)
+  16, // emberBrown   — Rim-Licht (render3d/lights.ts)
+  17, // emberOrange  — Funken/Trail
+  18, // flame        — Flamme
+  19, // flameBright  — helle Flamme (Tod-Funken, Elite-Rim)
+  20, // amber        — Bernstein (Haupt-Lichtakzent)
+  21, // lantern      — Laterne (Lichtkern warm)
+  22, // glow         — Glühen (Glanz/Pickups)
+] as const satisfies readonly number[];
+
+/** Harte Obergrenze der FX_LIGHT-Gruppe (Briefing: max. 10 Töne). */
+export const FX_LIGHT_MAX = 10;
+
+export type FxLightIndex = (typeof FX_LIGHT)[number];
+
 /** `#rrggbb` für Phaser-Text/CSS. */
 export function css(i: number): string {
   return "#" + PAL[i].toString(16).padStart(6, "0");
