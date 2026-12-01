@@ -115,6 +115,12 @@ Da die Ursache nicht in `terrain.ts` liegt, ist der K3-Beitrag die **Absicherung
     über Chunk-Kanten (kein Loch, keine veraltete Range = kein Stillstand) und
     Überzeichnungs-Schranke (Range ≤ Fenster + 1 Chunk Rand je Seite).
 
+- Härtung nach Befund aus der Volllast-Suite: der Kantenlauf prüfte ~1,4 Mio. Punkte per
+  `expect()` (3600 Samples × 400 Schritte). Einzeln 667 ms, unter Volllast lief er in den
+  5-s-Default-Timeout (`TestTimeoutError`, Suite rot bei 5275/5276). Fix **ohne**
+  Vertragsänderung: dieselben Punkte werden gesammelt geprüft (erste 5 Lücken im Fehlertext),
+  plus `steps > 4` als Beleg, dass wirklich über Chunk-Kanten gelaufen wurde.
+
 ## K4 (#30345) — Nachher-Probe: Zahlen unverändert (Fix ist verhaltensneutral), Gate ehrlich bewertet
 
 Lauf `after` auf dem K3-Build (Rebuild rc=0), gleiche Messung, gleiche Gates.
@@ -163,15 +169,19 @@ bei vollständig gerendertem 960er-Bild) ist auf main **behoben** — durch den 
 
 ## K5 (#30346) — Abschluss
 
-- Karten: #30342 K1 (commit e2a21238), #30343 K2 (ef69a3db), #30344 K3 (4655b176),
-  #30345 K4, #30346 K5 (dieser Commit).
+- Karten: #30342 K1 (commit e2a21238), #30343 K2 (ef69a3db), #30344 K3 (4655b176 + Test-Härtung
+  im Supervisor-Snapshot 33e6aab6), #30345 K4 (0b562fa3), #30346 K5 (dieser Commit).
+- Tests/Build: `npx tsc --noEmit` rc=0, `npm run build` rc=0,
+  `npx vitest run tests/render3d-ground-chunks-1280.test.ts` 15/15,
+  Volllast `npx vitest run` 508 Dateien / 5276 Tests grün (rc=0).
 - Abnahme-Bilder (git, `shots/abnahme/m11-ground-chunks-1280-*.png`):
   `vorher-1280-start.png` (Original-Symptom: nur Laternen-Glow),
   `vorher-1280-350ms.png` (Mitte gemalt, rechter/unterer Rand dunkel),
-  `1280-vollstaendig.png` (nach 1,9 s, 3D-Pfad unberührt), `960-kontrolle.png`,
-  `v2-1280.png` (3D-Entry vollständig).
-- Prüfungen: `npx tsc --noEmit` rc=0, `npm run build` rc=0, neue Testdatei 15/15 grün,
-  Suite grün (siehe Commit-Nachricht K5), Probe 0 JS-Fehler, Renderer gültig.
+  `1280-vollstaendig.png` (nach 1,9 s, vollständig), `960-kontrolle.png` (gleiches Bild,
+  gleicher Bildausschnitt bei 960) und `v2-1280.png` (3D-Entry vollständig).
+  Sichtprüfung 2× nearest vergrößert (`~/tmp/m11-ground-chunks-1280/view-*.png`): 1280-PNG
+  und 960-Kontroll-PNG zeigen dasselbe vollständige Bild — keine dunkle Chunk-Lücke.
+- Probe: 0 JS-Fehler, gültiger Renderer-String in allen 21 Läufen (siehe K4).
 - **Offener Punkt / Folgekarte:** Start-Gate im v1-Renderer (K2-Hebel 1) — die Run-Szene erst
   screenshotbar/spielbar melden, wenn die sichtbaren Chunks installiert sind (Cap ~600 ms).
   Zuständig: `src/gfx/GroundRenderer.ts` + `src/scenes/Run.ts` (beide **nicht** im Claim dieser
