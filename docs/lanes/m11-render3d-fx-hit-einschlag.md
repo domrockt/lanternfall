@@ -158,3 +158,32 @@ Shots: `shots/abnahme/m11-fx-hit-einschlag-1280x720-{vorher,nachher}.png`
 gemessene Frame) + `m11-fx-hit-einschlag-kontaktbogen.png` (3×-Vergrößerung
 Vorher/Nachher).
 
+## Waffen-Zuordnung — Stand und offener Punkt
+
+- Der HIT-Einschlag ist heute **ein** Tile für alle Waffen: `SimEvent` trägt
+  nur `kind/tick/index/x/y/aux` (aux = Schaden). Es gibt keine Waffen-ID im
+  Event, und `src/sim/**` ist in dieser Lane tabu.
+- Die Zuordnung ist dennoch vorbereitet: `FX_HIT_IMPACT_BY_WEAPON`
+  (ember/flail/frost/thorn/storm → ihr `*-einschlag-f0`; `lantern` → Default)
+  plus `fxHitImpactTileForWeapon(id)`. Sobald die Sim die Waffe mitliefert
+  (Feld `aux2`/`weapon` in `SimEvent`, Producer im Waffen-/Trefferpfad), ist
+  der Anschluss **ein** Argument im HIT-Zweig — kein Atlas-Umbau, keine
+  Neubäke.
+- Nicht gebunden bleiben die 4 Evolutions-Einschläge (phoenix,
+  eternal-winter, thorn-storm, wrath-pendulum): der 8×8-Atlas ist mit 64/64
+  voll. Für sie bräuchte es einen Atlas-Ausbau (z. B. 8×10 = 1280×1280,
+  ~6,5 MB VRAM) — eigene Karte, nicht in dieser Lane (Android-Budget).
+- `lantern` hat kein gebackenes Einschlag-Tile (`public/v2/fx` enthält keins) →
+  neutrales Default, kein Fallback auf die Maske nötig.
+
+## Offene Punkte / Folgebedarf
+
+1. **Waffen-ID im Sim-Event** (Hebel: `src/sim/events.ts` + Treffer-Producer) —
+   dann greift `FX_HIT_IMPACT_BY_WEAPON` ohne weitere Renderer-Änderung.
+2. **Evolutions-Einschläge** brauchen Atlas-Platz (8×10) oder ein zweites
+   Tile-Set — erst sinnvoll, wenn Punkt 1 existiert.
+3. **Probe-Methodik:** Canvas-Readback (`?probe=1`) ist Pflicht für
+   FX-Pixelmessungen im v2-Entry — Playwright-Screenshots sind zu langsam für
+   ttl 0,12 s, und die Post-Kette drückt Spitzenlichter unter 250 Luma
+   (Weiß-Gates allein fangen eine Glow-Kapsel deshalb nicht).
+
