@@ -252,8 +252,20 @@ von drei Toren):
 | additiv +52 + Deckel 88 | ✗ 8/56 | ~ 18/56 | ✓ |
 | **Faktor 3,2 (jetzt)** | **✓ 53/56** | ✗ 6/56 | **✓ 56/56** |
 
-### Resthebel (belegt, nicht geraten)
+### Abnahme-Belege (Stand `a9468e1af`)
 
+- `npm run build` rc=0, `npx tsc --noEmit` rc=0.
+- `npx vitest run` 6056/6059 grün. Die 3 Fails sind **fremd und vorbestehend**
+  und berühren diese Lane nicht (kein Import von `billboards.ts`):
+  `src/worldgen/terrain.test.ts`, `tests/main-bossmirror-live.test.ts`,
+  `tests/render3d-simsource-elite.test.ts` (letztere Datei wurde zuletzt von
+  `m11-sim-humanoid-spawn` re-baselined).
+- 15 h4-Pins (`tests/render3d-helligkeit-h4-klassenlift.test.ts`) + 72
+  Billboard-/Nachtsilhouetten-/Kanten-Tests grün.
+- 0 JS-Fehler in allen vier Messläufen dieser Runde (Renderer-String in jedem
+  `probe.json`).
+
+### Resthebel (belegt, nicht geraten)
 1. **`post.ts`-Schulter** (fremde Datei, hier tabu): die Schulter beginnt
    unter dem Ring-Niveau. Ein Anheben des Schulter-Knies um ~8 Luma macht den
    Korridor `Ring+8…Ring+25` mit erhaltenem innerStd erreichbar — das ist der
