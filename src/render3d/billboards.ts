@@ -1129,6 +1129,11 @@ export class BillboardLayer {
       // Billboard-Höhe (Quad-Scale) je Sim-Typ.
       contentFillForType: (type: number) => this.contentFillForType(type),
       billboardHeightForType: (type: number) => this.billboardHeightFor(type),
+      // K0/K2 (Lane m11-assets-enforced-sheets-bind): Klassenhöhe direkt aus
+      // dem Atlas-Lookup (SHEET_CLASSES-heightM bzw. Rezept-heightM) — der
+      // Belegwert der Bindung, nicht die um Hüllkurve/Füllung skalierte
+      // Quad-Höhe. Mess-Hook, kein Frame-Pfad.
+      worldHeightForType: (type: number) => this.atlas.worldHeightForType(type),
       // K4b (Fußpunkt-Beleg): Bodenrand, Schwebe-Flag und effektive
       // Vertikal-Verschiebung je Sim-Typ.
       bottomPadForType: (type: number) => this.contentBottomPadForType(type),
