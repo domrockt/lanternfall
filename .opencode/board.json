@@ -54528,11 +54528,17 @@
       "id": 33906,
       "title": "m11-render3d-pickups-kamerafacing K2 Fix Herzen + uebrige flache Pickups",
       "description": "Herz- und Elite-Zellen-Billboards derselben Datei pruefen/ausrichten (gemeinsamer Instanz-Loop, Park-Slots). Abnahme: Messung 3 Azimute fuer Herz und Elite 90 Grad > 0 px, 0/45 Grad +-1 px, kein weiterer Draw-Call; Befund (kein zweiter Hebel noetig) ehrlich dokumentiert, ein Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:26:55Z",
+          "by": "build",
+          "text": "todo → doing: Pruefen ob Herz/Elite/restliche flache Pfade im selben Loop liegen; Messung + Befund."
+        }
+      ],
       "created": "2026-12-01T21:07:00Z",
-      "updated": "2026-12-01T21:07:00Z"
+      "updated": "2026-12-01T21:26:55Z"
     },
     {
       "id": 33907,

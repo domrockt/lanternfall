@@ -153,3 +153,32 @@ bleibt unverändert auf ±1 px stehen (kein Nachtunen der Assertion).
 Belege: `~/games/.evidence/m11-render3d-pickups-kamerafacing/probe-after.json`
 + `pickups-after-{gem,heart}-{0,45,90}.png` + Kontaktbogen; Commit-Kopie
 `shots/abnahme/m11-pickups-facing-zwischen-k1.json`.
+
+## K2 — Herzen + übrige flache Pickup-Billboards derselben Datei (#33906)
+
+**Befund: kein zweiter Code-Hebel vorhanden.** `src/render3d/pickups.ts` hat genau
+drei `mat4.compose`-Stellen:
+
+| Zeile | Stelle | Rotation | sichtbar |
+|---|---|---|---|
+| 506 | Konstruktor-Park (alle Slots) | `this.q` (Identität) | nein (`PARK_M`, Skala 0,001) |
+| 686 | **Instanz-Loop** — Gems (alle 3 Stufen), **Elite-Zelle**, **Herzen** | `face` (Kamera) | ja |
+| 696 | Re-Park der Slots ≥ `total` | `this.q` (Identität) | nein |
+
+Herz und Elite unterscheiden sich im Loop **nur** in `cell`/Höhe
+(`PICKUP_CELL_HEART`, `PICKUP_CELL_ELITE`), die Matrix kommt aus derselben
+`compose`-Zeile — der K1-Fix deckt sie mit ab (kein Sonderpfad, keine
+Gruppen-Ausnahme). Die beiden Park-Matrizen sind unsichtbar und bleiben
+absichtlich Identität (Determinismus der geparkten Slots unverändert).
+
+Messung derselben Probe (`after`) für die beiden Nicht-Gem-Zellen, alle drei
+Azimute: **Herz 75×74 px, Elite 104×99 px — bei 0°, 45° und 90° identisch**
+(Seitenverhältnis 100 %). Vorher: 0 px bei 90° (K0-Tabelle).
+
+Kamera-Erfassung ohne Loch: der Pickup-Mesh existiert ab Konstruktion mit
+`count = 0`, `frustumCulled = false` und `renderOrder = 2`; `onBeforeRender`
+läuft also ab dem ersten gezeichneten Frame — vor dem ersten möglichen Drop ist
+`lastCamera` gesetzt. Ein identity-Frame beim Weltstart ist damit ausgeschlossen
+(im Spiel unkritisch, weil ohne Pickups nichts zu sehen wäre).
+
+Keine Code-Änderung in K2 nötig; Beleg = K1-Messung + Code-Audit oben.
