@@ -276,6 +276,8 @@ async function main() {
       pass: true,
     };
     if (drift !== 0) fail("b_release", results.checks.b_release);
+    // Grenze aus dem Kopf: ohne mind. 60 gelaufene Ticks ist Δ 0 keine Aussage.
+    if (laterState.tick - released.tick < 60) fail("b_ticks", results.checks.b_release);
 
     // Abnahme-Shots 1280x720 + 640x360 (Spieler nach der Bewegung, lebende Gegner)
     await page.screenshot({ path: join(SHOTS, "m11-entry-spielerinput-1280x720.png") });
@@ -283,6 +285,54 @@ async function main() {
     await new Promise((res) => setTimeout(res, 600));
     await page.screenshot({ path: join(SHOTS, "m11-entry-spielerinput-640x360.png") });
     await page.setViewportSize({ width: 1280, height: 720 });
+
+    // (f) Maus-Drag: pointerdown rechts der Mitte, halten, loslassen.
+    // Erwartet: Achse zeigt nach Welt −x (Schirm rechts), Versatz = Tempo × Ticks.
+    const canvasRect = await page.evaluate(() => {
+      const r = document.querySelector("canvas").getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    });
+    const cx = canvasRect.left + canvasRect.width / 2;
+    const cy = canvasRect.top + canvasRect.height / 2;
+    await startSampler(page);
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + canvasRect.width * 0.3, cy, { steps: 4 });
+    await page.waitForFunction(
+      () => {
+        const s = window.__lfProbe.samples;
+        const first = s.findIndex((e) => e.ax !== 0 || e.az !== 0);
+        return first >= 0 && s[s.length - 1].tick - s[first].tick >= 120;
+      },
+      120,
+      { timeout: 30000 },
+    );
+    await page.mouse.up();
+    await new Promise((res) => setTimeout(res, 200));
+    const dragSamples = await stopSampler(page);
+    const dragRun = activeRun(dragSamples);
+    const dragAfter = await readState(page);
+    const dragTicks = dragRun ? dragRun.ticks : 0;
+    const dragExpX = -(KAEL_SPEED_PX * dragTicks) / 60 / PPM;
+    const dragGotX = dragRun ? dragRun.last.x - dragRun.prev.x : 0;
+    const dragRel = dragExpX !== 0 ? Math.abs((dragGotX - dragExpX) / dragExpX) : 1;
+    results.checks.f_drag = {
+      ticks: dragTicks,
+      axis: dragRun ? { x: dragRun.last.ax, z: dragRun.last.az } : null,
+      expectedX: +dragExpX.toFixed(4),
+      measuredX: +dragGotX.toFixed(4),
+      relError: +dragRel.toFixed(4),
+      pass: true,
+    };
+    if (!dragRun || dragRun.last.ax >= -0.5) fail("f_drag_axis", results.checks.f_drag);
+    if (dragRel > TOL_OFFSET) fail("f_drag_offset", results.checks.f_drag);
+    // Loslassen nach Drag: Achse 0 und Position steht.
+    const dragRelease = await readState(page);
+    const stillAxis = await page.evaluate(() => window.__lf3dSimBind.source.playerInput);
+    if (stillAxis.x !== 0 || stillAxis.z !== 0) fail("f_drag_release", { stillAxis });
+    if (dragRelease.x !== dragAfter.x || dragRelease.z !== dragAfter.z) {
+      fail("f_drag_release_pos", { dragAfter, dragRelease });
+    }
 
     // (d) Level-up-Panel offen: Eingabe bewegt nichts (Position + Tick stehen).
     const level = await page.evaluate(() => window.__lf3d.grantXp(500));
@@ -293,17 +343,90 @@ async function main() {
     await page.keyboard.up("d");
     const panelAfter = await readState(page);
     const panelDelta = Math.hypot(panelAfter.x - panelBefore.x, panelAfter.z - panelBefore.z);
+    const panelAxis = await page.evaluate(() => ({
+      input: window.__lf3dSimBind.source.playerInput,
+      open: window.__lf3d.levelup.open(),
+    }));
     results.checks.d_panel = {
       level,
-      panelOpen: true,
+      panelOpen: panelAxis.open,
       tickDelta: panelAfter.tick - panelBefore.tick,
       posDeltaM: panelDelta,
+      inputWhileHeld: panelAxis.input, // muss 0 sein (Frame-Gate), nicht nur "kein Tick"
       pass: true,
     };
     if (panelDelta !== 0 || panelAfter.tick !== panelBefore.tick) {
       fail("d_panel", results.checks.d_panel);
     }
+    if (panelAxis.input.x !== 0 || panelAxis.input.z !== 0) {
+      fail("d_panel_gate", results.checks.d_panel);
+    }
     await page.screenshot({ path: join(SHOTS, "m11-entry-spielerinput-panel-1280x720.png") });
+
+    // (d2) Der Panel-PICK per Maus darf KEINEN Bewegungs-Drag starten
+    // (Panel-Pick-Handler zuerst registriert; er setzt preventDefault).
+    const card = await page.evaluate(() => {
+      const vm = window.__lf3d.hud.levelup();
+      const b = vm?.boxes?.["card-0"];
+      const canvasEl = document.querySelector("canvas");
+      const r = canvasEl.getBoundingClientRect();
+      const lw = window.__lf3d.lowRes.w;
+      const lh = window.__lf3d.lowRes.h;
+      return b
+        ? {
+            cx: r.left + ((b.x + b.w / 2) * r.width) / lw,
+            cy: r.top + ((b.y + b.h / 2) * r.height) / lh,
+          }
+        : null;
+    });
+    if (!card) throw new Error("Karten-Geometrie nicht lesbar (__lf3d.hud.levelup.boxes.card-0)");
+    // Ein Grant von 500 XP kann MEHRERE Stufen öffnen (Feed resume hält das
+    // Panel offen) — deshalb begrenzt (max. 12) weiterklicken, bis es zu ist.
+    let picks = 0;
+    let afterPick = { open: true, input: { x: 0, z: 0 } };
+    while (picks < 12) {
+      const cardNow = await page.evaluate(() => {
+        const vm = window.__lf3d.hud.levelup();
+        const b = vm?.boxes?.["card-0"];
+        const r = document.querySelector("canvas").getBoundingClientRect();
+        return b
+          ? {
+              cx: r.left + ((b.x + b.w / 2) * r.width) / window.__lf3d.lowRes.w,
+              cy: r.top + ((b.y + b.h / 2) * r.height) / window.__lf3d.lowRes.h,
+            }
+          : null;
+      });
+      if (!cardNow) break;
+      await page.mouse.click(cardNow.cx, cardNow.cy);
+      await new Promise((res) => setTimeout(res, 250));
+      picks++;
+      afterPick = await page.evaluate(() => ({
+        open: window.__lf3d.levelup.open(),
+        input: window.__lf3dSimBind.source.playerInput,
+      }));
+      // Befund-1-Guard: ein Karten-Klick darf NIE eine Bewegungsachse setzen.
+      if (afterPick.input.x !== 0 || afterPick.input.z !== 0) break;
+      if (!afterPick.open) break;
+    }
+    const pickBefore = await readState(page);
+    await waitTicks(page, pickBefore.tick, 60);
+    const pickAfter = await readState(page);
+    const pickDrift = Math.hypot(pickAfter.x - pickBefore.x, pickAfter.z - pickBefore.z);
+    results.checks.d2_pick = {
+      picks,
+      panelClosed: afterPick.open === false,
+      inputAfterPick: afterPick.input,
+      driftAfterPickM: pickDrift,
+      pass: true,
+    };
+    if (afterPick.open !== false) fail("d2_pick_closed", results.checks.d2_pick);
+    if (afterPick.input.x !== 0 || afterPick.input.z !== 0) {
+      fail("d2_pick_drag", results.checks.d2_pick); // Befund 1: Klick startete Drag
+    }
+    if (pickDrift !== 0) {
+      // Erste Eingabe-Vektor wäre sofort gelatcht — hier muss die Sim stehen.
+      fail("d2_pick_moved", results.checks.d2_pick);
+    }
 
     results.checks.e_errors = { count: errors.length, errors: errors.slice(0, 10), pass: errors.length === 0 };
     if (errors.length > 0) fail("e_errors", results.checks.e_errors);

@@ -87,7 +87,8 @@ Idle-Pose; `(0,0)` ohne je gesetzte Eingabe == K0-Pin; Bot-Modus mit Eingabe
 
 - Tasten: `playerAxesFromKeys(Set<string>)` — **Zustand**, keine Flanke
   (Gedrückthalten bewegt, Key-Repeat egal). WASD + Pfeile, Gegen-Tasten heben
-  sich auf, `isPlayerMoveKey` für preventDefault (Pfeile scrollen nicht).
+  sich auf, `isPlayerMoveKey` für preventDefault (Pfeile scrollen nicht);
+  Ctrl/Cmd/Alt-Kürzel werden ignoriert (nicht geschluckt, keine Bewegung).
 - Zeiger: `pointerAxesFromClient(...)` — Drag ab `pointerdown` **auf dem
   Spielfeld**; Client-Pixel → Low-Res-Content wie beim Panel-Pick, Vektor von
   der Feldmitte, Radius = 35 % der kurzen Bildseite bis Vollausschlag, ±1
@@ -114,9 +115,12 @@ Idle-Pose; `(0,0)` ohne je gesetzte Eingabe == K0-Pin; Bot-Modus mit Eingabe
 - Gleiche Eingabefolge (rechts → oben → diagonal → loslassen) + gleicher Seed
   ⇒ bitgleiche Spielerposition UND bitgleicher Gegner-Bestand (uid/Typ/x/y/hp).
 - Anderer Seed ⇒ gleiche Spielerposition (seed-frei), anderer Bestand.
-- Eingabe ist keine RNG-Quelle: 10 s Spielermodus mit/ohne Steuerung spawnen
-  dieselbe Typfolge (pickEnemy-Folge unverändert), nur die Positionen der
-  Spawns verschieben sich mit dem Spieler.
+- Eingabe ist keine RNG-Quelle: `setPlayerInput` selbst zieht nie RNG; 10 s
+  Spielermodus mit/ohne Steuerung spawnen dieselbe Typfolge (pickEnemy-Folge
+  unverändert), nur die Positionen der Spawns verschieben sich mit dem Spieler.
+  Grenze der Aussage: indirekt kann die Bewegung später über Kills den
+  `room/toSpawn`-Pfad verschieben (jeder Spawn = 3 `rng`-Züge) — der Pin gilt
+  für das gemessene Fenster ohne Tode, nicht für den ganzen Lauf.
 
 ## K4 — Erhalt
 
@@ -142,7 +146,10 @@ Panel ΔPosition = ΔTick = 0, 0 JS-Fehler, kein Software-Renderer.
 | (a) Bildschirmrichtung | Startpunkt nach der Bewegung bei px 386/1259 (Mitte 1280/800) ⇒ Figur lief nach rechts+oben am Schirm | Vorzeichen | PASS |
 | (b) Loslassen (2 s) | Drift 0,000000 m, 120 Ticks gelaufen | 0 | PASS |
 | (c) 10 s ohne Eingabe | Tick 600: (2417,3872, 2138,5518) px == unabhängige Bot-Integration, Δ 0,000000 px; Radius 380,32 px | ≤ 1e-3 px / 380±5 | PASS |
-| (d) Panel offen (Level 10) | ΔTick 0, ΔPosition 0 | 0 / 0 | PASS |
+| (d) Panel offen (Level 10) | ΔTick 0, ΔPosition 0, gehaltene Taste liest als Achse (0,0) (Frame-Gate, nicht nur „kein Tick") | 0 / 0 | PASS |
+| (f) Maus-Drag | Achse (−1, 0) (Schirm rechts), 122 Ticks, Ist −3,6864 m vs. Soll −3,7490 m — rel 1,67 % (rAF-Sampling-Quantisierung, < 2 %) | ≤ 2 % | PASS |
+| (f) Drag loslassen | Achse exakt 0, Position unverändert | 0 | PASS |
+| (d2) Panel-Pick per Maus | 9 Klicks (Level 10 → mehrere Stufen), Panel zu, Achse 0 nach JEDEM Klick, 60 Ticks Drift 0 | Achse 0 | PASS |
 | (e) Fehler/Renderer | 0 JS-Fehler; `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | 0 / kein Software | PASS |
 
 Messmethode (a): rAF-Sampler je Tick (Tick, Position, aktive Achsen); die

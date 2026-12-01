@@ -998,6 +998,9 @@ export function createRenderer(options: RendererOptions = {}): void {
   const keyAxes = { x: 0, z: 0 };
   if (playerCombat && bindSource) {
     window.addEventListener("keydown", (e: KeyboardEvent) => {
+      // Browser-/OS-Kürzel (Ctrl/Cmd/Alt+S, +D, +A …) nie schlucken und nicht
+      // als Bewegung lesen.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (!isPlayerMoveKey(e.key)) return;
       if (levelupFeed.open) return; // Panel-Pick gewinnt (eigener Handler)
       pressedKeys.add(e.key.toLowerCase());
@@ -1029,6 +1032,11 @@ export function createRenderer(options: RendererOptions = {}): void {
       pointerDrag.z = a.z;
     };
     window.addEventListener("pointerdown", (e: PointerEvent) => {
+      // Der Panel-Pick-Handler ist ZUERST registriert und schließt das Panel
+      // (levelupFeed.open ist hier danach schon false) — er markiert seinen
+      // Treffer mit preventDefault. Ohne diesen Guard startete der Karten-Pick
+      // einen Drag und der Spieler liefe in Richtung Karte.
+      if (e.defaultPrevented) return;
       if (levelupFeed.open) return;
       // Nur Presses auf dem Spielfeld starten einen Drag (HUD-Klickflächen
       // liegen im selben Rechteck — der Vektor folgt dann dem Zeiger).
