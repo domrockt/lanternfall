@@ -193,7 +193,35 @@ m25, 1280×720, echter Renderpfad, gleicher Kamera-Moment):
 
 ## Art-Director-Abnahme
 
-(siehe `## AD-Urteil` am Ende)
+### Runde 1 — FAIL 2/5
+
+Befund auf dem 50-%-Alpha-Bake: flail-kugel `Mittel-Luma 248,0 / 99,9 % ≥ 235`
+(weiße Sichel, 984 statt ~4 300 sichtbare Texel), thorn-projektil `246,4 /
+100 % ≥ 235` (kein Grünkern); sechs weitere Sprites > 90 % ≥ 235. Ursache
+belegt: die Kugel liegt in der Quelle zu 20,6 % bei α 64..127, der
+50-%-Schnitt schnitt den Körper weg; die Palette sampelte nur α ≥ 128.
+
+### Runde 2 — PASS 4/5
+
+Nach der Korrektur (25-%-Kante + Vormultiplikation, s. K1-Nachtrag/K3):
+
+| Kriterium | Urteil | Beleg |
+|---|---|---|
+| 1. Harte Pixelkante | **PASS** | 83/83 Alpha strikt 0/255; 8 genutzte Töne je Sprite; 4×-Crops mit harten Tonkanten; Weichheit im 1280er nur `fx.ts` LinearFilter |
+| 2. Kein Mixel | **PASS (Abstrich)** | Alpha-Maske 99,95–100 % deckungsgleich mit der Quellmaske; keine Mischfarben; Abstrich: 11–14 isolierte 1-px-Inseln an `frost-nova-ring-f0/f2`, `thorn-einschlag-f0` |
+| 3. Keine weiße Kapsel | **PASS** | flail-kugel 101,8 / **0 % ≥ 235** (vorher 248,6 / 99,9 %), flail-einschlag 148,8 / 0 %, thorn 161,2 / 19,6 %; höchster Near-White-Anteil 35,2 % (storm-blitz-Kern, legitim) |
+| 4. Kernfarbe lesbar | **PASS** | Flail-Stahlrampe L52…217 + beiger Glanz, im 4× als gewölbte Kugel; Thorn Grünkern L77…248; Ember orange, Frost kaltblau, Storm blau-weiß, Lantern warm, Evos analog |
+
+**AD-Gesamtnote: 4/5 (PASS).** Der Bake ist sauber (binäre Kante, 8 echte
+Rampenstufen, keine weißen Blobs). Die 4,5-Restpunkte sind bewusst NICHT in
+dieser Lane nachgezogen (PASS erreicht, Analyse-Loop-Stopp):
+
+1. 11–14 isolierte 1-px-Inseln (frost-nova-ring-f0/f2, thorn-einschlag-f0)
+   → optionale Despeckle-Runde (Folgekarte, kein Blocker).
+2. Flail im M25-Bild dunkler/tan → Instanz-Tint/Additiv-Intensität in
+   `fx.ts` (fremder Claim; der AD wertet die Kernfarbe am Sprite als erfüllt).
+3. `magFilter/minFilter = NearestFilter` in `src/render3d/fx.ts:317-318`
+   → verbleibende Quad-Weichheit, Folgebedarf (requests.md).
 
 ## K4 — Test-Pin
 
