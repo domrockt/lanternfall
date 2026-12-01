@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30546,
+  "next": 30549,
   "cards": [
     {
       "id": 1,
@@ -48302,10 +48302,21 @@
       "id": 30283,
       "title": "m11-render3d-aussenflaeche-tint K4: Nachher-Probe + Zahlen-Gate + AD",
       "description": "Gleiche Probe --tag nachher. Gate: Anteil groesste Einheitsflaeche rechte Haelfte >=30 % kleiner, distinkte Farben (>=0,02 % Anteil) >=50 % mehr, Luma-Stddev rechte Haelfte >=50 % mehr (gegen Vorher-JSON). AD-Urteil gegen ZIELBILD >=4/5 (art-director), Belege in ~/games/.evidence + shots/abnahme/m11-aussenflaeche-tint-{vorher,nachher}-overview.png. Abnahme: alle 3 Gates erfuellt ODER begruendete, vorher dokumentierte Teil-Erfuellung; AD>=4/5.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T07:41:10Z",
+          "by": "build",
+          "text": "todo \u2192 doing: Nachher-Probe 07:34Z: rechts flat 0,1642 (Gate 0,2895 \u2713, -60 %), colors 1049 (Gate 1065 \u2717 -1,5 %), std 26,04 (Gate 25,79 \u2713), edge 0,0545 \u2713, links flat 0,2379 \u2713, 0 JS-Fehler, RPL-S. 3 Tint-Iterationen, Farbzahl-Suche gestoppt (Argus-Regel). AD-Urteil l\u00e4uft."
+        },
+        {
+          "at": "2026-12-01T07:52:21Z",
+          "by": "build",
+          "text": "AD-Runde 1: FAIL 2/5 (helle Platten #4369A7 + schwarze Massen #010308, Wellblech). R2-Umbau (Commit dbbb76d2): K\u00e4mme auf Fels-Pfad (Textur/Mooskrone/AO), faceTint 0,72-0,80, crest 1,10-1,25, H\u00fcgel-Senken, Nebel 1,18/1,10. Endstand rechts: flat 0,2117 (Gate \u2713, -49 %), colors 1029 (-3,4 %), std 17,31 (-32,9 %, siehe Gate-Konflikt in der Lane-Doku), edge 0,0307 \u2713, links 0,2359 \u2713, 0 JS-Fehler. AD-Runde 2 l\u00e4uft."
+        }
+      ],
       "created": "2026-12-01T05:42:28Z",
-      "updated": "2026-12-01T05:42:28Z"
+      "updated": "2026-12-01T07:52:21Z"
     },
     {
       "id": 30284,
@@ -48315,6 +48326,36 @@
       "notes": [],
       "created": "2026-12-01T05:42:28Z",
       "updated": "2026-12-01T05:42:28Z"
+    },
+    {
+      "id": 30546,
+      "title": "m11-render3d-aussenflaeche-tint Folge: Au\u00dfenboden-Ringe auf Splat-/Texturpfad",
+      "description": "AD-Must-fix 4 (Rest): die Au\u00dfenboden-Zonen-Ringe (worldfield.ts, OUTER_FLOOR_ZONES-Quadringe) haben nur eine flache F\u00fcllfarbe (GULF-Splat). Abnahme: Ringe laufen \u00fcber den Ground-/Splat-Texturpfad oder 2-3 gehashte Tint-Stufen + 1-2 px Kantenband je Fl\u00e4che; Beleg = \u00dcbersichts-Shot rechte H\u00e4lfte, keine flache Einheitsfl\u00e4che > 5 % der H\u00e4lfte.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T07:52:52Z",
+      "updated": "2026-12-01T07:52:52Z"
+    },
+    {
+      "id": 30547,
+      "title": "m11-render3d-aussenflaeche-tint Folge: weiche Naht Wand\u2194Au\u00dfenboden (Alpha-Nebelband)",
+      "description": "AD-Must-fix 5 (Rest): die Naht Kartenwand/Au\u00dfenboden ist eine harte gerade Diagonale. Abnahme: Alpha-Nebelband 1-3 m \u00fcber die Naht (Transparenz-Pfad im Material, Palette-Farbe, keine neue Datei-Claims ohne Disponent), Beleg-Shot + 0 JS-Fehler; Vorher/Nachher im selben \u00dcbersichts-Frame.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T07:52:52Z",
+      "updated": "2026-12-01T07:52:52Z"
+    },
+    {
+      "id": 30548,
+      "title": "m11-render3d-aussenflaeche-tint: perf-check Fels-Pfad auf K\u00e4mmen",
+      "description": "R2 legt die Au\u00dfenring-K\u00e4mme auf den Fels-Pfad (triplanar Wandtextur, 2 zus\u00e4tzliche Texture-Samples auf gro\u00dfer Fl\u00e4che, Dreiecke unver\u00e4ndert ~751k). Abnahme: perf-Lauf (flock) + Android-Budget, FPS/p99 gegen den K2-Stand, Renderer-String im Beleg; kein R\u00fcckgang > 5 % FPS auf dem 780-Pfad.",
+      "column": "backlog",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T07:52:52Z",
+      "updated": "2026-12-01T07:52:52Z"
     }
   ]
 }
