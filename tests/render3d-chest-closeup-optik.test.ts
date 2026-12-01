@@ -146,6 +146,8 @@ describe("CHEST_FINISH — Paletten-Vertrag (kein Freihand-Hex)", () => {
     const sum = CHEST_LID_PLANKS.reduce((a, b) => a + b, 0);
     expect(Math.abs(sum - 1)).toBeLessThan(1e-9);
     expect(CHEST_LID_PLANKS.length).toBe(4);
+    // Je Deckelplanke eine Palettenfarbe (Index 3 darf nicht ins Leere laufen).
+    expect(CHEST_FINISH.lidBands.length).toBe(CHEST_LID_PLANKS.length);
     expect(new Set(CHEST_LID_PLANKS).size).toBe(4); // keine zwei gleich hoch
     // Innerhalb einer 100-Zeilen-Tafel liegen die Grenzen bei 18/40/68.
     expect(chestBandIndexWeighted(0, 0, 99, CHEST_LID_PLANKS)).toBe(0);
@@ -254,6 +256,35 @@ describe("applyChestFinish — Pixel-Vertrag (geschlossene Zelle)", () => {
     expect(rgb(data, w, 11, 23)).toBe(CHEST_FINISH.contourBottom); // Korpus unten
     expect(rgb(data, w, 4, 20)).toBe(CHEST_FINISH.contour); // Korpus links
     expect(rgb(data, w, 19, 20)).toBe(CHEST_FINISH.contour); // Korpus rechts
+  });
+
+  it("kein (0,0,0): ungefüllte Bake-Flächen bekommen eine Palettenfarbe", () => {
+    const { w, h, data, mask } = makeCell();
+    // Simuliert die ungefüllte Deckelunterseite der Bake (reines Schwarz).
+    for (let y = 10; y <= 12; y++) for (let x = 6; x <= 16; x++) {
+      const i = (y * w + x) * 4;
+      data[i] = 0; data[i + 1] = 0; data[i + 2] = 0; data[i + 3] = 255;
+      mask[y * w + x] = CHEST_MASK.none;
+    }
+    applyChestFinish(data, w, h, mask);
+    for (let y = 10; y <= 12; y++) for (let x = 6; x <= 16; x++) {
+      expect(rgb(data, w, x, y)).not.toBe(0);
+      expect(rgb(data, w, x, y)).not.toBe(0x000000);
+    }
+  });
+
+  it("Finish-Pass schreibt nur Palettenfarben (kein (0,0,0), kein NaN-Schwarz)", () => {
+    const pal = new Set<number>(PAL.map((hex: number) => hex & 0xffffff));
+    for (const make of [makeCell, makeOpenCell]) {
+      const { w, h, data, mask } = make();
+      applyChestFinish(data, w, h, mask);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (alpha(data, w, x, y) <= 127) continue;
+          expect(pal.has(rgb(data, w, x, y))).toBe(true);
+        }
+      }
+    }
   });
 
   it("Silhouette wächst nicht: Zeile 3 (über dem Deckel) bleibt leer", () => {

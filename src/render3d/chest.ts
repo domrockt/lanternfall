@@ -605,7 +605,7 @@ export const CHEST_FINISH = {
   woodBands: [PAL[C.emberDark], PAL[C.emberBrown], PAL[C.emberOrange]],
   /** Deckel-Holzstufen OBEN → unten (Licht von oben: hell oben, dunkel zur
    *  Unterseite); Index kommt aus `chestBandIndexWeighted` (0 = oberstes Brett). */
-  lidBands: [PAL[C.emberOrange], PAL[C.emberBrown], PAL[C.emberDark]],
+  lidBands: [PAL[C.emberOrange], PAL[C.emberBrown], PAL[C.emberDark], PAL[C.emberShadow]],
   /** 1-px-Fuge zwischen den Holzstufen (Planken-Lesbarkeit). */
   seam: PAL[C.emberShadow],
   /** Innenraum hinter dem Licht (kein Alpha-Loch mitten durchs Objekt). */
@@ -823,13 +823,30 @@ export function applyChestFinish(
       return CHEST_FINISH.woodBands[chestBandIndex(y, bodyLo, maxY, CHEST_FINISH.woodBands.length)];
     }
     if (y >= bodyTop - 1) return CHEST_FINISH.lidSeam;
-    return CHEST_FINISH.lidBands[chestBandIndexWeighted(y, minY, bodyTop - 2, CHEST_LID_PLANKS)];
+    return (
+      CHEST_FINISH.lidBands[chestBandIndexWeighted(y, minY, bodyTop - 2, CHEST_LID_PLANKS)] ??
+      CHEST_FINISH.lidBands[CHEST_FINISH.lidBands.length - 1]
+    );
   };
   for (let y = minY; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
       if (!alpha(x, y)) continue;
       const c = cls(x, y);
       if (c === CHEST_MASK.body || c === CHEST_MASK.lid) put(x, y, bandHex(y));
+    }
+  }
+
+  // 5a) Sicherheitsnetz: die Bake liefert an ungefüllten Innenflächen
+  //     (Deckelunterseite, Maul) reines Schwarz (0,0,0) — keine Palettenfarbe.
+  //     Diese Pixel bekommen die Innenraum-/Bandfarbe, damit Deckel und Korpus
+  //     ohne Schlitz aneinanderliegen (AD-Runde 3).
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (!alpha(x, y)) continue;
+      const i = (y * w + x) * 4;
+      if (data[i] + data[i + 1] + data[i + 2] > 6) continue;
+      const inside = y < bodyTop;
+      put(x, y, inside && gapRows.length > 0 ? CHEST_FINISH.innerRoom : bandHex(y));
     }
   }
 
@@ -924,6 +941,12 @@ export function applyChestFinish(
       const i = (y * w + x) * 4;
       if (cls(x, y) !== CHEST_MASK.emissive && lum(i) < CHEST_FINISH.hotLuma) continue;
       const above = y < bodyTop;
+      // Licht nur in der Kehle (über dem Korpus) oder im Schlossbereich der
+      // Korpus-Oberkante — emissive Kerne mitten auf einer Planke sind
+      // „Knopf-Quadrate" (AD-Runde 3).
+      const inThroat = above && y >= gapTop - 10 && Math.abs(x - cx) <= throatHalf;
+      const inLock = !above && y <= bodyTop + 6 && Math.abs(x - cx) <= throatHalf;
+      if (!inThroat && !inLock) { put(x, y, bandHex(y)); continue; }
       if (gapRows.length === 0) { hotPx.push({ x, y }); continue; } // geschlossen: Glint
       if (above) {
         if (y < gapTop || Math.abs(x - cx) > throatHalf) { put(x, y, bandHex(y)); continue; }
