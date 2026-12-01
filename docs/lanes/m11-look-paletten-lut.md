@@ -391,6 +391,34 @@ korrekt implementiert; die Bildwirkung hängt an Hebel 1/2 (Relief, Toon-Licht).
 
 ## K4 — Abnahme, Handover an Hebel 1/2, Doku
 
+### AD-Abnahme (art-director, `scene-review-vs-target`, Vorbild = Lookdev Stufe 3)
+
+| Runde | Note | Urteil | Kern |
+|---|---|---|---|
+| R1 | **2,0/5** | FAIL | Dither 0,03 = sichtbares 4×4-Gitter; Rot-Beleg nicht frame-gelockt; 68 % Fläche ein Ton |
+| R2 | **2,5/5** | FAIL | Gitter weg (anerkannt), Rot frame-gelockt (anerkannt), aber Hue-Band 36° leckte Rost (4 341 Blut-Pixel) |
+| R3 | **PASS (Leck)** | Rot-Leck erledigt | Rotkeil 31°/0,06: Welt-Leck 266 px (0,029 %), nur die zwei dunkelsten Blut-Töne, auf Rost-Planken/Pool-Rand; kein Crimson/hotRed mehr. „Sichtbarer Defekt: erledigt." Rest ist eine gemessene Rest-Ausnahme (dunkles Rostbraun ≈ Blutschatten), optional später über einen engeren Welt-Satz (nur 25–27) auf ≤ 20 px zu drücken — hier bewusst NICHT gemacht, weil dunkle Rost-Pixel dann auf helles Crimson kippen würden (ohne Sichtprüfung riskanter als der 0,029-%-Rest). |
+
+**Gate der Lane: AD ≥ 4/5 — NICHT erreicht.** Das ist kein Implementierungsfehler
+des LUT (AD: „der Baustein ist technisch abnehmbar: LUT-Bau, 100 % Palette,
+Determinismus, Dither, Rot auf roten Gegnern"), sondern die **Basis**: Boden-Hue,
+Basis-Luma 52,5 statt 33, Relief und die fehlende dunkle Torf-Palettenfarbe
+liegen alle in Hebel 1/2 bzw. `src/palette.ts` (fremder Claim). Solange die Basis
+so aussieht, macht der LUT das Bild flacher (67 % eine Fläche, Moosgrün statt
+Torfbraun) — AD-Empfehlung: Optik erst nach Hebel 1/2 wieder bewerten.
+
+### Empfehlung an den Lead (K4 blockiert, kein `.lane-done`)
+
+1. **Nicht** mit Default `?lut=1` in main mergen, solange Hebel 1/2 fehlt: der
+   LUT würde das ausgelieferte Bild sichtbar flacher/grüner machen (AD R2/R3).
+2. Optionen: (a) Branch liegen lassen, mit Hebel 1/2 neu bewerten; (b) Merge mit
+   Default `?lut=0` (Code + Tests + Beleg sofort auf main, Optik unverändert),
+   Aktivierung per `?lut=1` nach Hebel 1/2. Die Entscheidung ist eine
+   Produkt-Entscheidung, nicht Teil dieses Hebels.
+3. Für Hebel 1/2 liegt die Messung bereit (Tabelle oben): sobald die Basis bei
+   Luma 33–39 und mit Relief-Varianz steht, liefert **derselbe** LUT-Bau das
+   Nachtmoos ohne Codeänderung.
+
 ### Messwerte VORHER | NACHHER | Vorbild (dieselbe Definition, `lookmetrics.py`)
 
 | Metrik | VORHER (Spiel) | NACHHER (LUT) | Lookdev Stufe 3 | Gate | Urteil |
