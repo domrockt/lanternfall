@@ -55,7 +55,7 @@ mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | slime | H | 1 | 20261201-123946-slime-37a2 | done | 24,94 | (K3) | | offen |
 | horror | H | 1 | 20261201-124651-horror-5390 | done | 1,61 | (K3) | | offen |
 | wolf | W | 1 | 20261201-125812-wolf-7f77 | done | 61,60 | (K3) | | offen |
-| toad | W | 1 | | | | | | – |
+| toad | W | 1 | 20261201-130352-toad-1600 | done | 89,32 | (K3) | | offen |
 | bomber | W | 1 | | | | | | – |
 | treant | W | 1 | | | | | | – |
 | centipede | W | 1 | | | | | | – |
@@ -77,7 +77,7 @@ Gruppe H kein `rigged`; `qa.pin_share_pct` hier eintragen (< 45,99 = Warnsignal,
 | horror | 20261201-124651-horror-5390 | done | 264 | nein (hover) | 1,61 | 2192x2192 | < 45,99 Warnsignal (dunkle Palette + kleine hotRed-Augen); K4-Begruendung |
 | mudling | 20261201-125135-mudling-bd19 | done | 362 | nein (hover) | 63,39 | 2216x2216 (277 px/Zelle) | |
 | wolf | 20261201-125812-wolf-7f77 | done | 307 | ja (rigged 99,9 s / animated 4,9 s) | 61,60 | 2232x2232 (279 px/Zelle) | |
-| toad | | | | | | | |
+| toad | 20261201-130352-toad-1600 | done | 282 | ja (rigged 56,6 s / animated 4,9 s) | 89,32 | 2448x2448 (306 px/Zelle) | |
 | bomber | | | | | | | |
 | treant | | | | | | | |
 | centipede | | | | | | | |
@@ -95,7 +95,7 @@ skeleton 7-11, wisp 7-11).
 | horror | 0 | 384x384 | 0/16, 0/16, 0/16 | 6-13 \| 8-15 \| 4-10 \| 8-15 | shots/abnahme/m11-gegner-reforge-w3-horror.png |
 | mudling | 0 | 384x384 | 0/16, 0/16, 0/16 | 5-11 \| 4-10 \| 4-11 \| 4-10 | shots/abnahme/m11-gegner-reforge-w3-mudling.png |
 | wolf | 0 | 384x384 | 0/16, 0/16, 0/16 | 8-11 \| 4-6 \| 6-9 \| 4-6 | shots/abnahme/m11-gegner-reforge-w3-wolf.png |
-| toad | | | | | |
+| toad | 0 | 384x384 | 0/16, 0/16, 0/16 | 12-19 \| 7-13 \| 12-14 \| 7-13 | shots/abnahme/m11-gegner-reforge-w3-toad.png |
 | bomber | | | | | |
 | treant | | | | | |
 | centipede | | | | | |
