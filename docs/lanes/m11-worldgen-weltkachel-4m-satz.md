@@ -301,7 +301,7 @@ und #33541 (Kachel-Teppich) — hier nur als Befund notiert, kein Hebel.
 | G5 Varianten | ≥ 2,0 | 5,52 | **PASS** |
 | G6 Speicher / Zeit | ≤ 24 MB (32 mit Mips) / ≤ +200 ms | 24,0 / 32,0 MB, 21,9 ms | **PASS** |
 | G7 Technik | Calls/Samples +0, 0 Fehler, Mesa, tsc/build/Suite | 6→6, 6 Samples, 0 Fehler, Mesa, rc=0, 6056/6057 (s. K3) | **PASS** |
-| G8 Sicht | AD ≥ 4/5 | siehe unten | s. u. |
+| G8 Sicht | AD ≥ 4/5 | **4,0 / 5** (Runde 2; Runde 1 war 3,5 wegen Beleg-Luecken) | **PASS** |
 
 ### AD-Runde 1 (art-director, 2026-12-01T21:0xZ): **3,5 / 5 — unter dem Tor 4/5**
 
@@ -327,6 +327,31 @@ Probe-Metadaten im After-JSON und keine Tablet-/Heap-Messung des 24-MB-Satzes.
 Neuer, kontrastfreier In-Game-Vergleich fuer die Sichtpruefung:
 `shots/abnahme/m11-weltkachel-4m-vergleich-lit.png` (Lit-Bereich, 2,5× nearest,
 links 1-m-Kachel / rechts 4-m-Kachel + 4 Varianten).
+
+### AD-Runde 2 (2026-12-01T21:2xZ): **4,0 / 5 — PASS (Tor ≥ 4/5)**
+
+Verbatim-Kern: „Alle drei von mir benannten Beleg-Luecken sind inhaltlich
+geschlossen … das Kernversprechen (rep(1 m) −0,1191, Block-Zwillinge 0,
+rep(4 m) −2,03/−2,34, kein 4-m-Raster, Hash 25/25/25/25 %) steht unabhaengig."
+Eigene Nachmessung des AD: Kantenstaerke an der 4-m-Zelle **1,15×** (32 px/m) /
+**1,09×** (16 px/m) gegen **1,26×/1,21×** an der alten 1-m-Kante, absolut
+~0,6 Luma → „messbar, aber unter der Sehschwelle".
+
+**Warum nicht 4,5 (AD, woertlich):** der Lit-Vergleich ist fuer einen Spieler
+„links/rechts nicht unterscheidbar — nachweisbar besser, nicht sichtbar besser";
+die 64×-Speicherfrage ist auf dem Zielgeraet offen (**release-blockierend bis
+#33703 gemessen** — diese Lane darf so nicht in eine APK-Auslieferung, bevor
+Heap/GPU auf dem Redmi Pad belegt sind).
+
+#### In Runde 2 nachgezogen (AD-Restpunkte)
+
+| Punkt | Erledigung |
+|---|---|
+| `textures`-Block im JSON noch alt (0,375/2 MB) | behoben: `bodenkachel-after4.json` → `liveTileSetBytes 25 165 824`, `liveTileSetMB 24`, `liveTileSetWithMipsMB 32`, `old128SetBytes 393 216` (0,375 MB), `note` = „WorldField-Bodenkacheln, Fels/Wasser/Details nicht enthalten" |
+| Kantenmessung nicht als Datei, Formulierung zu stark | `~/games/.evidence/m11-weltkachel-4m-satz/kantenmetrik.json` mit Methode/Phasenlage/Zahlen (4,096 vs 4,123 @32 px/m = 0,994; 2,293 vs 2,276 @16 px/m = 1,007; vorher an der 1-m-Kante 4,547 vs 3,857 = 1,179) + AD-Werte. Urteil praezisiert: **„praktisch unsichtbar (≈0,6 Luma)"**, nicht „nicht unterscheidbar". |
+| `coldStart: null` bei `coldStartMeasured: true` | behoben: `coldStart { packMsMin 157,4 · packMsFirstCall 167,7 · fourVariantsMs 32,6 }`. Der Pack laeuft im `WorldField`-Konstruktor (main.ts:764, hinter dem Ladescreen); Gate ≤ +200 ms: **PASS, aber knapp** — Optimierungspotenzial (direkt in den Pack malen statt 4 Zwischenpuffer) notiert. Die Start-Hitch-Messung im echten Ladevorgang gehoert zu #33703. |
+| Zaehlangabe „10×10 Zellen" | korrigiert: 1280×720 bei 32 px/m = **40 m × 22,5 m = 10 × 5,6 Zellen** (Beschriftung im Bild neu). |
+| Naht-Maximum 1,221 | bleibt Beobachtungspunkt (unter Bestand 1,525, unter der gerenderten Kantenmessung). |
 
 ### Kontaktbogen / Abnahme-Bilder (in git)
 

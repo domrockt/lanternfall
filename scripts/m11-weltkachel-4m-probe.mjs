@@ -397,10 +397,18 @@ window.__probeRun = async () => {
   // K4: echtes Pack-Timing + Varianten-Farbkarte auszaehlen (kein Hardcoding).
   const has4m = typeof Tex.makeGroundTiles4m === "function";
   let genPackedMs = null;
+  let genPackedColdMs = null;
   if (has4m) {
     const t0 = performance.now();
     Tex.makeGroundTiles4mPacked();
-    genPackedMs = +(performance.now() - t0).toFixed(2);
+    genPackedColdMs = +(performance.now() - t0).toFixed(2); // erster Aufruf (JIT kalt)
+    let best = Infinity;
+    for (let i = 0; i < 2; i++) {
+      const t = performance.now();
+      Tex.makeGroundTiles4mPacked();
+      best = Math.min(best, performance.now() - t);
+    }
+    genPackedMs = +Math.min(best, genPackedColdMs).toFixed(2);
   }
   const genSetMs = tileSet.set4m ? tileSet.set4m.genMsMin : null;
   const variantShare = (() => {
@@ -471,6 +479,7 @@ window.__probeRun = async () => {
           generators: { "preview/textures.makeGroundTiles": liveMs },
         },
     variantShare,
+    coldStart: { packMsMin: genPackedMs, packMsFirstCall: genPackedColdMs, fourVariantsMs: genSetMs },
     periodicity: {
       "live-1m-tile(64px/m)": {
         crop: bestCrop(dLive),
@@ -497,12 +506,23 @@ window.__probeRun = async () => {
     },
     tileSet,
     draw,
-    textures: {
-      rendererTextures: mem.textures,
-      rendererGeometries: mem.geometries,
-      liveTileSetMB: +((GROUND_LAYERS * GROUND_TILE_PX * GROUND_TILE_PX * 4) / 1048576).toFixed(3),
-      groundtexSetMB: +((GROUND_TILE_VARIANTS * GROUND_TEX_PX * GROUND_TEX_PX * 4) / 1048576).toFixed(3),
-    },
+    // Echte Bytes des LIVE-Bodenkachelsatzes (kein Alt-Block): 4-m-Satz ist das
+    // 2x2-Pack (6 Layer x 1024^2 x 4 B), mit Mips 4/3. old128Set = was vorher lief.
+    textures: (() => {
+      const liveBytes = has4m
+        ? GROUND_LAYERS * (Tex.GROUND_TILE4M_PX * 2) * (Tex.GROUND_TILE4M_PX * 2) * 4
+        : GROUND_LAYERS * GROUND_TILE_PX * GROUND_TILE_PX * 4;
+      return {
+        rendererTextures: mem.textures,
+        rendererGeometries: mem.geometries,
+        liveTileSetBytes: liveBytes,
+        liveTileSetMB: +(liveBytes / 1048576).toFixed(3),
+        liveTileSetWithMipsMB: +((liveBytes * 4 / 3) / 1048576).toFixed(3),
+        old128SetBytes: GROUND_LAYERS * GROUND_TILE_PX * GROUND_TILE_PX * 4,
+        groundtexSetMB: +((GROUND_TILE_VARIANTS * GROUND_TEX_PX * GROUND_TEX_PX * 4) / 1048576).toFixed(3),
+        note: "liveTileSet = WorldField-Bodenkacheln (2x2-Variantenpack); Fels/Wasser/Details nicht enthalten",
+      };
+    })(),
     determinism: { same: albedoLive2 === albedoLive, method: "2x drawAlbedo(64) PNG-DataURL" },
     anchor,
     rendererString: (() => {
@@ -574,6 +594,7 @@ try {
   result.periodicity = probe.periodicity;
   result.tileSet = probe.tileSet;
   result.variantShare = probe.variantShare;
+  result.coldStart = probe.coldStart;
   result.textures = probe.textures;
   result.draw = probe.draw;
   result.determinism = probe.determinism;

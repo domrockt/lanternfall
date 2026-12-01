@@ -1,0 +1,19 @@
+Lane m11-worldgen-weltkachel-4m-satz (env-artist, 2026-12-01) — 1-m-Kachelserie am sichtbaren Boden behoben.
+
+Der sichtbare Boden (WorldField/TERRAIN_FRAG, main.ts:764) sampelte 6 x 128-px-Kacheln mit 1-m-Weltperiode.
+Neu: 512-px-Kachel = 4 m bei konstant 128 Texel/m, 4 Varianten je Layer als 2x2-Pack (6 Sampler),
+Shader-Flip worldfield.ts GROUND_UV_GLSL: uv = vWorld/8 + Variantenoffset per Hash der 4-m-Zelle.
+
+MESSUNG (echter Boden, Mesa Intel RPL-S, 0 JS-Fehler, deterministisch; bodenkachel-after4.json):
+rep(1 m) 0,4518 -> -0,1191 (Gate <= 0,27); Block-Zwillinge 0,2222 -> 0,0000;
+rep(4 m) -2,4188 -> -2,3383 (Gate <= 0); Zellkante/Innenkante 0,994 @32px/m, 1,007 @16px/m (vorher 1-m-Kante 1,179).
+Kachelsatz: max dLuma 0,594 / dChroma 0,0101 (Gate 2 / 0,02), Naht 1,221 (Bestand 1,525),
+Varianten-Paar-Delta 5,52, 24,0 MB Basis (32 MB mit Mips), Pack-Erzeugung 157,4 ms min / 167,7 ms erster Aufruf (Gate +200).
+Draw-Calls 6 -> 6, Dreiecke 51870, Texturen 13, 6 texture2D (+0 Samples). 128er-Satz bytegleich gepinnt (Hash 8959f0ba).
+Tests: 13/13 neu, 6043 gruen (ohne fremden branch-lokalen Guard tests/m11-decal-lichtterm.test.ts; Befund requests.md/Teamchat); tsc rc=0, build rc=0.
+
+AD: Runde 1 3,5/5 -> Runde 2 4,0/5 PASS (scene-review-vs-target). Warum nicht 4,5: Gewinn im 1x-Lit-Vergleich
+nicht sichtbar (nachweisbar besser), 24-MB-Speicher auf dem Redmi Pad unbelegt.
+RELEASE-BLOCKIEREND offen: Tablet-/Heap-Messung des 24-MB-Satzes = Karte #33703 (Fallback UV-Rotation je Zelle).
+FREMD (nicht diese Lane): schwarzes 11-cm-Strich-Raster = Term nach der Albedo (Albedo-Shot ohne Gitter,
+Dunkelmaske IoU 0,876) -> #33540/#33541; Grundkachel-ART und Szenenlicht -> eigene Lanes.
