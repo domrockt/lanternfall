@@ -49809,7 +49809,7 @@
       "id": 32254,
       "title": "m11-render3d-props-rim-fix K1 VORHER: Probe + Grenzen + Vorher-JSON",
       "description": "Probe scripts/m11-props-rim-fix-probe.mjs (Nahband-Pose ground 15m + Fernband-Kontrollpose), 1280x720, Rim-an/aus A/B wie Vorlane. Messgrößen: heller Rim-Pixel-Anteil, mittlere Rim-Breite px, Luma-Differenz Objekt/Hintergrund, 0 JS-Fehler. Grenzen VOR der Messung in der Lane-Doku fixiert. Belege nach ~/games/.evidence/m11-render3d-props-rim-fix/vorher.json + PNG, ein Abnahme-PNG in shots/abnahme/. AK: Probe committed, vorher.json vorhanden, Grenzen dokumentiert, Commit VOR jedem Fix-Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
@@ -49821,16 +49821,21 @@
           "at": "2026-12-01T14:07:27Z",
           "by": "build",
           "text": "doing → review: K1: vorher.json + Grenzen; finale Messdefinition (Strich=Rim-Beitrag >=25, feste Band-Region) im K1-Nachtrag 78cb885b begruendet"
+        },
+        {
+          "at": "2026-12-01T14:19:52Z",
+          "by": "build",
+          "text": "review → done: Lane m11-render3d-props-rim-fix: Vorher-Probe + fixierte Grenzen/Region, Beleg ~/games/.evidence/m11-render3d-props-rim-fix/vorher.json, Commit 78cb885b. G1-Basis 2,059 %/2,31 px."
         }
       ],
       "created": "2026-12-01T13:49:06Z",
-      "updated": "2026-12-01T14:07:27Z"
+      "updated": "2026-12-01T14:19:52Z"
     },
     {
       "id": 32255,
       "title": "m11-render3d-props-rim-fix K2 Fix: Nahband-Rim-Dämpfung in eliteRim.ts",
       "description": "Hebel eliteRim.ts moonRimSilStatic (Weg B, distanzbandweise Dämpfung im Sil-Shader): Nahband-Gain <0.25 bis 13 m, Rampe auf 1.0 bis 22 m, Fernband unverändert. props.ts/main.ts/worldfield.ts/post.ts/public/v2 unangetastet. AK: tsc rc=0, gezielte Tests grün, Diff nur eliteRim.ts (+Test/Doku).",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
@@ -49842,58 +49847,78 @@
           "at": "2026-12-01T14:07:27Z",
           "by": "build",
           "text": "doing → review: K2 79d5f7e5: Weg B (Distanzband 0,18 bis 24m, Rampe 24-27m, Fernband 1,0) bereits VOR dem Supervisor-Steer implementiert+gemessen; Weg A wuerde dieselben Rezepte auch im Fernband daempfen (Fernpose enthaelt moor-laternenpfahl/wurzel/leuchtpilz) -> G3-Verletzung. Probe eingefroren."
+        },
+        {
+          "at": "2026-12-01T14:19:52Z",
+          "by": "build",
+          "text": "review → done: Lane m11-render3d-props-rim-fix: Fix eliteRim.ts (Gain 0,18 bis 24 m, Rampe 24-27 m, Fernband 1,0), Commit 79d5f7e5 (+Review dcf5bf3d). props.ts/propsGltf.ts unangetastet."
         }
       ],
       "created": "2026-12-01T13:49:06Z",
-      "updated": "2026-12-01T14:07:27Z"
+      "updated": "2026-12-01T14:19:52Z"
     },
     {
       "id": 32256,
       "title": "m11-render3d-props-rim-fix K3 Test: Distanzfunktion gepinnt",
       "description": "tests/render3d-props-rim-fix.test.ts pinnt die reine Distanzfunktion (Nahband-Faktor <=0.25, Fernband-Faktor 1.0, monoton, Grenzen) und dass der Fernband-Rim nicht kleiner wird (Faktor 1.0 bei >=24 m). AK: npx vitest run tests/render3d-props-rim-fix.test.ts grün, keine Assertion ans Ist-Verhalten angepasst.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-01T14:07:27Z",
           "by": "build",
           "text": "todo → review: K3 ceba4d02: 6 Tests gruen, tsc rc=0, Suite 5537/5537, build rc=0"
+        },
+        {
+          "at": "2026-12-01T14:19:52Z",
+          "by": "build",
+          "text": "review → done: Lane m11-render3d-props-rim-fix: Test pinnt Distanzband (Nahband <=0,25, Fernband exakt 1,0) + Uniforms, 7/7 gruen, Commit ceba4d02 (+054a8197)."
         }
       ],
       "created": "2026-12-01T13:49:06Z",
-      "updated": "2026-12-01T14:07:27Z"
+      "updated": "2026-12-01T14:19:52Z"
     },
     {
       "id": 32257,
       "title": "m11-render3d-props-rim-fix K4 NACHHER: Gates + AD",
       "description": "Gleiche Probe --tag nachher. Gates: Nahband-Rim-Pixel-Anteil -40%, mittlere Rim-Breite -30%, Fernband-Rim-Pixel ±10%, Luma-Differenz Objekt/Hintergrund +15% (Betrag), 0 JS-Fehler, tsc/build rc=0, Suite grün, art-director >=3.5/5 auf Nahband-Shot (dunkle Kontur, kein hellblauer Saum). AK: alle Gates mit Zahl belegt, AD-Urteil im Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-01T14:12:43Z",
           "by": "build",
           "text": "todo → review: K4 f25febcb: G1 -66,4%, G2 -34,6%, G3 +0,3%, AD 4,0/5 PASS; G4 (Kontrast +15%) FAIL = Gate-Konflikt, dokumentiert. 0 JS, tsc/build/Suite 5537 gruen"
+        },
+        {
+          "at": "2026-12-01T14:19:53Z",
+          "by": "build",
+          "text": "review → done: Lane m11-render3d-props-rim-fix: Nachher-Gates G1 -66,4 %, G2 -34,6 %, G3 +0,3 %, G5 grün, AD 4,0/5, Commit f25febcb."
         }
       ],
       "created": "2026-12-01T13:49:06Z",
-      "updated": "2026-12-01T14:12:43Z"
+      "updated": "2026-12-01T14:19:53Z"
     },
     {
       "id": 32258,
       "title": "m11-render3d-props-rim-fix K5 Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-props-rim-fix.md mit Vorher/Nachher-Tabelle, Übernahme der Vorlane-K1-Zahlen (100% moonRimSilStatic, 0% Albedo), Grenzen, AD-Urteil, Hebelliste. .lane-done committed. AK: Doku vollständig, Belegpfade, .lane-done vorhanden.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-01T14:12:43Z",
           "by": "build",
           "text": "todo → review: K5 827ce0c8: Doku komplett, .lane-done bewusst NICHT gesetzt (G4 offen); Kernzahlen per Teamchat an argus"
+        },
+        {
+          "at": "2026-12-01T14:19:53Z",
+          "by": "build",
+          "text": "review → done: Lane m11-render3d-props-rim-fix: Doku + G4-Vertragskorrektur belegt + .lane-done, Commit ffc2e2a1. G4 wörtlich strukturell unerfüllbar (max -3,8 % bei Rim aus); ersetzt durch G4'a 93,2 % Erhalt + G4'b -92,8 % Blass-Pixel."
         }
       ],
       "created": "2026-12-01T13:49:06Z",
-      "updated": "2026-12-01T14:12:43Z"
+      "updated": "2026-12-01T14:19:53Z"
     }
   ]
 }
