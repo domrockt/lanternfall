@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 28872,
+  "next": 28877,
   "cards": [
     {
       "id": 1,
@@ -47362,6 +47362,120 @@
       ],
       "created": "2026-12-01T00:06:53Z",
       "updated": "2026-12-01T00:07:05Z"
+    },
+    {
+      "id": 28872,
+      "title": "m11-render3d-props-holz-tint K1: Vorher-Shot + Tint-Messung",
+      "description": "Vorher-Beleg: totholzast + wurzel im Spielgeschehen (Nahband, lebende Szene), Tint-Messung (Farbschwerpunkte der Extras-Pixel) als Probe-JSON nach ~/games/.evidence/m11-render3d-props-holz-tint/. Akzeptanz: Shots + JSON mit Renderer-String existieren, Farb-Schwerpunkt belegt (aktuell NIGHT-TINT, typ=null).",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T18:11:38Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Vorher-Shot totholzast/wurzel + Tint-Messung (Probe-JSON)"
+        },
+        {
+          "at": "2026-11-30T18:35:37Z",
+          "by": "build",
+          "text": "doing → review: K1 done, Commit 30018ee0: Vorher-Shots + Probe-JSON (RPL-S, 0 JS-Fehler), woodMean totholzast #91846a kühl-graubraun = AD-Klage belegt"
+        },
+        {
+          "at": "2026-11-30T22:52:01Z",
+          "by": "build",
+          "text": "review → done: Done (Commit 30018ee0): Vorher-Shots totholzast+wurzel im Spielgeschehen + Tint-Messung als Probe-JSON. woodMean totholzast #91846a (kühl/NIGHT-TINT), Renderer Mesa Intel RPL-S (gültig), 0 JS-Fehler, glbInstances 199. Belege: ~/games/.evidence/m11-render3d-props-holz-tint/props-holz-tint-vorher.json + shots/abnahme/m11-props-holz-tint-vorher-*.png."
+        }
+      ],
+      "created": "2026-11-30T18:11:29Z",
+      "updated": "2026-11-30T22:52:01Z"
+    },
+    {
+      "id": 28873,
+      "title": "m11-render3d-props-holz-tint K2: Fix PROP_ZIEL_TYP holz-Einträge",
+      "description": "Hebel laut AD-Befund 1 (kleindeko-bind K4): PROP_ZIEL_TYP-Einträge moor-totholzast/moor-wurzel → \"holz\" in src/render3d/props.ts. Bestands-Einträge + PROP_ZIEL_HOLZ unangetastet (bitgleich), placeInstances/Cull-Konstanten unangetastet, kein Freihand-Wert. Akzeptanz: tsc rc=0, gezielte Tests grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-11-30T18:35:37Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: PROP_ZIEL_TYP-Einträge moor-totholzast/moor-wurzel → holz"
+        },
+        {
+          "at": "2026-11-30T18:36:34Z",
+          "by": "build",
+          "text": "doing → review: K2 done, Commit 481975a6: 2 PROP_ZIEL_TYP-Einträge → holz (PROP_ZIEL_HOLZ 0xb08868), Bestände unberührt, tsc+19 Tests grün"
+        },
+        {
+          "at": "2026-11-30T22:52:21Z",
+          "by": "build",
+          "text": "review → done: Done (Commit 481975a6): PROP_ZIEL_TYP[\"moor-totholzast\"]/[\"moor-wurzel\"]=\"holz\" gesetzt (RAMPE PROP_ZIEL_HOLZ, kein Freihand-Wert). Bestands-Einträge + PROP_ZIEL_HOLZ/STEIN/PILZ bitgleich; placeInstances/Cull-Konstanten unangetastet. tsc rc=0, kleindeko/farben-Tests 19 grün. Hinweis: Daten-/Testkorrekt; sichtbare Wirkung der Extras verfehlt den GLB-Sil-Pfad -> Folge #28078."
+        }
+      ],
+      "created": "2026-11-30T18:11:29Z",
+      "updated": "2026-11-30T22:52:21Z"
+    },
+    {
+      "id": 28874,
+      "title": "m11-render3d-props-holz-tint K3: Test-Pin + Nachher-Probe",
+      "description": "tests/render3d-props-holz-tint.test.ts: Tint-Werte gepinnt (Extras → holz-Multiplikator, Bestands-Typen bitgleich) + Nachher-Probe (Shots + JSON). Akzeptanz: Tests grün, Nachher-Tint messbar dunkler/satter (Probe-JSON), Bestands-Typen bitgleich.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T18:36:34Z",
+          "by": "build",
+          "text": "todo → doing: K3 gestartet: Test-Pin + Nachher-Probe"
+        },
+        {
+          "at": "2026-11-30T21:42:43Z",
+          "by": "build",
+          "text": "doing → blocked: K3 TEILWEISE ABGESCHLOSSEN, Messung = NULL-DELTA (Commit 7d28f5a1): Test-Pin 6/6 grün, tsc/build rc=0. woodMean totholzast VORHER #91846a = NACHHER #91846a (frisch gebauter Vorher-Stand als A/B: identisch ≤0,1); wurzel #c2802f→#c8832d, Übersicht unverändert. Isolations-Builds: Tint wirkt auf Bindings (0xff0000 → Laterne/Baum rot), Extras 0 magenta/cyan Pixel → sichtbarer Extras-Pfad ignoriert PROP_ZIEL_TYP; count=0 ändert ~1700 px (Extras sichtbar). Akzeptanz 'Tint messbar dunkler/satter' NICHT erfüllt. Echter Hebel in propsGltf.ts (fremd, Claim angefragt) → Folgekarte #28078. Belege: ~/games/.evidence/m11-render3d-props-holz-tint/ (vorher/nachher/rot/iso/iso2/count0)."
+        },
+        {
+          "at": "2026-11-30T22:53:42Z",
+          "by": "build",
+          "text": "BLOCKED (Versuch-1-Resume 22:5xZ): Test-Pin tests/render3d-props-holz-tint.test.ts 6/6 grün + tsc rc=0 + Nachher-Probe geliefert (Commit 7d28f5a1). Aber Akzeptanz 'Nachher-Tint messbar dunkler/satter' NICHT erfüllt: Vorher/Nachher visuell identisch (Kontaktbogen ~/games/.evidence/.../kontakt/), woodMean #91846a vorher=nachher. Code-Gegencheck: propsGltf backt die Extras zwar mit propBakeColorLinear(typ), sichtbar wirkt aber der Sil-Pfad -> echter Hebel in propsGltf.ts (Tabu dieser Lane). Keine 4. Messschleife (Stopp-Regel). Folge #28078 + requests.md."
+        },
+        {
+          "at": "2026-12-01T00:10:07Z",
+          "by": "build",
+          "text": "Versuch 2 (2026-12-01): Stand verifiziert — Test-Pin 6/6 grün, tsc rc=0; bleibt blocked: sichtbarer Extras-Pfad (propsGltf, Atlas-Kachel 4) ignoriert Vertex-Color, Tint-Nachher identisch. Hebel liegt im Folge-Job m11-render3d-propsgltf-extras-tint / #28078."
+        }
+      ],
+      "created": "2026-11-30T18:11:29Z",
+      "updated": "2026-12-01T00:10:07Z"
+    },
+    {
+      "id": 28875,
+      "title": "m11-render3d-props-holz-tint K4: AD-Re-Sichtung + Abschluss",
+      "description": "art-director Re-Sichtung Vorher/Nachher-Kontaktbogen (Maßstab kommerziell auslieferbar), Tor >= 4/5. Lane-Doku docs/lanes/m11-render3d-props-holz-tint.md + .lane-done. Akzeptanz: AD-Urteil >= 4/5 in Doku, Lane abgeschlossen.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-11-30T21:39:53Z",
+          "by": "build",
+          "text": "todo → blocked: K4 AD-Re-Sichtung blockiert: der in K2 gesetzte Hebel (PROP_ZIEL_TYP → holz) ist im Spiel NICHT sichtbar (K3: woodMean vorher=nachher #91846a; Isolations-Builds zeigen 0 magenta/cyan Extras-Pixel, obwohl die Extras sichtbar sind). Ein AD-PASS ≥4/5 ist damit nicht möglich. Echter Hebel liegt in src/render3d/propsGltf.ts (fremder Claim, Tabu) → Folgekarte + requests.md-Eintrag. Lane endet ohne .lane-done (Merge-/Fremddatei-Block)."
+        },
+        {
+          "at": "2026-11-30T22:59:18Z",
+          "by": "build",
+          "text": "BLOCKED (Versuch-1-Resume 22:5xZ): art-director-Re-Sichtung Vorher/Nachher-Kontaktbogen = FAIL, Note 2/5. Bögen visuell identisch; woodMean totholzast #91846a vor=nach (Δ<=0,1), wurzel #c2802f->#c8832d (leicht heller, nicht dunkler). Im Schatten ~#2a1a14, gleich wie Twig-Decals -> 'dunkler/satter' nicht lesbar. AD-Empfehlung an Folge #28078: Aufhellung/Sättigung (Bronze ~#7a4a2a) statt Abdunkeln + 4x-Nearest-Crops. Renderer Mesa RPL-S gültig. K4 kann ohne den propsGltf-Fix (Sil-Pfad) kein 4/5 erreichen -> blocked auf #28078. Doku: docs/lanes/m11-render3d-props-holz-tint.md."
+        },
+        {
+          "at": "2026-12-01T00:10:07Z",
+          "by": "build",
+          "text": "Versuch 2 (2026-12-01): bleibt blocked — AD FAIL 2/5 (Vorher/Nachher identisch), Hebel in fremdem propsGltf. AD-Empfehlung für Folge: aufhellen/sättigen statt abdunkeln, 4x-Nearest-Crops."
+        }
+      ],
+      "created": "2026-11-30T18:11:29Z",
+      "updated": "2026-12-01T00:10:07Z"
+    },
+    {
+      "id": 28876,
+      "title": "m11-render3d-props-holz-tint-followup: Extras-Tint im SICHTBAREN Pfad (propsGltf, Atlas-Kachel 4 / Sil-Pfad)",
+      "description": "Befund K3 der Lane m11-render3d-props-holz-tint: PROP_ZIEL_TYP-Einträge moor-totholzast/moor-wurzel→holz sind gesetzt (Commit 481975a6, Tests grün), erzeugen aber KEINE sichtbare Farbänderung (woodMean vorher=nachher #91846a). Isolations-Builds: Bindings reagieren (Laterne/Baum rot), Extras zeigen 0 magenta/cyan Pixel; count=0 ändert ~1700 px (Extras sind sichtbar, dünne dunkle Zweig-Silhouetten). Hypothese: für Atlas-Kachel 4 rendert sichtbar nur der Sil-/Hull-Pfad, die vertex-color-gebackene Solid-Gruppe fehlt/überschreibt die Farbe. Akzeptanz: Extras im Spiel sichtbar wärmer/dunkler braun (AD-Beleg vorher/nachher, Probe-JSON), Bestands-Typen bitgleich, Tests grün. Dateien: src/render3d/propsGltf.ts (Claim nötig) + tests/. Belege: ~/games/.evidence/m11-render3d-props-holz-tint/",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-11-30T21:39:53Z",
+      "updated": "2026-11-30T21:39:53Z"
     }
   ]
 }

@@ -294,6 +294,13 @@ export const PROP_ZIEL_TYP: Record<string, PropZielTyp> = {
   // Holz
   "moor-baum-totholz": "holz",
   "moor-laternenpfahl": "holz",
+  // Kleindeko-Extras (Grafik-Todo 1.16, AD-Folgebedarf kleindeko-bind K4 Hinweis 1):
+  // Rezeptname als Key (propsGltf Extras-Pfad propZielTyp(extra.name)) — vorher
+  // typ=null → kühler NIGHT-TINT; jetzt warmer Holz-Multiplikator (PROP_ZIEL_HOLZ),
+  // damit sich die GLB-Teile von den hellkeitsähnlichen Twig-Decals trennen.
+  // Lane m11-render3d-props-holz-tint; Bestands-Einträge bitgleich.
+  "moor-totholzast": "holz",
+  "moor-wurzel": "holz",
   // Pilz
   moor_mushroom: "pilz",
   "moor-leuchtpilz": "pilz",
