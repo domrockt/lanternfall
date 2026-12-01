@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30040,
+  "next": 30041,
   "cards": [
     {
       "id": 1,
@@ -47884,6 +47884,16 @@
       "notes": [],
       "created": "2026-12-01T03:50:35Z",
       "updated": "2026-12-01T03:50:35Z"
+    },
+    {
+      "id": 30040,
+      "title": "m11-render3d-weapon-vfx-live K5: AD-Nachzug R2 (Anker-Fix + live Evo-Signaturen)",
+      "description": "Nach AD FAIL 2/5: Anker-Bug behoben (sim.playerX/Z sind Meter, Doppel-Umrechnung entfernt), 6 Evo-Signaturen live als TTL-gegateter Fächer rechts des Spielers, Mündungs-Offset, ?combat=0-Ausstieg, Slot-Reuse/ Cap-Wachstum. Abnahme: Probe 13/13 Gates (49 Quads 100+101 in 8 m um Spieler, Atlas 59/59), Shots 960/1280 mit sichtbaren Signaturen, AD >=4/5 oder dokumentiertes Ok. Commits 29295821/60e01364.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T04:48:50Z",
+      "updated": "2026-12-01T04:48:50Z"
     }
   ]
 }
