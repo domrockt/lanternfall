@@ -49,17 +49,24 @@ import {
  * Mock-Sim nutzt die Typen 0..2 = bog_rat/wisp/mudling). null → Mock-Fallback.
  *
  * Gebundene Klassen (diese Lane, K2+K3): ALLE 30 von ENEMY_LIST —
- * - Proc-Anim-Rezepte (Runtime-Bake, K3): alle 14 `-prop`-Rezepte (wolf,
- *   slime, crow, bog_rat, toad, spider, centipede, mudling = quadrupede/
- *   Blobs; wisp, horror = schweber; bomber, treant = sonderformen; bat,
- *   reaper_bat = flieger-w2). Anim-Kinds procWalkQuadruped/procFlyFlap/
- *   procSquashStretch (Alt-Spec) + procHover/procWalkStubby/procSwayStep
- *   (Group-Spec) — Semantik 1:1 aus den validierten m11-proc-anim-Probes.
- * - Humanoid-Sheets (Schmiede-8×8-Kontaktbögen → 512²-Blöcke): alle 16.
+ * 22 Sheets + 8 Proc-Rezepte (Lane m11-render3d-gegner-klassen-bind-rest).
+ * - Humanoid-Sheets (Schmiede-8×8-Kontaktbögen → 512²-Blöcke): die 16
+ *   Humanoid-Klassen.
+ * - Forge-Sheets (384², 4×4 à 96 px, `-prop`-Rezepte als Höhen-SSOT): bat,
+ *   bog_rat, crow, reaper_bat, spider, wisp — standen vor dieser Lane im
+ *   Proc-Bake (`RECIPE_CLASS_IDS`), obwohl die Sheets fertig abgenommen waren.
+ *   Nur `wisp` ist `hover: true` (Flamme ohne Beine); bat/crow/reaper_bat sind
+ *   stehende Chibi-Figuren (Rezept-move "walk") und Bodenklassen.
+ * - Proc-Anim-Rezepte (Runtime-Bake): die 8 verbleibenden `-prop`-Rezepte
+ *   (wolf, slime, toad, centipede, mudling = quadrupede/Blobs; horror =
+ *   schweber; bomber, treant = sonderformen). Anim-Kinds procWalkQuadruped/
+ *   procFlyFlap/procSquashStretch (Alt-Spec) + procHover/procWalkStubby/
+ *   procSwayStep (Group-Spec) — Semantik 1:1 aus den validierten
+ *   m11-proc-anim-Probes.
  * Fehlschlagender Einzel-Sheet → Mock-Fallback (Vertrag: kein Crash).
  */
 /** Sim-Typ → Klasse (Export für K4-Test: deterministische Zuordnung SSOT). */
-export const SHEET_CLASSES: { classId: string; heightM: number }[] = [
+export const SHEET_CLASSES: { classId: string; heightM: number; hover?: true }[] = [
   // K2: Familien-Vertreter
   { classId: "ghoul", heightM: 1.1 },
   { classId: "cultist", heightM: 1.1 },
@@ -78,13 +85,19 @@ export const SHEET_CLASSES: { classId: string; heightM: number }[] = [
   { classId: "gargoyle", heightM: 1.3 },
   { classId: "abom", heightM: 1.5 },
   { classId: "voidcaller", heightM: 1.35 },
+  // Forge-Sheets, Lane klassen-bind-rest: fertige, AD-abgenommene 384²-Sheets
+  // (heightM = Rezept-heightM der -prop.json, SSOT bleibt HEIGHT_BY_CLASS).
+  { classId: "bat", heightM: 1.0 },
+  { classId: "bog_rat", heightM: 0.72 },
+  { classId: "crow", heightM: 0.85 },
+  { classId: "reaper_bat", heightM: 1.15 },
+  { classId: "spider", heightM: 0.59 },
+  { classId: "wisp", heightM: 0.95, hover: true }, // Flamme ohne Beine (Rezept move "hover")
 ];
-const RECIPE_CLASS_IDS = [
-  "wolf", "slime", "crow", // K3-Vorgänger (Atlas-Lane)
-  "bog_rat", "toad", "spider", "centipede", "mudling", // quadrupede + Blobs
-  "wisp", "horror", // schweber
+export const RECIPE_CLASS_IDS = [
+  "wolf", "slime", "toad", "centipede", "mudling", // quadrupede + Blobs
+  "horror", // schweber
   "bomber", "treant", // sonderformen
-  "bat", "reaper_bat", // flieger-w2
 ];
 
 /** Typ → Klasse (Index = defIndex): Export für K4-Test (Zuordnungs-SSOT). */
@@ -483,18 +496,12 @@ export function billboardMinScreenFactor(
 const REAL_CLASSES: AtlasClassInput[] = [
   recipeOf(wolfRaw),
   recipeOf(slimeRaw),
-  recipeOf(crowRaw),
-  recipeOf(bogRatRaw),
   recipeOf(toadRaw),
-  recipeOf(spiderRaw),
   recipeOf(centipedeRaw),
   recipeOf(mudlingRaw),
-  recipeOf(wispRaw),
   recipeOf(horrorRaw),
   recipeOf(bomberRaw),
   recipeOf(treantRaw),
-  recipeOf(batRaw),
-  recipeOf(reaperBatRaw),
 ];
 
 // Rezept-Rohimporte (Vite ?raw): die JSON-Dateien liegen bewusst außerhalb
@@ -505,29 +512,17 @@ import wolfRaw from "../../assets/recipes/enemies/wolf-prop.json?raw";
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import slimeRaw from "../../assets/recipes/enemies/slime-prop.json?raw";
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
-import crowRaw from "../../assets/recipes/enemies/crow-prop.json?raw";
-// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
-import bogRatRaw from "../../assets/recipes/enemies/bog-rat-prop.json?raw";
-// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import toadRaw from "../../assets/recipes/enemies/toad-prop.json?raw";
-// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
-import spiderRaw from "../../assets/recipes/enemies/spider-prop.json?raw";
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import centipedeRaw from "../../assets/recipes/enemies/centipede-prop.json?raw";
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import mudlingRaw from "../../assets/recipes/enemies/mudling-prop.json?raw";
-// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
-import wispRaw from "../../assets/recipes/enemies/wisp-prop.json?raw";
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import horrorRaw from "../../assets/recipes/enemies/horror-prop.json?raw";
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import bomberRaw from "../../assets/recipes/enemies/bomber-prop.json?raw";
 // @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
 import treantRaw from "../../assets/recipes/enemies/treant-prop.json?raw";
-// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
-import batRaw from "../../assets/recipes/enemies/bat-prop.json?raw";
-// @ts-expect-error Vite-?raw-Import ohne resolveJsonModule (Rezept außerhalb src)
-import reaperBatRaw from "../../assets/recipes/enemies/reaper-bat-prop.json?raw";
 
 /** Rezept-JSON → Bake-Eingabe (Restfelder der Animation nutzt buildBakedClass). */
 function recipeOf(raw: string): AtlasClassInput {
@@ -1223,7 +1218,8 @@ export class BillboardLayer {
   }
 
   /** K4b: je Block true, wenn die Klasse ein Flieger/Schweber ist (Rezept-
-   *  Animation procFlyFlap/procHover). Mock-Blöcke sind nie Flieger. */
+   *  Animation procFlyFlap/procHover oder Sheet-Merkmal `hover`, z. B. wisp).
+   *  Mock-Blöcke sind nie Flieger. */
   private hoverFlagsByBlock(): boolean[] {
     const blocks = this.atlas.status.blocks;
     const flags: boolean[] = new Array(blocks * blocks).fill(false);
@@ -1232,7 +1228,8 @@ export class BillboardLayer {
       const cls = TYPE_CLASS_IDS[t];
       const input = REAL_CLASSES.find((c) => c.classId === cls);
       const kind = input?.recipe?.animation?.kind;
-      if (kind === "procFlyFlap" || kind === "procHover") {
+      const sheetHover = SHEET_CLASSES.find((s) => s.classId === cls)?.hover === true;
+      if (kind === "procFlyFlap" || kind === "procHover" || sheetHover) {
         flags[this.atlas.blockForType(t)] = true;
       }
     }

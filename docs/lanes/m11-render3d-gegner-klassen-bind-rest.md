@@ -84,7 +84,51 @@ K1 ist eine reine Messkarte (kein Code-Fix an der Bindung).
 
 ## K2 — Bindung der 6 Sheets
 
-(folgt)
+Code (`src/render3d/billboards.ts`):
+
+- `SHEET_CLASSES`-Typ `{ classId; heightM; hover?: true }`; die 6 Forge-Sheets
+  mit E1-Höhen angehängt (`bat 1.0`, `bog_rat 0.72`, `crow 0.85`,
+  `reaper_bat 1.15`, `spider 0.59`, `wisp 0.95`), `wisp` zusätzlich
+  `hover: true` (Rezept `move: "hover"`; bat/crow/reaper_bat `walk`).
+- `RECIPE_CLASS_IDS` exportiert und auf die 8 Proc-Klassen gekürzt:
+  wolf, slime, toad, centipede, mudling, horror, bomber, treant.
+- `REAL_CLASSES` auf dieselben 8 `recipeOf(...)`; die 6 `?raw`-Importe
+  (bat/bog-rat/crow/reaper-bat/spider/wisp-prop) entfernt. Die `-prop.json`
+  bleiben unverändert im Repo.
+- `hoverFlagsByBlock`: Flag zusätzlich bei `SHEET_CLASSES[].hover === true`.
+- Doc-Kommentar auf „22 Sheets + 8 Proc-Rezepte“ nachgezogen; `sprites.ts`
+  nicht angefasst.
+
+`sheet.json` der 6: `worldHeightM` = E1 (vorher `0.7/0.55/0.6/0.9/0.7/0.7`),
+neues Feld `worldHeightMAltHeuristik` mit dem alten Wert, `worldHeightHinweis`
+= SSOT-Verweis. Die 6 `atlas.png` bleiben bytegleich.
+
+Re-Pins (nur die im Briefing gelisteten Zeilen):
+
+- `tests/render3d-atlas-humanoid.test.ts`: Sheet-Id-Liste 16 → 22 (Titel
+  angepasst).
+- `tests/render3d-zielgroesse-klassen.test.ts`: `toHaveLength(16)` → 22;
+  `not.toBe(1)` nur noch für die 16 Humanoid-Ids (bat hat legitim 1,0 m).
+- `tests/render3d-zellframing-rest-a.test.ts`: bat 0.7 → 1.0, reaper_bat
+  0.9 → 1.15.
+- `tests/render3d-zellframing-rest-b.test.ts`: bog_rat 0.55 → 0.72,
+  crow 0.6 → 0.85, spider 0.7 → 0.59.
+- Neu `tests/render3d-gegner-klassen-bind-rest.test.ts` Teil 1 (22/8 disjunkt,
+  Vereinigung 30, E1-Höhen == sheet.json, HEIGHT_BY_CLASS aller 30 gepinnt,
+  wisp einziger Hover, 22× 384 RGBA, Blocks 6/Kante 2304, Mock-Fallback).
+
+Gate K2:
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npx tsc --noEmit` | rc=0 |
+| 5 geänderte + neue Testdatei | grün |
+| `npm test` | 517 Dateien / 5440 Tests grün |
+| `npm run build` | rc=0 |
+| Probe `--tag k2` | `sheetsReady=true`, `fallback=[]`, `blocks=6`, `blocksPerType` 30 verschiedene, 0 JS-Fehler |
+
+Beleg: `~/games/.evidence/m11-render3d-gegner-klassen-bind-rest/k2.json`.
+`compressed` ist erwartungsgemäß noch `null` (KTX2 folgt in K4).
 
 ## K3 — ghoul + wraith Re-Import
 

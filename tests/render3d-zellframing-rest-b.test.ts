@@ -32,13 +32,13 @@ const ALPHA = 8;
 
 type Typ = { id: string; worldHeightM: number; doneDir: string; albedo: string };
 const TYPEN: Typ[] = [
-  { id: "bog_rat", worldHeightM: 0.55, doneDir: "20261130-152455-bog-rat-3651", albedo: "bog-rat_albedo.png" },
+  { id: "bog_rat", worldHeightM: 0.72, doneDir: "20261130-152455-bog-rat-3651", albedo: "bog-rat_albedo.png" },
   { id: "witchling", worldHeightM: 0.9, doneDir: "20261129-054319-witchling-4ca8", albedo: "witchling_albedo.png" },
-  { id: "crow", worldHeightM: 0.6, doneDir: "20261129-071541-crow-b030", albedo: "crow_albedo.png" },
+  { id: "crow", worldHeightM: 0.85, doneDir: "20261129-071541-crow-b030", albedo: "crow_albedo.png" },
   { id: "harpy", worldHeightM: 1.1, doneDir: "20261129-062910-harpy-7d8c", albedo: "harpy_albedo.png" },
   { id: "knight", worldHeightM: 1.25, doneDir: "20261129-035021-knight-9711", albedo: "knight_albedo.png" },
   { id: "wraith", worldHeightM: 1.2, doneDir: "20261129-052000-wraith-b845", albedo: "wraith_albedo.png" },
-  { id: "spider", worldHeightM: 0.7, doneDir: "20261130-151029-spider-57b6", albedo: "spider_albedo.png" },
+  { id: "spider", worldHeightM: 0.59, doneDir: "20261130-151029-spider-57b6", albedo: "spider_albedo.png" },
 ];
 
 /** Minimaler PNG-Decoder für RGBA 8-bit non-interlaced (Format der Lane-PNGs). */

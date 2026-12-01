@@ -29,6 +29,13 @@ import { ENEMY_LIST } from "../src/data";
 import { BOSS_IDS, WORLD_HEIGHT_M } from "../src/render3d/bosses";
 import { CAM_SETUP } from "../src/render3d/main";
 
+/** Die 16 Humanoid-Klassen (SHEET_CLASSES vor der Forge-Sheet-Bindung). */
+const HUMANOID_16 = [
+  "ghoul", "cultist", "knight", "imp", "skeleton", "bogzombie", "witchling",
+  "scarecrow", "banshee", "golem", "harpy", "lich", "wraith", "gargoyle",
+  "abom", "voidcaller",
+];
+
 /** Nearest-Referenz: main-Kamera (Kamera-Hebel fremd, nur gepinnt). */
 const game = CAM_SETUP.game;
 const dist = game.dist ?? 0;
@@ -86,12 +93,14 @@ describe("m11-render3d-zielgroesse-klassen: Klassen-Mapping (K1-Fix)", () => {
     const humanoidTypes = TYPE_CLASS_IDS
       .map((c, t) => (SHEET_CLASSES.some((s) => s.classId === c) ? t : -1))
       .filter((t) => t >= 0);
-    expect(humanoidTypes).toHaveLength(16);
+    expect(humanoidTypes).toHaveLength(22);
     for (const t of humanoidTypes) {
       const expected = SHEET_CLASSES.find((s) => s.classId === TYPE_CLASS_IDS[t])!.heightM;
       // fallbackH = was der Atlas-Lookup pre-bind liefert (Mock-Tabelle → 1):
       expect(billboardClassHeightM(t, 1)).toBe(expected);
-      expect(expected).not.toBe(1); // der Bug machte alle Klassen zu 1,0 m
+      // Der Bug machte alle 16 Humanoid-Klassen zu 1,0 m; bat hat legitim 1,0 m
+      // aus dem Rezept, die übrigen Forge-Sheets liegen darunter/darüber.
+      if (HUMANOID_16.includes(TYPE_CLASS_IDS[t]!)) expect(expected).not.toBe(1);
     }
     // Unbekannter Typ (null) fällt auf den Fallback zurück.
     expect(billboardClassHeightM(29, 1, TYPE_CLASS_IDS.map(() => null), HEIGHT_BY_CLASS)).toBe(1);
