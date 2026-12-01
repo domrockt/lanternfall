@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33658,
+  "next": 33783,
   "cards": [
     {
       "id": 1,
@@ -54251,6 +54251,62 @@
       ],
       "created": "2026-12-01T19:23:41Z",
       "updated": "2026-12-01T20:06:49Z"
+    },
+    {
+      "id": 33778,
+      "title": "m11-render3d-entry-hud K0: Verify-first — HUD-Kern im Bind-Entry messen (keine Produktdatei aendern)",
+      "description": "Probe ?sim=bind&combatMode=player bei 1280x720 und 640x360 (native + res=host), 0 JS-Fehler. Tabelle: Herzen/HP, XP, Level, Timer, Boss-Banner, Level-up-Panel sichtbar? Pixel-Scan der HUD-Canvas-Zonen + Composite-Shots. Kette Quelle->VM->draw->Canvas belegen. Abnahme: Baseline-Zahlen + Datei:Zeile in docs/lanes/m11-render3d-entry-hud.md, kein src/-Edit.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T20:28:44Z",
+          "by": "build",
+          "text": "todo → doing: K0 gestartet: Probe-Skript scripts/m11-entry-hud-probe.mjs (native+host, 1280x720/640x360)"
+        }
+      ],
+      "created": "2026-12-01T20:28:41Z",
+      "updated": "2026-12-01T20:28:44Z"
+    },
+    {
+      "id": 33779,
+      "title": "m11-render3d-entry-hud K1: Fix — HUD-Kern im Bind-Entry sichtbar (main.ts/hud.ts)",
+      "description": "Ursache aus K0 beheben, ohne simSource.ts zu editieren. Abnahme: HUD-Canvas-Zonen (Strip/HP/XP/Level/Timer) im 1280er und 640er Composite-Shot per Pixel-Scan > 0, 0 JS-Fehler, Draw-Calls +0 gegen K0, p95 +0,0 ms.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T20:28:41Z",
+      "updated": "2026-12-01T20:28:41Z"
+    },
+    {
+      "id": 33780,
+      "title": "m11-render3d-entry-hud K2: Test tests/render3d-entry-hud.test.ts",
+      "description": "Gepinnter Test: Bind-Entry-HUD-Quelle plant Herzen/HP, XP, Level, Timer als sichtbar (Alpha>0, im Canvas) und Level-up-Panel/Boss-Banner ueberlappen keine Kernzone (Rect-Vergleich). Abnahme: npx vitest run tests/render3d-entry-hud.test.ts gruen, Test faellt gegen den K0-Stand.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T20:28:41Z",
+      "updated": "2026-12-01T20:28:41Z"
+    },
+    {
+      "id": 33781,
+      "title": "m11-render3d-entry-hud K3: Nachher-Probe (Pose/Seed wie K0) + Belege",
+      "description": "Probe wie K0 nach dem Fix. Abnahme: Roh-JSON + Shots in ~/games/.evidence/m11-render3d-entry-hud/, Abnahme-Shots shots/abnahme/m11-entry-hud-*.png explizit adden, Draw-Calls +0, p95 nicht schlechter, 0 JS-Fehler, Renderer Mesa.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T20:28:41Z",
+      "updated": "2026-12-01T20:28:41Z"
+    },
+    {
+      "id": 33782,
+      "title": "m11-render3d-entry-hud K4: Doku + AD-Anfrage + .lane-done",
+      "description": "docs/lanes/m11-render3d-entry-hud.md mit Vorher/Nachher-Zahlen, Ursache (Datei:Zeile), AD-Urteil (scene-review-vs-target, >=4/5, max 1 Nachbesserung). Abnahme: Doku committed, .lane-done mit Zusammenfassung, Teamchat-Antworten beantwortet.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T20:28:41Z",
+      "updated": "2026-12-01T20:28:41Z"
     }
   ]
 }
