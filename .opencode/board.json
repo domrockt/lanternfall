@@ -55041,37 +55041,54 @@
       "id": 34211,
       "title": "m11-look-gras-cluster K1: Gras-Mesh + Shader (grass.ts)",
       "description": "src/render3d/grass.ts: InstancedMesh Kreuz-Quads 0.5m, 16x16 Halm-Textur Alpha-Test, Rampe uv.y mossNight->mossDark->marsh->marshLight, Toon-Licht wie Boden, Wind auf 1/32m gesnappt. Abnahme: tests/m11-look-gras-cluster.test.ts gruen (Rampe/Wind-Snap/Textur deterministisch), tsc gruen.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-01T22:48:16Z",
           "by": "build",
           "text": "todo → doing: K1 angenommen: grass.ts InstancedMesh Kreuz-Quads + Shader + Test."
+        },
+        {
+          "at": "2026-12-01T23:32:07Z",
+          "by": "build",
+          "text": "doing → review: K1: grass.ts (InstancedMesh 3x Kreuz-Quads, Varianten-Atlas 64x16 mit 2 Formfamilien, Alpha-Test, Rampe je Halm, Toon-Baender mit echten Ebenen-Normalen, Wind 1/32m) + 13 Tests gruen, tsc/build gruen, Suite 6113/6113. Commits 08b16eda4, 175fe6857, 934551a1b, 7464cecc8."
         }
       ],
       "created": "2026-12-01T22:11:46Z",
-      "updated": "2026-12-01T22:48:16Z"
+      "updated": "2026-12-01T23:32:07Z"
     },
     {
       "id": 34212,
       "title": "m11-look-gras-cluster K2: Cluster-Placement je Chunk (deterministisch)",
       "description": "Cluster 4-16 Bueschel, 0.25-0.75m Radius, dichter Ring um Props/Steine, nie auf Pfad/Lichtung; <=4000 Instanzen im Sichtfeld, 1 Draw-Call; deterministisch je Seed. Abnahme: Test pinnt Counts/Verbote + Determinismus (2 Laeufe gleich), Draw-Calls +<=2 gemessen.",
-      "column": "todo",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T23:32:07Z",
+          "by": "build",
+          "text": "todo → review: K2: Cluster 4-16 Bueschel (Horst + Satelliten <0,3m), Prop-Ring R..1,2R + Prop-Fussflaeche 0,75m ausgeschlossen, Pfad/Lichtung/Lichtkreis 2,5m, Sichtfenster 30m, Budget 4000 per Stride, deterministisch; Tests gruen. Commit 585346663."
+        }
+      ],
       "created": "2026-12-01T22:11:46Z",
-      "updated": "2026-12-01T22:11:46Z"
+      "updated": "2026-12-01T23:32:07Z"
     },
     {
       "id": 34213,
       "title": "m11-look-gras-cluster K3: Nachher-Messung, Kontaktbogen, Perf",
       "description": "3 Seeds nachher 1280x720, lookmetrics-JSON, Kontaktbogen VORHER|NACHHER|Lookdev Stufe nach shots/abnahme/m11-look-gras-vergleich.png, fpsMin Tablet hoechstens 2 unter vorher, Draw-Calls +<=2, 0 JS-Fehler, AD >=4/5.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T23:05:50Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Nachher-Messung 3 Posen, Kontaktbogen, Perf-A/B, AD+perf-check parallel."
+        }
+      ],
       "created": "2026-12-01T22:11:46Z",
-      "updated": "2026-12-01T22:11:46Z"
+      "updated": "2026-12-01T23:05:50Z"
     },
     {
       "id": 34214,
