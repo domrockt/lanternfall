@@ -226,3 +226,32 @@ Draw-Calls 34/36 unveraendert, p95 17,1-17,5 ms, 0 JS-Fehler, Renderer
 ANGLE Mesa RPL-S. Tests 11/11 (`hudOverlaySize`-Pin: Zielgeraet bitgleich,
 1152/640 je k=1, CSS-Rechteck == Szenen-Rechteck).
 Belege: `~/games/.evidence/m11-render3d-entry-hud/nachher-r2.json` + Shots.
+
+## AD R2 — Urteil 4/5 PASS
+
+AD (art-director, Skill `scene-review-vs-target`), nach der einen Nachbesserung:
+**4/5 PASS** fuer „HUD-Kern im Bind-Entry sichtbar UND lesbar".
+Belege des AD: HUD-Backing = CSS-Groesse in allen vier Shots (1152x720, 1280x720,
+576x360, 640x360; `contentScale` 1, kein Sampling); Level-Zone 24x7 px,
+**bitgleich** in allen Shots, 34 Glyph-Pixel, 2 Farben (#101318/#FFD77A), 1-px
+Strich, keine Zwischenwerte → echtes 1:1-Raster; „1" hat wieder 2-px-Flagge und
+3-px-Fuss. Timer „00:05" 210/210 px, 15,3:1; HP 106x9 (954/954 px, Fill
+#B8303F auf #1E2A3A); XP 4-px-Band, Fill-Grenze 1-px-scharf; Kontrast 13,5:1
+(Level) / 15,3:1 (Timer) / 10,7:1 (Kills); 0 Ueberlappungen (Level y<=7, XP ab
+y=8, Timer 625-655, Kills 1169-1211, Boss y=58). **640x360 ausdruecklich
+akzeptiert** (Stage 576x360, Level/Timer/HP/Kills identisch scharf, p95 17,5 ms,
+Mesa RPL-S). „Muss neu": nichts.
+
+### AD-Offenpunkte (neue Hebel, bewusst NICHT in dieser Lane umgesetzt)
+1. **HUD-Groesse vs. v1:** v1 zeichnet 5x7 im 640er-Buffer (auf 720p ~14 px
+   Cap-Height), v2 zeichnet 7 px Cap in Anzeigepixeln → bei 1280/1080 ist der
+   Kern halb so gross wie v1. Hebel: Inhalts-Stufe an die Anzeigehoehe koppeln
+   (`hudContentScaleStep`, 1280-Referenz) — Aufloesungs-/Skalierungs-Hebel,
+   kein Resampling-Bug. Als Backlog-Karte `m11-render3d-entry-hud-groesse`
+   angelegt.
+2. **Device-Shot dpr 2 (2560er-Backing, k=2)** nicht fotografiert — „bitgleich
+   zum Zielgeraet" ist Code-/JSON-Aussage, kein Bildbeleg. Gehoert auf die
+   Geraete-Messung (Redmi Pad) / `m11-proto-device`.
+3. Kosmetik: 0-px-Abstand Level/XP wirkt gedraengt; Safe-Area (Notch) auf
+   Geraeten ungeprueft (hud-safearea-Lane deckt die Inset-Geometrie ab, hier
+   nicht erneut gemessen).
