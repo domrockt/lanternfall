@@ -18,10 +18,12 @@ import { inflateSync } from "node:zlib";
 import { ENEMY_LIST } from "../src/data";
 import { CELL, ATLAS_COLS, createAtlasLookup, planAtlasBlocks } from "../src/render3d/sprites";
 import {
+  BILLBOARD_ALPHA_TEST_BYTE,
   HEIGHT_BY_CLASS,
   RECIPE_CLASS_IDS,
   SHEET_CLASSES,
   TYPE_CLASS_IDS,
+  measureCellContent,
 } from "../src/render3d/billboards";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -179,5 +181,37 @@ describe("Klassen-Bindung: 22 Sheets + 8 Proc (Teil 1)", () => {
     expect(lookup.isRealType(0)).toBe(false);
     expect(lookup.blockForType(0)).toBeGreaterThanOrEqual(inputs.length - 1);
     expect(lookup.worldHeightForType(0)).toBeCloseTo(0.75); // Mock-Höhe Typ 0 (Ratte)
+  });
+});
+
+describe("Drift-Pin: Zell-Fuellung der 22 Sheets == Engine-Fill (Teil 2)", () => {
+  // Erwartung aus den PNG-Bytes (Huelle ueber 16 Zellen, Alpha-Schwelle 127 =
+  // BILLBOARD_ALPHA_TEST_BYTE, wie computeContentFill). Die 6 Forge-Sheets aus
+  // dem K5-Lauf (bindrest-nachher-rgba2), die 16 Humanoiden aus dem Live-Atlas.
+  const FILL: Record<string, number> = {
+    ghoul: 0.875, cultist: 0.8542, knight: 0.7917, imp: 0.875,
+    skeleton: 0.8438, bogzombie: 0.8646, witchling: 0.875, scarecrow: 0.8646,
+    banshee: 0.875, golem: 0.8646, harpy: 0.875, lich: 0.875,
+    wraith: 0.9063, gargoyle: 0.8646, abom: 0.8854, voidcaller: 0.875,
+    bat: 0.8542, bog_rat: 0.9063, crow: 0.8854, reaper_bat: 0.9063,
+    spider: 0.8438, wisp: 0.8438,
+  };
+
+  it("22 Sheet-Dateien: max. Zell-Fuellung == gepinnter Fill (+-0,00005)", () => {
+    expect(SHEET_CLASSES).toHaveLength(22);
+    for (const s of SHEET_CLASSES) {
+      // Jede Sheet-Datei ist 4x4 Zellen (384², 96 px) — nicht der kombinierte
+      // Atlas; der Bake kopiert diesen Block 1:1 in den Laufzeit-Atlas.
+      const { w, rgba } = decodePng(`${ENEMIES}${s.classId}/atlas.png`);
+      let max = 0;
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 4; col++) {
+          const m = measureCellContent(rgba, w, col, row, CELL, BILLBOARD_ALPHA_TEST_BYTE);
+          if (m.fill > max) max = m.fill;
+        }
+      }
+      expect(max, `${s.classId} Fill`).toBeCloseTo(FILL[s.classId], 4);
+      expect(Math.abs(max - FILL[s.classId]), s.classId).toBeLessThanOrEqual(0.00005);
+    }
   });
 });

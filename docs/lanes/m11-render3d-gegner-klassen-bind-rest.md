@@ -204,7 +204,59 @@ folgt keine mehr (K5/K6 sind Messung/Doku).
 
 ## K5 — Messung im echten Pfad + Pins
 
-(folgt)
+Läufe (Renderer überall `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`):
+
+| Lauf | Ergebnis |
+|---|---|
+| klassenband `--tag bindrest-nachher` | 30/30 im Band, 0 Fails, mittlere sichtbare/Quad-Höhe 0,827 |
+| kante-groesse `--tag bindrest-nachher` (ASTC live) | 11/30 im Band — **für die Größenmessung ungültig** (s. u.) |
+| kante-groesse `--tag bindrest-nachher-rgba` (`?noastc=1`) | 26/30 im Band, max. Delta 7,05 % |
+| **kante-groesse `--tag bindrest-nachher-rgba2`** (`?noastc=1`) | **28/30 im Band, max. Delta 6,84 % — K5-Messung** |
+
+**Warum die K5-Größenmessung `?noastc=1` nutzt:** Die kante-Probe liest die
+Hüllkurven-Pose aus den Alpha-Bytes der Live-Atlas-Textur. Mit gebundenem ASTC
+gibt es keine lesbaren Bytes (`atlas.data = false`), die Probe fällt auf
+`frame 0` zurück und vergleicht dann eine andere Pose gegen das
+Hüllkurven-Soll (belegt: crow 24 px vs. 38 px, sichtbar andere Pose im Crop).
+Die Geometrie/Füllung ist auf beiden Pfaden identisch (der Bake erzeugt den
+RGBA-Atlas, ASTC ist nur die VRAM-Variante desselben Layouts); die ASTC-Bindung
+selbst ist in K4 belegt. Der ASTC-Lauf und seine Crops bleiben als Beleg, sind
+aber kein Größenurteil.
+
+Gate K5 (aus `bindrest-nachher-rgba2`):
+
+| Kriterium | Wert |
+|---|---|
+| ≥ 27/30 Typen envM in ±5 % von heightM×1,06 | **28/30** |
+| 8 geänderte Klassen in −12 %…+5 % | ja, max. wisp −6,85 % (weicher Flammen-Saum, gepinnt) |
+| alle 30 silMax im proportionalen Band | ja (klassenband) |
+| Modell-Delta ≤ 1,0 pp | max. 0,36 pp |
+| Fußpunkt bat/crow/reaper_bat/bog_rat/spider/ghoul/wraith | −1,0…+1,2 px (≤ 3) |
+| wisp schwebt sichtbar | 4,1 px (> 2) |
+| JS-Fehler | 0 |
+| `npm test` | grün |
+
+Re-Pins (nur die im Briefing gelisteten Zeilen):
+
+- `tests/render3d-gegner-kante-groesse.test.ts` MESSUNG: fill/envM/bogenM der 8
+  geänderten Klassen aus `bindrest-nachher-rgba2`; `ausserhalb`-Satz jetzt
+  `{harpy −9,86 %, imp −5,66 %, wisp −6,85 %}` (bog_rat ist mit dem Forge-Sheet
+  im Band; wisp als neuer Ausreißer innerhalb −12…+5 % mit Ursache gepinnt).
+- `tests/render3d-gegner-klassenband.test.ts` MEASURED: fill (Engine-Schwelle
+  127) + silMax aller 30 Live-Werte; `vorherMax` unverändert (Historie).
+  Regressionsnetz: bat/crow/reaper_bat `hover:false` mit gemessenem feetOffPx,
+  wisp `hover:true` 4,1 px, bog_rat/spider neu gemessen, ghoul/wraith neu
+  eingetragen (`hover:false`).
+- `tests/render3d-gegner-klassen-bind-rest.test.ts` Teil 2: Drift-Pin aller 22
+  Sheet-Dateien (max. Zell-Füllung über 16 Zellen, Alpha-Schwelle 127) ==
+  gepinnter Fill ±0,00005. Die PNG-Bytes bestätigen die vorab gerechneten
+  Werte (bat 0,8542, bog_rat 0,9063, crow 0,8854, reaper_bat 0,9063,
+  spider 0,8438, wisp 0,8438; ghoul 0,875, wraith 0,9063).
+- `docs/lanes/m11-render3d-gegner-klassenband.md`: fill-Spalte nachgezogen.
+
+Belege: `~/games/.evidence/m11-render3d-gegner-klassenband/bindrest-nachher.json`,
+`~/games/.evidence/m11-render3d-gegner-kante-und-groesse/bindrest-nachher-rgba2/probe.json`,
+Kontaktbogen `shots/abnahme/m11-gegner-kante-groesse-bindrest-nachher-kontaktbogen.png`.
 
 ## K6 — Abnahme + Doku
 

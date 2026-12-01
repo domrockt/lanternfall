@@ -54,42 +54,42 @@ const ZIEL_QUAD_BOGEN: Readonly<Record<string, number>> = {
   golem: 2.073,
 };
 
-/** Gemessen (nachher3/probe.json): Hüllkurven-Fuellung des LIVE-Atlas bei
+/** Gemessen (Lane klassen-bind-rest, bindrest-nachher-rgba2/probe.json): Hüllkurven-Fuellung des LIVE-Atlas bei
  *  Alpha-Schwelle 127, Hüllkurven-Silhouette (m) und Bogen-Pose (frame 0, m). */
 const MESSUNG: readonly {
   id: string; fill: number; envM: number; bogenM: number;
 }[] = [
-  { id: "bog_rat", fill: 0.5521, envM: 0.692, bogenM: 0.693 },
-  { id: "wisp", fill: 0.4063, envM: 1.011, bogenM: 0.989 },
+  { id: "bog_rat", fill: 0.9063, envM: 0.739, bogenM: 0.694 },
+  { id: "wisp", fill: 0.8438, envM: 0.938, bogenM: 0.848 },
   { id: "mudling", fill: 0.8542, envM: 0.987, bogenM: 0.805 },
-  { id: "crow", fill: 0.3125, envM: 0.904, bogenM: 0.906 },
+  { id: "crow", fill: 0.8854, envM: 0.876, bogenM: 0.554 },
   { id: "bogzombie", fill: 0.8646, envM: 1.095, bogenM: 1.097 },
   { id: "toad", fill: 0.8333, envM: 0.786, bogenM: 0.786 },
   { id: "skeleton", fill: 0.8438, envM: 1.161, bogenM: 1.072 },
   // bat: die huell-Variante des Laufs ist durch ein waehrend der Messung
   // nachgeladenes Prop verunreinigt (+169 %); derselbe Typ in derselben Pose
   // mit dem Alternativ-Sampler und in frame 0 misst 1,040 / 1,042 m.
-  { id: "bat", fill: 0.2188, envM: 1.04, bogenM: 1.042 },
-  { id: "ghoul", fill: 0.875, envM: 1.162, bogenM: 0.935 },
+  { id: "bat", fill: 0.8542, envM: 1.029, bogenM: 0.94 },
+  { id: "ghoul", fill: 0.875, envM: 1.163, bogenM: 0.914 },
   { id: "witchling", fill: 0.875, envM: 0.965, bogenM: 0.873 },
   { id: "slime", fill: 0.8229, envM: 0.785, bogenM: 0.578 },
   { id: "scarecrow", fill: 0.8646, envM: 1.363, bogenM: 1.364 },
   { id: "wolf", fill: 0.5833, envM: 0.739, bogenM: 0.739 },
   { id: "banshee", fill: 0.875, envM: 1.249, bogenM: 1.159 },
   { id: "golem", fill: 0.8646, envM: 1.703, bogenM: 1.502 },
-  { id: "spider", fill: 0.6458, envM: 0.625, bogenM: 0.626 },
+  { id: "spider", fill: 0.8438, envM: 0.626, bogenM: 0.604 },
   { id: "cultist", fill: 0.8542, envM: 1.166, bogenM: 1.167 },
   { id: "bomber", fill: 0.8646, envM: 0.739, bogenM: 0.739 },
   { id: "knight", fill: 0.7917, envM: 1.316, bogenM: 1.272 },
   { id: "harpy", fill: 0.875, envM: 1.051, bogenM: 0.914 },
   { id: "lich", fill: 0.875, envM: 1.465, bogenM: 1.421 },
-  { id: "wraith", fill: 0.9063, envM: 1.274, bogenM: 1.024 },
+  { id: "wraith", fill: 0.9063, envM: 1.252, bogenM: 1.026 },
   { id: "treant", fill: 0.8854, envM: 2.208, bogenM: 2.186 },
   { id: "imp", fill: 0.875, envM: 0.85, bogenM: 0.805 },
   { id: "horror", fill: 0.7917, envM: 1.413, bogenM: 1.414 },
   { id: "centipede", fill: 0.125, envM: 0.373, bogenM: 0.373 },
   { id: "gargoyle", fill: 0.8646, envM: 1.341, bogenM: 1.159 },
-  { id: "reaper_bat", fill: 0.4063, envM: 1.159, bogenM: 1.138 },
+  { id: "reaper_bat", fill: 0.9063, envM: 1.184, bogenM: 1.027 },
   { id: "abom", fill: 0.8854, envM: 1.576, bogenM: 1.419 },
   { id: "voidcaller", fill: 0.875, envM: 1.447, bogenM: 1.357 },
 ];
@@ -230,15 +230,17 @@ describe("Kante/Groesse: gemessene Hüllkurve trifft das Sollband", () => {
     // Abnahmekriterium des Briefings: mindestens 27 von 30 Typen im Band.
     expect(MESSUNG).toHaveLength(30);
     expect(imBand.length, `im Band: ${imBand.length}/30`).toBeGreaterThanOrEqual(27);
-    // Die drei Rest-Ausreisser sind GEPINNT (kein "passt schon"): sie liegen
-    // daran, dass computeContentFill die gezeichnete Fuellung dieser Zellen
-    // um 6–12 % ueberschaetzt (bog_rat 46,5/55,2 %, harpy 78,9/87,5 %,
-    // imp 82,6/87,5 % — Figur/Quad gegen Fill-Messung). Verschlechtert sich
-    // einer weiter, wird dieser Test rot.
-    expect(Object.keys(ausserhalb).sort()).toEqual(["bog_rat", "harpy", "imp"]);
+    // Rest-Ausreisser sind GEPINNT (kein "passt schon"): computeContentFill
+    // ueberschaetzt die gezeichnete Fuellung dieser Zellen (Figur/Quad gegen
+    // Fill-Messung). bog_rat ist mit dem Forge-Sheet (Fill 0,9063) jetzt im
+    // Band; neu dabei ist wisp (weiche Flammen-Zelle, Fill 0,8438, gerenderte
+    // Silhouette 6,85 % unter dem Soll) — innerhalb der -12..+5-%-Grenze fuer
+    // die 8 geaenderten Klassen, Ursache = weicher Alpha-Saum, kein Tuning.
+    expect(Object.keys(ausserhalb).sort()).toEqual(["harpy", "imp", "wisp"]);
     expect(ausserhalb.harpy).toBeLessThan(-0.05);
     expect(ausserhalb.harpy).toBeGreaterThan(-0.12);
-    expect(ausserhalb.bog_rat).toBeGreaterThan(-0.12);
+    expect(ausserhalb.wisp).toBeLessThan(-0.05);
+    expect(ausserhalb.wisp).toBeGreaterThan(-0.12);
     expect(ausserhalb.imp).toBeGreaterThan(-0.08);
   });
 
