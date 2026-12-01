@@ -62,44 +62,50 @@ sichtbare Figur ist aktuell 12–17 % zu klein (Figur ist 0,875–1,358 m statt 
 der Git-Historie dieser Sheets noch nie geaendert (je 1 Treffer in `git log -S`), es gibt also
 keine Vorkompensation, die doppelt wirken koennte.
 
-## K2 Apply (2026-12-01)
+## K2 Befund + Revert: `sheet.json` ist NICHT die Wirkstelle (2026-12-01)
 
-`node scripts/m11-zellframing-hoehe.mjs --apply` → 6/6 `worldHeightM geschrieben`;
-Beleg `~/games/.evidence/m11-assets-zellframing-hoehe-top6/after.json`.
+Der in K2 zunaechst angewandte Daten-Fix (`worldHeightM_neu = alt * 96 / contentH`, 6/6
+kompensiert) wurde nach Quellenpruefung **wieder zurueckgenommen**. Belege:
 
-`git diff -U0 -- public/v2/enemies/` zeigt **genau 6 geaenderte Zeilen**, je Typ nur der
-`worldHeightM`-Wert, alle anderen Keys byte-gleich:
+1. **Der Renderer liest `sheet.json` gar nicht.** `src/render3d/billboards.ts` bezieht
+   Humanoid-Hoehen aus der hartkodierten Tabelle `SHEET_CLASSES` (in `bindSheets()`:
+   `entries.push({ classId, sheet: canvas, heightM: s.heightM })`; `HEIGHT_BY_CLASS` aus
+   `SHEET_CLASSES` + `REAL_CLASSES`); `loadSheetCanvas()` laedt ausschliesslich
+   `/v2/enemies/<id>/atlas.png`. `grep -rn "sheet.json" src/` findet nur Boss-/Prop-Kommentare.
+   → Eine Aenderung an `sheet.json` hat **null Pixelwirkung**.
+2. **Ein bestehender Pin erzwingt die Gleichheit**: `tests/render3d-atlas-humanoid.test.ts`
+   (`expect(meta.worldHeightM).toBeCloseTo(s.heightM)` — „SSOT-Hoehe == Renderer“). Mit dem
+   angewendeten Wert schlaegt er fehl (`expected 1.288 to be close to 1.1`), d. h. `worldHeightM`
+   ist semantisch die **Soll-Welthoehe der Figur** (= Klassen-heightM), nicht die Hoehe der
+   Atlas-Zelle.
+3. **Die Kompensation ist bereits in Arbeit — in der Renderer-Lane**
+   `m11-render3d-gegner-klassenband` (`src/render3d/billboards.ts`, fremder Claim): deren K2
+   misst die Alpha-BBox-Fuellung je Atlas-Block (`contentFill`) und skaliert die Quad-Hoehe
+   `enemyBillboardHeightM(classHeightM, contentFill) = classHeightM * Faktor / fill`. Das ist
+   **genau derselbe Faktor** `96/contentH` wie hier — nur an der richtigen Stelle
+   (Billboard-Scale) und mit `classHeightM` als sichtbarer Soll-Hoehe.
+4. **Doppelkompensation:** Beide Aenderungen zusammen ergaeben fuer skeleton
+   `Quad = 1,371 * 1,2468 = 1,709 m` → sichtbar 1,371 m statt 1,10 m (**+25 % zu gross**).
 
-| Typ | alt | neu | Faktor |
+**Konsequenz:** Die Datenseite ist bereits korrekt (`worldHeightM` = Soll-Welthoehe
+1,05–1,6 m, seit dem Import unveraendert); der Fix gehoert in den Billboard-Scale
+(fremde Lane). Diese Lane liefert dafuer die **Faktortabelle** (K1) und einen **Guard-Test**
+(K3), der Datenseite, Renderer-Klasse und Zellfuellung zusammenhaelt, damit ein erneuter
+Atlas-Re-Crop nicht unbemerkt wieder eine zu kleine Figur erzeugt.
+
+**Uebergebene Soll-Quad-Hoehen** (= `worldHeightM * 96 / contentH`, fuer die Renderer-Lane):
+
+| Typ | Soll-Welthoehe (data) | contentH | benoetigte Quad-Hoehe |
 |---|---|---|---|
-| banshee   | 1.2  | 1.449 | 1.2075 |
-| skeleton  | 1.1  | 1.371 | 1.2468 |
-| scarecrow | 1.3  | 1.504 | 1.1566 |
-| cultist   | 1.1  | 1.288 | 1.1707 |
-| bogzombie | 1.05 | 1.26  | 1.2000 |
-| golem     | 1.6  | 1.885 | 1.1779 |
+| banshee   | 1.20 | 79.5 | 1.449 |
+| skeleton  | 1.10 | 77.0 | 1.371 |
+| scarecrow | 1.30 | 83.0 | 1.504 |
+| cultist   | 1.10 | 82.0 | 1.288 |
+| bogzombie | 1.05 | 80.0 | 1.260 |
+| golem     | 1.60 | 81.5 | 1.885 |
 
-Kein bestehender Test pinnt einen dieser sechs Werte exakt (`grep worldHeightM tests/`: nur
-`> 0`-Checks und Boss-/Coven-Manifeste) → keine Fremd-Pins nachzuziehen.
-
-## K3 Unit-Test (2026-12-01)
-
-`tests/render3d-zellframing-hoehe-top6.test.ts` (37 Tests) — `npx vitest run
-tests/render3d-zellframing-hoehe-top6.test.ts` gruen, `npx tsc --noEmit` sauber.
-
-- Baseline-Kopie im Testfile (`BASELINE`: alt-Wert + contentH aus K1, erwarteter neu-Wert) —
-  kein Selbstbezug, das Sheet liefert nur den NEU-Wert.
-- (a) `worldHeightM == round3(alt * 96 / contentH)` exakt **und** `|neu/alt − 96/contentH| /
-  (96/contentH) <= 0,5 %`; `contentH` wird live aus `atlas.png` gemessen (dasselbe Verfahren
-  wie `--probe`, als Modul importiert).
-- (b) `worldHeightM_neu >= worldHeightM_alt` fuer alle 6 (nur hochskaliert).
-- (c) `cellPx` 96, `cols/rows` 4x4, exakt 13 Keys und SHA-256 ueber die kanonische
-  Rest-JSON (Sheet ohne `worldHeightM`) = Baseline → alle uebrigen Keys byte-gleich.
-- Zusatz: `contentH < 92` (sonst waere nicht kompensiert worden) und
-  `figurHoeheIstM == alt` (sichtbare Figur trifft wieder die Soll-Welthoehe).
-
-Das Skript exportiert dafuer `messeTyp()` und `cli()`; die CLI laeuft nur bei direktem Aufruf
-(`process.argv[1] === fileURLToPath(import.meta.url)`), der Import aus dem Test hat keine
-Nebenwirkungen. **Hinweis:** `--apply` ist nicht idempotent (ein zweiter Lauf wuerde doppelt
-kompensieren) — Eingabe ist immer der unkompensierte Stand.
+`node scripts/m11-zellframing-hoehe.mjs --probe` liefert die Tabelle weiterhin; `--apply`
+bleibt als Notfall-Hebel im Werkzeug (dann darf die Renderer-Seite die Fuellung NICHT
+zusaetzlich kompensieren), ist auf diesem Branch aber **nicht** angewendet. Der Daten-Diff
+dieser Lane ist damit 0 Zeilen.
 
