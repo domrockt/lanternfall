@@ -135,6 +135,8 @@ export class OptionsMenu {
     // freie Slot direkt UEBER dem Hint-Block (H-50) ist overlap-frei zu allen
     // Title-Texten beider Profile (Gap 5 px zur obersten Hint-Zeile). Farbe
     // mist -> bone (Kontrast-Ziel >= 10).
+    // m11-ui-menu-kontrast-rest #30301: eigener Scan (640x360, 1280x720,
+    // 780x360@3) misst 11,09:1 und 0 px^2 Overlap zur Title-Hint-Zeile.
     this.container.add(new PixelText(
       scene, cx, H - 50, "OPTIONEN GELTEN SOFORT UND BLEIBEN GESPEICHERT",
       C.bone, "center",
