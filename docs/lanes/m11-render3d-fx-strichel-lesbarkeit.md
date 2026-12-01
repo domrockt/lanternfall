@@ -34,3 +34,69 @@ Zielszene/Minute-25-Layout mit FxLayer; Teil B: echter Chaos-Spiel-Frame
 `?res=host&sim=bind`, 1024 Gegner, 16 × 90 ms Track-Messung + 4x-Zoom-Crops).
 Belege: `~/games/.evidence/m11-render3d-fx-strichel-lesbarkeit/`.
 
+## K1 — Ergebnis der Messung (30.11., Lauf `--tag vorher`, rc=0)
+
+Beleg: `~/games/.evidence/m11-render3d-fx-strichel-lesbarkeit/m11-fx-strichel-vorher.json`
+(+ `chaos-vorher-full.png`, `strichel-vorher-zoom-{a..d}.png`, `effect-vorher-*.png`).
+Renderer A/B: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — iGPU, kein
+SwiftShader. JS-Fehler 0. **Alle 8 Gates PASS.**
+
+| Gate | Messwert | Urteil |
+|---|---|---|
+| V1 Länge | 97.6 % der Blink-Strichel ≤ 12 px (Med 2, p90 7, n=1083) | PASS (≥ 90 %) |
+| V2 Dicke | minDim Median 1 px, Max 3 px | PASS (≤ 2) |
+| V3 Duty | Median 0.063, Max 0.688 (118 statische Tracks separat) | PASS (≤ 0.35 / < 0.9) |
+| V4 Dichte | 0.088 % der Frame-Fläche (218.4 Strichel/Frame, max 244) | PASS (≤ 0.5 %) |
+| V5 FX-Trennung | FX-Peak-Ausdehnung 107–379 px (kleinster: ember 107 px) | PASS (≥ 24 px) |
+| V6 FX-Dauer | Signaturen ≤ 0.75 s, Treffer-TTL 0.12 s | PASS (≤ 1.5 s / ≤ 0.2 s) |
+| V7 Erhalt | Kühl-Chroma frost 0.28 / eternal_winter 0.54; Farb-SSOT unberührt | PASS (≥ 0.05) |
+| V8 Beleg | iGPU-String A+B, 0 JS-Fehler, Wiederholungslauf | PASS |
+
+Wiederholbarkeit (Lauf 1 23:19Z vs. Lauf 2 nach Probe-Fix): V1 97.9 → 97.6 %,
+V4 0.085 → 0.088 %, V3 Max 0.813 → 0.688 — gleiche Größenklasse, Gates weit
+innerhalb der Grenzen (die Chaos-Szene animiert, ist also nicht bitgleich).
+
+### Strichel-Quellen je Effekt (Teil A, Zielszene-Kamera 14 m / 116 px/m)
+
+| Effekt | TTL s | maxDim px | minDim px | bright px | dünn px (Anteil) |
+|---|---|---|---|---|---|
+| ember | 0.14 | 107 | 103 | 200 | 0 (0 %) |
+| frost | 0.14 | 149 | 131 | 4726 | 21 (0.44 %) |
+| flail | 0.14 | 192 | 185 | 5964 | 0 |
+| storm | 0.14 | 195 | 149 | 6168 | 0 |
+| thorn | 0.14 | 121 | 107 | 1632 | 0 |
+| lantern | 0.14 | 125 | 54 | 2772 | 0 |
+| phoenix | 0.62 | 323 | 301 | 31353 | 17 (0.05 %) |
+| wrath_pendulum | 0.30 | 250 | 223 | 22970 | 2 (0.01 %) |
+| eternal_winter | 0.75 | 325 | 321 | 45776 | 2 (0.00 %) |
+| thorn_storm | 0.42 | 379 | 319 | 32708 | 28 (0.09 %) |
+| thunder_seal | 0.24 | 251 | 228 | 39203 | 0 |
+| soul_beacon | 0.55 | 272 | 184 | 19338 | 3 (0.02 %) |
+| fx-hit | 0.12 | unter Diff-Schwelle (peak < 10/255) | – | – | – |
+| fx-death | 0.45 | 124 | 117 | 86 (Kern) + 4 (dünn) | 4 |
+| fx-chest | 1.40 | 164 | 158 | 4232 | 0 |
+
+**Klassifikation:** Keine Waffen-/Evo-Signatur liegt in der Strichel-Klasse
+(1–12 px). Die kleinsten FX messen 107 px Ausdehnung, der dünne Anteil je Effekt
+ist ≤ 0.44 % der hellen Pixel (frost: 21 px von 4726 — AA-Kanten am Kern, keine
+Strich-Geometrie). `fx-hit` bleibt mit Peak-Diff < 10/255 unter der
+Strichel-Schwelle (Luma ≥ 150) und kann keine hellen Strichel erzeugen.
+
+**Teil B (Chaos-Frame) Zuordnung der 1083 hellen dünnen Tracks:**
+Gegner-Billboards **925** (85 %), Boden/Props **158** (15 %), Held **0**.
+`fxState.liveQuads = 22, quadKinds = [101]` — im eingefrorenen Chaos-Frame sind
+nur Waffen-Signatur-Quads live, keine HIT-Ringe (Kinds 2 fehlen). Sichtprüfung
+der 4x-Crops (a: Pilz-Kappen-Rims + Skelett-Rippen, b: Pilz-Rim/Nebel,
+c: große Evo-Glow-Fläche mit Sprite-Struktur, d: Pilz-Rim + Skelett-Knochen):
+die hellen Strichel sitzen auf **Prop-Facetten und Gegner-Silhouetten**.
+
+**Zusatzbefund (wichtig für die Zuschreibung):** `FxLayer.spawnWeaponFx` wird
+ausschließlich in `src/render3d/zielszene.ts:650` aufgerufen, **nicht** in
+`main.ts`. Der echte Spiel-Entry (`?sim=bind`) spawnt überhaupt keine
+Waffen-VFX-Quads; die im Spielgeschehen sichtbaren Strichel können damit
+kausal NICHT aus `fx.ts`/`weaponsVfx.ts` stammen.
+
+**K1-Urteil:** V1–V4 PASS **und** V5 trennt die FX belegbar in eine andere
+Größenklasse (≥ 107 px vs. ≤ 12 px) ⇒ nach der vorab fixierten Regel ist K2 ein
+**dokumentiertes Ok ohne src-Edit** (kein `fx.ts`/`weaponsVfx.ts`-Eingriff).
+

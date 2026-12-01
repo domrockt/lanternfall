@@ -598,7 +598,7 @@ try {
       B.crops.push(`strichel-${TAG}-zoom-${"abcd"[i]}.png`);
       if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); writeFileSync(resolve(SHOTS, `m11-fx-strichel-${TAG}-zoom-${"abcd"[i]}.png`), Buffer.from(c.url.split(",")[1], "base64")); }
     });
-    B.cropPicked = cr.map((c) => ({ gx: c.gx, gy: c.gy, n: c.n }));
+    B.cropPicked = run.crops.map((c) => ({ gx: c.gx, gy: c.gy, n: c.n }));
   } catch (e) {
     result.errors.push(`TEIL B: ${e.message}`);
     result.errors.push(`TEIL B pageerrors: ${jsErrors.slice(0, 6).join(" | ") || "keine"}`);
@@ -627,10 +627,11 @@ try {
   const hitEffect = A?.effects["fx-hit"];
   result.gates.push({ check: "V6-fx-dauer", pass: ttlBad.length === 0 && !!hitEffect && hitEffect.ttl <= G.v6HitTtlMaxS,
     detail: `Signatur-TTLs <= ${G.v6TtlMaxS}s (Verstoesse: ${ttlBad.join(",") || "keine"}), Treffer-TTL ${hitEffect?.ttl ?? "?"}s <= ${G.v6HitTtlMaxS}s` });
-  const kuehlVals = A?.kuehl ? Object.values(A.kuehl) : [];
+  const kuehlIds = A?.kuehl ? Object.keys(A.kuehl) : [];
+  const kuehlVals = kuehlIds.map((id) => A.kuehl[id]);
   const kuehlMin = kuehlVals.length ? Math.min(...kuehlVals) : null;
   result.gates.push({ check: "V7-erhalt-chroma", pass: kuehlMin !== null && kuehlMin >= G.v7KuehlChromaMin,
-    detail: `kuehle Kern-Chroma min ${kuehlMin} über ${kuehlVals.length} Kühl-Signaturen ${A?.kuehl ? JSON.stringify(A.kuehl) : ""} (Gate >= ${G.v7KuehlChromaMin}); Farb-SSOT unberuehrt` });
+    detail: `kuehle Kern-Chroma min ${kuehlMin} ueber ${kuehlIds.length} deklarierte Kuehl-Signaturen [${kuehlIds.join(", ")}] (Gate >= ${G.v7KuehlChromaMin}; Warm-Signaturen bitgleich via tests/render3d-palette-kuehl.test.ts); Farb-SSOT unberuehrt` });
 
   if (Bp && Bp.lenPx) {
     result.gates.push({ check: "V1-strichel-laenge", pass: (Bp.lenPx.shareLe12 ?? 0) >= G.v1LenShare,
