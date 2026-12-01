@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33160,
+  "next": 33187,
   "cards": [
     {
       "id": 1,
@@ -52657,6 +52657,57 @@
       ],
       "created": "2026-12-01T15:33:52Z",
       "updated": "2026-12-01T17:14:34Z"
+    },
+    {
+      "id": 33182,
+      "title": "m11-render3d-decal-sprite-kontrast K0: Ist-Messung je flachem Decal-Sprite",
+      "description": "Verify-first, kein Commit. Probe scripts/m11-decal-sprite-kontrast-probe.mjs misst je Art (crack/puddle/tritte/rinne/moss_isle/moss_fleck/root) im selben Frame: Sprite-Luma, Boden-Luma darunter, dLuma, Deckung, Anteil >=200, Alpha-Stufen; Aggregate compareAE flache Decals an/aus; Live-Pfad details.ts nur lesen (kein Tint fuer Decals). Kriterium: |dLuma| >= 8 und sichtbare Kontur => 'liest'/'liest nicht'. Beleg: probe.json (before).",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T17:29:42Z",
+          "by": "build",
+          "text": "todo → doing: Start: Probe fuer Ist-Messung je flachem Decal-Sprite (verify-first, kein Commit)."
+        }
+      ],
+      "created": "2026-12-01T17:29:38Z",
+      "updated": "2026-12-01T17:29:42Z"
+    },
+    {
+      "id": 33183,
+      "title": "m11-render3d-decal-sprite-kontrast K1: FLACH_DECAL_RAMP als SSOT im Maler",
+      "description": "Commit 1. Exportierte Rampe FLACH_DECAL_RAMP (Kontur/Koerper/Glanz je Art, PAL-Indizes) in src/worldgen/preview/textures.ts; alle Decal-Maler ziehen ihre Toene nur noch daraus. Test pinnt: jeder Ton ist PAL-Ton, kein Ton ueber Luma 250. tsc+vitest gruen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T17:29:38Z",
+      "updated": "2026-12-01T17:29:38Z"
+    },
+    {
+      "id": 33184,
+      "title": "m11-render3d-decal-sprite-kontrast K2: Kontur + Werttrennung je Art",
+      "description": "Commit 2. Je Art dunkle 1-px-Kontur + Koerper >= 8 Luma gegen Moor-Boden; Pfuetze/Rinne heller Glanz-Streifen statt Flaechenaufhellung; Moos gedeckt; harte Alpha (kein halbtransparenter Saum); bone-minsize/Mushlight-Pins nicht regressiv.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T17:29:38Z",
+      "updated": "2026-12-01T17:29:38Z"
+    },
+    {
+      "id": 33185,
+      "title": "m11-render3d-decal-sprite-kontrast K3: Messung Nachher + Probe-Belege",
+      "description": "Commit 3. Probe-Lauf --label after: je Art dLuma Sprite<->Boden, Deckung, Anteil >=200, Kantenlaenge Bild-px, Glanz-Streifen Pfuetze/Rinne, compareAE flache Decals an/aus steigt gegen K0 (>= +1,5 pp bzw +800 px), 0 JS-Fehler. Roh-JSON ~/games/.evidence/.../probe.json, 1x/4x-Crops shots/abnahme/.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T17:29:38Z",
+      "updated": "2026-12-01T17:29:38Z"
+    },
+    {
+      "id": 33186,
+      "title": "m11-render3d-decal-sprite-kontrast K4: AD-Abnahme + Doku + .lane-done",
+      "description": "Commit 4. art-director (scene-review-vs-target, ZIELBILD-Boden) >= 4/5, sonst 1 Nachbesserungsrunde + dokumentierter Rest. Kontaktbogen vorher/nachher, docs/lanes/m11-render3d-decal-sprite-kontrast.md mit Ist->Soll je Art und 'was bleibt', .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T17:29:38Z",
+      "updated": "2026-12-01T17:29:38Z"
     }
   ]
 }
