@@ -124,4 +124,23 @@ Bestwert-Labels passen nicht in 164 px), kein Ueberlauf. **Kein Fix noetig, kein
 kuerzeres Praefix `BESTWERT: `) waere eine Inhalts-/Vertragsaenderung ohne
 Lesbarkeitsgewinn und ist hier nicht beauftragt.
 
+## K4 — Vertragstest (#32366, Commit 4)
+
+`tests/m11-ui-results-kontrast.test.ts` (12 Tests) pinnt
+`RESULTS_CONTRAST_GATES` (3 / 4,5), die verwendeten **Farb-IDs** (Fusszeile,
+Trennlinie, Track-Kante = `mist`; Track-Flaeche = `nightMid`; Fuellung =
+`lantern`/`paleMist`; Panel `night` ueber `nightDeep`) und die Alpha-Werte aus
+m10/m11 (0,95 / 0,9 / 0,96 / 1). Dazu die WCAG-Helfer (21:1 schwarz/weiss,
+Komposition an den Raendern), die drei Gates als Verhaeltnisse (Ist-Pins
+4,16 / 4,46 / 4,16 / 10,95 / 5,64), der Szene-Report (`gates` alle true) und ein
+Layout-Guard, dass K2 die m11-Politur-Masse nicht verschoben hat (Kopfblock 8 px,
+Balken `x+112` 56x5, Wertanker `x+208`, Name→Balken >= 6 px).
+
+**Rot-Nachweis:** mit den K1-Tinten (`fog` / `nightMid` / keine Kante) laufen
+**5 von 12 Tests rot** — Fusszeile `2.7321 >= 3` (FAIL), Trennlinie
+`1.0998 >= 3` (FAIL), Track-Kante `null`, Farb-IDs, Report-Gates; 7 gruen. Mit dem
+K2-Stand 12/12 gruen. `tests/text-wrap.test.ts` (26-Zeichen-Vertrag) und
+`tests/results-politur.test.ts` bleiben unveraendert und gruen.
+
+
 
