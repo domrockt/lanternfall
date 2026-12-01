@@ -142,7 +142,25 @@ Atlas-Sicht: `~/tmp/m11-render3d-chest-kern-geometrie/atlas-k2.png`
 Koerper (Lichtrichtung invertiert, AD-Befund c) — das ist die Albedo-Aufgabe
 von K3 (`lidLitMix`).
 
-## Offene Punkte
+## K3 — Licht/Albedo (nur `chest.ts`, `post.ts` unangetastet)
 
-- K2 committed; K3 (Licht/Albedo) offen.
+`CHEST_DETAIL.lidLitMix = 0,6`: die Deckelflaeche des geoeffneten Deckels wird
+Richtung `flameBright` **gemischt** (nicht multipliziert — sonst clippt R und
+die Flaeche liest als gluehende Platte). Damit ist die Deckel-Oberkante
+(Rim) die hellste Flaeche, die Deckelflaeche liegt klar ueber der
+Koerperfront, und der Weissblock bleibt weg.
+
+Atlas-Messung (deterministisch, offene Zelle):
+
+| Metrik | VORHER | K2 (nur Geometrie) | K3 (final) | Gate |
+|---|---|---|---|---|
+| Rim-Zeilen Luma | 69,4 | 216,4 | **216,4** | — |
+| Deckelflaeche Luma | 61,9 | 61,9 | **121,7** | — |
+| Koerperfront Luma | 63,8 | 62,1 | **62,1** | — |
+| `rimDelta` (Rim − Deckel) | 7,5 | 154,4 | **94,7** | ≥ 30 **PASS** |
+| `lidVsBody` (Deckel − Koerper) | **−1,9** | −0,2 | **+59,5** | ≥ 5 **PASS** |
+
+Lichtrichtung damit physikalisch plausibel: Rim (216) > Deckelflaeche (122) >
+Koerperfront (62) — vorher war die Deckelflaeche die dunkelste Flaeche.
+
 
