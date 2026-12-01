@@ -220,6 +220,42 @@ export const BILLBOARD_NIGHT_FLOOR_TINT: Readonly<[number, number, number]> = [0
 /** Zusätzliche Kontur-Stärke an der Alpha-Kante (zur Basis-Rim-Stärke 0.12). */
 export const BILLBOARD_NIGHT_RIM_STRENGTH = 0.06;
 
+// ── Kontur-Lift für sehr dunkle Klassen (Lane m11-render3d-gegner-kante-und-groesse, K5) ──
+// AD-Befund (K5-R1, 3/5): cultist (dunkles Violett) und bogzombie (Oliv) lösen
+// sich vor dem Moor-Boden auf (Figur-Median 33/42 vs Boden-Median 42; 70-75 %
+// der Figurpixel liegen innerhalb ±10 Luma des Bodens). Ursache ist NICHT der
+// Sampler (K2 belegt) sondern fehlender Kontrast: der Rim oben ist an rimF
+// gekoppelt und im Laternenkreis (distH < BILLBOARD_LANTERN_RADIUS) exakt 0 —
+// dort hatte eine dunkle Figur gar keine abhebende Kante.
+// Hebel: luma-gekoppelter Kontur-Lift (1-2 Texel), der NUR sehr dunkle Körper
+// trifft — helle Klassen (lfBaseLuma >= HI) bleiben bytegleich.
+/** Luma (linear, vor Rim/Pools), ab der der Kontur-Lift aus ist (helle Klassen). */
+export const BILLBOARD_DARK_EDGE_LUMA_HI = 0.07;
+/** Luma, unter der der Lift voll wirkt (cultist ~0,013 / bogzombie ~0,031). */
+export const BILLBOARD_DARK_EDGE_LUMA_LO = 0.025;
+/** Zusatz-Luma an der Kontur (linear). Hergeleitet wie der Nacht-Floor: Ziel
+ *  Final-sRGB ≈ 0,31 an der Kante (≈ 81/255) gegen Boden 42/255 ⇒ Δ ≈ +0,15;
+ *  inverse Post-Kette 1,25·l^0,4545 − 0,125 = 0,31 ⇒ l ≈ 0,09. */
+export const BILLBOARD_DARK_EDGE_STRENGTH = 0.09;
+/** Anteil des zweiten Kantenrings (2 Atlas-Texel ≈ 1 Bild-px bei ~0,5 px/Texel). */
+export const BILLBOARD_DARK_EDGE_RING2 = 0.65;
+
+/**
+ * Rein (Test K5): Kontur-Lift-Faktor eines Pixels. `luma` = lfBaseLuma
+ * (linear, vor Rim), `isEdge`/`isEdge2` = 0/1 wie im Shader (1 bzw. 2 Texel
+ * von der Alpha-Kante). 0 für helle Körper (bytegleich), 1 für sehr dunkle.
+ */
+export function billboardDarkEdgeTerm(
+  luma: number, isEdge: number, isEdge2: number,
+): number {
+  if (!(isEdge > 0 || isEdge2 > 0)) return 0;
+  const d = (BILLBOARD_DARK_EDGE_LUMA_HI - BILLBOARD_DARK_EDGE_LUMA_LO);
+  const t = Math.min(1, Math.max(0, (luma - BILLBOARD_DARK_EDGE_LUMA_LO) / d));
+  const dark = 1 - t * t * (3 - 2 * t); // 1 - smoothstep(LO, HI, luma)
+  return dark * Math.max(isEdge, BILLBOARD_DARK_EDGE_RING2 * isEdge2)
+    * BILLBOARD_DARK_EDGE_STRENGTH;
+}
+
 // ── 2-px-Rim im DOF-Randband (Lane m11-render3d-nachtsilhouette-dof-rand, K2) ──
 // Offener Punkt der nachtsilhouette-Lane (K4): die DOF-Bande der Post-Pipeline
 // wäscht 1–2-px-Strukturen am oberen/unteren Bildrand aus — die Kontur verliert
@@ -838,6 +874,12 @@ void main() {
   // (∝ rimF, nur außerhalb des Laternenkreises; helle Pixel bytegleich).
   col += rimF * max(0.0, ${BILLBOARD_NIGHT_FLOOR_LUMA.toFixed(4)} - lfBaseLuma)
     * vec3(${BILLBOARD_NIGHT_FLOOR_TINT.map((v) => v.toFixed(2)).join(", ")});
+  // Kontur-Lift sehr dunkler Klassen (Lane gegner-kante-und-groesse, K5):
+  // luma-gekoppelt statt rimF-gekoppelt — greift auch IM Laternenkreis, wo der
+  // Rim oben exakt 0 ist. 1-2 Texel, helle Klassen (>= HI) bytegleich.
+  float lfDarkEdge = 1.0 - smoothstep(${BILLBOARD_DARK_EDGE_LUMA_LO.toFixed(3)}, ${BILLBOARD_DARK_EDGE_LUMA_HI.toFixed(3)}, lfBaseLuma);
+  col += lfDarkEdge * max(isEdge, ${BILLBOARD_DARK_EDGE_RING2.toFixed(2)} * isEdge2)
+    * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_DARK_EDGE_STRENGTH.toFixed(3)};
 
   // Türkis Licht-Pools (diese Lane K2): dieselben Pool-Uniforms wie der
   // Terrain-Pool (lights.ts WISP_GLSL/PILZ_GLSL — referenzgeteilt über

@@ -108,8 +108,7 @@ des Rests, belegt:
 3. **Kontrast:** dunkle Kanten (cultist-Violett, bogzombie-Oliv) liegen im Bild unter dem
    Diff-Rauschboden — das ist die AD-Beobachtung "loest sich vor dunklem Grund auf", nicht Alpha.
 
-**Mischpixel-Metrik (korrigiert):** Die K1-Definition (`f = dRand/dInnen`) zaehlt die *dunkle
-Pixel-Art-Outline* faelschlich als Mischpixel (der Randpixel ist dunkler als der Koerper, aber
+**Mischpixel-Metrik (korrigiert):** Die K1-Definition (`f = dRand/dInnen`) zaehlt die *dunklePixel-Art-Outline* faelschlich als Mischpixel (der Randpixel ist dunkler als der Koerper, aber
 hart). Endgueltige Definition: Mischpixel = Pixel **ausserhalb** des gezeichneten Randpixels mit
 Figur-Signal zwischen 6 und 50 % der Randintensitaet (Uebergangsbreite > 0). Damit:
 Mittel **2,2 %** ueber 30 Typen, 19/30 unter 2 %; die Ausreisser sind die Typen mit 1-px-Gliedern
@@ -117,6 +116,9 @@ Mittel **2,2 %** ueber 30 Typen, 19/30 unter 2 %; die Ausreisser sind die Typen 
 Knochens zwangslaeufig im Zwischenbereich. Das KPI "< 2 %" ist damit **im Mittel knapp
 verfehlt (2,2 %)** und fuer 19/30 Typen erreicht; die 4x-Crops + der A/B-Diff sind der
 belastbare Beleg fuer die harte Kante, das Sheet (requests.md) fuer den Rest.
+Grenze der Metrik (AD-R1): bei 6 Typen steigt der Anteil sogar (ghoul 3,9 → 9,6 %,
+cultist 0 → 5,4 %, centipede 0 → 6,7 %) — bei 1-px-Gliedern liegt der Nachbarpixel des
+Knochens zwangslaeufig im Zwischenband. Als Nachweis taugt der 4x-A/B-Crop, nicht die Zahl.
 
 ## K3 Groesse (2026-12-01)
 
@@ -164,7 +166,9 @@ die Fuellung 1–2 Randtexel mitzaehlt, die der Alpha-Test wegwirft, wird die Fi
 | abom | 0,8854 | 1,796 | 1,590 | 1,576 | −0,9 % | 1,419 | −10,8 % | — |
 | voidcaller | 0,8750 | 1,635 | 1,431 | 1,447 | +1,1 % | 1,357 | −5,2 % | — |
 
-**Ergebnis:** **27/30 Typen** in `[0,95; 1,05] x (heightM x 1,06)` (Huellkurven-Pose, das ist der
+**Ergebnis:** **26/30 strikt gemessen im Band** `[0,95; 1,05] x (heightM x 1,06)` — **27/30**, wenn
+die verunreinigte bat-Variante durch ihre saubere Messung ersetzt wird (reaper_bat liegt mit
+−5,0 % genau auf der Bandkante und zaehlt als enthalten). Huellkurven-Pose, das ist der
 Vertrag der Lane gegner-klassenband: kompensiert wird die HOECHSTE Pose, damit Animationen nicht
 zoomen). Kante: **19/30** Typen unter 2 % Mischpixel, Mittel **2,2 %** (Ausreisser sind die
 1-px-Glieder skeleton/ghoul/cultist, s. K2).
@@ -210,7 +214,7 @@ neuen Quad-Hoehe (Bodenrand × (quad − Klassenhoehe)), der sichtbare Fuss blei
 
 **Bilder (in git, `shots/abnahme/`):**
 - `m11-gegner-kante-groesse-vorher-kontaktbogen.png` (K1, vor dem Fix)
-- `m11-gegner-kante-groesse-nachher3-kontaktbogen.png` (30 Typen, je Typ hart | weich | frame 0)
+- `m11-gegner-kante-groesse-nachher3-kontaktbogen.png` (30 Typen, je Typ **weich (Altstand) | hart (Fix) | frame 0** — Spaltenreihenfolge des Probe-Skripts, `montage(tiles, ["huellWeich","huell","frame0"])`; die Beschriftung unter den Kacheln nennt Typ/Pose/Delta)
 - `m11-gegner-kante-groesse-vorher-nachher.png` (Vorher-Bogen neben Nachher-Bogen, unverzerrt)
 - `m11-gegner-kante-groesse-crops-4x-weich-hart.png` (4x-Nearest: banshee/skeleton/scarecrow/
   bogzombie je weich links, hart rechts — die harte Kante ist im 4x als Treppe sichtbar)
@@ -220,7 +224,28 @@ neuen Quad-Hoehe (Bodenrand × (quad − Klassenhoehe)), der sichtbare Fuss blei
 **Tore:** tsc rc=0 · volle Suite **5272/5272** grün (508 Dateien) · `npm run build` grün ·
 0 JS-Fehler im Messlauf · `git diff main -- src/render3d/sprites.ts src/render3d/chest.ts src/render3d/fx.ts` leer.
 
-**art-director-Urteil (K5):** siehe Absatz unten.
+**art-director-Urteil R1 (2026-12-01, 3,5/5 FAIL):** Kriterium 1 (harte Pixelkante) 4/5, Kriterium 3
+(Groesse) 4/5, **Kriterium 2 (Lesbarkeit gegen dunklen Grund) 3/5** — gegen den gemessenen
+Moor-Boden (Luma 42) lesen banshee/skeleton/scarecrow klar, aber **bogzombie (Median 42 = Boden)
+und cultist (33) loesen sich weiter auf**. Skelett-Knochenrim ist ausdruecklich **kein** Blocker
+("im 4x liest er als Mond-Rim, bei 1x unsichtbar"). K1/K3 nicht zurueckbauen.
+
+**K5-R2 — Kontur-Lift fuer sehr dunkle Klassen (Fix auf AD-Befund Kriterium 2):**
+`billboards.ts` BILLBOARD_FRAG, luma-gekoppelt (nicht rimF — der Rim war im Laternenkreis exakt 0,
+dort hatte die dunkle Figur gar keine Kante): `lfDarkEdge = 1 − smoothstep(0,025; 0,070; lfBaseLuma)`,
+additiv paleMist-Rim (0,09 linear, Kette wie der Nacht-Floor hergeleitet: Ziel ≈ 81/255 an der Kante
+gegen Boden 42/255) auf 1–2 Atlas-Texel (≈ 1 Bild-px, `BILLBOARD_DARK_EDGE_RING2` = 0,65 auf dem
+zweiten Ring). **Koerperfarbe bleibt unangetastet** (nur `isEdge`/`isEdge2`, kein Flaechen-Wash),
+helle Klassen (lfBaseLuma ≥ 0,07) bytegleich.
+Messung (`--tag nachher4`, gleiche Probe/Kamera, 0 JS-Fehler, 4 Typen): Groesse unveraendert im
+Band (cultist −1,78 %, bogzombie −1,7 %, skeleton −0,5 %, banshee −1,5 %); Figuren-Mittel-Luma
+cultist 54,0 → 54,6, bogzombie 67,1 → 68,7, skeleton 91,0 → 92,1, banshee 85,2 → 85,5 — die
+Änderung sitzt sichtbar auf der **Kontur** (4x-Crop `~/tmp/kontur-vorher-nachher.png`: cultist
+bekommt eine geschlossene helle Aussenlinie), nicht auf der Flaeche. Test-Pins:
+`billboardDarkEdgeTerm` (0 fuer helle Klassen, voller Lift am 1. Ring, 0 in der Koerpermitte,
+monoton) + zwei Quell-Pins im FRAG.
+
+**art-director-Urteil R2 (K5):** siehe Absatz unten.
 - **Rest aus m11-render3d-rim-kosmetik** (2 statische 15/19-px-Knochenkanten stehender Skelette,
   Rim-Duty 1,0): Befund + **exakter Patch-Vorschlag** in requests.md (2026-12-01 ~06:2xZ).
   Nicht angewendet, weil der Quell-Pin `tests/render3d-nachtsilhouette.test.ts:109`

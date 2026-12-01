@@ -25,8 +25,13 @@ import * as THREE from "three";
 import {
   BILLBOARD_ALPHA_TEST,
   BILLBOARD_ALPHA_TEST_BYTE,
+  BILLBOARD_DARK_EDGE_LUMA_HI,
+  BILLBOARD_DARK_EDGE_RING2,
+  BILLBOARD_DARK_EDGE_STRENGTH,
+  BILLBOARD_FRAG,
   ENEMY_ENVELOPE_TARGET_FACTOR,
   HEIGHT_BY_CLASS,
+  billboardDarkEdgeTerm,
   billboardGroundOffsetM,
   billboardShadowHeightM,
   enemyBillboardHeightM,
@@ -248,6 +253,27 @@ describe("Kante/Groesse: gemessene Hüllkurve trifft das Sollband", () => {
       const h = HEIGHT_BY_CLASS.get(m.id)!;
       expect(m.bogenM, m.id).toBeLessThanOrEqual(h * 1.06 * 1.05);
     }
+  });
+
+  it("Kontur-Lift für sehr dunkle Klassen (K5-R2): nur Kante, helle Klassen bytegleich", () => {
+    // Helle Klassen (luma >= HI) bekommen NICHTS — Erhalt-Pflicht der Licht-Lane.
+    expect(billboardDarkEdgeTerm(0.2, 1, 1)).toBe(0);
+    expect(billboardDarkEdgeTerm(BILLBOARD_DARK_EDGE_LUMA_HI, 1, 1)).toBe(0);
+    // Sehr dunkel (cultist ~0,013): voller Lift am 1. Kantenring, RING2 am 2.
+    expect(billboardDarkEdgeTerm(0.013, 1, 0)).toBeCloseTo(BILLBOARD_DARK_EDGE_STRENGTH, 10);
+    expect(billboardDarkEdgeTerm(0.013, 0, 1))
+      .toBeCloseTo(BILLBOARD_DARK_EDGE_STRENGTH * BILLBOARD_DARK_EDGE_RING2, 10);
+    // Kein Kantenpixel (Körpermitte) ⇒ 0: die Körperfarbe wird NICHT gewaschen.
+    expect(billboardDarkEdgeTerm(0.013, 0, 0)).toBe(0);
+    // Zwischenbereich (bogzombie ~0,03) monoton fallend gegen HI.
+    const mittel = billboardDarkEdgeTerm(0.035, 1, 0);
+    expect(mittel).toBeGreaterThan(0);
+    expect(mittel).toBeLessThan(BILLBOARD_DARK_EDGE_STRENGTH);
+    expect(billboardDarkEdgeTerm(0.05, 1, 0)).toBeLessThan(mittel);
+    // Der Term steht im Fragment-Shader (Quell-Pin) und nutzt die Basis-Luma
+    // (vor Rim/Pools) — helle Pixel bleiben damit unberührt.
+    expect(BILLBOARD_FRAG).toContain("float lfDarkEdge = 1.0 - smoothstep(");
+    expect(BILLBOARD_FRAG).toContain("col += lfDarkEdge * max(isEdge,");
   });
 
   it("Ziel-Quad-Tabelle der 6 (top6-Doku, Bogen-Basis) liegt ÜBER dem Hüllkurven-Quad", () => {
