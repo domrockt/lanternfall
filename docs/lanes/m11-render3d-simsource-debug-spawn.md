@@ -101,3 +101,64 @@ dass der #32282-Shot leer wirkte:
 Der Hook bleibt der Deliverable, aber mit anderer Begründung als im Briefing:
 er liefert **deterministische Kontrolle** über Typ, Anzahl und Ringlage (3–8 m)
 für Klassen-Lesbarkeits-Abnahmen — nicht „Gegner überhaupt sichtbar machen“.
+
+---
+
+## K2 Fix — `debugSpawnEnemyNearPlayer(typ, n, seed)` (Commit `#32691`)
+
+`src/render3d/simSource.ts`, ausschließlich Debug-Pfad:
+
+```ts
+debugSpawnEnemyNearPlayer(typ: EnemyId, n: number, seed: number): number
+```
+
+- **Determinismus:** eigener `SeededRng(seed >>> 0)`; `this.rng` (Wellen-Strom),
+  `spawnBudget`, `lastMinute`, Boss-Director und Truhen-Kette bleiben unberührt.
+- **Ring 3–8 m** um die aktuelle Spielerpose (`DEBUG_SPAWN_RING_MIN_M/MAX_M`);
+  Kandidaten außerhalb werden verworfen (max. 64 Versuche je Gegner).
+- **Begehbare Zellen:** Welt-Clamp wie `spawnAt` (`clampSpawnPoint`) **plus**
+  Feld-Maske aus `src/worldgen/terrain.ts` (`generateChunk`, `CELL_WALKABLE`)
+  mit dem worldfield-Seed `DEBUG_SPAWN_WORLD_SEED = 1234`
+  (`src/render3d/worldfield.ts:63`; dort nicht exportiert, deshalb gespiegelt —
+  drei-frei, `simSource.ts` importiert weiterhin nie three/phaser).
+  Wasser/Fels/Klippe und Feldrand werden verworfen.
+- **Rückgabe:** tatsächlich platzierte Anzahl (≤ n, Deckel
+  `ENEMY_SOA_CAPACITY`). Unbekannter Typ → `Error("Unbekannter Gegnertyp: …")`.
+- **Bindung:** `window.__lf3dSimBind.debugSpawnEnemyNearPlayer(typ, n, seed)`
+  (kein Edit an `main.ts`; ohne Aufruf bitgleiches Spielverhalten).
+- Positionen stehen sofort im SoA; der Renderer zieht sie im nächsten Tick.
+
+## K3 Test — `tests/render3d-simsource-debug-spawn.test.ts` (Commit `#32692`)
+
+5/5 grün: (a) genau n Gegner des Typs, (b) alle Distanzen in [3, 8] m,
+(c) gleicher Seed → identische Positionen (anderer Seed → andere),
+(d) ohne Aufruf identischer Sim-Zustands-Hash über 600 Ticks (+ Tick bleibt
+beim Aufruf unverändert), (e) unbekannter Typ wirft klar, `n <= 0` ist No-op.
+
+## K4 NACHHER — gleiche Probe (Commit `#32693`)
+
+`node scripts/m11-debug-spawn-near-player-probe.mjs --label nachher
+--spawn bat,16,90210 --abnahme shots/abnahme/m11-debug-spawn-1280x720.png`
+
+| Messgröße (Tick 15001–1510x) | VORHER | NACHHER |
+|---|---|---|
+| lebende Gegner | 44–46 | 58–64 |
+| `placed` (Hook) | — (`hookPresent=false`) | **16/16** |
+| `onScreen` | 13–15 | **27–29** |
+| `nearVisible` (Gate ≥ 10) | 13–15 | **27–29** |
+| `nearWorld` ≤ 9 m (exakt) | 7–9 | **27** |
+| JS-Fehler | 0 | 0 |
+| Renderer | Mesa Intel (RPL-S) | Mesa Intel (RPL-S) |
+
+Gates: `tsc --noEmit` rc=0 · `npm run build` rc=0 ·
+`npx vitest run` 5657/5657 grün (536 Dateien) · Probe 0 JS-Fehler.
+
+Beweisbild: `shots/abnahme/m11-debug-spawn-1280x720.png` — 16 Fledermäuse im
+Ring um den Helden, mit Boden und Kontaktschatten, Laternenpool sichtbar.
+Belege: `~/games/.evidence/m11-render3d-simsource-debug-spawn/nachher.json` +
+`nachher-1280x720.png`.
+
+**AD-Hinweis:** Das Bild belegt nur die **Belegfähigkeit** (deterministischer
+Spawn + Sichtbarkeit im Nahfeld), keine Optik-Abnahme — Zeichnung/Farbe der
+bat-/spider-Sheets bleibt Sache der Lanes
+`m11-render3d-helligkeit-gegner-lesbarkeit` / `m11-assets-gegner-bat-spider-reforge`.
