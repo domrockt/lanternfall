@@ -54,7 +54,10 @@ interface Probe {
   lookY: number;
   weapons: BindWeaponView[];
   entities: BindEnemyView[];
-  projectiles: { active: boolean }[];
+  // K7 (Lane waffenparitaet): Direkt-Schuesse tragen einen inerten SICHT-Eintrag
+  // (visual, Schaden 0, keine Kollision) fuer den Schuss-Effekt-Pfad — zaehlt
+  // nicht als Waffen-Projektil.
+  projectiles: { active: boolean; visual?: boolean }[];
   fireDirectWeapon(w: BindWeaponView, behavior: string): number;
   spawnAt(id: string, x: number, y: number, elite?: boolean): void;
   spawnRingRadiusPx?(): number;
@@ -114,7 +117,7 @@ describe("m11-entry-sicht-dichte: Waffenmodell je Waffe (K2)", () => {
     expect(front.hp).toBeLessThan(100);
     expect(behind.hp).toBe(100); // Halbkreis: hinter dem Spieler kein Treffer
     expect(far.hp).toBe(100);    // 300 px: weit außerhalb von radius 56
-    expect(p.projectiles.filter((q) => q.active)).toHaveLength(0);
+    expect(p.projectiles.filter((q) => q.active && !q.visual)).toHaveLength(0);
   });
 
   it("flail count>=2 (v1 L5 'beidseitig') trifft beide Halbkreise", () => {
@@ -145,7 +148,7 @@ describe("m11-entry-sicht-dichte: Waffenmodell je Waffe (K2)", () => {
     expect(hits).toBe(1);
     expect(enemy.hp).toBeLessThan(100);
     expect(enemy.slowTimer).toBeGreaterThan(0);
-    expect(p.projectiles.filter((q) => q.active)).toHaveLength(0);
+    expect(p.projectiles.filter((q) => q.active && !q.visual)).toHaveLength(0);
   });
 
   it("Spielermodus: flail-Step tötet nur im Bild und erzeugt kein Projektil", () => {
@@ -160,7 +163,7 @@ describe("m11-entry-sicht-dichte: Waffenmodell je Waffe (K2)", () => {
 
     expect(near.alive).toBe(false);
     expect(outside.hp).toBe(10); // 360 px > flail-Radius: kein Offscreen-Kill
-    expect(p.projectiles.filter((q) => q.active)).toHaveLength(0);
+    expect(p.projectiles.filter((q) => q.active && !q.visual)).toHaveLength(0);
   });
 
   it("Bot-Modus bleibt Projektil-Pfad (flail feuert dort als Geschoss)", () => {
@@ -203,7 +206,7 @@ describe("m11-entry-sicht-dichte: Spawn-Ring an das Sichtfeld (K3)", () => {
     } as unknown as BindWeaponView);
     placeEnemy(src, 360, 0, 999); // außerhalb des Bildes (halbe Breite 320)
     src.stepTick();
-    expect(p.projectiles.filter((q) => q.active)).toHaveLength(0);
+    expect(p.projectiles.filter((q) => q.active && !q.visual)).toHaveLength(0);
 
     placeEnemy(src, 200, 0, 999); // im Bild
     src.stepTick();

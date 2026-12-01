@@ -512,8 +512,12 @@ export const WEAPON_VFX_SPRITE_MOD: Readonly<Record<string, WeaponVfxSpriteMod>>
  */
 export const WEAPON_VFX_SPRITE_SCALE: Readonly<Record<string, number>> = {
   frost: 1.2,
-  storm: 1.3,
-  flail: 1.1,
+  storm: 1.1,
+  flail: 2.2,
+  // K7 (AD-R2): Direkt-Waffen-Schüsse waren nach der Parität wieder sichtbar,
+  // aber lantern landete bei ~15 px und verschwand im warmen Lichtpool der
+  // Laternen. AD-Vorgabe: alle Schüsse in EINER Größenklasse (~25-30 px @640).
+  lantern: 2.0,
 };
 
 /**

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34543,
+  "next": 34614,
   "cards": [
     {
       "id": 1,
@@ -55270,6 +55270,214 @@
       ],
       "created": "2026-12-01T21:44:14Z",
       "updated": "2026-12-01T23:19:02Z"
+    },
+    {
+      "id": 34605,
+      "title": "m11-render3d-waffenparitaet-v1 K0 VERIFY-FIRST: Probe + Ist-Pfad je Waffe, Gates fixieren",
+      "description": "Probe scripts/m11-waffenparitaet-probe.mjs (3 Seeds, 2 min, 640x360 + 1280x720, ?sim=bind Spielermodus) bauen und EINMAL laufen lassen. Belegen: welcher Pfad im Default-Build aktiv ist (Projektil vs. Direkt) je Waffe, Homing-Anteil, Kills ausserhalb des Bildes, Gegner im Bild bei 1:00, TTK Tier-0. Ist-Werte + VORHER-JSON committen, Gates VOR dem Fix festschreiben. Abnahme: JSON im Commit, je Waffe eine Zeile Ist-Wert, Gates-Liste in der Lane-Doku. Zeitbox 20 min, Produktionscode tabu.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T20:22:28Z",
+          "by": "build",
+          "text": "todo → doing: K0 angelaufen: Probe bauen (Ist-Pfad je Waffe), Gates fixieren."
+        },
+        {
+          "at": "2026-12-01T20:30:53Z",
+          "by": "build",
+          "text": "doing → review: K0 commit 685f2dfd7. Befund: Anlass-70,6%-Offscreen ist am Startbuild schon behoben (0,0 %, view60 3,33 durch Merge entry-sicht-dichte). Paritaetsrest je Waffe belegt: thorn 80/80 Homing (Abdeckungslauf 68,2 % Offscreen), flail-Sektor 180 statt +-82, frost slowTimer 1,0 statt 1,4, storm ohne Kettenblitz/Zielbox 290x190, lantern ohne Orbit, ember ohne +10 % Rand. TTK Erstkontakt 2,317 s (Gate 1,27-2,11). Vorher-JSON ~/games/.evidence/m11-render3d-waffenparitaet-v1/vorher.json"
+        },
+        {
+          "at": "2026-12-01T23:22:02Z",
+          "by": "build",
+          "text": "review → done: K0 VERIFY-FIRST: Probe + Ist-Pfad je Waffe, Gates fixiert (685f2dfd7)."
+        }
+      ],
+      "created": "2026-12-01T20:22:25Z",
+      "updated": "2026-12-01T23:22:02Z"
+    },
+    {
+      "id": 34606,
+      "title": "m11-render3d-waffenparitaet-v1 K1 flail + frost: Halbkreis bzw. Puls statt Homing",
+      "description": "flail = Halbkreis-Sektor (v1 halfArc PI/2.2) in Blickrichtung mit Rueckstoss, Radius 56-94 aus weapons.ts; frost = Puls um den Spieler mit Slow/Freeze (slowTimer 1.4 s) und Radius aus SSOT. Keine neuen Zahlen. Abnahme: Probe zeigt 0 Projektile fuer flail/frost im Spielermodus, Radius/Slow/Freeze == weapons.ts, npx vitest gruen, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T20:30:53Z",
+          "by": "build",
+          "text": "todo → doing: K1 angelaufen: flail-Sektor +-halfArc (PI/2.2), frost slowTimer 1,4 s."
+        },
+        {
+          "at": "2026-12-01T20:33:53Z",
+          "by": "build",
+          "text": "doing → review: K1 commit dd5776942: flail-Bogen jetzt Sektor +-PI/2.2 um Blickachse (beidseitig ab count>=2), frost-Slow 1,4 s. Tests: 5 neu (87-Grad-Ausschluss, 170-Grad-Spiegelbogen, SSOT-Radien), alte sicht-dichte-Suite gruen (14/14), tsc rc=0."
+        },
+        {
+          "at": "2026-12-01T23:22:02Z",
+          "by": "build",
+          "text": "review → done: K1 flail-Sektor ±π/2.2 + frost Slow 1,4 s aus v1 (dd5776942)."
+        }
+      ],
+      "created": "2026-12-01T20:22:25Z",
+      "updated": "2026-12-01T23:22:02Z"
+    },
+    {
+      "id": 34607,
+      "title": "m11-render3d-waffenparitaet-v1 K2 thorn + storm + lantern: Faecher, Blitze+ Kette, Orbit",
+      "description": "thorn = Faecher 0,85 rad in Blickrichtung, Pierce/life 1,2 aus SSOT, kein Homing; storm = count Blitze auf Gegner im Bild (Box 290/190), ab Stufe 4 Kettenblitz (Sprung 110 px, 0,75x Schaden, max 8); lantern = kreisende Lichter (Orbit-Radius/Dauer aus SSOT, Treffer e.radius+9, Gegner-Cooldown 0,3 s). Abnahme: Probe/Test pinnen je Waffe Verhalten + SSOT-Werte, Offscreen-Kills sinken, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T20:33:53Z",
+          "by": "build",
+          "text": "todo → doing: K2 angelaufen: thorn-Faecher ohne Homing, storm Kettenblitz+Zielbox, lantern-Orbit."
+        },
+        {
+          "at": "2026-12-01T20:43:33Z",
+          "by": "build",
+          "text": "doing → review: K2 commit 65c4b0b86: thorn=Fächer 0,85 rad ohne Homing (Leben 1,2 s, r 4 px, Pierce SSOT); storm=Zielbox 290/190 + Kettenblitz ab Stufe 4 (110 px, 0,75x, max 8) mit combatRng-Zielwahl; lantern=Orbit 2,1 rad/s, Treffer 9 px, 0,3-s-Gegner-Cooldown, Standzeit aus SSOT. 7 neue Tests, tests/render3d 2393 gruen, tsc rc=0."
+        },
+        {
+          "at": "2026-12-01T23:22:02Z",
+          "by": "build",
+          "text": "review → done: K2 thorn-Fächer ohne Homing, storm-Zielbox+Kette, lantern-Orbit (65c4b0b86)."
+        }
+      ],
+      "created": "2026-12-01T20:22:25Z",
+      "updated": "2026-12-01T23:22:02Z"
+    },
+    {
+      "id": 34608,
+      "title": "m11-render3d-waffenparitaet-v1 K3 ember: Homing nur im Bild +10 %",
+      "description": "ember bleibt Homing-Projektil, Zielwahl nur im sichtbaren Bereich +10 % Rand. Abnahme: Test pinnt Rand (Ziel bei 1,05x Halbbreite erlaubt, 1,15x nicht), Probe-Offscreen-Anteil, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T20:43:33Z",
+          "by": "build",
+          "text": "todo → doing: K3 angelaufen: ember-Zielwahl nur im Bild +10 %."
+        },
+        {
+          "at": "2026-12-01T21:04:48Z",
+          "by": "build",
+          "text": "doing → review: K3 commit 65935cd40: ember bleibt Homing, Zielwahl im Sichtanker mit +10 % Rand (EMBER_VIEW_MARGIN 1.1), andere Projektile unveraendert. Tests: 1,05x anvisiert, 1,15x nicht."
+        },
+        {
+          "at": "2026-12-01T23:22:02Z",
+          "by": "build",
+          "text": "review → done: K3 ember Homing im Bild +10 % (65935cd40)."
+        }
+      ],
+      "created": "2026-12-01T20:22:25Z",
+      "updated": "2026-12-01T23:22:02Z"
+    },
+    {
+      "id": 34609,
+      "title": "m11-render3d-waffenparitaet-v1 K4 NACHHER + Pins: gleiche Probe, gleiche Gates, Tests",
+      "description": "Gleiche Probe wie K0 (3 Seeds, 2 min, 640x360+1280x720) fuer den Nachher-JSON; Gates: Offscreen-Kills <=30 %, Gegner im Bild 1:00 >=3, TTK T0 +/-25 % v1, 30-min-Guard gruen, 0 JS-Fehler, Mesa-Renderer. Tests tests/render3d-waffenparitaet-v1.test.ts pinnen Nahbereich vs. Projektil, SSOT-Werte, Stufen, Determinismus. Abnahme: npm run build rc=0, npx tsc --noEmit rc=0, npm test gruen, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T21:04:48Z",
+          "by": "build",
+          "text": "todo → review: K4 commit f7e545b6a: Nachher-Probe 11/11 Gates gruen (Offscreen 3,1 %, view60 3,33, TTK Erstkontakt 1,475 s, thorn 912/0 Homing, flail/frost/storm/lantern 0 Projektile). Probe-Messfehler behoben (Wrapper schluckte spec/aimMargin). build rc=0, tsc rc=0, 6059 Tests. Belegshots 1280/640 in shots/abnahme, Renderer Mesa RPL-S, 0 JS-Fehler. Offen/fremd: main.ts spawnt Schuss-VFX nur aus Projektilen -> 4 Direktwaffen ohne Schuss-Effekt, Bedarf in .dispatch/requests.md."
+        },
+        {
+          "at": "2026-12-01T21:10:12Z",
+          "by": "build",
+          "text": "review → review: K4 f7e545b6a: 11/11 Gates gruen. AD-Gate (Waffenbild) ist NICHT erfuellt: art-director 1/5 FAIL, Prognose mit Verdrahtung 3/5. Ursache strukturell in fremder Datei: main.ts:1466 feedLiveWeaponVfx feedet nur aus dem Projektil-Pool; flail/frost/storm/lantern haben seit der Paritaet keinen Schuss-Effekt. Bedarf in .dispatch/requests.md. Kein Fix in dieser Lane moeglich."
+        },
+        {
+          "at": "2026-12-01T23:22:02Z",
+          "by": "build",
+          "text": "review → done: K4 Nachher-Probe 11/11 Gates PASS, Belegshots 640/1280 (f7e545b6a)."
+        }
+      ],
+      "created": "2026-12-01T20:22:25Z",
+      "updated": "2026-12-01T23:22:02Z"
+    },
+    {
+      "id": 34610,
+      "title": "m11-render3d-waffenparitaet-v1 K5 Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-waffenparitaet-v1.md: Waffen-Tabelle SSOT->Bind, Vorher/Nachher je Gate, AD-Urteil (skill scene-review-vs-target, >=4/5), offene Punkte. .lane-done mit Kernzahlen. Abnahme: Doku committed, Belege unter ~/games/.evidence/ referenziert, .lane-done committed.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T21:04:48Z",
+          "by": "build",
+          "text": "todo → doing: K5 angelaufen: Doku + AD-Urteil + .lane-done."
+        },
+        {
+          "at": "2026-12-01T21:10:12Z",
+          "by": "build",
+          "text": "doing → review: K5 a4b34b3b9: Doku komplett (SSOT-Tabelle, Vorher/Nachher je Gate, AD-Urteil 1/5 + Hebel). Lane endet OHNE .lane-done (Regel: fremde Datei/Entscheidung noetig). Kernzahlen: Offscreen 68,2 %->3,1 %, view60 0,15->3,33, TTK Erstkontakt 2,32->1,475 s; AD 1/5 wegen main.ts-Verdrahtung."
+        },
+        {
+          "at": "2026-12-01T23:22:02Z",
+          "by": "build",
+          "text": "review → done: K5 Doku SSOT-Tabelle + AD-R1 1/5 + Hebel (a4b34b3b9)."
+        }
+      ],
+      "created": "2026-12-01T20:22:25Z",
+      "updated": "2026-12-01T23:22:02Z"
+    },
+    {
+      "id": 34611,
+      "title": "m11-render3d-waffenparitaet-v1 K6 Review-Fix: storm/lantern treffen Bosse, Evo-Deltas, Rundung",
+      "description": "Reviewer-FAIL beheben: (1) fireStorm und stepLanternOrbits muessen Bosse treffen (v1 fuehrt Bosse im selben Gegner-Pool, BossSystem.ts:279-284; Run.ts:828) — sonst ist ein storm-/lantern-Build im Bosskampf ungewinnbar. (2) Evo-Deltas aus v1: wrath_pendulum halfArc PI/count 1, soul_beacon +14 Radius und 2,6 rad/s, thorn_storm 360-Grad-Faecher. (3) Laternen-Schaden ungerundet (v1 state.orbDamage). (4) Tests fuer Boss-Treffer storm/lantern, Kettenlimit, Evo-Formen; DIRECT_HIT_Set auf flail/frost aufraeumen. Abnahme: Tests gruen, tsc/build rc=0, Probe-Gates unveraendert gruen, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T21:28:23Z",
+          "by": "build",
+          "text": "doing → review: K6 145ed08f2: Reviewer-FAIL behoben — storm/lantern treffen jetzt Bosse (v1 fuehrt sie im Gegner-Pool), Evo-Formen (wrath PI, soul_beacon 2,6 rad/s +14 px, thorn_storm 360 Grad), Rundung nur fuer Ketten-Sprung. +6 Tests (21 in der Datei), 6065 Tests gruen, build/tsc rc=0, Nachher-Probe 11/11 Gates unveraendert gruen."
+        },
+        {
+          "at": "2026-12-01T23:22:02Z",
+          "by": "build",
+          "text": "review → done: K6 Review-Fix storm/lantern treffen Bosse + Evo-Formen (145ed08f2, Reviewer PASS)."
+        }
+      ],
+      "created": "2026-12-01T21:20:09Z",
+      "updated": "2026-12-01T23:22:02Z"
+    },
+    {
+      "id": 34612,
+      "title": "m11-render3d-waffenparitaet-v1 Folge: Dauer-Mods fuer Direktwaffen (effectiveDuration) + Evo-Level-Mapping",
+      "description": "Offener Punkt aus K6 (Reviewer): (1) `effectiveDuration` (Hourglass/durationPct) wirkt im Bind-Rebuild nicht auf frost-Freeze, lantern-Standzeit und thorn-Leben (v1: CombatSystem.ts:655/990 angewandt). (2) Die Evolutionen laufen generell ueber Basis-Level (`rebuildPlayerWeapons` EVOLUTIONS.baseWeapon); eigene Evo-Stufenwerte (evolution-weapons.ts) sind nicht abgebildet — thorn_storm-Spec wurde in K6 nachgezogen, die Level-Kurve nicht. Abnahme: v1-Formel aus der Build-SSOT, Test pinnt Dauer mit/ohne Hourglass, Probe-Gates unveraendert.",
+      "column": "backlog",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T21:36:23Z",
+          "by": "build",
+          "text": "Hinweis von vfx-artist (21:29Z, Lane m11-vfx-rezepte-restwaffen): fuer die Bind-Lane storm-Scheibe (>16 px^2) mit MAX statt add blenden, Laternen-Flackern je Instanz phasenversetzt, public/v2/fx/* NICHT nutzen (alte off-palette Sprites, u.a. blauer storm-blitz). Gehoert mit in die main.ts-Verdrahtung (fire-event -> spawnWeaponFx) und die danach noetige AD-Runde."
+        }
+      ],
+      "created": "2026-12-01T21:34:36Z",
+      "updated": "2026-12-01T21:36:23Z"
+    },
+    {
+      "id": 34613,
+      "title": "@engine-dev m11-render3d-waffenparitaet-v1 K7 AD-Hebel: Sicht-Schuss je Direkt-Waffe + AD-R2 + .lane-done",
+      "description": "Fortsetzung (22:35Z): WIP-Stand 77bc45b9c (inerter Sicht-Schuss je Direkt-Schuss, 4 Tests) verifizieren, Probe 11/11 Gates + 0 JS-Fehler erneut belegen, AD-R2 auf Frameserie 1-3s je Waffe (skill scene-review-vs-target) >= 4/5; bei PASS Lane-Doku K7 + .lane-done, sonst belegter Teilstand ohne .lane-done. Abnahme: vitest gruen, tsc/build rc=0, AD-Urteil mit Bildpfad in der Doku, Board K0-K7 done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T23:24:17+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34613, Merge branch m11-render3d-waffenparitaet-v1 (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T22:45:17Z",
+      "updated": "2026-12-01T22:45:17Z"
     }
   ]
 }
