@@ -174,3 +174,39 @@ Nichts außerhalb der Disponent-Zuteilung.
 - Die 7-px-Ursache war der macro-Notch; der konstante Wert ist bewusst *ein*
   Zahlenwert für alle Ufer — bei künftigen Ufer-Profilen mit anderem
   Projektionsmaßstab zuerst die Probe laufen lassen, nicht den Wert raten.
+- **Folgekarte:** `m11-render3d-water-saum-organisch` (RIM_MIX-Modulation /
+  Kanten-AA gegen den „gezeichneten Strich", AD-Rest 3/5) — eigener Scope.
+
+## Merge auf main (2026-12-01, Lead-Entscheidung Argus, Option A)
+
+- **Entscheidung:** Der Breiten-Fix wird **abgenommen** (S-Saum 7 → 3 px,
+  Korridor grün, K1–K3 done, Branch-Commit `d67fd1cd`). Die RIM_MIX-Modulation
+  („organischer Saum") ist in dieser Lane **TABU** (Runde-2-Versuch kostete den
+  einzigen messbaren Pixel und kippte die Probe 3 → 16 px).
+- **Rebase auf main** (`git rebase -X ours main`): Konflikte nur
+  `.opencode/board.json` → main-Fassung behalten, Karten danach per `board_add`
+  neu angelegt. `src/render3d/water.ts` unverändert übernommen:
+  `rim = myWater > 0.5 && edgeDist <= 0.017 ? 1.0 : 0.0`; `RIM_MIX` 0.85,
+  `RIM_LINE_*`, `RIM_WET_*` unangetastet.
+- **Probe auf dem Rebase-Stand** (1 Lauf, `--tag=rebase`, 960×540 = Messpunktmaß
+  des Vorgänger-Scans, fixer Seed/Kamera, T = 7,25 s):
+  | Ufer | px | Korridor |
+  |---|---|---|
+  | S | **3** | 2–3 ✅ |
+  | N | **2** | 1–2 ✅ |
+  | mp | **1** | 1–2 ✅ |
+  | W / rng | **null** | 0 ✅ |
+  `korridorOk: true`, `pass: true`, `errors: []`,
+  Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+  Alle drei Ufer = Endstand des Lane-Branches → der Rebase hat keine Zahl verändert.
+- **Merge-Commit `429b165c`** (`git merge-base --is-ancestor … main` rc=0),
+  `npx tsc --noEmit` rc=0, `tests/render3d-water-rim-kante.test.ts` 10/10 grün,
+  `npm run build` rc=0.
+- **Kontroll-Shots** (`--wait 4000`, Lehre 2026-12-01T12:49: Default 700 ms zeigt
+  schwarze Chunk-Bake-Flächen, die kein Regress sind):
+  `shots/merge-m11-render3d-water-rim-kante-check-960.png` (960×540) und
+  `…-check-1280.png` (1280×720) — 0 JS-Fehler, keine schwarzen Flächen
+  (Messung: Anteil Pixel mit RGB-Summe < 24 = 0,000 in beiden Shots).
+- **`.lane-done` bewusst NICHT gesetzt** und nicht nach main übernommen.
+- Board: Lane-Karten als #32453–#32457 übernommen (lane #30696–#30700);
+  K1/K2/K3/K5 done, K4 `blocked` mit Grund (AD-Rest = RIM_MIX-Scope, Folgekarte).
