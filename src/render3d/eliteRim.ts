@@ -675,7 +675,7 @@ export class EliteRimLayer {
 /**
  * Mond-Akzentfarbe (Zielbild F7/F8: kühle Mondkanten, #a8bfff-Tönung).
  * PALETTEN-HINWEIS (SSOT): die PICO-8-Palette hat keinen 0xa8bfff-Treffer
- * (kühlste Töne: mist 0x6b7c86, paleMist 0x8fa0a6). Das Modul nimmt die
+ * (kühlste Töne: mist PAL-Index 8, paleMist PAL-Index 9). Das Modul nimmt die
  * Zielbild-Farbe als DEFAULT und erlaubt Override via Option `color` — die
  * Entscheidung Palette-vs-Zielbild-Farbe fällt bei der Bindungs-/Abnahme-
  * Karte (art-director). Kein Hot-Path.

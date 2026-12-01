@@ -1,0 +1,9 @@
+Lane m11-render3d-fx-licht-ssot-rest — Rest-Kopien der Türkis-Licht-Ausnahme in die SSOT (wertneutral).
+Ergebnis: lights.ts WISP_LIGHT_COLOR = FX_LIGHT_V2.mushroomMirror, Glint-Kern = PAL[C.paleMist],
+FIREFLY unverändert warm; bosses.ts MOOR_QUEEN_GLOW_COLOR = FX_LIGHT_V2.mushroomMirror (Import).
+grep '0x59ffe6|0x8fa0a6' src/render3d/*.ts: VORHER 11 Treffer -> NACHHER 1 (nur fxLights.ts Doku-Pin, Tabu-Datei).
+Pixel bitgleich: Frame-Diff 0 px bei 960x540 und 1280x720, alle 4 Regionen dLuma 0.0000,
+Draw-Calls 22 -> 22, Mesa Intel RPL-S, 0 JS-Fehler. Guard rot->gruen belegt.
+npm run build rc=0, npx tsc --noEmit rc=0, npm test 560 Dateien / 6054 Tests gruen.
+Belege: ~/games/.evidence/m11-render3d-fx-licht-ssot-rest/ + shots/abnahme/m11-fx-licht-ssot-rest-*.
+Offen: fxLights.ts:43 Doku-Hex (eigene Mini-Karte noetig, Datei hier tabu).

@@ -189,7 +189,10 @@ describe("K3: fremde Claims unangetastet", () => {
       files = []; // main/merge-base nicht vorhanden (z. B. flacher Klon) → Grep oben gilt.
     }
     if (files.length === 0) return;
-    for (const f of ["src/render3d/lights.ts", "src/render3d/worldfield.ts", "src/render3d/terrain.ts"]) {
+    // lights.ts ist seit 2026-12-01 (Lane m11-render3d-fx-licht-ssot-rest,
+    // claims.json) claimfrei und wird dort legitim geändert (WISP/Glint an die
+    // FX-Licht-SSOT) — der Claim dieser Lane umfasste nur worldfield/terrain.
+    for (const f of ["src/render3d/worldfield.ts", "src/render3d/terrain.ts"]) {
       expect(files, `${f} darf nicht im Lane-Diff sein`).not.toContain(f);
     }
   });

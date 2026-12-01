@@ -91,7 +91,11 @@ describe("render3d-shader-wrap-rest: Nebenfund + Probe-Tore", () => {
     // alten Namen, damit die Verbraucher/Pins stabil bleiben.
     expect(props).toContain("export const PROP_PILZ_EMISSIVE = FX_LIGHT_V2.pilzEmissive;");
     expect(fxLights).toContain("FX_LIGHT_V2_HUE_DEG = 171");
-    expect(lights).toContain("PROP_PILZ_EMISSIVE (0x59ffe6");
+    // Lane m11-render3d-fx-licht-ssot-rest (#33719): der Kommentar nennt den
+    // Hex-Wert nicht mehr (Quell-Scan-Guard); die SSOT-Kette bleibt derselbe
+    // Ausdruck — PROP_PILZ_EMISSIVE wird als fxLights-Ableitung dokumentiert.
+    expect(lights).toContain("PROP_PILZ_EMISSIVE (= Ableitung");
+    expect(lights).toContain("FX_LIGHT_V2.pilzEmissive");
     // SSOT-Fix (merge-m11-render3d-pilz-emissive-const, 4628154d):
     // PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE = 0x59ffe6 — der alte Briefing-Wert
     // 0x3fd0c9 ist KEINE Laufzeit-Farbe mehr. Gepinnt statt gelockert: genau

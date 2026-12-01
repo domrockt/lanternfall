@@ -33,6 +33,7 @@ import { makeShadowTexture } from "./sprites";
 import { createSimBindSource } from "./simSource";
 import { applyPropsNightAmbient } from "./props";
 import { toonGradientMap } from "./materials";
+import { FX_LIGHT_V2 } from "./fxLights";
 
 // ---------------------------------------------------------------------------
 // Specs (Quelle: docs/lanes/m11-assets-bosses.md K5)
@@ -2400,7 +2401,7 @@ export function bootBellGolemPropProbe(): void {
 // der 8x8-Hover-Atlas daneben ist Fallback/Vorrat. AD-Auflage (adRestpunkt,
 // PASS 4,25/5): die türkis-Leuchtakzente des Konzepts (ZIELBILD) backen in
 // der GLB-Textur NICHT — der türkis GLOW kommt prozedural als procAkzent
-// (K2, Muster Klöppel bell_golem, Farbe SSOT 0x59ffe6).
+// (K2, Muster Klöppel bell_golem, Farbe SSOT FX_LIGHT_V2.mushroomMirror).
 //
 // Wie bell_golem: kein Rig, kein Skinning, deterministisch aus dem Sim-Tick
 // (KEINE Wanduhr), allokationsfrei im Frame-Pfad (Scratch-Vertrag). Fehlt das
@@ -2440,9 +2441,11 @@ export async function loadMoorQueenProp(url: string = MOOR_QUEEN_PROP_URL): Prom
   return loadBellGolemProp(url);
 }
 
-/** Türkis-Leuchtakzent (adRestpunkt der Asset-Lane, SSOT 0x59ffe6 aus dem
- *  Konzept-Rezept pin_colors / props.ts): Krone, Brust, Moos-Sockel. */
-export const MOOR_QUEEN_GLOW_COLOR = 0x59ffe6;
+/** Türkis-Leuchtakzent (adRestpunkt der Asset-Lane): Krone, Brust,
+ *  Moos-Sockel. Farbe kommt aus der EINEN v2-FX-Licht-SSOT
+ *  (`FX_LIGHT_V2.mushroomMirror`, fxLights.ts) — dieselbe Lichtquelle wie
+ *  Pilz-Kappe, Wasser-Spiegelung und Wisp, kein eigenes Literal. */
+export const MOOR_QUEEN_GLOW_COLOR = FX_LIGHT_V2.mushroomMirror;
 
 // --- K2: Prozedurale Animation (schwebend/gleitend, KEIN Biped-Gang) -------
 //

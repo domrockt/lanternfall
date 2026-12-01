@@ -380,7 +380,7 @@ export function gradeKnee(x: number): number {
 // Pilz-SSOT-Quell-Erhalt (Lane m11-render3d-pilz-glow-quelle K2)
 // ---------------------------------------------------------------------------
 // Befund (K1, Belege ~/games/.evidence/m11-render3d-pilz-glow-quelle/): die
-// Emissive-QUELLE der Leuchtpilze (SSOT 0x59ffe6, intensity 0.9) liest sich im
+// Emissive-QUELLE der Leuchtpilze (SSOT FX_LIGHT_V2.mushroomMirror, intensity 0.9) liest sich im
 // Glow NICHT als Quelle — die Post-Kette dämpft und entsättigt genau die hellen
 // gesättigten Quell-Pixel: Exposure-Gate (Nacht 0,85) drückt die Quelle in die
 // Luma des umliegenden Glows, das warme Split-Toning schiebt R hoch (79→115)

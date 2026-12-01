@@ -1,0 +1,146 @@
+{
+ "lane": "m11-render3d-fx-licht-ssot-rest",
+ "probe": "scripts/m11-fx-licht-ssot-rest-probe.mjs",
+ "tag": "nachher",
+ "at": "2026-12-01T20:29:08.256Z",
+ "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+ "rendererValid": true,
+ "errors": [],
+ "gate": {
+  "regionDiffFracMax": 0.0005,
+  "frameDiffFracMax": 0.0005,
+  "regionLumaDeltaMax": 0.5,
+  "frameLumaDeltaMax": 0.5,
+  "drawCallDeltaMax": 0,
+  "motifCapTealMin": 30,
+  "motifMirrorTealMin": 10,
+  "motifGeroellStoneMin": 120,
+  "motifZeugeTealMin": 20
+ },
+ "hexScanVorher": {
+  "total": 11,
+  "perFile": {
+   "bosses.ts": {
+    "tuerkis": 3,
+    "paleMist": 0
+   },
+   "eliteRim.ts": {
+    "tuerkis": 0,
+    "paleMist": 1
+   },
+   "lights.ts": {
+    "tuerkis": 5,
+    "paleMist": 1
+   },
+   "post.ts": {
+    "tuerkis": 1,
+    "paleMist": 0
+   }
+  },
+  "allowed": "fxLights.ts (SSOT, Doku-Kommentar)"
+ },
+ "hexScanNachher": {
+  "total": 0,
+  "perFile": {},
+  "allowed": "fxLights.ts (SSOT, Doku-Kommentar)"
+ },
+ "ssot": {
+  "wispLightHex": "0x59ffe6",
+  "moorQueenGlowHex": "0x59ffe6",
+  "fireflyLightHex": "0xffb84d",
+  "mushroomMirrorHex": "0x59ffe6",
+  "pilzEmissiveHex": "0x59ffe6",
+  "palPaleMistHex": "0x8fa0a6",
+  "palAmberHex": "0xffb84d"
+ },
+ "sizes": {
+  "960x540": {
+   "frame": {
+    "ok": true,
+    "diffPx": 0,
+    "frac": 0
+   },
+   "regions": {
+    "pilzKappe": {
+     "n": 1584,
+     "diffPx": 0,
+     "diffFrac": 0,
+     "dLuma": 0,
+     "sameRect": true
+    },
+    "spiegelung": {
+     "n": 3840,
+     "diffPx": 0,
+     "diffFrac": 0,
+     "dLuma": 0,
+     "sameRect": true
+    },
+    "geroell": {
+     "n": 2816,
+     "diffPx": 0,
+     "diffFrac": 0,
+     "dLuma": 0,
+     "sameRect": true
+    },
+    "zeugen": {
+     "n": 1360,
+     "diffPx": 0,
+     "diffFrac": 0,
+     "dLuma": 0,
+     "sameRect": true
+    }
+   },
+   "drawCalls": {
+    "vorher": 22,
+    "nachher": 22,
+    "delta": 0
+   },
+   "liveGeroellEqual": true,
+   "liveEmissiveEqual": true
+  },
+  "1280x720": {
+   "frame": {
+    "ok": true,
+    "diffPx": 0,
+    "frac": 0
+   },
+   "regions": {
+    "pilzKappe": {
+     "n": 1584,
+     "diffPx": 0,
+     "diffFrac": 0,
+     "dLuma": 0,
+     "sameRect": true
+    },
+    "spiegelung": {
+     "n": 3840,
+     "diffPx": 0,
+     "diffFrac": 0,
+     "dLuma": 0,
+     "sameRect": true
+    },
+    "geroell": {
+     "n": 2816,
+     "diffPx": 0,
+     "diffFrac": 0,
+     "dLuma": 0,
+     "sameRect": true
+    },
+    "zeugen": {
+     "n": 1360,
+     "diffPx": 0,
+     "diffFrac": 0,
+     "dLuma": 0,
+     "sameRect": true
+    }
+   },
+   "drawCalls": {
+    "vorher": 22,
+    "nachher": 22,
+    "delta": 0
+   },
+   "liveGeroellEqual": true,
+   "liveEmissiveEqual": true
+  }
+ }
+}
