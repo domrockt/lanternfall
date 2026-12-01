@@ -151,18 +151,38 @@ Fog/Tonemap") ist deshalb ein Post-Hebel, kein Band-Hebel → offener Punkt für
   `worldgen-fels-fuss`, `worldgen/terrain`) laufen isoliert auf DIESEM Branch und auf dem Basis-Commit
   740322569 je 60/60 grün. Ein echter Bruch war `render3d-shader-wrap-rest` (Format-Pin auf die
   Import-Zeile) — im Commit b70b41b02 behoben, ohne Assertion zu ändern.
+- **player-view-check (ehrlich):** Der APK-Default zeigt den Hebel NOCH NICHT. v2 läuft hinter
+  `?r=three`, der APK-Standard ist bis M11-gate der Phaser-v1-Pfad (AGENTS.md „v2 HD-2D-Overhaul").
+  Gemessen wurde der echte v2-Renderpfad (`src/render3d/index.html?mock=1`, Spiel-Kamera) — genau die
+  Sicht, die nach dem M11-gate der Default ist. Ein APK-Beleg ist in dieser Lane nicht möglich, ohne
+  den Default umzustellen (fremde Entscheidung).
 
 ---
 
 ## K4 — Doku und Abschluss (#34001)
+
+**AD-Abnahme (Skill scene-review-vs-target, Zielbild = Lookdev Stufe 2):**
+
+| Runde | Note | Gate 2 (3 Ringe, gebrochen) | Gate 3 (Held hellster Fokus) | Kernaussage |
+|---|---|---|---|---|
+| R1 | **3/5** | FAIL | PASS (schwach) | „Ringe da, aber Rampe statt Stufe; Isophoten perfekte Kreise (268/269 px) → kein Relief-Bruch, Airbrush-Scheibe" |
+| R2 (nach Isophoten-Bruch) | **3,5/5** | **PASS** | **PASS (schwach)** | „Isophoten-Bruch gelungen — das war der Hauptmangel. Für 4 fehlen (a) harte Bandkanten (20–40 px aus Bloom/DoF) und (b) Farbe: Pool liest ‚Feuer' statt ‚Laterne'. Nächster Hebel: nur post.ts → dann 4." |
+
+**Ergebnis ehrlich:** Der Hebel ist umgesetzt und messbar (warm 16,9 → 11,2 %, drei gebrochene Ringe,
+Held bleibt Fokus, 0 Draw-Call-Kosten, fpsMin besser). Das AD-Tor ≥ 4/5 ist mit **3,5/5 NICHT erreicht** —
+die beiden genannten Restpunkte liegen ausserhalb der Lane-Claims:
+(a) Bandkanten-Breite = Bloom/DoF in `post.ts` (Claim `m11-look-paletten-lut`; der Band-Shader
+quantisiert hart), (b) Lampenfarbe (2.5,1.55,0.55) ist im Briefing fixiert. Bedarf als Zeile in
+`/home/ai/games/.dispatch/requests.md` eingetragen.
 
 **Offene Punkte / Grenzen:**
 - Der Boden-Patch hängt an GLSL-Ankern aus `worldfield.ts` (`lanternTerm`-Signatur, `LANTERN_SHAPE`,
   `LANTERN_MULT`-Mix, Mond-Rampe). Ändert eine worldfield-Lane diese Zeilen, greift der Patch nicht
   mehr (er patcht dann bewusst NICHTS statt halb) → dann muss der Hebel nach `worldfield.ts` wandern.
   Sauberer Ort wäre `worldfield.ts` direkt (fremder Claim, Bedarf notiert).
-- Der Ring-Bruch am Relief ist im flachen Moorboden moderat (die Fläche ist ein 1-m-Heightfield);
-  in Lookdev Stufe 2 brechen die Bänder auf großen Facetten deutlich stärker. Nächster Hebel: mehr
-  Normalenvariation im Boden (Detail-Normalmap) oder Band-Schwelle an Höhen-Gradient koppeln.
+- Der Ring-Bruch kommt aus Weltraum-Noise, nicht aus Per-Vertex-Relief (AD: „optisch reicht das, Lookdev
+  ist feiner granuliert"). Nächster Hebel dort: Detail-Normalmap im Boden oder Band-Schwelle an den
+  Höhen-Gradient koppeln.
 - `palette_pct` bleibt 0,7 — die 32-Farben-Quantisierung ist die LUT-Lane (`m11-look-paletten-lut`),
   nicht dieser Hebel.
+- APK-Default: siehe K3 `player-view-check` (v2 hinter `?r=three`, APK bleibt Phaser-v1 bis M11-gate).
