@@ -270,19 +270,28 @@ von drei Toren):
 
 ## Offene Punkte
 
-1. **horror / reaper_bat** bleiben am Lichtrand ~1–3 Luma unter dem +8-Tor
-   (Körper 72,7/73,8 bei Ring 66). Der G4-Deckel (140/255 linear) und die
-   Post-Exposure begrenzen den nutzbaren Faktor; ein weiterer Faktor-Schritt
-   würde sie über die mittleren dunklen Klassen hinaus ins Clip-Band schieben.
+1. **R1 in belichteten Ständen ist mit einem Billboard-Hebel nicht erfüllbar**
+   (K4 Runde 2, belegt): der beleuchtete Boden liegt mit 64…71/255 in der
+   Post-Schulter, jeder hellere Körper wird flachgedrückt. Hebel = `post.ts`
+   (Schulter-Knie +8 Luma, fremde Datei) oder Tor-Neudefinition (R1 im
+   unbelichteten Stand + `dEdge` in belichteten). Beide brauchen eine
+   Lead-Entscheidung, keine weitere Figuren-Iteration.
 2. **witchling** (Albedo 0,372, knapp über der Schwelle) bekommt durch den
-   1,12-Übergang noch ~3 % Lift und verliert dadurch 2–3 innerStd. Sauber wäre
-   ein Übergang, der bei 1,02 × Schwelle endet (helle Klassen exakt 1,0).
-3. **G1c/Kanten-Metrik** ist auf 1–2 px Randpixeln nicht laufstabil (bogzombie
+   1,12-Übergang noch ~3 % Lift. Sauber wäre ein Übergang, der bei
+   1,02 × Schwelle endet (helle Klassen exakt 1,0).
+3. **Messlücke dieser Runde:** `nachher5` deckt 14 dunkle Klassen × 4 Stände
+   (1280×720) ab; 2560×1600 und die helle Hälfte wurden nicht erneut
+   gemessen — die Parallel-Lane `m11-look-gras-cluster` drosselte die GPU
+   ~20× (4 Läufe über 240 s abgebrochen, rc=124). Für eine 2560-Freigabe
+   fehlt nur der Lauf, kein Code. Die hellen Klassen sind per Konstruktion
+   unverändert (Faktor 1,0).
+4. **G1c/Kanten-Metrik** ist auf 1–2 px Randpixeln nicht laufstabil (bogzombie
    edge 105→70 bei identischem Körper) — für Folge-Lanes ein Kanten-Median über
    ≥2 px oder ein A/B im selben Lauf.
-4. Die h3-`G2`-Fails (Körper < Ring bei unveränderten Klassen) sind Bestand und
-   bräuchten einen eigenen Hebel (post.ts/Exposure), nicht diese Lane.
 5. AD-Nebenbefunde: die erste Spalte des Kontaktbogens („laternenkreis") zeigt
    bei einigen Zeilen die Laterne statt des Gegners (die A/B/C-Evidence-PNGs
    sind korrekt) — Kontaktbogen-Framing der Probe prüfen, bevor er als
    Abnahmebild dient. `G1d`-Einträge mit `pass: null` sollten als FAIL zählen.
+6. Die Probe schreibt `gates` auch bei Teil-Läufen (`--typen`) — bei leerer
+   `aufloesungen` sind die Gates vakuum-wahr (`nachher3`/`nachher4`). Für
+   Folge-Lanes: Gates nur über tatsächlich gemessene Einträge auswerten.
