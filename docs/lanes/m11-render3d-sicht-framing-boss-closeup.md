@@ -83,6 +83,24 @@ Roh-JSON `~/games/.evidence/m11-render3d-sicht-framing-boss-closeup/m11-sicht-fr
 Vorher-Bilder (git): `shots/abnahme/m11-sicht-framing-boss-vorher-boss-{640x360,1280x720}.png`,
 `shots/abnahme/m11-sicht-framing-boss-vorher-closeup-{640x360,1280x720}.png`.
 
+## K2 (#30442) — Boss-Spawn-Framing: kein Defekt mehr, Verkabelung gepinnt
+
+Die K1-Messung belegt: der Knochenfürst steht bei 640×360 **214,8 px** und bei
+1280×720 **214,9 px** unter dem oberen Bildrand, Überlappung mit der HP-Leiste
+**0 px²**. Ursache des alten ACCEPTANCE-Restpunkts war der dist-25-Kamerawechsel
+(`m11-render3d-kamera-zielbild`) — behoben in
+`m11-render3d-boss-spawn-komposition` (Anker front 0,5 / side 2,6, Clearance
+24 → 47 px, dort mit AD 4/5 abgenommen). Auf diesem Stand ist die
+ACCEPTANCE-Zeile **veraltet**, kein neuer Zahlen-Hebel nötig (und
+`CAM_SETUP` bleibt per Briefing unangetastet).
+
+Fix dieser Karte = **Verkabelung explizit** (statt Layer-Default):
+`main.ts` setzt nach dem Laden `bossLayer.spawnAnchorFrontM/SideM` aus den
+exportierten, gepinnten Konstanten `BOSS_SPAWN_ANCHOR_FRONT_M/SIDE_M` — eine
+stille Änderung des Layer-Defaults kann das Framing im Spiel-Entry damit nicht
+mehr verschieben.
+
+
 ## Offene Punkte / Bedarf
 
-_(wird nach dem Lauf ergänzt)_
+- (K5) Nachher-Beleg + AD-Sichtprüfung.

@@ -48,7 +48,7 @@ import type { HeroId } from "./hero";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer, wispRuinAnchors } from "./details";
 import { PropFieldGltf, PROP_BASE_URL, PROP_GLB_BINDINGS, PROP_GLB_EXTRAS, type PropsStatus } from "./propsGltf";
-import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, bootBellGolemPropProbe, bootMoorQueenPropProbe, loadBossTextures } from "./bosses";
+import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, BOSS_SPAWN_ANCHOR_FRONT_M, BOSS_SPAWN_ANCHOR_SIDE_M, bootBellGolemPropProbe, bootMoorQueenPropProbe, loadBossTextures } from "./bosses";
 import {
   createHudOverlay,
   demoHudCoreState,
@@ -244,6 +244,38 @@ export function sightLookAtForCamera(
   lookProp: { name: string; x: number; z: number; heightM: number | null } | null,
 ): { name: string; x: number; z: number; heightM: number | null } | null {
   return camName === "closeup" ? lookProp : null;
+}
+
+// ---------------------------------------------------------------------------
+// K3 (Lane m11-render3d-sicht-framing-boss-closeup): Shot-Framing des Closeups.
+// Beleg: Vorher-Messung der Lane — die Truhe sitzt im Closeup 38 px (640) unter
+// der Bildmitte (Fokus = Spieler-Lift 0,8 m, Truhen-Mitte ≈ 0,4 m) und nimmt
+// nur 17 % des zentralen 40%-ROIs ein (83 % Hintergrund). Hebel ist NUR der
+// Beleg-Shot (Sight-Kamera): Fokus-Höhe + Dolly. CAM_SETUP (dist/tilt/fov/lift)
+// bleibt unverändert; Default (kein Fokus/Dolly) ist BITGLEICH zum Bestand.
+// ---------------------------------------------------------------------------
+
+/** Rein: Fokus-Höhe des Closeups — explizites Subjekt-Ziel (Mitte) ODER
+ *  setup.lift (Default-Pfad, bitgleich). */
+export function sightCloseupFocusY(
+  focusY: number | null | undefined,
+  lift: number,
+): number {
+  return focusY !== null && focusY !== undefined && Number.isFinite(focusY) ? focusY : lift;
+}
+
+/** Rein: effektive Aug-Distanz des Closeups. `dollyM` schiebt die Kamera
+ *  entlang der Blickachse zum Ziel (NEGATIV = zoomen? nein: nur ≥ 0), ohne
+ *  CAM_SETUP zu ändern; geklemmt auf [dist/3, dist] (nie ins Ziel/Subjekt).
+ *  0 ⇒ dist (bitgleich). */
+export function sightCloseupDolly(
+  dollyM: number | null | undefined,
+  dist: number,
+): number {
+  if (dollyM === null || dollyM === undefined || !Number.isFinite(dollyM) || dollyM <= 0) {
+    return dist;
+  }
+  return Math.max(dist / 3, dist - dollyM);
 }
 
 // ---------------------------------------------------------------------------
@@ -1012,6 +1044,15 @@ export function createRenderer(options: RendererOptions = {}): void {
           // Sim-Ringposition (11,9 m, oben aus dem Bild) und gleitet im Korridor
           // 4→2 m auf die sim-getriebene Position (syncMirror unverändert).
           bossLayer.spawnIntro = true;
+          // K2 (#30442, Lane m11-render3d-sicht-framing-boss-closeup): Spawn-
+          // Anker EXPLIZIT aus den gepinnten Konstanten verdrahten statt auf
+          // den Layer-Default zu vertrauen — Framing-Vertrag im Spiel-Entry.
+          // Messung K1 (bone_lord, 640×360 und 1280×720): 0 px² Überlappung
+          // mit der HUD-Boss-Leiste und 214 px Abstand zum oberen Bildrand
+          // (der Anker selbst wurde in m11-render3d-boss-spawn-komposition
+          // vermessen/gepinnt; hier ist er gegen Default-Drift gesichert).
+          bossLayer.spawnAnchorFrontM = BOSS_SPAWN_ANCHOR_FRONT_M;
+          bossLayer.spawnAnchorSideM = BOSS_SPAWN_ANCHOR_SIDE_M;
           // K1 (Attribution): Layer-Namen (Fix-Empfehlung 3, endurance-guard).
           bossLayer.group.name = "bosses";
           bossLayer.shadows.name = "bosses-shadows";
