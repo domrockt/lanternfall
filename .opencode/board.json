@@ -51452,19 +51452,31 @@
       "id": 32800,
       "title": "m11-tests-klassenband-fill-pins K1: Ist-Werte nachmessen",
       "description": "scripts/m11-gegner-klassenband-probe.mjs auf main laufen lassen, 6 fill-Werte (ghoul/imp/lich/abom/gargoyle/voidcaller) gegen ~/games/.evidence/m11-render3d-gegner-klassenband/nachher4.json abgleichen. Abnahme: Abweichungen mit Zahlen belegt.",
-      "column": "doing",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T16:02:17Z",
+          "by": "build",
+          "text": "doing → review: K1 gemessen auf main 6e83e05d5: 30/30 im Band, fails [], Renderer Mesa RPL-S. Beleg ~/games/.evidence/m11-tests-klassenband-fill-pins/k1-main.json. 5/6 Fills stimmen mit nachher4; voidcaller 0,896 gemessen vs 0,875 gepinnt. Commit 581872a8a."
+        }
+      ],
       "created": "2026-12-01T15:53:28Z",
-      "updated": "2026-12-01T15:53:28Z"
+      "updated": "2026-12-01T16:02:17Z"
     },
     {
       "id": 32801,
       "title": "m11-tests-klassenband-fill-pins K2: Pins + Doku-Tabelle auf Messwerte",
       "description": "tests/render3d-gegner-klassenband.test.ts und docs/lanes/m11-render3d-gegner-klassenband.md fill-Spalte fuer die 6 Klassen auf gemessene Werte ziehen; nur Zahlen, keine Assertion abschwaechen. Abnahme: Diff zeigt nur Zahlen/Strings.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T16:02:17Z",
+          "by": "build",
+          "text": "todo → doing: K2: voidcaller-Fill-Pin + Doku-Zelle auf 0,896/0,8958; übrige 5 bereits korrekt durch bind-rest K5."
+        }
+      ],
       "created": "2026-12-01T15:53:28Z",
-      "updated": "2026-12-01T15:53:28Z"
+      "updated": "2026-12-01T16:02:17Z"
     },
     {
       "id": 32802,

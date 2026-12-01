@@ -172,7 +172,7 @@ Kontaktbogen (echter Frame, je Zelle Klasse + gemessene Silhouette %):
 | gargoyle | 1,30 | 0,865 | 7,50 | 6,79–9,75 | 6,81–8,19 |
 | reaper_bat | 1,15 | 0,906 | 2,78 | 5,97–8,66 | 7,50–7,78 |
 | abom | 1,50 | 0,885 | 9,03 | 7,88–11,21 | 8,61–9,58 |
-| voidcaller | 1,35 | 0,875 | 8,19 | 7,06–10,12 | 8,19–8,75 |
+| voidcaller | 1,35 | 0,896 | 8,19 | 7,06–10,12 | 8,19–8,75 |
 
 > Zellfüllung-Spalte in Lane `m11-render3d-gegner-klassen-bind-rest` (K5) auf
 > die Live-Werte nachgezogen (Engine-Schwelle 127; die 6 Forge-Sheets ersetzen

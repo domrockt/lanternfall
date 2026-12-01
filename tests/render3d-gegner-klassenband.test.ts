@@ -66,7 +66,8 @@ function bandFor(heightM: number): [number, number] {
 }
 
 /** GEPINNTE Messwerte (Lane klassen-bind-rest: fill aus bindrest-nachher-rgba2,
- * silMax aus klassenband bindrest-nachher) + Vorher-Huellkurve (vorher.json,
+ * silMax aus klassenband bindrest-nachher; voidcaller-fill nach eigener Probe
+ * 2026-12-01, k1-main.json: 86/96 = 0,8958) + Vorher-Huellkurve (vorher.json,
  * vorherMax = Historie, NICHT neu gemessen). */
 const MEASURED: readonly {
   id: string;
@@ -104,7 +105,7 @@ const MEASURED: readonly {
   { id: "gargoyle", h: 1.3, fill: 0.8646, silMax: 8.33, vorherMax: 7.5 },
   { id: "reaper_bat", h: 1.15, fill: 0.9063, silMax: 7.22, vorherMax: 2.78 },
   { id: "abom", h: 1.5, fill: 0.8854, silMax: 9.72, vorherMax: 9.03 },
-  { id: "voidcaller", h: 1.35, fill: 0.875, silMax: 8.61, vorherMax: 8.19 },
+  { id: "voidcaller", h: 1.35, fill: 0.8958, silMax: 8.61, vorherMax: 8.19 },
 ];
 
 /** Die 11 Klassen, die VOR dem Fix außerhalb des Bands lagen. */
