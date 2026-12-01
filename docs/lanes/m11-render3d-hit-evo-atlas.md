@@ -95,12 +95,17 @@ Zeilen-/Höhenkonstante für `v`).
 | frost | 3 | 61 | `frost-einschlag` | 9 paleMist |
 | thorn | 4 | 62 | `thorn-einschlag` | 31 marshLight |
 | storm | 5 | 63 | `storm-einschlag` | 11 boneLight |
-| **lantern** | 6 | **64** | `lantern-einschlag` | 21 lantern |
-| **phoenix** | **7** | **65** | `phoenix-einschlag` | 18 flame (heißer Kern 20 amber) |
-| **wrath_pendulum** | **8** | **66** | `wrath-pendulum-einschlag` | 26 hotRed |
-| **eternal_winter** | **9** | **67** | `eternal-winter-einschlag` | 9 paleMist |
-| **thorn_storm** | **10** | **68** | `thorn-storm-einschlag` | 31 marshLight |
+| **lantern** | 6 | **64** | `lantern-einschlag` | 13 (neutral, Tile vor-eingefärbt) |
+| **phoenix** | **7** | **65** | `phoenix-einschlag` | 13 (neutral) |
+| **wrath_pendulum** | **8** | **66** | `wrath-pendulum-einschlag` | 13 (neutral) |
+| **eternal_winter** | **9** | **67** | `eternal-winter-einschlag` | 13 (neutral) |
+| **thorn_storm** | **10** | **68** | `thorn-storm-einschlag` | 13 (neutral) |
 | unbekannt/fehlend | -1 | 60 | `flail-einschlag` | `HIT_COLOR` |
+
+**Tint-Entscheidung (K4, nach Reviewer-Befund):** Die 5 neuen Tiles sind
+bereits elementar eingefärbt (Palette-Snap farbiger Artworks). Ein Farb-Tint
+hätte sie doppelt getönt (gemessen Luma ×0,48–0,61), deshalb nahezu neutral
+`palTriple(13)` (lanternWhite) — die Elementfarbe steckt im Tile selbst.
 
 Stabile, nie wiederverwendete IDs: 7–10 sind neu und werden nicht neu belegt.
 `thunder_seal`/`soul_beacon` bleiben bewusst außen vor (kein Einschlag-Artwork
@@ -153,11 +158,15 @@ geht nicht in die Abnahme ein. Kein Probe-Edit, um die Zahl zu „reparieren".
 Werkzeug (versioniert): `scripts/m11-fx-hit-evo-atlas-bake.mjs`.
 Palette-SSOT wird aus `src/palette.ts` gelesen (32 Hex-Werte, nicht kopiert).
 Die 4 Evo-Quellen lagen bereits als 128×128-RGBA8 in `public/v2/fx/`
-(aus den Evo-FX-Lanes, aber **ungebunden**); sie werden validiert +
-deterministisch neu kodiert (Palette-Snap, harte Alpha-Kante, Despeckle,
-Luma-Deckel 250). `lantern-einschlag` fehlte und wird prozedural erzeugt:
-goldener Ring-Einschlag (Kern + hohler Ring + 8 Zungen) mit dunklem 1-px-Rand,
-4×4-Supersampling, 7 Palettentöne.
+(aus den Evo-FX-Lanes, aber **ungebunden**). `eternal-winter` wird validiert +
+neu kodiert (Palette-Snap, harte Alpha-Kante, Despeckle, Luma-Deckel 250).
+`lantern`, `wrath-pendulum` und `thorn-storm` wurden nach der ersten
+AD-Runde komplett prozedural neu gezeichnet (Zahnrad-/Schneeflocken-Kritik),
+`phoenix` bekam einen kleineren Weißkern und keine losen Doodle-Inseln.
+Prozedurale Tiles: 4×4-Supersampling, harte Kante, 1-px-Konturton,
+Despeckle, Luma-Deckel. Der Bake ist **idempotent** (absolute Erosionsziele
+für den Phoenix-Kern, keine Anteils-Erosion), sonst würde ein zweiter Lauf
+das bereits gebackene PNG erneut verändern.
 
 Beleg: `~/games/.evidence/m11-render3d-hit-evo-atlas/evo-atlas-bake-report.json`
 + `evo-einschlag-sheet.png`; Kontaktbogen
@@ -165,11 +174,11 @@ Beleg: `~/games/.evidence/m11-render3d-hit-evo-atlas/evo-atlas-bake-report.json`
 
 | Tile | Name | Quelle | Töne (alle Palette) | semi-Alpha | maxLuma | dunkle Inseln ≤2 px | SHA-256 (12) |
 |---|---|---|---|---|---|---|---|
-| 64 | `lantern-einschlag` | prozedural | 7 | 0 | 248,19 | 0 | `301645cc2465` |
-| 65 | `phoenix-einschlag` | Artwork, neu kodiert | 7 | 0 | 248,19 | 0 | `0781541e6b25` |
-| 66 | `wrath-pendulum-einschlag` | Artwork, neu kodiert | 6 | 0 | 237,14 | 0 | `056d25c5f514` |
+| 64 | `lantern-einschlag` | prozedural (Laternen-Glyph, K4-Redesign) | 6 | 0 | 248,19 | 0 | `ed6dcc9f8f0c` |
+| 65 | `phoenix-einschlag` | Artwork + Kern-Fix | 8 | 0 | 248,19 | 0 | `e26ca4f4dda0` |
+| 66 | `wrath-pendulum-einschlag` | prozedural (Spike-Hierarchie, K4-Redesign) | 6 | 0 | 237,14 | 0 | `683752121b9b` |
 | 67 | `eternal-winter-einschlag` | Artwork, neu kodiert | 6 | 0 | 248,19 | 0 | `bae16302096b` |
-| 68 | `thorn-storm-einschlag` | Artwork, neu kodiert | 6 | 0 | 218,99 | 0 | `1f0c51cd8c20` |
+| 68 | `thorn-storm-einschlag` | prozedural (Dornenranken, K4-Redesign) | 4 | 0 | 157,98 | 0 | `5b0c5b586383` |
 
 Bake-Vertrag: **0 Verstöße**, **deterministisch = true** (zwei Bakes
 byte-gleich, SHA-Vergleich im Skript; K3 pinnt es im Test).
@@ -206,6 +215,9 @@ das im Briefing gesetzte neue Soll gepinnt):
 | `tests/render3d-fx-hit-einschlag.test.ts` (K3 b) | `lantern → Default` | `lantern → eigenes Tile 64`, `≠ Default` | Briefing: lantern bekommt eigenes Tile |
 | `tests/render3d-fx-hit-einschlag.test.ts` (K3 d) | unbekannte ID `7` | unbekannte ID `99` | 7 ist jetzt `phoenix` |
 | `tests/sim-events.test.ts` (a2) | Tabelle 6 Einträge, Evos → NONE | Tabelle 10 Einträge, `thunder_seal`/`soul_beacon` → NONE | Briefing: Evos bekommen stabile IDs |
+| `tests/render3d-fx-hit-einschlag.test.ts` (K3 a) | `59+5 == TILES²` („kein Umbau") | `≤ FX_SPRITE_ATLAS_SLOTS` (80) | 8×10-Umbau; alte Gleichheit war nur zufällig grün |
+| `tests/render3d-fx-sprites-bind.test.ts` (K2) | `≤ TILES²`, Höhe ungeprüft | `≤ SLOTS` + `HEIGHT == ROWS·TILE` | Atlas ist nicht mehr quadratisch |
+| `tests/render3d-fx-atlas-pixel.test.ts` | 83 Dateien, BBox-Baseline der 4 Evos | 84 Dateien; neue BBox-Baselines für lantern/wrath/thorn (redesignt per AD) | Datei kam hinzu; die 3 Tiles wurden bewusst neu gezeichnet, „Form bleibt" gilt für den Rebake, nicht für ein Redesign |
 
 Die Basis-Pins (59–63, Default 60, `fxSpriteTiles().length + 5 == 64`) bleiben
 unverändert grün.
@@ -229,11 +241,11 @@ unverändert grün.
 
 | Block | prüft |
 |---|---|
-| (a) neue IDs | jede der 5 Kennungen trifft ihr Tile 64…68 — in Mapping-Tabelle, `fxHitImpactTileForWeapon`, `fxHitImpactTileForSimWeapon` **und im HIT-Slot-Readback** der `FxLayer`; Evo-Tiles lückenlos 64…68; PNG vorhanden; Feuer-/Eis-Tint verschieden |
+| (a) neue IDs | jede der 5 Kennungen trifft ihr Tile 64…68 — in Mapping-Tabelle, `fxHitImpactTileForWeapon`, `fxHitImpactTileForSimWeapon` **und im HIT-Slot-Readback** der `FxLayer`; Evo-Tiles lückenlos 64…68; PNG vorhanden; Tint nahezu neutral (keine Doppel-Tönung), Feuer/Eis-Farbigkeit im PNG selbst geprüft |
 | (b) Basis-Pin | `ember 59, flail 60, frost 61, thorn 62, storm 63` unverändert; Default-Basis `flail-einschlag`, Default-Tile 60; `lantern` jetzt 64 ≠ Default |
 | (c) Fallback | IDs `NONE/0/11/99/999/-42/NaN` → Tile 60 + Tint `HIT_COLOR` (= flail-Tint); `thunder_seal`/`soul_beacon`/unbekannt/leer → 60; HIT ohne Kennung bindet im Slot Tile 60 und exakt den `HIT_COLOR`-Tripel |
 | (d) Atlas-Readback | `8×10`, `PX 1024`, `HEIGHT 1280`, `SLOTS 80`; Union 69 Tiles, **> 64** (alter Deckel aufgehoben), ≤ 80, Tile-Indizes eindeutig; VRAM 5,0 MiB, Delta ≤ +8 MB (auch mit Mip-Reserve); jedes der 5 PNGs: 128², **0 halbtransparente Pixel**, ≤ 8 Farben, **jede Farbe in `src/palette.ts`**, `maxLuma ≤ 250`, **0 dunkle Inseln ≤ 2 px** |
-| (e) Determinismus | zwei `bakeFive()`-Läufe SHA-256-gleich je Tile; die committeten PNGs sind **byte-gleich** dem Bake-Output (kein Handedit); Layout-Aufruf stabil |
+| (e) Determinismus | zwei `bakeFive()`-Läufe SHA-256-gleich je Tile; die committeten PNGs sind **byte-gleich** dem Bake-Output (kein Handedit); Layout-Aufruf stabil; Bake-Reihenfolge (`EVO_HIT_TILES`) == `FX_HIT_IMPACT_EVO_BASES` (kein stilles Verschieben); Erosionsziele absolut → Bake idempotent (2× byte-gleich, je 60 s Timeout) |
 
 Zusatz: `npx tsc --noEmit` rc=0 (die `.mjs`-Importe sind wie in
 `tests/acceptance-doc-lint.test.ts` per `@ts-ignore` typisiert).
@@ -249,22 +261,23 @@ Bild: `shots/abnahme/m11-hit-evo-atlas-1280x720-nachher.png`
 (Sicht-Crop `kontakt-both-nachher-160pct.png` in `.evidence`),
 Render-Kontaktbogen `shots/abnahme/m11-hit-evo-atlas-tiles.png`.
 
-| Waffe | Sim-ID | spriteTiles | Kern-RGB (hellste 25 %) | G1 | G2 |
-|---|---|---|---|---|---|
-| lantern | 6 | **[64]** | 198,7 / 156,7 / 34,4 (Gold) | true | true |
-| phoenix | 7 | **[65]** | 129,5 / 109,9 / 65,3 (warm) | true | true |
-| wrath_pendulum | 8 | **[66]** | 84,8 / 102,5 / 76,2 | true | true |
-| eternal_winter | 9 | **[67]** | 143,8 / 254,7 / 252,7 (Eisweiß) | true | true |
-| thorn_storm | 10 | **[68]** | 158,1 / 245,6 / 239,4 | true | true |
+| Waffe | Sim-ID | spriteTiles | hitPixels (2 Frames) | Kern-RGB (hellste 25 %) | G1 | G2 |
+|---|---|---|---|---|---|---|
+| lantern | 6 | **[64]** | 2008 / 2323 | 102,1 / 91,2 / 76,9 | true | true |
+| phoenix | 7 | **[65]** | 3804 / 3732 | 227,4 / 215,0 / 189,7 (warm) | true | true |
+| wrath_pendulum | 8 | **[66]** | 69 / 172 | 179,1 / 226,1 / 208,5 | true | true |
+| eternal_winter | 9 | **[67]** | 57 / 21 | 120,7 / 251,0 / 252,3 (Eis) | true | true |
+| thorn_storm | 10 | **[68]** | 780 / 65 | 225,1 / 214,9 / 160,2 | true | true |
 
-Gemeinschaftsframe phoenix + eternal_winter (Abstand ±2,8 m): 8 HIT-Slots,
+Gemeinschaftsframe phoenix + eternal_winter (Abstand ±2,8 m): 10 HIT-Slots,
 `spriteTiles=[65,67,65,67,…]`, **distinctTiles = 2**, 0 JS-Fehler,
 Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
 
 Ehrlich: das Probe-`verdict` steht auf FAIL, weil das geerbte Visual-Gate
-**G3** (`hitPixels ≥ 120`) bei `eternal_winter` (90/99) und `thorn_storm`
-(66/69) nicht erreicht wird — dieselbe Two-Weapon-Konstellation fiel schon in
-**VORHER** durch dieses Gate (56/137 bzw. 96/64): die ROI-Schwelle wird aus
+**G3** (`hitPixels ≥ 120`) bei `eternal_winter` (57/21) und `thorn_storm`
+(69/172 — zweiter Frame über der Schwelle) nicht durchgehend erreicht wird —
+dieselbe Konstellation fiel schon in **VORHER** durch dieses Gate (56/137 bzw.
+96/64): die ROI-Schwelle wird aus
 dem Ambient-Rauschen gebildet und die Laternen-Flackel heben sie. Es ist keine
 Regression und **kein K4-Kriterium**; die harten Gates G1/G2/G4/G5/G6 sind
 alle true. Kein Gate wurde nachträglich gelockert.

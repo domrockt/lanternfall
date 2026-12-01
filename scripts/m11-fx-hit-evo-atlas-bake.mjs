@@ -440,7 +440,7 @@ function rasterTone(toneAt, contourTone) {
 export function bakeLanternRgba() {
   const cx = 64;
   const cy = 64;
-  const body = { topY: 46, botY: 82, halfTop: 9, halfBot: 13 };
+  const body = { topY: 44, botY: 84, halfTop: 11, halfBot: 16 };
   const rays = [
     { a: -Math.PI / 2, len: 14, w: 3.0 },
     { a: -Math.PI / 4, len: 11, w: 2.4 },
@@ -476,7 +476,11 @@ export function bakeLanternRgba() {
     if (y >= body.topY && y <= body.botY) {
       const t = (y - body.topY) / (body.botY - body.topY);
       const half = body.halfTop + (body.halfBot - body.halfTop) * t;
-      if (Math.abs(x - cx) <= half) return Math.abs(x - cx) <= half - 2 ? 20 : 21;
+      const ax = Math.abs(x - cx);
+      if (ax <= half) {
+        if (ax > half - 1.2) return 19; // 1-px Innenrim
+        return x < cx ? 21 : 19; // Lichtseite / Schattenseite
+      }
     }
     // Deckel (Hals) + Boden
     if (y >= body.topY - 4 && y < body.topY && Math.abs(x - cx) <= 6) return 19;
@@ -489,7 +493,7 @@ export function bakeLanternRgba() {
     }
     return -1;
   };
-  return rasterTone(toneAt, 15);
+  return rasterTone(toneAt, 16);
 }
 
 /**
@@ -501,7 +505,7 @@ export function bakeWrathPendulumRgba() {
   const cx = 72.5;
   const cy = 56.5;
   const spikes = [
-    { a: -2.62, len: 60, w: 11.0, hot: true },
+    { a: -2.62, len: 48, w: 13.0, hot: true },
     { a: 0.42, len: 46, w: 8.0 },
     { a: 2.02, len: 42, w: 7.5 },
     { a: -1.18, len: 30, w: 6.0 },
@@ -518,9 +522,9 @@ export function bakeWrathPendulumRgba() {
     const dx = x - cx;
     const dy = y - cy;
     const r = Math.hypot(dx, dy);
-    if (r <= 6) return 22;
-    if (r <= 13) return 20;
-    if (r <= 17) return 19;
+    if (r <= 7) return 22;
+    if (r <= 15) return x > cx && y > cy && r > 11 ? 17 : 20;
+    if (r <= 18) return 19;
     for (const s of spikes) {
       const ux = Math.cos(s.a);
       const uy = Math.sin(s.a);
@@ -561,14 +565,18 @@ export function bakeThornStormRgba() {
   ];
   const barbs = [0.42, 0.66];
   const chips = [
-    [26, 34, 3],
-    [100, 98, 2.4],
+    [26, 34, 1.5],
+    [100, 98, 1.2],
   ];
   const toneAt = (x, y) => {
     const dx = x - cx;
     const dy = y - cy;
-    if (Math.hypot(dx, dy) <= 9) return 19;
+    const cr = Math.hypot(dx, dy);
+    if (cr <= 4) return 22;
+    if (cr <= 7) return 20;
+    if (cr <= 9) return 17;
     let bestT = -1;
+    let bestSide = 0;
     let inBarb = false;
     for (const v of thorns) {
       for (let k = 0; k <= 48; k++) {
@@ -578,7 +586,10 @@ export function bakeThornStormRgba() {
         const px = cx + rr * Math.cos(ang);
         const py = cy + rr * Math.sin(ang);
         const halfW = 1.0 + (v.w / 2) * (1 - t);
-        if (Math.hypot(x - px, y - py) <= halfW && t > bestT) bestT = t;
+        if (Math.hypot(x - px, y - py) <= halfW && t > bestT) {
+          bestT = t;
+          bestSide = ((x - px) * -Math.sin(ang) + (y - py) * Math.cos(ang)) / Math.max(0.6, halfW);
+        }
       }
       // Seiten-Dornen (Widerhaken) an zwei Stellen, alternierend
       barbs.forEach((bt, bi) => {
@@ -592,13 +603,17 @@ export function bakeThornStormRgba() {
           const by = cy + rr * Math.sin(ang);
           const px = bx + (Math.cos(ang) * 0.35 - Math.sin(ang) * side) * bl * st;
           const py = by + (Math.sin(ang) * 0.35 + Math.cos(ang) * side) * bl * st;
-          const hw = 1.4 * (1 - st) + 0.5;
+          const hw = 2.0 * (1 - st) + 0.6;
           if (Math.hypot(x - px, y - py) <= hw) inBarb = true;
         }
       });
     }
-    if (bestT >= 0) return 31;
-    if (inBarb) return 30;
+    if (bestT >= 0) {
+      if (bestSide > 0.35) return 31; // Lichtkante
+      if (bestSide < -0.3) return 29; // Schattenseite
+      return 30;
+    }
+    if (inBarb) return 31;
     for (const [px, py, rad] of chips) {
       if (Math.hypot(x - px, y - py) <= rad) return 31;
     }
@@ -606,6 +621,20 @@ export function bakeThornStormRgba() {
   };
   return rasterTone(toneAt, 28);
 }
+/** Alle Pixel eines Palettentons durch einen anderen ersetzen (Farb-Fix). */
+function replaceTone(rgba, from, to) {
+  let n = 0;
+  for (let i = 0; i < TILE * TILE; i++) {
+    if (rgba[i * 4 + 3] < ALPHA_CUT) continue;
+    if (rgba[i * 4] !== PAL[from][0] || rgba[i * 4 + 1] !== PAL[from][1] || rgba[i * 4 + 2] !== PAL[from][2]) continue;
+    rgba[i * 4] = PAL[to][0];
+    rgba[i * 4 + 1] = PAL[to][1];
+    rgba[i * 4 + 2] = PAL[to][2];
+    n++;
+  }
+  return n;
+}
+
 /** Phoenix: Weißkern verkleinern + lose Doodle-Inseln entfernen (AD-Fix). */
 export function bakePhoenixRgba() {
   const file = join(FX_DIR, "phoenix-einschlag-f0.png");
@@ -614,7 +643,29 @@ export function bakePhoenixRgba() {
   removeSmallIslands(rgba, TILE, TILE, 80);
   // Absolute Ziele (gemessen nach dem ersten Kern-Fix): idempotent.
   erodeTone(rgba, 13, 18, 22);
-  erodeTone(rgba, 22, 214, 21);
+  erodeTone(rgba, 22, 99999, 21); // Kern bereits reduziert; Zungen nicht wieder abschmelzen (Idempotenz)
+  replaceTone(rgba, 9, 17); // kalte paleMist-Sprenkel -> Glut
+  erodeTone(rgba, 13, 0, 22); // Innenraute auflösen
+  // 3 Glut-Zungen in die große Amber-Fläche (Struktur statt Ein-Ton-Platte)
+  const tongues = [
+    { x: 56, w: 1, y0: 30, y1: 58 },
+    { x: 64, w: 2, y0: 26, y1: 56 },
+    { x: 71, w: 1, y0: 32, y1: 60 },
+  ];
+  for (const tg of tongues) {
+    for (let y = tg.y0; y <= tg.y1; y++) {
+      for (let dx = -tg.w; dx <= tg.w; dx++) {
+        const x = tg.x + dx;
+        const i = y * TILE + x;
+        if (rgba[i * 4 + 3] < ALPHA_CUT) continue;
+        if (rgba[i * 4] === PAL[21][0] && rgba[i * 4 + 1] === PAL[21][1] && rgba[i * 4 + 2] === PAL[21][2]) {
+          rgba[i * 4] = PAL[22][0];
+          rgba[i * 4 + 1] = PAL[22][1];
+          rgba[i * 4 + 2] = PAL[22][2];
+        }
+      }
+    }
+  }
   return rgba;
 }
 
