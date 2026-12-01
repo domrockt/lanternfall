@@ -52662,52 +52662,81 @@
       "id": 33222,
       "title": "m11-render3d-gegner-hoehe-zellkompensation K0 VERIFY-FIRST: Zellinhalt + Ist-Bildhoehe 21 Typen messen",
       "description": "Alpha-BBox je 96er-Zelle aus public/v2/enemies/<typ>/atlas.png (nur lesen) + gerenderte Bildhoehe je Typ (Masken-Probe). Tabelle Typ -> InhaltsH/ZellPx -> Ist%% -> Soll%% in docs/JSON. Abnahme: 21 Typen gemessen, Renderer-String notiert, Ist-Werte im Zielband -> Befund commit + .lane-done ohne src-Aenderung.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T17:27:49Z",
           "by": "build",
           "text": "todo → doing: Start: Ist-Messung (Zellinhalt + gerenderte Bildhoehe) 21 Forge-Typen, Werkzeug = vorhandene klassenband-Probe, Output nach ~/games/.evidence/m11-render3d-gegner-hoehe-zellkompensation/."
+        },
+        {
+          "at": "2026-12-01T17:55:25Z",
+          "by": "build",
+          "text": "doing → review: K0 VERIFY-FIRST belegt: 21/21 Typen im Band, max |dMid| 0,24 pp (Band 6-8 %·h/1,1 ±0,3), Bake-Fill == Atlas-Fill (Δ0,000), Renderer Mesa Intel gueltig, 0 JS-Fehler. Commit b4fec52e4, Test 8/8, tsc rc=0, build rc=0. Belege ~/games/.evidence/m11-render3d-gegner-hoehe-zellkompensation/."
         }
       ],
       "created": "2026-12-01T17:27:39Z",
-      "updated": "2026-12-01T17:27:49Z"
+      "updated": "2026-12-01T17:55:25Z"
     },
     {
       "id": 33223,
       "title": "m11-render3d-gegner-hoehe-zellkompensation K1 Hebel: zentrale Hoehen-Kompensation aus Inhalts-Bbox in billboards.ts",
       "description": "EINE Stelle (billboards.ts): Quad-Hoehe aus gemessener Inhalts-BBox, Faktor ZellPx/InhaltsH gedeckelt, Tabelle als Pin. Abnahme: tsc rc=0, Normalklasse 6-8%% bzw. proportional, keine Magic-Numbers je Typ, kein public/v2-Rebake.",
-      "column": "todo",
-      "notes": [],
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-12-01T17:55:25Z",
+          "by": "build",
+          "text": "todo → backlog: Gegenstandslos laut K0: Ist bereits im Band (Kompensation enemyBillboardHeightM seit Merge 04:14Z auf main). Kein Hebel noetig; bei erneutem Bedarf neu schneiden."
+        }
+      ],
       "created": "2026-12-01T17:27:39Z",
-      "updated": "2026-12-01T17:27:39Z"
+      "updated": "2026-12-01T17:55:25Z"
     },
     {
       "id": 33224,
       "title": "m11-render3d-gegner-hoehe-zellkompensation K2 Erhalt: Helligkeit/Rim, zbFade/Mipmap, Draw-Calls +0",
       "description": "Vorher-Baseline (main-Stand) selbst messen und committen. Abnahme: Helligkeits-/Rim-Werte unveraendert, Sampler-Verhalten unveraendert, Draw-Calls/Frame +0, bosses.ts/hero.ts unberuehrt.",
-      "column": "todo",
-      "notes": [],
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-12-01T17:55:25Z",
+          "by": "build",
+          "text": "todo → backlog: Gegenstandslos laut K0: kein src-Fix, keine Pixel-/Sampler-/Draw-Call-Aenderung (Code unberuehrt)."
+        }
+      ],
       "created": "2026-12-01T17:27:39Z",
-      "updated": "2026-12-01T17:27:39Z"
+      "updated": "2026-12-01T17:55:25Z"
     },
     {
       "id": 33225,
       "title": "m11-render3d-gegner-hoehe-zellkompensation K3 Messung Vorher/Nachher: 21 Typen + Ingame M25",
       "description": "Kontaktbogen aller 21 Typen aus derselben Kamera + Ingame-Shot Minute-25-Dichte, je Typ Bildhoehe in %% (JSON), Renderer-String. Tor: alle 21 im Band, Streuung <= 0,5 pp, Draw-Calls +0, 0 JS-Fehler.",
-      "column": "todo",
-      "notes": [],
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-12-01T17:55:25Z",
+          "by": "build",
+          "text": "todo → backlog: Gegenstandslos laut K0: Vorher/Nachher-Messung bereits in K0 (21/21 im Band, Streuung 0,24 pp ≤0,5, Draw-Calls unveraendert, 0 JS-Fehler)."
+        }
+      ],
       "created": "2026-12-01T17:27:39Z",
-      "updated": "2026-12-01T17:27:39Z"
+      "updated": "2026-12-01T17:55:25Z"
     },
     {
       "id": 33226,
       "title": "m11-render3d-gegner-hoehe-zellkompensation K4 AD-Abnahme scene-review-vs-target",
       "description": "Kontaktbogen + Ingame >= 4/5: Groessen stimmen, Silhouetten nicht verzerrt (Seitenverhaeltnis), keine Fusslinien-Schwebe, Pixel-Schaerfe wie Vorlane.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T17:55:25Z",
+          "by": "build",
+          "text": "todo → doing: AD-Abnahme des Ist-Stands laeuft auf Kontaktbogen + Ingame-Shot (scene-review-vs-target)."
+        }
+      ],
       "created": "2026-12-01T17:27:39Z",
-      "updated": "2026-12-01T17:27:39Z"
+      "updated": "2026-12-01T17:55:25Z"
     },
     {
       "id": 33227,
