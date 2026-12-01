@@ -1046,13 +1046,18 @@ export class UI extends Phaser.Scene {
   private handlePad(s: HudState): void {
     const snap = readSceneGamepad(this);
     const a: ActionState = this.pad.update({ gamepad: snap }).actions;
+    const overlayOpen = this.options.visible || s.levelUpOpen || s.chestOpen;
     // m11-ui-pause-padrepeat/m11-ui-pause-hauptmenue-repeat: GEHALTENE Aktionen
     // (`held`) sind der Repeat-Kanal (Titel/Options-Pfad, siehe Title.ts);
     // `a` bleibt Flanken-Pfad fuer kurze Taps und die Listen-Overlays.
-    const held = readGamepadMoveActions(snap);
-    this.lastPadHeld = held;
+    // Nur in Pause-/Overlay-Frames ableiten: Gameplay-Frames sparen die
+    // zusaetzliche ActionState-Allokation (UI.update laeuft jeden Frame);
+    // ausserhalb gilt der zuletzt bekannte Stand als Prime-/Fallback-Wert
+    // (Pause-/Overlay-Wechsel primen ohnehin neu, siehe onPauseChanged).
+    const heldNow = s.paused || overlayOpen ? readGamepadMoveActions(snap) : null;
+    if (heldNow) this.lastPadHeld = heldNow;
+    const held: ActionState = heldNow ?? this.lastPadHeld;
     const now = performance.now();
-    const overlayOpen = this.options.visible || s.levelUpOpen || s.chestOpen;
     if (overlayOpen) {
       // Overlay konsumiert den Frame: Pausen-Navigation synchron halten, damit
       // nach dem Schliessen weder eine alte Flanke noch ein Repeat nachfeuert.
