@@ -25,6 +25,8 @@ import { describe, expect, it } from "vitest";
 import { PAL, C } from "../src/palette";
 import {
   FLACH_DECAL_RAMP,
+  SPRITE_CELL,
+  SPRITE_COUNT,
   SPRITE_CRACK,
   SPRITE_MOSS_FLECK,
   SPRITE_MOSS_ISLE,
@@ -32,6 +34,7 @@ import {
   SPRITE_RINNE,
   SPRITE_ROOT,
   SPRITE_TRITTE,
+  makeSpriteAtlas,
   makeGroundTiles,
   GROUND_TILE_PX,
   LAYER_MOSS,
@@ -122,4 +125,46 @@ describe("flache Decals: FLACH_DECAL_RAMP ist die Ton-SSOT (K1)", () => {
       expect(best, `${kind}: Körper-Band gegen Moor-Grund (${ground.toFixed(1)})`).toBeGreaterThanOrEqual(8);
     }
   });
+});
+
+describe("Atlas-Decals: PAL-Treue, harte Alpha, kein Neon (K2)", () => {
+  const atlas = makeSpriteAtlas();
+  const PAL_RGB = new Set(PAL.map((h) => ((h >> 16) & 255) + "," + ((h >> 8) & 255) + "," + (h & 255)));
+
+  for (const { kind, sprite } of KINDS) {
+    it(`${kind} (Sprite ${sprite}): PAL, Alpha 0/255, ≥ 3 Töne, Spreizung ≥ 40, ≤ 8 % ≥ 200`, () => {
+      expect(atlas.cell).toBe(SPRITE_CELL);
+      expect(atlas.width).toBe(SPRITE_CELL * SPRITE_COUNT);
+      const ox = sprite * SPRITE_CELL;
+      const tones = new Set<string>();
+      const alphas = new Set<number>();
+      let covered = 0;
+      let nonPalette = 0;
+      let bright = 0;
+      let minL = 255;
+      let maxL = 0;
+      for (let y = 0; y < SPRITE_CELL; y++) {
+        for (let x = 0; x < SPRITE_CELL; x++) {
+          const o = (y * atlas.width + ox + x) * 4;
+          const a = atlas.data[o + 3];
+          if (a === 0) continue;
+          covered++;
+          alphas.add(a);
+          const key = `${atlas.data[o]},${atlas.data[o + 1]},${atlas.data[o + 2]}`;
+          tones.add(key);
+          if (!PAL_RGB.has(key)) nonPalette++;
+          const l = luma((atlas.data[o] << 16) | (atlas.data[o + 1] << 8) | atlas.data[o + 2]);
+          if (l >= 200) bright++;
+          if (l < minL) minL = l;
+          if (l > maxL) maxL = l;
+        }
+      }
+      expect(covered, `${kind}: Fläche gedeckt`).toBeGreaterThan(40);
+      expect(nonPalette, `${kind}: Nicht-PAL-Pixel`).toBe(0);
+      expect([...alphas], `${kind}: harte Alpha-Stufen`).toEqual([255]);
+      expect(tones.size, `${kind}: distinkte Töne`).toBeGreaterThanOrEqual(3);
+      expect(maxL - minL, `${kind}: Werte-Spreizung (dunkle Kontur → Akzent)`).toBeGreaterThanOrEqual(40);
+      expect((100 * bright) / covered, `${kind}: Anteil Luma ≥ 200 (%)`).toBeLessThanOrEqual(8);
+    });
+  }
 });
