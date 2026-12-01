@@ -129,10 +129,12 @@ einzige zusätzliche Hebel nachweislich wirkungslos ist. Gates gegen den
 | 0 JS-Fehler | 0 | 0 | PASS |
 | AD-Urteil ≥ 4/5 | siehe unten | | |
 
-Gegen K1 (Ist-Stand vor dieser Lane) ist das Verhältnis erwartungsgemäß
-**1,000** (bitgleich, `compare` im `minfilter-nachher.json`) — der Kartenhebel
-war schon auf main; diese Lane liefert Verifikation, Guard und die Widerlegung
-des Anisotropie-Hebbels.
+Gegen K1 (Ist-Stand vor dieser Lane) sind die Werte identisch (bytegleiche
+PNGs/md5 und identische `posesResult`); das `compare`-Objekt im
+`minfilter-nachher.json` bezieht sich bewusst auf `refTag: "dbg"`
+(Gates gegen den Kartenstand), nicht auf K1. Der Kartenhebel war schon auf
+main; diese Lane liefert Verifikation, Guard und die Widerlegung des
+Anisotropie-Hebbels.
 
 Belege: `~/games/.evidence/m11-render3d-terrain-minfilter/minfilter-nachher.json`,
 `shots/abnahme/m11-terrain-minfilter-nachher-{game,overview}.png`,
@@ -187,10 +189,10 @@ Ist-Stand (`minfilter-nachher-*`)**; es liegt als
 
 - `npx tsc --noEmit` rc=0, `npm run build` rc=0,
   `npx vitest run tests/render3d-terrain-minfilter.test.ts` 2/2 grün.
-- Volle Suite: 5505/5506 grün; der eine Fehlschlag
-  (`src/worldgen/terrain.test.ts`, 5-s-Timeout unter 522 parallelen Workern)
-  ist lastbedingt und isoliert grün (9/9 in 2,65 s) — nicht durch diese Lane
-  verursacht (keine Berührung von `src/worldgen/**`).
+- Volle Suite: **5506/5506 grün** im Reviewer-Lauf (522 Files). Ein früherer
+  Volllauf zeigte 5505/5506, weil `src/worldgen/terrain.test.ts` unter 522
+  parallelen Workern das 5-s-Limit riss — isoliert 9/9 grün (2,65 s), keine
+  Berührung von `src/worldgen/**`.
 - Probe-Läufe: 0 JS-/Console-Fehler, Renderer Mesa Intel RPL-S (kein
   SwiftShader).
 

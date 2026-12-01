@@ -20,7 +20,7 @@
  * document-Stub instanziieren (Muster tests/terrain-filter.test.ts); three
  * liest die Pixel erst beim GPU-Upload, der im Node-Test nie passiert.
  */
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 
 beforeAll(() => {
@@ -36,6 +36,10 @@ beforeAll(() => {
   vi.stubGlobal("document", {
     createElement: (tag: string) => (tag === "canvas" ? fakeCanvas() : {}),
   });
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("Terrain-Sampler (m11-render3d-terrain-minfilter #15987)", () => {
