@@ -48247,25 +48247,36 @@
       "id": 30280,
       "title": "m11-render3d-aussenflaeche-tint K1: Vorher-Probe + Akzeptanzgrenzen",
       "description": "scripts/m11-aussenflaeche-tint-probe.mjs rendert Overview-Pose (eye 136/100/64, fov 55) 1280x720, schreibt PNG+JSON: je Bildhaelfte (links/rechts) groesste gleichfarbige +/-3-Luma-Band (Anteil), distinkte 8-Bit-Farben mit Anteil >=0,02 %, Luma-Stddev, Kantendichte (Sobel-Proxy |Gx|+|Gy|>24). Akzeptanzgrenzen VOR der Messung in docs/lanes/m11-render3d-aussenflaeche-tint.md festgeschrieben. Vorher-JSON+PNG committet, bevor Fix beginnt. Abnahme: 0 JS-Fehler, Renderer != SwiftShader, Vorher-JSON mit allen 8 Zahlen je Haelfte im Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T05:42:35Z",
           "by": "build",
           "text": "todo → doing: K1 start: Probe + Akzeptanzgrenzen vor Messung"
+        },
+        {
+          "at": "2026-12-01T05:45:51Z",
+          "by": "build",
+          "text": "doing → review: Commit 44269871: Vorher-Probe + Gates vor Messung fixiert. rechts flat 0,4135 / 710 Farben / std 17,19 / edge 0,0188; Renderer RPL-S, 0 JS-Fehler."
         }
       ],
       "created": "2026-12-01T05:42:28Z",
-      "updated": "2026-12-01T05:42:35Z"
+      "updated": "2026-12-01T05:45:51Z"
     },
     {
       "id": 30281,
       "title": "m11-render3d-aussenflaeche-tint K2: Aussenflaeche strukturieren (worldfield.ts)",
       "description": "src/render3d/worldfield.ts: Aussenboden in 2-3 abstandsabhaengige Tint-Stufen zonieren (harte Kanten, bestehende VOID_FLOOR_TINT=0.85 bleibt erhalten), Kamm-/Klippensilhouetten auf den Aussenring (jagged, deterministisch), Nebelbank naeher an die Kante/dichter. Kein post.ts/terrain.ts/propsGltf.ts, keine Kamera-Pin-/Sim-/Balance-Aenderung. Abnahme: tsc rc=0, npx vitest run tests/render3d-kartenrand.test.ts tests/render3d-kulisse-kante-sued.test.ts gruen, Probe laeuft 0 JS-Fehler.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T05:45:51Z",
+          "by": "build",
+          "text": "todo → doing: K2 start: Aussenboden-Zonierung + Kamm-Silhouetten + Nebelbank in worldfield.ts"
+        }
+      ],
       "created": "2026-12-01T05:42:28Z",
-      "updated": "2026-12-01T05:42:28Z"
+      "updated": "2026-12-01T05:45:51Z"
     },
     {
       "id": 30282,

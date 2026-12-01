@@ -1308,8 +1308,48 @@ export const MOOR_TREE_REMOVED = true as const;
  *  nebel nahezu uFog-gesättigt — G4 Δ 0.00). */
 export const SOUTH_WET_BAND = { zMin: -3, zMax: 0, tintNear: 0.1, tintFar: 0.28 } as const;
 /** K1 (kulisse-fix-sued): Außenboden-Tint (alle 4 Seiten) — Kalibration gegen
- *  G4/G6 (Distanznebel-Sättigung, siehe SOUTH_WET_BAND). */
+ *  G4/G6 (Distanznebel-Sättigung, siehe SOUTH_WET_BAND). Bleibt der Tint der
+ *  NAHEN Außenboden-Zone (K2 aussenflaeche-tint); die weiteren Zonen setzen
+ *  eigene Stufen. */
 export const VOID_FLOOR_TINT = 0.85;
+/**
+ * K2 (Lane m11-render3d-aussenflaeche-tint, AD-Must-fix 5): Zonierung des
+ * Außenbodens in 3 abstandsabhängige, HARTE Tint-Stufen (keine Gradienten) —
+ * die plane blaugraue Fläche der Overview (Vorher-Beleg: 41,4 % der rechten
+ * Bildhälfte in EINER ±3-Luma-Band) liest damit als gestuftes Gelände:
+ *   Nahsaum 0–26 m  = VOID_FLOOR_TINT (nasser Moorrand, Kalibration halten),
+ *   Mittlere Terrasse 26–88 m = 0,50 (dunkler Torf-/Graben),
+ *   Ferne Senke 88–600 m = 1,30 (mondbeschienener Moorboden, im Nebel).
+ * `toM` ist der Abstand zur Feldkante, Grenzen exklusiv nach oben.
+ */
+export const OUTER_FLOOR_ZONES = [
+  { toM: 26, tint: VOID_FLOOR_TINT },
+  { toM: 60, tint: 1.3 },
+  { toM: VOID_FLOOR_EXTENT_M, tint: 1.5 },
+] as const;
+
+/** Reine Funktion: Tint der Außenboden-Zone für Abstand d (m) zur Feldkante. */
+export function outerFloorTintAt(distanceM: number): number {
+  const d = Math.max(0, distanceM);
+  for (const z of OUTER_FLOOR_ZONES) if (d < z.toM) return z.tint;
+  return OUTER_FLOOR_ZONES[OUTER_FLOOR_ZONES.length - 1].tint;
+}
+
+/**
+ * K2: Kamm-/Klippensilhouetten auf dem Außenring — zwei gehashte Kamm-Reihen
+ * (30 m und 74 m hinter der Kante) mit gezackter Krone und mesa-artiger
+ * Deckfläche (aus der Overview sichtbar). Bewusst KEIN neuer Shader-Pfad:
+ * Rolle 3 (ROCK_ROLE_BACKDROP, fog-reduziert) hält die Silhouetten auch im
+ * Distanznebel lesbar (Vorher-Befund: Albedo-Kontraste sonst ~1/3).
+ * faceTint/crestTint sind Tint-Leven des Boden-Materials (Palette-konform über
+ * die vorhandenen Splat-Kacheln), keine neuen Farben.
+ */
+export const OUTER_RIDGE_ROWS = [
+  { distM: 26, hMinM: 3, hMaxM: 7.5, depthM: 12, faceTint: 0.35, crestTint: 1.9 },
+  { distM: 62, hMinM: 4, hMaxM: 10, depthM: 18, faceTint: 0.3, crestTint: 2.2 },
+  { distM: 120, hMinM: 5, hMaxM: 12, depthM: 22, faceTint: 0.3, crestTint: 2.0 },
+] as const;
+
 /** K2 (kulisse-fix-sued): Vertikal-Gradient der Felswände — Fuß-Faktor,
  *  Kronen-Faktor auf den Segment-Tint. Briefing ×0.75/×1.1 reichte nicht:
  *  die wallFoot-Probe-Punkte sind VERDECKT (Strahl trifft bei s≈0.8 auf
@@ -1672,21 +1712,52 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   }
   backdrop("z", -bgIn, -1);
 
-  // Außenboden: 4 Streifen ab der Kartengrenze nach außen (±600 m, y = −6,5 m).
-  // Liegt UNTER den Wänden (Außenflächen tauchen bis deepY) → keine Schlitze.
+  // Außenboden: 3 abstandsabhängige Tint-Zonen (K2 aussenflaeche-tint) als
+  // konzentrische Ringe ab der Kartengrenze (±600 m, y = −6,5 m). Harte Stufen
+  // (je Ring eine flache Quart-Fläche, keine Gradienten) — die Overview liest
+  // dadurch Gelände-Terrassen statt einer Fläche (Vorher: 41,4 % Einheitsband).
+  // Zusätzlich je Segment (±16 % Tint, 4–24 m Flecken) eine gehashte Stufe:
+  // Torf-/Wasserflecken-Muster statt glatter Fläche. Liegt UNTER den Wänden
+  // (Außenflächen tauchen bis deepY) → keine Schlitze.
   const E = VOID_FLOOR_EXTENT_M;
-  const floors: Array<[number, number, number, number]> = [
-    [F, -E, F + E, F + E], // Ost: x ∈ [128, 728], z ∈ [−600, 728]
-    [-E, -E, 0, F + E], // West
-    [0, F, F, F + E], // Nord (zwischen Ost/West-Streifen)
-    // K1 (kulisse-fix-sued): Süd-Streifen endet am Nassband (z=−3); das Band
-    // z ∈ [−3, 0] wird DARUNTER separat mit Tint-Gradient gepusht.
-    [0, -E, F, SOUTH_WET_BAND.zMin], // Süd (tiefes Moorwasser vor der Südklippe)
-  ];
-  for (const [x0, z0, x1, z1] of floors) {
-    const mark = buf.pos.length / 3;
-    barrierQuad(buf, [x0, floorY, z0], [x1, floorY, z0], [x1, floorY, z1], [x0, floorY, z1], [0, 1, 0], VOID_FLOOR_TINT);
-    barrierWeights(buf, mark, GULF);
+  const zoneEdge = [0, ...OUTER_FLOOR_ZONES.map((z) => z.toM)];
+  const FLOOR_PATCH_JITTER = 0.16;
+  for (let zi = 0; zi < OUTER_FLOOR_ZONES.length; zi++) {
+    const a = zoneEdge[zi];
+    const b = Math.min(E, zoneEdge[zi + 1]);
+    const tint = OUTER_FLOOR_ZONES[zi].tint;
+    const segM = zi === 0 ? 4 : zi === 1 ? 6 : 24;
+    // Süd-Nahsaum endet am Nassband (K1): z ∈ [−3, 0] bleibt dem Gradient.
+    const southZ1 = zi === 0 ? SOUTH_WET_BAND.zMin : -a;
+    const strips: Array<[number, number, number, number, number]> = [
+      [-b, -b, -a, F + b, 0x70a1], // West
+      [F + a, -b, F + b, F + b, 0x70a2], // Ost
+      [-a, F + a, F + a, F + b, 0x70a3], // Nord
+      [-a, -b, F + a, southZ1, 0x70a4], // Süd
+    ];
+    for (const [x0, z0, x1, z1, salt] of strips) {
+      const alongZ = z1 - z0 >= x1 - x0;
+      const lo = alongZ ? z0 : x0;
+      const hi = alongZ ? z1 : x1;
+      const n = Math.max(1, Math.ceil((hi - lo) / segM));
+      for (let s = 0; s < n; s++) {
+        const t0 = lo + ((hi - lo) * s) / n;
+        const t1 = lo + ((hi - lo) * (s + 1)) / n;
+        const q = Math.round(t0 * 4);
+        const step = tint * (1 + FLOOR_PATCH_JITTER * (2 * hashR(q, salt, SEED ^ 0x70f1) - 1));
+        const mark = buf.pos.length / 3;
+        if (alongZ) {
+          barrierQuad(buf, [x0, floorY, t0], [x1, floorY, t0], [x1, floorY, t1], [x0, floorY, t1], [0, 1, 0], step);
+        } else {
+          barrierQuad(buf, [t0, floorY, z0], [t1, floorY, z0], [t1, floorY, z1], [t0, floorY, z1], [0, 1, 0], step);
+        }
+        barrierWeights(buf, mark, GULF);
+        // K2: Rolle 3 = fog-reduziert (Tint-Stufen bleiben lesbar), Rolle 4 =
+        // Nebelmeer (flache uFog-Bahn, die mittlere Zone). applyMist bleibt
+        // unangetastet — nur die Kulisse nutzt die Keep-/Bank-Pfade.
+        barrierRock(buf, mark, zi === 1 ? ROCK_ROLE_FOG_BANK : ROCK_ROLE_BACKDROP, floorY, floorY);
+      }
+    }
   }
   // K1 (kulisse-fix-sued): Nassband am Klippenfuß — nahe zur Klippe dunkel
   // (nass, Gate G4 wetNear z=−1.2), zum Moorwasser hin aufhellend.
@@ -1706,6 +1777,79 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     // der Nass-Gradient in der Overview die Distanz-Fog-Kompression übersteht
     // (Gate G4 wetBand, nachher2: Δ 0.01 trotz Tint 0.17 vs 0.85).
     barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY, floorY);
+  }
+
+  // K2 (aussenflaeche-tint): Kamm-/Klippensilhouetten auf dem Außenring —
+  // zwei gehashte Kamm-Reihen je Seite, gezackte Krone + mesa-artige Deckfläche
+  // (aus der Overview als Plateau sichtbar). Rolle 3 = fog-reduziert; die
+  // Abdeckung des Außenbodens bleibt sonst unangetastet.
+  const ridgeRow = (
+    axis: "x" | "z",
+    at: number,
+    from: number,
+    to: number,
+    salt: number,
+    outward: 1 | -1,
+    row: (typeof OUTER_RIDGE_ROWS)[number],
+  ) => {
+    const n = Math.ceil((to - from) / 3.2);
+    for (let s = 0; s < n; s++) {
+      const t0 = from + ((to - from) * s) / n;
+      const t1 = from + ((to - from) * (s + 1)) / n;
+      const h = row.hMinM + (row.hMaxM - row.hMinM) * hashR(s, salt, SEED ^ 0x6b1c);
+      const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 6;
+      const depth = row.depthM * (0.8 + 0.4 * hashR(s, salt ^ 0x88, SEED ^ 0x6b1f));
+      const at0 = at + dJit;
+      const faceTint = row.faceTint * (0.75 + 0.5 * hashR(s, salt ^ 0x99, SEED ^ 0x6b20));
+      const crestTint = row.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0xaa, SEED ^ 0x6b21));
+      if (axis === "x") {
+        // Kamm-Face zur Karte (+x bei West-Kamm), Deckfläche nach außen
+        const mark = buf.pos.length / 3;
+        barrierQuad(buf, [at0, floorY, t0], [at0, floorY, t1], [at0, floorY + h, t1], [at0, floorY + h, t0], [-outward, 0, 0], faceTint);
+        barrierWeights(buf, mark, GULF);
+        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY + h, floorY);
+        const mark2 = buf.pos.length / 3;
+        barrierQuad(
+          buf,
+          [at0, floorY + h, t0],
+          [at0, floorY + h, t1],
+          [at0 + outward * depth, floorY + h * 0.7, t1],
+          [at0 + outward * depth, floorY + h * 0.7, t0],
+          [0, 1, 0],
+          crestTint,
+        );
+        barrierWeights(buf, mark2, GULF);
+        barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, floorY + h, floorY);
+      } else {
+        const mark = buf.pos.length / 3;
+        barrierQuad(buf, [t0, floorY, at0], [t1, floorY, at0], [t1, floorY + h, at0], [t0, floorY + h, at0], [0, 0, -outward], faceTint);
+        barrierWeights(buf, mark, GULF);
+        barrierRock(buf, mark, ROCK_ROLE_BACKDROP, floorY + h, floorY);
+        const mark2 = buf.pos.length / 3;
+        barrierQuad(
+          buf,
+          [t0, floorY + h, at0],
+          [t1, floorY + h, at0],
+          [t1, floorY + h * 0.7, at0 + outward * depth],
+          [t0, floorY + h * 0.7, at0 + outward * depth],
+          [0, 1, 0],
+          crestTint,
+        );
+        barrierWeights(buf, mark2, GULF);
+        barrierRock(buf, mark2, ROCK_ROLE_BACKDROP, floorY + h, floorY);
+      }
+    }
+  };
+  for (let ri = 0; ri < OUTER_RIDGE_ROWS.length; ri++) {
+    const row = OUTER_RIDGE_ROWS[ri];
+    const pad = 24;
+    const lo = -row.distM - pad;
+    const hi = F + row.distM + pad;
+    const salt = 0x6d00 + ri * 0x10;
+    ridgeRow("x", -row.distM, lo, hi, salt + 1, -1, row); // West (Face +x)
+    ridgeRow("x", F + row.distM, lo, hi, salt + 2, 1, row); // Ost (Face −x)
+    ridgeRow("z", F + row.distM, lo, hi, salt + 3, 1, row); // Nord (Face −z)
+    ridgeRow("z", -row.distM, lo, hi, salt + 4, -1, row); // Süd (Face +z)
   }
 
   const g = new THREE.BufferGeometry();
