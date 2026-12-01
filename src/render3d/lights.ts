@@ -1801,9 +1801,20 @@ export class LightsRig {
     const helper = /* glsl */`
 // Hebel 2 (m11-look-toon-lichtbaender): 3 harte Ringe statt weichem Disc.
 float lfToonBand3(float v, float a, float b, float c){ return v > c ? 1.0 : (v > b ? 0.62 : (v > a ? 0.32 : 0.0)); }
+float lfToonHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float lfToonNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lfToonHash(i), lfToonHash(i + vec2(1.0, 0.0)), f.x),
+             mix(lfToonHash(i + vec2(0.0, 1.0)), lfToonHash(i + vec2(1.0, 1.0)), f.x), f.y); }
 float lfToonPool(vec3 world, vec3 n){
   vec3 toL = uLanternPos - world;
   float dh = length(toL.xz);
+  // AD-Korrektur 2 (Note 3/5, K3): die Isophoten waren perfekte Kreise
+  // (Airbrush-Scheibe). Zwei Weltraum-Noise-Loben verformen den Radius
+  // organisch (grosse 2,5-m-Loben + 0,35-m-Jitter) — die Ringkanten brechen
+  // damit wie an Relief, ohne dass die Ringstruktur verloren geht.
+  float warp = (lfToonNoise(world.xz * 0.4) - 0.5) * 0.95
+             + (lfToonHash(floor(world.xz * 3.0)) - 0.5) * 0.3;
+  dh = max(0.0, dh + warp);
   float att = clamp(1.0 - dh / ${TOON_POOL_RADIUS_M.toFixed(2)}, 0.0, 1.0);
   float ndl = clamp(dot(n, normalize(toL)) * 0.8 + 0.2, 0.0, 1.0);
   return lfToonBand3(att * att * (0.35 + 0.65 * ndl), ${TOON_BAND_THRESHOLDS[0].toFixed(2)}, ${TOON_BAND_THRESHOLDS[1].toFixed(2)}, ${TOON_BAND_THRESHOLDS[2].toFixed(2)});
