@@ -47,8 +47,10 @@ const FORGE = "~/games/.assetforge";
 export const TYPES = [
   { id: "bomber", rezept: "bomber-prop.json", forge: null, failed: [], urteil: null,
     hinweis: "nie geforjt (nur Proc-Rezept-Bake)" },
-  { id: "centipede", rezept: "centipede-prop.json", forge: null, failed: [], urteil: null,
-    hinweis: "nie geforjt (nur Proc-Rezept-Bake)" },
+  { id: "centipede", rezept: "centipede-prop.json",
+    forge: { doneDir: "20261201-131754-centipede-2fc8", albedo: "centipede_albedo.png" },
+    failed: [], urteil: "offen (AD ausstehend)",
+    hinweis: "Anlauf 1 (reforge-w3): aufrechter Chibi-walk, Konzept v3, rigged 59,0 s, pin 1,02 %" },
   { id: "horror", rezept: "horror-prop.json",
     forge: { doneDir: "20261201-131830-horror-8d16", albedo: "horror_albedo.png" },
     failed: [], urteil: "offen (AD ausstehend)",

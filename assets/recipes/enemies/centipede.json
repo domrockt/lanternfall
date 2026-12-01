@@ -1,16 +1,8 @@
 {
  "name": "centipede",
  "kind": "character",
- "description": "A chibi-like small bone centipede-person standing upright on two thin bone legs: a segmented pale bone plated body (#B8C4C2) of stacked rounded plates with a slightly lighter bone head (#D9DDCD), two big round glowing pale-amber eyes at the front, several pairs of thin bone legs with clear gaps along the sides, two short antennae on the head, the whole body one clean segmented silhouette, clean flat bone colors with three distinct shading tones, thick solid outlines, in A-pose facing the camera, full body visible, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
- "move": "walk",
- "px": 512,
- "dirs": 8,
- "frames": 8,
- "elev": 35,
- "pin_colors": [
-  "#B8C4C2",
-  "#D9DDCD"
- ],
- "konzept_bild": "/home/ai/games/.assetforge/done/20261201-123812-centipede-konzept-2d5a/centipede-konzept_v3.png",
- "_lane": "m11-assets-gegner-8typen-reforge-w3 K1/K2 Anlauf 1: Schmiede-Figur aus der vom art-director gewaehlten Konzeptvariante (konzept_bild). Gruppe H = move hover (rig-frei, fusslos, finish 20000) nach wisp.json; Gruppe W = move walk, aufrecht-Chibi-Muster bog-rat.json/spider.json, kein advanced.height_m. Pins = Palette-Hex aus src/palette.ts, Rollen aus <typ>-prop.json. Hoehe kommt aus HEIGHT_M des Import-Skripts."
+ "description": "A chibi-like small bone centipede-person standing upright on two clearly separated thin bone legs with feet flat on the ground: a compact segmented body of stacked overlapping chitin plates in pale bone grey (#B8C4C2) with lighter plate edges (#D9DDCD), the plate stack is the main mass and the head is a small rounded plate cap on top of it (about one third of the body height); several pairs of short thick bone leg stubs with clear gaps along both flanks, each at least two pixels wide, no hair-thin needles; two big round amber glowing eyes (#E8A33C) with a dark socket ring, set on the front of the head and angled slightly outward so every side profile shows one complete glowing amber eye; short stubby antennae; chitin plates with clean flat shading in three distinct tones, thick solid outline, bold simple silhouette, in A-pose facing the camera, full body visible, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35,
+ "pin_colors": ["#B8C4C2", "#D9DDCD"], "advanced": {"cleanup": "rebuild"},
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W, AD-FAIL): Abzuege Anlauf 1 (20261201-131754-centipede-2fc8, AD 2/5): Weiss-/Grau-Drift statt bone/boneLight, 0 Amber-Pixel (weisse Augenscheiben), Kopf zu gross (45-50 %), nur 4 duenne Rippen + 1-Px-Haarbeine -> Skelett-/Ameisen-Silhouette, wackelnde Frames. Beschreibung korrigiert um genau diese Punkte + advanced cleanup rebuild. Kein advanced.height_m."
 }
