@@ -32,7 +32,7 @@ Gruppe W (`wolf`, `toad`, `bomber`, `treant`, `centipede`): `move: walk`, aufrec
 | treant (Konzept) | W | 1 | 20261201-123712-treant-konzept-6802 | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
 | centipede (Konzept) | W | 1 | 20261201-123812-centipede-konzept-2d5a | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
 | mudling | H | 1 | 20261201-125135-mudling-bd19 | done | 63,39 | 5-11/4-10/4-11/4-10 | AD 2/5 FAIL (Creme-Koerper aus Augen-Pin, Profil-Auge) | nein |
-| mudling | H | 2 | 20261201-131830-mudling-e13b | queue | | | image = Konzept v3 | nein |
+| mudling | H | 2 | 20261201-131830-mudling-e13b | done | 6,94 | | image = Konzept v3; pin sinkt 63,39 -> 6,94 | nein |
 
 ### Konzept-Wahl (art-director, 2026-12-01)
 
@@ -83,6 +83,7 @@ Gruppe H kein `rigged`; `qa.pin_share_pct` hier eintragen (< 45,99 = Warnsignal,
 | slime | 20261201-123946-slime-37a2 | done | 373 | nein (hover) | 24,94 | 2192x2192 (274 px/Zelle) | < 45,99 Warnsignal; Profil-Augen per Vision auf profile_heads pruefen |
 | horror | 20261201-124651-horror-5390 | done | 264 | nein (hover) | 1,61 | 2192x2192 | < 45,99 Warnsignal (dunkle Palette + kleine hotRed-Augen); K4-Begruendung |
 | mudling | 20261201-125135-mudling-bd19 | done | 362 | nein (hover) | 63,39 | 2216x2216 (277 px/Zelle) | |
+| mudling (A2) | 20261201-131830-mudling-e13b | done | 355 | nein (hover) | 6,94 | | image-Pfad |
 | wolf | 20261201-125812-wolf-7f77 | done | 307 | ja (rigged 99,9 s / animated 4,9 s) | 61,60 | 2232x2232 (279 px/Zelle) | |
 | toad | 20261201-130352-toad-1600 | done | 282 | ja (rigged 56,6 s / animated 4,9 s) | 89,32 | 2448x2448 (306 px/Zelle) | |
 | bomber | 20261201-130908-bomber-a192 (A1) | failed | | | | | step 'animated' exit 1 -> Anlauf 2 mit image |
