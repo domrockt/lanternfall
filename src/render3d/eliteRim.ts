@@ -1158,11 +1158,14 @@ export const MOON_RIM_SIL_GROUND_FADE_M = 0.12;
  * im Fernband dämpfen (Fernband-Gate ±10 % wäre für Holz-Props verletzt).
  * Der Befund ist eine SCREEN-Distanz-Eigenschaft („Nahband"), keine
  * Rezept-Eigenschaft. Deshalb dämpft der Shader den Rim distanzbandweise:
- * voll im Nahband bis FULL, Rampe auf exakt 1.0 bis END — jenseits von END
- * ist der Fernband-Rim bitgleich zum Vorher-Stand.
+ * voll im Nahband bis FULL, Rampe auf exakt 1.0 bis END — Fragmente jenseits
+ * von END sind bitgleich zum Vorher-Stand (Der Shader rechnet mit der
+ * FRAGMENT-Distanz; eine Instanz, deren Zentrum im Grenzband 24–29 m liegt,
+ * kann an ihrer kamera-nahen Silhouette noch in die Rampe fallen — G3 misst
+ * deshalb die Fernband-POSE, nicht nur den Instanz-Ursprung).
  *
  * Werte: 0.18 bei ≤24 m (der gemessene Strich liegt bei 6–24 m), Rampe
- * 24→27 m; Objekte ≥27 m behalten Faktor 1.0 (Fernband-Gate).
+ * 24→27 m; Fragmente ≥27 m behalten Faktor 1.0 (Fernband-Gate).
  */
 export const MOON_RIM_SIL_NEAR_GAIN = 0.18;
 export const MOON_RIM_SIL_NEAR_FULL_M = 24;
@@ -1350,10 +1353,17 @@ export class MoonRimSilLayer {
       uDepthBias: { value: moonRimSilBiasNdc(MOON_RIM_SIL_BIAS_M) },
       // Sockel-Ausblendung (K7-Abnahme Runde 2: „Blobs am Fuß“).
       uGroundFade: { value: MOON_RIM_SIL_GROUND_FADE_M },
-      // Nahband-Dämpfung (m11-render3d-props-rim-fix K2).
-      uNearGain: { value: options.nearGain ?? MOON_RIM_SIL_NEAR_GAIN },
+      // Nahband-Dämpfung (m11-render3d-props-rim-fix K2). Klemmung hier, weil
+      // GLSL smoothstep bei edge0 >= edge1 UNDEFINIERT ist; das JS-Spaltbild
+      // fängt denselben Fall als harte Stufe ab (reviewer S1).
+      uNearGain: { value: Math.min(Math.max(options.nearGain ?? MOON_RIM_SIL_NEAR_GAIN, 0), 1) },
       uNearFull: { value: options.nearFullM ?? MOON_RIM_SIL_NEAR_FULL_M },
-      uNearEnd: { value: options.nearEndM ?? MOON_RIM_SIL_NEAR_END_M },
+      uNearEnd: {
+        value: Math.max(
+          options.nearEndM ?? MOON_RIM_SIL_NEAR_END_M,
+          (options.nearFullM ?? MOON_RIM_SIL_NEAR_FULL_M) + 1e-3,
+        ),
+      },
     };
     this.material = new THREE.ShaderMaterial({
       vertexShader: MOON_SIL_VERT,
