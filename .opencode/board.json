@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 31106,
+  "next": 31211,
   "cards": [
     {
       "id": 1,
@@ -49548,6 +49548,57 @@
       ],
       "created": "2026-12-01T07:27:29Z",
       "updated": "2026-12-01T13:02:40Z"
+    },
+    {
+      "id": 31206,
+      "title": "m11-render3d-terrain-minfilter K1: Probe + VORHER-Messung (Flimmern Fernband/Nahband, TerrainRing-Pfad)",
+      "description": "Quelle #15987. Probe scripts/m11-terrain-minfilter-probe.mjs (Tool, max 2 Edit-Iterationen): TerrainRing standalone (einziger Konsument von terrain.ts-Textur), 1280x720, Posen game+overview, je 2 Frames im Sim-Abstand 0,5 s mit 1-Pixel-Kamera-Mikroschritt (Begruendung: statische Frames sind bitgleich), nur Bodenpixel (Maske), Fernband y<35% / Nahband y>65%. Metrik mean|RGB-Diff| + Flimmerpixel (max Kanal >12) je Band, Sampler-Werte + Texturspeicher im JSON. Akzeptanz VOR Messung: GATE-Konstanten im Skript (farFlicker<=0.75, farMean<=1.0, nearMean<=1.10, texMem<=1.40). PNG+JSON nach ~/games/.evidence/m11-render3d-terrain-minfilter/, Baseline committen.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T13:37:50Z",
+          "by": "build",
+          "text": "todo → doing: Start: Probe bauen (Grenzen im Skript pinnen), dann Baseline-Lauf."
+        }
+      ],
+      "created": "2026-12-01T13:37:20Z",
+      "updated": "2026-12-01T13:37:50Z"
+    },
+    {
+      "id": 31207,
+      "title": "m11-render3d-terrain-minfilter K2: Fix terrain.ts Sampler explizit (anisotropy 4, magFilter Nearest)",
+      "description": "Quelle #15987. src/render3d/terrain.ts: export GROUND_SAMPLER {magFilter: NearestFilter, minFilter: LinearMipmapLinearFilter, anisotropy: 4, generateMipmaps: true}; makeGroundTexture setzt daraus, sonst keine Aenderung (kein Shader, worldfield.ts tabu). Akzeptanz: tsc rc=0, Probe-After-JSON zeigt anisotropy=4 und unveraenderte mag/min-Filter.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T13:37:20Z",
+      "updated": "2026-12-01T13:37:20Z"
+    },
+    {
+      "id": 31208,
+      "title": "m11-render3d-terrain-minfilter K3: Test tests/render3d-terrain-minfilter.test.ts (Sampler-Pin)",
+      "description": "Quelle #15987. Test pinnt GROUND_SAMPLER + instanziierte CanvasTexture (TerrainRing mit document-Stub): magFilter Nearest (Pixel-Look), minFilter LinearMipmapLinear, generateMipmaps true, anisotropy 4 (1..4). Akzeptanz: npx vitest run tests/render3d-terrain-minfilter.test.ts gruen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T13:37:20Z",
+      "updated": "2026-12-01T13:37:20Z"
+    },
+    {
+      "id": 31209,
+      "title": "m11-render3d-terrain-minfilter K4: NACHHER-Messung + Gates + AD-Urteil",
+      "description": "Quelle #15987. Gleiche Probe --tag nachher. Gates (vor Messung gepinnt): Flimmerpixel Fernband <= -25% vs vorher, mean Fernband sinkt, mean Nahband <= +10%, Texturspeicher <= +40%, 0 JS-Fehler, art-director >= 4/5 (Nahband-Pixel-Look erhalten, Fernband ruhiger). Akzeptanz: after-JSON erfuellt Gates, AD-Urteil dokumentiert, Belege in ~/games/.evidence + shots/abnahme/.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T13:37:20Z",
+      "updated": "2026-12-01T13:37:20Z"
+    },
+    {
+      "id": 31210,
+      "title": "m11-render3d-terrain-minfilter K5: Lane-Doku + .lane-done",
+      "description": "Quelle #15987. docs/lanes/m11-render3d-terrain-minfilter.md mit Vorher/Nachher-Tabelle, Gates, Scope-Befund (terrain.ts ist im Live-Entry toter Code; worldfield.ts sampelt live, dort fehlt anisotropy -> requests.md-Zeile) und offenen Punkten; .lane-done mit Messwerten. Akzeptanz: Doku vollstaendig, .lane-done committet, git status sauber.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T13:37:20Z",
+      "updated": "2026-12-01T13:37:20Z"
     }
   ]
 }
