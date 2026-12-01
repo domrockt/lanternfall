@@ -65,7 +65,9 @@ function bandFor(heightM: number): [number, number] {
   return [6 * (heightM / 1.1) - 0.3, 8 * (heightM / 1.1) + 0.3];
 }
 
-/** GEPINNTE Messwerte (nachher.json) + Vorher-Hüllkurve (vorher.json). */
+/** GEPINNTE Messwerte (Lane klassen-bind-rest: fill aus bindrest-nachher-rgba2,
+ * silMax aus klassenband bindrest-nachher) + Vorher-Huellkurve (vorher.json,
+ * vorherMax = Historie, NICHT neu gemessen). */
 const MEASURED: readonly {
   id: string;
   h: number;
@@ -73,36 +75,36 @@ const MEASURED: readonly {
   silMax: number;
   vorherMax: number;
 }[] = [
-  { id: "bog_rat", h: 0.72, fill: 0.552, silMax: 4.58, vorherMax: 2.22 },
-  { id: "wisp", h: 0.95, fill: 0.406, silMax: 6.39, vorherMax: 2.36 },
-  { id: "mudling", h: 0.94, fill: 0.854, silMax: 6.11, vorherMax: 4.86 },
-  { id: "crow", h: 0.85, fill: 0.313, silMax: 5.69, vorherMax: 1.53 },
-  { id: "bogzombie", h: 1.05, fill: 1.0, silMax: 6.81, vorherMax: 6.25 },
-  { id: "toad", h: 0.74, fill: 0.833, silMax: 4.72, vorherMax: 3.75 },
-  { id: "skeleton", h: 1.1, fill: 1.0, silMax: 6.94, vorherMax: 6.67 },
-  { id: "bat", h: 1.0, fill: 0.219, silMax: 7.22, vorherMax: 1.11 },
-  { id: "ghoul", h: 1.1, fill: 1.0, silMax: 6.94, vorherMax: 6.53 },
-  { id: "witchling", h: 0.9, fill: 1.0, silMax: 5.69, vorherMax: 5.42 },
-  { id: "slime", h: 0.74, fill: 0.823, silMax: 4.72, vorherMax: 3.61 },
-  { id: "scarecrow", h: 1.3, fill: 1.0, silMax: 8.33, vorherMax: 7.78 },
-  { id: "wolf", h: 0.72, fill: 0.583, silMax: 4.58, vorherMax: 2.36 },
-  { id: "banshee", h: 1.2, fill: 1.0, silMax: 7.64, vorherMax: 7.22 },
-  { id: "golem", h: 1.6, fill: 1.0, silMax: 10.42, vorherMax: 9.86 },
-  { id: "spider", h: 0.59, fill: 0.646, silMax: 3.75, vorherMax: 2.36 },
-  { id: "cultist", h: 1.1, fill: 1.0, silMax: 6.94, vorherMax: 6.67 },
-  { id: "bomber", h: 0.72, fill: 0.865, silMax: 4.58, vorherMax: 3.61 },
-  { id: "knight", h: 1.25, fill: 1.0, silMax: 7.64, vorherMax: 7.22 },
-  { id: "harpy", h: 1.1, fill: 1.0, silMax: 7.08, vorherMax: 6.53 },
-  { id: "lich", h: 1.4, fill: 1.0, silMax: 9.03, vorherMax: 8.47 },
-  { id: "wraith", h: 1.2, fill: 1.0, silMax: 7.64, vorherMax: 7.22 },
-  { id: "treant", h: 2.1, fill: 0.885, silMax: 14.03, vorherMax: 11.53 },
-  { id: "imp", h: 0.85, fill: 1.0, silMax: 5.42, vorherMax: 5.14 },
-  { id: "horror", h: 1.35, fill: 0.792, silMax: 8.75, vorherMax: 6.53 },
+  { id: "bog_rat", h: 0.72, fill: 0.9063, silMax: 4.44, vorherMax: 2.22 },
+  { id: "wisp", h: 0.95, fill: 0.8438, silMax: 6.11, vorherMax: 2.36 },
+  { id: "mudling", h: 0.94, fill: 0.8542, silMax: 5.97, vorherMax: 4.86 },
+  { id: "crow", h: 0.85, fill: 0.8854, silMax: 5.42, vorherMax: 1.53 },
+  { id: "bogzombie", h: 1.05, fill: 0.8646, silMax: 6.67, vorherMax: 6.25 },
+  { id: "toad", h: 0.74, fill: 0.8333, silMax: 4.72, vorherMax: 3.75 },
+  { id: "skeleton", h: 1.1, fill: 0.8438, silMax: 7.08, vorherMax: 6.67 },
+  { id: "bat", h: 1, fill: 0.8542, silMax: 6.39, vorherMax: 1.11 },
+  { id: "ghoul", h: 1.1, fill: 0.875, silMax: 7.08, vorherMax: 6.53 },
+  { id: "witchling", h: 0.9, fill: 0.875, silMax: 5.83, vorherMax: 5.42 },
+  { id: "slime", h: 0.74, fill: 0.8229, silMax: 4.72, vorherMax: 3.61 },
+  { id: "scarecrow", h: 1.3, fill: 0.8646, silMax: 8.33, vorherMax: 7.78 },
+  { id: "wolf", h: 0.72, fill: 0.5833, silMax: 4.58, vorherMax: 2.36 },
+  { id: "banshee", h: 1.2, fill: 0.875, silMax: 7.78, vorherMax: 7.22 },
+  { id: "golem", h: 1.6, fill: 0.8646, silMax: 10.42, vorherMax: 9.86 },
+  { id: "spider", h: 0.59, fill: 0.8438, silMax: 3.75, vorherMax: 2.36 },
+  { id: "cultist", h: 1.1, fill: 0.8542, silMax: 7.08, vorherMax: 6.67 },
+  { id: "bomber", h: 0.72, fill: 0.8646, silMax: 4.58, vorherMax: 3.61 },
+  { id: "knight", h: 1.25, fill: 0.7917, silMax: 7.92, vorherMax: 7.22 },
+  { id: "harpy", h: 1.1, fill: 0.875, silMax: 7.08, vorherMax: 6.53 },
+  { id: "lich", h: 1.4, fill: 0.875, silMax: 9.03, vorherMax: 8.47 },
+  { id: "wraith", h: 1.2, fill: 0.9063, silMax: 7.64, vorherMax: 7.22 },
+  { id: "treant", h: 2.1, fill: 0.8854, silMax: 13.89, vorherMax: 11.53 },
+  { id: "imp", h: 0.85, fill: 0.875, silMax: 5.42, vorherMax: 5.14 },
+  { id: "horror", h: 1.35, fill: 0.7917, silMax: 8.75, vorherMax: 6.53 },
   { id: "centipede", h: 0.34, fill: 0.125, silMax: 2.22, vorherMax: 0.28 },
-  { id: "gargoyle", h: 1.3, fill: 1.0, silMax: 8.19, vorherMax: 7.5 },
-  { id: "reaper_bat", h: 1.15, fill: 0.406, silMax: 7.78, vorherMax: 2.78 },
-  { id: "abom", h: 1.5, fill: 1.0, silMax: 9.58, vorherMax: 9.03 },
-  { id: "voidcaller", h: 1.35, fill: 1.0, silMax: 8.75, vorherMax: 8.19 },
+  { id: "gargoyle", h: 1.3, fill: 0.8646, silMax: 8.33, vorherMax: 7.5 },
+  { id: "reaper_bat", h: 1.15, fill: 0.9063, silMax: 7.22, vorherMax: 2.78 },
+  { id: "abom", h: 1.5, fill: 0.8854, silMax: 9.72, vorherMax: 9.03 },
+  { id: "voidcaller", h: 1.35, fill: 0.875, silMax: 8.61, vorherMax: 8.19 },
 ];
 
 /** Die 11 Klassen, die VOR dem Fix außerhalb des Bands lagen. */
@@ -268,29 +270,32 @@ describe("m11-render3d-gegner-klassenband: Fußpunkt (K4b, AD-Befund #28203)", (
   });
 
   it("Regressionsnetz: gemessene Fuß-Versätze im Bogen (Bodenklassen ≤ 3 px)", () => {
-    // Ist-Werte aus nachher2.json (K4b-Probe, 1280×720, iGPU RPL-S; feetOffPx
-    // = unterster Maskenpixel − Bodenzeile, positiv = schwebt).
+    // Ist-Werte aus der Lane klassen-bind-rest (klassenband bindrest-nachher.json,
+    // 1280×720, iGPU RPL-S; feetOffPx = unterster Maskenpixel − Bodenzeile,
+    // positiv = schwebt).
     // Flieger schweben per Rezept (procFlyFlap/procHover) und behalten ihre
     // eingebackene Schwebehöhe; Bodenklassen stehen auf dem Grund.
     const measured: Record<string, { feetOffPx: number; hover: boolean }> = {
-      bog_rat: { feetOffPx: 0.2, hover: false },
+      bog_rat: { feetOffPx: 1.2, hover: false },
       mudling: { feetOffPx: 0.2, hover: false },
       bogzombie: { feetOffPx: -0.2, hover: false },
       toad: { feetOffPx: -0.1, hover: false },
       skeleton: { feetOffPx: 0.1, hover: false },
       slime: { feetOffPx: 0, hover: false },
-      spider: { feetOffPx: 0, hover: false },
+      spider: { feetOffPx: -1, hover: false },
       wolf: { feetOffPx: -0.2, hover: false },
       centipede: { feetOffPx: -0.5, hover: false },
       bomber: { feetOffPx: -0.4, hover: false },
       treant: { feetOffPx: -0.5, hover: false },
       knight: { feetOffPx: 2.2, hover: false },
       gargoyle: { feetOffPx: 2.7, hover: false },
-      bat: { feetOffPx: 26.3, hover: true },
-      crow: { feetOffPx: 12.4, hover: true },
-      wisp: { feetOffPx: 10.4, hover: true },
+      bat: { feetOffPx: -0.2, hover: false },
+      crow: { feetOffPx: -0.1, hover: false },
+      reaper_bat: { feetOffPx: 0.8, hover: false },
+      ghoul: { feetOffPx: -0.2, hover: false },
+      wraith: { feetOffPx: 0.1, hover: false },
+      wisp: { feetOffPx: 4.1, hover: true },
       horror: { feetOffPx: 5.0, hover: true },
-      reaper_bat: { feetOffPx: 11.7, hover: true },
     };
     for (const [id, v] of Object.entries(measured)) {
       if (v.hover) {

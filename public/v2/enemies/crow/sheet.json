@@ -4,7 +4,8 @@
  "cellPx": 96,
  "cols": 4,
  "rows": 4,
- "worldHeightM": 0.6,
+ "worldHeightM": 0.85,
+ "worldHeightMAltHeuristik": 0.6,
  "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
  "framesSource": [
   0,
@@ -19,7 +20,7 @@
   "mirror(2)"
  ],
  "herleitung": "8x8-Kontaktbogen des Forge-Figuren-Jobs 20261129-071541-crow-b030 (274px-Zellen), Zelle mit 16px-Inset gecroppt, Richtungen in Zeilen [0,2,4]+mirror(2), Frames in Spalten [0,2,4,6], 128px-Zwischenableitung, LANCZOS auf 96px-Zellen (384er-Atlas) — Konvention REBIND/m11-atlas-cell96 unverändert. AD 4/5 PASS (2026-11-30, m11-assets-enemies-forge-rest K3, Beleg ~/games/.evidence/m11-assets-enemies-forge-rest/crow/). QA-Hartgate des nachlauf-Skripts hier per Vision ersetzt (Job predates die QA-Automatik, profile_eye_ok=null): crow_profile_heads.png zeigt das helle Auge in allen 8 Profilen (Lane-Doku K3). Zellframing-Rest-B (m11-assets-zellframing-rest-b): Neuableitung aus dem vorhandenen 8x8-Kontaktbogen mit gemeinsamer Union-Bbox ueber die 16 genutzten Zellen + 4px Rand (Window 298px @ (-11,-11) je 274px-Zelle, LANCZOS 1:1 auf 96px); Zell-Zuordnung, framesSource/dirsSource und Spiegel-Vertrag unveraendert, kein Re-Forge.",
- "worldHeightHinweis": "Heuristik (keine Hoehe in assets/recipes): kleiner Tier-0-Vogel, 0,6 m unter Chibi-Standard 1,1 m — art-director-Abnahme K4 validiert Lesbarkeit/relative Groesse",
+ "worldHeightHinweis": "SSOT = SHEET_CLASSES/HEIGHT_BY_CLASS (Rezept-heightM crow-prop.json), Lane m11-render3d-gegner-klassen-bind-rest",
  "quelle": {
   "doneDir": "20261129-071541-crow-b030",
   "albedo": "crow_albedo.png",

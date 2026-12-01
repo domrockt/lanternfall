@@ -4,7 +4,8 @@
  "cellPx": 96,
  "cols": 4,
  "rows": 4,
- "worldHeightM": 0.7,
+ "worldHeightM": 1,
+ "worldHeightMAltHeuristik": 0.7,
  "dirs": "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
  "framesSource": [
   0,
@@ -19,7 +20,7 @@
   "mirror(2)"
  ],
  "herleitung": "8x8-Kontaktbogen des Forge-Figuren-Jobs 20261130-152455-bat-e1b7 (Nachbesserung w2, Lane m11-assets-gegner-nachbesserung-w2 K2 — Rezept-Hebel je AD-FAIL der Ursprungs-Lane, siehe docs/lanes/m11-assets-gegner-nachbesserung-w2.md), Zelle mit 16px-Inset gecroppt, Richtungen in Zeilen [0,2,4]+mirror(2), Frames in Spalten [0,2,4,6], 128px-Zwischenableitung, LANCZOS auf 96px-Zellen (384er-Atlas) — Konvention REBIND/m11-atlas-cell96 unverändert. QA: Forge setzt bei Kreatur-Jobs profile_eye_ok=None (Automatik unzuverlaessig) — Vision-Check/AD-Abnahme in K3 der Lane-Doku; pin_share_pct im result.json des Jobs. ZELLFRAMING (m11-assets-zellframing-rest-a): Zellen neu aus derselben Quelle (sheet.json.quelle: bat_albedo.png) abgeleitet, aber mit GEMEINSAMEM quadratischem Crop-Fenster aus der Union-Bbox aller 16 Zellen + 4px Rand ({\"x0\":-13,\"y0\":-13,\"side\":308} in Quell-Zell-Koordinaten, Lanczos, Zeile 3 = Spiegel von Zeile 1) statt festem Inset je Zelle — Figur beruehrt keine Zellkante mehr (Probe 0/16 TOP/BOT), Zell-Layout cellPx 96 / 4x4 und Richtungs-/Frame-Konvention unveraendert.",
- "worldHeightHinweis": "Heuristik (keine Hoehe in assets/recipes): Chibi-Standard 1,1 m, Kleintypen darunter — art-director-Abnahme K4 validiert Lesbarkeit/relative Groesse",
+ "worldHeightHinweis": "SSOT = SHEET_CLASSES/HEIGHT_BY_CLASS (Rezept-heightM bat-prop.json), Lane m11-render3d-gegner-klassen-bind-rest",
  "quelle": {
   "doneDir": "20261130-152455-bat-e1b7",
   "albedo": "bat_albedo.png",
