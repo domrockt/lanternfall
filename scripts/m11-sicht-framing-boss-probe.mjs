@@ -41,6 +41,10 @@ const RES_ARG = process.argv.find((a) => a.startsWith("--res="));
 const RES = RES_ARG
   ? RES_ARG.slice(6).split(",").map((s) => Number(s))
   : [640, 1280];
+const FOCUS_ARG = process.argv.find((a) => a.startsWith("--focus="));
+/** K3: Fokus-Höhe des Closeups (Subjekt-Mitte). Ohne Flag: keine Änderung
+ *  (Default-Pfad, bitgleich) — Vorher-Lauf bleibt reproduzierbar. */
+const FOCUS = FOCUS_ARG ? Number(FOCUS_ARG.slice(8)) : null;
 
 const DIST = resolve("dist");
 const EVIDENCE = resolve(homedir(), "games/.evidence/m11-render3d-sicht-framing-boss-closeup");
@@ -76,24 +80,54 @@ function rgbOf(pngAbs) {
   return execFileSync("convert", [pngAbs, "-depth", "8", "rgb:-"], { maxBuffer: 1 << 28 });
 }
 
-/** Subjekt-Maske aus A (sichtbar), B (versteckt), C (wieder sichtbar):
- *  Pixel zählt als Subjekt, wenn B sich von A UND C unterscheidet (Bewegung
- *  von Partikeln/Ambient fällt raus, weil sie in A und C nie gleichzeitig
- *  mit B differiert). Toleranz 10/255 je Kanal. */
-function subjectMask(a, b, c) {
+/**
+ * Subjekt-Maske aus A (Truhe sichtbar) und B (Truhe versteckt): Pixel mit
+ * |A-B| > 10, dann die GRÖSSTE 4-zusammenhängende Komponente (die Truhen-
+ * Silhouette) — Flackerlicht/Ambient erzeugt nur kleine, verstreute Specken
+ * und fällt raus. Rückgabe: Maske + BBox + Fläche der Komponente.
+ */
+function subjectComponent(a, b, w) {
   const n = a.length / 3;
-  const mask = new Uint8Array(n);
+  const diff = new Uint8Array(n);
   for (let i = 0, j = 0; i < n; i++, j += 3) {
-    const dab = Math.max(
+    const d = Math.max(
       Math.abs(a[j] - b[j]), Math.abs(a[j + 1] - b[j + 1]), Math.abs(a[j + 2] - b[j + 2]),
     );
-    if (dab <= 10) continue;
-    const dcb = Math.max(
-      Math.abs(c[j] - b[j]), Math.abs(c[j + 1] - b[j + 1]), Math.abs(c[j + 2] - b[j + 2]),
-    );
-    if (dcb > 10) mask[i] = 1;
+    if (d > 10) diff[i] = 1;
   }
-  return mask;
+  const seen = new Uint8Array(n);
+  const mask = new Uint8Array(n);
+  let best = { area: 0, x0: 0, y0: 0, x1: 0, y1: 0 };
+  const stack = [];
+  for (let i = 0; i < n; i++) {
+    if (!diff[i] || seen[i]) continue;
+    const start = i;
+    stack.length = 0;
+    stack.push(start);
+    seen[start] = 1;
+    let area = 0, x0 = w, y0 = n, x1 = 0, y1 = 0;
+    const comp = [];
+    while (stack.length) {
+      const k = stack.pop();
+      comp.push(k);
+      area++;
+      const x = k % w, y = (k / w) | 0;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      const nb = [k - 1, k + 1, k - w, k + w];
+      for (const m of nb) {
+        if (m < 0 || m >= n || seen[m] || !diff[m]) continue;
+        if (Math.abs((m % w) - x) > 1) continue;
+        seen[m] = 1;
+        stack.push(m);
+      }
+    }
+    if (area > best.area) best = { area, x0, y0, x1, y1, comp };
+  }
+  for (const k of best.comp ?? []) mask[k] = 1;
+  return { mask, bbox: { x0: best.x0, y0: best.y0, x1: best.x1, y1: best.y1 }, area: best.area };
 }
 
 /** Anteil Subjekt im Rechteck (px). */
@@ -113,6 +147,59 @@ function overlapPx(r, b) {
   const ox = Math.max(0, Math.min(r.x1, b.x + b.w) - Math.max(r.x0, b.x));
   const oy = Math.max(0, Math.min(r.y1, b.y + b.h) - Math.max(r.y0, b.y));
   return Math.round(ox * oy);
+}
+
+/**
+ * Projektion der GERENDERTEN Boss-Billboard-Quads (Instanz-Matrizen aus
+ * `__lf3d.bosses.layer().entries`, nicht die Sim-Position — der Intro-Anker
+ * ist die gezeichnete Pos). Kamera exakt wie der game-Pfad in main.ts:
+ * Eye = (sx, groundY + sin(tilt)·dist, sz − cos(tilt)·dist), Blick auf
+ * (sx, groundY + lift, sz), Texel-Snap sx/sz (LOW_RES_H). Liefert die
+ * Bild-BBox in Low-Res-px (obere Schranke der Silhouette: Quad, nicht
+ * Alpha-Kontur) je Boss.
+ */
+function bossRects(entries, cam) {
+  const { px, pz, groundY, tiltDeg, dist, fov, lift, lowResW, lowResH } = cam;
+  const tilt = (tiltDeg * Math.PI) / 180;
+  const texel = (2 * dist * Math.tan((fov * Math.PI) / 360)) / lowResH;
+  const sx = Math.round(px / texel) * texel;
+  const sz = Math.round(pz / texel) * texel;
+  const eye = [sx, groundY + Math.sin(tilt) * dist, sz - Math.cos(tilt) * dist];
+  const target = [sx, groundY + lift, sz];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+  const f = norm(sub(target, eye));
+  const r = norm(cross(f, [0, 1, 0]));
+  const u = cross(r, f);
+  const tv = Math.tan((fov * Math.PI) / 360);
+  const aspect = lowResW / lowResH;
+  const project = (p) => {
+    const d = sub(p, eye);
+    const z = dot(d, f);
+    return {
+      x: ((dot(d, r) / (z * tv * aspect)) * 0.5 + 0.5) * lowResW,
+      y: (0.5 - dot(d, u) / (z * tv) / 2) * lowResH,
+    };
+  };
+  const out = {};
+  for (const e of entries) {
+    const hw = Math.abs(e.s.x) / 2;
+    const hh = Math.abs(e.s.y);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const dx of [-hw, hw]) {
+      for (const dy of [0, hh]) {
+        const p = project([e.m.x + dx, e.m.y + dy, e.m.z]);
+        if (p.x < x0) x0 = p.x;
+        if (p.x > x1) x1 = p.x;
+        if (p.y < y0) y0 = p.y;
+        if (p.y > y1) y1 = p.y;
+      }
+    }
+    out[e.boss] = { x0, y0, x1, y1 };
+  }
+  return out;
 }
 
 const result = {
@@ -156,7 +243,9 @@ try {
 
   for (const W of RES) {
     const H = Math.round((W * 9) / 16);
-    const s = W / 640; // HUD-/Projektions-Raum (640x360) → Screenshot-px
+    // Screenshot-px == Low-Res-px: setResolution(W,H) rendert WAHR in W×H
+    // (der native-Standard 2560×1600 wird vorher umgestellt) → Faktor 1.
+    const s = 1;
     const key = `${W}x${H}`;
 
     // ── (a) Boss-Spawn (bone_lord) ────────────────────────────────────────
@@ -168,11 +257,14 @@ try {
       page.on("console", (m) => {
         if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(`console: ${m.text()}`);
       });
-      await page.goto(`${distBase}/render3d/index.html?r=three&sim=bind`, { waitUntil: "load" });
+      await page.goto(`${distBase}/render3d/index.html?r=three&sim=bind&res=host`, { waitUntil: "load" });
       await page.waitForFunction(
         () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
         { timeout: 30000 },
       );
+      // Echte Zielauflösung (native-Standard ist 2560×1600) — beide Belege
+      // werden WAHR gerendert, nicht skaliert.
+      await page.evaluate(({ w, h }) => window.__lf3d.setResolution(w, h), { w: W, h: H });
       await page.waitForFunction(() => window.__lf3d?.bosses?.ready?.() != null, { timeout: 30000 }).catch(() => {});
       const rendererString = await page.evaluate(() => window.__lf3d.rendererString);
       if (!result.rendererString) {
@@ -181,7 +273,22 @@ try {
         result.rendererValid = !r.includes("swiftshader") && !r.includes("llvmpipe") && r !== "unknown" && r.length > 0;
       }
       await page.evaluate(() => window.__lf3d.sight.setCamera("game"));
-      const spawned = await page.evaluate(() => window.__lf3d.bosses.spawn(0));
+      const cam = await page.evaluate(() => {
+        const spec = window.__lf3d.kamera.spec();
+        const p = window.__lf3d.kamera.sim().player;
+        const tilt = (spec.tiltDeg * Math.PI) / 180;
+        const texel = (2 * spec.distM * Math.tan((spec.fovDeg * Math.PI) / 360)) / spec.lowResH;
+        const sx = Math.round(p.x / texel) * texel;
+        const sz = Math.round(p.z / texel) * texel;
+        return {
+          px: p.x, pz: p.z,
+          groundY: Math.max(window.__lf3d.fieldProbe(sx, sz).h, window.__lf3d.fieldProbe(p.x, p.z).h),
+          tiltDeg: spec.tiltDeg, dist: spec.distM, fov: spec.fovDeg,
+          lift: 0.6, // CAM_SETUP.game.lift (main.ts, gepinnt)
+          lowResW: spec.lowResW, lowResH: spec.lowResH, tilt,
+        };
+      });
+      const spawned = await page.evaluate(() => window.__lf3d.bosses.spawn(1)); // Index 1 = bone_lord (Knochenfürst, src/data/bosses.ts)
       // Intro-Momente: früh (t0-Fenster) und Ende des 60-Tick-Intros.
       const moments = [];
       for (const [name, dt] of [["t05", 0.05], ["t60", 1.1]]) {
@@ -191,27 +298,26 @@ try {
           { timeout: 8000, polling: "raf" },
         ).catch(() => {});
         const measure = await page.evaluate(() => {
-          const figs = window.__lf3d.kamera.figures().filter((f) => f.kind === "boss");
+          const layer = window.__lf3d.bosses.layer();
+          const entries = layer
+            ? layer.entries
+                .filter((e) => e.mesh.visible)
+                .map((e) => ({
+                  boss: e.boss,
+                  m: { x: e.mesh.position.x, y: e.mesh.position.y, z: e.mesh.position.z },
+                  s: { x: e.mesh.scale.x, y: e.mesh.scale.y, z: e.mesh.scale.z },
+                }))
+            : [];
           const banner = window.__lf3d.hud.banner();
           return {
-            figures: figs,
+            entries,
             bar: banner?.bar?.box ?? null,
             plate: banner?.plate ?? null,
-            bossPhase: window.__lf3d.hud.lastState?.()?.bossPhase ?? null,
+            bossPhase: banner?.bossPhase ?? null,
           };
         });
-        const fig = measure.figures.find((f) => f.classId === "bone_lord") ?? measure.figures[0] ?? null;
-        const rect = fig
-          ? (() => {
-              const hpx = fig.heightFrac * 360; // Anteil Bildhöhe (640er-Raum)
-              const feetY = (0.5 - fig.ndcY / 2) * 360;
-              const cx = (fig.ndcX * 0.5 + 0.5) * 640;
-              return {
-                x0: cx - hpx / 2, x1: cx + hpx / 2,
-                y0: feetY - hpx, y1: feetY,
-              };
-            })()
-          : null;
+        const rects = bossRects(measure.entries, cam);
+        const rect = rects["bone_lord"] ?? Object.values(rects)[0] ?? null;
         const rectPx = rect
           ? { x0: +(rect.x0 * s).toFixed(2), y0: +(rect.y0 * s).toFixed(2), x1: +(rect.x1 * s).toFixed(2), y1: +(rect.y1 * s).toFixed(2) }
           : null;
@@ -223,7 +329,7 @@ try {
         moments.push({
           moment: name,
           bossPhase: measure.bossPhase,
-          boss: fig ? { classId: fig.classId, heightM: fig.heightM, heightFrac: fig.heightFrac, ndcX: fig.ndcX, ndcY: fig.ndcY } : null,
+          boss: measure.entries.find((e) => e.boss === "bone_lord") ?? measure.entries[0] ?? null,
           bossRectPx: rectPx,
           hudBarPx: barPx,
           overlapPx2: rectPx && barPx ? overlapPx(rectPx, barPx) : null,
@@ -263,11 +369,12 @@ try {
       page.on("console", (m) => {
         if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(`console: ${m.text()}`);
       });
-      await page.goto(`${distBase}/render3d/index.html?sim=bind&sightHideHero=1`, { waitUntil: "load" });
+      await page.goto(`${distBase}/render3d/index.html?r=three&sim=bind&res=host&sightHideHero=1`, { waitUntil: "load" });
       await page.waitForFunction(
         () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
         { timeout: 30000 },
       );
+      await page.evaluate(({ w, h }) => window.__lf3d.setResolution(w, h), { w: W, h: H });
       const chain = await page.evaluate(() => {
         const hook = window.__lf3dSimBind;
         if (!hook) return { ok: false, reason: "kein __lf3dSimBind" };
@@ -281,6 +388,9 @@ try {
           window.__lf3d.sight.setCamera("closeup");
           window.__lf3d.sight.setPose(x, z);
         }, slot);
+        if (FOCUS !== null) {
+          await page.evaluate((y) => window.__lf3d.sight.setFocusY?.(y), FOCUS);
+        }
       }
       const tOpen = await page.evaluate(() => window.__lf3d?.simSource?.animTime?.() ?? null);
       if (tOpen !== null) {
@@ -293,34 +403,57 @@ try {
         await new Promise((r) => setTimeout(r, BURST_S * 1000));
       }
       const shotA = resolve(EVIDENCE, `m11-sicht-framing-boss-${TAG}-closeup-${key}-a.png`);
-      const shotB = resolve(EVIDENCE, `m11-sicht-framing-boss-${TAG}-closeup-${key}-b.png`);
-      const shotC = resolve(EVIDENCE, `m11-sicht-framing-boss-${TAG}-closeup-${key}-c.png`);
-      const raf = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       await page.screenshot({ path: shotA });
-      await page.evaluate(() => { const st = window.__lf3d.chest.stage; st.mesh.visible = false; st.shadows.visible = false; });
-      await raf();
-      await page.screenshot({ path: shotB });
-      await page.evaluate(() => { const st = window.__lf3d.chest.stage; st.mesh.visible = true; st.shadows.visible = true; });
-      await raf();
-      await page.screenshot({ path: shotC });
-      copyFileSync(shotC, resolve(SHOTS, `m11-sicht-framing-boss-${TAG}-closeup-${key}.png`));
-
-      const a = rgbOf(shotA), b = rgbOf(shotB), c = rgbOf(shotC);
-      const mask = subjectMask(a, b, c);
+      copyFileSync(shotA, resolve(SHOTS, `m11-sicht-framing-boss-${TAG}-closeup-${key}.png`));
+      // Subjekt-Rect GEOMETRISCH: Truhen-Billboard-Quad aus der Instanz-Matrix
+      // (Position = Füße, Skalierung = Weltbreite/-höhe), projiziert mit der
+      // closeup-Kamera (CAM_SETUP.closeup: dist 7,5 / tilt 36 / fov 25 —
+      // gepinnt in tests/render3d-sight-lookat.test.ts; Anker = Truhe,
+      // Fokus = focusY ?? lift 0,8). Anteil im zentralen 40%-ROI = Subjekt-
+      // BBox ∩ ROI / ROI (obere Schranke der Silhouette, konservativ).
+      const chest = await page.evaluate(() => {
+        const st = window.__lf3d.chest.stage;
+        const slots = window.__lf3d.chest.slots();
+        const s = (slots ?? []).find((q) => q && q.active);
+        if (!s) return null;
+        const arr = Array.from(st.mesh.instanceMatrix.array.slice(s.slot * 16, s.slot * 16 + 16));
+        return { slot: s.slot, x: s.x, z: s.z, arr, groundY: window.__lf3d.fieldProbe(s.x, s.z).h };
+      });
+      let subjectRect = null;
+      if (chest) {
+        const m = chest.arr;
+        const sx = Math.hypot(m[0], m[1], m[2]);
+        const sy = Math.hypot(m[4], m[5], m[6]);
+        const rects = bossRects([{ boss: "chest", m: { x: m[12], y: m[13], z: m[14] }, s: { x: sx, y: sy, z: 1 } }], {
+          px: chest.x, pz: chest.z, groundY: chest.groundY,
+          tiltDeg: 36, dist: 7.5, fov: 25,
+          lift: FOCUS ?? 0.8, lowResW: W, lowResH: H,
+        });
+        subjectRect = rects.chest ?? null;
+      }
       const roi = { x: Math.round(W * 0.3), y: Math.round(H * 0.3), w: Math.round(W * 0.4), h: Math.round(H * 0.4) };
-      const subjPct = maskShare(mask, W, roi.x, roi.y, roi.w, roi.h);
-      // Gesamte Subjektfläche (Silhouette) für den Vorher/Nachher-Vergleich.
-      const subjWholePct = maskShare(mask, W, 0, 0, W, H);
+      let subjPct = 0;
+      if (subjectRect) {
+        const ox = Math.max(0, Math.min(subjectRect.x1, roi.x + roi.w) - Math.max(subjectRect.x0, roi.x));
+        const oy = Math.max(0, Math.min(subjectRect.y1, roi.y + roi.h) - Math.max(subjectRect.y0, roi.y));
+        subjPct = (ox * oy) / (roi.w * roi.h) * 100;
+      }
       result.closeup[key] = {
         chain,
         slot,
+        focusY: FOCUS,
         tOpen,
         captureSim: await page.evaluate(() => window.__lf3d?.simSource?.animTime?.() ?? null),
         roi,
+        subjectRectPx: subjectRect
+          ? { x0: +subjectRect.x0.toFixed(1), y0: +subjectRect.y0.toFixed(1), x1: +subjectRect.x1.toFixed(1), y1: +subjectRect.y1.toFixed(1) }
+          : null,
+        subjectCenterOffsetPx: subjectRect
+          ? { x: +(((subjectRect.x0 + subjectRect.x1) / 2) - W / 2).toFixed(1), y: +(((subjectRect.y0 + subjectRect.y1) / 2) - H / 2).toFixed(1) }
+          : null,
         subjectPctInRoi: +subjPct.toFixed(2),
         backgroundPctInRoi: +(100 - subjPct).toFixed(2),
-        subjectPctWhole: +subjWholePct.toFixed(2),
-        shots: { a: shotA, b: shotB, c: shotC },
+        shot: shotA,
         abnahme: resolve(SHOTS, `m11-sicht-framing-boss-${TAG}-closeup-${key}.png`),
         errors: errs,
       };
