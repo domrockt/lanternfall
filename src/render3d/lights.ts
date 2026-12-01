@@ -46,6 +46,8 @@ import {
   toonBandUniforms,
   LF_VWORLD_DECL_RE,
   TOON_POOL_RADIUS_M,
+  TOON_BAND_THRESHOLDS,
+  TOON_MOON_THRESHOLDS,
   type LanternUniforms,
   type ToonBandUniforms,
 } from "./materials";
@@ -957,6 +959,9 @@ export class LightsRig {
   /** Hebel 2 (m11-look-toon-lichtbaender): wie viele MeshToonMaterialien die
    *  gequantelten Lichtbänder tragen (Boden/Props/Bosse). */
   toonBandCount = 0;
+  /** Hebel 2: wie viele WorldField-Terrain-Shader (Boden) Ringe + Mond-Bänder
+   *  tragen — der eigentliche Traeger des Lichtpools (K0-Befund). */
+  terrainBandCount = 0;
   /** Geteilte Band-Uniforms (Referenz an jeden gepatchten Toon-Shader). */
   readonly toonBands: ToonBandUniforms = toonBandUniforms();
   /** K1 (pilz-punktlicht): ≤ 3 echte Punktlichter an Leuchtpilz-Clustern. */
