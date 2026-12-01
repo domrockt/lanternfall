@@ -640,6 +640,31 @@ function stormReadability(rgba, w, h) {
   // 2) 1-px-Saum außen → dunkelster Ton (Rand 1 px breiter)
   const origVisible = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) if (rgba[i * 4 + 3] >= ALPHA_CUT) origVisible[i] = 1;
+  // 2a) 1-px-Dunkelring direkt um den hellsten Kern: im Bild liegen zwischen
+  //     Kern und Mittelton-Body 1–2 Bild-px (≈ 3 px/Texel) — ohne diesen Ring
+  //     war der gemessene In-Game-Kontrast nur +18,5 % statt +30 % (K4-Runde 1).
+  const coreKey = `${core.rgb[0]},${core.rgb[1]},${core.rgb[2]}`;
+  const isCorePx = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (rgba[i * 4 + 3] < ALPHA_CUT) continue;
+    if (`${rgba[i * 4]},${rgba[i * 4 + 1]},${rgba[i * 4 + 2]}` === coreKey) isCorePx[i] = 1;
+  }
+  const rimCore = [];
+  for (let p = 0; p < w * h; p++) {
+    if (!origVisible[p] || isCorePx[p]) continue;
+    const x = p % w;
+    const y = (p / w) | 0;
+    if (
+      (x > 0 && isCorePx[p - 1]) ||
+      (x < w - 1 && isCorePx[p + 1]) ||
+      (y > 0 && isCorePx[p - w]) ||
+      (y < h - 1 && isCorePx[p + w])
+    ) {
+      rimCore.push(p);
+    }
+  }
+  for (const p of rimCore) setPx(p, dark.rgb);
+  // 2b) 1-px-Saum außen → dunkelster Ton (Rand 1 px breiter)
   let grown = 0;
   const outside = [];
   for (let p = 0; p < w * h; p++) {
@@ -662,6 +687,7 @@ function stormReadability(rgba, w, h) {
   return {
     applied: true,
     grown,
+    rimCorePx: rimCore.length,
     nearWhitePx,
     nearWhiteTones: list.filter((t) => t !== core && t.L > STORM_NEAR_WHITE).map((t) => Math.round(t.L)),
     contour: 0,
