@@ -13,6 +13,10 @@
       display: block;
     }
     #lf3d-status {
+      /* K2 (Lane m11-render3d-res-stufen-auto): Default UNSICHTBAR — in Roh-
+         Laeufen ueberdeckte der Status die linke HUD-Ecke (K0: 158-1560 px²).
+         Nur `?debug=1` blendet ihn ein (main.ts, createRenderer). */
+      display: none;
       position: fixed; left: 8px; top: 8px; z-index: 10;
       color: #f2edd8; font: 11px ui-monospace, monospace;
       text-shadow: 1px 1px 0 #06070c; pointer-events: none;
