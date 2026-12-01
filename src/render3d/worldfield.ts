@@ -887,9 +887,11 @@ void main() {
     }
     // Krone: Band 0.75 m unter der Wandkrone (ROCK_KRONE_M 96 px / 128 Texel/m),
     // Fuß: Band 0.875 m über dem Kontakt (ROCK_FUSS_M 112 px) — weiche Maske.
-    float crownMask = vRock.x > 4.5
-      ? 1.0 - smoothstep(0.28, 0.42, dTop)  // AD-R4-2: 2–3-px-Mooskante der Kämme
-      : 1.0 - smoothstep(0.55, 0.75, dTop);
+    float crownMask = 1.0 - smoothstep(0.55, 0.75, dTop);
+    // AD-R4-2 (Ring-Nebel, Versuch 2): Mooskrone der Außenring-Kämme nur als
+    // 2–3-px-Band an der Oberkante (0,42 m ≈ 2 px) statt grüner Flächenquadrate;
+    // Kartenwände (Rolle 1/2) behalten das 0,75-m-Kronenband (bitgleich).
+    if (vRock.x > 4.5) crownMask = 1.0 - smoothstep(0.28, 0.42, dTop);
     float footMask = 1.0 - smoothstep(0.65, 0.875, dBot);
     if (crownMask > 0.001) {
       // Rolle 5: Kronenband horizontal aus der Weltkoordinate sampeln (schmale
