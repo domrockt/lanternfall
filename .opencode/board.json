@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33160,
+  "next": 33286,
   "cards": [
     {
       "id": 1,
@@ -52657,6 +52657,70 @@
       ],
       "created": "2026-12-01T15:33:52Z",
       "updated": "2026-12-01T17:14:34Z"
+    },
+    {
+      "id": 33282,
+      "title": "m11-ui-pause-padrepeat K1: Vorher-Probe Pause-Optionen Repeat",
+      "description": "lane #32463 (Merge 9835bc536): scripts/m11-ui-pause-padrepeat-probe.mjs — synthetisches Gamepad, Pause -> Pausen-OPTIONEN, Stick 1,2 s gehalten, Fokus-Wechsel zaehlen; Kontrolle Titel-Optionen. Vorher belegt: Pausen-Optionsmenue 1 Wechsel/1,2 s (Repeat fehlt), Titel 11, Tap 1, simTimeDelta 0, 0 JS-Fehler. Beleg ~/games/.evidence/m11-ui-pause-padrepeat/vorher/probe-vorher.json + 2 Shots.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T17:37:57Z",
+          "by": "build",
+          "text": "lane #32463, Merge 9835bc536 (Ops-Nachzug: Lane-Spitze nach Fastpath fd2d567d9 nachgezogen)"
+        }
+      ],
+      "created": "2026-12-01T17:37:30Z",
+      "updated": "2026-12-01T17:37:57Z"
+    },
+    {
+      "id": 33283,
+      "title": "m11-ui-pause-padrepeat K2: Fix UI.ts Pause-Options mit Repeat",
+      "description": "lane #32464 (Merge 9835bc536): src/scenes/UI.ts handlePad — gehaltene Aktionen (readGamepadMoveActions) an options.handlePadFrame vor dem 'keine Aktion'-Fruehreturn, lastPadHeld-Priming an allen Oeffnen-Stellen. Nach Merge mit m11-ui-pause-hauptmenue-repeat: Held nur in Pause-/Overlay-Frames abgeleitet, Nav-Kanaele (sync/prime/menuPadStep) unveraendert. Nachher 11-12 Wechsel/1,2 s, Tap 1, simTimeDelta 0.",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T17:37:57Z",
+          "by": "build",
+          "text": "lane #32464, Merge 9835bc536 (Ops-Nachzug: Lane-Spitze nach Fastpath fd2d567d9 nachgezogen)"
+        }
+      ],
+      "created": "2026-12-01T17:37:30Z",
+      "updated": "2026-12-01T17:37:57Z"
+    },
+    {
+      "id": 33284,
+      "title": "m11-ui-pause-padrepeat K3: Test Pause-Options Repeat/Flanke/Pause-Gate",
+      "description": "lane #32465 (Merge 9835bc536): tests/m11-ui-pause-padrepeat.test.ts — 6 Faelle (gehaltener Stick >= 8 Wechsel mit Takt, Flanke/Tap genau 1, Pause-Gate + Prime, Oeffnen-Stellen >= 3). Nach Merge beide Pad-Repeat-Vertraege gruen (m11-ui-pause-padrepeat + ui-pause-hauptmenue-repeat, 20/20).",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T17:37:57Z",
+          "by": "build",
+          "text": "lane #32465, Merge 9835bc536 (Ops-Nachzug: Lane-Spitze nach Fastpath fd2d567d9 nachgezogen)"
+        }
+      ],
+      "created": "2026-12-01T17:37:30Z",
+      "updated": "2026-12-01T17:37:57Z"
+    },
+    {
+      "id": 33285,
+      "title": "m11-ui-pause-padrepeat K4: Nachher-Probe + Abnahme + .lane-done",
+      "description": "lane #32466 (Merge 9835bc536): Nachher-Probe PASS (11-12 Wechsel/1,2 s, Titel 11, Tap 1, 0 JS-Fehler), tsc rc=0, build rc=0, Reviewer PASS, docs/lanes/m11-ui-pause-padrepeat.md aktualisiert. .lane-done bleibt aus main (Ops-Nachzug).",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T17:37:57Z",
+          "by": "build",
+          "text": "lane #32466, Merge 9835bc536 (Ops-Nachzug: Lane-Spitze nach Fastpath fd2d567d9 nachgezogen)"
+        }
+      ],
+      "created": "2026-12-01T17:37:30Z",
+      "updated": "2026-12-01T17:37:57Z"
     }
   ]
 }
