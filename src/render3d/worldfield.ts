@@ -1412,6 +1412,14 @@ export const OUTER_RIDGE_DRIFT_M = 14;
  *  Felsflächen statt achsparalleler Boxen — das war der „Platten-Stapel"-
  *  Eindruck der Reihen (AD-R2/R3). */
 export const OUTER_RIDGE_LEAN_M = 4.5;
+/** AD-Runde 3-Fix: gehashte Blockbreiten der Kamm-Reihen statt eines festen
+ *  3,2-m-Rasters. Variable Footprints (2,0–6,5 m) + höhenskalierte Winkel-
+ *  Neigung brechen den „Dachschindel"-Eindruck (AD R3: gleich große Rauten
+ *  hintereinander). Reine Geometrie, Sim/Kamera unberührt. */
+export const OUTER_RIDGE_WIDTH = { min: 2.0, max: 6.5 } as const;
+/** Winkel-Neigung der Kamm-Kronen (Grad) — auf die Blockhöhe skaliert, damit
+ *  hohe Kämme stärker kippen als flache Felsnasen (natürliche Schichtung). */
+export const OUTER_RIDGE_TILT_DEG = { min: 2, max: 8 } as const;
 export const OUTER_OUTCROPS = {
   minDistM: 3,
   maxDistM: 90,
@@ -1929,16 +1937,21 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     outward: 1 | -1,
     row: (typeof OUTER_RIDGE_ROWS)[number],
   ) => {
-    const n = Math.ceil((to - from) / 3.2);
     // AD-Runde 1, Must-fix 4 („keine Oberflächenstruktur"): die Kämme laufen
     // über den FELS-Pfad (Rolle 1/2, triplanar Wandtextur + Mooskrone + AO-Fuß)
     // statt als flache GULF-Füllfläche — Stein-/Schichtstruktur statt Pappe.
     const ridgeRole = ROCK_ROLE_OUTER_RIDGE;
-    for (let s = 0; s < n; s++) {
+    // AD-Runde 3-Fix: variable Blockbreiten statt festem 3,2-m-Raster — die
+    // Kamm-„Platten" haben jetzt unterschiedliche Footprints (Schindel-Effekt weg).
+    const W = OUTER_RIDGE_WIDTH;
+    let s = 0;
+    for (let tc = from; tc < to; s++) {
+      const w = W.min + (W.max - W.min) * hashR(s, salt ^ 0x41, SEED ^ 0x6b40);
+      const t0 = tc;
+      const t1 = Math.min(to, tc + w);
+      tc = t1;
       // AD-Runde 3: Lücken — die Reihe ist eine Hügelkette, keine Mauer.
       if (hashR(s, salt ^ 0x5c, SEED ^ 0x6b2a) < OUTER_RIDGE_GAP) continue;
-      const t0 = from + ((to - from) * s) / n;
-      const t1 = from + ((to - from) * (s + 1)) / n;
       // AD-Runde 1 („Wellblech-Rhythmus"): jede Reihe wird in einzelne Hügel
       // zerlegt — ~1/3 der Segmente sind Senken (Höhe ×0,35), die Kamm-Linie
       // bricht damit auf und läuft nicht als Sägezahn durch.
@@ -1950,24 +1963,31 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 2 * OUTER_RIDGE_DRIFT_M;
       const depth = row.depthM * (0.6 + 1.0 * hashR(s, salt ^ 0x88, SEED ^ 0x6b1f));
       const at0 = at + dJit;
-      // AD-Runde 3: geneigte Fläche (Krone wandert um ±LEAN gegenüber dem Fuß) —
-      // bricht die achsparallele Boxen-Silhouette der Reihen.
-      const lean = at0 + (hashR(s, salt ^ 0xcc, SEED ^ 0x6b2b) - 0.5) * 2 * OUTER_RIDGE_LEAN_M;
+      // AD-Runde 3-Fix: Neigung als WINKEL (2–8°, mit der Höhe skaliert) statt
+      // fester ±4,5 m — hohe Kämme kippen stärker, flache Felsnasen kaum; die
+      // beiden Kronen-Ecken bekommen zusätzlichen Jitter (0,15–0,3 m). Dadurch
+      // variieren Silhouette UND Lichtneigung je Block (kein Einheits-Rhombus).
+      const tl = OUTER_RIDGE_TILT_DEG;
+      const tiltDeg = tl.min + (tl.max - tl.min) * hashR(s, salt ^ 0xcc, SEED ^ 0x6b2b);
+      const tiltSign = hashR(s, salt ^ 0xcd, SEED ^ 0x6b2c) < 0.5 ? -1 : 1;
+      const leanBase = at0 + tiltSign * Math.tan((tiltDeg * Math.PI) / 180) * h;
+      const leanA = leanBase + (hashR(s, salt ^ 0xce, SEED ^ 0x6b2d) - 0.5) * 0.6;
+      const leanB = leanBase + (hashR(s, salt ^ 0xcf, SEED ^ 0x6b2e) - 0.5) * 0.6;
       const faceTint = row.faceTint * (0.85 + 0.3 * hashR(s, salt ^ 0x99, SEED ^ 0x6b20));
       const crestTint = row.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0xaa, SEED ^ 0x6b21));
       if (axis === "x") {
         // Kamm-Face zur Karte (+x bei West-Kamm), Deckfläche nach außen
         const mark = buf.pos.length / 3;
-        barrierQuad(buf, [at0, floorY, t0], [at0, floorY, t1], [lean, floorY + h, t1], [lean, floorY + h, t0], [-outward, 0, 0], faceTint);
+        barrierQuad(buf, [at0, floorY, t0], [at0, floorY, t1], [leanB, floorY + h, t1], [leanA, floorY + h, t0], [-outward, 0, 0], faceTint);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, ridgeRole, floorY + h, floorY);
         const mark2 = buf.pos.length / 3;
         barrierQuad(
           buf,
-          [lean, floorY + h, t0],
-          [lean, floorY + h, t1],
-          [lean + outward * depth, floorY + h * 0.7, t1],
-          [lean + outward * depth, floorY + h * 0.7, t0],
+          [leanA, floorY + h, t0],
+          [leanB, floorY + h, t1],
+          [leanB + outward * depth, floorY + h * 0.7, t1],
+          [leanA + outward * depth, floorY + h * 0.7, t0],
           [0, 1, 0],
           crestTint,
         );
@@ -1975,16 +1995,16 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         barrierRock(buf, mark2, ridgeRole, floorY + h, floorY);
       } else {
         const mark = buf.pos.length / 3;
-        barrierQuad(buf, [t0, floorY, at0], [t1, floorY, at0], [t1, floorY + h, lean], [t0, floorY + h, lean], [0, 0, -outward], faceTint);
+        barrierQuad(buf, [t0, floorY, at0], [t1, floorY, at0], [t1, floorY + h, leanB], [t0, floorY + h, leanA], [0, 0, -outward], faceTint);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, ridgeRole, floorY + h, floorY);
         const mark2 = buf.pos.length / 3;
         barrierQuad(
           buf,
-          [t0, floorY + h, lean],
-          [t1, floorY + h, lean],
-          [t1, floorY + h * 0.7, lean + outward * depth],
-          [t0, floorY + h * 0.7, lean + outward * depth],
+          [t0, floorY + h, leanA],
+          [t1, floorY + h, leanB],
+          [t1, floorY + h * 0.7, leanB + outward * depth],
+          [t0, floorY + h * 0.7, leanA + outward * depth],
           [0, 1, 0],
           crestTint,
         );

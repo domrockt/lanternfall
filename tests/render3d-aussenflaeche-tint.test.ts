@@ -25,6 +25,8 @@ import {
   OUTER_RIDGE_DRIFT_M,
   OUTER_RIDGE_GAP,
   OUTER_RIDGE_ROWS,
+  OUTER_RIDGE_TILT_DEG,
+  OUTER_RIDGE_WIDTH,
   VOID_FLOOR_EXTENT_M,
   VOID_FLOOR_TINT,
   outerFloorTintAt,
@@ -113,6 +115,18 @@ describe("aussenflaeche-tint: Gelände-Struktur statt Reihen (AD-Runde 3)", () =
   it("Kamm-Fuß streut lateral (kein durchlaufender Sägezahn)", () => {
     expect(OUTER_RIDGE_DRIFT_M).toBeGreaterThan(0);
     expect(OUTER_RIDGE_DRIFT_M).toBeLessThan(OUTER_RIDGE_ROWS[1].distM);
+  });
+
+  it("Blöcke haben variable Footprints + Winkel-Neigung (kein Einheits-Rhombus)", () => {
+    // AD-Runde 3-Fix: gehashte Blockbreiten statt 3,2-m-Raster.
+    expect(OUTER_RIDGE_WIDTH.max).toBeGreaterThan(OUTER_RIDGE_WIDTH.min);
+    expect(OUTER_RIDGE_WIDTH.min).toBeGreaterThan(1);
+    // mind. Faktor 2,5 Spreizung der Breiten (sonst wieder Einheitsschindel).
+    expect(OUTER_RIDGE_WIDTH.max / OUTER_RIDGE_WIDTH.min).toBeGreaterThanOrEqual(2.5);
+    // Neigung als Winkel 2–8°, mit der Höhe skaliert.
+    expect(OUTER_RIDGE_TILT_DEG.min).toBeGreaterThanOrEqual(2);
+    expect(OUTER_RIDGE_TILT_DEG.max).toBeLessThanOrEqual(8);
+    expect(OUTER_RIDGE_TILT_DEG.max).toBeGreaterThan(OUTER_RIDGE_TILT_DEG.min);
   });
 
   it("Gestreute Felsblöcke: Größen/Höhen plausibel, Tints wie die Kämme", () => {
