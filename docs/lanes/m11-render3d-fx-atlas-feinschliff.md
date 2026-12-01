@@ -1,0 +1,73 @@
+# Lane m11-render3d-fx-atlas-feinschliff (01.12.)
+
+Ziel (Briefing): die zwei von der Vorgänger-Lane (`m11-render3d-fx-atlas-pixel`,
+Commit `f560e245`) belegten Restmängel der 83 FX-Sprites beheben — **ohne
+Formwechsel** und ohne die 83/83-Korridore (1–5) zu reißen:
+
+1. Einzelpixel-Inseln/Despeckle in den Streu-Sprites (Inseln ≤ 2 px entfernen,
+   BBox halten).
+2. `storm-blitz-f0`: im M25-Bild nur eine dünne helle Linie vor grauen
+   Skeletten → dunkler Rand 1 px breiter / Mittelton-Anteil höher, Form bleibt.
+
+NICHT anfassen (fremde Claims): `src/render3d/fx.ts` (Lane
+`m11-render3d-fx-lod-fenster`), FX-Lichttöne in `src/palette.ts`.
+Nicht als Beleg verwenden: `sheet-83-nachher2.png` / `crop4x-nachher2-*`
+(05:46, als VERWORFEN markiert).
+
+Werkzeug (vorhanden, erweitert): `scripts/m11-fx-atlas-pixel-rebake.mjs`
+(Modi `--census`, `--bake`; Despeckle + Storm-Rand + Ringband-Glättung sind im
+Bake-Pfad, deterministisch, ein Lauf). Test: `tests/render3d-fx-atlas-pixel.test.ts`.
+
+---
+
+## K1 — Baseline (festgeschrieben VOR dem Fix)
+
+Lauf: `node scripts/m11-fx-atlas-pixel-rebake.mjs --census --tag=baseline`
+(Island-Zensus 8-Konnektivität, α-Cut 64, effektives 128er-Raster; Storm-Kante
+auf dem M25-Still 1280×720 der Vorgänger-Lane).
+
+Belege (nicht in git): `~/games/.evidence/m11-render3d-fx-atlas-feinschliff/fx-atlas-census-baseline.json`
+
+### Insel-Zensus (83 Sprites, Baseline)
+
+| Kennzahl | Baseline |
+|---|---|
+| Sprites mit Inseln ≤ 2 px | **38/83** |
+| Inseln ≤ 2 px gesamt | **391** |
+| max. Inseln je Sprite | 37 (`frost-nova-ring-f7`) |
+| `frost-nova-ring-f0` | 32 Inseln, davon **18 ≤ 2 px** (30 ≤ 4 px) |
+| `soul-beacon-aura-f0` | 22 Inseln, davon **14 ≤ 2 px** |
+| `wrath-pendulum-ringschlag-f0` | 22 Inseln, davon **11 ≤ 2 px** |
+| `storm-blitz-f0` | 1 Insel, 0 ≤ 2 px (BBox 29,3,70,123) |
+
+### Ringband-Flecken (`thunder-seal-bodensiegel`, Annulus ≥ 0,62·R)
+
+Zensus: sichtbares Pixel, dessen Ton nicht der 3×3-Mehrheitston ist, als Cluster
+(8-Konnektivität); „Fleck > 4 px" = Cluster-BBox-Kante > 4 px.
+
+| Sprite | Cluster | davon Kante > 4 px | max. Kante |
+|---|---|---|---|
+| `thunder-seal-bodensiegel-f0` | 216 | **54** | 23 |
+| `thunder-seal-bodensiegel-f1` | 232 | **47** | 24 |
+| `thunder-seal-bodensiegel-f2` | 228 | **62** | 21 |
+| `thunder-seal-bodensiegel-f3` | 241 | **55** | 22 |
+
+### Storm-Kante auf dem M25-Bild (1280×720)
+
+Quelle: `~/games/.evidence/m11-render3d-fx-zielbild-abnahme/still-merge-storm.png`
++ Probe `m11-fx-zielbild-ad-merge.json` (Region `effects.storm.region`,
+218×218 px), Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+— gültig (kein SwiftShader), 0 JS-Fehler.
+
+| Kennzahl | Baseline |
+|---|---|
+| Skelett-Mittelton (Median Luma) | 71,16 |
+| Kern-Luma (hellste 2 %) | 163,50 |
+| Ring-Luma (1–2 px um Kern) | 128,72 |
+| **Rand-Kontrast (Kern−Ring)/Ring** | **+27,03 %** |
+| Linienbreite (Median Läufe ≥ Skelett+30) | 6 px |
+| Kern-Pixel / Ring-Pixel | 952 / 8332 |
+
+**Zielwert K4 (aus dieser Baseline, nicht nachträglich gesenkt):**
+Rand-Kontrast **≥ +35,1 %** (= Baseline + 30 %) bei gleicher Form (BBox ±15 %)
+und AD ≥ 4/5.
