@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32695,
+  "next": 32714,
   "cards": [
     {
       "id": 1,
@@ -51093,110 +51093,60 @@
       "updated": "2026-12-01T14:51:21Z"
     },
     {
-      "id": 32689,
-      "title": "m11-render3d-simsource-debug-spawn K0: VERIFY-FIRST Debug-API/Seed-Ist",
-      "description": "Belegen, was src/render3d/simSource.ts heute an Debug-API exportiert (__lf3dSimBind, debug*-Methoden, Spawn-Pfade) und welchen Seed/RNG-Hebel die echte Spawn-Kette nutzt. Abnahme: Doku-Absatz mit Signaturen + Zitaten (Datei:Zeile) + Entscheidung, ob K1-K3 Restdefizit bleiben.",
-      "column": "review",
-      "assignee": "engine-dev",
-      "notes": [
-        {
-          "at": "2026-12-01T15:02:14Z",
-          "by": "build",
-          "text": "todo → doing: K0 VERIFY-FIRST gestartet"
-        },
-        {
-          "at": "2026-12-01T15:28:31Z",
-          "by": "build",
-          "text": "doing → review: Commit 12d7722a9 – K0-Doku (Debug-API-Ist, kein Nicht-Boss-Spawn-Hook)."
-        }
-      ],
-      "created": "2026-12-01T15:02:04Z",
-      "updated": "2026-12-01T15:28:31Z"
-    },
-    {
-      "id": 32690,
-      "title": "m11-render3d-simsource-debug-spawn K1: VORHER-Probe 1280x720 sichtbare Gegner im Laternenkreis",
-      "description": "scripts/m11-debug-spawn-near-player-probe.mjs: 1280x720, ?sim=bind + Kamera game, fester Seed, zaehlt sichtbare Gegner im Laternenkreis (Messmethodik der Lesbarkeits-Lanes nur lesen). Abnahme: VORHER-Wert + PNG-Beleg nach ~/games/.evidence/ dokumentiert, Commit VOR dem Fix.",
-      "column": "review",
-      "assignee": "engine-dev",
-      "notes": [
-        {
-          "at": "2026-12-01T15:28:31Z",
-          "by": "build",
-          "text": "todo → review: Commit aa1324b08 – K1 Probe+Beleg, VORHER 13 Nahband / 7-9 <=9m, '0' war Level-Up-Modal."
-        }
-      ],
-      "created": "2026-12-01T15:02:04Z",
-      "updated": "2026-12-01T15:28:31Z"
-    },
-    {
-      "id": 32691,
-      "title": "m11-render3d-simsource-debug-spawn K2: Fix debugSpawnEnemyNearPlayer(typ,n,seed) in simSource.ts",
-      "description": "Deterministisch n Gegner eines Typs im Ring 3-8 m um die Spielerpose, begehbare Zellen (kein Wasser/ausserhalb), kein Eingriff in Tick/Wellen-Generator, nur ueber Debug-Bindung erreichbar. Abnahme: tsc rc=0, Signaturen in Doku.",
-      "column": "review",
-      "assignee": "engine-dev",
-      "notes": [
-        {
-          "at": "2026-12-01T15:28:02Z",
-          "by": "build",
-          "text": "todo → doing: K2 Fix startet"
-        },
-        {
-          "at": "2026-12-01T15:31:10Z",
-          "by": "build",
-          "text": "doing → review: Commit 146c0f50e – Hook in simSource.ts, tsc rc=0."
-        }
-      ],
-      "created": "2026-12-01T15:02:04Z",
-      "updated": "2026-12-01T15:31:10Z"
-    },
-    {
-      "id": 32692,
-      "title": "m11-render3d-simsource-debug-spawn K3: Test debug-spawn (a-e) gruen",
-      "description": "tests/render3d-simsource-debug-spawn.test.ts pinnt: genau n Gegner des Typs; Distanzen in [3,8] m; gleicher Seed = identische Positionen; ohne Aufruf Sim-Zustands-Hash unveraendert; unbekannter Typ = klarer Fehler/No-op statt Crash. Abnahme: npx vitest run Datei rc=0.",
-      "column": "review",
-      "assignee": "engine-dev",
-      "notes": [
-        {
-          "at": "2026-12-01T15:31:10Z",
-          "by": "build",
-          "text": "todo → review: Commit 4755f538c – Test a-e 5/5 gruen."
-        }
-      ],
-      "created": "2026-12-01T15:02:04Z",
-      "updated": "2026-12-01T15:31:10Z"
-    },
-    {
-      "id": 32693,
-      "title": "m11-render3d-simsource-debug-spawn K4: NACHHER >=10 Gegner im Laternenkreis + Gates",
-      "description": "Gleiche Probe nach Fix: >=10 Gegner im Laternenkreis, 0 JS-Fehler, tsc rc=0, build rc=0, Suite gruen; shots/abnahme/m11-debug-spawn-1280x720.png als Beweisbild. Abnahme: Zahlen + Shot + AD-Hinweis (nur Belegfaehigkeit).",
+      "id": 32709,
+      "title": "m11-palette-fx-licht-gruppe: K1 Inventar FX-Licht-Toene + VORHER-Shot",
+      "description": "Alle FX-Licht-Toene in src/palette.ts per grep (FX/LICHT/LIGHT/PAL) inventarisieren, Ist-Anzahl distinkter Toene + Verwendungsstellen (Datei:Zeile) in docs/lanes/m11-palette-fx-licht-gruppe.md; VORHER-Shot 1280x720 (?sim=bind, --wait 4000) nach shots/abnahme/ + lumaMean in Lane-Doku. KEIN Spielcode-Edit. Abnahme: Inventartabelle + Shot + lumaMean im Commit, tsc rc=0.",
       "column": "doing",
-      "assignee": "engine-dev",
+      "assignee": "vfx-artist",
       "notes": [
         {
-          "at": "2026-12-01T15:31:02Z",
+          "at": "2026-12-01T15:29:01Z",
           "by": "build",
-          "text": "todo → doing: K4 NACHHER-Probe + Gates"
+          "text": "todo → doing: Start: Inventar palette.ts + FX-Licht-Verwendungsstellen, VORHER-Shot."
         }
       ],
-      "created": "2026-12-01T15:02:04Z",
-      "updated": "2026-12-01T15:31:02Z"
+      "created": "2026-12-01T15:28:57Z",
+      "updated": "2026-12-01T15:29:01Z"
     },
     {
-      "id": 32694,
-      "title": "m11-render3d-simsource-debug-spawn K5: Lane-Doku + .lane-done",
-      "description": "docs/lanes/m11-render3d-simsource-debug-spawn.md (API-Signatur, Grenzen, Vorher/Nachher, Nutzungshinweis fuer Folge-Lanes) + .lane-done mit Kernzahlen. Abnahme: Commit, Lane-Doku nennt Vorher/Nachher + Gates.",
-      "column": "doing",
-      "assignee": "engine-dev",
-      "notes": [
-        {
-          "at": "2026-12-01T15:35:37Z",
-          "by": "build",
-          "text": "todo → doing: K5 Doku + .lane-done"
-        }
-      ],
-      "created": "2026-12-01T15:02:04Z",
-      "updated": "2026-12-01T15:35:37Z"
+      "id": 32710,
+      "title": "m11-palette-fx-licht-gruppe: K2 FX_LIGHT-Gruppe in src/palette.ts",
+      "description": "Nur src/palette.ts: Export FX_LIGHT (Array von PAL-Indizes, max 10 Eintraege) + FX_LIGHT_MAX; Werte = bestehende Töne unveraendert, keine neuen Farben, kein Tuning. Aenderung ist rein deklarativ (keine Renderpfad-Aenderung). Abnahme: npx tsc --noEmit rc=0, PAL unveraendert (diff zeigt nur additive Zeilen), <='10 Eintraege.",
+      "column": "todo",
+      "assignee": "vfx-artist",
+      "notes": [],
+      "created": "2026-12-01T15:28:57Z",
+      "updated": "2026-12-01T15:28:57Z"
+    },
+    {
+      "id": 32711,
+      "title": "m11-palette-fx-licht-gruppe: K3 Test tests/palette-fx-licht-gruppe.test.ts",
+      "description": "Test: (a) FX_LIGHT existiert und <=10 eindeutige PAL-Indizes, (b) jeder Wert ist gueltiger 0xRRGGBB aus PAL, (c) Quell-Pin: in palette.ts stehen ausserhalb von PAL/C/FX_LIGHT keine Hex-Farbtoken (0xrrggbb), (d) bestehende tests/palette*.test.ts bleiben unveraendert und gruen. Abnahme: npx vitest run tests/palette-fx-licht-gruppe.test.ts gruen + bestehende Palette-Tests gruen.",
+      "column": "todo",
+      "assignee": "vfx-artist",
+      "notes": [],
+      "created": "2026-12-01T15:28:57Z",
+      "updated": "2026-12-01T15:28:57Z"
+    },
+    {
+      "id": 32712,
+      "title": "m11-palette-fx-licht-gruppe: K4 NACHHER-Shot + Pixeldiff + Gates",
+      "description": "Gleicher Shot 1280x720 ?sim=bind --wait 4000 nach dem Umbau; Pixeldiff gegen K1: Anteil Pixel mit |dLuma|>2 <= 0,5 %, lumaMean +-0,5. Gates: tsc rc=0, npm run build rc=0, Suite gruen, 0 JS-Fehler, Renderer Mesa iGPU. Abnahme: Diff-JSON/Zahlen in Lane-Doku + Shot committed.",
+      "column": "todo",
+      "assignee": "vfx-artist",
+      "notes": [],
+      "created": "2026-12-01T15:28:57Z",
+      "updated": "2026-12-01T15:28:57Z"
+    },
+    {
+      "id": 32713,
+      "title": "m11-palette-fx-licht-gruppe: K5 Lane-Doku + GAME.md-Satz + .lane-done",
+      "description": "docs/lanes/m11-palette-fx-licht-gruppe.md: Inventar vorher/nachher, Toenliste, Diff-Zahlen, fertiger GAME.md-Satz (1-2 Zeilen: FX-Licht nutzt ausschliesslich FX_LIGHT, max 10 Toene, kein Rebake) zur Merge-Uebernahme, offene Befunde (FX-Licht-Literale ausserhalb palette.ts). Abnahme: Doku vollstaendig + .lane-done committed.",
+      "column": "todo",
+      "assignee": "vfx-artist",
+      "notes": [],
+      "created": "2026-12-01T15:28:57Z",
+      "updated": "2026-12-01T15:28:57Z"
     }
   ]
 }
