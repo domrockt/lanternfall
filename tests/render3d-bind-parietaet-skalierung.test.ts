@@ -53,3 +53,47 @@ describe("K1 Gegner-Tempo: Spawner-SSOT im Spielermodus", () => {
     );
   });
 });
+
+describe("K2 XP-Modifikator: grantXp gewichtet mit xpPct (Run.ts:1646)", () => {
+  const GEM = 4; // < xpToNext(1) = 8 → kein Level-Up, reiner XP-Gewinn
+
+  it("Kael (xpPct −25) bekommt 75 % des Betrags, xpPct 0 bleibt unverändert", () => {
+    expect(CHARACTERS.kael.mods.xpPct).toBe(-25);
+    const kael = createSimBindSource(SIM_BIND_SEED, { combat: "player" });
+    const k0 = kael.xp;
+    kael.grantXp(GEM);
+    const kaelGain = kael.xp - k0;
+    expect(kaelGain).toBeCloseTo(GEM * 0.75, 12);
+
+    // Mira hat xpPct 0 → Rohbetrag (Kampf-aus-Quelle als mod-freie Referenz;
+    // der echte Wechsel folgt in K3 über setPlayerCharacter).
+    const free = createSimBindSource(SIM_BIND_SEED, {});
+    const f0 = free.xp;
+    free.grantXp(GEM);
+    const miraGain = free.xp - f0;
+    expect(miraGain).toBe(GEM);
+    expect(kaelGain / miraGain).toBeCloseTo(0.75, 12);
+  });
+
+  it("Level-2-Zeitpunkt folgt der Formel: 11 Gems (Kael) statt 8 (xpPct 0)", () => {
+    const need = (src: ReturnType<typeof createSimBindSource>): number => {
+      let n = 0;
+      while (src.level < 2 && n < 100) {
+        src.grantXp(1);
+        n++;
+      }
+      return n;
+    };
+    expect(need(createSimBindSource(SIM_BIND_SEED, {}))).toBe(xpToNext(1)); // 8 × 1 XP
+    expect(need(createSimBindSource(SIM_BIND_SEED, { combat: "player" }))).toBe(
+      Math.ceil(xpToNext(1) / 0.75), // 11 × 0,75 XP
+    );
+  });
+
+  it("Bot-Pfad ohne Charakter-Mod bleibt bitgleich (Rohbetrag)", () => {
+    const bot = createSimBindSource(SIM_BIND_SEED, { combat: "bot" });
+    const b0 = bot.xp;
+    bot.grantXp(GEM);
+    expect(bot.xp - b0).toBe(GEM);
+  });
+});

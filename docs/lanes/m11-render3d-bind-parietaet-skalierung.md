@@ -71,7 +71,20 @@ und Elite-Paket mitgeprüft). Probe-Nachher: `probe-k1.json` (speed true).
 
 ## K2 — XP-Modifikator (Fix)
 
-_folgt_
+`grantXp` rechnet im Spielermodus `gain = Math.max(0, amount * (1 + xpPct / 100))`
+— exakt die Run-SSOT `src/scenes/Run.ts:1646`; `xpPct` kommt aus
+`CHARACTERS[this.playerCharacter].mods.xpPct` (SSOT `src/data/characters.ts:32`,
+Kael −25). Bot/`combat=0`: Rohbetrag (bitgleich, keine Charakter-Wahl im Pfad).
+
+| Fall (`grantXp(4)`, Level 1) | vorher | nachher | Soll |
+|---|---|---|---|
+| kael (xpPct −25) | +4 | **+3** | 3 |
+| mira (xpPct 0) | +4 | +4 (nach K3) | 4 |
+| Ratio kael/mira | 1,0 | **0,75** | 0,75 |
+| Gems bis Level 2 (1 XP/Gem) | 8 | **11** (kael) / 8 (mira) | ⌈8/0,75⌉ |
+
+Pin: `tests/render3d-bind-parietaet-skalierung.test.ts` K2-Block (Kael = 75 %,
+xpPct 0 unverändert, Level-2-Zeitpunkt = Formel, Bot-Rohbetrag).
 
 ## K3 — Charakterwechsel-API (Fix)
 

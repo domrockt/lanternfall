@@ -80,7 +80,7 @@ import {
   bossSpeedFor,
   stepBossDirector,
 } from "../sim/systems-boss";
-import type { EnemyId, PassiveId } from "../data/types";
+import type { CharacterId, EnemyId, PassiveId } from "../data/types";
 import type { WeaponDef } from "../data/types";
 import { SeededRng } from "../logic/rng";
 import { SpatialHash } from "../systems/SpatialHash";
@@ -598,6 +598,13 @@ export class SimBindSource implements SimSource {
   private readonly gems = new GemDirectorSoA();
   /** Aufsammelradius in px (Bot: Basis × Charm; Spieler: effectivePickupRadius). */
   private pickupRadiusPx = PICKUP_RADIUS_BASE_PX;
+  /**
+   * Aktiver Charakter des Spielermodus (K2/K3 m11-render3d-bind-parietaet-
+   * skalierung): vormals die Konstante BIND_PLAYER_CHARACTER. Startwert = der
+   * erste sichtbare Held (hero.ts HERO_IDS[0] = "kael"); setPlayerCharacter()
+   * tauscht ihn zur Laufzeit (Build + Mods neu, kein Level-Up, keine Welle).
+   */
+  private playerCharacter: CharacterId = BIND_PLAYER_CHARACTER;
   /** Spieler-Build (nur "player"): eigener Build, solange kein Ziel registriert.. */
   private playerBuild: ProgressionBuild | null = null;
   /** Zuletzt abgeleitete Build-Referenz (Builds sind immutable → Ref-Vergleich). */
@@ -1659,7 +1666,15 @@ export class SimBindSource implements SimSource {
    */
   grantXp(amount: number): void {
     const before = this.xpState.level;
-    const res = applyXp(this.xpState, amount);
+    // K2 (m11-render3d-bind-parietaet-skalierung): v1-/Run-SSOT gewichtet XP
+    // mit dem Charakter-Mod — src/scenes/Run.ts:1646 rechnet
+    // `Math.max(0, amount * (1 + xpPct / 100))`; Mod-Quelle ist dieselbe
+    // Charakter-SSOT (src/data/characters.ts). Bot/aus haben keine
+    // Charakter-Wahl in diesem Pfad und behalten den Rohbetrag (bitgleich).
+    const xpPct =
+      this.combatMode === "player" ? (CHARACTERS[this.playerCharacter].mods.xpPct ?? 0) : 0;
+    const gain = Math.max(0, amount * (1 + xpPct / 100));
+    const res = applyXp(this.xpState, gain);
     this.xpState.level = res.level;
     this.xpState.xp = res.xp;
     this.xpState.pendingLevelUps = 0;
