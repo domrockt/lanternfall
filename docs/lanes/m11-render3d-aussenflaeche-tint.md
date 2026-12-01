@@ -40,9 +40,28 @@ Gate gegen das **Vorher-JSON derselben Probe**, rechte Bildhälfte:
 Mess-Skript-Limit: max. 2 Edit-Iterationen nach dem ersten Lauf (Argus-Regel);
 eine Wiederholung der Messung, dann verbindlich auswerten.
 
-## K1 — Vorher-Beleg
+## K1 — Vorher-Beleg (Commit 1 der Lane)
 
-(folgt nach dem Lauf)
+Probe-Lauf `--tag vorher`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)` (kein SwiftShader), 0 JS-Fehler, 1280×720.
+
+| Metrik | links (x<640) | rechts (x≥640) |
+|---|---|---|
+| `flatShare` | 0,2316 | **0,4135** |
+| `distinctColors` (≥0,02 %) | 746 | **710** |
+| `rawDistinct` | 20 967 | 14 762 |
+| `lumaMean` | 43,88 | 37,75 |
+| `lumaStd` | 21,77 | **17,19** |
+| `edgeDensity` | 0,0414 | **0,0188** |
+
+Befund deckt das AD-Muster: die rechte Hälfte hat den größten Anteil in einer
+einzigen Luma-Band (41,4 %) und nur 44 % der Kantendichte der linken Hälfte —
+die plane Außenfläche. Belege: `~/games/.evidence/m11-render3d-aussenflaeche-tint/vorher-overview.{png,json}`,
+Abnahme-Bild `shots/abnahme/m11-aussenflaeche-tint-vorher-overview.png`.
+
+**Daraus die konkreten Soll-Werte der Gates (rechte Hälfte):**
+`flatShare ≤ 0,2895` · `distinctColors ≥ 1065` · `lumaStd ≥ 25,79` ·
+`edgeDensity ≥ 0,0188`.
 
 ## K2 — Fix
 
