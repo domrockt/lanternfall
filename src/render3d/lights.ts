@@ -156,9 +156,14 @@ export const LANTERN_HEIGHT = 1.7;
 /** Basis-Intensität des PointLights (vorher 2,8 — ging im Nacht-Exposure-Stand
  *  unter, K1-Vorher dieser Lane). Decay 1,8 → 1,6: der Pool erreicht den Boden
  *  unter dem Held noch klar (Requisiten-Reaktion). */
-const LANTERN_INTENSITY = 4.5;
-const LANTERN_DIST = 15;
-const LANTERN_DECAY = 1.6;
+const LANTERN_INTENSITY = 1.6;
+/** Lane m11-look-toon-lichtbaender (Hebel 2): der glatte 15-m-Kreis ist der
+ *  Ursache-Kanal der „riesigen weichen Orange-Scheibe" (K0). Das PointLight
+ *  bleibt als Grundfüllung INNERHALB des Lichtpools; die Lichtstruktur kommt
+ *  aus den gequantelten Toon-Bändern (materials.ts applyToonBands,
+ *  TOON_POOL_RADIUS_M = 5,6 m, Lookdev `lightAt`). */
+const LANTERN_DIST = TOON_POOL_RADIUS_M;
+const LANTERN_DECAY = 2;
 /** Flacker-Frequency der Laterne (vorher 7 Hz @ ±0,14). */
 const LANTERN_FLICKER_HZ = 7;
 const LANTERN_FLICKER_AMP = 0.16;
@@ -949,6 +954,11 @@ export class LightsRig {
   fireflyActiveCount = 0;
   /** K3-Beleg: wie viele Materialien mit der Laterne-Reaktion gepatcht sind. */
   lanternReactionCount = 0;
+  /** Hebel 2 (m11-look-toon-lichtbaender): wie viele MeshToonMaterialien die
+   *  gequantelten Lichtbänder tragen (Boden/Props/Bosse). */
+  toonBandCount = 0;
+  /** Geteilte Band-Uniforms (Referenz an jeden gepatchten Toon-Shader). */
+  readonly toonBands: ToonBandUniforms = toonBandUniforms();
   /** K1 (pilz-punktlicht): ≤ 3 echte Punktlichter an Leuchtpilz-Clustern. */
   readonly pilzLights: THREE.PointLight[] = [];
   private readonly pilzUniforms: PilzUniforms = {
@@ -1199,6 +1209,11 @@ export class LightsRig {
     // Position + Flacker-Gain in die geteilten Uniforms (Referenz-geteilt).
     this.lanternUniforms.uLanternPos.value.copy(this.lantern.position);
     this.lanternUniforms.uLanternParams.value.x = LANTERN_REACTION_GAIN * (1 + flicker);
+
+    // Hebel 2: dieselbe Position/Flacker in die geteilten Band-Uniforms der
+    // Toon-Materialien (Boden/Props) — ein Schreibvorgang, alle Shader folgen.
+    this.toonBands.uBandLanternPos.value.copy(this.lantern.position);
+    this.toonBands.uBandLanternParams.value.y = 1 + flicker;
 
     // Akzent-Lichter flackern mit Phase (kein Synchron-Flirren), Basis ACCENT_INTENSITY
     for (let i = 0; i < this.accents.length; i++) {
@@ -1503,6 +1518,9 @@ export class LightsRig {
     this.sceneRef.traverse((o) => {
       if (isLanternPostMesh(o)) postMeshes.push(o as THREE.InstancedMesh);
       else if (isPilzMesh(o)) pilzMeshes.push(o as THREE.InstancedMesh);
+      // Hebel 2 (look-toon): Toon-Materialien (Boden/Props/Bosse) auf die
+      // gequantelten Laternen-Lichtbänder patchen.
+      this.patchToonBandsOf((o as THREE.Mesh).material);
       // Welt-Materials: geteilte Mood-Uniforms auf Moor-Stimmung ziehen (einmalig)
       const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
       if (mat && mat.uniforms) {
@@ -1604,6 +1622,9 @@ export class LightsRig {
     if (this.patchTick % MATERIAL_PATCH_INTERVAL_FRAMES !== 1) return;
     this.sceneRef.traverse((o) => {
       const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+      // Hebel 2 (look-toon): Bänder auch für Materialien, die erst nach dem
+      // Bind-Fenster auftauchen (Chunks/Props streamen nach).
+      this.patchToonBandsOf((o as THREE.Mesh).material);
       if (mat && mat.uniforms) {
         if (this.patchLanternReaction(mat)) this.lanternReactionCount++;
         // K3 (glow-punktlicht): Streulicht der Glühwürmchen-Punktlichter in
@@ -1730,8 +1751,19 @@ export class LightsRig {
    * Saubere Fix-Stelle wäre materials.ts (fremder Claim) — Bedarf ist in
    * /home/ai/games/.dispatch/requests.md eingetragen.
    */
-  private patchLanternReaction(mat: THREE.Material): boolean {
-    if (mat.userData.lfLanternRejected) return false;
+  /** Hebel 2 (m11-look-toon-lichtbaender): patcht das/die Material(ien) eines
+   *  Meshes auf die gequantelten Toon-Lichtbänder (MeshToonMaterial — Boden,
+   *  Props, Bosse). Idempotent über mat.userData.lfToonBands. */
+  private patchToonBandsOf(mat: THREE.Material | THREE.Material[] | undefined): void {
+    if (!mat) return;
+    if (Array.isArray(mat)) {
+      for (const m of mat) if (applyToonBands(m, this.toonBands)) this.toonBandCount++;
+      return;
+    }
+    if (applyToonBands(mat, this.toonBands)) this.toonBandCount++;
+  }
+
+  private patchLanternReaction(mat: THREE.Material): boolean {    if (mat.userData.lfLanternRejected) return false;
     const sm = mat as THREE.ShaderMaterial;
     const src = sm.fragmentShader;
     if (!applyLanternReaction(mat, this.lanternUniforms)) return false;
