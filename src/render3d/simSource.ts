@@ -44,7 +44,7 @@ import {
   type EnemyMoveParams,
 } from "../sim/systems-movement";
 import { advanceSpawnBudget, elitePackCount, pickEnemy, ringSpawnOffsets } from "../sim/systems-waves";
-import { dawnFinished, enemyHpScale, maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
+import { dawnFinished, enemyHpScale, enemySpeedScale, maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
 import { EVOLUTIONS } from "../data/evolutions";
 import { PASSIVES } from "../data/passives";
 import { WEAPONS } from "../data/weapons";
@@ -80,7 +80,7 @@ import {
   bossSpeedFor,
   stepBossDirector,
 } from "../sim/systems-boss";
-import type { EnemyId, PassiveId } from "../data/types";
+import type { CharacterId, EnemyId, PassiveId } from "../data/types";
 import type { WeaponDef } from "../data/types";
 import { SeededRng } from "../logic/rng";
 import { SpatialHash } from "../systems/SpatialHash";
@@ -165,10 +165,13 @@ export const BIND_LEVELUP_RNG_SALT = 0x5f3a2c11;
  * Start-Build des Spielermodus — Parität zum v1-Start
  * (src/systems/LevelUpSystem.ts:21-23 `addWeapon(startWeapon, 1)` für den
  * gewählten Charakter). Neue Kopie je Aufruf (addWeaponSlot klont).
+ * K3 (m11-render3d-bind-parietaet-skalierung): `character` ist die Wahl der
+ * Quelle (Default = bisheriger Startheld, damit Aufrufer ohne Argument
+ * bitgleich bleiben).
  */
-export function playerStartBuild(): ProgressionBuild {
+export function playerStartBuild(character: CharacterId = BIND_PLAYER_CHARACTER): ProgressionBuild {
   return {
-    weapons: addWeaponSlot([], CHARACTERS[BIND_PLAYER_CHARACTER].startWeapon, 1),
+    weapons: addWeaponSlot([], CHARACTERS[character].startWeapon, 1),
     passives: [],
   };
 }
@@ -598,6 +601,13 @@ export class SimBindSource implements SimSource {
   private readonly gems = new GemDirectorSoA();
   /** Aufsammelradius in px (Bot: Basis × Charm; Spieler: effectivePickupRadius). */
   private pickupRadiusPx = PICKUP_RADIUS_BASE_PX;
+  /**
+   * Aktiver Charakter des Spielermodus (K2/K3 m11-render3d-bind-parietaet-
+   * skalierung): vormals die Konstante BIND_PLAYER_CHARACTER. Startwert = der
+   * erste sichtbare Held (hero.ts HERO_IDS[0] = "kael"); setPlayerCharacter()
+   * tauscht ihn zur Laufzeit (Build + Mods neu, kein Level-Up, keine Welle).
+   */
+  private playerCharacter: CharacterId = BIND_PLAYER_CHARACTER;
   /** Spieler-Build (nur "player"): eigener Build, solange kein Ziel registriert.. */
   private playerBuild: ProgressionBuild | null = null;
   /** Zuletzt abgeleitete Build-Referenz (Builds sind immutable → Ref-Vergleich). */
@@ -666,7 +676,7 @@ export class SimBindSource implements SimSource {
     // EIGENER Level-up-Strom (nur "player"): nie combatRng, nie Wellen-RNG.
     this.levelUpRng = new SeededRng((seed ^ BIND_LEVELUP_RNG_SALT) >>> 0);
     if (this.combatMode === "player") {
-      this.playerBuild = playerStartBuild();
+      this.playerBuild = playerStartBuild(this.playerCharacter);
       this.rebuildPlayerWeapons(this.playerBuild);
     } else {
       this.pickupRadiusPx = PICKUP_RADIUS_BASE_PX * COMBAT_MODS.pickupRadiusMul;
@@ -700,7 +710,35 @@ export class SimBindSource implements SimSource {
 
   /** Öffentlicher Start-Build des Spielermodus (Kopie, siehe `playerStartBuild`). */
   playerStartBuild(): ProgressionBuild {
-    return playerStartBuild();
+    return playerStartBuild(this.playerCharacter);
+  }
+
+  /**
+   * K3 (m11-render3d-bind-parietaet-skalierung): Charakterwechsel zur Laufzeit.
+   * Ersetzt die bisherige Konstante `BIND_PLAYER_CHARACTER` als Build-/Mod-Quelle
+   * (v1: die Wahl aus der CharSelect-Szene). Baut den Start-Build des neuen
+   * Charakters (Startwaffe L1) und leitet Waffen + Mods über
+   * `rebuildPlayerWeapons` neu ab. Emittiert KEIN LEVEL_UP, resettet weder
+   * XP/Level noch Wellen und verbraucht keinen RNG: derselbe Aufruf liefert
+   * dieselbe Build-Signatur. Bot/aus: nur das Feld (dort gibt es keinen
+   * Spieler-Build; der Bot behält seinen 6-Evo-Build, bitgleich).
+   */
+  setPlayerCharacter(id: CharacterId): void {
+    this.playerCharacter = id;
+    if (this.combatMode !== "player") return;
+    const build = playerStartBuild(id);
+    this.playerBuild = build;
+    this.rebuildPlayerWeapons(build);
+  }
+
+  /** Aktiver Charakter des Spielermodus (Beleg/Test, K3). */
+  get activeCharacter(): CharacterId {
+    return this.playerCharacter;
+  }
+
+  /** Spieler-Build des Spielermodus (null in Bot/aus) — Beleg/Test (K3). */
+  get build(): ProgressionBuild | null {
+    return this.playerBuild;
   }
 
   // ── SimSource-Vertrag (K2) ────────────────────────────────────────────────
@@ -979,14 +1017,20 @@ export class SimBindSource implements SimSource {
     // K2b: v1-HP-Skalierung NUR im Spielermodus (Parität Spawner.ts:169/481-484/
     // 512-514 + EnemyPool.ts:189, Elite-Paket ×3 wie Spawner.ts:350/505).
     // Combat aus und "bot" bleiben bitgleich (hp = def.hp, ERHALT-Pflicht).
+    // K1 (m11-render3d-bind-parietaet-skalierung): dasselbe gilt fürs Tempo —
+    // der Spielermodus nutzt die Spawner-SSOT `def.speed * enemySpeedScale(...)`
+    // (src/systems/Spawner.ts:459, Formel importiert aus src/logic/scaling.ts,
+    // KEINE Kopie/Magic Number). Bot/aus bleiben bei def.speed (bitgleich).
+    const playerElapsed = this.combatMode === "player" ? this.tick.value * SIM_TICK_STEP : 0;
     let hp = def.hp;
+    let speed = def.speed;
     if (this.combatMode === "player") {
-      const elapsed = this.tick.value * SIM_TICK_STEP;
       const tier = Math.min(
         4,
-        Math.floor(waveForMinute(elapsed / 60).minute / 5),
+        Math.floor(waveForMinute(playerElapsed / 60).minute / 5),
       );
-      hp = Math.round(def.hp * enemyHpScale(elapsed, tier) * (elite ? 3 : 1));
+      hp = Math.round(def.hp * enemyHpScale(playerElapsed, tier) * (elite ? 3 : 1));
+      speed = def.speed * enemySpeedScale(playerElapsed);
     }
     const e: BindEnemy = {
       x: sp.x,
@@ -995,7 +1039,7 @@ export class SimBindSource implements SimSource {
       vy: 0,
       hp,
       radius: def.radius,
-      speed: def.speed,
+      speed,
       alive: true,
       boss: false,
       elite,
@@ -1195,7 +1239,7 @@ export class SimBindSource implements SimSource {
   private effectiveBuild(): ProgressionBuild {
     const target = this.chestRewardTarget?.getBuild() ?? null;
     if (target && target.weapons.length > 0) return target;
-    return this.playerBuild ?? playerStartBuild();
+    return this.playerBuild ?? playerStartBuild(this.playerCharacter);
   }
 
   /**
@@ -1208,7 +1252,7 @@ export class SimBindSource implements SimSource {
    * übernommen (kein Sofortschuss durch Rebuild).
    */
   private rebuildPlayerWeapons(build: ProgressionBuild): void {
-    const charMods = CHARACTERS[BIND_PLAYER_CHARACTER].mods;
+    const charMods = CHARACTERS[this.playerCharacter].mods;
     const passiveMods = build.passives.map(
       (p) => PASSIVES[p.id as PassiveId]?.levels[p.level - 1]?.mods ?? {},
     );
@@ -1653,7 +1697,15 @@ export class SimBindSource implements SimSource {
    */
   grantXp(amount: number): void {
     const before = this.xpState.level;
-    const res = applyXp(this.xpState, amount);
+    // K2 (m11-render3d-bind-parietaet-skalierung): v1-/Run-SSOT gewichtet XP
+    // mit dem Charakter-Mod — src/scenes/Run.ts:1646 rechnet
+    // `Math.max(0, amount * (1 + xpPct / 100))`; Mod-Quelle ist dieselbe
+    // Charakter-SSOT (src/data/characters.ts). Bot/aus haben keine
+    // Charakter-Wahl in diesem Pfad und behalten den Rohbetrag (bitgleich).
+    const xpPct =
+      this.combatMode === "player" ? (CHARACTERS[this.playerCharacter].mods.xpPct ?? 0) : 0;
+    const gain = Math.max(0, amount * (1 + xpPct / 100));
+    const res = applyXp(this.xpState, gain);
     this.xpState.level = res.level;
     this.xpState.xp = res.xp;
     this.xpState.pendingLevelUps = 0;
@@ -1668,7 +1720,7 @@ export class SimBindSource implements SimSource {
     // powerupsLayer.consumeLevelUp) — kein Doppel-Grant. Bot/aus: kein Zug.
     const gained = res.level - before;
     if (this.combatMode === "player" && !this.chestRewardTarget && gained > 0) {
-      let build = this.playerBuild ?? playerStartBuild();
+      let build = this.playerBuild ?? playerStartBuild(this.playerCharacter);
       for (let i = 0; i < gained; i++) build = applyOneLevelUp(build, 1, this.levelUpRng);
       this.playerBuild = build;
     }
@@ -1770,6 +1822,21 @@ export class SimBindSource implements SimSource {
     const slot = this.chestDirector.count - 1;
     this.chestsDroppedCount++;
     return slot;
+  }
+
+  /**
+   * Beleg-Hook (K0/K1 m11-render3d-bind-parietaet-skalierung): spawnt `id`
+   * über EXAKT denselben Pfad wie der Wellen-Spawn (`spawnOnRing` → `spawnAt`)
+   * und gibt die sim-seitig gesetzte Geschwindigkeit in px/s zurück (-1, wenn
+   * der Pool voll ist). Debug-Inszenierung, kein Spielverhalten: der
+   * Ring-Winkel zieht 2 Wellen-RNG-Werte — Probes nutzen dafür eine EIGENE
+   * Quelle, nie den Lauf der Messung.
+   */
+  debugSpawnSpeed(id: EnemyId, elite = false): number {
+    const before = this.entities.length;
+    this.spawnOnRing(id, elite);
+    if (this.entities.length <= before) return -1;
+    return this.entities[this.entities.length - 1].speed;
   }
 
   /**
