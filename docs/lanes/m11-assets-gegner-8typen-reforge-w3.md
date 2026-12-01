@@ -56,7 +56,7 @@ mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | slime | H | 1 | 20261201-123946-slime-37a2 | done | 24,94 | 6-12/8-14/4-10/8-14 | AD 2/5 FAIL (Weiss-Drift, Profil-Auge, Flanken-Rect) | nein |
 | slime | H | 2 | 20261201-131830-slime-6559 | queue | | | image = Konzept v4, cleanup rebuild | nein |
 | horror | H | 1 | 20261201-124651-horror-5390 | done | 1,61 | 6-13/8-15/4-10/8-15 | AD 3/5 FAIL (Profil-Auge, Kontrast) | nein |
-| horror | H | 2 | 20261201-131830-horror-8d16 | queue | | | image = Konzept v3, hover_amp 0.06 | nein |
+| horror | H | 2 | 20261201-131830-horror-8d16 | done | 2,82 | 6-13/8-15/4-10/8-15 | image = Konzept v3, hover_amp 0.06; Dry-Run 0/16 | nein |
 | wolf | W | 1 | 20261201-125812-wolf-7f77 | done | 61,60 | 8-11/4-6/6-9/4-6 | AD 2/5 FAIL (Profil ohne Auge, Klingen-Arme, Weissmaske) | nein |
 | wolf | W | 2 | 20261201-131830-wolf-a3f4 | queue | | | Beschreibung korrigiert (Profil-Auge, Arm-Volumen, kein Weiss, Beine getrennt) + cleanup rebuild | nein |
 | toad | W | 1 | 20261201-130352-toad-1600 | done | 89,32 | 12-19/7-13/12-14/7-13 | AD 3/5 FAIL (Profil-Auge ohne Pupille, ein Fuss, Kite-Ruecken) | nein |
@@ -81,7 +81,8 @@ Gruppe H kein `rigged`; `qa.pin_share_pct` hier eintragen (< 45,99 = Warnsignal,
 | Typ | Job-ID | Status | seconds | rigged? | pin_share % | Albedo | Note |
 |---|---|---|---|---|---|---|---|
 | slime | 20261201-123946-slime-37a2 | done | 373 | nein (hover) | 24,94 | 2192x2192 (274 px/Zelle) | < 45,99 Warnsignal; Profil-Augen per Vision auf profile_heads pruefen |
-| horror | 20261201-124651-horror-5390 | done | 264 | nein (hover) | 1,61 | 2192x2192 | < 45,99 Warnsignal (dunkle Palette + kleine hotRed-Augen); K4-Begruendung |
+| horror | 20261201-124651-horror-5390 | done | 264 | nein (hover) | 1,61 | 2192x2192 | < 45,99 Warnsignal (dunkle Palette + kleine hotRed-Augen); AD 3/5 FAIL |
+| horror (A2) | 20261201-131830-horror-8d16 | done | 827 | nein (hover) | 2,82 | | image-Pfad |
 | mudling | 20261201-125135-mudling-bd19 | done | 362 | nein (hover) | 63,39 | 2216x2216 (277 px/Zelle) | |
 | mudling (A2) | 20261201-131830-mudling-e13b | done | 355 | nein (hover) | 6,94 | | image-Pfad |
 | wolf | 20261201-125812-wolf-7f77 | done | 307 | ja (rigged 99,9 s / animated 4,9 s) | 61,60 | 2232x2232 (279 px/Zelle) | |
