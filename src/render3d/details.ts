@@ -488,7 +488,10 @@ export function makeWisps(): DetailInstance[] {
  */
 export const BONE_MINSCREEN_FACTOR = 1.5;
 
-/** Art-Name je Sprite-Index (Probe-Zähler, Lane m11-render3d-ambient-life K1). */
+/** Art-Name je Sprite-Index (Probe-Zähler, Lane m11-render3d-ambient-life K1;
+ *  Decal-Arten 8–14 ergänzt in Lane m11-render3d-nahband-decals K0 — die
+ *  Instanzen wurden bisher nur als "sprite8"…"sprite14" gezählt, obwohl
+ *  MOOR_DETAILS sie seit m11-world-boden-detail K2 platziert). */
 const KIND_BY_SPRITE: Record<number, string> = {
   0: "tuft",
   1: "pebble",
@@ -498,7 +501,45 @@ const KIND_BY_SPRITE: Record<number, string> = {
   5: "clod",
   6: "mushlight",
   7: "bone",
+  8: "crack",
+  9: "puddle",
+  10: "tritte",
+  11: "rinne",
+  12: "moss_isle",
+  13: "moss_fleck",
+  14: "root",
 };
+
+/** Nahband-Radius (m) der Detail-Inventur (K0): alles innerhalb dieser
+ *  Sichtweite gilt als „im Nahband“ — Briefing: Sichtfeld <= 20 m. */
+export const NEARBAND_R = 20;
+
+/** Rein beobachtende Inventur: Instanzen je Art im Kreis (cx, cz, r) —
+ *  gleiche Art-Namen wie countsByKind, damit Probe/Test die Verteilung im
+ *  Nahband gegen die Welt-Gesamtzahl stellen können. Kein Renderpfad. */
+export function countDetailsByKindNear(
+  list: ReadonlyArray<{ sprite: number; x: number; y: number }>,
+  cx: number,
+  cz: number,
+  r: number = NEARBAND_R,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  const r2 = r * r;
+  for (const d of list) {
+    const dx = d.x - cx;
+    const dz = d.y - cz;
+    if (dx * dx + dz * dz > r2) continue;
+    const kind = KIND_BY_SPRITE[d.sprite] ?? `sprite${d.sprite}`;
+    out[kind] = (out[kind] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** Inventur-Liste (K0): alle Streu-Instanzen OHNE Additiv-Ebenen (Glühwürmchen/
+ *  Irrlichter sind Lichtpunkte, keine Boden-Decals). Exportiert für die Probe. */
+export function detailInventory(): DetailInstance[] {
+  return [...placeDetails(FIELD, 1234, MOOR_DETAILS), ...makeReeds()];
+}
 
 /** Reine Darstellungs-Größe je Detail-Typ (m): nur detail_bone skaliert. */
 export function detailDisplaySize(recipeId: string, sizeM: [number, number], scale: number): [number, number] {
@@ -1181,10 +1222,7 @@ export class DetailLayer {
     atlasTex.wrapT = THREE.ClampToEdgeWrapping;
     atlasTex.needsUpdate = true;
 
-    const details: DetailInstance[] = [
-      ...placeDetails(FIELD, 1234, MOOR_DETAILS),
-      ...makeReeds(),
-    ];
+    const details: DetailInstance[] = detailInventory();
     this.count = details.length;
     const countsByKind: Record<string, number> = {};
     for (const d of details) {

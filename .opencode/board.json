@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32874,
+  "next": 32920,
   "cards": [
     {
       "id": 1,
@@ -51747,6 +51747,66 @@
       ],
       "created": "2026-12-01T14:44:36Z",
       "updated": "2026-12-01T16:11:49Z"
+    },
+    {
+      "id": 32914,
+      "title": "m11-render3d-nahband-decals K0: Inventar der Detail-Arten im Nahband (verify-first)",
+      "description": "Probe m11-nahband-decals-probe.mjs: DetailLayer.countsByKind je Art + Nahband-Zaehlung (<=20 m um Blickpunkt) + Sicht-Shot. Feststellen, welche der 6 Dekor-Arten (Kiesel, Laub/Halme, Wurzel, Riss, Fussrinne, Moos-Insel) im Nahband vorhanden/dicht sind. AK: JSON + PNG in ~/games/.evidence/m11-render3d-nahband-decals/, Tabelle je Art im Commit; Auftrag fuer K1/K2 = nur fehlende Arten (bereits vorhandene NICHT anfassen).",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T16:20:08Z",
+      "updated": "2026-12-01T16:20:08Z"
+    },
+    {
+      "id": 32915,
+      "title": "m11-render3d-nahband-decals K1: Kachel-/Material-Pruefung im gebundenen Detail-Atlas",
+      "description": "Atlas-Bindung lesen (src/worldgen/preview/textures.ts + detail-set.ts): welche Kachel passt fuer die in K0 fehlenden Arten? KEIN Rebake, keine Aenderung an public/v2/**. AK: je fehlender Art Kachel-Index + Begruendung dokumentiert; fehlt eine Kachel: Art zurueckstellen (Resthebel 'Atlas-Kachel noetig').",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T16:20:08Z",
+      "updated": "2026-12-01T16:20:08Z"
+    },
+    {
+      "id": 32916,
+      "title": "m11-render3d-nahband-decals K2: Einbau fehlender Arten in die Detail-Ebene",
+      "description": "Fehlende Arten als Instanzen in der bestehenden Detail-Ebene (src/render3d/details.ts), deterministischer Seed, Agrar-/Wegdichte-Regeln wiederverwenden, kein Kachel-Muster. AK: Draw-Calls/Frame +0 (gleiches Instanz-Mesh), Instanzen je Art in der K0-Tabelle gepinnt, Test pinnt Dichte-Tabelle + Seed-Determinismus.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T16:20:08Z",
+      "updated": "2026-12-01T16:20:08Z"
+    },
+    {
+      "id": 32917,
+      "title": "m11-render3d-nahband-decals K3: Messung Vorher/Nachher 640x360 + 1280x720",
+      "description": "Probe mit Tick-Stopp, Renderer-String. AK: countsByKind je Art, Draw-Calls/Frame, JS-Frame-Zeit p95, 0 JS-Fehler; Tor: Draw-Calls +0, p95 <= +0,3 ms, neue Arten im Nahband sichtbar (Pixel-Anteil > 0). Mesa Intel gueltig, SwiftShader ungueltig.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T16:20:08Z",
+      "updated": "2026-12-01T16:20:08Z"
+    },
+    {
+      "id": 32918,
+      "title": "m11-render3d-nahband-decals K4: Sicht-Abnahme Nahband (art-director)",
+      "description": "4x-Crop Nahband + Spiel-Kamera-Shot, art-director (skill scene-review-vs-target) gegen ZIELBILD-Boden >= 4/5: mehr Struktur im Nahband, keine Sprenkel-Wirkung, keine harten Rechteck-Kanten, Palette aus dem Bestand. AK: AD-Urteil schriftlich + Abnahme-PNGs in shots/abnahme/.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T16:20:08Z",
+      "updated": "2026-12-01T16:20:08Z"
+    },
+    {
+      "id": 32919,
+      "title": "m11-render3d-nahband-decals K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-nahband-decals.md: Inventar (K0), eingebaute Arten (K1/K2), Zahlen (K3), AD-Urteil (K4), offene Arten als Resthebel. AK: Doku committed, .lane-done mit 5-10 Zeilen + Messwerten, git status --ignored sauber.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T16:20:08Z",
+      "updated": "2026-12-01T16:20:08Z"
     }
   ]
 }
