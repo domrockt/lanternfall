@@ -1,0 +1,71 @@
+# Lane m11-render3d-bind-parietaet-skalierung
+
+Branch `m11-render3d-bind-parietaet-skalierung` · Worktree
+`/home/ai/games/lf-lanes/m11-render3d-bind-parietaet-skalierung` · Karten #33077–#33083.
+
+## Ziel
+
+Der 3D-Entry-Spielmodus (`?sim=bind`, `combatMode "player"`) soll an drei belegten
+Stellen **wie die v1-/Run-SSOT** rechnen (gleiche Formel, gleiche Quelle) statt mit
+konstanten Rohwerten:
+
+| # | Lücke | Ist (vorher) | Soll (SSOT) |
+|---|---|---|---|
+| 1 | Gegner-Tempo | `speed = def.speed` (simSource `.spawnAt`) | `def.speed * enemySpeedScale(elapsed)` (`src/systems/Spawner.ts:459`, `src/logic/scaling.ts:34`) |
+| 2 | Charakter-XP | `applyXp(xpState, amount)` | `Math.max(0, amount * (1 + xpPct/100))` (`src/scenes/Run.ts:1646`), xpPct aus `CHARACTERS[id].mods` |
+| 3 | Charakterwechsel | Konstante `BIND_PLAYER_CHARACTER = "kael"` (`simSource.ts:159`) | Instanzfeld + `setPlayerCharacter(id)` (Start-Build/Mods neu) |
+
+## K0 — Verify first: Vorher-Beleg (committet VOR dem Fix)
+
+Probe: `node scripts/m11-bind-parietaet-probe.mjs --tag baseline` (Seed 90210,
+Grenzen vorab fixiert: 0,1 % Speed-Toleranz, XP-Ratio 0,75 ± 0,001, 0 JS-Fehler).
+Beleg-JSON: `~/games/.evidence/m11-render3d-bind-parietaet-skalierung/probe-baseline.json`.
+
+**(a) Gegner-Tempo** — regulärer Ring-Spawn (Slime, `def.speed = 24 px/s`) nach
+echten Sim-Ticks, `debugSpawnSpeed`:
+
+| t (s) | Ist px/s | SSOT px/s | Delta |
+|---|---|---|---|
+| 0 | 24,0000 | 24,0000 | 0,000 % |
+| 300 | 24,0000 | 24,4800 | **−1,961 %** |
+| 900 | 24,0000 | 25,4400 | **−5,660 %** |
+
+**(b) XP je Gem** (`grantXp(4)`, Level 1, kein Level-Up):
+
+| Charakter | xpPct | Ist +XP | Soll +XP |
+|---|---|---|---|
+| kael | −25 | **4** | 3 |
+| mira | 0 | 4 | 4 |
+| Ratio kael/mira | | **1,0** | 0,75 |
+
+**(c) Charakterwechsel**: `setPlayerCharacter` existiert nicht
+(`apiPresent: false`); `playerStartBuild()` liefert für jeden Charakter `flail:1`
+(Kael) — Mira würde Kaels Startwaffe spielen.
+
+**(d) Browser** `?sim=bind` 1280x720: Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (gültig),
+0 JS-/Console-Fehler, tick 1299 nach 25 s, Screenshot
+`shots/abnahme/m11-bind-parietaet-1280x720.png`.
+
+K0-Ergebnis: Lücke 1 und 2 messbar, Lücke 3 als fehlende API belegt — nichts war
+„schon korrekt", alle drei Karten bleiben nötig.
+
+## K1 — Gegner-Tempo (Fix)
+
+_folgt_
+
+## K2 — XP-Modifikator (Fix)
+
+_folgt_
+
+## K3 — Charakterwechsel-API (Fix)
+
+_folgt_
+
+## Offener Punkt: main.ts-Anschluss (TABU in diesem Job)
+
+_folgt_
+
+## Erhalt / Regression
+
+_folgt_

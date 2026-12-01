@@ -1773,6 +1773,21 @@ export class SimBindSource implements SimSource {
   }
 
   /**
+   * Beleg-Hook (K0/K1 m11-render3d-bind-parietaet-skalierung): spawnt `id`
+   * über EXAKT denselben Pfad wie der Wellen-Spawn (`spawnOnRing` → `spawnAt`)
+   * und gibt die sim-seitig gesetzte Geschwindigkeit in px/s zurück (-1, wenn
+   * der Pool voll ist). Debug-Inszenierung, kein Spielverhalten: der
+   * Ring-Winkel zieht 2 Wellen-RNG-Werte — Probes nutzen dafür eine EIGENE
+   * Quelle, nie den Lauf der Messung.
+   */
+  debugSpawnSpeed(id: EnemyId, elite = false): number {
+    const before = this.entities.length;
+    this.spawnOnRing(id, elite);
+    if (this.entities.length <= before) return -1;
+    return this.entities[this.entities.length - 1].speed;
+  }
+
+  /**
    * Debug: Truhe nahe beim Spieler spawnen UND über die reguläre Truhen-Kette
    * öffnen (openChestAt → SIM_EVENT.CHEST → Annahme). Rückgabe: true, wenn
    * eine Truhe gespawnt und geöffnet wurde.
