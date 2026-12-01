@@ -1,0 +1,17 @@
+m11-assets-gegner-8typen-reforge-w3 — Lane-Ergebnis 2026-12-01
+
+Ziel: 8 Proc-Typen (bomber, centipede, horror, mudling, slime, toad, treant, wolf) als echte Schmiede-Figuren
+importieren (AD >= 4/5). Ergebnis: 0/8 importiert, alle bleiben Proc-Klasse. Kein Dir angelegt, src/ unberuehrt.
+
+16 Bakes dokumentiert (2 Anlaeufe je Typ, ausser bomber/treant A1 technisch):
+- slime 2/5+2/5, mudling 2/5+3/5, horror 3/5+3/5, wolf 2/5+2/5, toad 3/5+3/5, centipede 2/5+2/5,
+  treant technisch+2/5, bomber 2x technisch (Rig-Schritt 'animated' exit 1).
+- Alle Dry-Runs gruen: Atlas 384x384, TOP/BOT/SEITE 0/16, Bodenzeilen gemessen (docs/lanes/... Job-Tabelle).
+
+Ursache: Schmiede-Palette folgt den Pins nur teilweise (slime 13,7 % innerhalb +/-25, toad 4 % exakt marsh,
+centipede 0 Amber-Pixel) und der Hover-Rig erzeugt bei Blob-Koerpern Tentakel/Bein-Reste. Werkzeug-Hebel noetig
+(Palette-Enforcement, rig-freier Hover) — Requests-Zeile 2026-12-01T13:26Z an Claude, bomber 2x.
+
+Belege: ~/games/.evidence/m11-assets-gegner-8typen-reforge-w3/ (Dry-Runs), shots/abnahme/m11-gegner-reforge-w3-*.png
+(Kontaktboegen je Typ A1/A2 + Konzeptwahl). tsc rc=0, npm test gruen (18/18 Ziel-Tests), npm run build rc=0.
+COVERAGE_PIN bleibt 21, AD_PASS unveraendert (kein importierter Typ). Folge-Bind-Lane nicht noetig (0 PASS).
