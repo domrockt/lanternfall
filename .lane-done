@@ -13,8 +13,9 @@ Messwerte (after.json, Mesa RPL-S, 0 JS-Fehler): 3 Level-Ups, Picks Index 0 (Tas
 1 (Taste 2), 2 (Maus-Kartenmitte) landen GEWAEHLT == ANGEWENDET im Build;
 Tick-Delta bei offenem Panel 0 (vorher 17/37/37), danach 42-46 Ticks/0,7 s;
 640x360 Maus-Pick ember NEU; Timeout-Fallback live: 21,7 s, Angebot 0, Sim laeuft weiter.
-Tests: 19/19 neu + volle Suite 541 Dateien / 5833 Tests gruen; npm run build rc=0.
+Tests: 20/20 neu + volle Suite 541 Dateien / 5834 Tests gruen; npm run build rc=0.
 
+Belegt zusaetzlich: 2 Stufen in EINEM Tick -> 2 Panels, 2 Grants (double-levelup.json).
 Offen: Touch auf dem Redmi Pad nicht am Geraet gemessen (gleicher Pointer-Pfad, Geometrie
 aufloesungsunabhaengig); Bot-Modus zeigt weiterhin ein Panel ohne Build-Wirkung (bewusst).
 Details: docs/lanes/m11-render3d-levelup-wahl-echt.md

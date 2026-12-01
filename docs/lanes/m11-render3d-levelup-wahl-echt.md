@@ -61,8 +61,9 @@ keyboardPick            true*   (*dito: schliesst, ohne Grant)
 | K1 | `db6fee459` | `src/render3d/powerups.ts` | `grantLevelUp(offers, index)` → `applyOffer(offers[index])`; Bounds-Check (nicht ganzzahlig/außerhalb/leer) = stiller No-op; kein RNG. `consumeLevelUp()` (Bot) unverändert: eigener RNG, Angebot 0. |
 | K2 | `f0510a05b` | `src/render3d/hud.ts` | `begin(level, weapons, passives)` erzeugt die Angebote EINMAL beim Ereignis (Angebots-SSOT); `pick(index)`/Timeout liefern `LevelupResolution {level, offers, index, timeout}`; `takeResolution()` genau einmal. `levelupCardRects(viewportW, viewportH)` + `levelupCardIndexAt(x, y, w, h, count)` rein/ohne DOM — `levelupPanelViewModel` nutzt dieselben Rechtecke (kein zweites Layout). |
 | K3 | `90c3d6428` | `src/render3d/main.ts` | Spielermodus (`combatMode === "player"`): LEVEL_UP → `begin()` statt Sofort-Grant; `levelupPaused = playerCombat && levelupFeed.open` → **kein** `source.advance(dt)`; `panelClockS += dt` trägt Timeout/Render-Uhr; im Frame `takeResolution()` → `grantLevelUp(res.offers, res.index)`; `pointerdown` auf das Canvas → `levelupCardIndexAt` (Client → Backing → Content-Auflösung via `hudContentScaleStep`). Taste 1–3 / Pfeile+Enter nutzen denselben `pick`-Vertrag. Bot-Pfad unverändert. |
-| K4 | `cefbbd059` | `tests/render3d-levelup-wahl-echt.test.ts` | 19 Pins (a)–(e) siehe unten. |
+| K4 | `cefbbd059` | `tests/render3d-levelup-wahl-echt.test.ts` | 19 Pins (a)–(e) siehe unten (+ 1 Pin für gestaute Level-Ups in K3b → 20). |
 | K5 | `ded966ea7` | `scripts/m11-levelup-wahl-echt-probe.mjs` | Probe + Abnahme-Shots. |
+| K3b | `a7857d4a8` | `hud.ts`/`main.ts`/Test | Nachzug: mehrere Stufen in EINEM Tick (Truhen-/Boss-XP) wurden sonst auf ein Panel reduziert — `begin()` staut jetzt (`backlog`), `resume()` eröffnet die nächste Stufe mit dem **dann** aktuellen Build (v1 `pendingLevelUps`-Kette). |
 
 **Vertragsänderung (begründet):** zwei Rohtext-Pins erwarteten
 `levelupFeed.fields(sim.time, …)` (`tests/render3d-hud-levelup-panel.test.ts`,
@@ -99,6 +100,11 @@ tickResumesAfterPick, panelClosedByChoice, noGrantBeforeChoice, threeDistinctPic
 jsErrors, rendererValid` = alle `true`. (`before`: `picksApplied`,
 `worldPausedWhileOpen`, `noGrantBeforeChoice` = `false`.)
 
+**Zwei Stufen in EINEM Tick** (`~/games/.evidence/…/double-levelup.json`):
+`grantXp(8 + 9)` (xpToNext(1)+xpToNext(2)) → Level 3, Panel L2 (3 Angebote) →
+pick 0 `flail 1→2` → **Panel L3** (3 Angebote, Build zeigt schon flail 2) → pick 0
+`+ p:hourglass:1`. Kein Level-Up verloren, 0 JS-Fehler.
+
 ## Abnahme-Shots (in git)
 
 - `shots/abnahme/m11-levelup-wahl-echt-panel-1280.png` / `…-panel-1280-2x.png`
@@ -109,8 +115,8 @@ jsErrors, rendererValid` = alle `true`. (`before`: `picksApplied`,
 
 ## Tests / Build
 
-- `npx vitest run tests/render3d-levelup-wahl-echt.test.ts` → 19/19 grün
-- `npm test` → 541 Dateien / 5833 Tests grün
+- `npx vitest run tests/render3d-levelup-wahl-echt.test.ts` → 20/20 grün
+- `npm test` → 541 Dateien / 5834 Tests grün
 - `npm run build` (tsc --noEmit + vite build) → rc=0
 - `npx tsc --noEmit` → rc=0
 
