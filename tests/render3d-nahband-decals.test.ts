@@ -7,40 +7,26 @@
  * K0-Befund (verify-first): alle gewünschten Dekor-Arten sind bereits als
  * Instanzen vorhanden und im Nahband dicht — es fehlt KEINE Art. Dieser Test
  * pinnt genau das als Vertrag:
- *   1. Arten-Abdeckung: Kiesel, Laub/Halme, Wurzel, Riss, Fußrinnen, Moos-Insel
- *      sind im Atlas benannt (kein "sprite<N>"-Fallback) und platziert.
+ *   1. Arten-Abdeckung: Kiesel, Laub/Halme, Wurzel, Riss, nasse Pfützen,
+ *      Fußrinnen (Spuren + Rinne), Moos-Insel mit Rand sind im Atlas benannt
+ *      (kein "sprite<N>"-Fallback) und platziert.
  *   2. Dichte-Tabelle: Mindest-Anzahl je Art im Nahband (Radius 20 m um den
  *      Spieler-Anker) — Korridor, keine Ist-Zahl-Pin, damit legitime
  *      Dichte-Änderungen anderer Lanes den Vertrag nicht falsch rot machen.
  *   3. Seed-Determinismus: gleicher Seed ⇒ bitgleiche Inventur (Platzierung,
  *      Reihenfolge, Skalen, Rotationen) — kein Frame-Zufall.
+ *   4. DetailLayer zählt exakt die Inventur (eine Quelle, `detailInventory`).
  *
  * Messwerte am Pin-Tag (Probe ~/games/.evidence/m11-render3d-nahband-decals/
  * nahband-decals-before.json): crack 113, puddle 52, tritte 111, rinne 63,
- * moss_isle 34, root 85, pebble 228, leaf 107, tuft 373 (jeweils r = 20 m).
+ * moss_isle 34, moss_fleck 155, root 85, pebble 228, leaf 107, tuft 373
+ * (jeweils r = 20 m).
  *
- * DetailLayer braucht kein 2D-Canvas (Atlas = reines Uint8Array), aber der
- * Modul-Graph zieht worldfield/preview-Imports → document-Stub wie im
- * ambient-life-Test.
+ * `detailInventory()` scannt das 96×96-m-Feld — nur Init/Probe, nie pro Frame.
  */
-import { beforeAll, describe, expect, it, vi } from "vitest";
-
-beforeAll(() => {
-  const ctx2d = {
-    createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-    putImageData: () => {},
-  };
-  const fakeCanvas = () => ({
-    width: 0,
-    height: 0,
-    getContext: (type: string) => (type === "2d" ? ctx2d : null),
-  });
-  vi.stubGlobal("document", {
-    createElement: (tag: string) => (tag === "canvas" ? fakeCanvas() : {}),
-  });
-});
-
+import { describe, expect, it } from "vitest";
 import {
+  DetailLayer,
   NEARBAND_R,
   countDetailsByKindNear,
   detailInventory,
@@ -55,11 +41,15 @@ const NEARBAND_MIN: Record<string, number> = {
   tuft: 150, // Halme/Grasbüschel
   root: 30, // freiliegende Wurzeln
   crack: 50, // Torfrisse
+  puddle: 25, // nasse Pfützen
   tritte: 50, // Fußspuren (Fußrinnen)
   rinne: 25, // Wasser-Rinnen/Lehmfahnen
   moss_isle: 20, // Moos-Inseln mit Rand
   moss_fleck: 60, // Moos-Flecken (Rand-Füllung)
 };
+
+/** Die sieben Wunsch-Positionen Doms als Atlas-Arten. */
+const WISH_KINDS = ["pebble", "leaf", "tuft", "root", "crack", "puddle", "tritte", "rinne", "moss_isle"];
 
 describe("Nahband-Decals: Inventar + Dichte (K0)", () => {
   it("Dichte-Tabelle je Art im Nahband (r = 20 m um den Spieler-Anker)", () => {
@@ -79,10 +69,22 @@ describe("Nahband-Decals: Inventar + Dichte (K0)", () => {
     const all = countDetailsByKindNear(inv, 0, 0, 1e6);
     const unnamed = Object.keys(all).filter((k) => /^sprite\d+$/.test(k));
     expect(unnamed).toEqual([]);
-    // Die sechs Wunsch-Arten sind alle da.
-    for (const kind of ["pebble", "leaf", "tuft", "root", "crack", "tritte", "moss_isle"]) {
+    for (const kind of WISH_KINDS) {
       expect(all[kind] ?? 0, kind).toBeGreaterThan(0);
     }
+  });
+
+  it("DetailLayer zählt exakt die Inventur (eine Quelle)", () => {
+    const inv = detailInventory();
+    const all = countDetailsByKindNear(inv, 0, 0, 1e6);
+    const layer = new DetailLayer();
+    expect(layer.count).toBe(inv.length);
+    // Die additiven Licht-Ebenen (glow/wisp) stehen zusätzlich in countsByKind.
+    for (const [kind, n] of Object.entries(all)) {
+      expect(layer.countsByKind[kind], kind).toBe(n);
+    }
+    expect(layer.countsByKind["glow"] ?? 0).toBeGreaterThan(0);
+    expect(layer.countsByKind["wisp"] ?? 0).toBeGreaterThan(0);
   });
 });
 
@@ -92,13 +94,18 @@ describe("Nahband-Decals: Seed-Determinismus (K2-Vertrag)", () => {
     const b = detailInventory();
     expect(b.length).toBe(a.length);
     expect(b).toEqual(a); // strukturell gleich — auch Reihenfolge/Skalen/Rotationen
+    // Zusätzlich über eine Zufallsstichprobe: keine Objekt-Identität (kein Cache,
+    // der einen echten Rebuild verdeckt).
+    expect(a[0]).not.toBe(b[0]);
   });
 
-  it("Nahband-Zählung ist eine reine Funktion der Eingabe", () => {
+  it("Nahband-Zählung ist rein: gleiche Eingabe ⇒ gleiches Ergebnis, Eingabe unverändert", () => {
     const inv = detailInventory();
+    const snapshot = inv.map((d) => ({ ...d })); // tiefe Kopie des Ist-Stands
     const n1 = countDetailsByKindNear(inv, 64, 64, NEARBAND_R);
     const n2 = countDetailsByKindNear(inv, 64, 64, NEARBAND_R);
     expect(n2).toEqual(n1);
+    expect(inv).toEqual(snapshot); // der Zähler mutiert seine Eingabe nicht
     // Kleinerer Radius ⇒ nie mehr Instanzen (Monotonie des Zählers).
     const n3 = countDetailsByKindNear(inv, 64, 64, NEARBAND_R / 2);
     for (const kind of Object.keys(n3)) {
