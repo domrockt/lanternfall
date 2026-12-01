@@ -494,6 +494,13 @@ export const postTimeHook = {
   lastTSecArg: null as number | null, // explizites Argument (null = keins)
   lastHostTSec: null as number | null, // aus __lf3d.post.tSec gelesen
   lastUTime: 0, // an das Uniform übergebener Wert
+  /** Reward-Band (K2) des letzten Composite-Frames — Beleg-Felder der Probe. */
+  rewardOn: 0,
+  rewardRadius: 0,
+  rewardCenterX: 0.5,
+  rewardCenterY: 0.5,
+  /** Laufzeit-Schalter (A/B im selben Build; ?rewardband=0 setzt den Default). */
+  setRewardBandEnabled: null as ((on: boolean) => void) | null,
 };
 
 /** Probe-Override `?daynight=<simSeconds>` — friert die Kurve für Belege (null = live). */
@@ -535,6 +542,222 @@ function resolveDofEnabled(): boolean {
     return new URLSearchParams(location.search).get("dof") !== "0";
   } catch {
     return DOF_DEFAULT_ON;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reward-Band (Lane m11-render3d-chest-live-optik K2)
+// ---------------------------------------------------------------------------
+// Befund (K1, Belege ~/games/.evidence/m11-render3d-chest-live-optik/vorher/,
+// Probe scripts/m11-chest-live-optik-probe.mjs, Renderer Mesa Intel RPL-S):
+// die Truhe im Live-Frame ist AUSGEBLICHEN, obwohl die Szene korrekt ist —
+//  - Truhen-Kern und Deckelfläche sitzen auf 216,9 = 255 × NIGHT_EXPOSURE 0,85
+//    (p95 = p99 = 216,9 im Kern-ROI: alles oberhalb des Deckels ist EINE
+//    geklemmte Fläche, daher AD „weich/flächig", Frame B 3/5 FAIL),
+//  - Luma-Max im Live-Frame 238, Anteil > 250 = 0,00 % (post=0: 255 / geregelt),
+//  - der Fehler ist NICHT truhen-eigen: `?post=0` gleicht die Truhe an die
+//    Referenz an (gameplay-dev Karte #26721), `bloom=0`/`dof=0` ändern nichts.
+// Ein GLOBALES Mittelband ist ausgeschlossen (engine-dev #30061: globales
+// Mittelband 0,52 senkt std 69,3 → 53,0, Grenze 8) — deshalb dieser Hebel:
+//
+// EIN reward-/szenengebundenes Band im Composite-Pass. Es ist nur aktiv,
+// solange eine Truhe der Bühne (scene-Objekt "chest", InstancedMesh) im
+// REWARD-FENSTER steht — d.h. Zelle offen (aData.x = 1) oder Öffnungs-Glow
+// (aData.y > 0). Eine geschlossene Truhe, ein despawnter Slot, ein fremder
+// Frame (Boss/Standard) hat keine aktive Instanz ⇒ Maske 0 ⇒ der Pfad ist
+// bytegleich (kein Pixel ausserhalb des Fensters ändert sich).
+//
+// Im Band (px-runder Kreis um die projizierte Truhe, Radius = 1,15 × halbe
+// projizierte Truhenhöhe):
+//  1. Kontrast um Pivot 0,5 (Faktor 1,6, luma-erhaltend skaliert): der
+//     Exposure-Deckel 0,85 wird zu 1,06 → clamp 1,0 = WEISSPUNKT 255, der
+//     Gradient darunter (Deckel 0,85 / Fase 0,7 / Korpus 0,5) wird wieder
+//     lesbar — genau die Struktur, die die Klemme gelöscht hat.
+//  2. Highlight-Kopfraum oberhalb 0,62..0,86 Luma Richtung 1,0 (0,95): der
+//     Glow-Kern bleibt der hellste Punkt der Truhe („Kern 250-255").
+// Beides NUR im Band; Exposure/Grade/Weißpunkt der Gesamtkette unberührt
+// (Erhalt: night-exposure/post-grade/post-zielbild/post-dim-glow-Gates).
+// Werte EINMAL hergeleitet (kein Werteloop): 1,6 = 0,85 → 1,06 deckt den
+// Weisspunkt mit 6 % Reserve; 0,62/0,86 ist das gemessene Kern-Band
+// (Kern-p95 216,9 / Deckelfläche ~0,6-0,7 im K1-Bild).
+export const REWARD_BAND = {
+  /** UV-Radius = radiusScale × halbe projizierte Truhenhöhe. */
+  radiusScale: 1.15,
+  /** Weicher Rand: äusserer Anteil des Radius, in dem die Maske ausläuft. */
+  softEdge: 0.35,
+  /** Kontrast-Pivot (Grade-Mitte) und -Faktor im Band. */
+  pivot: 0.5,
+  contrast: 1.6,
+  /** Highlight-Kopfraum: ab hiLo Richtung Weisspunkt, voll ab hiHi.
+   *  AD-Runde 1: NICHT als breiter Weiss-Schleier (0,95 über 0,62..0,86) —
+   *  der geklemmte Deckel liegt bei 0,85, dort traf der Schleier die ganze
+   *  Truhenfläche und machte sie milchig-pink (= genau der AD-FAIL „weich/
+   *  flächig", nur heller). Der Kontrast-Gain allein liefert den Weisspunkt
+   *  (0,85 × 1,6-Pivot → 1,0); Kopfraum nur noch als schmaler Rim-Kick ganz
+   *  oben, damit die hellste Kante der Truhe nicht flach wirkt. */
+  hiLo: 0.86,
+  hiHi: 0.97,
+  /** AD-Runde 1: der Kopfraum ist ENTFERNT (0). Bei 0,18 zog er eine harte
+   *  1–2 px weisse Kante auf die Deckel-Oberkante (Frame B 251 auf 2 px) —
+   *  ein Kanten-Artefakt, kein Rim. Der Kontrast-Gain allein traegt den
+   *  Weisspunkt (0,85 x 1,6-Pivot -> 1,0). */
+  headroom: 0.0,
+  /** Radius-Klemmen (UV, y-Achse) — Truhe zu weit weg/ausserhalb = kein Band. */
+  minRadiusUv: 0.012,
+  maxRadiusUv: 0.45,
+  /** Kanal-Gain-Deckel und Luma-Epsilon (TS-Spiegel UND GLSL aus dieser Quelle,
+   *  Reviewer minor 4: vorher zweimal als Magic Number). */
+  gainMax: 3,
+  lumaEps: 0.0001,
+  /** Screen-Marge: Truhe bis 25 % ausserhalb des Bildes wirkt noch (Glow-Rand). */
+  screenMargin: 0.25,
+} as const;
+
+/**
+ * Maske des Reward-Bands an einem UV-Abstand (0..1, px-runder Abstand in
+ * y-UV-Einheiten). `on` = 0 → exakt 0 (bitgleich); ausserhalb des Radius 0;
+ * innerhalb des weichen Randes smoothstep-Auslauf. Rein testbar (K3).
+ */
+export function rewardBandMask(distUv: number, radiusUv: number, on: number): number {
+  if (!(on > 0) || !(radiusUv > 0)) return 0;
+  const inner = radiusUv * (1 - REWARD_BAND.softEdge);
+  if (distUv <= inner) return on;
+  if (distUv >= radiusUv) return 0;
+  const t = (distUv - inner) / (radiusUv - inner);
+  return on * (1 - t * t * (3 - 2 * t));
+}
+
+/**
+ * Farbe im Band (TS-Spiegel des GLSL-Blocks, gepinnt in
+ * tests/render3d-chest-live-optik.test.ts): Kontrast um den Pivot, luma-
+ * erhaltend als Kanal-Gain (Hue bleibt), dann Highlight-Kopfraum Richtung
+ * Weiß. `mask` = 0 liefert die Eingabe UNVERÄNDERT zurück (Bitgleichheit
+ * ausserhalb des Reward-Fensters ist damit eine Eigenschaft der Funktion).
+ */
+export function rewardBandColor(
+  rgb: readonly [number, number, number],
+  mask: number,
+): [number, number, number] {
+  if (!(mask > 0)) return [rgb[0], rgb[1], rgb[2]];
+  const luma = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+  const target = (luma - REWARD_BAND.pivot) * REWARD_BAND.contrast + REWARD_BAND.pivot;
+  const gain = Math.min(REWARD_BAND.gainMax, Math.max(0, target / Math.max(luma, REWARD_BAND.lumaEps)));
+  const hi = ss(REWARD_BAND.hiLo, REWARD_BAND.hiHi, luma) * REWARD_BAND.headroom;
+  const out: [number, number, number] = [0, 0, 0];
+  for (let i = 0; i < 3; i++) {
+    let c = Math.min(1, Math.max(0, rgb[i] * gain));
+    c += (1 - c) * hi;
+    out[i] = rgb[i] + (c - rgb[i]) * Math.min(1, mask);
+  }
+  return out;
+}
+
+/**
+ * Reward-Instanz der Truhen-Bühne finden (rein, testbar): aktive Instanz mit
+ * der stärksten Glut im Reward-Fenster. `matrix` = InstancedMesh-Instanzmatrizen
+ * (16 floats je Slot, Skala 0 = geparkt → nie aktiv), `data` = aData-Attribut
+ * (x = Zelle 0/1, y = Öffnungs-Glow). Rückgabe null = kein Reward-Fenster.
+ */
+export function rewardWindowInstance(
+  count: number,
+  matrix: ArrayLike<number>,
+  data: ArrayLike<number> | null,
+): { index: number; glow: number } | null {
+  // Ohne aData gibt es keine Zell-/Glow-Info: dann NIE ein Band (fail-closed).
+  // Sonst waere jede stehende Truhe Reward-Fenster = Dauerband (Reviewer minor 3).
+  if (!data) return null;
+  let bestIdx = -1;
+  let bestScore = -1;
+  for (let i = 0; i < count; i++) {
+    const o = i * 16;
+    // Geparkte Slots haben Skala 0 (alle Achsen). NICHT auf arr[o] > 0 prüfen:
+    // die Bühne dreht jede Instanz um 180° um Y (chest.ts yRot), dadurch ist
+    // die X-Achse negativ — das |…|-Maß der drei Skalenachsen ist robust.
+    const scale =
+      Math.abs(matrix[o]) + Math.abs(matrix[o + 5]) + Math.abs(matrix[o + 10]);
+    if (!(scale > 0)) continue;
+    const cell = data[i * 2];
+    const glow = data[i * 2 + 1];
+    // Reward-Fenster = offene Truhe (Zelle 1) ODER laufender Öffnungs-Glow;
+    // die geschlossene Truhe davor bleibt bitgleich (kein Dauer-Band).
+    if (!(cell > 0.5 || glow > 0.001)) continue;
+    const score = glow + (cell > 0.5 ? 0.001 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = i;
+    }
+  }
+  return bestIdx < 0 ? null : { index: bestIdx, glow: Math.max(0, bestScore) };
+}
+
+/**
+ * Band-Platzierung aus projizierten NDC-Ecken (rein, testbar; Reviewer major 2:
+ * die Platzierungsmathematik hing vorher ungetestet im Renderpfad).
+ * `ndc` = pointCount × [x, y, z] in NDC, `aspect` = Höhe/Breite.
+ * Liefert on = 0, wenn eine Ecke nicht im Clip-Volumen liegt (hinter der
+ * Kamera) oder die Truhe weiter als `screenMargin` ausserhalb des Bildes steht;
+ * Radius = max. Halbausdehnung (y-UV) × radiusScale, geklemmt.
+ */
+export function rewardBandView(
+  ndc: ArrayLike<number>,
+  pointCount: number,
+  aspect: number,
+  out: { on: number; cx: number; cy: number; radius: number } = { on: 0, cx: 0.5, cy: 0.5, radius: 0 },
+): { on: number; cx: number; cy: number; radius: number } {
+  const off = out;
+  off.on = 0;
+  off.cx = 0.5;
+  off.cy = 0.5;
+  off.radius = 0;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < pointCount; i++) {
+    const z = ndc[i * 3 + 2];
+    // z ausserhalb [-1, 1] = hinter der Kamera / ausserhalb des Clip-Volumens.
+    if (!(z >= -1) || !(z <= 1)) return off;
+    const ux = (ndc[i * 3] + 1) * 0.5;
+    const uy = (1 - ndc[i * 3 + 1]) * 0.5;
+    if (ux < minX) minX = ux;
+    if (ux > maxX) maxX = ux;
+    if (uy < minY) minY = uy;
+    if (uy > maxY) maxY = uy;
+  }
+  if (!(maxX >= minX) || !(maxY >= minY)) return off;
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  const halfY = (maxY - minY) * 0.5;
+  const halfX = (maxX - minX) * 0.5 * aspect;
+  const radius = Math.min(
+    REWARD_BAND.maxRadiusUv,
+    Math.max(REWARD_BAND.minRadiusUv, Math.max(halfX, halfY) * REWARD_BAND.radiusScale),
+  );
+  const m = REWARD_BAND.screenMargin;
+  const on = cx > -m && cx < 1 + m && cy > -m && cy < 1 + m ? 1 : 0;
+  out.on = on;
+  out.cx = cx;
+  out.cy = cy;
+  out.radius = on ? radius : 0;
+  return out;
+}
+
+/**
+ * Das Reward-Band ist OPT-IN (`?rewardband=1`), Default AUS.
+ * Grund (AD-Abnahme dieser Lane, Belege
+ * ~/games/.evidence/m11-render3d-chest-live-optik/ad/): der gemessene Hebel
+ * hebt zwar den Weißpunkt des Truhen-Kerns (238,3 -> 253/254), verstärkt aber
+ * die ohnehin schon helle Reward-Glow-Wolke des Öffnungs-Bursts zum weißen
+ * Blob und nimmt dem Deckel die Sättigung (AD 2/5: "aufgeklebter blasser
+ * Fleck"). Der Hebel bleibt als getestetes Werkzeug für einen Folge-Job
+ * (Glow-/Bloom-Seite), aber die Spieloptik darf dadurch nicht schlechter
+ * werden — deshalb Default aus.
+ */
+function resolveRewardBandEnabled(): boolean {
+  try {
+    return new URLSearchParams(location.search).get("rewardband") === "1";
+  } catch {
+    return false;
   }
 }
 
@@ -703,6 +926,9 @@ uniform vec2 uSplit;        // Split-Toning: x = Schatten-Stärke, y = Lichter-S
 uniform vec2 uPoolCenter;   // Bloom-Pool-Maske: Screen-UV des Bodenlicht-Pools (Spieler/Laterne)
 uniform float uBloomPoolKeep; // Bloom-Pool-Maske: Restgewicht im Pool-Kern (0..1)
 uniform float uBloomMaskOn;   // Bloom-Pool-Maske: Schalter (1 = an, 0 = bitgleich aus)
+uniform vec2 uRewardCenter;   // Reward-Band: Screen-UV der Truhen-Mitte
+uniform float uRewardRadius;  // Reward-Band: UV-Radius (y-Achse), 0 = aus
+uniform float uRewardOn;      // Reward-Band: 1 = Truhe im Reward-Fenster, sonst 0
 varying vec2 vUv;
 
 float hash12(vec2 p) {
@@ -856,6 +1082,29 @@ ${ENCODE_GLSL}
   vec3 klOwn = color - vec3(klLuma);
   color = vec3(klLuma) + mix(klOwn, vec3(${KUEHL_LESE_COOL_DIR[0].toFixed(3)}, ${KUEHL_LESE_COOL_DIR[1].toFixed(3)}, ${KUEHL_LESE_COOL_DIR[2].toFixed(3)}) * ${KUEHL_LESE_EFFECTIVE.toFixed(4)}, klKnee * klCool * klGrey * klNeed);
 
+  // Reward-Band (Lane m11-render3d-chest-live-optik K2, Kommentar bei
+  // REWARD_BAND): NUR im Reward-Fenster (Truhe offen/Öffnungs-Glow) und nur
+  // im px-runden Band um die projizierte Truhe. uRewardOn/uRewardRadius = 0
+  // ⇒ rbMask = 0 ⇒ color bleibt unverändert (bitgleich, feldweise geprüft).
+  float rbD = length((vUv - uRewardCenter) * vec2(uTexel.y / uTexel.x, 1.0));
+  float rbInner = uRewardRadius * ${(1 - REWARD_BAND.softEdge).toFixed(2)};
+  float rbMask = (1.0 - smoothstep(rbInner, uRewardRadius, rbD)) * uRewardOn;
+  if (rbMask > 0.0) {
+    float rbL = dot(color, vec3(0.299, 0.587, 0.114));
+    // Kontrast um den Pivot, luma-erhaltend als Kanal-Gain (Hue bleibt). Der
+    // Exposure-Deckel 0,85 wird zu >1 (Weißpunkt) und der Gradient darunter
+    // wieder lesbar — die Klemme hatte ihn auf eine Fläche gedrückt.
+    float rbTarget = (rbL - ${REWARD_BAND.pivot.toFixed(2)}) * ${REWARD_BAND.contrast.toFixed(2)}
+      + ${REWARD_BAND.pivot.toFixed(2)};
+    float rbGain = clamp(rbTarget / max(rbL, ${REWARD_BAND.lumaEps.toFixed(4)}), 0.0, ${REWARD_BAND.gainMax.toFixed(1)});
+    vec3 rbCol = clamp(color * rbGain, 0.0, 1.0);
+    // Highlight-Kopfraum: Kern/Rim der Truhe dürfen den Weißpunkt erreichen.
+    float rbHi = smoothstep(${REWARD_BAND.hiLo.toFixed(2)}, ${REWARD_BAND.hiHi.toFixed(2)}, rbL)
+      * ${REWARD_BAND.headroom.toFixed(2)};
+    rbCol += (vec3(1.0) - rbCol) * rbHi;
+    color = mix(color, rbCol, rbMask);
+  }
+
   // Körnung (K3, Severity "niedrig" fehlte): Dither gegen Banding in dunklen
   // Moor-Verläufen — luminanz-gewichtet (nur Schatten), animiert, 0 Allokationen.
   float luma = dot(color, vec3(0.299, 0.587, 0.114));
@@ -906,6 +1155,19 @@ export class PostPipeline {
   private height: number;
   /** Tageszeit-Sample (Render-Pfad, allokationsfrei über out — m11-render3d-dawn-cycle). */
   private readonly dayNight: DayNightSample = { exposure: NIGHT_EXPOSURE, tintR: 1, tintG: 1, tintB: 1, dawnK: 0 };
+  /** Reward-Band (K2): Beleg-Override ?rewardband=0 (A/B im selben Build). */
+  private rewardBandEnabled = resolveRewardBandEnabled();
+  /** Gecachtes Bühnen-Objekt der Truhe (scene-Objekt "chest", InstancedMesh). */
+  private chestMesh: THREE.Object3D | null = null;
+  /** Lookup-Drossel: getObjectByName nur alle N Frames, solange nichts da ist. */
+  private chestLookupCooldown = 0;
+  private readonly rbCenter = new THREE.Vector3();
+  private readonly rbLocal = new THREE.Vector3();
+  /** Instanzmatrix x matrixWorld der Reward-Instanz (Masken-BBox, 0 Allok.). */
+  private readonly rbMat = new THREE.Matrix4();
+  /** 8 BBox-Ecken in NDC + Ergebnis-Puffer (0 Allokationen je Frame). */
+  private readonly rbNdc = new Float32Array(24);
+  private readonly rbView = { on: 0, cx: 0.5, cy: 0.5, radius: 0 };
 
   /**
    * K2 (m11-render3d-scenert-halffloat): HalfFloat nur, wenn die Runtime
@@ -936,6 +1198,8 @@ export class PostPipeline {
     this.dofEnabled = resolveDofEnabled();
     // Beleg-Hook exponieren (m11-render3d-post-tsec K2, Muster __lf3dHero):
     // dieselbe Objektidentität wie postTimeHook → Live-Feldzugriffe der Probe.
+    // K2 dieser Lane: zusätzlich der Reward-Band-Schalter (A/B im selben Build).
+    postTimeHook.setRewardBandEnabled = (on: boolean) => this.setRewardBandEnabled(on);
     try {
       (window as unknown as Record<string, unknown>).__lf3dPost = postTimeHook;
     } catch {
@@ -1016,6 +1280,11 @@ export class PostPipeline {
         uPoolCenter: { value: new THREE.Vector2(0.5, 0.5) },
         uBloomPoolKeep: { value: BLOOM_POOL_KEEP },
         uBloomMaskOn: { value: this.bloomPoolMaskEnabled ? 1.0 : 0.0 },
+        // Reward-Band (K2): Default = aus (Maske 0 = bitgleich); je Frame aus
+        // der Truhen-Bühne der Szene gesetzt (updateRewardBand).
+        uRewardCenter: { value: new THREE.Vector2(0.5, 0.5) },
+        uRewardRadius: { value: 0.0 },
+        uRewardOn: { value: 0.0 },
       },
       depthTest: false,
       depthWrite: false,
@@ -1025,6 +1294,110 @@ export class PostPipeline {
   /** Bloom an/aus („aus, wenn teuer“ — K4 entscheidet anhand renderer.info/Frame-Zeit). */
   setBloomEnabled(on: boolean): void {
     this.bloomEnabled = on;
+  }
+
+  /** Reward-Band an/aus (K2): Laufzeit-Schalter für den A/B-Beleg im selben
+   * Build (Probe toggelt zwischen zwei Aufnahmen derselben Seite). */
+  setRewardBandEnabled(on: boolean): void {
+    this.rewardBandEnabled = on;
+    if (!on) {
+      // Sofort wirksam fuer Shader UND Beleg-Hook (sonst liest die Probe nach
+      // dem Toggle den Wert des letzten Frames, Reviewer minor 5).
+      (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms.uRewardOn.value = 0.0;
+      postTimeHook.rewardOn = 0;
+      postTimeHook.rewardRadius = 0;
+      postTimeHook.rewardCenterX = 0.5;
+      postTimeHook.rewardCenterY = 0.5;
+    }
+  }
+
+  get isRewardBandEnabled(): boolean {
+    return this.rewardBandEnabled;
+  }
+
+  /**
+   * Truhen-Bühne der Szene (scene-Objekt "chest", InstancedMesh) — gecacht,
+   * damit der Render-Pfad keine Traversierung je Frame kostet; solange nichts
+   * gefunden ist, ein Lookup alle 30 Frames (Bühne wird beim Boot angelegt).
+   */
+  private findChestMesh(scene: THREE.Scene): THREE.InstancedMesh | null {
+    const cached = this.chestMesh;
+    if (cached && cached.parent) return cached as THREE.InstancedMesh;
+    if (this.chestLookupCooldown > 0) {
+      this.chestLookupCooldown--;
+      return null;
+    }
+    const found = scene.getObjectByName("chest");
+    this.chestLookupCooldown = 30;
+    this.chestMesh = found ?? null;
+    return (found as THREE.InstancedMesh | undefined) ?? null;
+  }
+
+  /**
+   * Reward-Band-Uniforms je Frame aus der Szene (K2, allokationsfrei): Truhe
+   * im Reward-Fenster → Mitte/Radius aus der Instanzmatrix, sonst on = 0
+   * (bitgleich). Kein Host-Hook, keine Fremddatei — die Bühne IST Teil der
+   * Szene, die dieser Pass ohnehin rendert.
+   */
+  private updateRewardBand(scene: THREE.Scene, camera: THREE.Camera): void {
+    const uniforms = (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms;
+    let on = 0;
+    let cx = 0.5;
+    let cy = 0.5;
+    let radius = 0;
+    const mesh = this.rewardBandEnabled ? this.findChestMesh(scene) : null;
+    if (mesh && mesh.isInstancedMesh) {
+      const dataAttr = mesh.geometry.getAttribute("aData") as
+        | THREE.InstancedBufferAttribute
+        | undefined;
+      const found = rewardWindowInstance(
+        mesh.count,
+        mesh.instanceMatrix.array as Float32Array,
+        dataAttr ? (dataAttr.array as Float32Array) : null,
+      );
+      if (found) {
+        const arr = mesh.instanceMatrix.array as Float32Array;
+        const o = found.index * 16;
+        // AD-Runde 1: "das Band ist ein 19-px-Kreis auf einem 68-px-Truhen-
+        // Deckel" — die halbe Instanzhoehe (arr[5]*0,5) ist NICHT die Truhen-
+        // Hoehe (chest.ts skaliert die Geometrie im Mesh, die Instanzmatrix
+        // traegt nur den Buehnen-Platz). Maske deshalb aus der projizierten
+        // BOUNDING-BOX der Truhen-Geometrie: 8 Ecken -> Instanzmatrix ->
+        // Welt -> Clip; Mitte = Box-Mitte, Radius = max. Halbausdehnung
+        // (y-UV) x radiusScale. Damit liegt die ganze Truhe im Fenster.
+        const geo = mesh.geometry;
+        if (!geo.boundingBox) geo.computeBoundingBox();
+        const bb = geo.boundingBox;
+        if (bb) {
+          this.rbMat.fromArray(arr, o).multiply(mesh.matrixWorld);
+          for (let c = 0; c < 8; c++) {
+            this.rbLocal.set(
+              c & 1 ? bb.max.x : bb.min.x,
+              c & 2 ? bb.max.y : bb.min.y,
+              c & 4 ? bb.max.z : bb.min.z,
+            );
+            this.rbCenter.copy(this.rbLocal).applyMatrix4(this.rbMat).project(camera);
+            this.rbNdc[c * 3] = this.rbCenter.x;
+            this.rbNdc[c * 3 + 1] = this.rbCenter.y;
+            this.rbNdc[c * 3 + 2] = this.rbCenter.z;
+          }
+          const view = rewardBandView(this.rbNdc, 8, this.height / this.width, this.rbView);
+          if (view.on === 1) {
+            on = 1;
+            cx = view.cx;
+            cy = view.cy;
+            radius = view.radius;
+          }
+        }
+      }
+    }
+    uniforms.uRewardOn.value = on;
+    (uniforms.uRewardCenter.value as THREE.Vector2).set(cx, cy);
+    uniforms.uRewardRadius.value = radius;
+    postTimeHook.rewardOn = on;
+    postTimeHook.rewardRadius = radius;
+    postTimeHook.rewardCenterX = cx;
+    postTimeHook.rewardCenterY = cy;
   }
 
   /** Bloom-Pool-Maske an/aus (K3 dieser Lane; Qualitätsstufen-Muster setDofEnabled;
@@ -1105,6 +1478,9 @@ export class PostPipeline {
 
     // Composite → Canvas (Low-Res; Hochskalierung per CSS nearest)
     const cm = this.compositeQuad.mesh.material as THREE.ShaderMaterial;
+    // Reward-Band (K2): Uniforms aus der Truhen-Bühne der Szene (on = 0 ⇒
+    // Maske 0 ⇒ Composite bitgleich zum Stand ohne Band).
+    this.updateRewardBand(scene, camera);
     cm.uniforms.tScene.value = this.sceneRT.texture;
     cm.uniforms.tBloom.value = this.bloomEnabled ? this.bloomA.texture : this.sceneRT.texture;
     cm.uniforms.uBloom.value = this.bloomEnabled ? 0.9 : 0.0;
