@@ -110,11 +110,6 @@ Beleg `probe-kontroll1280b.json`.
      tapern (Einschlag-Gabeln, rechter Ast f2/f3).
   3. Einzelne 1-px-Hellpunkte im Saum entfernen (z. B. unterer Schaft f3).
 
-Restpunkt 1 ist als **Bedarf** an `fx.ts` formuliert (fremder Claim, hier nicht
-angefasst): Sprite-Pass für `storm` opak (kalte Füllung, kein Additiv über
-Knochen) + Zeichnen über den Gegner-Billboards, Saum weiter additiv.
-Bedarf: `/home/ai/games/.dispatch/requests.md` (Datei `src/render3d/fx.ts`).
-
 ## Technik / Erhalt
 
 - `npx tsc --noEmit` rc=0; `npm run build` rc=0; Lane-Suite grün (siehe K5).
