@@ -186,12 +186,14 @@ function analyse(on, off) {
   let n = 0, sumS = 0, sumG = 0, bright = 0, glossN = 0, glossSum = 0;
   let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
   const mask = new Uint8Array(VW * VH);
+  const lumas = [];
   for (let p = 0, i = 0; i < VW * VH; i++, p += 4) {
     const d = on[p] !== off[p] || on[p + 1] !== off[p + 1] || on[p + 2] !== off[p + 2];
     if (!d) continue;
     mask[i] = 1;
     const ls = lumaAt(on, p), lg = lumaAt(off, p);
     n++; sumS += ls; sumG += lg;
+    lumas.push(ls);
     if (ls >= 200) bright++;
     if (ls - lg >= 12) { glossN++; glossSum += ls - lg; }
     const x = i % VW, y = (i / VW) | 0;
@@ -210,7 +212,45 @@ function analyse(on, off) {
   }
   const bw = n ? x1 - x0 + 1 : 0;
   const bh = n ? y1 - y0 + 1 : 0;
+  // Glanz-Streifen relativ zum SPRITE-Koerper (Median der Masken-Luma): ein
+  // Glanz ist ein Highlight INNERHALB des Sprites (Briefing: "Glanz-Streifen
+  // mit dLuma >= 12 auf <= 20 % der Sprite-Flaeche"), nicht ein Abstand zum
+  // Boden (der Boden ist im Laternen-Pool selbst hell).
+  let bodyMedian = null;
+  let glowN = 0, glowSum = 0;
+  // Nur INNEN-Pixel (Maske um 1 px erodiert): Randpixel mischen per Mip mit
+  // dem hellen Boden und wuerden als falscher "Glanz" gezaehlt.
+  const inner = [];
+  for (let i = 0; i < VW * VH; i++) {
+    if (!mask[i]) continue;
+    const x = i % VW, y = (i / VW) | 0;
+    if (x === 0 || y === 0 || x === VW - 1 || y === VH - 1) continue;
+    if (!mask[i - 1] || !mask[i + 1] || !mask[i - VW] || !mask[i + VW]) continue;
+    inner.push(lumaAt(on, i * 4));
+  }
+  if (lumas.length) {
+    const sorted = [...lumas].sort((a, b) => a - b);
+    bodyMedian = sorted[Math.floor(sorted.length / 2)];
+  }
+  const innerMedian = inner.length
+    ? [...inner].sort((a, b) => a - b)[Math.floor(inner.length / 2)]
+    : bodyMedian;
+  // Zwei Schwellen: +12 = Ton-Flecken (Koerper/Nebenton, Struktur INNEN);
+  // +30 = echter Glanz-Streifen (Highlight, der als Wasser/Frost liest).
+  let patchN = 0;
+  if (innerMedian !== null) {
+    for (const l of inner) {
+      if (l - innerMedian >= 12) patchN++;
+      if (l - innerMedian >= 30) { glowN++; glowSum += l - innerMedian; }
+    }
+  }
   return {
+    bodyMedian: innerMedian === null ? null : +innerMedian.toFixed(1),
+    innerPx: inner.length,
+    patchSharePct: inner.length ? +((100 * patchN) / inner.length).toFixed(1) : 0,
+    glowPx: glowN,
+    glowSharePct: inner.length ? +((100 * glowN) / inner.length).toFixed(1) : 0,
+    glowDLuma: glowN ? +(glowSum / glowN).toFixed(1) : null,
     px: n,
     spriteLuma: n ? +(sumS / n).toFixed(1) : null,
     groundLuma: n ? +(sumG / n).toFixed(1) : null,
@@ -264,6 +304,30 @@ function atlasStats(sprite) {
     maxLuma: +maxL.toFixed(1),
     share200Pct: covered ? +((100 * bright) / covered).toFixed(2) : 0,
   };
+}
+
+// Atlas-Kontaktbogen (alle Zellen, 3x nearest) — Beleg, wie die Kacheln
+// tatsaechlich aussehen (K2/K3/Doku).
+function atlasSheet() {
+  const sc = 3;
+  const c = document.createElement("canvas");
+  c.width = atlas.width * sc;
+  c.height = atlas.cell * sc;
+  const ctx = c.getContext("2d");
+  const src = document.createElement("canvas");
+  src.width = atlas.width; src.height = atlas.cell;
+  const sctx = src.getContext("2d");
+  const img = sctx.createImageData(atlas.width, atlas.cell);
+  img.data.set(atlas.data);
+  sctx.putImageData(img, 0, 0);
+  // Schachbrett-Hintergrund, damit Alpha sichtbar ist.
+  for (let y = 0; y < c.height; y += 8) for (let x = 0; x < c.width; x += 8) {
+    ctx.fillStyle = ((x / 8 + y / 8) | 0) % 2 ? "#1a1a1a" : "#2a2a2a";
+    ctx.fillRect(x, y, 8, 8);
+  }
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL("image/png");
 }
 
 window.__probeRun = async () => {
@@ -365,6 +429,7 @@ window.__probeRun = async () => {
     kinds,
     aggregate,
     atlas: atlasKinds,
+    atlasSheet: atlasSheet(),
     shots,
     anchor,
     determinism: { same: detDiff === 0, diffPx: detDiff, method: "2x frameAt(7.25) game, Pixelvergleich" },
@@ -453,6 +518,7 @@ try {
     [`${LABEL}-game-crop4x.png`]: probe.shots.gameCrop4x,
     [`${LABEL}-boden-640.png`]: probe.shots.bodenOn,
     [`${LABEL}-boden-crop4x.png`]: probe.shots.bodenCrop4x,
+    [`${LABEL}-atlas-sheet3x.png`]: probe.atlasSheet,
   };
   for (const [name, url] of Object.entries(files)) {
     const p = resolve(OUT, name);
