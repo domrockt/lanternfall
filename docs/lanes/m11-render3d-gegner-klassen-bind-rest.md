@@ -325,3 +325,13 @@ Bake bleibt gültig.
 ist leer; `public/v2/enemies/` enthält genau die 6 `sheet.json`,
 `atlas-combined.json`, `atlas-combined.ktx2` (ghoul/wraith nach K3-Rückbau
 bytegleich zu main).
+
+### Merge (2026-12-01)
+
+Rebase auf main vor dem Merge (Basis war 91 Commits alt, Konflikte nur
+`.opencode/board.json` → main-Version behalten, Karten danach neu angelegt).
+Merge `991bfc10` (`--no-ff`), `.lane-done` im Folge-Commit entfernt.
+Kontroll-Screenshots auf main ohne schwarze Canvas-Flächen:
+`shots/merge-m11-render3d-gegner-klassen-bind-rest-check-960.png`,
+`shots/merge-m11-render3d-gegner-klassen-bind-rest-check-1280.png`
+(0 JS-Fehler, build + 5538 Tests auf main grün).
