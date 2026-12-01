@@ -168,10 +168,12 @@ const fpsAvg = fpsVals.length ? Math.round((fpsVals.reduce((a, b) => a + b, 0) /
 
 const report = {
   probe: "m11-skipto-textur-guard-probe",
-  mode: { host: true, skipSeconds, windows, windowSecs: WINDOW_SECS },
+  mode: { host: true, skipSeconds, windows, maxWindows, windowSecs: WINDOW_SECS },
   renderer,
   rendererValid: rendererValid(renderer),
   wallSeconds: Math.round((Date.now() - startedAt) / 100) / 10,
+  ended,
+  endScene,
   dupErrors: { total: dup.length, byKey, byStack, entries: dup.slice(0, 40) },
   jsErrors: { total: jsErrors.length + pageErrors.length, console: jsErrors.slice(0, 20), pageErrors: pageErrors.slice(0, 20) },
   fpsAvg,
