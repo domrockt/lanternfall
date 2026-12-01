@@ -52,7 +52,22 @@ K0-Ergebnis: Lücke 1 und 2 messbar, Lücke 3 als fehlende API belegt — nichts
 
 ## K1 — Gegner-Tempo (Fix)
 
-_folgt_
+`SimBindSource.spawnAt` setzt im Spielermodus
+`speed = def.speed * enemySpeedScale(elapsed)` — `enemySpeedScale` wird aus
+`src/logic/scaling.ts:34` **importiert** (keine zweite Formel, keine Magic Number),
+`elapsed = tick.value * SIM_TICK_STEP` wie die bereits vorhandene HP-Skalierung.
+Gilt für jeden Nicht-Boss-Spawn dieses Pfads (Wellen, Elite-Pakete, Splitter —
+alle über `spawnAt`). Boss-Catch-up bleibt `bossSpeedFor` (unverändert).
+Bot/`combat=0` behalten `def.speed` (Erhalt).
+
+| t (s) | vorher | nachher | SSOT |
+|---|---|---|---|
+| 0 | 24,0000 | 24,0000 | 24,0000 |
+| 300 | 24,0000 | **24,4800** | 24,4800 |
+| 900 | 24,0000 | **25,4400** | 25,4400 |
+
+Pin: `tests/render3d-bind-parietaet-skalierung.test.ts` (0,1 % Toleranz, Bot-Pfad
+und Elite-Paket mitgeprüft). Probe-Nachher: `probe-k1.json` (speed true).
 
 ## K2 — XP-Modifikator (Fix)
 

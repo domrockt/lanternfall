@@ -44,7 +44,7 @@ import {
   type EnemyMoveParams,
 } from "../sim/systems-movement";
 import { advanceSpawnBudget, elitePackCount, pickEnemy, ringSpawnOffsets } from "../sim/systems-waves";
-import { dawnFinished, enemyHpScale, maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
+import { dawnFinished, enemyHpScale, enemySpeedScale, maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
 import { EVOLUTIONS } from "../data/evolutions";
 import { PASSIVES } from "../data/passives";
 import { WEAPONS } from "../data/weapons";
@@ -979,14 +979,20 @@ export class SimBindSource implements SimSource {
     // K2b: v1-HP-Skalierung NUR im Spielermodus (Parität Spawner.ts:169/481-484/
     // 512-514 + EnemyPool.ts:189, Elite-Paket ×3 wie Spawner.ts:350/505).
     // Combat aus und "bot" bleiben bitgleich (hp = def.hp, ERHALT-Pflicht).
+    // K1 (m11-render3d-bind-parietaet-skalierung): dasselbe gilt fürs Tempo —
+    // der Spielermodus nutzt die Spawner-SSOT `def.speed * enemySpeedScale(...)`
+    // (src/systems/Spawner.ts:459, Formel importiert aus src/logic/scaling.ts,
+    // KEINE Kopie/Magic Number). Bot/aus bleiben bei def.speed (bitgleich).
+    const playerElapsed = this.combatMode === "player" ? this.tick.value * SIM_TICK_STEP : 0;
     let hp = def.hp;
+    let speed = def.speed;
     if (this.combatMode === "player") {
-      const elapsed = this.tick.value * SIM_TICK_STEP;
       const tier = Math.min(
         4,
-        Math.floor(waveForMinute(elapsed / 60).minute / 5),
+        Math.floor(waveForMinute(playerElapsed / 60).minute / 5),
       );
-      hp = Math.round(def.hp * enemyHpScale(elapsed, tier) * (elite ? 3 : 1));
+      hp = Math.round(def.hp * enemyHpScale(playerElapsed, tier) * (elite ? 3 : 1));
+      speed = def.speed * enemySpeedScale(playerElapsed);
     }
     const e: BindEnemy = {
       x: sp.x,
@@ -995,7 +1001,7 @@ export class SimBindSource implements SimSource {
       vy: 0,
       hp,
       radius: def.radius,
-      speed: def.speed,
+      speed,
       alive: true,
       boss: false,
       elite,
