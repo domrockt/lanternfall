@@ -205,5 +205,54 @@ Deckel-Oberkante, Fase darunter, Kern als 3-stufige Flamme mit weisser Spitze,
 2 Plankenfugen auf der Front, Eisenbaender mit 1-px-Hellkante, Schloss lesbar.
 Kein 32×29-Weissblock mehr.
 
+## K5 — Erhalt + Gates
+
+| Tor | Beleg | Ergebnis |
+|---|---|---|
+| `npx tsc --noEmit` | rc=0 | **PASS** |
+| `npm run build` | rc=0 | **PASS** |
+| volle Suite | `npx vitest run` → **504 Dateien / 5168 Tests** | **PASS** |
+| Truhen-Tests (19 Dateien, 192 Tests: stage, live-wiring, open-moment, reward, sim-bind/port, reveal …) | 19/19 | **PASS** |
+| Neuer Test `tests/render3d-chest-kern-geometrie.test.ts` | 8/8 (Kern-Silhouette, keine Alpha-Loecher, Rim, Fugen, Baender, Rezept-Erhalt, Konstanten-Pin) | **PASS** |
+| Truhe oeffnet weiterhin (echte Kette) | Probe: `chain.ok=true`, `opens=1`, `liveState {live:1, spawned:1, opened:1}` | **PASS** |
+| ChestStage-Metriken | `CHEST_OPEN_LID_MS/BURST/TTL`, `CHEST_STAGE_CAPACITY`, `CHEST_CELL_PX`, `FX_CHEST_RAMP` unveraendert (kein Edit an der State-Maschine; Pins der 19 Truhen-Tests gruen) | **PASS** |
+| 0 JS-Fehler | `errors: []` in allen 4 Varianten | **PASS** |
+| Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — kein SwiftShader | **PASS** |
+| Dateien im Bereich | nur `src/render3d/chest.ts`, `tests/render3d-chest-kern-geometrie.test.ts`, `scripts/m11-chest-kern-geometrie-probe.mjs`, `docs/lanes/…`, `shots/abnahme/…` | **PASS** |
+
+Der Emissive-Vertrag des Rezepts bleibt: der Strahl-Part ist weiterhin
+`lanternWhite (…, emissive)`; der Detail-Pass formt ihn nur (3 Stufen + Falloff)
+statt ihn zu ersetzen. Tri-Budget unveraendert (keine neuen Mesh-Teile:
+closed 144, open 120 ≤ 224).
+
+## Offene Punkte / Anschluss
+
+1. **Post-Lane-Wechselwirkung (wichtig fuer den Merge):** Auf diesem Branch ist
+   die Highlight-Schulter aus `m11-render3d-post-truhen-kern` nicht gemerged —
+   `live` kappt den Weisspunkt bei 236. `?post=0` ist die Referenz. Nach dem
+   Merge ist zu erwarten: der Live-Frame traegt den (jetzt kleinen) Kern wie
+   der Scene-Render, d. h. `closeup live > 250 ≈ 0,17 %`. **Die alte K1/K3-Grenze
+   dieser Post-Lane (`ROI > 250 ≥ 2,0 %`) ist damit nicht mehr erfuellbar —
+   sie war an den 32×29-Weissblock gekoppelt, den diese Lane bewusst entfernt
+   (AD-Vorgabe ≤ 2 %).** Der Post-Lane-Gate muss auf den neuen Kern (Spitze
+   286 px im Closeup-ROI, 8 px im play-Frame) neu bezogen werden; ihre
+   Schulter bleibt am kleinen Kern genauso wirksam (Neutralitaets-Gate).
+   Nicht in dieser Lane loesbar (`post.ts` tabu).
+2. **AD-Befund 5 („Kantenrampen durch harte Pixelkanten ersetzen, Palette
+   quantisieren“)** ist nur teilweise erledigt: die Bake nutzt weiterhin
+   Toon-Licht (3 Stufen) → die Zellfarben sind beleuchtete, nicht exakte
+   Palettenwerte (wie in allen anderen Bake-Klassen). Die neuen Details
+   (Rim/Fugen/Baender/Kern) sind exakte Palettenfarben. Eine vollstaendige
+   Post-Quantisierung der Truhe waere ein eigener Hebel (Bake-Licht auf
+   Palette mappen) — nicht noetig fuer die AD-Tore dieser Lane.
+3. **AD-Befund 6 (Framing im Closeup, Truhe ≈ 40 % Bildhoehe = als Prop zu
+   dominant)** bleibt offen: das ist Kamera-/Shot-Framing (`main.ts`/CAM_SETUP)
+   und im Briefing ausdruecklich nicht Teil dieser Lane.
+4. Die Bild-Rim-Messung (Spaltenfenster x 680..720) ist bei ±1 px
+   Kantenverschiebung (Scale-Pop der Oeffnungsphase) rauschig (0–41 Treffer,
+   Rim-Delta 80–139). Deshalb ist das **Rim-Gate im Atlas** verankert
+   (deterministisch, 2 px Rim, Δ 94,7); der Bild-Wert ist Sicht-Beleg.
+
+
 
 
