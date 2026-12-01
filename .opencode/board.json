@@ -53304,7 +53304,7 @@
       "id": 33433,
       "title": "m11-render3d-entry-spielerinput K0 VERIFY-FIRST: Ist-Befund Bot-Pfad + Eingabe-Hooks",
       "description": "Belegen (nur lesen, kein Patch): Bot-Kreisbahn in src/render3d/simSource.ts (BOT_TURN/BOT_SPEED, Datei:Zeile), vorhandene keydown/pointerdown-Hooks in main.ts (Level-up-Panel), ob ein Zeiger-/Touch-Bewegungspfad existiert, v1-Bausteine (Run.ts readMoveVector, src/input/*). Messwert: Spielerposition nach 10 s ohne Eingabe (Bot-Kreisbahn) als Vorher-Pin. Abnahme: Zahlen + Datei:Zeile in docs/lanes/...; Zeitbox 20 min; Produktionsdateien tabu.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -53316,16 +53316,21 @@
           "at": "2026-12-01T18:58:13Z",
           "by": "build",
           "text": "doing → review: K0 fertig, Commit 685bd8151: Bot-Pfad simSource.ts:370 BOT_SPEED_PX=64, :380 BOT_TURN=0.0008, :793-799 cos/sin*0.6; main.ts:810/832 nur Level-up-Panel (Gates), kein keyup/pointermove/pointerup; Panel-Pause main.ts:1431-1434. Vorher-Pin 600 Ticks: x=75.54334872205932 z=66.82974457159983 (380 px von Mitte), enemies=3."
+        },
+        {
+          "at": "2026-12-01T20:03:49Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS (R3). K0: Bot-Pfad simSource.ts:370/380/793-799, Vorher-Pin 600 Ticks x=75.54334872205932 z=66.82974457159983, main.ts:810/832 nur Level-up-Panel. Commit 685bd8151."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T18:58:13Z"
+      "updated": "2026-12-01T20:03:49Z"
     },
     {
       "id": 33434,
       "title": "m11-render3d-entry-spielerinput K1 Eingabemodell in simSource.ts",
       "description": "EIN Kanal setPlayerInput(x,z) (Achsen -1..1, normalisiert, Deadzone 0.2) ersetzt im Spielermodus die Bot-Kreisbahn; Tempo = CHARACTERS[aktiver Charakter].speed (nicht hartkodiert), Kollision/Welt-Clamp ueber stepPlayerMovement, terrainFactor 1. setPlayerInput(0,0) => Bot-Pfad bitgleich (Vorher-Pin unveraendert). Abnahme: tsc rc=0, gezielte Tests gruen, keine Aenderung an Bot/mock-Pfad.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -53337,32 +53342,42 @@
           "at": "2026-12-01T19:12:50Z",
           "by": "build",
           "text": "doing → review: K1 fertig, Commit bb1510a16 (+4ce8818c3 Latch): normalizePlayerInput (Deadzone 0.2, stetige Magnitude), setPlayerInput EIN Kanal, Tempo=CHARACTERS[char].speed, Bot-Pfad bei (0,0) ohne je gesetzte Eingabe bitgleich (K0-Pin). 11/11 Tests."
+        },
+        {
+          "at": "2026-12-01T20:03:49Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS (R3). K1: normalizePlayerInput (Deadzone 0,2) + setPlayerInput, Tempo=CHARACTERS[char].speed, Bot-Pfad bitgleich. Commit bb1510a16."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T19:12:50Z"
+      "updated": "2026-12-01T20:03:49Z"
     },
     {
       "id": 33435,
       "title": "m11-render3d-entry-spielerinput K2 Verdrahtung main.ts (Tasten + Zeiger-Drag)",
       "description": "WASD + Pfeile kontinuierlich (Tastenzustand, keine Flanke), Maus-/Touch-Drag relativ zur Spielfeldmitte in Low-Res-Koordinaten, Loslassen = 0, blur = 0. Panel offen => Eingabe ignoriert/0 (kein Doppel-Griff mit Levelup-Pick). Abnahme: tsc rc=0, pure Helfer getestet, Panel-Pick unveraendert.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T19:12:51Z",
           "by": "build",
           "text": "todo → review: K2 fertig, Commit 4ce8818c3: playerAxesFromKeys (W=+z, D=-x wegen Kamera bei -z), pointerAxesFromClient (Low-Res, Mitte, Clamp), keydown/keyup/blur + pointerdown/move/up/cancel, Frame-Gate levelupPaused -> (0,0). projectToScreen-Hook fuer Probe."
+        },
+        {
+          "at": "2026-12-01T20:03:49Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS (R3). K2: Tasten-Zustand + Drag (Capture, blur/visibilitychange), Achsen-Drehung (oben=+z, rechts=-x), Gate levelupPaused -> 0, defaultPrevented-Guard gegen Drag beim Karten-Pick. Commit 4ce8818c3/a2163d8f6."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T19:12:51Z"
+      "updated": "2026-12-01T20:03:49Z"
     },
     {
       "id": 33436,
       "title": "m11-render3d-entry-spielerinput K3 Determinismus + RNG-Trennung",
       "description": "Gleiche Eingabefolge + gleicher Seed => bitgleiche Spielerposition und bitgleicher Bestand (Gegnerzahl/Typenfolge) nach N Ticks. Wellen-RNG unberuehrt (gleiche pickEnemy-Folge mit/ohne Eingabe). Abnahme: Test mit zwei Quellen, identische Signatur; Bot-Signatur == Baseline.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -53374,16 +53389,21 @@
           "at": "2026-12-01T19:16:38Z",
           "by": "build",
           "text": "doing → review: K3 fertig, Commit 9f35bbc28: gleiche Eingabefolge+Seed => bitgleiche Position/Bestand (14/14 Tests), 10 s player-Modus Typstrom identisch zu ungesteuert, anderer Seed divergiert."
+        },
+        {
+          "at": "2026-12-01T20:03:49Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS (R3). K3: gleiche Eingabefolge+Seed bitgleich, Wellen-Typstrom eingabeunabhaengig (10 s). Commit 9f35bbc28."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T19:16:38Z"
+      "updated": "2026-12-01T20:03:49Z"
     },
     {
       "id": 33437,
       "title": "m11-render3d-entry-spielerinput K4 Erhalt: Bot-Pfad + Suite + Build",
       "description": "Bot-Pfad (combat:false/Mock) bitgleich, bestehende Pins gruen, Bosse/Wellen/Level-up/Truhen unberuehrt, keine neue Draw-Call-Stelle. Abnahme: npx tsc --noEmit rc=0, npm run build rc=0, volle vitest-Suite gruen.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -53395,16 +53415,21 @@
           "at": "2026-12-01T19:18:45Z",
           "by": "build",
           "text": "doing → review: K4 fertig, Commit 267f9bf10: tsc rc=0, build rc=0, vitest 5967/5967 (552 Dateien) gruen; Bot-/Bind-/Paritaets-Pins unveraendert; keine neue Draw-Call-Stelle."
+        },
+        {
+          "at": "2026-12-01T20:03:49Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS (R3). K4: tsc/build rc=0, Suite 5967/5967, keine neue Draw-Call-Stelle. Commit 267f9bf10."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T19:18:45Z"
+      "updated": "2026-12-01T20:03:49Z"
     },
     {
       "id": 33438,
       "title": "m11-render3d-entry-spielerinput K5 Probe + Belege",
       "description": "scripts/m11-entry-spielerinput-probe.mjs: (a) 3 s rechts + 2 s oben => Versatz <= 2 % vom erwarteten Tempo*Zeit, (b) Loslassen => Position bleibt (kein Nachlauf), (c) 10 s ohne Eingabe => Vorher-Pin identisch, (d) Panel offen => keine Bewegung, (e) 0 JS-Fehler + Renderer-String. Shots 1280x720 + 640x360 in shots/abnahme/.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -53416,26 +53441,36 @@
           "at": "2026-12-01T19:32:53Z",
           "by": "build",
           "text": "doing → review: K5 fertig, Commit 1cb517ef1 + a52472ebc: Probe alle 6 Checks PASS (Versatz rel 0,00 %, Loslassen Drift 0, Bot-Pin Δ0 px/Radius 380,32, Panel ΔTick 0, 0 JS-Fehler, Mesa RPL-S); Shots 1280x720/640x360/Panel; Beleg ~/games/.evidence/m11-render3d-entry-spielerinput/probe.json + docs."
+        },
+        {
+          "at": "2026-12-01T20:03:49Z",
+          "by": "build",
+          "text": "review → done: Reviewer-PASS (R3 nach 2 FAIL-Runden: Karten-Pick startete Drag, tautologische Panel-Checks). Probe 9/9 PASS, Gegenprobe belegt Wirksamkeit. Commit f30c7b072/a72212c9c."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T19:32:53Z"
+      "updated": "2026-12-01T20:03:49Z"
     },
     {
       "id": 33439,
       "title": "m11-render3d-entry-spielerinput K6 Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-entry-spielerinput.md (Ist-Befund, Eingabemodell, Messwerte vorher/nachher, offene Punkte Gamepad/Terrain-Slow) + .lane-done. Abnahme: Doku enthaelt Zahlen + Datei:Zeile, .lane-done committet, git status sauber.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T19:32:53Z",
           "by": "build",
           "text": "todo → doing: Start: Doku-Abschluss (Commit 6e2ea60fc) + Reviewer-Urteil + .lane-done; build rc=0, Suite 5967/5967 nach Allokations-Nachlauf."
+        },
+        {
+          "at": "2026-12-01T20:03:49Z",
+          "by": "build",
+          "text": "doing → done: Reviewer-PASS (R3). Doku + .lane-done Commit a72212c9c; Gegenprobe dokumentiert."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T19:32:53Z"
+      "updated": "2026-12-01T20:03:49Z"
     }
   ]
 }
