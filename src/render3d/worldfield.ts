@@ -588,6 +588,25 @@ vec3 applyMistKeep(vec3 col, vec3 world, float keep) {
   float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistPatch * 0.5 * keep;
   return mix(mix(col, uMist, mist), uFog, fog);
 }
+// 4x4-Bayer-Schwelle [0..1) — Pixel-Art-Dither für harte Tonstufenkanten.
+// AD-Runde 4b (Auflage zu Must-fix 5): Vertex-Alpha kann nicht dithern, der
+// Dither gehört in den Fragment-Shader (gl_FragCoord, kein uTime → kein
+// Flimmern im Standbild). Arithmetisch statt Array (GLSL-ES-1.0-tauglich).
+float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+float bayer4(vec2 p) { return bayer2(0.5 * p) * 0.25 + bayer2(p); }
+// AD-Runde 4b P0 (Rolle 6 = Außenboden): Der Senken-Mist lief als weicher
+// Sinus (y = −6,5 m → volles Gewicht, ±17,5 % Blend) über die Ringe und
+// überschrieb die Tonstufen ("die Dämpfung fehlt", AD). Jetzt ZWEI harte
+// Mist-Stufen (trocken/nass), Grenze mit 4x4-Bayer gedithert.
+vec3 applyMistKeepQuant(vec3 col, vec3 world, float keep) {
+  float dist = length(world - uCamPos);
+  float fog = clamp(dist / 200.0, 0.0, 1.0) * keep;
+  col = mix(col, uNightFog, nearFogBand(dist) * NEAR_FOG_MAX);
+  float mistPatch = 0.5 + 0.5 * sin(world.x * 0.21 + uTime * 0.23) * sin(world.z * 0.17 - uTime * 0.19 + 2.0);
+  float mistQ = step(0.5, mistPatch + (bayer4(gl_FragCoord.xy) - 0.5) * 0.22);
+  float mist = clamp((-0.15 - world.y) / 0.55, 0.0, 1.0) * mistQ * 0.5 * keep;
+  return mix(mix(col, uMist, mist), uFog, fog);
+}
 const float LANTERN_GROUND_R = ${LANTERN_GROUND_RADIUS_M.toFixed(2)};
 const float LANTERN_MULT = ${LANTERN_GROUND_MULT.toFixed(2)};
 const float LANTERN_SHAPE = ${LANTERN_SHAPE.toFixed(2)};
@@ -629,6 +648,16 @@ vec3 applyToonRampKeep(vec3 albedo, vec3 n, vec3 world, float mid, float low, fl
   float light = ramp * mix(1.0, LANTERN_MULT, pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE));
   vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
   return applyMistKeep(albedo * light * warm, world, keep);
+}
+// Rolle 6 (Außenboden) — Lichtpfad identisch, Atmo trägt die gequantelten
+// Mist-Stufen (applyMistKeepQuant). Rolle 3 bleibt bitgleich (applyMistKeep).
+vec3 applyToonRampFloor6(vec3 albedo, vec3 n, vec3 world, float mid, float low, float keep) {
+  float d = dot(n, normalize(uLightDir));
+  float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low); // 3 Stufen (§6.2), Kontrast je Material
+  float lant = lanternTerm(world);
+  float light = ramp * mix(1.0, LANTERN_MULT, pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE));
+  vec3 warm = mix(vec3(${MOON_GROUND_TINT_GLSL}), vec3(${LANTERN_WARM_GLSL}), clamp(lant * 1.4, 0.0, 1.0));
+  return applyMistKeepQuant(albedo * light * warm, world, keep);
 }
 vec3 applyToon(vec3 albedo, vec3 n, vec3 world) { return applyToonRamp(albedo, n, world, 0.72, 0.45); }
 // Großskaliges Value-Noise (Moor-Tint-Patches, Frequenz ≪ Wellenmuster)
@@ -841,16 +870,27 @@ void main() {
     gl_FragColor = vec4(toLinear(uFog * vTint), 1.0);
     return;
   }
-  if ((vRock.x > 2.5 && vRock.x < 3.5) || vRock.x > 5.5) {
+  if (vRock.x > 2.5 && vRock.x < 3.5) {
     // K1/K3 (kulisse-fix-sued): fog-reduzierte Terrain-Flächen (role 3:
     // Backdrop-Waldrand, Nassband am Klippenfuß) — G4/G6. Toon-Licht 1:1,
     // Fern-Fog + Senken-Mist mit BACKDROP_FOG_KEEP gedämpft (applyMistKeep).
-    // AD-R4 (Versuch 2): der Außenboden (role 6) liegt sonst bei Luma 12–30
-    // (Median 26) — dort ist eine ±3-Luma-Band relativ riesig (Probe: größte
-    // Einheitsband 5,6 % der Halbfläche). +45 % Mondlicht NUR auf die Rolle-6-
-    // Ringe hebt die Tonstufen über die Bandbreite; Rolle 3 bleibt bitgleich.
-    float floorGain = vRock.x > 5.5 ? 1.45 : 1.0;
-    gl_FragColor = vec4(toLinear(applyToonRampKeep(albedo * vTint * floorGain, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
+    gl_FragColor = vec4(toLinear(applyToonRampKeep(albedo * vTint, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
+    return;
+  }
+  if (vRock.x > 5.5) {
+    // ---- Außenboden-Ringe (Role 6) ----------------------------------------
+    // AD-Runde 4b, Must-fix 4 („Boden liest als glatter Streifen"): die vier
+    // Tonstufen aus outerFloorTintMulAt kamen als VERTEX-Tint an und wurden
+    // über die 2–3-m-Quads linear interpoliert — im Bild ein Verlauf, keine
+    // Plateaus (Probe R4b: floorLocalFlat 0,6985, Histogramm 12…64 stetig).
+    // Hebel (AD): je FRAGMENT quantisieren, aus derselben 2,2-m-Zellfamilie,
+    // 4 harte Stufen 0,775/0,925/1,075/1,225 (1:1 outerFloorTintMulAt);
+    // Stufenkanten mit 4x4-Bayer gedithert (Pixel-Art, kein Flimmern).
+    // Dazu +45 % Mondlicht (role-6-only, R4a) und die gequantelte Mist-Atmo.
+    float qCell = clamp(vnoise(vWorld.xz / 3.2), 0.0, 0.9999);
+    float qLvl = clamp(floor(qCell * 4.0 + (bayer4(gl_FragCoord.xy) - 0.5) * 0.4), 0.0, 3.0);
+    float fTint = 0.70 + (qLvl + 0.5) * 0.15;
+    gl_FragColor = vec4(toLinear(applyToonRampFloor6(albedo * vTint * fTint * 1.45, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
     return;
   }
   if (vRock.x > 0.5) {
@@ -1691,9 +1731,13 @@ function barrierWeights(buf: BarrierBuf, from: number, w: [number, number, numbe
 }
 
 /** K2 (Lane m11-render3d-aussenboden-ring-nebel): Außenboden-Vertices
- *  bekommen Splat-Mischung UND Tint-Flecken aus ihrer WELTkoordinate — die
+ *  bekommen Splat-Mischung UND Zonen-Tint aus ihrer WELTkoordinate — die
  *  Eckwerte benachbarter Quads sind identisch (kein Raster-Muster), zwischen
- *  den Ecken interpoliert der Shader (weiche Torf-/Moos-/Fels-Polster). */
+ *  den Ecken interpoliert der Shader (weiche Torf-/Moos-/Fels-Polster).
+ *  AD-Runde 4b: die 4 Flecken-Stufen (outerFloorTintMulAt) werden NICHT mehr
+ *  als Vertex-Tint mitgegeben — linear über die Quads interpoliert las das als
+ *  Verlauf. Der Shader quantisiert sie je Fragment (qLvl/fTint in TERRAIN_FRAG)
+ *  und dithert die Stufenkanten; hier bleibt nur die Zonen-/Segment-Tönung. */
 function barrierWeightsFloor(buf: BarrierBuf, from: number, tint: number): void {
   for (let i = from; i < buf.pos.length / 3; i++) {
     const x = buf.pos[i * 3];
@@ -1701,7 +1745,7 @@ function barrierWeightsFloor(buf: BarrierBuf, from: number, tint: number): void 
     const w = outerFloorSplatAt(x, z);
     buf.w0[i * 4] = w[0]; buf.w0[i * 4 + 1] = w[1]; buf.w0[i * 4 + 2] = w[2]; buf.w0[i * 4 + 3] = w[3];
     buf.w1[i * 2] = w[4]; buf.w1[i * 2 + 1] = w[5];
-    buf.tint[i] = Math.max(0, Math.min(2.2, tint * outerFloorTintMulAt(x, z)));;
+    buf.tint[i] = Math.max(0, Math.min(2.2, tint));
   }
 }
 
