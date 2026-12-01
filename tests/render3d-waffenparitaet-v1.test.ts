@@ -39,15 +39,33 @@ interface BindEnemyView {
   freezeTimer: number;
 }
 
+interface BindProjectileView {
+  active: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  radius: number;
+  pierce: number;
+  target: BindEnemyView | null;
+  weaponId: string;
+}
+
 interface Probe {
   px: number;
   py: number;
   lookX: number;
   lookY: number;
+  tick: { value: number };
   weapons: BindWeaponView[];
   entities: BindEnemyView[];
-  projectiles: { active: boolean }[];
+  projectiles: BindProjectileView[];
   fireDirectWeapon(w: BindWeaponView, behavior: string): number;
+  fireStorm(w: BindWeaponView): number;
+  fireLanternOrbs(w: BindWeaponView): number;
+  stepLanternOrbits(dt: number): void;
+  fireThornFan(w: BindWeaponView): number;
   spawnAt(id: string, x: number, y: number, elite?: boolean): void;
 }
 
@@ -158,5 +176,160 @@ describe("K1 frost: Puls + v1-Slow-Dauer", () => {
     expect(p.fireDirectWeapon(w, "frost")).toBe(1);
     expect(inside.hp).toBeLessThan(100);
     expect(outside.hp).toBe(100);
+  });
+});
+
+describe("K2 thorn: Fächer in Blickrichtung, kein Homing (v1 fireThorn)", () => {
+  it("count Dornen, Spanne 0,85 rad, kein Ziel-Anker, Leben 1,2 s, r 4 px", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.lookX = 1;
+    p.lookY = 0;
+    // Ein Gegner im Ruecken: bei Homing wuerde der Fächer dorthin zielen.
+    const behind = placeEnemy(src, -200, 0);
+    const w: BindWeaponView & { speed: number; pierce: number } = {
+      id: "thorn", weaponId: "thorn", damage: 8, cooldown: 1.05, count: 3,
+      radius: 8, timer: 0, slow: 0, freeze: 0, speed: 240, pierce: 1,
+    };
+    expect(p.fireThornFan(w)).toBe(3);
+    const active = p.projectiles.filter((q) => q.active);
+    expect(active).toHaveLength(3);
+    for (const q of active) {
+      expect(q.target).toBeNull();      // kein Homing (K0: vorher 80/80)
+      expect(q.life).toBeCloseTo(1.2, 5);
+      expect(q.radius).toBe(4);         // v1 fireThorn effRadius(4)
+      expect(q.pierce).toBe(1);
+      expect(q.vx).toBeGreaterThan(0);  // Fächer zeigt in Blickrichtung (+x)
+    }
+    // Spanne 0,85 rad: der aeusserste Dorn steht bei +-0,425 rad.
+    const angles = active.map((q) => Math.atan2(q.vy, q.vx)).sort((a, b) => a - b);
+    expect(angles[1]).toBeCloseTo(0, 5);
+    expect(Math.abs(angles[2] - angles[0])).toBeCloseTo(0.85, 4);
+    expect(behind.hp).toBe(100);
+  });
+
+  it("L8: 7 Dornen, Durchschlag 4 (SSOT)", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    const l8 = WEAPONS.thorn.levels[7];
+    const w: BindWeaponView & { speed: number; pierce: number } = {
+      id: "thorn", weaponId: "thorn", damage: l8.damage, cooldown: l8.cooldown,
+      count: l8.count ?? 1, radius: 8, timer: 0, slow: 0, freeze: 0,
+      speed: l8.speed ?? 240, pierce: l8.pierce ?? 0,
+    };
+    expect(p.fireThornFan(w)).toBe(7);
+    const active = p.projectiles.filter((q) => q.active);
+    expect(active).toHaveLength(7);
+    expect(active.every((q) => q.pierce === 4)).toBe(true);
+  });
+});
+
+describe("K2 storm: Zielbox 290/190 + Kettenblitz ab Stufe 4 (v1 fireStorm)", () => {
+  it("trifft nur Gegner in der v1-Zielbox, Kette springt 110 px weiter", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    const near = placeEnemy(src, 100, 0);
+    const chainNeighbour = placeEnemy(src, 160, 0); // 60 px von near
+    const outsideBox = placeEnemy(src, 400, 0);     // |dx| 400 > 290
+    const outsideTall = placeEnemy(src, 0, 250);    // |dy| 250 > 190
+
+    const w: BindWeaponView & { chain: number } = {
+      id: "storm", weaponId: "storm", damage: 16, cooldown: 2.2, count: 1,
+      radius: 8, timer: 0, slow: 0, freeze: 0, chain: 2,
+    };
+    const hits = p.fireStorm(w);
+
+    expect(hits).toBe(2); // Ziel + ein Kettensprung
+    expect(near.hp).toBeLessThan(100);
+    expect(chainNeighbour.hp).toBeLessThan(100);
+    expect(outsideBox.hp).toBe(100);
+    expect(outsideTall.hp).toBe(100);
+  });
+
+  it("ohne chain (Stufe 1-3) genau ein Ziel; kein Ziel in der Box = kein Schuss", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    const w: BindWeaponView & { chain: number } = {
+      id: "storm", weaponId: "storm", damage: 16, cooldown: 2.2, count: 1,
+      radius: 8, timer: 0, slow: 0, freeze: 0, chain: 0,
+    };
+    // Nur Gegner ausserhalb der Box: v1-Fallback auf alle Gegner ist im
+    // Bind-Pfad bewusst NICHT portiert (Offscreen-Gate) -> 0 Treffer.
+    placeEnemy(src, 400, 0);
+    expect(p.fireStorm(w)).toBe(0);
+
+    p.entities.length = 0;
+    const a = placeEnemy(src, 80, 0);
+    expect(p.fireStorm(w)).toBe(1);
+    expect(a.hp).toBeLessThan(100);
+  });
+
+  it("count 2 (Stufe 3+) schlaegt zwei Blitze", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    const a = placeEnemy(src, 60, 0);
+    const b = placeEnemy(src, -60, 40);
+    const w: BindWeaponView & { chain: number } = {
+      id: "storm", weaponId: "storm", damage: 21, cooldown: 1.8, count: 2,
+      radius: 8, timer: 0, slow: 0, freeze: 0, chain: 0,
+    };
+    expect(p.fireStorm(w)).toBe(2);
+    expect(a.hp).toBeLessThan(100);
+    expect(b.hp).toBeLessThan(100);
+  });
+});
+
+describe("K2 lantern: kreisende Lichter (Orbit), kein Radius-Puls", () => {
+  it("zuendet Standzeit aus der SSOT und trifft nur auf dem Orbit-Ring", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    const w: BindWeaponView & { duration: number } = {
+      id: "lantern", weaponId: "lantern", damage: 7, cooldown: 2.6, count: 1,
+      radius: 34, timer: 0, slow: 0, freeze: 0, duration: 2.4,
+    };
+    p.weapons.push(w); // stepLanternOrbits laeuft ueber die Waffenliste
+    expect(p.fireLanternOrbs(w)).toBe(1);
+    expect((w as unknown as { orbTimeLeft: number }).orbTimeLeft).toBeCloseTo(2.4, 5);
+
+    // Gegner auf den Orbit-Ring legen und die Uhr so stellen, dass Licht 0
+    // genau auf seinem Winkel steht (spawnAt setzt nicht pixelgenau ab).
+    const onRing = placeEnemy(src, Math.cos(0.5) * 34, Math.sin(0.5) * 34);
+    const dx = onRing.x - p.px;
+    const dy = onRing.y - p.py;
+    const ringR = Math.hypot(dx, dy);
+    const ringAngle = Math.atan2(dy, dx);
+    (w as unknown as { radius: number }).radius = ringR;
+    p.tick.value = Math.round(ringAngle / (2.1 * (1 / 60)));
+    const centre = placeEnemy(src, 3, 3); // im Kreis, aber nicht auf dem Ring
+    p.stepLanternOrbits(1 / 60);
+
+    expect(onRing.hp).toBeLessThan(100);
+    // Der alte Radius-Puls haette auch das Zentrum getroffen.
+    expect(centre.hp).toBe(100);
+  });
+
+  it("Gegner-Treffer hoechstens alle 0,3 s (v1 orbHitAt)", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    const w: BindWeaponView & { duration: number } = {
+      id: "lantern", weaponId: "lantern", damage: 7, cooldown: 2.6, count: 4,
+      radius: 34, timer: 0, slow: 0, freeze: 0, duration: 2.4,
+    };
+    p.weapons.push(w);
+    p.fireLanternOrbs(w);
+    // Vier Lichter bei i/4*2pi: Licht 0 steht auf Winkel clock*2,1.
+    const e = placeEnemy(src, Math.cos(0.3) * 34, Math.sin(0.3) * 34);
+    const dx = e.x - p.px;
+    const dy = e.y - p.py;
+    const ringR = Math.hypot(dx, dy);
+    const ringAngle = Math.atan2(dy, dx);
+    (w as unknown as { radius: number }).radius = ringR;
+    (w as unknown as { orbRadius: number }).orbRadius = ringR;
+    p.tick.value = Math.round(ringAngle / (2.1 * (1 / 60)));
+    p.stepLanternOrbits(1 / 60);
+    const hpAfterFirst = e.hp;
+    expect(hpAfterFirst).toBeLessThan(100);
+    p.stepLanternOrbits(1 / 60);
+    expect(e.hp).toBe(hpAfterFirst); // Cooldown 0,3 s noch nicht abgelaufen
   });
 });

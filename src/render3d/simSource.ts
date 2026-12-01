@@ -204,21 +204,22 @@ const PICKUP_RADIUS_BASE_PX = 20;
 const HIT_SINK_CAPACITY = 4;
 
 /**
- * Direkt-Treffer-Waffen (v1-Verhalten, K2 m11-render3d-entry-sicht-dichte):
- * "flail" = Halbkreis-Schwung in Laufrichtung (Radius um den SPIELER, v1
- * Kettenflegel 56–94 px), "frost" = Puls um den Spieler, "storm" = Blitzschlag
- * auf Gegner im Bild (v1: "Blitzschläge auf Gegner im Bild"), "lantern" =
- * kreisende Lichter um den Spieler (v1-Orbit 34–62 px). Sie erzeugen im
- * Spielermodus KEIN Projektil — die v1-Definition (src/data/weapons.ts) hat
- * für alle vier kein `speed`; im alten Bind-Pfad wurde daraus ein Homing-
- * Geschoss mit 56 px Trefferradius und 440 px Reichweite, das am 380-px-
- * Spawnring außerhalb des Bildes tötete (Vorher-Probe: 72,7 % Offscreen-Kills).
- * ember/thorn (v1 mit `speed`) bleiben Projektil. Bot und `combat:false`
- * bleiben unverändert Projektil (Bitgleich-Pflicht).
+ * Waffen-Parität zum v1 (K1/K2 dieser Lane, Basis K2 m11-render3d-entry-sicht-
+ * dichte): im Spielermodus feuert JEDE Waffe ihren v1-Pfad —
+ *   "flail"   = Sektor-Schwung um den Spieler (Radius 56–94),
+ *   "frost"   = Puls um den Spieler (Slow 1,4 s / Freeze aus der Stufe),
+ *   "storm"   = Blitze auf Gegner in der v1-Zielbox + Kettenblitz ab Stufe 4,
+ *   "lantern" = kreisende Lichter (Orbit 34–62 px, Standzeit aus der Stufe),
+ *   "thorn"   = Fächer 0,85 rad in Blickrichtung (Pierce, Leben 1,2 s),
+ *   "ember"   = Homing-Projektil (Zielwahl im Bild +10 %, K3).
+ * flail/frost/storm/lantern haben in v1 kein `speed` und entstehen deshalb
+ * nicht als Projektil; thorn/ember bleiben Projektil. Bot und `combat:false`
+ * behalten den alten Projektil-Pfad (Bitgleich-Pflicht).
  */
 const DIRECT_HIT_WEAPON_BEHAVIORS: ReadonlySet<string> = new Set([
   "flail", "frost", "storm", "lantern",
 ]);
+
 
 /**
  * v1 `CombatSystem.fireFlail`: der Schwung trifft einen Sektor von ±`halfArc`
@@ -229,6 +230,30 @@ const FLAIL_HALF_ARC_RAD = Math.PI / 2.2;
 
 /** v1 `CombatSystem.fireFrost`: Slow haelt 1,4 s (Freeze kommt aus der Stufe). */
 const FROST_SLOW_TIME_S = 1.4;
+
+/** v1 `CombatSystem.fireThorn`: Fächer 0,85 rad, Leben 1,2 s, Trefferradius 4 px. */
+const THORN_FAN_SPREAD_RAD = 0.85;
+const THORN_PROJECTILE_LIFE_S = 1.2;
+const THORN_PROJECTILE_RADIUS_PX = 4;
+/** thorn-Projektil-Spezifikation aus der v1 (kein Homing, Leben 1,2 s, r 4 px). */
+const THORN_SPEC = Object.freeze({
+  homing: false,
+  life: THORN_PROJECTILE_LIFE_S,
+  radius: THORN_PROJECTILE_RADIUS_PX,
+});
+
+/** v1 `CombatSystem.fireStorm`: Zielbox 290/190 px um den Spieler. */
+const STORM_VIEW_HALF_W_PX = 290;
+const STORM_VIEW_HALF_H_PX = 190;
+/** v1 Kettenblitz: Sprungweite 110 px, 0,75× Schaden, max. 8 Spruenge. */
+const STORM_CHAIN_RANGE_PX = 110;
+const STORM_CHAIN_DAMAGE_MUL = 0.75;
+const STORM_CHAIN_MAX_JUMPS = 8;
+
+/** v1 `CombatSystem.fireLantern`/`updateOrbs`: Orbit 2,1 rad/s, Treffer 9 px, Cooldown 0,3 s. */
+const LANTERN_ORBIT_SPEED_RAD_S = 2.1;
+const LANTERN_ORB_HIT_RADIUS_PX = 9;
+const LANTERN_HIT_COOLDOWN_S = 0.3;
 
 /**
  * v1-Schwung-Test: liegt (dx,dy) im Sektor ±`FLAIL_HALF_ARC_RAD` um die
@@ -273,8 +298,19 @@ interface BindWeapon {
   knockback: number;
   slow: number;
   freeze: number;
+  /** v1 `chain` (Kettenblitz, storm ab Stufe 4; 0 = keine Kette). */
+  chain: number;
+  /** v1 `duration` (lantern: Standzeit der kreisenden Lichter). */
+  duration: number;
   /** Feuertimer (s); 0 = feuerbereit (kein Ziel → Nächster-Tick-Retry). */
   timer: number;
+  /** lantern (v1 fireLantern): Rest-Standzeit der Lichter in s (0 = aus). */
+  orbTimeLeft: number;
+  /** lantern: Schaden/Radius beim Zuenden eingefroren (v1 state.orbDamage/-Radius). */
+  orbDamage: number;
+  orbRadius: number;
+  /** lantern: naechster Treffer je Gegner-uid (v1 state.orbHitAt, 0,3-s-Cooldown). */
+  orbHits: Map<number, number>;
 }
 
 /** Ein Kampf-Projektil der Bind-Welt (Pool-Slot, aktiv-Flag statt Allokat). */
@@ -732,10 +768,19 @@ export class SimBindSource implements SimSource {
   private lastPlayerBuildRef: ProgressionBuild | null = null;
   /** Feuertimer je Slot-Id — ein Rebuild darf keinen Sofortschuss auslösen. */
   private readonly playerSlotTimers = new Map<string, number>();
+  /** lantern-Orbit je Slot-Id (Standzeit/Schaden/Radius/Treffer-Cooldowns). */
+  private readonly playerOrbState = new Map<
+    string,
+    { timer: number; damage: number; radius: number; hits: Map<number, number> }
+  >();
   /** Hash-Query-Scratch (Combat-Trefferkandidaten, kein Allokat im Hot-Pfad). */
   private readonly combatScratch: BindEnemy[] = [];
   /** Gem-Sammel-Scratch (GemStepResult.collects, wiederverwendet). */
   private readonly gemCollects: GemCollectEvent[] = [];
+  /** storm-Zielkandidaten (v1-Zielbox), wiederverwendet (kein Frame-Allokat). */
+  private readonly stormScratch: BindEnemy[] = [];
+  /** storm-Kettenblitz: bereits getroffene uids des aktuellen Blitzes. */
+  private readonly stormHit: number[] = [];
 
   /** Beleg: Bosse besiegt (seit Konstruktion) — Gate bosses-defeated. */
   bossesDefeatedCount = 0;
@@ -1396,7 +1441,13 @@ export class SimBindSource implements SimSource {
         knockback: l.knockback ?? 0,
         slow: l.slow ?? 0,
         freeze: l.freeze ?? 0,
+        chain: l.chain ?? 0,
+        duration: l.duration ?? 0,
         timer: 0,
+        orbTimeLeft: 0,
+        orbDamage: 0,
+        orbRadius: 0,
+        orbHits: new Map(),
       });
     }
   }
@@ -1428,7 +1479,24 @@ export class SimBindSource implements SimSource {
       (p) => PASSIVES[p.id as PassiveId]?.levels[p.level - 1]?.mods ?? {},
     );
     const agg = aggregateMods([charMods, ...passiveMods]);
-    for (const w of this.weapons) this.playerSlotTimers.set(w.id, w.timer);
+    for (const w of this.weapons) {
+      this.playerSlotTimers.set(w.id, w.timer);
+      // lantern: laufende Lichter ueber den Rebuild retten (v1 behaelt den
+      // WeaponState je Waffen-Id; ein Rebuild darf sie nicht ausloeschen).
+      const prev = this.playerOrbState.get(w.id);
+      if (prev) {
+        prev.timer = w.orbTimeLeft;
+        prev.damage = w.orbDamage;
+        prev.radius = w.orbRadius;
+        this.playerOrbState.set(w.id, prev);
+      } else if (w.orbTimeLeft > 0) {
+        this.playerOrbState.set(w.id, {
+          timer: w.orbTimeLeft, damage: w.orbDamage, radius: w.orbRadius, hits: w.orbHits,
+        });
+      } else {
+        this.playerOrbState.set(w.id, { timer: 0, damage: 0, radius: 0, hits: w.orbHits });
+      }
+    }
     this.weapons.length = 0;
     for (const slot of build.weapons) {
       const evo = EVOLUTIONS.find((e) => e.id === slot.id);
@@ -1448,8 +1516,22 @@ export class SimBindSource implements SimSource {
         knockback: l.knockback ?? 0,
         slow: l.slow ?? 0,
         freeze: l.freeze ?? 0,
+        chain: l.chain ?? 0,
+        duration: l.duration ?? 0,
         timer: this.playerSlotTimers.get(slot.id) ?? 0,
+        orbTimeLeft: 0,
+        orbDamage: 0,
+        orbRadius: 0,
+        orbHits: new Map(),
       });
+      const orb = this.playerOrbState.get(slot.id);
+      const made = this.weapons[this.weapons.length - 1];
+      if (orb) {
+        made.orbTimeLeft = orb.timer;
+        made.orbDamage = orb.damage;
+        made.orbRadius = orb.radius;
+        made.orbHits = orb.hits;
+      }
     }
     this.pickupRadiusPx = effectivePickupRadius(PICKUP_RADIUS_BASE_PX, agg);
     this.lastPlayerBuildRef = build;
@@ -1519,6 +1601,9 @@ export class SimBindSource implements SimSource {
         w.timer = w.cooldown;
       }
     }
+
+    // 1b) lantern: kreisende Lichter treffen laufend (v1 updateOrbs).
+    if (this.combatMode === "player") this.stepLanternOrbits(dt);
 
     // 2) Projektile steppen.
     for (const p of this.projectiles) {
@@ -1667,19 +1752,11 @@ export class SimBindSource implements SimSource {
    */
   private fireDirectWeapon(w: BindWeapon, behavior: string): number {
     const halfCircle = behavior === "flail";
-    const storm = behavior === "storm";
-    const r = storm ? Math.hypot(GAME_WIDTH / 2, GAME_HEIGHT / 2) : w.radius;
+    const r = w.radius;
     if (!(r > 0)) return 0;
     const bothSides = halfCircle && w.count >= 2;
     const lookAngle = Math.atan2(this.lookY, this.lookX);
     let hits = 0;
-
-    // Sturm: genau die `count` nächsten Gegner im Bild (v1 "count Blitze").
-    let stormLeft = storm ? Math.max(1, w.count) : 0;
-    // Deterministisch: ein Durchlauf je Gegner in Entity-Reihenfolge, aber
-    // Auswahl über Distanz — deshalb erst Kandidaten sammeln (kein Allokat im
-    // Hot-Path: nur bei Sturm, dessen Takt rar ist).
-    const stormTargets: BindEnemy[] = [];
 
     for (const e of this.entities) {
       if (!e.alive || e.hp <= 0) continue;
@@ -1689,27 +1766,11 @@ export class SimBindSource implements SimSource {
       const reach = r + e.radius;
       if (d2 > reach * reach) continue;
       if (halfCircle && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
-      if (storm) {
-        stormTargets.push(e);
-        continue;
-      }
       this.hitEnemyDirect(e, w);
       hits++;
     }
-    if (storm && stormTargets.length > 0) {
-      stormTargets.sort(
-        (a, b) =>
-          (a.x - this.px) ** 2 + (a.y - this.py) ** 2
-          - ((b.x - this.px) ** 2 + (b.y - this.py) ** 2),
-      );
-      for (let i = 0; i < stormTargets.length && stormLeft > 0; i++) {
-        this.hitEnemyDirect(stormTargets[i], w);
-        hits++;
-        stormLeft--;
-      }
-    }
 
-    for (let i = 0; i < BOSS_COUNT && !storm; i++) {
+    for (let i = 0; i < BOSS_COUNT; i++) {
       const b = this.bossState[i];
       if (!b || !b.alive || b.hp <= 0) continue;
       const dx = b.x - this.px;
@@ -1730,9 +1791,139 @@ export class SimBindSource implements SimSource {
     return hits;
   }
 
+  /**
+   * v1 `CombatSystem.fireStorm` (K2): `count` Blitze auf zufällige Gegner in der
+   * v1-Zielbox (|dx| < 290, |dy| < 190 um den Spieler), ab Stufe 4 Kettenblitz
+   * (Sprung zum nächsten noch nicht getroffenen Gegner im 110-px-Radius,
+   * 0,75× Schaden, max. 8 Sprünge).
+   *
+   * Abweichung (dokumentiert): v1 fällt ohne Gegner im Bild auf ALLE Gegner
+   * zurück — im Bind-Pfad wuerde das Offscreen-Kills erzeugen (Gate: <= 30 %).
+   * Ohne Ziel in der Box feuert der Blitz nicht (Timer bleibt 0, Retry).
+   * Die Zielwahl zieht EINEN combatRng-Zug je Blitz (v1 `rng.pick`), damit der
+   * Wellen-Strom bitgleich bleibt.
+   */
+  private fireStorm(w: BindWeapon): number {
+    const pool = this.stormScratch;
+    pool.length = 0;
+    for (const e of this.entities) {
+      if (!e.alive || e.hp <= 0) continue;
+      if (Math.abs(e.x - this.px) >= STORM_VIEW_HALF_W_PX) continue;
+      if (Math.abs(e.y - this.py) >= STORM_VIEW_HALF_H_PX) continue;
+      pool.push(e);
+    }
+    if (pool.length === 0) return 0;
+    const count = Math.max(1, w.count);
+    const chain = Math.max(0, Math.min(w.chain, STORM_CHAIN_MAX_JUMPS));
+    let hits = 0;
+    for (let i = 0; i < count; i++) {
+      const target = pool[Math.floor(this.combatRng.next() * pool.length)];
+      if (!target || !target.alive || target.hp <= 0) continue;
+      this.hitEnemyDirect(target, w);
+      hits++;
+      const hitUids = this.stormHit;
+      hitUids.length = 0;
+      hitUids.push(target.uid);
+      let last = target;
+      for (let jump = 0; jump < chain; jump++) {
+        let next: BindEnemy | null = null;
+        let best = STORM_CHAIN_RANGE_PX * STORM_CHAIN_RANGE_PX;
+        for (const e of this.entities) {
+          if (!e.alive || e.hp <= 0) continue;
+          if (hitUids.includes(e.uid)) continue;
+          const d2 = (e.x - last.x) ** 2 + (e.y - last.y) ** 2;
+          if (d2 < best) {
+            best = d2;
+            next = e;
+          }
+        }
+        if (!next) break;
+        this.hitEnemyDirect(next, w, STORM_CHAIN_DAMAGE_MUL);
+        hitUids.push(next.uid);
+        last = next;
+        hits++;
+      }
+    }
+    return hits;
+  }
+
+  /**
+   * v1 `CombatSystem.fireLantern` (K2): zuendet `count` kreisende Lichter
+   * (Orbit-Radius aus der Stufe, Standzeit `duration`). Der Schaden kommt NICHT
+   * beim Zuenden, sondern laufend in `stepLanternOrbits` (v1 updateOrbs).
+   */
+  private fireLanternOrbs(w: BindWeapon): number {
+    if (!w.orbHits) w.orbHits = new Map();
+    w.orbTimeLeft = w.duration > 0 ? w.duration : 0;
+    w.orbDamage = w.damage;
+    w.orbRadius = w.radius;
+    return 1;
+  }
+
+  /**
+   * v1 `CombatSystem.updateOrbs` (K2): die Lichter kreisen mit 2,1 rad/s auf
+   * dem Orbit-Radius; ein Gegner im 9-px-Umkreis eines Lichts nimmt Schaden,
+   * hoechstens alle 0,3 s (v1 orbHitAt je Gegner-uid). Kein Boss-Treffer
+   * (v1 trifft in updateOrbs nur Gegner).
+   */
+  private stepLanternOrbits(dt: number): void {
+    const clock = this.tick.value * SIM_TICK_STEP;
+    for (const w of this.weapons) {
+      // NaN-sicher: Test-/Fremd-Weapons ohne Orbit-Zustand haben kein Licht.
+      if (!(w.orbTimeLeft > 0) || !w.orbHits) continue;
+      w.orbTimeLeft = Math.max(0, w.orbTimeLeft - dt);
+      if (w.orbHits.size > 256) {
+        for (const [uid, until] of w.orbHits) if (until < clock) w.orbHits.delete(uid);
+      }
+      const n = Math.max(1, w.count);
+      for (let i = 0; i < n; i++) {
+        const a = clock * LANTERN_ORBIT_SPEED_RAD_S + (i / n) * Math.PI * 2;
+        const ox = this.px + Math.cos(a) * w.orbRadius;
+        const oy = this.py + Math.sin(a) * w.orbRadius;
+        for (const e of this.entities) {
+          if (!e.alive || e.hp <= 0) continue;
+          const rr = e.radius + LANTERN_ORB_HIT_RADIUS_PX;
+          if ((e.x - ox) ** 2 + (e.y - oy) ** 2 > rr * rr) continue;
+          const next = w.orbHits.get(e.uid) ?? 0;
+          if (clock < next) continue;
+          w.orbHits.set(e.uid, clock + LANTERN_HIT_COOLDOWN_S);
+          this.hitEnemyDirect(e, w, 1, w.orbDamage > 0 ? w.orbDamage : w.damage);
+        }
+      }
+    }
+  }
+
+  /**
+   * v1 `CombatSystem.fireThorn` (K2): Fächer aus `count` Dornen in
+   * Blickrichtung (Gesamtspanne 0,85 rad), kein Homing, Pierce/Leben/Radius aus
+   * der v1-Definition. Vorher feuerte thorn im Bind-Pfad als Homing-Salve auf
+   * den naechsten Gegner (K0: 80/80 Projektile mit Ziel-Anker, Ø 288,8 px).
+   */
+  private fireThornFan(w: BindWeapon): number {
+    const count = Math.max(1, w.count);
+    const base = Math.atan2(this.lookY, this.lookX);
+    const step = THORN_FAN_SPREAD_RAD / Math.max(1, count - 1);
+    let fired = 0;
+    const spec = THORN_SPEC;
+    for (let i = 0; i < count; i++) {
+      const angle = base + (i - (count - 1) / 2) * step;
+      if (this.spawnProjectile(w, angle, null, spec)) fired++;
+    }
+    return fired;
+  }
+
   /** Ein Gegner-Treffer des Direkt-Pfads (Schaden, Knockback, Slow/Freeze). */
-  private hitEnemyDirect(e: BindEnemy, w: BindWeapon): void {
-    const d = damageFor(w.damage, false, 0, this.combatRng.next());
+  private hitEnemyDirect(
+    e: BindEnemy,
+    w: BindWeapon,
+    damageMul = 1,
+    damageOverride?: number,
+  ): void {
+    const raw = damageOverride !== undefined ? damageOverride : w.damage * damageMul;
+    // v1 rundet Ketten-Sprungschaden (Math.round(damage * 0.75)); der
+    // Basisschaden bleibt ungerundet wie bisher.
+    const dmg = damageOverride !== undefined || damageMul !== 1 ? Math.round(raw) : raw;
+    const d = damageFor(dmg, false, 0, this.combatRng.next());
     e.hp -= d.finalDamage;
     if (e.hp <= 0) e.alive = false;
     // HIT-Anschluss (K2): Direkt-Waffen (flail/frost/storm/lantern) melden wie
@@ -1774,6 +1965,9 @@ export class SimBindSource implements SimSource {
     if (this.combatMode === "player") {
       const def = (WEAPONS as Record<string, WeaponDef | undefined>)[w.weaponId];
       const behavior = def?.behavior;
+      if (behavior === "storm") return this.fireStorm(w);
+      if (behavior === "lantern") return this.fireLanternOrbs(w);
+      if (behavior === "thorn") return this.fireThornFan(w);
       if (behavior && DIRECT_HIT_WEAPON_BEHAVIORS.has(behavior)) {
         return this.fireDirectWeapon(w, behavior);
       }
@@ -1823,7 +2017,12 @@ export class SimBindSource implements SimSource {
    * MAX_PROJECTILES). Homing-Anker: Boss-Fokus → direkter Anflug (target null),
    * sonst der nächste Gegner (Objekt-Referenz, alive-Check je Schritt).
    */
-  private spawnProjectile(w: BindWeapon, angle: number, bossFocus: number | null): boolean {
+  private spawnProjectile(
+    w: BindWeapon,
+    angle: number,
+    bossFocus: number | null,
+    spec?: { homing: boolean; life: number; radius: number },
+  ): boolean {
     let p = this.projectiles.find((q) => !q.active);
     if (!p) {
       if (this.projectiles.length >= MAX_PROJECTILES) return false;
@@ -1838,15 +2037,19 @@ export class SimBindSource implements SimSource {
     p.y = this.py;
     p.vx = Math.cos(angle) * w.speed;
     p.vy = Math.sin(angle) * w.speed;
-    p.life = PROJECTILE_LIFE_S;
-    p.radius = w.radius;
+    p.life = spec ? spec.life : PROJECTILE_LIFE_S;
+    p.radius = spec ? spec.radius : w.radius;
     p.damage = w.damage;
     p.pierce = w.pierce;
     p.knockback = w.knockback;
     p.slow = w.slow;
     p.freeze = w.freeze;
     p.weaponId = w.weaponId;
-    p.target = bossFocus === null ? this.nearestEnemy(this.combatMode === "player") : null;
+    p.target = spec && !spec.homing
+      ? null
+      : bossFocus === null
+        ? this.nearestEnemy(this.combatMode === "player")
+        : null;
     p.hits.length = 0;
     p.hitBoss = bossFocus ?? -1;
     p.active = true;

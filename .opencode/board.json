@@ -54277,27 +54277,38 @@
       "id": 33659,
       "title": "m11-render3d-waffenparitaet-v1 K1 flail + frost: Halbkreis bzw. Puls statt Homing",
       "description": "flail = Halbkreis-Sektor (v1 halfArc PI/2.2) in Blickrichtung mit Rueckstoss, Radius 56-94 aus weapons.ts; frost = Puls um den Spieler mit Slow/Freeze (slowTimer 1.4 s) und Radius aus SSOT. Keine neuen Zahlen. Abnahme: Probe zeigt 0 Projektile fuer flail/frost im Spielermodus, Radius/Slow/Freeze == weapons.ts, npx vitest gruen, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T20:30:53Z",
           "by": "build",
           "text": "todo → doing: K1 angelaufen: flail-Sektor +-halfArc (PI/2.2), frost slowTimer 1,4 s."
+        },
+        {
+          "at": "2026-12-01T20:33:53Z",
+          "by": "build",
+          "text": "doing → review: K1 commit dd5776942: flail-Bogen jetzt Sektor +-PI/2.2 um Blickachse (beidseitig ab count>=2), frost-Slow 1,4 s. Tests: 5 neu (87-Grad-Ausschluss, 170-Grad-Spiegelbogen, SSOT-Radien), alte sicht-dichte-Suite gruen (14/14), tsc rc=0."
         }
       ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T20:30:53Z"
+      "updated": "2026-12-01T20:33:53Z"
     },
     {
       "id": 33660,
       "title": "m11-render3d-waffenparitaet-v1 K2 thorn + storm + lantern: Faecher, Blitze+ Kette, Orbit",
       "description": "thorn = Faecher 0,85 rad in Blickrichtung, Pierce/life 1,2 aus SSOT, kein Homing; storm = count Blitze auf Gegner im Bild (Box 290/190), ab Stufe 4 Kettenblitz (Sprung 110 px, 0,75x Schaden, max 8); lantern = kreisende Lichter (Orbit-Radius/Dauer aus SSOT, Treffer e.radius+9, Gegner-Cooldown 0,3 s). Abnahme: Probe/Test pinnen je Waffe Verhalten + SSOT-Werte, Offscreen-Kills sinken, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T20:33:53Z",
+          "by": "build",
+          "text": "todo → doing: K2 angelaufen: thorn-Faecher ohne Homing, storm Kettenblitz+Zielbox, lantern-Orbit."
+        }
+      ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T20:22:25Z"
+      "updated": "2026-12-01T20:33:53Z"
     },
     {
       "id": 33661,

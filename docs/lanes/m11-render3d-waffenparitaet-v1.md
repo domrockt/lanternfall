@@ -65,3 +65,45 @@ das ist die Anlaufzeit, nicht der Kampf. Deshalb gilt G3 wie von Argus entschied
 **Konsequenz für K1–K3:** Die Nahbereichs-Grundform existiert; offen sind die echten
 Charakter-Merkmale (flail-Sektorbreite, frost-Slow-Dauer, thorn-Fächer ohne Homing, storm-Kettenblitz,
 lantern-Orbit, ember-Rand). Genau das ist der Paritätsrest.
+
+---
+
+## K1 flail + frost (Commit dd5776942)
+
+- **flail:** Treffer-Test war eine **Halbebene** (`dot >= 0`, ±90°), v1 ist ein Sektor
+  ±`halfArc` mit `halfArc = Math.PI / 2.2` (≈81,8°) um die Blickachse; ab `count >= 2`
+  (v1 L5 „beidseitig") kommt der gespiegelte Bogen (`lookAngle + π`) dazu. Neue Kopie
+  `flailHitsArc()` + `angleDiffRad()` (v1-Hilfe aus `CombatSystem.ts`). Radius bleibt aus
+  `weapons.ts` (56→94), Knockback unverändert v1-Formel.
+- **frost:** Slow-Dauer war 1,0 s, v1 `fireFrost` setzt `slowTimer = 1,4`. Jetzt
+  `FROST_SLOW_TIME_S = 1.4`; Freeze kommt unverändert aus der Stufe.
+- Tests (5): 60° trifft / 87° nicht (alte Halbebene hätte getroffen), 170° nur mit
+  `count>=2`, SSOT-Radien (flail 56, frost L1 38), Slow 1,4 s, Puls ohne Projektil.
+
+## K2 thorn + storm + lantern (Commit folgt)
+
+- **thorn** (der eigentliche Paritätsfehler aus K0: 80/80 Projektile mit Homing, Ø 288,8 px):
+  eigener Pfad `fireThornFan()` — `count` Dornen als Fächer über **0,85 rad** in
+  Blickrichtung, **kein** Homing-Ziel, Leben **1,2 s**, Trefferradius **4 px**
+  (alle drei Zahlen aus `CombatSystem.fireThorn`), Pierce aus `weapons.ts`.
+  `spawnProjectile()` bekam dafür eine Spezifikation (Homing/Leben/Radius) statt fester
+  Bind-Interim-Werte.
+- **storm:** `fireStorm()` ersetzt die „nächste N Gegner im Umkreis der halben Bilddiagonale"-
+  Variante: Zielbox **|dx| < 290, |dy| < 190** (v1), Zielwahl **ein `combatRng`-Zug je
+  Blitz** (v1 `rng.pick`, deterministisch über den eigenen Kampf-Strom), **Kettenblitz**
+  ab Stufe 4 (`chain`, Sprung ≤ 110 px, 0,75× Schaden, max. 8 Sprünge, gerundet wie v1).
+  *Dokumentierte Abweichung:* v1 fällt ohne Gegner im Bild auf ALLE Gegner zurück —
+  das würde Offscreen-Kills erzeugen (Gate ≤ 30 %), deshalb feuert der Blitz dann nicht
+  (Timer bleibt 0, Retry nächster Tick).
+- **lantern:** `fireLanternOrbs()` + `stepLanternOrbits()` — die Waffe zündet `count`
+  kreisende Lichter (Orbit-Radius aus der Stufe, Standzeit `duration`), Treffer im
+  9-px-Umkreis eines Lichts, je Gegner höchstens alle **0,3 s** (v1 `orbHitAt`),
+  Winkelgeschwindigkeit **2,1 rad/s** (v1 `updateOrbs`). Vorher war es ein einmaliger
+  Radius-Puls um den Spieler. Orbit-Zustand überlebt einen Build-Rebuild
+  (`playerOrbState` je Slot-Id, wie v1 `WeaponState`).
+- `BindWeapon` führt jetzt `chain`, `duration`, `orbTimeLeft`, `orbDamage`, `orbRadius`,
+  `orbHits` (Map, v1-Form). Bot-/`combat:false`-Pfad liest keines dieser Felder → bitgleich.
+- Tests (7): Fächer (3 Dornen, 0,85 rad, kein Ziel-Anker, Leben 1,2 s, r 4, Gegner im Rücken
+  unverletzt), L8 7 Dornen/Pierce 4, storm Zielbox + Kette (2 Treffer, außerhalb der Box
+  unverletzt), storm ohne Box-Ziel = 0 Schüsse, storm count 2, lantern Ring-Treffer +
+  Zentrum unverletzt, lantern 0,3-s-Cooldown.
