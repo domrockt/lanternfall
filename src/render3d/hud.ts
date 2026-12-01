@@ -972,6 +972,66 @@ export const LEVELUP_PANEL_TIMEOUT_S = 20;
 /** Demo-Quelle: Sichtfenster je Level-Grenze (demoHudCoreState: 20-s-Raster). */
 export const LEVELUP_PANEL_DEMO_VISIBLE_S = 12;
 
+// --- Karten-Geometrie als reine Funktionen (K2 m11-render3d-levelup-wahl-echt) ---
+// EINE Quelle für Render (levelupPanelViewModel) UND Eingabe (main.ts pointerdown):
+// Klick-Koordinaten werden gegen DIESELBEN Rechtecke geprüft, die gezeichnet
+// werden — kein zweites Layout, keine DOM-Abhängigkeit, unit-testbar.
+
+/** Eine Level-up-Karte als Rechteck (Spielpixel der Content-Auflösung). */
+export interface LevelupCardRect {
+  index: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Rein: Kartenbreite der 3 Karten (Spiegel v1 levelUpPanelBoxes). */
+export function levelupCardWidth(viewportW: number): number {
+  return Math.max(120, Math.min(160, Math.floor((viewportW - 32 - 2 * LEVELUP_PANEL_CARD_GAP) / 3)));
+}
+
+/**
+ * Rein: Karten-Rechtecke der Level-up-Wahl (Default 3 Karten) für einen
+ * Viewport in Spielpixeln — exakt die Geometrie, die `levelupPanelViewModel`
+ * rendert (270er-Band mittig, Karten nightMid, gleiche Gaps).
+ */
+export function levelupCardRects(
+  viewportW: number,
+  viewportH: number,
+  count = 3,
+): LevelupCardRect[] {
+  const oy = Math.round((viewportH - LEVELUP_PANEL_BAND_H) / 2);
+  const cx = Math.round(viewportW / 2);
+  const gap = LEVELUP_PANEL_CARD_GAP;
+  const cardW = levelupCardWidth(viewportW);
+  const y = LEVELUP_PANEL_CARD_CY + oy - Math.floor(LEVELUP_PANEL_CARD_H / 2);
+  const out: LevelupCardRect[] = [];
+  for (let i = 0; i < Math.max(0, Math.min(3, count)); i++) {
+    const cardX = cx + (i - 1) * (cardW + gap);
+    out.push({ index: i, x: cardX - Math.floor(cardW / 2), y, w: cardW, h: LEVELUP_PANEL_CARD_H });
+  }
+  return out;
+}
+
+/**
+ * Rein: getroffene Karte (Index 0..2) oder -1 (außerhalb/keine Karte).
+ * Halboffene Intervalle [x, x+w) — Kartenkanten gehören nie zu zwei Karten.
+ */
+export function levelupCardIndexAt(
+  x: number,
+  y: number,
+  viewportW: number,
+  viewportH: number,
+  count = 3,
+): number {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return -1;
+  for (const r of levelupCardRects(viewportW, viewportH, count)) {
+    if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return r.index;
+  }
+  return -1;
+}
+
 /** Level-up-Panel-Zustand (aus dem Ereignisring, caching-freundlich). */
 export interface LevelupPanelFields {
   /** Neues Level (aux des LEVEL_UP-Ereignisses). */
@@ -1026,18 +1086,59 @@ function demoLevelupOffers(level: number): Offer[] {
 }
 
 /**
+ * Ergebnis einer Level-up-Entscheidung (K2 m11-render3d-levelup-wahl-echt):
+ * die beim Öffnen gecachten Panel-`offers` + der gewählte Index. Genau dieses
+ * Objektpaar wendet der Grant an (`PowerupsLayer.grantLevelUp`) — eine
+ * Angebots-SSOT für Anzeige UND Build.
+ */
+export interface LevelupResolution {
+  /** Neues Level (aux des LEVEL_UP-Ereignisses). */
+  level: number;
+  /** Die angezeigten Angebote (dieselbe Liste wie das Panel). */
+  offers: Offer[];
+  /** Gewählter Index (0..offers.length-1); Timeout = 0. */
+  index: number;
+  /** true = 20-s-Fallback (Angebot 0 ohne Eingabe), false = echte Wahl. */
+  timeout: boolean;
+}
+
+/**
  * Levelup-Ereignisring → Panel-Zustand (K1). Implementiert SimEventHandler
  * (Konsum via SimEventRing.drain) und hält GEN EIN aktives Level-Up; ein
  * weiteres LEVEL_UP-Ereignis ersetzt das Pending (v1: pendingLevelUps-Kette
  * — die HUD-Seite zeigt je Ereignis ein Panel). Angebot wird EINMAL beim
  * ersten `fields`-Aufruf erzeugt und im Slot gehalten (keine Frame-Allokation).
+ *
+ * K2 (m11-render3d-levelup-wahl-echt): `begin()` erzeugt die Angebote SOFORT
+ * beim Ereignis (Spielermodus, Angebots-SSOT), `pick()`/Timeout liefern eine
+ * `LevelupResolution`, die der Entry über `takeResolution()` abholt und
+ * grantet. `onSimEvent`/`fields`/`pick` bleiben für den Bot-/Demo-Pfad
+ * vertraglich unverändert (kein Verhaltens-Change ohne `begin`).
  */
 export class LevelupPanelFeed implements SimEventHandler {
   private pending: { level: number; at: number; offers: Offer[] | null } | null = null;
+  private resolution: LevelupResolution | null = null;
 
   onSimEvent(event: Readonly<SimEvent>): void {
     if (event.kind !== SIM_EVENT.LEVEL_UP) return;
     this.pending = { level: event.aux, at: -1, offers: null };
+  }
+
+  /**
+   * K2: Level-Up eröffnen und die Angebote SOFORT aus dem Build erzeugen
+   * (dieselbe Funktion/Seed wie die Anzeige: generateOffers +
+   * levelupOfferSeed(level)). Spielermodus-Pfad; Bot-Pfad nutzt onSimEvent.
+   */
+  begin(
+    level: number,
+    weapons: readonly { id: string; level: number }[],
+    passives: readonly { id: string; level: number }[],
+  ): void {
+    this.pending = {
+      level,
+      at: -1,
+      offers: generateOffers(weapons, passives, new SeededRng(levelupOfferSeed(level))),
+    };
   }
 
   /** Panel-Zustand zur Zeit `time` (null = geschlossen). Rein lesend. */
@@ -1051,24 +1152,55 @@ export class LevelupPanelFeed implements SimEventHandler {
     if (p.at < 0) {
       // Erste Abfrage nach dem Ereignis: Fenster starten, Angebot EINMAL bauen.
       p.at = time;
-      p.offers = generateOffers(weapons, passives, new SeededRng(levelupOfferSeed(p.level)));
+      if (!p.offers) {
+        p.offers = generateOffers(weapons, passives, new SeededRng(levelupOfferSeed(p.level)));
+      }
     }
     const elapsed = time - p.at;
     if (elapsed >= LEVELUP_PANEL_TIMEOUT_S) {
+      // K2: definierter Fallback — Timeout wendet Angebot 0 an und gibt die
+      // Wahl frei (der Entry grantet die Resolution; ohne Entry passiert wie
+      // bisher nichts).
+      if (p.offers && p.offers.length > 0) {
+        this.resolution = { level: p.level, offers: p.offers, index: 0, timeout: true };
+      }
       this.pending = null;
       return null;
     }
     return { level: p.level, offers: p.offers!, elapsed_s: elapsed };
   }
 
-  /** Auswahl-Vertrag (v1 pickLevelUp): Panel schließt sofort. */
-  pick(_index = 0): void {
+  /**
+   * Auswahl-Vertrag (v1 pickLevelUp: Panel schließt sofort). K2: liefert die
+   * `LevelupResolution` (Angebote + Index) für den Grant — `null`, wenn kein
+   * Panel offen oder (Bot-Pfad ohne `begin`) noch keine Angebote erzeugt sind.
+   * Ein Index außerhalb der Liste wird auf die gültige Liste geklemmt.
+   */
+  pick(index = 0): LevelupResolution | null {
+    const p = this.pending;
+    if (!p) return null;
     this.pending = null;
+    if (!p.offers || p.offers.length === 0) return null;
+    const clamped = Math.max(0, Math.min(p.offers.length - 1, Math.trunc(index)));
+    const resolution = { level: p.level, offers: p.offers, index: clamped, timeout: false };
+    this.resolution = resolution;
+    return resolution;
+  }
+
+  /**
+   * K2: die noch nicht grantete Entscheidung abholen (Entry, 1x je Frame).
+   * Genau EIN Verbrauch — kein Doppel-Grant bei wiederholtem Polling.
+   */
+  takeResolution(): LevelupResolution | null {
+    const r = this.resolution;
+    this.resolution = null;
+    return r;
   }
 
   /** Szenen-Reset (Pause-Ende, Run-Neustart) — wie SimEventRing.reset. */
   reset(): void {
     this.pending = null;
+    this.resolution = null;
   }
 
   /** Panel offen (unabhängig vom Timeout-Fenster)? */
@@ -1205,7 +1337,7 @@ export function levelupPanelViewModel(
   const oy = Math.round((height - LEVELUP_PANEL_BAND_H) / 2);
   const cx = Math.round(width / 2);
   const gap = LEVELUP_PANEL_CARD_GAP;
-  const cardW = Math.max(120, Math.min(160, Math.floor((width - 32 - 2 * gap) / 3)));
+  const cardW = levelupCardWidth(width);
   const frameW = Math.min(width - 24, cardW * 3 + gap * 2 + 28);
   const frame: AnchorBox = { x: cx - Math.floor(frameW / 2), y: 24 + oy, w: frameW, h: 220 };
   const titleChars = LEVELUP_PANEL_TITLE_TEXT.length;
@@ -1237,6 +1369,7 @@ export function levelupPanelViewModel(
     }));
   const wrapChars = Math.max(16, Math.floor((cardW - 10) / 6));
   const focusIndex = Math.max(0, Math.min(fields.offers.length - 1, fields.focusIndex ?? 0));
+  const cardRects = levelupCardRects(width, height, fields.offers.length);
   const cards: LevelupPanelCard[] = [];
   const boxes: Record<string, AnchorBox> = {
     frame,
@@ -1248,10 +1381,8 @@ export function levelupPanelViewModel(
     const offer = fields.offers[i];
     const cardX = cx + (i - 1) * (cardW + gap);
     const textX = cardX - Math.floor(cardW / 2) + 4;
-    const card: AnchorBox = {
-      x: cardX - Math.floor(cardW / 2), y: LEVELUP_PANEL_CARD_CY + oy - Math.floor(LEVELUP_PANEL_CARD_H / 2),
-      w: cardW, h: LEVELUP_PANEL_CARD_H,
-    };
+    const rect = cardRects[i];
+    const card: AnchorBox = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
     const slot: AnchorBox = {
       x: cardX - Math.floor(LEVELUP_PANEL_SLOT_SIZE / 2),
       y: LEVELUP_PANEL_SLOT_CY + oy - Math.floor(LEVELUP_PANEL_SLOT_SIZE / 2),
