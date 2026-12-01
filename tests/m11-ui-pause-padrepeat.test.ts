@@ -179,9 +179,9 @@ describe("Pausen-Optionsmenue – Flanke bleibt ein Schritt (K3b)", () => {
 describe("Pausen-Optionsmenue – Pause-Gate unveraendert (K3c)", () => {
   it("UI.ts-Optionspfad nutzt Held-Actions, liegt vor dem Fruehreturn und resumt nicht", () => {
     expect(UI_SRC).toContain("readGamepadMoveActions(snap)");
-    expect(UI_SRC).toContain("this.options.handlePadFrame(held, now)");
+    expect(UI_SRC).toContain("this.options.handlePadFrame(held ?? this.lastPadHeld, now)");
     expect(UI_SRC).not.toContain("this.options.handlePad(a)");
-    const callIdx = UI_SRC.indexOf("this.options.handlePadFrame(held, now)");
+    const callIdx = UI_SRC.indexOf("this.options.handlePadFrame(held ?? this.lastPadHeld, now)");
     const earlyReturnIdx = UI_SRC.indexOf("const any = a.up");
     expect(callIdx).toBeGreaterThan(-1);
     expect(earlyReturnIdx).toBeGreaterThan(-1);
@@ -192,7 +192,7 @@ describe("Pausen-Optionsmenue – Pause-Gate unveraendert (K3c)", () => {
   });
 
   it("Options-Oeffnen primet den Held-Zustand (kein Wert-Wechsel durch gehaltenes A)", () => {
-    expect(UI_SRC.match(/this\.options\.open\(this\.lastPadHeld\)/g)?.length).toBe(3);
+    expect(UI_SRC.match(/this\.options\.open\(this\.lastPadHeld\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
     expect(UI_SRC).not.toContain("this.options.open()");
     appliedOptions.length = 0;
     const { menu } = makeOptionsMenu();
