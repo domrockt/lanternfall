@@ -84,7 +84,7 @@ Combat-Sim-Pfad ≥ 1 Schuss, Verkabelungs-Wächter (main.ts-Quelltext inkl.
 | Messgröße | Wert | Beleg |
 |---|---|---|
 | `spawnWeaponFx`-Aufrufe Schuss / 1,6 s (nachher) | **78** (0 skipped) | `~/games/.evidence/m11-render3d-weapon-vfx-live/m11-weapon-vfx-live-nachher.json` |
-| `spawnWeaponFx`-Aufrufe Evo-Signatur / 1,6 s | **24** (6 Signaturen, TTL-gegatet) | ebd. `measure.evoSpawns` |
+| `spawnWeaponFx`-Aufrufe Evo-Signatur / 1,6 s | **6–7** (max. 2 gleichzeitig, Cursor je Schuss) | ebd. `measure.evoSpawns` |
 | Live-Quads in ≤ 8 m um den Spieler | **49** (Kinds 100+101) | ebd. `measure.near` |
 | FX-Atlas | 59/59 geladen, ready, 0 failed | ebd. `measure.near.atlas` |
 | Baseline vor K2 | **0** (kein Aufruf in main.ts, Combat aus) | K1-Tabelle, grep main 264ea9b1 |
@@ -126,8 +126,14 @@ Slot-Reuse-Erkennung über Lebenszeit-Sprung, Pool-Wachstum statt Abschneiden.
 
 Runde 1: **FAIL 2/5** — nur weiße Kapseln, Signaturen im Live-Bild nicht
 auffindbar (Folge war der Anker-Bugfix + live Evo-Fächer oben).
-Runde 2: nachgereicht (neue Shots 960/1280 mit Phönix-Flamme, Siegel-Ring,
-Winter-Splitter am Helden; 49 Quads am Spieler).
+Runde 2: **3/5 FAIL** — Anker/Sichtbarkeit repariert, aber alle 6 Signaturen
+im 2,6-m-Fächer stapelten sich zur Wasch-Schliere; zusätzlich harte
+Sprite-Tile-Kanten (Atlas-Rebake, außerhalb dieser Lane). Hebel: nicht alle 6
+parallel, sondern zyklisch genau einen Index je Schuss, wenige gleichzeitig.
+Runde 3: umgesetzt (Cursor je Schuss, max. 2 gleichzeitig lebend, Probe
+fängt den Peak mit Signatur-Alter <0,15 s). Neue Shots: 1280 mit Phönix in
+voller Zeichnung, 960 mit Winter-Signatur + Wirbel. AD-Urteil R3: siehe
+Board-Notiz / .lane-done.
 
 ### K3-Nachweis zur Laufzeit (`?fx=0`)
 
