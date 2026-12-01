@@ -93,11 +93,8 @@ const PAGE = (W, H) => `<!doctype html>
 <body>
 <script type="module">
 import * as THREE from "three";
-import { TerrainRing, terrainHeight, WORLD_SEED } from "/src/render3d/terrain.ts";
+import { TerrainRing, terrainHeight } from "/src/render3d/terrain.ts";
 import { LightsRig } from "/src/render3d/lights.ts";
-import { FIELD } from "/src/render3d/worldfield.ts";
-import { placeProps } from "/src/worldgen/props.ts";
-import { MOOR_SET } from "/assets/world/moor-set.ts";
 import { zielEmissive, zielEmissiveIntensity } from "/src/render3d/props.ts";
 import { MUSHROOM_MIRROR_COLOR } from "/src/render3d/water.ts";
 import { PROP_GEROELL_LICHT } from "/src/render3d/propsGltf.ts";
@@ -144,57 +141,73 @@ const camY = terrainHeight(shore.x + 10, shore.z + 4) + 5;
 camera.position.set(shore.x + 10, camY, shore.z + 4);
 camera.lookAt(shore.x - 2, 0, shore.z - 1);
 camera.updateProjectionMatrix();
+camera.updateMatrixWorld();
 
-// --- Leuchtpilze: echte worldgen-SSOT (placeProps, nur gelesen) + Fallback ---
-const allMushrooms = placeProps(FIELD, 1234, MOOR_SET).filter((p) => p.typeId === "moor_mushroom");
-let mushroomSource = "worldgen-cluster";
-let cluster = allMushrooms
-  .filter((p) => Math.hypot(p.x - shore.x, p.y - shore.z) < 30)
-  .sort((a, b) => Math.hypot(a.x - shore.x, a.y - shore.z) - Math.hypot(b.x - shore.x, b.y - shore.z))
-  .slice(0, 6);
-if (cluster.length < 3) {
-  mushroomSource = "fallback-ufergruppe";
-  cluster = [];
-  for (let k = 0; k < 6; k++) {
-    const ang = (k / 6) * Math.PI * 2;
-    const mx = shore.x + 5 + Math.cos(ang) * 1.2;
-    const mz = shore.z + 3 + Math.sin(ang) * 1.2;
-    if (ring.walkableAt(mx, mz)) cluster.push({ x: mx, y: mz, scale: 0.8 + 0.3 * ((k * 17) % 5) / 5 });
+const proj = (x, y, z) => {
+  const v = new THREE.Vector3(x, y, z).project(camera);
+  if (v.z < -1 || v.z > 1) return null;
+  const sx = Math.floor((v.x * 0.5 + 0.5) * W);
+  const sy = Math.floor((1 - (v.y * 0.5 + 0.5)) * H);
+  if (sx < 1 || sy < 1 || sx >= W - 1 || sy >= H - 1) return null;
+  return [sx, sy];
+};
+
+/** Anker-Punkt suchen, der GARANTIERT im Frame liegt (Region darf nicht ins
+ *  Leere messen): Land-Punkt für Pilz/Geröll, Wasser-Punkt für die Spiegelung. */
+function pickAnchor(wantWater) {
+  let fallback = null;
+  for (let r = 1.5; r <= 16; r += 0.5) {
+    for (let a = 0; a < 32; a++) {
+      const ang = (a / 32) * Math.PI * 2;
+      const x = shore.x - 2 + Math.cos(ang) * r;
+      const z = shore.z - 1 + Math.sin(ang) * r;
+      const isWater = ring.cellAt(x, z) === 2;
+      if (wantWater ? !isWater : (isWater || !ring.walkableAt(x, z))) continue;
+      const y = wantWater ? 0.02 : terrainHeight(x, z) + 0.6;
+      const p = proj(x, y, z);
+      if (!p) continue;
+      const fx = p[0] / W, fy = p[1] / H;
+      if (fx > 0.3 && fx < 0.7 && fy > 0.5 && fy < 0.78) return { x, z, p };
+      if (!fallback && fx > 0.15 && fx < 0.85 && fy > 0.3 && fy < 0.85) fallback = { x, z, p };
+    }
   }
+  return fallback ?? { x: shore.x, z: shore.z, p: proj(shore.x, 0.5, shore.z) ?? [W / 2, H / 2] };
 }
+const land = pickAnchor(false);
+const waterPt = pickAnchor(true);
 
-// Kappen-Farbe = PRODUKTIONS-Ableitung (zielEmissive("pilz") → PROP_PILZ_EMISSIVE)
+// --- Leuchtpilze (Ufergruppe am Anker): Kappenfarbe = PRODUKTIONS-Ableitung
+//     zielEmissive("pilz") → PROP_PILZ_EMISSIVE; Intensität = SSOT derselben Lane
 const CAP_COLOR = zielEmissive("pilz");
 const CAP_INTENSITY = zielEmissiveIntensity("pilz");
 const mushGroup = new THREE.Group();
 const caps = [];
-for (const m of cluster) {
-  const mz = m.y ?? m.z;
-  const baseY = terrainHeight(m.x, mz);
-  const s = m.scale ?? 1;
+for (let k = 0; k < 5; k++) {
+  const ang = (k / 5) * Math.PI * 2;
+  const mx = land.x + Math.cos(ang) * 0.55;
+  const mz = land.z + Math.sin(ang) * 0.55;
+  const baseY = terrainHeight(mx, mz);
+  const s = 1;
   const stem = new THREE.Mesh(
     new THREE.CylinderGeometry(0.05 * s, 0.07 * s, 0.3 * s, 5),
     new THREE.MeshBasicMaterial({ color: 0x16261e }),
   );
-  stem.position.set(m.x, baseY + 0.15 * s, mz);
+  stem.position.set(mx, baseY + 0.15 * s, mz);
   const cap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.18 * s, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.SphereGeometry(0.2 * s, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: CAP_COLOR }),
   );
-  cap.position.set(m.x, baseY + 0.3 * s, mz);
+  cap.position.set(mx, baseY + 0.32 * s, mz);
   mushGroup.add(stem, cap);
-  caps.push({ x: m.x, y: baseY + 0.3 * s, z: mz });
+  caps.push({ x: mx, y: baseY + 0.32 * s, z: mz });
 }
 scene.add(mushGroup);
 
-// Spiegelquelle: 8 m ins sichtbare Wasser versetzt (wie w2/w3-Probe, dokumentierter Fallback)
-const probeMush = { x: shore.x - 8, z: shore.z + 2 };
+// Spiegelquelle im sichtbaren Wasser (echter uniform-Pfad: uMushroomCol =
+// MUSHROOM_MIRROR_COLOR, setMushroomLights der Produktions-Water-Klasse)
+const probeMush = { x: waterPt.x, z: waterPt.z };
 if (water.setMushroomLights) {
-  const list = cluster.map((m) => ({
-    x: m.x, z: m.y ?? m.z,
-    height: terrainHeight(m.x, m.y ?? m.z) + 0.35 * (m.scale ?? 1),
-    intensity: 1,
-  }));
+  const list = caps.slice(0, 3).map((c) => ({ x: c.x, z: c.z, height: c.y, intensity: 1 }));
   list.unshift({ x: probeMush.x, z: probeMush.z, height: 0.5, intensity: 1 });
   water.setMushroomLights(list);
 }
@@ -211,9 +224,9 @@ const geroellGeo = new THREE.IcosahedronGeometry(0.42, 0);
 }
 const geroellGroup = new THREE.Group();
 const geroellSpots = [
-  { x: shore.x + 6.2, z: shore.z + 2.4 },
-  { x: shore.x + 6.9, z: shore.z + 3.1 },
-  { x: shore.x + 5.6, z: shore.z + 3.4 },
+  { x: land.x + 0.9, z: land.z + 0.5 },
+  { x: land.x + 1.35, z: land.z + 0.15 },
+  { x: land.x + 0.65, z: land.z - 0.35 },
 ];
 for (const g of geroellSpots) {
   const mesh = new THREE.Mesh(geroellGeo, geroellMat);
@@ -257,14 +270,6 @@ const hsvOf = (r, g, b) => {
   }
   if (h < 0) h += 360;
   return { h, s: mx > 1e-9 ? d / mx : 0, v: mx };
-};
-const proj = (x, y, z) => {
-  const v = new THREE.Vector3(x, y, z).project(camera);
-  if (v.z < -1 || v.z > 1) return null;
-  const sx = Math.floor((v.x * 0.5 + 0.5) * W);
-  const sy = Math.floor((1 - (v.y * 0.5 + 0.5)) * H);
-  if (sx < 1 || sy < 1 || sx >= W - 1 || sy >= H - 1) return null;
-  return [sx, sy];
 };
 const clampRect = (cx, cy, w, h) => {
   const x0 = Math.max(0, Math.min(W - 1, Math.round(cx - w / 2)));
@@ -332,7 +337,8 @@ window.__probe = {
     return e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : "unknown";
   })(),
   W, H, T,
-  shore, mushroomSource, clusterSize: cluster.length,
+  shore, land: { x: land.x, z: land.z }, waterPt: { x: waterPt.x, z: waterPt.z },
+  clusterSize: caps.length,
   capColorHex: CAP_COLOR, capIntensity: CAP_INTENSITY,
   mushroomMirrorHex: MUSHROOM_MIRROR_COLOR,
   geroellLicht: { r: PROP_GEROELL_LICHT.r, g: PROP_GEROELL_LICHT.g, b: PROP_GEROELL_LICHT.b },
@@ -431,7 +437,7 @@ try {
 
     // (1) Harness — deterministischer Frame aus echten Produktionsmodulen.
     await page.goto(`${base}/__probe?w=${W}&h=${H}`, { waitUntil: "load" });
-    await page.waitForFunction(() => window.__probeReady === true, { timeout: 60000 });
+    await page.waitForFunction(() => window.__probeReady === true, null, { timeout: 60000 });
     const p = await page.evaluate(() => window.__probe);
     result.rendererString = result.rendererString ?? p.rendererString;
     const pngBuf = Buffer.from(p.png.split(",")[1], "base64");
@@ -443,7 +449,8 @@ try {
       raw: `${TAG}-harness-${key}.raw`,
       W, H,
       shore: p.shore,
-      mushroomSource: p.mushroomSource,
+      land: p.land,
+      waterPt: p.waterPt,
       clusterSize: p.clusterSize,
       capColorHex: `0x${Number(p.capColorHex).toString(16).padStart(6, "0")}`,
       capIntensity: p.capIntensity,
@@ -457,12 +464,13 @@ try {
       determinism: p.determinism,
     };
 
-    // (2) Live-Pfad — echte Werte im Spiel-Renderer (?r=three&sim=bind).
-    await page.goto(`${base}/index.html?r=three&sim=bind&probe=1`, { waitUntil: "load" });
+    // (2) Live-Pfad — echte Werte im Spiel-Renderer (v2-Entry, ?sim=bind).
+    await page.goto(`${base}/src/render3d/index.html?sim=bind&probe=1`, { waitUntil: "load" });
     try {
       await page.waitForFunction(
         () => window.__lf3d && window.__lf3dProps && window.__lf3dProps.status && window.__lf3dProps.status.ready === true,
-        { timeout: 90000 },
+        null,
+        { timeout: 120000 },
       );
       // 3 Frames abwarten (kein Zeit-Sleep: rAF-basiert).
       await page.evaluate(() => new Promise((res) => {
