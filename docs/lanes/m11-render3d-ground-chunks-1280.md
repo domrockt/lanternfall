@@ -189,3 +189,15 @@ bei vollständig gerendertem 960er-Bild) ist auf main **behoben** — durch den 
 - Kein GAME.md-Edit (Lane-Regel); Übernahme-Vorschlag: „1280/960-Kontroll-Shots sind im
   Steady-State gleich; Start-Shots hängen an der Chunk-Fülldauer (~0,5 s @640 … ~1,5 s @1280)."
 
+## Merge nach main (01.12.2026)
+
+- Rebase auf main vor dem Merge (Pflicht, 69 Commits Rückstand): `git rebase main` — einzige
+  Konflikte in `.opencode/board.json`; dort wurde jeweils der main-Stand behalten und die 5
+  Lane-Karten danach per `board_add` neu angelegt (#30686–#30690, Notiz `lane #30342–#30346`).
+- Merge-Commit `ec7f3af3` (`git merge-base --is-ancestor` rc=0), `.lane-done` im Folge-Commit
+  `bf7e6dd3` wieder entfernt.
+- Kontroll-Screenshots auf main (0 JS-Fehler, Renderer gültig):
+  `shots/merge-m11-render3d-ground-chunks-1280-check-960.png` (960x540) und
+  `-check-1280.png` (1280x720). Beide zeigen das vollständige Spielfeld — kein schwarzes Feld,
+  kein Chunk-Loch; Abbruchkriterium nicht ausgelöst. Sidecar-JSONs mitcommittet.
+
