@@ -259,3 +259,31 @@ die fremden Typen bewusst nicht angefasst (Claim).
 **Empfehlung an den Lead:** Die Zielgroesse der Gegner gehoert in die Renderer-Lane (dort laeuft
 sie schon). Diese Lane ist als Mess-/Uebergabe-Lane abgeschlossen; ein erneutes Anwenden der
 Daten-Formel ist schaedlich, solange die Renderer-Lane die Fuellung selbst kompensiert.
+
+## AD-Abnahme (art-director, 2026-12-01)
+
+**Note 4/5 — PASS** auf `shots/abnahme/m11-zellframing-hoehe-top6-kontaktbogen.png`.
+
+Begruendung (Auszug): rechts in allen sechs Zeilen sichtbar groesser (+15–24 %), kalibrierte
+Hoehen 1,05–1,58 m = innerhalb ±2,2 % der Sollwerte, „die Zwerge sind weg", Groessenreihenfolge
+plausibel (golem > scarecrow > banshee > skeleton ≈ cultist > bogzombie), 3x-Skalierung echt
+nearest, nichts verzerrt, keine Ueberlappung mit fremder Geometrie, Labels lesbar.
+
+Nebenbefunde (NICHT in dieser Lane behebbar — `atlas.png`/Shader sind tabu, gehoeren in die
+Asset-/Renderer-Lanes; als Zeile in `~/games/.dispatch/requests.md` gemeldet):
+
+1. Weiche, halbtransparente Bilinear-Raender an banshee (Haende/Schweif), skeleton (Arm),
+   scarecrow (Aermel), bogzombie (Arm/Bein) → Sampler hart stellen (`NearestFilter`,
+   `generateMipmaps = false`, `alphaTest ≈ 0,5`).
+2. cultist (Violett) und bogzombie (Oliv) loesen sich vor dem dunklen Grund fast auf →
+   1 px dunklere Kontur + hellere Randkante (Asset/Renderer).
+3. Texel-Dichte springt zwischen den Typen (golem ~2x groeber als skeleton bei gleicher
+   Distanz) → Aufloesung angleichen oder Regel dokumentieren.
+4. Der Bogen hat kein Bezugsobjekt im Frame; ein gehaltener Spieler (1,75 m) wuerde „richtige
+   Groesse" visuell pruefbar machen (Messung liefert die Zahlen, das Bild nicht).
+5. Golem: Kopf verschmilzt mit den Schultern, oberste Anim-Frames gegen Zellrand pruefen.
+6. banshee +2,12 % / golem −0,97 % — innerhalb der Toleranz, kein Nachziehen noetig.
+
+Fuer diese Lane zaehlt Punkt 1–3/5 nicht als FAIL: das Kontaktbogen-Bild zeigt bewusst nur die
+Groessenfrage (Crops aus dem echten Frame, 3x nearest), die Pixelqualitaet der Sheets ist
+unveraendert und nicht Teil dieses Auftrags.
