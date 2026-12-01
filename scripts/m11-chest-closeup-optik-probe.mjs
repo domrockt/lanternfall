@@ -463,6 +463,24 @@ try {
 
     if (!result.atlas.open && atlasPayload) {
       const data = Uint8Array.from(atlasPayload.data);
+      // Sichtbeleg: den GEBACKENEN Atlas als PPM schreiben (RGBA -> RGB).
+      // Die Truhe als Objekt ist im geposteten Closeup verbloomt; die Textur
+      // ist das, was der Fix ändert, und damit das ehrliche Belegbild.
+      {
+        const w = atlasPayload.w;
+        const h = atlasPayload.h;
+        const head = Buffer.from(`P6\n${w} ${h}\n255\n`, "ascii");
+        const rgb = Buffer.alloc(w * h * 3);
+        for (let i = 0; i < w * h; i++) {
+          const a = data[i * 4 + 3] / 255;
+          // Alpha über dunklen Schachbrett-Hintergrund legen (Transparenz zeigen)
+          const bg = ((Math.floor(i % w / 8) + Math.floor(Math.floor(i / w) / 8)) % 2) ? 40 : 64;
+          rgb[i * 3] = Math.round(data[i * 4] * a + bg * (1 - a));
+          rgb[i * 3 + 1] = Math.round(data[i * 4 + 1] * a + bg * (1 - a));
+          rgb[i * 3 + 2] = Math.round(data[i * 4 + 2] * a + bg * (1 - a));
+        }
+        writeFileSync(resolve(EVIDENCE, `atlas-${TAG}.ppm`), Buffer.concat([head, rgb]));
+      }
       result.atlas = {
         texture: `${atlasPayload.w}x${atlasPayload.h}`,
         closed: cellMetrics(data, atlasPayload.w, atlasPayload.h, 0),
