@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34657,
+  "next": 34662,
   "cards": [
     {
       "id": 1,
@@ -55556,6 +55556,57 @@
       ],
       "created": "2026-12-01T23:21:26Z",
       "updated": "2026-12-01T23:24:51Z"
+    },
+    {
+      "id": 34657,
+      "title": "m11-assets-gegner-bat-spider-lesbar K0 Ist-Beleg (Probe + Basiszahlen)",
+      "description": "Probe scripts/m11-gegner-bat-spider-probe.mjs EINMAL bauen und laufen lassen. Abnahme: JSON/PNG in ~/games/.evidence/m11-assets-gegner-bat-spider-lesbar/ mit je Typ Sprite-Median/-P95 Luma im Spiel (640x360 + 1280x720, Renderer-String, kein SwiftShader), Fluegel-Separation bat (>=2 Silhouettengruppen je Facing), Bein-Komponenten spider, 8 Facings. Grenzen (G1-G6) VOR der Messung in docs/lanes/m11-assets-gegner-bat-spider-lesbar.md fixiert. Produktionsdateien in K0 unberuehrt. Zeitbox 20 min.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T23:32:21Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Probe bauen, Grenzen vor Messung fixieren."
+        }
+      ],
+      "created": "2026-12-01T23:32:18Z",
+      "updated": "2026-12-01T23:32:21Z"
+    },
+    {
+      "id": 34658,
+      "title": "m11-assets-gegner-bat-spider-lesbar K1 bat-Sheet Fluegel trennbar + Werteband",
+      "description": "bat/atlas.png so nachbessern, dass Fluegel (Membran) als eigene Form mit 1-px-Tonwertstufe vom Rumpf getrennt lesbar ist und der Sprite-Median in 45-58 Luma liegt. Abnahme: G1 (Median 45-58, andere Sheets bytegleich) + G2 (>=6/8 Facings Fluegel-Separation) per Probe belegt; Zellgeometrie 384x384/4x4/cellPx 96 und sheet.json-Basis unveraendert.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T23:32:18Z",
+      "updated": "2026-12-01T23:32:18Z"
+    },
+    {
+      "id": 34659,
+      "title": "m11-assets-gegner-bat-spider-lesbar K2 spider-Sheet Beine lesbar",
+      "description": "spider/atlas.png so nachbessern, dass >=6 Beine (2-3 px, mit Knie) im Umriss erkennbar sind und Kopf/Abdomen getrennt lesen; Median in 45-58 Luma. Abnahme: G1 + G3 (>=6 Extremitaeten-Komponenten, Silhouette nicht mehr kreisrund) per Probe; Zellraster unveraendert.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T23:32:18Z",
+      "updated": "2026-12-01T23:32:18Z"
+    },
+    {
+      "id": 34660,
+      "title": "m11-assets-gegner-bat-spider-lesbar K3 Re-Bake + ASTC-Bindung",
+      "description": "node scripts/m11-atlas-ktx2-bake.mjs: atlas-combined.json + .ktx2 neu, Beleg edge/blocks/compressedBytes + Checksumme, im Spiel 0 Zeilen 'ASTC-Atlas veraltet', compressed.format=ASTC. Aggregate-Pins nur mit Begruendung nachziehen.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T23:32:18Z",
+      "updated": "2026-12-01T23:32:18Z"
+    },
+    {
+      "id": 34661,
+      "title": "m11-assets-gegner-bat-spider-lesbar K4 AD-Abnahme, Test-Pins, Doku, .lane-done",
+      "description": "8-Facing-Kontaktbogen + In-Game-640-Shot (shots/abnahme/m11-gegner-bat-spider-*.png), art-director >=3,5/5 fuer bat UND spider, Vorher/Nachher-Tabelle in der Lane-Doku, tests/m11-gegner-bat-spider-lesbar.test.ts pinnt G1-G3 mechanisch, tsc/build/npm test gruen, .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T23:32:18Z",
+      "updated": "2026-12-01T23:32:18Z"
     }
   ]
 }
