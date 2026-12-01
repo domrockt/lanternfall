@@ -280,6 +280,34 @@ von drei Toren):
    erfüllt (Figur ≈ 112 px = 15 % Bildhöhe); die Szenen-Shots der alten Runde
    (0,7 %) taugen weiterhin nicht als Beleg.
 
+## K4 AD-Runde 2 — Urteil: **PASS 4/5** (art-director)
+
+Geprüft auf dem Stand Faktor 3,2 (Belege: `ad-r2-paare.png`, `ad-r2-grid-nachher.png`,
+`ad-r2-grid-vorher.png`, `nachher5/*-A.png` in Originalgröße, Spielgröße 480 px).
+
+| Kriterium | Note | Befund |
+|---|---|---|
+| dunkle Gegner heben sich ab | 4 | In allen 14 Klassen klarer Sprung (crow: schwarzer Klumpen → lesbarer Vogel; horror/voidcaller/knight lesbare Silhouette mit 1–2-px-Saum). Bei Spielgröße liest es sich als **Kantenlicht**, nicht als Aufkleber. Abzug: Saum rundum gleich hell (auch Schattenseite), Körper nimmt im Laternenkreis kein warmes Licht an |
+| helle Klassen nicht flach | 4 | Nichts ausgebrannt, Near-White 0 %, Held/Laterne/Requisiten unverändert; Faktor 1,0 ist Code-Zusage — **Beleglücke** (keine helle Klasse im Bild), kein Bildfehler |
+| kein Neon / kein Farbkippen | 4 | Keine Glow-Fläche, Körper max 75/255 statt 140. Rest: Saum bei treant lila-rosa, bat wirkt rosé |
+| Stimmung unverändert | 4 | lumaMean 55,72 vs 55,69, Laternenkreis warm-orange, kein Tag-Look |
+
+**Urteil: PASS.** „Körper hebt sich vom Boden ab, helle Klassen unangetastet, keine
+Selbstbeleuchtung über dem Ring ist erfüllt; die Abzüge sind Politur, nicht Mechanik."
+
+### Nachbesserungen des AD (Folgekarte, nicht blockierend)
+
+1. Saum **gerichtet** statt rundum: im Laternenradius warmer Saum (~#c8875a) auf der
+   Lichtseite, kalter Steel-Saum nur auf der Schattenseite.
+2. Körperinneres im Laternenkreis: warmer, lichtabhängiger Lift zusätzlich zum
+   Albedo-Faktor (treant im Pool: Boden ≈ 64–71, Körper ≈ 14–30 = „schwarzes Loch
+   mit blauem Ring"). Das ist derselbe Punkt wie Resthebel 2 (Tor-Neudefinition) —
+   ohne `post.ts`-Änderung nur als Rim/Innen-Trennung lösbar.
+3. Lila/Rosa-Saum bei treant/bat entsättigen (Cool-Fill ins Neutralgrau).
+4. Beleg nachreichen: Frame mit ≥ 10 Gegnern im Bild + Vorher/Nachher einer hellen
+   Klasse (skeleton/wisp). Der Szenen-Shot dieser Runde zeigt 0 Gegner (Overlay
+   meldet 704) — als Stimmungsbeleg gültig, als Kampfbeleg nicht.
+
 ## Offene Punkte
 
 1. **R1 in belichteten Ständen ist mit einem Billboard-Hebel nicht erfüllbar**

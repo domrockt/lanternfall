@@ -1,0 +1,25 @@
+m11-render3d-helligkeit-nachbesser-h3-klassenlift — fertig (AD-Runde 2: PASS 4/5)
+
+Hebel: `src/render3d/billboards.ts` — Klassen-Faktor 3,2 (multiplikativ, linear)
+NUR für die 14 Albedo-dunklen Klassen (Schwelle datengetrieben: 2-Means auf
+log(Albedo-Luma) = 0,3386), helle Klassen Faktor 1,0 (bytegleich). Warm-Tint im
+Laternenkreis 0,60→0,25, früherer Laternen-Mindest-Lift entfernt. Kein Wert je Gegnertyp.
+
+Kernzahlen (Probe 1280x720, 14 dunkle Klassen x 4 Stände = 56 Prüfungen, 0 JS-Fehler):
+- innerStd ≥ Vorher − 0,5: 53/56 PASS (Runde 1 hatte hier 108/120 mit Überlift)
+- Körper-Median 14…75/255, AD-Korridor ≤ Ring+25 und ≤ 110: 56/56 PASS, Near-White 0 %
+- R1 Körper−Ring ≥ +8: 6/56 (nur unbelichteter Stand „dunkel": +11,3…+15,9)
+- Szene-lumaMean 55,72 vs 55,69; npm build/tsc rc=0; vitest 6056/6059 (3 fremde Fails)
+
+Kernbefund (belegt, nicht modelliert): die Post-Transferkurve ist ×1,245 unter
+Prä-Pipeline 68/255 und hat darüber eine Schulter (Prä 88 → final 71). Der Ring
+(beleuchteter Boden) liegt mit 64…71/255 SELBST in dieser Schulter — jeder hellere
+Körper wird deshalb flachgedrückt. R1 (≥ Ring+8 in belichteten Ständen) und innerStd
+sind mit einem Billboard-Hebel nicht gemeinsam erfüllbar; nötiger Faktor je
+Klasse/Stand spannt 1,4…131. Resthebel: `post.ts`-Schulter (+8 Luma, fremde Datei)
+oder Tor-Neudefinition (R1 im unbelichteten Stand + dEdge) — Lead-Entscheidung.
+
+Offen: 2560×1600 nicht neu gemessen (Parallel-Lane drosselte GPU ~20×, rc=124);
+AD-Nachbesserungen (gerichteter/warmer Saum, Innen-Lift im Pool, Sauber-Entsättigung,
+Kampfbeleg ≥ 10 Gegner) in der Lane-Doku.
+Belege: ~/games/.evidence/m11-helligkeit-h4-klassenlift/ + shots/abnahme/m11-helligkeit-h4-*
