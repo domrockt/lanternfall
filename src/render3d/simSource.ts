@@ -84,7 +84,10 @@ import type { EnemyId, PassiveId } from "../data/types";
 import type { WeaponDef } from "../data/types";
 import { SeededRng } from "../logic/rng";
 import { SpatialHash } from "../systems/SpatialHash";
-import { SIM_EVENT, SimEventRing, type SimEvent } from "../sim/events";
+import { SIM_EVENT, SimEventRing, simWeaponIdOf, type SimEvent } from "../sim/events";
+// Lane m11-render3d-hit-live-bind K2: HIT-Anschluss an die Render-Bruecke
+// (nur Typen — kein Runtime-Import, kein Zyklus).
+import type { SimHitProducer, SimHitSink } from "./simEventsBridge";
 import { applyXp, type XpState } from "../sim/systems-waves";
 import {
   addWeaponSlot,
@@ -194,6 +197,8 @@ const MAX_PROJECTILES = 512;
 const BOSS_HIT_RADIUS_PX = 16;
 /** v1-Basis-Aufsammelradius (px), × Charm-Mod (siehe pickupRadiusPx). */
 const PICKUP_RADIUS_BASE_PX = 20;
+/** Feste Obergrenze angemeldeter HIT-Sinks (FxLayer + Reserve; kein Wachstum). */
+const HIT_SINK_CAPACITY = 4;
 
 /**
  * Direkt-Treffer-Waffen (v1-Verhalten, K2 m11-render3d-entry-sicht-dichte):
@@ -529,6 +534,12 @@ export class SimBindSource implements SimSource {
   readonly tick = { value: 0 };
 
   private readonly soa = new EnemySoA();
+  /**
+   * Angemeldete HIT-Sinks (Lane m11-render3d-hit-live-bind K2): je Consumer
+   * (FxLayer-Ring, ggf. weitere) EIN Eintrag. Vorab leer, Befüllung nur beim
+   * Szenen-Aufbau — der Treffer-Pfad iteriert allokationsfrei darüber.
+   */
+  private readonly hitSinks: SimHitSink[] = [];
   private readonly playerSoa = new PlayerSoA();
   private readonly entities: BindEnemy[] = [];
   private readonly hash = new SpatialHash<BindEnemy>();
@@ -673,6 +684,11 @@ export class SimBindSource implements SimSource {
       if (this.combatActive) this.buildWeapons();
     }
     this.simView = new RealSimView(this.soa);
+    // HIT-Anschluss (K2): die Render-Bruecke (simEventsBridge.ts) bekommt in
+    // main.ts NUR `simView.enemies` — der Produzent haengt deshalb als eigene
+    // Eigenschaft an dieser SoA-Sicht (Vertrag: HitProducerCarrier). Kein Edit
+    // an main.ts/src/sim/**, kein zweiter Tick-Pfad.
+    (this.soa as EnemySoA & { hitProducer?: SimHitProducer }).hitProducer = this;
     this.label = `REAL (bound, seed=${seed})`;
     this.syncPlayer(0, 0, 0, 1);
     // Kapazitäts-Contract: BillboardLayer liest sim.count beim Bau — die
@@ -1240,6 +1256,42 @@ export class SimBindSource implements SimSource {
     this.lastPlayerBuildRef = build;
   }
 
+  // ── HIT-Anschluss (Lane m11-render3d-hit-live-bind K2) ───────────────────
+
+  /**
+   * Meldet einen HIT-Consumer an (Render-Bruecke → FxLayer-Ring). Rueckgabe
+   * false, wenn derselbe Sink schon haengt oder die feste Kapazitaet voll ist
+   * (kein Wachstum im Betrieb, Android-Regel).
+   */
+  addHitSink(sink: SimHitSink): boolean {
+    if (this.hitSinks.includes(sink)) return false;
+    if (this.hitSinks.length >= HIT_SINK_CAPACITY) return false;
+    this.hitSinks.push(sink);
+    return true;
+  }
+
+  /** Meldet einen HIT-Consumer wieder ab (Szenen-Reset/Tests). */
+  removeHitSink(sink: SimHitSink): boolean {
+    const i = this.hitSinks.indexOf(sink);
+    if (i < 0) return false;
+    this.hitSinks.splice(i, 1);
+    return true;
+  }
+
+  /**
+   * EIN ueberlebter SimKampf-Treffer → EIN HIT je angemeldetem Sink
+   * (`pushHit(tick, uid, x, y, damage, simWeaponIdOf(weaponId))`). Tödliche
+   * Treffer rufen das NICHT (v1-Semantik: kill = DEATH, kein HIT — der DEATH
+   * entsteht wie bisher im Delta-Detektor der Bruecke). Allokationsfrei.
+   */
+  private emitHit(e: BindEnemy, damage: number, weaponId: string): void {
+    const sinks = this.hitSinks;
+    if (sinks.length === 0) return;
+    const wid = simWeaponIdOf(weaponId);
+    const tick = this.tick.value;
+    for (let i = 0; i < sinks.length; i++) sinks[i].onSimHit(tick, e.uid, e.x, e.y, damage, wid);
+  }
+
   /**
    * Ein Kampf-Schritt (nur mit combatActive), Reihenfolge:
    * 1. Waffen-Timer + Salven (Ziel: nächster lebender Gegner, Boss-Fokus wie
@@ -1304,6 +1356,9 @@ export class SimBindSource implements SimSource {
         // ein folgendes Projektil desselben Ticks die Leiche und verbraucht
         // Pierce/hit-Set (Reviewer sollte 2).
         if (e.hp <= 0) e.alive = false;
+        // HIT-Anschluss (Lane m11-render3d-hit-live-bind K2): nur der
+        // UEBERLEBTE Treffer wird gemeldet (v1: kill = DEATH, kein HIT).
+        if (e.hp > 0) this.emitHit(e, d.finalDamage, p.weaponId);
         if (p.knockback > 0) {
           const kb = projectileKnockback(
             p.x, p.y, e.x, e.y, p.knockback,
@@ -1487,6 +1542,9 @@ export class SimBindSource implements SimSource {
     const d = damageFor(w.damage, false, 0, this.combatRng.next());
     e.hp -= d.finalDamage;
     if (e.hp <= 0) e.alive = false;
+    // HIT-Anschluss (K2): Direkt-Waffen (flail/frost/storm/lantern) melden wie
+    // der Projektil-Pfad jeden ueberlebten Treffer mit ihrer Basis-Waffen-Id.
+    if (e.hp > 0) this.emitHit(e, d.finalDamage, w.weaponId);
     if (w.knockback > 0) {
       const kb = projectileKnockback(
         this.px, this.py, e.x, e.y, w.knockback,

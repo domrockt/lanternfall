@@ -64,6 +64,7 @@ const [VW, VH] = String(arg("viewport", "1280x720")).split("x").map(Number);
 const PRE_TICKS = 600; // Vorlauf: Wellen erreichen den Spieler (30 s Sim)
 const WINDOW_TICKS = 180; // Messfenster (Briefing: 120-180 feste stepTick)
 const TWO_WEAPON_TICKS = 120;
+const APPROACH_TICKS = 60; // Woelfe (70 px/s) holen 3-8 m in ~2-3 s auf den Spieler auf
 const NEAR_TICKS = 120;
 
 // ---------------------------------------------------------------- PNG-Decode
@@ -272,7 +273,35 @@ try {
     };
   });
 
-  // ── Phase B: Messfenster 180 Ticks, Ring-Auslese direkt danach ──────────
+  // ── Phase B: Ritter heranlaufen lassen, Ring leeren, 180-Tick-Fenster ───
+  result.windowWeapons = await page.evaluate(() => {
+    // Storm (Basiswaffe, Kennung 5) hat als einzige Direkt-Waffe Bild-Reichweite
+    // und trifft je Abklingzeit die naechsten Gegner — damit ist der HIT-Count
+    // im 180-Tick-Fenster nicht von der Halbkreis-Ausrichtung des Flails
+    // abhaengig (der Flail trifft im Bot-Kreis nur, wenn ein Gegner in
+    // Laufrichtung unter 56 px steht). Echte Progression-API, kein Sim-Eingriff.
+    window.__lf3d.levelup.applyOffer({
+      kind: "weapon", id: "storm", name: "Sturm", description: "", level: 1, isNew: true, iconColor: 0,
+    });
+    return window.__lf3d.levelup.build().weapons.map((w) => w.id);
+  });
+  result.approach = await page.evaluate(({ pre }) => {
+    const src = window.__lf3dSimBind?.source;
+    const ring = window.__lf3d.fx.ring;
+    // Deterministischer Gegner-Anker (echter SimKampf, kein Combat-Aus): 8
+    // Woelfe (70 HP, speed 70 px/s) im Debug-Ring 3-8 m. Der Spieler-Bot laeuft
+    // 17 px/s im Kreis (simSource.ts BOT_TURN) — Gegner mit <= 17 px/s holen
+    // NIE auf (K1-Befund), Woelfe sind in ~2 s im Halbkreis. 70 HP ueberleben
+    // 3 L1-Flail-Schlaege: der 4. ist der Kill = DEATH, kein HIT (v1-Semantik
+    // Run.ts:350) — die HITs davor sind der Beleg.
+    window.__lf3dSimBind.debugSpawnEnemyNearPlayer("wolf", 8, 7);
+    if (src?.stepTick) for (let i = 0; i < pre; i++) src.stepTick();
+    let hits = 0;
+    for (let i = 0; i < ring.count; i++) if (ring.peek(i).kind === 2) hits++;
+    // Ring leeren (Messfenster beginnt bei 0); die Wellen laufen unveraendert.
+    ring.drain({ onSimEvent: () => {} });
+    return { preTicks: pre, hitsInApproach: hits, ringCountAfterClear: ring.count, enemies: src?.enemyCount?.() ?? null };
+  }, { pre: APPROACH_TICKS });
   result.window = await page.evaluate(({ n }) => {
     const src = window.__lf3dSimBind?.source;
     const ring = window.__lf3d.fx.ring;
@@ -316,6 +345,7 @@ try {
     };
     return {
       ticks: n,
+      enemiesAfterSpawn: src?.enemyCount?.() ?? null,
       ringPushedBefore: before,
       ringPushedAfter: ring.pushed,
       ringCount: total,
@@ -351,21 +381,28 @@ try {
     }
   });
   result.frostApplied = frostApplied;
-  await page.evaluate(({ n }) => {
+  result.twoWeapon = await page.evaluate(({ n, pre }) => {
     const src = window.__lf3dSimBind?.source;
-    if (src?.stepTick) for (let i = 0; i < n; i++) src.stepTick();
-  }, burst(TWO_WEAPON_TICKS));
-  result.buildAfterFrost = await page.evaluate(() => window.__lf3d.levelup.build().weapons.map((w) => w.id));
-  result.twoWeaponQuads = await readHitQuads();
-  result.twoWeapon = await page.evaluate(() => {
     const ring = window.__lf3d.fx.ring;
+    // Frische Ritter (die aus B sind nach 600+180 Ticks tot/fern) heranlaufen
+    // lassen, Ring leeren, dann das Zwei-Waffen-Fenster messen.
+    window.__lf3dSimBind.debugSpawnEnemyNearPlayer("wolf", 8, 11);
+    window.__lf3dSimBind.debugSpawnEnemyNearPlayer("toad", 10, 13);
+    if (src?.stepTick) for (let i = 0; i < pre; i++) src.stepTick();
+    ring.drain({ onSimEvent: () => {} });
+    if (src?.stepTick) for (let i = 0; i < n; i++) src.stepTick();
     const weapons = {};
     for (let i = 0; i < ring.count; i++) {
       const e = ring.peek(i);
       if (e.kind === 2) weapons[e.weaponId] = (weapons[e.weaponId] ?? 0) + 1;
     }
-    return { ringCount: ring.count, hitWeaponIds: weapons, dropped: ring.dropped };
-  });
+    return {
+      ticks: n, preTicks: pre, ringCount: ring.count, hitWeaponIds: weapons,
+      dropped: ring.dropped, build: window.__lf3d.levelup.build().weapons.map((w) => w.id),
+    };
+  }, { n: TWO_WEAPON_TICKS, pre: APPROACH_TICKS });
+  result.twoWeaponQuads = await readHitQuads();
+  result.buildAfterFrost = result.twoWeapon.build;
 
   // ── Phase E: Naht-Kampf (12 Gegner 1,6 m) + AD-Bild 1280x720 ────────────
   await page.waitForTimeout(200);
@@ -385,21 +422,24 @@ try {
     const before = ring.pushed;
     if (src?.stepTick) for (let i = 0; i < 120; i++) src.stepTick();
     let hits = 0;
-    const weapons = {};
-    for (let i = 0; i < ring.count; i++) {
-      const e = ring.peek(i);
-      if (e.kind !== 2) continue;
-      hits++;
-      weapons[e.weaponId] = (weapons[e.weaponId] ?? 0) + 1;
-    }
+    for (let i = 0; i < ring.count; i++) if (ring.peek(i).kind === 2) hits++;
     return {
       hitCount: hits,
-      hitWeaponIds: weapons,
       ringPushedBefore: before,
       ringPushedAfter: ring.pushed,
       enemies: src?.enemyCount?.() ?? null,
     };
   });
+  const nearRing = await page.evaluate(() => {
+    const ring = window.__lf3d.fx.ring;
+    const weapons = {};
+    for (let i = 0; i < ring.count; i++) {
+      const e = ring.peek(i);
+      if (e.kind === 2) weapons[e.weaponId] = (weapons[e.weaponId] ?? 0) + 1;
+    }
+    return { ringCount: ring.count, hitWeaponIds: weapons };
+  });
+  Object.assign(result.nearFight, nearRing);
   const hitQuadsNear = await readHitQuads();
   const hitRb = await readback("near-hit");
   result.nearFight.quads = hitQuadsNear;
@@ -429,6 +469,8 @@ try {
   console.log(`JSON: ${jsonFile}`);
   console.log(`combatMode=${result.combatMode} Renderer=${result.rendererString}`);
   console.log(`pre: tick=${result.preStats.tick} enemies=${result.preStats.enemies} ringPushed=${result.preStats.ringPushed}`);
+  console.log(`windowWeapons=${JSON.stringify(result.windowWeapons)}`);
+  console.log(`approach: pre=${result.approach?.preTicks} hits(heranlauf)=${result.approach?.hitsInApproach} enemies=${result.approach?.enemies}`);
   console.log(`window: ticks=${result.window.ticks} hits=${result.window.hitCount} weapons=${JSON.stringify(result.window.hitWeaponIds)} `
     + `none=${result.window.noneWeaponHits} kinds=${JSON.stringify(result.window.kinds)} dropped=${result.window.ringDropped} `
     + `digest=${result.window.simDigest} tiles=${JSON.stringify(result.windowTiles)}`);
