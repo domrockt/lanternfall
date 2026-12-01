@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33658,
+  "next": 33762,
   "cards": [
     {
       "id": 1,
@@ -54251,6 +54251,48 @@
       ],
       "created": "2026-12-01T19:23:41Z",
       "updated": "2026-12-01T20:06:49Z"
+    },
+    {
+      "id": 33758,
+      "title": "m11-render3d-wasser-palette-ssot K0: Ist-Inventar + Guard rot + Vorher-Beleg",
+      "description": "Inventar aller 0x-Literale in src/render3d/water.ts gegen PAL/WATER_LOOK_COLORS (Tabelle in docs/lanes/m11-render3d-wasser-palette-ssot.md), Guard-Test tests/m11-wasser-palette-ssot.test.ts geschrieben und ROT auf Ist-Stand (2 Duplikate 0x3a4a5c/0x101724 belegt), Vorher-Shot 1280x720 echter Dev-Page (Kamera shore, ?sim=bind) + before.json mit Wasser-Luma/Mittelton + Renderer-String. AK: Tabelle vorhanden, Rotlauf zitiert, before.json rendererValid=true, 0 JS-Fehler, Belege unter ~/games/.evidence/m11-wasser-palette-ssot/.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T20:22:02Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start 20:1xZ: Ist-Inventar + Guard + Vorher-Shot."
+        }
+      ],
+      "created": "2026-12-01T20:21:59Z",
+      "updated": "2026-12-01T20:22:02Z"
+    },
+    {
+      "id": 33759,
+      "title": "m11-render3d-wasser-palette-ssot K1: bytegleiche Literale aus PAL",
+      "description": "PAL_RGB_WATER/PAL_RGB_DEEP aus PAL[C.fogBlue]/PAL[C.night] ableiten (identische Rechnung ((v>>16)&255)/255), kein Shader-/Uniform-Wechsel; tests/m11-fx-licht-ssot.test.ts Allowlist-Eintrag water.ts entfernen (Duplikat aufgeloest, Grund im Commit). AK: Guard-Test gruen, npx vitest run tests/m11-wasser-palette-ssot.test.ts + tests/m11-fx-licht-ssot.test.ts gruen, tsc rc=0, kein 0x3a4a5c/0x101724 im Code von water.ts.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T20:21:59Z",
+      "updated": "2026-12-01T20:21:59Z"
+    },
+    {
+      "id": 33760,
+      "title": "m11-render3d-wasser-palette-ssot K2: Nachher-Beleg Wertneutralitaet",
+      "description": "Gleicher Shot/Pose wie K0 nach dem Umbau: after.json + Pixel-Diff VORHER/NACHHER. AK: Pixel-Diff <= 0,05 %, mittlere Luma-Aenderung Wasser <= 0,5, Renderer-String echt (nicht SwiftShader), 0 JS-Fehler, Belege ~/games/.evidence/m11-wasser-palette-ssot/after.json.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T20:21:59Z",
+      "updated": "2026-12-01T20:21:59Z"
+    },
+    {
+      "id": 33761,
+      "title": "m11-render3d-wasser-palette-ssot K3: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-wasser-palette-ssot.md mit Inventar-Tabelle, Restliste (begruendete Ausnahmen), Messwerten und Belegpfaden; .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerten. AK: npm run build rc=0, npm test gruen, git status --ignored ohne eigene Reste, .lane-done committet.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T20:21:59Z",
+      "updated": "2026-12-01T20:21:59Z"
     }
   ]
 }
