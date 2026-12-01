@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33248,
+  "next": 33249,
   "cards": [
     {
       "id": 1,
@@ -52662,61 +52662,107 @@
       "id": 33242,
       "title": "m11-render3d-hit-live-bind K0: VERIFY-FIRST Ist-Belege (kein Probe-Bau)",
       "description": "Belege Datei:Zeile fuer: main.ts fxRing+SimEventsBridge (1106/1108/1388/1512), simEventsBridge nur pushSpawn/pushDeath (149/158), simSource ohne pushHit, sim-event-adapter.ts:92 nur Audio, Waffe im Trefferpfad (BindWeapon.weaponId, hitEnemyDirect simSource.ts:1486), simWeaponIdOf importierbar (src/sim/events.ts:107). Abnahme: Zitate in docs/lanes/m11-render3d-hit-live-bind.md, kein Code-Edit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T18:33:29Z",
+          "by": "build",
+          "text": "doing → review: K0 belegt: main.ts:1057/1105-1108/1388/1512 fxRing+Bruecke+Drain, simEventsBridge:149/158 nur SPAWN/DEATH, simSource ohne pushHit, sim-event-adapter.ts:92 nur Audio, Waffe im Pfad (BindWeapon.weaponId, hitEnemyDirect), simWeaponIdOf importierbar (src/sim/events.ts:107). Commit afcab1b98."
+        }
+      ],
       "created": "2026-12-01T17:42:40Z",
-      "updated": "2026-12-01T17:42:40Z"
+      "updated": "2026-12-01T18:33:29Z"
     },
     {
       "id": 33243,
       "title": "m11-render3d-hit-live-bind K1: Probe-Skript + VORHER-Beleg (HIT=0)",
       "description": "scripts/m11-hit-live-bind-probe.mjs fuer vorher UND nachher, feste Gates/Seeds, ?sim=bind&probe=1&res=host, echter SimKampf, 120-180 stepTick, __lf3d.fx.ring + weaponVfx.quads(). Abnahme: VORHER HIT-Count=0 (oder gemessen), 0 jsErrors, Renderer-String, JSON+PNG in ~/games/.evidence/m11-render3d-hit-live-bind/.",
-      "column": "todo",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T18:33:29Z",
+          "by": "build",
+          "text": "todo → review: Probe scripts/m11-hit-live-bind-probe.mjs + VORHER 0 HITs in allen Phasen (vorher.json aus git archive 9dfdbfa4b-Build), 0 jsErrors, Renderer ANGLE/Mesa RPL-S. Commit 9dfdbfa4b."
+        }
+      ],
       "created": "2026-12-01T17:42:40Z",
-      "updated": "2026-12-01T17:42:40Z"
+      "updated": "2026-12-01T18:33:29Z"
     },
     {
       "id": 33244,
       "title": "m11-render3d-hit-live-bind K2: Fix SimKampf-Treffer -> HIT in fxRing",
       "description": "Treffer (Projektil + Direkt) pushen pushHit(tick,uid,x,y,damage,simWeaponIdOf(weaponId)) in DENSELBEN fxRing den FxLayer.update drainiert; allokationsfrei, keine Doppel-Emission, kein Edit an src/sim/**, main.ts unangetastet. Abnahme: tsc/build gruen, Nicht-HIT-Hash bitgleich.",
-      "column": "todo",
+      "column": "review",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T18:33:29Z",
+          "by": "build",
+          "text": "todo → review: Fix: simSource.emitHit -> HitSink, simEventsBridge.onSimHit -> ring.pushHit; render3d-sim-events-bridge + fx-layer Tests gruen, tsc/build rc=0. Commit f80f240e0."
+        }
+      ],
       "created": "2026-12-01T17:42:40Z",
-      "updated": "2026-12-01T17:42:40Z"
+      "updated": "2026-12-01T18:33:29Z"
     },
     {
       "id": 33245,
       "title": "m11-render3d-hit-live-bind K3: tests/render3d-hit-live-bind.test.ts",
       "description": "Genau EIN HIT je Treffer mit weaponId!=NONE; flail/frost -> Tiles 60/61 gleicher Frame; combat=0/kein Treffer -> kein HIT; Determinismus gleicher Seed; Nicht-HIT-Hash gepinnt. Abnahme: npx vitest run tests/render3d-hit-live-bind.test.ts gruen.",
-      "column": "todo",
+      "column": "review",
       "assignee": "test-auditor",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T18:33:29Z",
+          "by": "build",
+          "text": "todo → review: tests/render3d-hit-live-bind.test.ts 10/10 (1 HIT/Treffer, Tiles 60/61, combat=0 kein HIT, Determinismus, Nicht-HIT-Hash auf Vorher-Commit gepinnt 168ebbcf/3479fc79/622f2d91). Vertragsaenderung tests/sim-events.test.ts begruendet. Suite gruen. Commits 6cd15b3a2 + Nachzug."
+        }
+      ],
       "created": "2026-12-01T17:42:40Z",
-      "updated": "2026-12-01T17:42:40Z"
+      "updated": "2026-12-01T18:33:29Z"
     },
     {
       "id": 33246,
       "title": "m11-render3d-hit-live-bind K4: NACHHER-Probe + AD-Abnahme >=3,5/5",
       "description": "Gleiche Probe: HIT>0 im echten Bind-Kampf, flail 60 / frost 61, 0 jsErrors, valider Renderer; AD-Sichturteil am 1280x720-Shot mit echtem Kampf >=3,5/5. Abnahme: JSON+Shot + Urteil in der Lane-Doku, Sim-Hash bitgleich, build/tsc/vitest gruen.",
-      "column": "todo",
+      "column": "blocked",
       "assignee": "art-director",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T18:32:28Z",
+          "by": "build",
+          "text": "todo → blocked: NACHHER-Probe PASS (4 HITs Fenster, Tiles 60/61/63, 0 jsErrors, Renderer ok) ABER AD 3/5 < Gate 3,5: Einschlaege zu gross (2,6x Wolfshoehe) und bei 19 Stapeln Platte, frost/storm-Tint zu aehnlich. Alle Hebel in src/render3d/fx.ts = fremder Claim m11-render3d-hit-evo-atlas. Folgekarte #33248. Belege: nachher.json, shots/abnahme/m11-hit-live-bind-1280x720-nachher.png, near-hit-0-crop3x.png."
+        }
+      ],
       "created": "2026-12-01T17:42:40Z",
-      "updated": "2026-12-01T17:42:40Z"
+      "updated": "2026-12-01T18:32:28Z"
     },
     {
       "id": 33247,
       "title": "m11-render3d-hit-live-bind K5: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-hit-live-bind.md mit Vorher/Nachher-Zahlen, AD-Urteil, offenen Punkten (inkl. 3-Zeilen-main.ts-Diff falls noetig) + .lane-done. Abnahme: Datei committed, .lane-done mit Messwerten.",
-      "column": "todo",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T18:33:29Z",
+          "by": "build",
+          "text": "todo → review: Doku docs/lanes/m11-render3d-hit-live-bind.md (Vorher/Nachher-Zahlen, AD 3/5, 7 offene Punkte) + .lane-done + Abnahme-Shots. Commit 6258be24f."
+        }
+      ],
       "created": "2026-12-01T17:42:40Z",
-      "updated": "2026-12-01T17:42:40Z"
+      "updated": "2026-12-01T18:33:29Z"
+    },
+    {
+      "id": 33248,
+      "title": "m11-render3d-hit-lesbarkeit Folge: Einschlag-Groesse/Stapel/Tint (AD 3/5)",
+      "description": "AD-Befund der Lane m11-render3d-hit-live-bind (K4, AD 3/5 vs Gate 3,5): (1) FX_SIZE.hit 1.0 m ist ~2,6x Wolfshoehe -> Einzeltreffer sitzt nicht auf dem Gegner (src/render3d/fx.ts:103 + FX_HIT_SIZE_GAIN:435). (2) 19 Einschlaege im selben Frame = helle Platte; TTL 0,12 s (fx.ts:94) + spriteGain 0,62 (fx.ts:540) reichen bei Stapelung nicht -> Dedupe je Rasterzelle oder Gain mit Trefferzahl. (3) frost/storm-Tint zu aehnlich (fx.ts:499/501), flail-Tint = Laternenfarbe (HIT_COLOR Palette 19). Abnahme: AD >= 3,5/5 am 1280x720-Kampfbild, Tiles 60/61/63 unterscheidbar, keine Platte. ACHTUNG fx.ts ist im Claim m11-render3d-hit-evo-atlas.",
+      "column": "backlog",
+      "assignee": "vfx-artist",
+      "notes": [],
+      "created": "2026-12-01T18:30:43Z",
+      "updated": "2026-12-01T18:30:43Z"
     }
   ]
 }
