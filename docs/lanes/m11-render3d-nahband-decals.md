@@ -120,7 +120,7 @@ Was diese Lane stattdessen liefert, ist der **Vertrag** für die Ebene
 **Budget +0 Draw-Calls (strukturell, nicht nur gemessen):** alle flachen
 Decals (Sprite 8–14) und die bisherigen flachen Arten (Kiesel, Laub, Klumpen,
 Knochen) landen in EINEM instanzierten Mesh — `DetailLayer` baut genau zwei
-Detail-Meshes (`buildDetailMesh(flat)` und `(upright)`, `details.ts` Z. 1207 ff.),
+Detail-Meshes (`buildDetailMesh(flat)` und `(upright)`, `details.ts` Z. 1247 f.),
 die Art wird nur über `iMeta.y` (Sprite-Index) im selben Draw gewählt. Eine
 zusätzliche flache Art kostet also 0 Draw-Calls; in dieser Lane wurde ohnehin
 keine hinzugefügt. Messung: 9 Calls/Frame bei 640×360 **und** 1280×720
@@ -165,3 +165,42 @@ dunkel auf dunklem Grund, jede Art mit EINER Atlas-Silhouette. Beleg:
 `shots/abnahme/m11-nahband-decals-decal-ohne-tuft.png` +
 `~/games/.evidence/…/nahband-decals-nachher-boden-ohne-tuft-640x360.png`
 (compare AE = 1380 px).
+
+---
+
+## Resthebel (nicht in dieser Lane lösbar, belegt)
+
+1. **Dichte/Kontrast der flachen Decal-Rezepte** (`assets/world/detail-set.ts`,
+   fremder Claim — Bedarf in `/home/ai/games/.dispatch/requests.md` 16:45Z,
+   Board #32920): ~11 000 flache Instanzen auf 96×96 m sind ~1,2 Stempel/m².
+   Jede Art hat genau EINE Atlas-Silhouette (nur Rotation/Skalierung variieren),
+   alle Töne sind dunkel (ink/emberShadow/emberDark/mossDark) und liegen bei
+   Nacht auf dunklem Grund. Ergebnis: der Boden liest als Stempel-Teppich, die
+   gemeinten Strukturen (Riss, Pfütze, Rinne, Moos-Insel, Wurzel) gehen darin
+   unter. Hebel: `densityPerChunk`/`sizeM`/`scaleJitter` je Rezept staffeln
+   (z. B. `detail_moss_fleck` 180 → deutlich weniger, `detail_crack` größer),
+   und/oder 2–3 Silhouetten-Varianten je Art.
+2. **Nacht-Lesbarkeit der Decals** (Licht/Post: `lights.ts`, `post.ts` — beide
+   tabu): außerhalb des Laternenkreises bleibt von den Decal-Tönen fast nichts
+   übrig (Vergleich ZIELBILD: dort trägt Mondlicht den Boden). Ein
+   Minimal-Hemmfaktor aus Mondlicht auf dem Boden würde die vorhandenen
+   Silhouetten lesbar machen, ohne neue Assets.
+3. **Instanz-Diversität statt neuer Arten:** die Wunschliste ist inhaltlich
+   erfüllt; was fehlt, ist Varianz. Prozedurale Varianten (z. B. 2–3
+   Hash-Varianten je Kachel-UV) wären ein `details.ts`-Thema für eine eigene
+   Karte, wurden hier aber bewusst NICHT gebaut (kein Auftrag, keine
+   AD-Freigabe, Risiko Kachel-Muster).
+
+## Belege
+
+- Probe/JSON/PNG: `~/games/.evidence/m11-render3d-nahband-decals/`
+  (`nahband-decals-before.json`, `…-after.json`, `…-nachher.json`,
+  `nahband-decals-*-{game,boden}-{640,1280}.png`, `…-boden-crop4x.png`,
+  `…-boden-ohne-tuft-640x360.png`; Attribution `compare -metric AE` = 1380 px).
+- Echte Szene inkl. Post: `~/games/.evidence/m11-render3d-nahband-decals/realscene/`
+  (`boden-detail-probe-lane.json`: frameTimeMsMedian 16,7, fpsMedian 59,9,
+  4 Kameras, 0 Fehler).
+- Abnahme-Bilder in git: `shots/abnahme/m11-nahband-decals-{game-640x360,
+  game-1280x720,nahband-crop4x,decal-ohne-tuft,realszene-cam1}.png`.
+- Test: `tests/render3d-nahband-decals.test.ts` (4/4), `npx tsc --noEmit` rc=0,
+  `npm run build` rc=0, `npm test` 5718/5718 grün.
