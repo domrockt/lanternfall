@@ -775,14 +775,19 @@ import { BillboardAtlas, SHEET_CLASSES } from "${join(REPO, "src/render3d/billbo
   return 2;
 }
 
-const modes = args();
-let rc = 1;
-try {
-  if (modes.ingame) rc = await runIngame();
-  else if (modes.apply) rc = runApply(modes.write);
-  else rc = runMeasure(modes.tag);
-} catch (e) {
-  console.error(`FEHLER: ${e instanceof Error ? e.stack : String(e)}`);
-  rc = 1;
+// Nur als CLI ausfuehren — der Test importiert dieses Modul (decodePng,
+// hardenSheet, TYPES ...); ein Import darf weder messen noch schreiben.
+const isCli = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+if (isCli) {
+  const modes = args();
+  let rc = 1;
+  try {
+    if (modes.ingame) rc = await runIngame();
+    else if (modes.apply) rc = runApply(modes.write);
+    else rc = runMeasure(modes.tag);
+  } catch (e) {
+    console.error(`FEHLER: ${e instanceof Error ? e.stack : String(e)}`);
+    rc = 1;
+  }
+  process.exitCode = rc;
 }
-process.exitCode = rc;
