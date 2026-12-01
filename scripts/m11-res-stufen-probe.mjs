@@ -94,7 +94,9 @@ async function scan(page) {
     })();
     const shown = r.width > 0 ? r.width / hudC.width : 0;
     const st = document.getElementById("lf3d-status");
-    const stR = st ? st.getBoundingClientRect() : null;
+    const stBox = st ? st.getBoundingClientRect() : null;
+    // DOMRect hat width/height (kein w/h) — fuer overlap() normalisieren.
+    const stR = stBox ? { x: stBox.x, y: stBox.y, w: stBox.width, h: stBox.height } : null;
     const stStyle = st ? getComputedStyle(st) : null;
     // Linke HUD-Ecke: HP-Box + Level, in CSS-px (Content × k × Anzeigeskala).
     const corner = (() => {
@@ -150,7 +152,7 @@ async function scan(page) {
         opacity: stStyle.opacity,
         rect: stR ? {
           x: +stR.x.toFixed(1), y: +stR.y.toFixed(1),
-          w: +stR.width.toFixed(1), h: +stR.height.toFixed(1),
+          w: +stR.w.toFixed(1), h: +stR.h.toFixed(1),
         } : null,
         text: (st.textContent ?? "").slice(0, 40),
         overlapsCornerPx: overlap(stR, corner),
