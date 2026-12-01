@@ -1,0 +1,103 @@
+# Lane m11-render3d-gegner-klassen-bind-rest
+
+Ziel: Sechs fertige Forge-Gegner-Sheets (`bat`, `bog_rat`, `crow`, `reaper_bat`,
+`spider`, `wisp`) aus dem Proc-Bake (`RECIPE_CLASS_IDS`) in die echte
+Sheet-Bindung (`SHEET_CLASSES`) holen; `ghoul` + `wraith` aus den AD-PASS-
+Albedos (b130 / b06f) re-importieren; KTX2 neu backen. Ergebnis: 22
+Sheet-Klassen + 8 Proc-Klassen = 30/30, Blocks = 6, Kante 2304.
+
+## K1 — Bestand + Vorher (dieser Commit)
+
+### Vorbedingungen (geprüft, nicht angenommen)
+
+| Prüfung | Ergebnis |
+|---|---|
+| `git merge-base --is-ancestor cf6e2d95 HEAD` | rc=0 (Merge `m11-render3d-gegner-kante-und-groesse` ist Vorfahr) |
+| 6 Forge-Dirs `public/v2/enemies/{bat,bog_rat,crow,reaper_bat,spider,wisp}/` atlas.png 384x384 RGBA + sheet.json | 6/6 vorhanden, alle 384x384 colorType 6 (RGBA) |
+| AD-PASS-Albedos ghoul b130 / wraith b06f, sha256-Praefix | beide vorhanden, `37022eaae8dd58ed` / `2671399ecc3909ba` = Briefing |
+| `SHEET_CLASSES` / `RECIPE_CLASS_IDS` auf main | 16 / 14 — die 6 Sheets stehen im Proc-Bake |
+
+### Browser-Vorher (`dist`, 1280x720, `?sim=bind`, iGPU Mesa RPL-S)
+
+Beleg: `~/games/.evidence/m11-render3d-gegner-klassen-bind-rest/vorher.json`
+(Probe: `scripts/m11-gegner-klassen-bind-rest-probe.mjs --tag vorher`).
+
+| Feld | Vorher |
+|---|---|
+| Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — kein SwiftShader |
+| `sheetsReady` | true |
+| `blocks` | 6 |
+| `fallback` | `[]` (0) |
+| `blocksPerType` | 30 verschiedene Werte |
+| `compressed` | `null` |
+| Konsole `[sprites]` | `ASTC-Atlas veraltet (edge/blocks/checksum ≠ Runtime-Bake) — RGBA8-Fallback bleibt` |
+| JS-Fehler | 0 |
+
+Die K1-Erwartung „Konsole meldet schon VORHER `ASTC-Atlas veraltet`,
+`compressed = null`" ist damit bestätigt. KTX2 ist heute veraltet; live läuft
+der RGBA8-Fallback (K4 backt neu).
+
+### 22 Ziel-Sheet-Klassen (Node, PNG-Header + sheet.json)
+
+| Klasse | atlas.png | sheet.worldHeightM | in SHEET_CLASSES | in RECIPE_CLASS_IDS |
+|---|---|---|---|---|
+| ghoul | 384x384 RGBA | 1.1 | ja | nein |
+| cultist | 384x384 RGBA | 1.1 | ja | nein |
+| knight | 384x384 RGBA | 1.25 | ja | nein |
+| imp | 384x384 RGBA | 0.85 | ja | nein |
+| skeleton | 384x384 RGBA | 1.1 | ja | nein |
+| bogzombie | 384x384 RGBA | 1.05 | ja | nein |
+| witchling | 384x384 RGBA | 0.9 | ja | nein |
+| scarecrow | 384x384 RGBA | 1.3 | ja | nein |
+| banshee | 384x384 RGBA | 1.2 | ja | nein |
+| golem | 384x384 RGBA | 1.6 | ja | nein |
+| harpy | 384x384 RGBA | 1.1 | ja | nein |
+| lich | 384x384 RGBA | 1.4 | ja | nein |
+| wraith | 384x384 RGBA | 1.2 | ja | nein |
+| gargoyle | 384x384 RGBA | 1.3 | ja | nein |
+| abom | 384x384 RGBA | 1.5 | ja | nein |
+| voidcaller | 384x384 RGBA | 1.35 | ja | nein |
+| bat | 384x384 RGBA | 0.7 | **nein** | **ja** |
+| bog_rat | 384x384 RGBA | 0.55 | **nein** | **ja** |
+| crow | 384x384 RGBA | 0.6 | **nein** | **ja** |
+| reaper_bat | 384x384 RGBA | 0.9 | **nein** | **ja** |
+| spider | 384x384 RGBA | 0.7 | **nein** | **ja** |
+| wisp | 384x384 RGBA | 0.7 | **nein** | **ja** |
+
+Die sechs `worldHeightM` sind heute die Heuristik-Werte aus dem Import, nicht
+die Rezept-`heightM`. K2 setzt sie gemäß E1 auf die `HEIGHT_BY_CLASS`-Werte.
+
+### Vorher-Messungen der Schwester-Proben
+
+- `scripts/m11-gegner-klassenband-probe.mjs --tag bindrest-vorher`:
+  Renderer RPL-S, 30 Klassen, **30/30 im Band**, mittlere sichtbare/Quad-Höhe
+  0,734, 0 Fails.
+  Beleg: `~/games/.evidence/m11-render3d-gegner-klassenband/bindrest-vorher.json`.
+- `scripts/m11-gegner-kante-groesse-probe.mjs --tag bindrest-vorher`:
+  Renderer RPL-S, **26/30 im Band** (±5 % von heightM×1,06), max. Delta
+  +169,28 % (bekannte `bat`-Hüllkurven-Verunreinigung durch nachgeladenes Prop),
+  mittlere weiche Kante 0,3092, 0 JS-Fehler.
+  Beleg: `~/games/.evidence/m11-render3d-gegner-kante-und-groesse/bindrest-vorher/probe.json`,
+  Kontaktbogen `shots/abnahme/m11-gegner-kante-groesse-bindrest-vorher-kontaktbogen.png`.
+
+K1 ist eine reine Messkarte (kein Code-Fix an der Bindung).
+
+## K2 — Bindung der 6 Sheets
+
+(folgt)
+
+## K3 — ghoul + wraith Re-Import
+
+(folgt)
+
+## K4 — KTX2-Neubake
+
+(folgt)
+
+## K5 — Messung im echten Pfad + Pins
+
+(folgt)
+
+## K6 — Abnahme + Doku
+
+(folgt)
