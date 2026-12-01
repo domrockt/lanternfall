@@ -58,17 +58,29 @@ reproduzierbar; was bleibt, ist ein **Sub-Sekunden-Startübergang** (siehe K2/K4
 
 **Ursache (belegt):** `src/gfx/GroundRenderer.ts` malt 256-px-Chunk-Texturen asynchron
 (4 Terrain-Worker, ~100 ms/Chunk) und installiert fertige Chunks zentral-zuerst. Direkt nach
-Szenenstart ist der sichtbare Ausschnitt noch nicht komplett: bei 1280x720 sind
-5×3 + 1 Rand = **35** Chunks nötig, bei 960x540 **30**, bei 640x360 **21**. Deshalb ist der
-Startübergang bei 1280 am größten (80,8 % vs. 73,6 % dunkel rechts/unten bei t≈210 ms;
-Luma rechts 16,8 vs. 18,4 = **−8,7 %**).
+Szenenstart ist der sichtbare Ausschnitt noch nicht komplett. Chunk-Bedarf der Anfrage-Range
+(`chunkRangeForView(cameraWorldView(...), margin 1)` — exakt nachgerechnet, 16×16-Chunk-Raster
+auf 4096 px Welt):
+
+| Fenster | sichtbar | Anfrage-Range (Raster) | Chunks |
+|---|---|---|---|
+| 640x360 | 2,5 × 1,4 Chunks | 6 × 5 | **30** |
+| 960x540 | 3,75 × 2,1 | 7 × 6 | **42** |
+| 1280x720 | 5 × 2,8 | 8 × 6 | **48** |
+| 1920x1080 | 7,5 × 4,2 | 11 × 8 | 88 |
+
+Bei ~100 ms Malzeit je Chunk und 4 Workern sind das ~0,75 s (1280) bzw. ~0,5 s (960) reine
+Malzeit, bevor der Ausschnitt steht — deshalb ist der Startübergang bei 1280 am größten
+(80,8 % vs. 73,6 % dunkel rechts/unten bei t≈210 ms; Luma rechts 16,8 vs. 18,4 = **−8,7 %**).
 
 **Nicht die Ursache:**
 - `src/render3d/terrain.ts` (TerrainRing): der Game-Entry benutzt als Boden
-  `worldfield.WorldField` (ein 128×128-m-Mesh); `TerrainRing` wird nur von Probes gebaut.
-  Sein Ringradius ist geometrisch **überdeckend**: sichtbare Halb-Ausdehnung der Spiel-Kamera
-  (dist 25, 50°, fov 25) ist 9,84 m @16:9 / 10,9 m @21:9 — der Ring deckt im Worst Case
-  (Spieler in der Chunk-Ecke) 32 m ab (Faktor 3,2).
+  `worldfield.WorldField` (ein 128×128-m-Mesh); `TerrainRing` wird **nur von Probes/Tests**
+  gebaut (`grep -rn TerrainRing src/` → nur `src/render3d/water.ts`-Kommentar + `terrain.ts`
+  selbst; die Treffer in `scripts/`/`tests/` sind Probe-/Test-Aufrufe). Sein Ringradius ist
+  geometrisch **überdeckend**: sichtbare Halb-Ausdehnung der Spiel-Kamera (dist 25, 50°,
+  fov 25) ist 9,84 m @16:9 / 10,9 m @21:9 — der Ring deckt im Worst Case (Spieler in der
+  Chunk-Ecke) 32 m ab (Faktor 3,2).
 - `src/render3d/worldfield.ts` / `post.ts`: unauffällig (v2-Gegenprobe, Luma-Delta ≤ 0,2 %).
 
 **Kein Fix in dieser Lane** (fremde Datei, `src/gfx/GroundRenderer.ts` liegt nicht im
