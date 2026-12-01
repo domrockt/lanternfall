@@ -41,6 +41,30 @@ false ist. Der Fix ist damit nicht durch den Vorlane-Merge erledigt.
 Beleg-Kommando (Wiederholung):
 `grep -n "pausePadRepeat\|menuRepeatTick(this.pausePadRepeat" src/scenes/UI.ts`
 
+## K3 Vorher-Probe (dieser Commit, vor dem Fix)
+
+`scripts/m11-ui-pause-hauptmenue-repeat-probe.mjs` (Grenzen VOR der Messung im
+Skriptkopf fixiert): synthetisches Gamepad (`navigator.getGamepads` gemockt),
+Spiel per Tastatur starten, Pause per Pad-Start, dann deterministische
+Pad-/Stick-Sequenzen auf dem Pausen-Hauptmenue.
+
+| Messung (Land `vorher`) | Wert | Grenze vorher |
+|---|---|---|
+| Fokus-Wechsel in 1,2 s gehaltenem Stick (HOLD) | **1** | <= 1 |
+| Einzel-Tap 60 ms (TAP) | 1 | === 1 |
+| Wechsel nach Loslassen (500 ms, RELEASE) | 0 | === 0 |
+| neuer Press nach Loslassen feuert | 1 | — |
+| Options-Overlay oeffnet pro A-Zyklus (CONFIRM) | 1 | === 1 |
+| Fokus-Wechsel in 1,2 s nach Overlay-Close mit gehaltenem Stick (RETURN) | **0** (still) | === 0 |
+| Sim-Zeit-Delta waehrend Pause | 0 | === 0 |
+| JS-Fehler | 0 | === 0 |
+
+Beleg: `~/games/.evidence/m11-ui-pause-hauptmenue-repeat/vorher/probe-vorher.json`,
+Shots `shots/abnahme/m11-ui-pause-hauptmenue-repeat-vorher-{640x360,1280x720}.png`.
+Damit ist der in der Vorlane dokumentierte Rest am Ist-Stand reproduziert:
+HOLD=1 (Flanke) und RETURN=0 (still bis Loslassen).
+
 ## K1 Fix (folgt)
 
 (Pending — Karte #32935.)
+
