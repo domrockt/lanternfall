@@ -1,0 +1,14 @@
+m11-render3d-pickups-sparkle-tor — Lane abgeschlossen (Mess-Lane, keine Quelländerung)
+
+Ziel: attributionsfestes Sparkle-Tor am projizierten Gem-Anker statt Farbtor TOL 56.
+Beleg (frischer Build, tag=nachher): ON 10/10 erkannt (Grenze >=9/10), OFF 0/3,
+Baseline ohne Gems 1/10 (Grenze <=1/10), 0 JS-Fehler, Renderer ANGLE Intel Mesa (RPL-S) = iGPU.
+Altes Tor reproduziert: 0/10 Treffer (candleWhite wird vom Lantern-Tint (255,255,189) in den
+Body-Bucket gedrückt) — K1-Diagnose der Vorgänger-Lane zahlenmäßig bestätigt.
+Tor = gebundene Differenz (Frame-Freeze dt=0, identischer ts, Gem sichtbar/versteckt);
+Sparkle = weißlicher Diff-Pixel >=2 Zeilen über der obersten roten Körperzeile.
+Erhalt: pickups.ts + Rezepte unberührt (1 Texel, candleWhite, Duty ~30 %, Dichte 0.001 %).
+Tests: 15 Unit-Pins grün (frozen Grenzen, Tor-Semantik, FP-Grenze, Source-Pins).
+Urteil: Tor tragfähig; kein Defekt am Rezept. Lesbarkeit im Chaos ist Sicht-Urteil, nicht dieses Tor.
+Doku: docs/lanes/m11-render3d-pickups-sparkle-tor.md. Belege: ~/games/.evidence/m11-render3d-pickups-sparkle-tor/
+Commits: e4af557c (#27858), 00b494ed (#27859), 8143f132 (#27860), K4 siehe unten.
