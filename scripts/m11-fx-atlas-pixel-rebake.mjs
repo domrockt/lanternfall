@@ -238,12 +238,25 @@ function buildPalette(rgba) {
     avg(bySat.slice(0, Math.max(1, Math.ceil(samples.length * 0.05)))), // Akzent (Sättigung)
     [(dominantKey >> 16) & 0xff, (dominantKey >> 8) & 0xff, dominantKey & 0xff],
   ];
+
+  // Palette-Aufnahme mit Mindestabstand: verhindert, dass mehrere Boxen auf
+  // denselben (Near-White-)Ton fallen und Plätze verschwenden (Befund am
+  // ersten Bake: flail-einschlag 5× (250,250,250) → effektiv nur 3 Töne).
+  const MIN_DIST2 = 14 * 14;
   const palette = [];
-  for (const c of seeds) {
-    if (!palette.some((p) => Math.abs(p[0] - c[0]) + Math.abs(p[1] - c[1]) + Math.abs(p[2] - c[2]) < 10)) {
-      palette.push(c);
-    }
-  }
+  const dist2 = (a, b) => {
+    const dr = a[0] - b[0];
+    const dg = a[1] - b[1];
+    const db = a[2] - b[2];
+    return dr * dr + dg * dg + db * db;
+  };
+  const tryAdd = (c) => {
+    const cl = clampLuma(c[0], c[1], c[2]);
+    for (const p of palette) if (dist2(p, cl) < MIN_DIST2) return false;
+    palette.push(cl);
+    return true;
+  };
+  for (const c of seeds) tryAdd(c);
 
   // Median-Cut: größte Farb-Range je Box, gewichteter Median; bis MAX_TONES.
   let boxes = [samples];
@@ -275,8 +288,34 @@ function buildPalette(rgba) {
     const split = Math.max(1, Math.min(box.length - 1, Math.floor(half)));
     boxes.splice(best, 1, box.slice(0, split), box.slice(split));
   }
-  for (const box of boxes) palette.push(avg(box));
-  return palette.slice(0, MAX_TONES).map(([r, g, b]) => clampLuma(r, g, b));
+  const boxAvgs = boxes.map((box) => ({ c: avg(box), n: box.length })).sort((a, b) => b.n - a.n);
+  for (const { c } of boxAvgs) if (palette.length < MAX_TONES) tryAdd(c);
+
+  // Restplätze mit häufigen, aber deutlich verschiedenen Tönen füllen
+  // (Score count × Abstand²) — kein Zufall, stabiler Tiebreaker.
+  const candidates = [...counts.entries()]
+    .map(([k, n]) => ({ c: [(k >> 16) & 0xff, (k >> 8) & 0xff, k & 0xff], n }))
+    .filter(({ c }) => !palette.some((p) => dist2(p, c) < 1))
+    .sort((a, b) => a.c[0] - b.c[0] || a.c[1] - b.c[1] || a.c[2] - b.c[2] || a.n - b.n);
+  while (palette.length < MAX_TONES) {
+    let best = null;
+    let bestScore = -1;
+    for (const { c, n } of candidates) {
+      let d = Infinity;
+      for (const p of palette) d = Math.min(d, dist2(p, c));
+      const score = n * d;
+      if (score > bestScore) {
+        bestScore = score;
+        best = c;
+      }
+    }
+    if (!best || bestScore < 1) break;
+    if (!tryAdd(best)) {
+      const i = candidates.findIndex(({ c }) => c[0] === best[0] && c[1] === best[1] && c[2] === best[2]);
+      if (i >= 0) candidates.splice(i, 1);
+    }
+  }
+  return palette;
 }
 
 function quantize(rgba, palette) {
