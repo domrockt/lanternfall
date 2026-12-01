@@ -197,6 +197,15 @@ window.__probeRun = async () => {
   const game640 = shot(camGame, ${VW}, ${VH}, "game640");
   shot(camBoden, ${VW}, ${VH}, "boden640");
   const bodenCrop = await crop4(shots.boden640, 60, 120, 520, 220);
+  // Attributions-Beleg: dieselbe Ansicht mit ausgeblendeten AUFRECHTEN Details
+  // (Büschel/Schilf, uFlat = 0) — zeigt, was die flachen Decals allein tragen.
+  const uprightMeshes = details.group.children.filter((m) => {
+    const mat = m.material;
+    return mat && mat.uniforms && mat.uniforms.uFlat && mat.uniforms.uFlat.value === 0;
+  });
+  for (const m of uprightMeshes) m.visible = false;
+  shot(camBoden, ${VW}, ${VH}, "bodenOhneTuft");
+  for (const m of uprightMeshes) m.visible = true;
   shot(camGame, ${VW_BIG}, ${VH_BIG}, "game1280");
   shot(camBoden, ${VW_BIG}, ${VH_BIG}, "boden1280");
 
@@ -294,6 +303,7 @@ try {
   const shots = {
     "game-640x360": probe.shots.game640,
     "boden-640x360": probe.shots.boden640,
+    "boden-ohne-tuft-640x360": probe.shots.bodenOhneTuft,
     "game-1280x720": probe.shots.game1280,
     "boden-1280x720": probe.shots.boden1280,
     "boden-crop4x": probe.shots.bodenCrop4x,
