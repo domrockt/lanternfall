@@ -79,4 +79,79 @@ Darum drei Reihen:
 - `after-*`: Probe nach dem Fix (`combat=0`).
 
 <!-- K3-TABELLE -->
+Alle Laeufe: 640x360, Seed 90210, `--phase m25`, 0 JS-Fehler, Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (kein SwiftShader).
+
+| Reihe | Lauf | M25 erreicht | FF-Dauer | Tick | combatMode@Load | FPS avg (min 1 s) | Frame p50/p95 | Draw-Calls/Frame | JS-Ms/Frame (avg) | Gegner im Frame (avg) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| before (alt) | 1 | **nein** | 150,4 s | 12.528 | n/a | 60,0 (59,9) | 16,7/16,8 | 37,2 | 1,48 | 3 |
+| before (alt) | 2 | **nein** | 150,7 s | 12.365 | n/a | 60,0 (59,9) | 16,7/16,8 | 37,2 | 1,49 | 4 |
+| before (alt) | 3 | **nein** | 150,3 s | 11.917 | n/a | 60,0 (59,9) | 16,7/16,8 | 37,2 | 1,40 | 3 |
+| before-m25 | 1 | ja | 69,2 s | 89.697 | n/a (player) | 59,9 (59,0) | 16,7/16,8 | 38,6 | 1,72 | 18 |
+| before-m25 | 2 | ja | 64,6 s | 89.692 | n/a (player) | 60,0 (59,9) | 16,7/16,8 | 38,5 | 1,82 | 17 |
+| before-m25 | 3 | ja | 63,3 s | 90.873 | n/a (player) | 60,0 (59,9) | 16,7/16,8 | 38,5 | 1,41 | 14 |
+| after (Fix) | 1 | ja | 51,2 s | 91.002 | **null** | 60,0 (59,9) | 16,7/16,7 | 38,9 | 1,61 | 45 |
+| after (Fix) | 2 | ja | 51,4 s | 91.074 | **null** | 58,8 (55,4) | 16,7/16,8 | 38,9 | 4,35* | 43 |
+| after (Fix) | 3 | ja | 51,1 s | 90.200 | **null** | 60,0 (59,9) | 16,7/16,8 | 40,0 | 1,55 | 39 |
+
+\* `after-2` hat einen Ausreisser (p99 33,3 ms, JS avg 4,35 ms) — Parallel-Last
+einer anderen Lane im selben Fenster; die beiden anderen After-Laeufe liegen bei
+1,55-1,61 ms. `before-1` lief ebenfalls parallel zu `npx tsc`/`vitest`; die
+Stall-Werte sind ueber alle drei Laeufe identisch, das Ergebnis ist davon nicht
+beruehrt.
+
+Delta (Median, `before-m25` → `after`):
+
+| Kennzahl | vorher (Player-Build, M25) | nachher (combat=0, M25) | Delta |
+|---|---|---|---|
+| Fast-Forward bis M25 | 64,6 s | 51,2 s | **-20,7 %** |
+| Gegner im Messfenster (avg) | 17 | 43 | **+153 %** (2,5x) |
+| Draw-Calls/Frame | 38,5 | 38,9 | +1,0 % |
+| JS-Ms/Frame (avg) | 1,72 | 1,61 | -6,4 % |
+| FPS avg | 60,0 | 60,0 | 0 |
+| Frame p95 | 16,8 ms | 16,8 ms | 0 |
+
+Einordnung: bei 640x360 ist die Probe ohnehin vsync-gedeckelt (60 FPS), das
+Delta liegt daher in der **Lage**, die gemessen wird: der alte Aufbau steht bei
+Minute ~3,5 mit 3 Gegnern und ~37 Draw-Calls (Idle-Basis), der reparierte Aufbau
+misst Minute 25 mit ~43 Gegnern. Draw-Calls/Frame und JS-Zeit pro Frame steigen
+durch die dichtere Szene praktisch nicht (Billboard-Batching traegt); die
+Endgame-Burst-Kosten dieser Probe sind damit wieder auf der dokumentierten Basis
+vergleichbar. Kein Abnahme-Tor, nur Delta (wie im Briefing gefordert).
+
+Mess-JSON (kompakt, 9 Laeufe): `shots/abnahme/m11-perf-probe-combat-messreihe.json`.
+Volltext-JSONs: `~/games/.evidence/m11-perf-probe-combat-flag/m11-perf-endgame-burst-*.json`.
+
+Reproduktion:
+
+```
+flock /home/ai/games/.lf-perf.lock timeout 400 node scripts/m11-perf-endgame-burst-probe.mjs \
+  --phase m25 --w 640 --h 360 --tag after-N --out ~/games/.evidence/m11-perf-probe-combat-flag
+```
+
+## K4 — Restliste: andere Probes mit demselben Muster (Ausblick, NICHT gefixt)
+
+Kriterium: `scripts/*.mjs` mit Entry-URL `.../index.html?...sim=bind...` und
+**ohne** `combat=` in dieser URL. Stand heute: **102** Probes laden den Entry,
+nur **5** waehlen den Modus explizit (`m11-fx-hit-einschlag-probe`,
+`m11-hit-waffen-id-probe`, `m11-perf-endgame-burst-probe` (dieser Fix, `combat=0`);
+`m11-weapon-vfx-live-probe`, `m11-v2-fullrun-guard` (`combat=bot`)) — **97**
+laufen ohne Modus, also seit `29295821` im Spieler-Build.
+
+Priorisiert (Zahlen aus diesen Probes tauchen in Abnahmen auf bzw. gleiches Muster):
+
+| Probe | Was sie misst | Risiko |
+|---|---|---|
+| `scripts/m11-hero-gameentry-perf.mjs` | FPS/Frame-Zeiten des Game-Entry | hoch — Perf-Zahl ohne Modusangabe |
+| `scripts/m11-schatten-budget-probe.mjs` | Schatten-Budget, `TIME_SCALE 30` (gleiches Vorspul-Muster) | hoch — M25-Stall moeglich |
+| `scripts/m11-fx-cap-probe.mjs` | Draw-Calls/FX-Cap | mittel |
+| `scripts/m11-sim-nan-quelle-probe.mjs` | NaN-Quelle mit Bot/Kampf | mittel |
+| `scripts/m11-ladezeit-v2-probe.mjs` | Ladezeit bis Titel | niedrig (Build-Groesse, nicht Sim) |
+
+Sauber ist z. B. `scripts/m11-entry-sicht-dichte-probe.mjs`: es baut die Quelle
+selbst mit `createSimBindSource(seed, { combat })` — das ist der Weg, den die
+uebrigen Probes uebernehmen sollten (Opts statt URL-Default).
+
+Nicht in dieser Lane gefixt (Tabu: fremde `scripts/m11-*-probe.mjs`).
+
 
