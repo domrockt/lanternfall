@@ -592,23 +592,41 @@ export function applyChestDetail(data: Uint8ClampedArray, w: number, h: number, 
 // aus der Palette, 1-px-ink-Kontur an allen Außenkanten, Innenlicht als
 // Dither-Glint (kein Vollblock), Fugen als 1-px-Schnitt zwischen den Stufen.
 export const CHEST_FINISH = {
-  /** 1-px-Außenkontur (dunkelste Palettenfarbe = höchster Kantenkontrast). */
-  contour: PAL[C.ink],
+  /** Kontur an Holzseiten: emberShadow (L26) — ink liest als harte Sticker-
+   *  Outline (AD-Runde 1), erst gegen den Boden ist Schwarz richtig. */
+  contour: PAL[C.emberShadow],
+  /** Unterkante gegen den Boden: ink (höchster Kontrast zum Grund). */
+  contourBottom: PAL[C.ink],
+  /** Fuge unter dem Deckel (letzte Deckelzeile): ink trennt Deckel/Korpus. */
+  lidSeam: PAL[C.ink],
+  /** 2 px Überstandsschatten auf der Korpus-Oberkante (Deckel wirft Schatten). */
+  overhangShadow: PAL[C.emberShadow],
   /** Korpus-Holzstufen unten → oben (3 Luma-Bänder: 45 / 69 / 97). */
   woodBands: [PAL[C.emberDark], PAL[C.emberBrown], PAL[C.emberOrange]],
-  /** Deckel-Holzstufen unten → oben (Deckel liest als Material, nicht als Glow). */
-  lidBands: [PAL[C.emberBrown], PAL[C.emberOrange]],
+  /** Deckel-Holzstufen OBEN → unten (Licht von oben: hell oben, dunkel zur
+   *  Unterseite); Index kommt aus `chestBandIndexWeighted` (0 = oberstes Brett). */
+  lidBands: [PAL[C.emberOrange], PAL[C.emberBrown], PAL[C.emberDark]],
   /** 1-px-Fuge zwischen den Holzstufen (Planken-Lesbarkeit). */
   seam: PAL[C.emberShadow],
-  /** Lichtkante 1 px unter der Oberkante (Licht von oben, Rim bleibt). */
+  /** Innenraum hinter dem Licht (kein Alpha-Loch mitten durchs Objekt). */
+  innerRoom: PAL[C.emberShadow],
+  /** Lichtkante 1 px unter der Oberkante: links kühl (lantern), rechts warm
+   *  (flame) — die Oberkante darf nicht die hellste Fläche des Objekts sein. */
   topLight: PAL[C.lantern],
-  /** Innenlicht-Dither: zwei Palettenwerte im 1-px-Schachbrett (kein Vollblock). */
+  topLightWarm: PAL[C.flame],
+  /** Innenlicht: 2-zeilige Bänder (kein 1-px-Gitter; Auflösung 294 px im
+   *  Closeup → 1-px-Dither würde zu Moiré). */
   glintHi: PAL[C.lanternWhite],
   glintLo: PAL[C.lantern],
   /** Deckelbreite = Korpusbreite + 2 px (AD-Vorgabe, ±1 px Toleranz im Probe-Gate). */
   lidWidthPlusPx: 2,
-  /** Ab dieser Luma wird ein Pixel als „Lichtkern" gedithert. */
+  /** Ab dieser Luma wird ein Pixel als „Lichtkern" behandelt. */
   hotLuma: 240,
+  /** Max. halbe Lichtbreite an der Kehle (px) und Verjüngung je Zeile. */
+  lightMaxHalfPx: 20,
+  lightTaperPx: 3,
+  /** So viele Zeilen unter der Korpus-Oberkante darf Licht austreten (V-Form). */
+  lightSpillRows: 5,
   /** Kontaktschatten: zusätzlicher dunkler Kern direkt unter dem Korpus. */
   contactAlphaCenter: 0.62,
   contactAlphaMid: 0.42,
@@ -626,8 +644,8 @@ export const CHEST_MASK_COLORS = { body: 0xff0000, lid: 0x00ff00, emissive: 0x00
 /**
  * Klasse eines Rezept-Teils (Vertrag, testbar ohne WebGL): Deckel = im
  * open-State alles, was um den Scharnier-Pivot rotiert (rotDeg/pivotM), im
- * closed-State die Rollen mit „Deckel"; emissive Teile bleiben unangetastet
- * (Glint/Dither), alles andere ist Korpus-Holz oder Beschlag (Metall/Gold).
+ * closed-State die Rollen mit „Deckel"; emissive Teile bleiben Klassifikation
+ * `emissive` (Lichtbehandlung), alles andere ist Korpus-Holz oder Beschlag.
  */
 export function chestPartClass(p: ChestPartJson, state: "closed" | "open"): number {
   if (chestPartEmissive(p.colorRole)) return CHEST_MASK.emissive;
@@ -651,11 +669,59 @@ export function chestBandIndex(y: number, y0: number, y1: number, bands: number)
 }
 
 /**
+ * Band-Index mit ungleichen Höhen: `weights` (Summe 1, von oben nach unten)
+ * teilt [y0..y1] in Planken unterschiedlicher Höhe — gleiche Stufen lesen als
+ * gestapelte Platten (AD-Runde 3).
+ */
+export function chestBandIndexWeighted(
+  y: number,
+  y0: number,
+  y1: number,
+  weights: readonly number[],
+): number {
+  const hgt = Math.max(1, y1 - y0 + 1);
+  const rel = Math.min(0.999999, Math.max(0, (y - y0) / hgt)); // 0 oben … 1 unten
+  let acc = 0;
+  for (let i = 0; i < weights.length; i++) {
+    acc += weights[i];
+    if (rel < acc || i === weights.length - 1) return i;
+  }
+  return weights.length - 1;
+}
+
+/** Plankenhöhen des Deckels (von oben): 4 ungleiche Bretter statt 2 Platten. */
+export const CHEST_LID_PLANKS = [0.18, 0.22, 0.28, 0.32] as const;
+
+/** Halbe Lichtbreite in `depth` px unter der Korpus-Oberkante (V-förmig). */
+export function chestLightHalfWidth(depthPx: number): number {
+  return Math.max(2, CHEST_FINISH.lightMaxHalfPx - depthPx * CHEST_FINISH.lightTaperPx);
+}
+
+/**
+ * Unregelmäßige 1-px-Plankenfugen je Band (nicht äquidistant, je Band
+ * versetzt) — bricht die Einfarbflächen, ohne ein Wiederholmuster zu bauen.
+ */
+export function chestPlankSeamPx(x0: number, x1: number, band: number): number[] {
+  const span = x1 - x0 + 1;
+  if (span < 6) return [];
+  const fracs = [0.16, 0.37, 0.55, 0.74, 0.89];
+  const out: number[] = [];
+  for (let k = 0; k < fracs.length; k++) {
+    const jitter = ((band * 7 + k * 5) % 9) - 4;
+    const x = Math.min(x1 - 2, Math.max(x0 + 2, x0 + Math.round(fracs[k] * (span - 1)) + jitter));
+    if (!out.includes(x)) out.push(x);
+  }
+  return out;
+}
+
+/**
  * Finish-Pass auf einer gebackenen Zelle (`data` RGBA, `w`×`h`) mit der
  * Teile-Maske `mask` (gleiche Maße, CHEST_MASK). Rein, deterministisch,
  * node-testbar ohne WebGL. Nur Pixel der Truhe (Alpha > 127) werden gepflegt;
  * Beschlag (trim) bleibt unangetastet, die Silhouette wächst nie — der Deckel
- * wird auf Korpusbreite + 2 px GEKÜRZT (Rezept-Überstand 6 px → 2 px).
+ * wird auf Korpusbreite + 2 px GEKÜRZT (Rezept-Überstand 6 px → 2 px), der
+ * Alpha-Spalt zwischen Deckel und Korpus (offener Zustand) mit Innenraum
+ * geschlossen.
  */
 export function applyChestFinish(
   data: Uint8ClampedArray,
@@ -665,6 +731,13 @@ export function applyChestFinish(
 ): void {
   const alpha = (x: number, y: number) => data[(y * w + x) * 4 + 3] > 127;
   const cls = (x: number, y: number) => mask[y * w + x] ?? CHEST_MASK.none;
+  const put = (x: number, y: number, hex: number) => {
+    const i = (y * w + x) * 4;
+    data[i] = (hex >> 16) & 255;
+    data[i + 1] = (hex >> 8) & 255;
+    data[i + 2] = hex & 255;
+    data[i + 3] = 255;
+  };
 
   // 1) Silhouette + Korpus-Oberkante aus der Maske.
   let minX = w, maxX = -1, minY = h, maxY = -1;
@@ -680,7 +753,7 @@ export function applyChestFinish(
   if (maxX < 0) return;
   if (bodyTop >= maxY) bodyTop = minY + Math.round((maxY - minY) * 0.5);
 
-  // 2) Korpus-Extent (Zeilen ab Korpus-Oberkante) für die Deckelbreite.
+  // 2) Korpus-Extent (Zeilen ab Korpus-Oberkante) für Deckelbreite/Lichtachse.
   let bx0 = w, bx1 = -1;
   for (let y = bodyTop; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
@@ -701,69 +774,185 @@ export function applyChestFinish(
   for (let y = minY; y < bodyTop; y++) {
     for (let x = minX; x <= maxX; x++) {
       if (!alpha(x, y)) continue;
-      const i = (y * w + x) * 4;
-      if (x < lx0 || x > lx1) {
-        data[i + 3] = 0;
-      } else {
-        data[i + 3] = 255;
-      }
+      data[(y * w + x) * 4 + 3] = x < lx0 || x > lx1 ? 0 : 255;
     }
   }
 
-  // 4) Holzfarben: Korpus 3 Stufen, Deckel 2 Stufen (Beschlag/emissiv bleiben).
-  const put = (x: number, y: number, hex: number) => {
-    const i = (y * w + x) * 4;
-    data[i] = (hex >> 16) & 255;
-    data[i + 1] = (hex >> 8) & 255;
-    data[i + 2] = hex & 255;
-    data[i + 3] = 255;
+  // 4) Offener Zustand: Spalt/Bund zwischen Deckel und Korpus schließen
+  //    (Deckel und Korpus müssen EINE Silhouette sein). Zeilen über der
+  //    Korpus-Oberkante mit < 50 % Deckung sind Spaltzeilen; schmalere Zeilen
+  //    (Deckel-Vorderkante) werden auf Korpusbreite gezogen — sonst entsteht
+  //    eine „Taille" (AD-Runde 2).
+  const gapRows: number[] = [];
+  for (let y = minY; y < bodyTop; y++) {
+    let cov = 0;
+    for (let x = bx0; x <= bx1; x++) if (alpha(x, y)) cov++;
+    if (cov < bodyWidth * 0.5) gapRows.push(y);
+  }
+  const hingeRows = 5;
+  for (let y = Math.max(minY, bodyTop - hingeRows); y < bodyTop; y++) {
+    let cov = 0;
+    for (let x = bx0; x <= bx1; x++) if (alpha(x, y)) cov++;
+    if (cov >= bodyWidth || gapRows.includes(y)) continue;
+    for (let x = bx0; x <= bx1; x++) {
+      if (alpha(x, y)) continue;
+      put(x, y, y === bodyTop - 1 ? CHEST_FINISH.lidSeam : CHEST_FINISH.woodBands[1]);
+    }
+  }
+  const stubW = Math.max(3, Math.min(8, Math.round(bodyWidth * 0.08)));
+  const throatHalf = Math.max(
+    2,
+    Math.min(CHEST_FINISH.lightMaxHalfPx, Math.floor((bodyWidth - 2 * stubW - 4) / 2)),
+  );
+  for (const y of gapRows) {
+    for (let x = bx0; x <= bx1; x++) {
+      if (Math.abs(x - cx) <= throatHalf) continue; // Kehle: bleibt Licht
+      const isStub = x < bx0 + stubW || x > bx1 - stubW;
+      put(x, y, isStub ? CHEST_FINISH.woodBands[1] : CHEST_FINISH.innerRoom);
+    }
+    put(bx0 + stubW - 1, y, CHEST_FINISH.seam);
+    put(bx1 - stubW + 1, y, CHEST_FINISH.seam);
+  }
+
+  // 5) Holzfarben je Teil: Korpus 3 Stufen (mit 2-px-Überstandsschatten),
+  //    Deckel 3 Stufen, letzte Deckelzeile als ink-Fuge.
+  const bodyLo = bodyTop + 1;
+  const bandHex = (y: number): number => {
+    if (y >= bodyTop) {
+      if (y === bodyTop) return CHEST_FINISH.overhangShadow; // 1 px Überstandsschatten
+      return CHEST_FINISH.woodBands[chestBandIndex(y, bodyLo, maxY, CHEST_FINISH.woodBands.length)];
+    }
+    if (y >= bodyTop - 1) return CHEST_FINISH.lidSeam;
+    return CHEST_FINISH.lidBands[chestBandIndexWeighted(y, minY, bodyTop - 2, CHEST_LID_PLANKS)];
   };
   for (let y = minY; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
       if (!alpha(x, y)) continue;
       const c = cls(x, y);
-      if (c === CHEST_MASK.body) {
-        const b = chestBandIndex(y, bodyTop, maxY, CHEST_FINISH.woodBands.length);
-        put(x, y, CHEST_FINISH.woodBands[b]);
-      } else if (c === CHEST_MASK.lid) {
-        const b = chestBandIndex(y, minY, bodyTop - 1, CHEST_FINISH.lidBands.length);
-        put(x, y, CHEST_FINISH.lidBands[b]);
+      if (c === CHEST_MASK.body || c === CHEST_MASK.lid) put(x, y, bandHex(y));
+    }
+  }
+
+  // 5b) Deckel-Unterseite (nur offen): 2 Reihen emberDark + 1 px lantern-Kante
+  //     über dem Spalt — der hochgeklappte Deckel hat eine Dicke.
+  const gapTop = gapRows.length > 0 ? gapRows[0] : -1;
+  if (gapTop > minY + 4) {
+    for (let y = gapTop - 3; y <= gapTop - 1; y++) {
+      for (let x = lx0; x <= lx1; x++) {
+        if (!alpha(x, y) || cls(x, y) !== CHEST_MASK.lid) continue;
+        put(x, y, y === gapTop - 3 ? CHEST_FINISH.topLight : CHEST_FINISH.woodBands[0]);
       }
     }
   }
-
-  // 5) Fugen: 1 px zwischen den Holzstufen (Korpus 2, Deckel 1) — Planken lesen.
-  const seamRowsCorpus = [1, 2].map((k) => bodyTop + Math.round((k * (maxY - bodyTop + 1)) / 3));
-  const seamRowLid = minY + Math.round((bodyTop - minY) / 2);
-  for (const y of [...seamRowsCorpus, seamRowLid]) {
-    if (y <= minY || y >= maxY) continue;
-    for (let x = minX; x <= maxX; x++) {
-      if (!alpha(x, y)) continue;
-      const c = cls(x, y);
-      if (c === CHEST_MASK.body || c === CHEST_MASK.lid) put(x, y, CHEST_FINISH.seam);
+  // 5c) Abschattung der linken Deckelkante (3 px, Licht von oben links).
+  for (let y = minY + 2; y <= bodyTop - 2; y++) {
+    for (let k = 0; k < 3; k++) {
+      const x = lx0 + 2 + k;
+      if (alpha(x, y) && cls(x, y) === CHEST_MASK.lid) put(x, y, CHEST_FINISH.woodBands[0]);
     }
   }
-  // 6) Lichtkante 1 px unter der Deckel-Oberkante (Licht von oben).
-  for (let x = minX; x <= maxX; x++) {
-    const y = minY + 1;
-    if (y < bodyTop && alpha(x, y) && cls(x, y) === CHEST_MASK.lid) put(x, y, CHEST_FINISH.topLight);
+
+  // 6) Fugen: waagerecht 1 px an den Bandgrenzen, senkrecht durchgehende
+  //    1-px-Plankenfugen je Band (2–3, unregelmäßig und je Band versetzt).
+  for (let y = bodyLo + 1; y <= maxY; y++) {
+    const prev = chestBandIndex(y - 1, bodyLo, maxY, CHEST_FINISH.woodBands.length);
+    const now = chestBandIndex(y, bodyLo, maxY, CHEST_FINISH.woodBands.length);
+    if (prev !== now) {
+      for (let x = bx0; x <= bx1; x++) if (alpha(x, y) && cls(x, y) === CHEST_MASK.body) put(x, y, CHEST_FINISH.seam);
+    }
+  }
+  const seamRun = (x: number, y0: number, y1: number, kind: number) => {
+    for (let y = y0; y <= y1; y++) {
+      if (!alpha(x, y) || cls(x, y) !== kind) continue;
+      put(x, y, CHEST_FINISH.seam);
+    }
+  };
+  const bandTops = (y0: number, y1: number, bands: number): number[] => {
+    const tops = new Array<number>(bands).fill(y0);
+    for (let y = y1; y >= y0; y--) tops[chestBandIndex(y, y0, y1, bands)] = y;
+    return tops;
+  };
+  const bodyTops = bandTops(bodyLo, maxY, CHEST_FINISH.woodBands.length);
+  for (let b = 0; b < bodyTops.length; b++) {
+    const from = Math.max(bodyLo, bodyTops[b] + 1);
+    const to = b === 0 ? maxY : bodyTops[b] - 1;
+    for (const x of chestPlankSeamPx(bx0 + 2, bx1 - 2, b).slice(0, 2)) {
+      seamRun(x, from, to, CHEST_MASK.body);
+    }
+  }
+  const lidPlankCount = CHEST_LID_PLANKS.length;
+  for (let y = minY + 2; y <= bodyTop - 2; y++) {
+    const prev = chestBandIndexWeighted(y - 1, minY, bodyTop - 2, CHEST_LID_PLANKS);
+    const now = chestBandIndexWeighted(y, minY, bodyTop - 2, CHEST_LID_PLANKS);
+    if (prev !== now) {
+      for (let x = lx0; x <= lx1; x++) if (alpha(x, y) && cls(x, y) === CHEST_MASK.lid) put(x, y, CHEST_FINISH.seam);
+    }
+  }
+  // Je Deckelbrett EINE Fuge über 8–14 Reihen (nicht durchlaufend).
+  const lidTops = new Array<number>(lidPlankCount).fill(minY);
+  for (let y = bodyTop - 2; y >= minY; y--) lidTops[chestBandIndexWeighted(y, minY, bodyTop - 2, CHEST_LID_PLANKS)] = y;
+  for (let b = 0; b < lidPlankCount; b++) {
+    const from = Math.max(minY + 2, lidTops[b] + 1);
+    const to = Math.min(bodyTop - 2, b === lidPlankCount - 1 ? bodyTop - 3 : lidTops[b + 1] - 1);
+    // Fuge über 8–14 Reihen (längere Bretter bekommen keinen Durchlauf).
+    const seamTo = Math.min(to, from + 11);
+    for (const x of chestPlankSeamPx(lx0 + 4, lx1 - 4, b + 4).slice(0, 1)) {
+      seamRun(x, from, seamTo, CHEST_MASK.lid);
+    }
   }
 
-  // 7) Innenlicht als Dither-Glint: jeder Lichtkern-Pixel ab hotLuma und jedes
-  //    emissive Teil wechselt im 1-px-Schachbrett zwischen zwei Palettenwerten
-  //    → kein solider 3×3-Block ≥ 240 Luma (Probe-Gate), Wirkung bleibt hell.
+  // 7) Lichtkante 1 px unter der Deckel-Oberkante: links kühl, rechts warm
+  //    (die Oberkante bleibt Kontur, nicht die hellste Fläche).
+  const warmFrom = Math.round(minX + (maxX - minX) * 0.6);
+  for (let x = minX; x <= maxX; x++) {
+    const y = minY + 1;
+    if (y < bodyTop && alpha(x, y) && cls(x, y) === CHEST_MASK.lid) {
+      put(x, y, x >= warmFrom ? CHEST_FINISH.topLightWarm : CHEST_FINISH.topLight);
+    }
+  }
+
+  // 8) Innenlicht strukturiert (kein Gitter, kein Vollblock): 2-zeilige Bänder
+  //    aus lanternWhite/lantern, Austritt nur in der Kehle und als V-förmiger
+  //    Spill ≤ lightSpillRows Zeilen auf der Korpus-Oberkante. Im geschlossenen
+  //    Zustand bleibt nur ein Schlüsselloch-Glint (lantern + flame-Rand).
   const lum = (i: number) => 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  const lightTop = gapRows.length > 0 ? gapRows[0] : bodyTop;
+  const hotPx: { x: number; y: number }[] = [];
   for (let y = minY; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
       if (!alpha(x, y)) continue;
       const i = (y * w + x) * 4;
-      if (cls(x, y) === CHEST_MASK.emissive || lum(i) >= CHEST_FINISH.hotLuma) {
-        put(x, y, (x + y) % 2 === 0 ? CHEST_FINISH.glintLo : CHEST_FINISH.glintHi);
+      if (cls(x, y) !== CHEST_MASK.emissive && lum(i) < CHEST_FINISH.hotLuma) continue;
+      const above = y < bodyTop;
+      if (gapRows.length === 0) { hotPx.push({ x, y }); continue; } // geschlossen: Glint
+      if (above) {
+        if (y < gapTop || Math.abs(x - cx) > throatHalf) { put(x, y, bandHex(y)); continue; }
+      } else {
+        const depth = y - bodyTop;
+        if (depth > CHEST_FINISH.lightSpillRows || Math.abs(x - cx) > chestLightHalfWidth(depth)) {
+          put(x, y, bandHex(y));
+          continue;
+        }
       }
+      const row = y - lightTop;
+      const edgeCol = Math.abs(x - cx) >= throatHalf - 1;
+      const lo = edgeCol || ((row % 3) + 3) % 3 === 2;
+      put(x, y, lo ? CHEST_FINISH.glintLo : CHEST_FINISH.glintHi);
+    }
+  }
+  // Geschlossener Zustand: Schlüsselloch als 3×4 lantern mit 1-px flame-Rand —
+  // nie ein Pixel ≥ hotLuma (sonst „weißer Aufkleber", AD-Runde 2).
+  if (hotPx.length > 0) {
+    const hot = new Set(hotPx.map((p) => p.y * w + p.x));
+    for (const p of hotPx) {
+      const has = (x: number, y: number) => hot.has(y * w + x);
+      const rim = !has(p.x - 1, p.y) || !has(p.x + 1, p.y) || !has(p.x, p.y - 1) || !has(p.x, p.y + 1);
+      put(p.x, p.y, rim ? CHEST_FINISH.topLightWarm : CHEST_FINISH.glintLo);
     }
   }
 
-  // 8) 1-px-Außenkontur an ALLEN vier Kanten (ink = 7 Luma → Kantenkontrast).
+  // 9) Kontur: 1 px an allen vier Außenkanten — emberShadow an den Holzseiten,
+  //    ink nur gegen den Boden (kein Sticker-Outline-Look).
   const edge = new Uint8Array(w * h);
   for (let y = minY; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
@@ -776,7 +965,32 @@ export function applyChestFinish(
   }
   for (let y = minY; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
-      if (edge[y * w + x]) put(x, y, CHEST_FINISH.contour);
+      if (!edge[y * w + x]) continue;
+      put(x, y, y >= maxY ? CHEST_FINISH.contourBottom : CHEST_FINISH.contour);
+    }
+  }
+  // 9b) Kontur bleibt 1 px: die Bake bringt an der Deckelseite eine zweite
+  //     dunkle Kante mit — den Innenring neben der Kontur wieder auf Holz
+  //     setzen (außer Deckelfuge, Lichtkante und Innenraumzeilen).
+  const ring = new Uint8Array(w * h);
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (edge[y * w + x] || !alpha(x, y)) continue;
+      const touches = edge[y * w + x - 1] || edge[y * w + x + 1] || edge[(y - 1) * w + x];
+      if (touches) ring[y * w + x] = 1;
+    }
+  }
+  for (let y = minY; y <= maxY; y++) {
+    if (y === bodyTop - 1 || y === minY + 1) continue;
+    for (let x = minX; x <= maxX; x++) {
+      if (!ring[y * w + x]) continue;
+      const i = (y * w + x) * 4;
+      const c = cls(x, y);
+      if (c !== CHEST_MASK.body && c !== CHEST_MASK.lid) continue;
+      if (lum(i) >= 69) continue; // emberBrown: Innenring bleibt heller als die Kontur
+      const band = bandHex(y);
+      const bR = (band >> 16) & 255, bG = (band >> 8) & 255, bB = band & 255;
+      put(x, y, 0.299 * bR + 0.587 * bG + 0.114 * bB >= 69 ? band : CHEST_FINISH.woodBands[1]);
     }
   }
 }
