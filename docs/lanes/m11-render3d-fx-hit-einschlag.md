@@ -158,6 +158,52 @@ Shots: `shots/abnahme/m11-fx-hit-einschlag-1280x720-{vorher,nachher}.png`
 gemessene Frame) + `m11-fx-hit-einschlag-kontaktbogen.png` (3×-Vergrößerung
 Vorher/Nachher).
 
+## AD-Abnahme
+
+**Runde 1 (15:3xZ): FAIL, Note 3/5.** Befund wörtlich verkürzt: „Zacken/Kontur
+ja (klar besser als die randlose Kapsel — die ist weg), **Tonstufen nein**: im
+gelieferten Bild ein Ton im Kern (30×30-Mitte = 1 Ton)" + Kriterium C („zwei
+Waffen unterscheidbar") nicht erfüllt. Fünf Muss-Punkte; davon lagen drei
+außerhalb dieser Lane (Tile-Artwork in `public/v2/fx/**` = Tabu, dunkle Kontur
+unter additivem Blend physikalisch unsichtbar, Bloom in `post.ts`).
+
+**Runde 2 (Umsetzung in `fx.ts`):**
+1. *Muss 1 (Kern-Platte)* → `FX_HIT_SPRITE_GAIN = 0,62` auf dem Sprite-Pfad
+   (neues Slot-Feld `spriteGain`, Default 1 — Waffen-/Evo-Sprites und der
+   Masken-Fallback bitgleich) + Einzeltreffer-Beleg (`--hits 1`): Kern-Platte
+   weg, `coreFill 0,123` statt 0,37, `edgeShare 0,275`.
+2. *Muss 4 (Waffen-Varianten)* → `FX_HIT_TINT_BY_WEAPON` + `fxHitTintForWeapon`
+   (physisch warm-weiß 19 / Feuer 18 / Kälte 9 / Natur 31 / Blass 11). Ohne
+   Waffen-ID im Sim-Event ist das Ergebnis **bitgleich** zu `HIT_COLOR`; die
+   Tabelle ist der Ein-Zeilen-Anschluss, sobald die Sim die ID liefert.
+
+**R2-Urteil (AD, 15:4xZ): PASS, Note 4/5** — „Einzeltreffer … **Kein Weiß
+mehr** … die Platte ist weg, und auf der Scanlinie durch den Strahl sind jetzt
+**Tonbänder mit 2-4-px-Plateaus** sichtbar … also die 8-Ton-Leiter kommt an."
+Kriterium A **erfüllt** (4 unterscheidbare Tonstufen, kein Clipping);
+Kriterium B auf Torf erfüllt, „Pfütze weiterhin nicht belegt … warm-auf-warm
+das schwächste Paar, solange Kontur/Bloom fehlen (Folge-Job)"; Kriterium C
+„korrekt vorbereitet", aber ohne Sim-Waffen-ID nicht abnehmbar.
+
+**R2-Messung (Einzeltreffer, `--hits 1`, JSON
+`~/games/.evidence/m11-render3d-fx-hit-einschlag/m11-fx-hit-einschlag-nachher-single.json`):**
+hitPixels 7 886 · lumaMax 216,2 · shareLuma250 0 · distinctColors 2 834 ·
+edgeShare 0,275 · coreFill 0,123 · 0 JS-Fehler · Atlas 64/64 · HIT-Slot Tile 60.
+`shot: shots/abnahme/m11-fx-hit-einschlag-1280x720-nachher-single-readback.png`,
+Kontaktbogen aktualisiert (VORHER-Kapsel | NACHHER-R2-Einzeltreffer).
+
+**Folgebedarf (aus dem AD-Urteil, nicht in dieser Lane lösbar):**
+- **Tile-Artwork** (`public/v2/fx/**`, Tabu): Richtungsachse statt
+  Radialsymmetrie (2-3 längere Strahlen entlang der Schlagachse), Dither-Flecken
+  reduzieren.
+- **Dunkle Kontur sichtbar machen**: der FX-Layer blendet additiv — ein dunkler
+  Pixel addiert ~0. Braucht einen zweiten, normal geblendeten Draw für den
+  Einschlag (eigener Claim) oder einen Bake-Trick (Kontur als „dunkleres
+  Leuchten" ersetzen).
+- **Bloom im Trefferbereich dämpfen** (`post.ts`, fremder Claim).
+- **Waffen-ID im `SimEvent`** (`src/sim/events.ts` + Treffer-Producer), dann
+  greift die Tint-Tabelle ohne weitere Renderer-Änderung.
+
 ## Waffen-Zuordnung — Stand und offener Punkt
 
 - Der HIT-Einschlag ist heute **ein** Tile für alle Waffen: `SimEvent` trägt
