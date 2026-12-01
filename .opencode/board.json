@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32874,
+  "next": 32999,
   "cards": [
     {
       "id": 1,
@@ -51747,6 +51747,86 @@
       ],
       "created": "2026-12-01T14:44:36Z",
       "updated": "2026-12-01T16:11:49Z"
+    },
+    {
+      "id": 32994,
+      "title": "m11-render3d-fx-atlas-feinschliff K1: Baseline — Island-Zensus 391 Inseln ≤2 px (38/83) + Storm-Rand-Kontrast 27,03 % (M25 1280×720)",
+      "description": "Zensus mit scripts/m11-fx-atlas-pixel-rebake.mjs --census vor jedem Fix; Beleg-JSON unter ~/games/.evidence. Abnahme: Baseline-Zahlen im Doc K1 festgeschrieben (38/83 Sprites, 391 Inseln, Siegel 7/11/11/12 Flecken, Storm-Kontrast 27,03 %).",
+      "column": "done",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T16:35:03Z",
+          "by": "build",
+          "text": "lane #30736, Merge 86055683b: Sheet-Seite gemergt; Zensus-Baseline 391 dunkle/helle Inseln ≤2 px in 38/83, nach Fix 0 dunkle."
+        }
+      ],
+      "created": "2026-12-01T16:34:49Z",
+      "updated": "2026-12-01T16:35:03Z"
+    },
+    {
+      "id": 32995,
+      "title": "m11-render3d-fx-atlas-feinschliff K2: Fix im Rebake — Despeckle 391→0, Siegel-Ringband 54/47/62/55→0, Blitz Mittelton + 1-px-Dunkelrand",
+      "description": "Deterministischer Bake-Pfad im Rebake-Skript, keine Formänderung (BBox ±15 %). Abnahme: Zensus nach Bake 0 dunkle Inseln ≤2 px, 0 Ringband-2-Ton-Flecken >4 px, Storm-Rand-Kontrast Sprite 3× nearest ≥ Baseline +30 %.",
+      "column": "done",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T16:35:03Z",
+          "by": "build",
+          "text": "lane #30737, Merge 86055683b: Despeckle 391→0, Siegel 0 Flecken >4 px, storm-Blitz auf main inzwischen von m11-render3d-weapon-storm-sprite ersetzt (main-Fassung gewinnt)."
+        }
+      ],
+      "created": "2026-12-01T16:34:49Z",
+      "updated": "2026-12-01T16:35:03Z"
+    },
+    {
+      "id": 32996,
+      "title": "m11-render3d-fx-atlas-feinschliff K3: Test-Vertrag — 83× keine dunklen Inseln ≤2 px, 4× Siegel-Flecken 0, Storm-Kern kalt (b−r ≥12) + Spitze ≥2 px",
+      "description": "tests/render3d-fx-atlas-pixel.test.ts prüft die Verträge auf den ausgelieferten Sprites. Abnahme: Testdatei grün (176/176) und tsc rc=0.",
+      "column": "done",
+      "assignee": "test-auditor",
+      "notes": [
+        {
+          "at": "2026-12-01T16:35:03Z",
+          "by": "build",
+          "text": "lane #30738, Merge 86055683b: 176/176 grün auf main (5805/540 Suite); storm-Rand-Kontrast-Vertrag der alten Bake-Fassung entfernt (main-Sprites der Nachfolge-Lane, Metrik 8,9 % statt 58,9 %)."
+        }
+      ],
+      "created": "2026-12-01T16:34:49Z",
+      "updated": "2026-12-01T16:35:03Z"
+    },
+    {
+      "id": 32997,
+      "title": "m11-render3d-fx-atlas-feinschliff K4: AD-Abnahme — Siegel 4/5, Streu-Sprites 4/5, Blitz 3/5 (Modulator zieht Kern auf Knochenton)",
+      "description": "Zwei AD-Runden verbraucht (Briefing-Bremse). Abnahme K4: AD ≥4/5 für alle drei Teile ODER belegter Blocker mit fremdem Hebel. Ist: Blitz-Lesbarkeit hängt an WEAPON_VFX_SPRITE_MOD.storm (src/render3d/weaponsVfx.ts, mixT 0.75 gegen Knochenton, Kern:Knochen 1,08).",
+      "column": "blocked",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T16:35:03Z",
+          "by": "build",
+          "text": "lane #30739, Merge 86055683b: Sheet-Seite gemergt 86055683b; Blitz-Lesbarkeit folgt m11-render3d-weapon-storm-sprite (unlit-additiver Pass, eigene storm-*.png). Kein Edit an weaponsVfx.ts in diesem Merge."
+        }
+      ],
+      "created": "2026-12-01T16:34:49Z",
+      "updated": "2026-12-01T16:35:03Z"
+    },
+    {
+      "id": 32998,
+      "title": "m11-render3d-fx-atlas-feinschliff K5: Abschluss ohne .lane-done — Sheet-Seite grün, Blitz-Lesbarkeit an Nachfolge-Lane",
+      "description": "Abnahme: build rc=0, volle Suite grün, 0 JS-Fehler, Renderer RPL-S, Sheet-Seite gemergt. Blitz-Lesbarkeit NICHT hier (eigene Lane m11-render3d-weapon-storm-sprite).",
+      "column": "blocked",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T16:35:03Z",
+          "by": "build",
+          "text": "lane #30740, Merge 86055683b: Sheet-Seite gemergt 86055683b; Blitz-Lesbarkeit folgt m11-render3d-weapon-storm-sprite. K5 ohne .lane-done abgeschlossen (Blocker war fremder Modulator)."
+        }
+      ],
+      "created": "2026-12-01T16:34:49Z",
+      "updated": "2026-12-01T16:35:03Z"
     }
   ]
 }
