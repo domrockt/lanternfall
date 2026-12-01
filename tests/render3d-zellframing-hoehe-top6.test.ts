@@ -35,14 +35,26 @@ const CELL_PX = 96;
 const ZELLE_VOLL = 92; // ab hier braucht der Billboard-Scale keinen Aufschlag
 const FAKTOR_TOLERANZ = 0.005; // 0,5 %
 
-/** Baseline-Kopie (K1-Probe, commit c3233d4d) — Soll-Welthoehe + contentH. */
+/**
+ * Baseline-Kopie (K1-Probe, commit c3233d4d) — Soll-Welthoehe + contentH.
+ *
+ * NACHGEZOGEN in Lane m11-assets-gegner-sheet-hardalpha (K5): die Sheets der 6
+ * Typen sind auf Binaer-Alpha umgerechnet (a >= 128 -> 255, sonst 0, max. 8
+ * Toene je Zelle). Diese Messung zaehlt Inhalt ab `ALPHA_SCHWELLE = 8`, also
+ * AUCH die weichen Fransen, die die Binarisierung bewusst entfernt — contentH
+ * sinkt dadurch um 0-2 px (Median ueber 16 Zellen). Das ist die gewollte
+ * Aenderung der QUELLE, keine Regression: der Renderer misst mit
+ * BILLBOARD_ALPHA_TEST_BYTE (a > 127) und liefert unveraenderte Fuellhoehen
+ * (Beleg: tests/render3d-sheet-hardalpha.test.ts + K3-Probe
+ * ingame.json, Delta <= 0,006 %). Assertions unveraendert.
+ */
 const BASELINE: Record<string, { soll: number; contentH: number; quad: number }> = {
-  banshee: { soll: 1.2, contentH: 79.5, quad: 1.449 },
+  banshee: { soll: 1.2, contentH: 78.5, quad: 1.468 },
   skeleton: { soll: 1.1, contentH: 77, quad: 1.371 },
-  scarecrow: { soll: 1.3, contentH: 83, quad: 1.504 },
-  cultist: { soll: 1.1, contentH: 82, quad: 1.288 },
-  bogzombie: { soll: 1.05, contentH: 80, quad: 1.26 },
-  golem: { soll: 1.6, contentH: 81.5, quad: 1.885 },
+  scarecrow: { soll: 1.3, contentH: 81, quad: 1.541 },
+  cultist: { soll: 1.1, contentH: 81, quad: 1.304 },
+  bogzombie: { soll: 1.05, contentH: 78, quad: 1.292 },
+  golem: { soll: 1.6, contentH: 81, quad: 1.896 },
 };
 
 /** Erwartete Key-Menge je Sheet (13 Keys, unveraendert seit dem Zellframing-Import). */
