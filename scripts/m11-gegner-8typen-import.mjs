@@ -31,7 +31,10 @@ import { createHash } from "node:crypto";
 
 export const LANE = "m11-assets-gegner-8typen-import-w2";
 export const CELL = 96;
-const ALPHA = 8;
+export const ATLAS_COLS = 4; // Frames (SSOT-Pin: tests/render3d-gegner-8typen-import.test.ts)
+export const ATLAS_ROWS = 4; // Richtungen S/W/N/gespiegeltes W
+export const ALPHA_PX = 8;
+const ALPHA = ALPHA_PX;
 const EVIDENCE = "~/games/.evidence/m11-assets-gegner-8typen-import-w2";
 const FORGE = "~/games/.assetforge";
 
@@ -397,7 +400,12 @@ function parseArgs(argv) {
 
 function selected(args) {
   const list = args.types ? String(args.types).split(",").map((s) => s.trim()).filter(Boolean) : null;
-  return list ? TYPES.filter((t) => list.includes(t.id)) : TYPES;
+  if (!list) return TYPES;
+  const unbekannt = list.filter((id) => !TYPES.some((t) => t.id === id));
+  if (unbekannt.length > 0) {
+    throw new Error(`Unbekannte --types: ${unbekannt.join(", ")} (bekannt: ${TYPES.map((t) => t.id).join(", ")})`);
+  }
+  return TYPES.filter((t) => list.includes(t.id));
 }
 
 function albedoPath(t, alt = false) {
@@ -500,13 +508,13 @@ function probe(args) {
     );
   }
   console.log(`Quelle -> ${outPath}`);
-  return report;
+  const fehlend = rows.filter((r) => r.status !== "ok").length;
+  return { report, rc: fehlend > 0 ? 2 : 0 };
 }
 
-function writeSheet(t, geo, marginPx, sha16) {
-  const dir = publicDir(t);
-  mkdirSync(dir, { recursive: true });
-  const sheet = {
+/** Reines sheet.json-Objekt (Test-Pin: Schema wie die Bestands-Dirs). */
+export function buildSheet(t, geo, marginPx, sha16) {
+  return {
     id: t.id,
     familie: "Rezept-Klasse der Schmiede (Figures-Job)",
     cellPx: CELL,
@@ -516,6 +524,8 @@ function writeSheet(t, geo, marginPx, sha16) {
     dirs: "Reihe 0=S(front), 1=W(Seite), 2=N(hinten), 3=gespiegeltes W — Shader-Flip liefert facings 4-7 (Vertrag Billboard-Atlas)",
     framesSource: [0, 2, 4, 6],
     dirsSource: [0, 2, 4, "mirror(2)"],
+    worldHeightHinweis:
+      "Hoehe aus assets/recipes/enemies/<typ>-prop.json (Proc-Bake-SSOT); art-director validiert Lesbarkeit/relative Groesse am Frame",
     herleitung:
       `8x8-Kontaktbogen des Forge-Figuren-Jobs ${t.forge.doneDir} (${t.forge.albedo}), ` +
       `gemeinsame Union-Bbox ueber die 16 genutzten Zellen (Zeilen [0,2,4], Spalten [0,2,4,6]) + ${marginPx}px Rand ` +
@@ -529,13 +539,32 @@ function writeSheet(t, geo, marginPx, sha16) {
       rezept: `assets/recipes/enemies/${t.rezept}`,
     },
   };
-  writeFileSync(resolve(dir, "sheet.json"), JSON.stringify(sheet, null, 2) + "\n");
+}
+
+export function writeSheet(t, geo, marginPx, sha16) {
+  const dir = publicDir(t);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(resolve(dir, "sheet.json"), JSON.stringify(buildSheet(t, geo, marginPx, sha16), null, 2) + "\n");
 }
 
 function runImport(args) {
   const marginPx = Number(args.margin ?? 4);
   const write = String(args.write ?? "false") === "true";
+  const force = String(args.force ?? "false") === "true";
   const outPath = expandHome(String(args.out ?? `${EVIDENCE}/import-${write ? "write" : "dry"}.json`));
+  // Schreib-Gates: nur explizit gewaehlte Typen, nie still ueberschreiben und
+  // nie ein art-director-FAIL-Asset veroeffentlichen (ohne --force).
+  if (write) {
+    if (!args.types) throw new Error("--write braucht --types <id[,id]> (kein Sammel-Schreibzug auf alle 8).");
+    for (const t of selected(args)) {
+      if (existsSync(resolve(publicDir(t), "sheet.json")) && !force) {
+        throw new Error(`public/v2/enemies/${t.id}/sheet.json existiert — Abbruch (--force zum Ueberschreiben).`);
+      }
+      if (/FAIL/i.test(t.urteil ?? "") && !force) {
+        throw new Error(`${t.id}: art-director-Urteil "${t.urteil}" -> nicht veroeffentlichen (--force nur mit AD-Freigabe).`);
+      }
+    }
+  }
   const results = [];
   for (const t of selected(args)) {
     if (!t.forge) {
@@ -603,7 +632,9 @@ function runImport(args) {
     );
   }
   console.log(`Import (write=${write}) -> ${outPath}`);
-  return report;
+  const fehlend = results.filter((r) => !r.atlas).length;
+  const kontakt = results.filter((r) => r.atlas && (r.zellrand.top > 0 || r.zellrand.bottom > 0)).length;
+  return { report, rc: fehlend > 0 || kontakt > 0 ? 2 : 0 };
 }
 
 function contacts(args) {
@@ -710,7 +741,10 @@ async function runIngame(args) {
         const img = A.texture.image;
         if (!img || !img.data) return null;
         const W = img.width, d = img.data;
-        const blockPx = 4 * 96; // 4x4 Zellen à 96 px
+        const blockPx = ${ATLAS_COLS} * ${CELL}; // 4x4 Zellen à CELL (SSOT oben)
+        if (W !== A.blocks * blockPx || img.height !== A.blocks * blockPx) {
+          return { layoutFehler: [W, img.height, A.blocks * blockPx] };
+        }
         const blockX = (b) => (b % A.blocks) * blockPx;
         const blockY = (b) => Math.floor(b / A.blocks) * blockPx;
         const out = { size: [img.width, img.height], perType: [], pngs: {} };
@@ -722,7 +756,7 @@ async function runIngame(args) {
             let i = (y * W + x0) * 4;
             for (let x = x0; x < x0 + blockPx; x++, i += 4) {
               const r = d[i], g = d[i + 1], bl = d[i + 2], a = d[i + 3];
-              if (a < 8) continue;
+              if (a < ${ALPHA}) continue;
               alpha++;
               if (r > 250 && g < 10 && bl > 250) magenta++;
               luma += 0.2126 * r + 0.7152 * g + 0.0722 * bl;
@@ -745,6 +779,9 @@ async function runIngame(args) {
         return out;
       })()`);
       if (!scan) throw new Error("Atlas-Bytes nicht lesbar (texture.image fehlt)");
+      if (scan.layoutFehler) {
+        throw new Error(`Atlas-Layout unerwartet (W x H x blocks*blockPx): ${scan.layoutFehler.join(" / ")}`);
+      }
       const ids = enemyIdsFromSource();
       if (ids.length !== scan.perType.length) {
         throw new Error(`Typ-Order passt nicht: ${ids.length} IDs vs ${scan.perType.length} Bloecke`);
@@ -813,15 +850,23 @@ async function runIngame(args) {
   return result.pass ? 0 : 2;
 }
 
-const args = parseArgs(process.argv.slice(2));
-let rc = 0;
-if (args.inventory) inventory(args);
-else if (args.probe) probe(args);
-else if (args.import) runImport(args);
-else if (args.contacts) rc = contacts(args).rc;
-else if (args.ingame) rc = await runIngame(args);
-else {
-  console.log("Modus fehlt: --inventory | --probe | --import [--write] | --contacts | --ingame");
-  rc = 1;
+// Nur als CLI ausfuehren (Test/Werkzeug-Import darf keinen Exit-Code setzen).
+if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
+  const args = parseArgs(process.argv.slice(2));
+  let rc = 0;
+  try {
+    if (args.inventory) inventory(args);
+    else if (args.probe) rc = probe(args).rc;
+    else if (args.import) rc = runImport(args).rc;
+    else if (args.contacts) rc = contacts(args).rc;
+    else if (args.ingame) rc = await runIngame(args);
+    else {
+      console.log("Modus fehlt: --inventory | --probe | --import [--write] | --contacts | --ingame");
+      rc = 1;
+    }
+  } catch (e) {
+    console.error(`FEHLER: ${e instanceof Error ? e.message : String(e)}`);
+    rc = 1;
+  }
+  process.exitCode = rc;
 }
-process.exitCode = rc;
