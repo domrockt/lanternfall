@@ -51154,27 +51154,38 @@
       "id": 32712,
       "title": "m11-palette-fx-licht-gruppe: K4 NACHHER-Shot + Pixeldiff + Gates",
       "description": "Gleicher Shot 1280x720 ?sim=bind --wait 4000 nach dem Umbau; Pixeldiff gegen K1: Anteil Pixel mit |dLuma|>2 <= 0,5 %, lumaMean +-0,5. Gates: tsc rc=0, npm run build rc=0, Suite gruen, 0 JS-Fehler, Renderer Mesa iGPU. Abnahme: Diff-JSON/Zahlen in Lane-Doku + Shot committed.",
-      "column": "doing",
+      "column": "review",
       "assignee": "vfx-artist",
       "notes": [
         {
           "at": "2026-12-01T15:45:43Z",
           "by": "build",
           "text": "todo → doing: Start: Nachher-Shot Tick 420 + Pixeldiff gegen K1 (Gate <=0,5 % / lumaMean +-0,5), build+Suite."
+        },
+        {
+          "at": "2026-12-01T15:47:57Z",
+          "by": "build",
+          "text": "doing → review: Commit 6a7a75167: Nachher Tick 420, |dLuma|>2 = 0,00 %, lumaMean 64,34 (== vorher), PNG sha256 identisch, Mesa iGPU, 0 JS-Fehler, tsc/build rc=0, Suite 5656/5656."
         }
       ],
       "created": "2026-12-01T15:28:57Z",
-      "updated": "2026-12-01T15:45:43Z"
+      "updated": "2026-12-01T15:47:57Z"
     },
     {
       "id": 32713,
       "title": "m11-palette-fx-licht-gruppe: K5 Lane-Doku + GAME.md-Satz + .lane-done",
       "description": "docs/lanes/m11-palette-fx-licht-gruppe.md: Inventar vorher/nachher, Toenliste, Diff-Zahlen, fertiger GAME.md-Satz (1-2 Zeilen: FX-Licht nutzt ausschliesslich FX_LIGHT, max 10 Toene, kein Rebake) zur Merge-Uebernahme, offene Befunde (FX-Licht-Literale ausserhalb palette.ts). Abnahme: Doku vollstaendig + .lane-done committed.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "vfx-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T15:47:57Z",
+          "by": "build",
+          "text": "todo → doing: Start: GAME.md-Satz + Doku-Abschluss + .lane-done."
+        }
+      ],
       "created": "2026-12-01T15:28:57Z",
-      "updated": "2026-12-01T15:28:57Z"
+      "updated": "2026-12-01T15:47:57Z"
     }
   ]
 }
