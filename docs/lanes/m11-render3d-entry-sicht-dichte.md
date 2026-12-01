@@ -148,7 +148,7 @@ Je Seed (player 640): Kills 68/42/51, Kills/min 22,7/14,0/17,0, Ø im Bild
 | Kills/min | ≥ 15 | **17,9** (je Seed 22,7/14,0/17,0) | **PASS** (Seed 202 einzeln 14,0) |
 | JS-Fehler | 0 | **0** | **PASS** |
 | tsc / build / Suite | rc=0 / rc=0 / grün | **rc=0 / rc=0 / 524 Dateien, 5540 Tests** | **PASS** |
-| AD auf dem 3:00-Shot | ≥ 3,5/5, Held + ≥ 3 Gegner | siehe AD-Abschnitt | **FAIL** |
+| AD auf dem 3:00-Shot | ≥ 3,5/5, Held + ≥ 3 Gegner | **2,0 / 5**, 0 Gegner im Frame | **FAIL** |
 
 ### Warum das TTK-Gate mit der K3-Formel nicht erreichbar ist (Messung + Rechnung)
 
@@ -183,7 +183,40 @@ Kills/TTK/Ø im Bild der Bot-Zeile sind in beiden Messungen exakt gleich
 
 ## AD-Abnahme (art-director, 3:00-Shot)
 
-_(wird nach dem AD-Lauf eingetragen)_
+**Gesamtnote 3:00-Shot: 2 / 5 — FAIL** (1:00-Shot ebenfalls 2/5).
+
+| Kriterium | Note | Kern der Begründung |
+|---|---|---|
+| Held sichtbar | 4 | zentral + freigestellt, aber eingefrorene Pose (1m/3m identisch), Laterne = Weichzeichner-Block, keine Waffe |
+| Gegner-Silhouetten lesbar | 2 | 2 Wölfe mit heller Rim-Kontur erkennbar, aber Rechteck-Torso/Steckbeine; von 6 gemessenen Gegnern im 1:00-Shot nur 2 sichtbar |
+| Gegnerdichte im Shot | 0–1 | 3:00-Frame: **0 Gegner** (`enemiesInView: 0`, 19 leben) |
+| Licht/Stimmung | 2 | ein weicher Orange-Pool (warm 19,6 % vs. Ziel 4,6 %), teal 0 % (Ziel 9,3 %), kein Mondlicht |
+| Boden/Props | 2 | > 50 % strukturlose Fläche, Grasbüschel auf schwarzen Rechteckplatten, Teiche als harte schwarze Ellipsen |
+| Waffen-/Trefferfeedback | 1 | nicht vorhanden (keine Gegner in Reichweite) |
+| Größen vs. ZIELBILD | 2 | Held 16–19 % der Bildhöhe (Zielband 8–10 %), Wolf-Höhe 7,6 % im Band |
+| Render-/Stilkonsistenz | 2 | Held bilinear hochskaliert, Props hart pixelig — zwei Pixelgrößen im Bild |
+| HUD/Spieler-Sicht | 1 | kein HUD im „Spieler"-Shot |
+
+AD-Urteil: „Held + mind. 3 Gegner sichtbar" **FAIL** (Held ja, Gegner 0);
+„AD ≥ 3,5/5" **FAIL** (2,0). Der Offscreen-Fix (72,7 % → 2,5 %) wird als
+echter Fortschritt anerkannt, ist im 3:00-Bild aber nicht als Gewinn sichtbar.
+
+**Korrekturen zu AD-Nebenbefunden (geprüft):**
+
+- „VORHER-Baseline fehlt": Der AD-Lauf sah den überschriebenen Evidence-Shot.
+  Die Vorher-Bilder wurden danach aus dem K1-Commit neu gebaut und liegen als
+  `…-spieler-1m-vorher.png` / `…-3m-vorher.png` im Evidence-Ordner (vorher:
+  8 Gegner leben, 0 im Bild).
+- „Shot-Seed ≠ Mess-Seed": korrekt und wichtig — der Entry hat den festen Seed
+  `SIM_BIND_SEED = 90210` (kein Seed-Parameter in `main.ts`), die Probe misst
+  101/202/404. Die Ø-4,18-Zahl beschreibt die Seeds der Probe, nicht den
+  3:00-Frame des Entry-Seeds (dort 0 im Bild).
+- „Dichte kam aus Überleben, nicht aus Dichte": teilweise richtig und in der
+  Tabelle sichtbar — Kills/min 26,4 → 17,9 und `aliveAtEnd` steigt
+  (18/44/35). Das Gate fordert ≥ 15 Kills/min (erfüllt), aber der
+  Dichte-Gewinn ist eine Mischung aus „mehr Gegner überleben im Feld" und
+  „Kills passieren im Bild". Die harte Konsequenz (Kill-Rate sinkt) ist der
+  Preis des Waffenmodells und gehört in die Folgeentscheidung.
 
 ## Grenzen / Hebel (für die Folgekarte, in dieser Lane NICHT angefasst)
 
@@ -193,17 +226,44 @@ _(wird nach dem AD-Lauf eingetragen)_
    Lead/Dom, K3-Konflikt). Hebel B: Roam-Tempo im Spielermodus senken
    (`BOT_SPEED_PX`, nur `combatMode === "player"`), damit der Schwarm
    aufschließt (Dom: „Test-Charakter zu schnell") — eigener Feel-Hebel.
+   Hebel C (Mess-Vertrag): TTK von *Erstkontakt → Tod* statt *Spawn → Tod*
+   bewerten; die Spawn-TTK misst bei Nahkampf nur die Anlaufzeit (gemessene
+   Treffer bis Tod 1,69, flail-Cooldown 1,1 s ⇒ ~1–2 s echte Kampfzeit).
 2. **3:00-Frame des Entry-Seeds (90210) leer, obwohl Ø 4,18 im Bild:** der
    Schwarm läuft hinter dem Roam-Bot; bei 1:00 stehen 6 Gegner im Bild
    (Abnahme-Bild), bei 3:00 0. Seed-Streuung der Probe: 1/3/8 bei 3:00.
    Hebel: Ring/Tempo (siehe 1) oder Sichtfeld größer (Kamera, fremd).
-3. **Gegner-Billboards** (Atlas/Rim/Lesbarkeit) sind weiter der AD-Kritikpunkt
-   aus `m11-render3d-entry-spielerkampf` — fremde Dateien (`billboards`,
-   Atlas-Bake), hier nicht angefasst.
-4. **Storm-Kette / Laternen-Orbit-Animation** fehlen im Bind-Interim (nur
+3. **4 von 6 „im Bild" gemessenen Gegnern sind im Render unsichtbar** (AD):
+   Frustum-/Depth-Cull oder schwarz-auf-braun — `src/render3d/billboards.ts`
+   / `eliteRim.ts` (fremde Claims). Solange das offen ist, ist jede
+   Dichte-Zahl nur die halbe Wahrheit.
+4. **Gegner-Billboards** (Atlas/Rim/Lesbarkeit) sind weiter der AD-Kritikpunkt
+   aus `m11-render3d-entry-spielerkampf` — fremde Dateien, hier nicht angefasst.
+5. **Storm-Kette / Laternen-Orbit-Animation** fehlen im Bind-Interim (nur
    Radius-Treffer bzw. `count` Blitze) — bei Bedarf eigene Karte.
-5. `SPAWN_RING_RADIUS_MAX_PX = 380` gilt weiter für Bot/Guard-Pfade; eine
+6. `SPAWN_RING_RADIUS_MAX_PX = 380` gilt weiter für Bot/Guard-Pfade; eine
    spätere Angleichung braucht eine Rebaseline der gepinnten Spawn-Folge.
+7. **Kill-Rate-Kosten:** Kills/min 26,4 → 17,9 (Gate ≥ 15 erfüllt, Seed 202
+   einzeln 14,0) — bei einer Ring-/Tempo-Änderung mitmessen.
+
+## Ergebnis der Lane
+
+**Kein `.lane-done`.** Zwei Gates sind rot:
+
+1. **TTK** — mit der vorgeschriebenen Ringformel (351 px) und Nahkampf-Reichweite
+   (56 px) ist die Untergrenze ≈ 3,2 s; das Gate verlangt ≤ 2,2 s (Rechnung +
+   Messung oben). Der Vorher-Wert 1,62 s war ein Artefakt des Fehlers, den
+   diese Lane entfernt.
+2. **AD 3:00-Shot** — 2/5, 0 Gegner im Frame (Entry-Seed 90210 ist an dieser
+   Stelle ein Tiefpunkt des Schwarm-Zyklus; Ø über 3 Seeds 4,18, bei 1:00
+   stehen 6 im Bild).
+
+Geliefert und belegt: Waffenmodell je Waffe (kein 440-px-Homing für
+Nahkampf/Puls/Orbit/Blitz), sichtfeldgebundener Spawn-Ring im Spielermodus,
+Projektil-Ziel nur im Bild — Offscreen-Kills 72,7 % → 2,5 %, Ø Gegner im Bild
+0,13 → 4,18 (Faktor 32), Bot/off bitgleich. Entscheidung über Ring-Rand bzw.
+TTK-Metrik und die Gegner-Sichtbarkeit (4 von 6 „im Bild" unsichtbar) liegt
+beim Lead.
 
 ## Belege / Commits
 
