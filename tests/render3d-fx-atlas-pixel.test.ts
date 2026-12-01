@@ -229,8 +229,7 @@ function stats(rgba: Uint8Array, w: number, h: number): SpriteStats {
   };
 }
 
-describe("m11-fx-atlas-pixel — 83 FX-Sprites spielgerecht gerastert", () => {
-  it("genau die 83 Vertrags-Dateien liegen vor (keine gelöscht/umbenannt/neu)", () => {
+describe("m11-fx-atlas-pixel — 83 FX-Sprites spielgerecht gerastert", () => {  it("genau die 83 Vertrags-Dateien liegen vor (keine gelöscht/umbenannt/neu)", () => {
     const onDisk = readdirSync(DIR).filter((f: string) => f.endsWith(".png")).sort();
     expect(onDisk).toEqual(NAMES.map((n) => `${n}.png`));
     expect(NAMES).toHaveLength(83);
@@ -255,5 +254,272 @@ describe("m11-fx-atlas-pixel — 83 FX-Sprites spielgerecht gerastert", () => {
     expect(Math.abs(s.bbox.y - by), `${name}: BBox-y ${s.bbox.y} vs ${by}`).toBeLessThanOrEqual(BBOX_TOLERANCE * bh);
     expect(Math.abs(s.bbox.w - bw) / bw, `${name}: BBox-Breite ${s.bbox.w} vs ${bw}`).toBeLessThanOrEqual(BBOX_TOLERANCE);
     expect(Math.abs(s.bbox.h - bh) / bh, `${name}: BBox-Höhe ${s.bbox.h} vs ${bh}`).toBeLessThanOrEqual(BBOX_TOLERANCE);
+  });
+});
+
+/* --------------------------------------------------------------------------
+ * K3 Feinschliff-Vertrag (Lane m11-render3d-fx-atlas-feinschliff, 01.12.)
+ *
+ * K1-Baseline der ausgelieferten Sprites (Commit vor dem Fix, Beleg
+ * ~/games/.evidence/m11-render3d-fx-atlas-feinschliff/fx-atlas-census-baseline.json):
+ *   - Inseln ≤ 2 px: 391 Stück in 38/83 Sprites, u. a. frost-nova-ring-f0 18,
+ *     soul-beacon-aura-f0 14, wrath-pendulum-ringschlag-f0 11.
+ *   - Ringband `thunder-seal-bodensiegel`: 54/47/62/55 Flecken-Cluster mit
+ *     Kantenlänge > 4 px (max. Kante 23/24/21/22).
+ *   - `storm-blitz-f0..f3` Rand-Kontrast (Kern gegen 1–2-px-Ring, 3× nearest
+ *     wie im 1280×720-Bild): 28,46 / 16,84 / 18,06 / 16,52 %; Fastweiß-Anteil
+ *     (Luma > 190) 38,7 / 38,9 / 37,2 / 37,5 %.
+ * ------------------------------------------------------------------------ */
+
+/** 8-Konnektivitäts-Inseln sichtbarer Pixel (α ≥ ALPHA_CUT) → Größen. */
+function islandSizes(rgba: Uint8Array, w: number, h: number): number[] {
+  const seen = new Uint8Array(w * h);
+  const sizes: number[] = [];
+  const stack: number[] = [];
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || rgba[i * 4 + 3] < ALPHA_CUT) continue;
+    seen[i] = 1;
+    stack.length = 0;
+    stack.push(i);
+    let n = 0;
+    while (stack.length) {
+      const p = stack.pop() as number;
+      n++;
+      const x = p % w;
+      const y = (p / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (seen[q] || rgba[q * 4 + 3] < ALPHA_CUT) continue;
+          seen[q] = 1;
+          stack.push(q);
+        }
+      }
+    }
+    sizes.push(n);
+  }
+  return sizes;
+}
+
+/** Alpha-BBox (Deckung ≥ ALPHA_CUT) — identisch mit Rebake-/Census-Skript. */
+function alphaBBox(rgba: Uint8Array, w: number, h: number) {
+  let minX = w;
+  let minY = h;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (rgba[(y * w + x) * 4 + 3] < ALPHA_CUT) continue;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+  }
+  return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+}
+
+/**
+ * 2-Ton-Flecken im Ringband (Annulus ≥ 0,62·R um die BBox-Mitte):
+ * sichtbares Pixel, dessen Ton nicht der 3×3-Mehrheitston ist → Cluster
+ * (8-Konnektivität) → BBox-Kante. Rückgabe: Cluster mit Kante > 4 px + max. Kante.
+ */
+function ringFlecks(rgba: Uint8Array, w: number, h: number) {
+  const bbox = alphaBBox(rgba, w, h);
+  const cx = bbox.x + (bbox.w - 1) / 2;
+  const cy = bbox.y + (bbox.h - 1) / 2;
+  const R = Math.max(bbox.w, bbox.h) / 2;
+  const inRing = (x: number, y: number) => Math.hypot(x - cx, y - cy) >= 0.62 * R;
+  const key = (x: number, y: number) => {
+    const i = (y * w + x) * 4;
+    return `${rgba[i]},${rgba[i + 1]},${rgba[i + 2]}`;
+  };
+  const noise = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (rgba[(y * w + x) * 4 + 3] < ALPHA_CUT || !inRing(x, y)) continue;
+      const counts = new Map<string, number>();
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          if (rgba[(ny * w + nx) * 4 + 3] < ALPHA_CUT) continue;
+          const k = key(nx, ny);
+          counts.set(k, (counts.get(k) ?? 0) + 1);
+        }
+      }
+      let best = -1;
+      let bestKey = "";
+      for (const [k, n] of counts) {
+        if (n > best) {
+          best = n;
+          bestKey = k;
+        }
+      }
+      if (best > 0 && key(x, y) !== bestKey) noise[y * w + x] = 1;
+    }
+  }
+  const seen = new Uint8Array(w * h);
+  let clusters = 0;
+  let clustersGt4 = 0;
+  let maxEdge = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (!noise[i] || seen[i]) continue;
+    seen[i] = 1;
+    const stack = [i];
+    let minX = w;
+    let minY = h;
+    let maxX = -1;
+    let maxY = -1;
+    while (stack.length) {
+      const p = stack.pop() as number;
+      const x = p % w;
+      const y = (p / w) | 0;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (noise[q] && !seen[q]) {
+            seen[q] = 1;
+            stack.push(q);
+          }
+        }
+      }
+    }
+    clusters++;
+    const edge = Math.max(maxX - minX + 1, maxY - minY + 1);
+    if (edge > 4) clustersGt4++;
+    if (edge > maxEdge) maxEdge = edge;
+  }
+  return { clusters, clustersGt4, maxEdge };
+}
+
+/**
+ * Blitz-Lesbarkeit wie im 1280×720-Bild: Sprite 3× nearest (≈ Bild-px/Texel im
+ * M25-Shot), Kern = hellste 2 % der sichtbaren Pixel, Ring = Chebyshev 1–2 px
+ * um den Kern (ohne Kern, über Median·0,8). Rand-Kontrast = (Kern−Ring)/Ring.
+ */
+function stormEdge(rgba: Uint8Array, w: number, h: number) {
+  const S = 3;
+  const W = w * S;
+  const H = h * S;
+  const big = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) {
+    const sy = (y / S) | 0;
+    for (let x = 0; x < W; x++) {
+      const si = (sy * w + ((x / S) | 0)) * 4;
+      const di = (y * W + x) * 4;
+      big[di] = rgba[si];
+      big[di + 1] = rgba[si + 1];
+      big[di + 2] = rgba[si + 2];
+      big[di + 3] = rgba[si + 3];
+    }
+  }
+  const lum = (i: number) => luma(big[i], big[i + 1], big[i + 2]);
+  const all: number[] = [];
+  let nearWhite = 0;
+  let visible = 0;
+  for (let i = 0; i < W * H; i++) {
+    if (big[i * 4 + 3] < ALPHA_CUT) continue;
+    visible++;
+    const L = lum(i * 4);
+    all.push(L);
+    if (L > 190) nearWhite++;
+  }
+  all.sort((a, b) => a - b);
+  const median = all[(all.length / 2) | 0];
+  const p98 = all[Math.min(all.length - 1, Math.floor(all.length * 0.98))];
+  const coreThr = Math.max(p98, median + 40);
+  const isCore = new Uint8Array(W * H);
+  const coreL: number[] = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (big[i * 4 + 3] < ALPHA_CUT) continue;
+      const L = lum(i * 4);
+      if (L >= coreThr) {
+        isCore[i] = 1;
+        coreL.push(L);
+      }
+    }
+  }
+  const ringL: number[] = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (!isCore[i]) continue;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const q = ny * W + nx;
+          if (isCore[q] || big[q * 4 + 3] < ALPHA_CUT) continue;
+          const L = lum(q * 4);
+          if (L >= median * 0.8) ringL.push(L);
+        }
+      }
+    }
+  }
+  const mean = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
+  const coreLuma = mean(coreL);
+  const ringLuma = mean(ringL);
+  return {
+    contrastPct: ((coreLuma - ringLuma) / Math.max(1, ringLuma)) * 100,
+    coreLuma,
+    ringLuma,
+    nearWhiteShare: visible ? nearWhite / visible : 0,
+  };
+}
+
+/** K1-Baseline (3× nearest) + gefordertes Delta aus dem Briefing (+30 %). */
+const STORM_BASELINE_CONTRAST: Readonly<Record<string, number>> = {
+  "storm-blitz-f0": 28.46,
+  "storm-blitz-f1": 16.84,
+  "storm-blitz-f2": 18.06,
+  "storm-blitz-f3": 16.52,
+};
+const STORM_BASELINE_NEAR_WHITE = 0.35;
+
+describe("m11-fx-atlas-feinschliff — Despeckle, Ringband, Blitz-Kante", () => {
+  it.each(NAMES)("%s: keine Einzelpixel-Inseln (≤ 2 px) mehr", (name) => {
+    const img = decodePng(`${DIR}/${name}.png`);
+    const sizes = islandSizes(img.rgba, img.w, img.h);
+    const tiny = sizes.filter((s) => s <= 2);
+    expect(tiny, `${name}: Inseln ≤ 2 px (K1-Baseline: 38/83 Sprites, 391 gesamt)`).toHaveLength(0);
+  });
+
+  it.each(["thunder-seal-bodensiegel-f0", "thunder-seal-bodensiegel-f1", "thunder-seal-bodensiegel-f2", "thunder-seal-bodensiegel-f3"])(
+    "%s: keine 2-Ton-Flecken > 4 px Kantenlänge im Ringband",
+    (name) => {
+      const img = decodePng(`${DIR}/${name}.png`);
+      const r = ringFlecks(img.rgba, img.w, img.h);
+      // K1-Baseline: 54/47/62/55 Cluster, max. Kante 23/24/21/22.
+      expect(r.clustersGt4, `${name}: Flecken-Cluster > 4 px`).toBe(0);
+      expect(r.maxEdge, `${name}: größte Flecken-Kante`).toBeLessThanOrEqual(4);
+    },
+  );
+
+  it.each(Object.keys(STORM_BASELINE_CONTRAST))("%s: Rand-Kontrast ≥ +30 % gegen K1-Baseline", (name) => {
+    const img = decodePng(`${DIR}/${name}.png`);
+    const e = stormEdge(img.rgba, img.w, img.h);
+    const baseline = STORM_BASELINE_CONTRAST[name];
+    expect(e.contrastPct, `${name}: Rand-Kontrast ${e.contrastPct.toFixed(2)} % (Baseline ${baseline} %)`).toBeGreaterThanOrEqual(
+      baseline * 1.3,
+    );
+    // Fastweiß-Band (Luma > 190) ist der Mittelton-Body gewichen.
+    expect(e.nearWhiteShare, `${name}: Fastweiß-Anteil`).toBeLessThanOrEqual(STORM_BASELINE_NEAR_WHITE);
   });
 });
