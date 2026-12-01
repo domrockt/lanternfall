@@ -33,19 +33,27 @@ import {
 } from "../src/render3d/details";
 import { findWalkableAnchor } from "../src/render3d/worldfield";
 
-/** Dichte-Tabelle des K0-Inventars: Mindest-Instanzen im Nahband (r = 20 m). */
+/** Dichte-Tabelle des K0-Inventars: Mindest-Instanzen im Nahband (r = 20 m).
+ *
+ * Vertragsänderung 2026-12-01 (Lane m11-render3d-boden-stempel-dichte): dieses
+ * Korridor-Set war laut eigenem Kopf „keine Ist-Zahl-Pin, damit legitime
+ * Dichte-Änderungen anderer Lanes den Vertrag nicht falsch rot machen". Genau
+ * das trifft hier ein: das Briefing senkt die Masse absichtlich (≤ 55 %),
+ * deshalb stehen die Floors jetzt bei ~60 % des neuen Ist. Der Vertrag
+ * „jede Wunsch-Art ist vorhanden und im Nahband vertreten" bleibt.
+ */
 const NEARBAND_MIN: Record<string, number> = {
   // Wunschliste Doms (Punkt 3) — je Art ein Korridor:
-  pebble: 100, // Kiesel
-  leaf: 50, // Laub
-  tuft: 150, // Halme/Grasbüschel
-  root: 30, // freiliegende Wurzeln
-  crack: 50, // Torfrisse
-  puddle: 25, // nasse Pfützen
-  tritte: 50, // Fußspuren (Fußrinnen)
-  rinne: 25, // Wasser-Rinnen/Lehmfahnen
-  moss_isle: 20, // Moos-Inseln mit Rand
-  moss_fleck: 60, // Moos-Flecken (Rand-Füllung)
+  pebble: 45, // Ist 77
+  leaf: 25, // Ist 41
+  tuft: 100, // Ist 179
+  root: 50, // Ist 88
+  crack: 65, // Ist 114
+  puddle: 30, // Ist 53
+  tritte: 40, // Ist 65
+  rinne: 40, // Ist 65
+  moss_isle: 20, // Ist 34
+  moss_fleck: 35, // Ist 59
 };
 
 /** Die sieben Wunsch-Positionen Doms als Atlas-Arten. */

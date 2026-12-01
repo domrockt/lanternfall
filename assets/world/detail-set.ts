@@ -31,7 +31,12 @@ export interface DetailRecipe {
   id: string;
   /** Sprite-Index im Atlas. */
   sprite: number;
-  /** Breite × Höhe in Metern bei scale = 1. */
+  /**
+   * Breite × Höhe in Metern bei scale = 1. WICHTIG: flache Decals rendert der
+   * Shader als QUADRAT Breite × Breite (`details.ts` Flat-Zweig nutzt nur
+   * iPos.w); `sizeM[1]` wirkt nur bei aufrechten Billboards (tuft/mushlight).
+   * Werte in 1/32-m-Schritten (Texel-Grid bei 32 Texel/m).
+   */
   sizeM: [number, number];
   /** Ø Instanzen pro 32×32-m-Chunk. */
   densityPerChunk: number;
@@ -46,6 +51,26 @@ export interface DetailRecipe {
    * Verhalten, kleine Decals unangetastet).
    */
   maxSlopeM?: number;
+  /**
+   * Kantenlänge (m) der Cluster-Maske für DIESE Art (m11-render3d-boden-
+   * stempel-dichte K1). Ohne Feld: bisheriges Verhalten (≈ 3× Jitter-Zelle,
+   * auf 2…8 m begrenzt). Klein = feine Flecken, groß = breite Zonen.
+   */
+  clusterCellM?: number;
+  /**
+   * Anteil der Cluster-Maske an der Akzeptanz (K1): 0 = neutral/aus (jede
+   * Gitterzelle gleich wahrscheinlich), 1 = volle Maske (kahle Stellen +
+   * Dichte-Spitzen, heutiges Verhalten), dazwischen gedämpft.
+   * Ohne Feld: 1 → bestehende Platzierung bleibt bitgleich.
+   */
+  clusterWeight?: number;
+  /**
+   * Eigenes Salz für das Cluster-Feld (K1): Arten mit eigenem Salz clustern in
+   * getrennten Flecken (Moos-Inseln gruppieren sich, statt überall zu liegen).
+   * Ohne Feld: gemeinsames Feld "moor-cluster-field" (echte kahle Flecken über
+   * alle Arten, art-director R3).
+   */
+  clusterSalt?: string;
 }
 
 export interface DetailSet {
@@ -54,32 +79,46 @@ export interface DetailSet {
   details: DetailRecipe[];
 }
 
-/** Moor-Deko: dichte Grasbüschel, Kieselstreue, verwehtes Laub. */
+/** Moor-Deko: dichte Grasbüschel, Kieselstreue, verwehtes Laub.
+ *
+ * K2 (m11-render3d-boden-stempel-dichte): Dichte-Tabelle neu — der flache
+ * Decal-Teppich war ~1,2 Stempel/m² (11 077 flache Instanzen auf 128×128 m,
+ * 22 % Kahle Cluster-Zellen blieben unsichtbar). Neu: Masse (tuft/pebble/leaf/
+ * clod/bone/moss_fleck/tritte) deutlich runter, strukturgebende Makro-Arten
+ * (crack/root/rinne/moss_isle/puddle) halten oder steigen leicht und bekommen
+ * ein EIGENES Cluster-Feld (gruppierte Risse/Wurzeln/Inseln statt Fläche).
+ * Zahlen: scripts/m11-boden-stempel-dichte-tune.mjs (Suchlauf, 14 Iterationen).
+ */
 export const MOOR_DETAILS: DetailSet = {
   id: "moor-details",
   label: "Moor-Detail-Streuung (Büschel, Kiesel, Laub)",
   details: [
     {
+      // K2/K3: Dichte 420 → 183, Breite 0,55 → 0,4375 m (aufrechter Billboard:
+      // auch sizeM[1] 0,4 → 0,34). Büschel war mit 3 927 Instanzen (0,43/m²)
+      // die zweite Teppich-Quelle; 1 724 lesen als Grasflecken, nicht Raster.
       id: "detail_tuft",
       sprite: DETAIL_TUFT,
-      sizeM: [0.55, 0.4],
-      densityPerChunk: 420,
-      scaleJitter: [0.7, 1.5],
+      sizeM: [0.4375, 0.34],
+      densityPerChunk: 183,
+      scaleJitter: [0.6, 1.3],
       upright: true,
     },
     {
+      // K2: Dichte 260 → 77 (2 412 → 696 Instanzen). Kiesel bleiben Streuung.
       id: "detail_pebble",
       sprite: DETAIL_PEBBLE,
       sizeM: [0.22, 0.13],
-      densityPerChunk: 260,
+      densityPerChunk: 77,
       scaleJitter: [0.6, 1.4],
       upright: false,
     },
     {
+      // K2: Dichte 150 → 46 (1 103 → 339 Instanzen). Laub ist Akzent.
       id: "detail_leaf",
       sprite: DETAIL_LEAF,
       sizeM: [0.16, 0.16],
-      densityPerChunk: 150,
+      densityPerChunk: 46,
       scaleJitter: [0.7, 1.3],
       upright: false,
     },
@@ -88,15 +127,18 @@ export const MOOR_DETAILS: DetailSet = {
       // Lehmklumpen: dunkle Erd-Brocken, Hebel gegen die flächige Moorfläche.
       // R3 (art-director): 0.55 m + Dichte 200 — flache Sprites verkürzen stark,
       // kleiner/ dunkler gehen sie im Tagesgrün unter (Fokus-Shot-Beweis).
+      // K2/K3 (stempel-dichte): Dichte 200 → 45 (1 790 → 408), Breite 0,55 →
+      // 0,6875 m; Klumpen bleiben einzelne Brocken statt Flächenfüller.
       id: "detail_clod",
       sprite: DETAIL_CLOD,
-      sizeM: [0.55, 0.34],
-      densityPerChunk: 200,
+      sizeM: [0.6875, 0.34],
+      densityPerChunk: 45,
       scaleJitter: [0.6, 1.5],
       upright: false,
     },
     {
       // Pilzlichter: seltene Licht-Akzente (glühende Hut-Spitze), aufrecht.
+      // K2/K3: unverändert (Dichte 22 → 204 Instanzen) — Licht statt Masse.
       id: "detail_mushlight",
       sprite: DETAIL_MUSHLIGHT,
       sizeM: [0.22, 0.38],
@@ -107,83 +149,107 @@ export const MOOR_DETAILS: DetailSet = {
     {
       // Knochen-Reste: Moor-Gerüst-Funde, flach. R3 (art-director): Dichte
       // 48 → 110 — 198 auf 96×96 m sind zu dünn für ein 640×360-Frustum.
+      // K2/K3: Dichte 110 → 40 (1 060 → 329), Breite 0,5 → 0,59375 m — Funde
+      // bleiben Einzelstücke; nach R3 waren sie als Flächenfüller zu dicht.
       id: "detail_bone",
       sprite: DETAIL_BONE,
-      sizeM: [0.5, 0.16],
-      densityPerChunk: 110,
+      sizeM: [0.59375, 0.16],
+      densityPerChunk: 40,
       scaleJitter: [0.7, 1.3],
       upright: false,
     },
     // --- K2 (m11-world-boden-detail): Boden-Decals gegen die einfarbige Fläche
     {
       // Torfriss: verzweigte Dunkellinie, austrocknender Torf (ZIELBILD).
+      // K2/K3: Dichte 170 → 281 (1 177 → 1 358), Breite 1,7 → 2,375 m + EIGENES
+      // 6-m-Cluster-Feld: Risse laufen in Feldern statt als Raster.
       id: "detail_crack",
       sprite: DETAIL_CRACK,
-      sizeM: [1.7, 0.6],
-      densityPerChunk: 170,
-      scaleJitter: [0.7, 1.4],
+      sizeM: [2.375, 0.6],
+      densityPerChunk: 281,
+      scaleJitter: [0.8, 1.25],
       upright: false,
       maxSlopeM: 0.035,
+      clusterCellM: 6,
+      clusterSalt: "stempel-crack",
     },
     {
       // Nasse Pfütze: schlammiger Nass-Fleck mit kühlem Mondglanz-Streich.
+      // K2/K3: Dichte 60 → 62 (487 → 541), Breite 1,1 → 1,5 m + eigenes 6-m-Feld.
       id: "detail_puddle",
       sprite: DETAIL_PUDDLE,
-      sizeM: [1.1, 0.8],
-      densityPerChunk: 60,
-      scaleJitter: [0.7, 1.5],
+      sizeM: [1.5, 0.8],
+      densityPerChunk: 62,
+      scaleJitter: [0.85, 1.25],
       upright: false,
       maxSlopeM: 0.04,
+      clusterCellM: 6,
+      clusterSalt: "stempel-puddle",
     },
     {
       // Fußspuren: 4 Tritt-Ovale in Folge (Pfad im Schlamm).
+      // K2/K3: Dichte 130 → 74 (1 145 → 618), Breite 1,0 → 1,375 m — Weg-Marken.
       id: "detail_tritte",
       sprite: DETAIL_TRITTE,
-      sizeM: [1.0, 0.4],
-      densityPerChunk: 130,
-      scaleJitter: [0.7, 1.3],
+      sizeM: [1.375, 0.4],
+      densityPerChunk: 74,
+      scaleJitter: [0.8, 1.2],
       upright: false,
     },
     {
       // Wasser-Rinne: geschwungene Lehmfahne (abfließendes Wasser).
+      // K2/K3: Dichte 90 → 114 (617 → 717), Breite 1,8 → 2,625 m + eigenes
+      // 8-m-Cluster-Feld: Rinnen bilden Abfluss-Züge statt Einzelfahnen.
       id: "detail_rinne",
       sprite: DETAIL_RINNE,
-      sizeM: [1.8, 0.5],
-      densityPerChunk: 90,
-      scaleJitter: [0.7, 1.4],
+      sizeM: [2.625, 0.5],
+      densityPerChunk: 114,
+      scaleJitter: [0.8, 1.25],
       upright: false,
       maxSlopeM: 0.045,
+      clusterCellM: 8,
+      clusterSalt: "stempel-rinne",
     },
     {
       // Moos-Insel: Polster mit dunklem Rand — Makro-Layer (K3), gedecktes
       // Moosgrün aus der SCHILF_RAMP-Familie, kein Leuchtkern. Größe 1.6 m
-      // (R1-Sichtprüfung: 2,2 m las als „grüner Teppich“).
+      // (R1-Sichtprüfung: 2,2 m las als „grüner Teppich").
+      // K2/K3: Dichte 50 → 42 (315 → 386), Breite 1,6 → 1,8125 m + eigenes
+      // 5-m-Cluster-Feld: Inseln gruppieren sich (max 1,8125 × 1,15 ≈ 2,08 m).
       id: "detail_moss_isle",
       sprite: DETAIL_MOSS_ISLE,
-      sizeM: [1.6, 1.4],
-      densityPerChunk: 50,
-      scaleJitter: [0.75, 1.5],
+      sizeM: [1.8125, 1.4],
+      densityPerChunk: 42,
+      scaleJitter: [0.85, 1.15],
       upright: false,
       maxSlopeM: 0.06,
+      clusterCellM: 5,
+      clusterSalt: "stempel-moss-isle",
     },
     {
       // Moos-Fleck: kleiner Kern-Layer, füllt die Ränder der Inseln aus.
+      // K2/K3: Dichte 180 → 59 (1 662 → 502), Breite 0,8 → 0,84375 m — der Fleck
+      // war die dritte Teppich-Quelle (0,18/m²); als Rand-Füllung reicht ein Drittel.
       id: "detail_moss_fleck",
       sprite: DETAIL_MOSS_FLECK,
-      sizeM: [0.8, 0.7],
-      densityPerChunk: 180,
-      scaleJitter: [0.7, 1.4],
+      sizeM: [0.84375, 0.7],
+      densityPerChunk: 59,
+      scaleJitter: [0.75, 1.25],
       upright: false,
     },
     {
       // Freiliegende Wurzel: dunkle Schwunglinie mit Seitenwurzeln.
+      // K2/K3: Dichte 100 → 131 (856 → 1 045), Breite 1,3 → 2,0 m + eigenes
+      // 7-m-Cluster-Feld: Wurzeln laufen in Bündeln (Baum-Standorte).
       id: "detail_root",
       sprite: DETAIL_ROOT,
-      sizeM: [1.3, 0.4],
-      densityPerChunk: 100,
-      scaleJitter: [0.7, 1.4],
+      sizeM: [2.0, 0.4],
+      densityPerChunk: 131,
+      scaleJitter: [0.8, 1.25],
       upright: false,
       maxSlopeM: 0.04,
+      clusterCellM: 7,
+      clusterSalt: "stempel-root",
     },
   ],
 };
@@ -321,6 +387,53 @@ export function footprintSlopeM(chunk: ChunkTerrain, wx: number, wy: number, hal
 }
 
 /**
+ * Cluster-Feldwert einer Zelle aus dem Hash u ∈ [0,1): 22 % kahl (0), sonst
+ * 0,35…~3 (auf 1 gekappt). EINZIGE Quelle der Feldformel — auch die
+ * vorgewärmte Tabelle in `placeDetailsForChunk` nutzt sie (keine Formel-Drift).
+ */
+export function clusterFieldValue(u: number): number {
+  return Math.min(1, u < 0.22 ? 0 : 0.35 + 2.7 * ((u - 0.22) / 0.78));
+}
+
+/** Rezept-Gewicht auf [0,1] begrenzen; NaN/Infinity → 1 (Default-Verhalten). */
+function clampClusterWeight(w: number | undefined): number {
+  const v = w ?? 1;
+  if (!Number.isFinite(v)) return 1;
+  return Math.min(1, Math.max(0, v));
+}
+
+/** Cluster-Zellgröße validieren; 0/negativ/NaN → Default aus der Gitterzelle. */
+function validClusterCell(m: number | undefined, fallback: number): number {
+  if (m === undefined) return fallback;
+  if (!Number.isFinite(m) || m < 1) return fallback;
+  return Math.min(CHUNK_SIZE, m);
+}
+
+/**
+ * Cluster-Gewicht einer Gitterzelle ([0…1]) — reine Funktion aus Seed, Zelle
+ * und Rezept-Parametern (K1, m11-render3d-boden-stempel-dichte).
+ *
+ * Feld: 22 % kahle Zellen (0), sonst 0,35…~3 (auf 1 gekappt). `clusterWeight`
+ * mischt das Feld gegen neutral: 0 → exakt 1 (keine Maske, jede Zelle gleich),
+ * 1 → heutiges Verhalten. Werte außerhalb [0,1] und NaN werden geklemmt bzw.
+ * als 1 behandelt (kein negatives `p`, kein NaN). Gleicher (Seed, Salz, Zelle,
+ * Gewicht) ⇒ gleicher Wert — deterministisch, keine Zeit-/Frame-Abhängigkeit.
+ */
+export function detailClusterWeight(
+  seed: number,
+  ci: number,
+  cj: number,
+  clusterWeight = 1,
+  clusterSalt = "moor-cluster-field",
+): number {
+  const cw = clampClusterWeight(clusterWeight);
+  if (cw <= 0) return 1;
+  const seedC = (seed ^ Math.imul(hashStr(clusterSalt), 0x9e3779b1)) | 0;
+  const u = hash3(ci * 3 + 1, cj * 5 + 2, seedC);
+  return 1 - cw + cw * clusterFieldValue(u);
+}
+
+/**
  * Deterministische Detail-Platzierung für einen Chunk (jittertes Gitter je Typ).
  *
  * K2 (m11-render3d-ground-detail): Cluster-/Dichte-Variation statt
@@ -329,6 +442,9 @@ export function footprintSlopeM(chunk: ChunkTerrain, wx: number, wy: number, hal
  * Stellen (0), dichte Flecken bis ~2.7×, Mittel ≈ 1.0. Deterministisch
  * (hash3, seed + Rezept-ID), Gitterzellen bleiben disjunkt
  * → Mindestabstand unverändert.
+ * K1 (m11-render3d-boden-stempel-dichte): die Maske ist pro Rezept einstellbar
+ * (`clusterCellM`, `clusterWeight`, `clusterSalt`); ohne diese Felder bleibt
+ * die Platzierung bitgleich zum bisherigen Verhalten (Hash-Test pinnt das).
  */
 export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: DetailSet): DetailInstance[] {
   const out: DetailInstance[] = [];
@@ -347,21 +463,28 @@ export function placeDetailsForChunk(chunk: ChunkTerrain, seed: number, set: Det
     // pro Rezept) — sonst hat jeder Typ sein eigenes Feld und eine „kahle“
     // Zelle des Büschels ist mit Kieseln/Klumpen voll → keine lesbare Kahle
     // Stelle. Geteilt = echte Mud-Flecken (gar nichts) und reiche Flecken.
-    const clusterCell = Math.min(8, Math.max(2, Math.round(cellSize * 3)));
-    const clusterN = Math.ceil(CHUNK_SIZE / clusterCell);
-    const seedC = (seed ^ Math.imul(hashStr("moor-cluster-field"), 0x9e3779b1)) | 0;
-    const weights = new Float64Array(clusterN * clusterN);
-    for (let cj = 0; cj < clusterN; cj++) {
-      for (let ci = 0; ci < clusterN; ci++) {
-        const u = hash3(ci * 3 + 1, cj * 5 + 2, seedC);
-        weights[cj * clusterN + ci] = u < 0.22 ? 0 : 0.35 + 2.7 * ((u - 0.22) / 0.78);
+    // K1: Rezept darf Zellgröße/Gewicht/Salz überschreiben (Default = oben).
+    const clusterWeight = clampClusterWeight(recipe.clusterWeight);
+    const clusterCell = validClusterCell(
+      recipe.clusterCellM,
+      Math.min(8, Math.max(2, Math.round(cellSize * 3))),
+    );
+    const clusterN = Math.max(1, Math.ceil(CHUNK_SIZE / clusterCell));
+    const clusterSalt = recipe.clusterSalt ?? "moor-cluster-field";
+    const seedC = (seed ^ Math.imul(hashStr(clusterSalt), 0x9e3779b1)) | 0;
+    const weights = clusterWeight > 0 ? new Float64Array(clusterN * clusterN) : null;
+    if (weights) {
+      for (let cj = 0; cj < clusterN; cj++) {
+        for (let ci = 0; ci < clusterN; ci++) {
+          weights[cj * clusterN + ci] = clusterFieldValue(hash3(ci * 3 + 1, cj * 5 + 2, seedC));
+        }
       }
     }
     for (let j = 0; j < gridN; j++) {
       for (let i = 0; i < gridN; i++) {
         const gx = Math.min(clusterN - 1, Math.floor(((i + 0.5) * cellSize) / clusterCell));
         const gy = Math.min(clusterN - 1, Math.floor(((j + 0.5) * cellSize) / clusterCell));
-        const weight = Math.min(1, weights[gy * clusterN + gx]);
+        const weight = weights ? 1 - clusterWeight + clusterWeight * weights[gy * clusterN + gx] : 1;
         if (hash3(i, j, seedT) >= p * weight) continue;
         const jx = (0.05 + 0.9 * hash3(i * 2 + 1, j, seedT)) * cellSize;
         const jy = (0.05 + 0.9 * hash3(i, j * 2 + 1, seedT)) * cellSize;
