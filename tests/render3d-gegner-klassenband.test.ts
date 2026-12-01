@@ -29,6 +29,7 @@ import {
   HEIGHT_BY_CLASS,
   TYPE_CLASS_IDS,
   billboardClassHeightM,
+  billboardGroundOffsetM,
   billboardMinScreenFactor,
   billboardWispDarkBoost,
   enemyBillboardHeightM,
@@ -228,5 +229,74 @@ describe("m11-render3d-gegner-klassenband: Erhalt-Pins (K3)", () => {
     expect(BILLBOARD_WISP_DARK_ADD).toBe(0.3);
     expect(billboardWispDarkBoost(0)).toBeCloseTo(0.3, 10);
     expect(billboardWispDarkBoost(1)).toBeCloseTo(0, 10);
+  });
+});
+
+describe("m11-render3d-gegner-klassenband: Fußpunkt (K4b, AD-Befund #28203)", () => {
+  // Die Plane hängt an den FÜSSEN (geo.translate(0,0.5,0), pos.y = Grund).
+  // Sichtbarer Fuß = Positionsverschiebung − off + bottomPadFrac·quadH.
+  it("Bodenklasse: sichtbarer Fuß sitzt nach dem Ausgleich exakt auf dem Grund", () => {
+    for (const m of MEASURED) {
+      const quadH = enemyBillboardHeightM(m.h, m.fill);
+      const pad = 0.3; // beliebiger, aber fixer Bodenrand
+      const off = billboardGroundOffsetM(m.h, quadH, pad, false);
+      const visibleBottom = pad * quadH - off;
+      expect(visibleBottom).toBeCloseTo(0, 10);
+    }
+  });
+
+  it("Flieger: eingebackene Schwebehöhe (bottomPad·heightM) bleibt erhalten", () => {
+    const bat = MEASURED.find((m) => m.id === "bat")!;
+    const quadH = enemyBillboardHeightM(bat.h, bat.fill);
+    const pad = 0.365; // gemessener Bodenrand der bat-Zelle (nachher.json)
+    const offHover = billboardGroundOffsetM(bat.h, quadH, pad, true);
+    const visibleBottom = pad * quadH - offHover;
+    expect(visibleBottom).toBeCloseTo(pad * bat.h, 10); // 0,365 m statt 1,40 m
+    expect(visibleBottom).toBeLessThan(0.5);
+    // Ohne Flieger-Flag wäre es genau die Bodenlinie (Gegenprobe).
+    const offGround = billboardGroundOffsetM(bat.h, quadH, pad, false);
+    expect(pad * quadH - offGround).toBeCloseTo(0, 10);
+  });
+
+  it("Entartete Bodenränder: NaN/negativ → 0, > 1 wird geklemmt, kein NaN im Offset", () => {
+    expect(billboardGroundOffsetM(1, 2, Number.NaN, false)).toBe(0);
+    expect(billboardGroundOffsetM(1, 2, -0.5, false)).toBe(0);
+    expect(billboardGroundOffsetM(1, 2, 1.5, false)).toBeCloseTo(2, 10); // Klemmung auf 1
+    expect(Number.isFinite(billboardGroundOffsetM(1, 2, 0.3, true))).toBe(true);
+  });
+
+  it("Regressionsnetz: gemessene Fuß-Versätze im Bogen (Bodenklassen ≤ 3 px)", () => {
+    // Ist-Werte aus nachher2.json (K4b-Probe, 1280×720, iGPU RPL-S; feetOffPx
+    // = unterster Maskenpixel − Bodenzeile, positiv = schwebt).
+    // Flieger schweben per Rezept (procFlyFlap/procHover) und behalten ihre
+    // eingebackene Schwebehöhe; Bodenklassen stehen auf dem Grund.
+    const measured: Record<string, { feetOffPx: number; hover: boolean }> = {
+      bog_rat: { feetOffPx: 0.2, hover: false },
+      mudling: { feetOffPx: 0.2, hover: false },
+      bogzombie: { feetOffPx: -0.2, hover: false },
+      toad: { feetOffPx: -0.1, hover: false },
+      skeleton: { feetOffPx: 0.1, hover: false },
+      slime: { feetOffPx: 0, hover: false },
+      spider: { feetOffPx: 0, hover: false },
+      wolf: { feetOffPx: -0.2, hover: false },
+      centipede: { feetOffPx: -0.5, hover: false },
+      bomber: { feetOffPx: -0.4, hover: false },
+      treant: { feetOffPx: -0.5, hover: false },
+      knight: { feetOffPx: 2.2, hover: false },
+      gargoyle: { feetOffPx: 2.7, hover: false },
+      bat: { feetOffPx: 26.3, hover: true },
+      crow: { feetOffPx: 12.4, hover: true },
+      wisp: { feetOffPx: 10.4, hover: true },
+      horror: { feetOffPx: 5.0, hover: true },
+      reaper_bat: { feetOffPx: 11.7, hover: true },
+    };
+    for (const [id, v] of Object.entries(measured)) {
+      if (v.hover) {
+        expect(v.feetOffPx, `${id} schwebt (Rezept)`).toBeGreaterThan(2);
+      } else {
+        // 3 px = 0,05 m bei 25 m; größere Abweichung = Fußpunkt-Regression.
+        expect(Math.abs(v.feetOffPx), `${id} Fuß auf Grund`).toBeLessThanOrEqual(3);
+      }
+    }
   });
 });

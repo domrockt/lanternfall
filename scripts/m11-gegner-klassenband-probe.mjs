@@ -307,6 +307,9 @@ try {
         const feetRow = ndcToRow(project(ref.px, ref.gy, ref.pz).y);
         const headRow = ndcToRow(project(ref.px, ref.gy + Math.abs(s.y), ref.pz).y);
         const quadPx = Math.abs(headRow - feetRow);
+        // K4b (Fußpunkt): unterster gezeichneter Masken-Pixel vs. Bodenzeile
+        // (GL-Zeilen von unten, positiv = schwebt über Grund).
+        const feetOffPx = box.bottom >= 0 ? Number((box.bottom - feetRow).toFixed(1)) : null;
         rows.push({
           type: t,
           classId,
@@ -320,6 +323,7 @@ try {
           quadPx: Number(quadPx.toFixed(1)),
           quadPct: Number(((quadPx / H) * 100).toFixed(2)),
           scaleY: Number(Math.abs(s.y).toFixed(3)),
+          feetOffPx,
         });
       }
       }
@@ -355,7 +359,9 @@ try {
       renderMask();
       const box = maskBBox();
       // Kontaktbogen: dieselbe Maske, aber dunkler Grund statt Magenta — der
-      // Sprite allein (kein Spieler/Welt im Crop), Beleuchtung wie im Spiel.
+      // Sprite allein (kein Spieler/Welt im Crop). ACHTUNG: Masken-Szene hat
+      // KEINE Lichter (Architektur der Messung, s. AD-Befund K4) — hier wird
+      // Silhouette/Größe belegt, NICHT die Lesbarkeit im beleuchteten Frame.
       maskScene.background.set(0x10141c);
       renderMaskTo(shotBuf);
       maskScene.background.set(0xff00ff);
@@ -395,6 +401,20 @@ try {
       sctx.fillText(`${t} ${r.classId}`, tx + 4, ty + 14);
       sctx.fillStyle = "#d9e6f2";
       sctx.fillText(`${r.silPct.toFixed(2)}%`, tx + 4, ty + 28);
+      // K4b: Bodenzeile (Füße) sichtbar machen + Flieger markieren.
+      sctx.strokeStyle = "rgba(120,220,200,0.75)";
+      sctx.beginPath();
+      sctx.moveTo(tx, ty + FEET_IN_TILE);
+      sctx.lineTo(tx + TILE_W - 1, ty + FEET_IN_TILE);
+      sctx.stroke();
+      const feetOff = feetRow >= 0 && box.bottom >= 0 ? box.bottom - feetRow : 0;
+      sctx.fillStyle = "rgba(120,220,200,0.9)";
+      sctx.font = "10px monospace";
+      sctx.fillText(`fuss ${feetOff >= 0 ? "+" : ""}${feetOff.toFixed(1)}px`, tx + 4, ty + TILE_H - 6);
+      if (hooks.isHoverType && hooks.isHoverType(t)) {
+        sctx.fillStyle = "rgba(200,190,255,0.9)";
+        sctx.fillText("flieger", tx + TILE_W - 46, ty + 14);
+      }
     }
     hooks.setInstanceOverride(null);
     await nextFrame();
@@ -417,6 +437,11 @@ try {
         hookFill: hooks.contentFillForType ? Number(hooks.contentFillForType(t).toFixed(3)) : null,
         hookHeight: hooks.billboardHeightForType
           ? Number(hooks.billboardHeightForType(t).toFixed(3))
+          : null,
+        hookPad: hooks.bottomPadForType ? Number(hooks.bottomPadForType(t).toFixed(3)) : null,
+        hookHover: hooks.isHoverType ? hooks.isHoverType(t) : null,
+        hookGroundOffset: hooks.groundOffsetForType
+          ? Number(hooks.groundOffsetForType(t).toFixed(3))
           : null,
       })),
       rows,
@@ -459,7 +484,6 @@ try {
       cellFillY: Number(fill.fillY.toFixed(3)),
       hookFill: meta.hookFill ?? null,
       hookHeight: meta.hookHeight ?? null,
-      bottomPadFrac: Number(fill.bottomPadFrac.toFixed(3)),
       silPct: best.silPct,
       silMinPct: silMin,
       silMaxPct: silMax,
@@ -471,8 +495,14 @@ try {
       bandPct: band,
       inBand,
       smallOk,
+      // K4b (Fußpunkt): unterster Pixel der Bogen-Pose vs. Bodenzeile.
+      feetOffPx: best.feetOffPx ?? null,
+      hover: meta.hookHover ?? null,
+      bottomPadFrac: meta.hookPad ?? null,
+      groundOffsetM: meta.hookGroundOffset ?? null,
       dirs: dirs.map((d) => ({
         frame: d.frame, facing: d.facing, silPct: d.silPct, quadPct: d.quadPct,
+        feetOffPx: d.feetOffPx,
       })),
     };
   }

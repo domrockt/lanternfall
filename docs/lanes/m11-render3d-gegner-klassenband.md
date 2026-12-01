@@ -181,7 +181,69 @@ die Hüllkurve zielt (kein Per-Frame-Zoom, sonst pumpt die Größe im Lauf):
 crow 3,33 % (Flügel angelegt) und slime 3,47 % (gestaucht) in je einer Pose;
 alle anderen Frames ≥ Bandminus 0,3 pp. Bewusste Entscheidung, s. K2.
 
-[AD-URTEIL K4 — wird nach der Sichtprüfung eingesetzt]
+### AD-Sichtprüfung Runde 1 (#28203): **FAIL 3/5**
+
+Das Band selbst wurde bestätigt („Bandziel ist erreicht … Größenordnung wirkt
+jetzt plausibel“, 26/30 Silhouetten klar lesbar). Zwei „muss neu“-Befunde:
+
+1. **Fußpunkt (regelrecht neu eingeführter Fehler):** Das Quad hängt an den
+   Füßen, die Skalierung multipliziert aber den leeren Bodenrand der Zelle mit
+   — bat 1,40 m, centipede 0,83 m, crow 0,78 m über Grund (im Bogen sichtbar).
+2. **bat-Zelle wirkt wie ein schwarzes Rechteck** (3 Farben, keine Schattierung)
+   → „7,22 % bis dahin nicht als Größenbeleg verwenden“.
+
+Dazu zwei Nachbesserungs-Hinweise: crow-Spannweite 2,2 m bei 0,85 m Höhe,
+und der Bogen ist kein Lesbarkeits-Beleg (Masken-Szene ohne Lichter).
+
+## K4b (#28205): Fußpunkt-Ausgleich (AD-Befund)
+
+Hebel in `billboards.ts` (kein Atlas, kein Rezept): `computeContentFill`
+misst jetzt zusätzlich den leeren **Bodenrand** der Zell-Pose und
+`hoverFlagsByBlock` markiert Flieger/Schweber (Rezept-Animation
+`procFlyFlap`/`procHover`). Neue reine Funktion `billboardGroundOffsetM`:
+
+```
+offset = bottomPadFrac × (quadHeight − (hover ? classHeight : 0))
+pos.y  = Boden + lift − offset
+```
+
+- **Bodenklassen:** sichtbarer Fuß exakt auf dem Grund.
+- **Flieger/Schweber** (bat, crow, reaper_bat, wisp, horror): die eingebackene
+  Schwebehöhe (`bottomPad · heightM`, Stand vor K2) bleibt erhalten — die
+  Rezepte fliegen mit Schatten-Ellipse am Boden, Bodenkontakt wäre falsch.
+- Mock-/Fallback-Typen: Offset 0 (alter Stand, kein Crash).
+
+Messung `nachher2.json` (gleiche Probe + Fuß-Spalte, iGPU, 0 JS-Fehler,
+30/30 im Band): Fuß-Versatz im Bogen (positiv = schwebt)
+
+| Klasse | Fuß-px | Klasse | Fuß-px |
+|---|---|---|---|
+| bog_rat | +0,2 | knight | +2,2 |
+| mudling | +0,2 | gargoyle | +2,7 |
+| bogzombie | −0,2 | bat (Flieger) | +26,3 |
+| toad | −0,1 | crow (Flieger) | +12,4 |
+| skeleton | +0,1 | wisp (Flieger) | +10,4 |
+| slime | 0,0 | horror (Flieger) | +5,0 |
+| spider | 0,0 | reaper_bat (Flieger) | +11,7 |
+| wolf | −0,2 | centipede | −0,5 |
+| bomber | −0,4 | treant | −0,5 |
+
+Alle 25 Bodenklassen stehen innerhalb **≤ 3 px** (0,05 m bei 25 m) auf dem
+Grund; Animationsposen weichen um ≤ 3,4 px ab (kein Per-Pose-Offset, sonst
+springt der Gegner im Lauf). Der Kontaktbogen zeichnet die Bodenzeile jetzt
+cyan ein und schreibt den Fuß-Versatz je Zelle an (`fuss +x px`), Flieger mit
+`flieger`-Flag.
+
+**Zu AD-Punkt 2 (bat schwarz):** Die gebundene bat-Klasse ist KEIN
+Schmiede-Sheet, sondern das Prop-Rezept `assets/recipes/enemies/bat-prop.json`
+mit `colorRole: nightMid/night` (dunkles Nachtblau) — der Vergleich mit dem
+roten Schmiede-Sheet `m11-gegner-nachbesser-w2-bat.png` vergleicht zwei
+verschiedene Assets. Der Bogen rendert zudem die **Masken-Szene ohne Lichter**
+(AD-Punkt 4), also Grundfarbe statt Spiel-Licht. Der Effekt ist damit
+vorbestehend (auch im Vorher-Bogen schwarz) und nicht durch diese Lane
+verursacht; Lesbarkeit im beleuchteten Frame + Rezeptfarbe ist als Folgekarte
+notiert (offener Punkt 5). Die Größenmessung (BBox in Pixeln) ist von der
+Farbe unabhängig.
 
 ## K5 (#28204): Doku, Erhalt, offene Punkte
 
@@ -218,7 +280,12 @@ Nicht angefasst: `main.ts`, `worldfield.ts`, `bosses.ts`, Atlas-Erzeugung
    beim Atlas-Bau (vor dem ASTC-Austausch). Ändert eine künftige Lane die
    Zell-Bleeds/Frames, ändert sich die Füllung automatisch mit — Test
    `render3d-gegner-klassenband` pinnt die Ist-Füllungen als Regressionsnetz.
-4. **Nachbar-Karte** (nicht meine): Bei `render3d-zielgroesse-klassen` liegt
+4. **bat-Lesbarkeit/Rezeptfarbe:** Die bat-Klasse ist ein Prop-Rezept mit
+   `nightMid/night`-Farbrollen (nahezu schwarz im unbelichteten Bogen) und
+   `crow` hat bei 0,85 m Höhe ~3,3 m Spannweite (AD-Nachbesserung). Beides ist
+   Rezept-/Atlas-Thema (nicht in dieser Lane geclaimt) — Beleg:
+   `nachher2.json` (`silW`, `cellFillY`), Bogen-Zellen 3/7.
+5. **Nachbar-Karte** (nicht meine): Bei `render3d-zielgroesse-klassen` liegt
    noch der Weltmaß-Selbstzertifikat-Vergleich (`after-k2.json`, bog_rat
    4,29 %) im Doku-Text; die gerenderte Silhouette ist 4,31–4,58 % — zufällig
    nahe, aber die Zahl war methodisch falsch. Vermerk für Board-Hygiene.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 29439,
+  "next": 29440,
   "cards": [
     {
       "id": 1,
@@ -47184,6 +47184,16 @@
       "notes": [],
       "created": "2026-11-30T21:42:56Z",
       "updated": "2026-11-30T21:42:56Z"
+    },
+    {
+      "id": 29439,
+      "title": "m11-render3d-gegner-klassenband K4b: Fußpunkt-Ausgleich (AD-Befund)",
+      "description": "AD R1 (#28203) FAIL 3/5: nach dem Füllungs-Fix schweben Gegner, weil der leere Zell-Bodenrand mit-skaliert (bat 1,40 m, centipede 0,83 m). Fix in billboards.ts: Bodenrand je Block + Flieger-Flag (procFlyFlap/procHover), reine Funktion billboardGroundOffsetM; Bodenklassen Fuß auf Grund, Flieger behalten eingebackene Schwebehöhe. Probe um feetOffPx + Bodenlinie erweitert. Abnahme: nachher2.json 30/30 im Band, Bodenklassen |Fuß| ≤ 3 px, Flieger > 0, tsc+Suite grün, neuer Kontaktbogen + AD-R2 ≥ 4/5.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T03:03:07Z",
+      "updated": "2026-12-01T03:03:07Z"
     }
   ]
 }

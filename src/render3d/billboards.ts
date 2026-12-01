@@ -551,6 +551,30 @@ export function enemyBillboardHeightM(classHeightM: number, contentFill: number)
 }
 
 /**
+ * Rein (Test K4-Nachbesserung): Fußpunkt-Ausgleich. Die Billboard-Plane hängt
+ * an ihren FÜSSEN (`geo.translate(0, 0.5, 0)`, pos.y = Boden), die Zelle ist
+ * unten aber nicht immer voll: der sichtbare Körper beginnt `bottomPadFrac`
+ * über dem Plane-Boden. Nach der Füllungs-Kompensation (K2) wächst der
+ * Bodenrand mit — AD-Befund #28203: bat 1,40 m, centipede 0,83 m über Grund.
+ * Rückgabe = Betrag, um den die Plane nach UNTEN gesetzt wird:
+ *   Bodenklassen: sichtbarer Fuß exakt auf dem Boden.
+ *   Flieger/Schweber (`hover`): der eingebackene Schwebe-Versatz
+ *   (bottomPad · heightM, Stand vor K2) bleibt erhalten — ein Bodenkontakt
+ *   wäre hier falsch (Rezepte `procFlyFlap`/`procHover`, Schatten-Ellipse am
+ *   Boden).
+ */
+export function billboardGroundOffsetM(
+  classHeightM: number,
+  quadHeightM: number,
+  bottomPadFrac: number,
+  hover: boolean,
+): number {
+  const pad = Number.isFinite(bottomPadFrac) ? Math.min(1, Math.max(0, bottomPadFrac)) : 0;
+  const ref = hover && Number.isFinite(classHeightM) ? Math.max(0, classHeightM) : 0;
+  return pad * (quadHeightM - ref);
+}
+
+/**
  * Rein (Test K4): erwartete Billboard-Welthöhe für Sim-Typ `type` — die
  * heightM der Klasse (HEIGHT_BY_CLASS), nicht die hartkodierte Mock-Tabelle.
  * Nur wenn die Klasse unbekannt ist (null), fällt sie auf `fallbackH` zurück.
@@ -859,6 +883,10 @@ export class BillboardLayer {
   /** K2 (Klassenband): max. Alpha-BBox-Höhe je Atlas-Block relativ zur Block-
    *  Kante (sichtbare Silhouetten-Hüllkurve über alle Frames × Richtungen). */
   private contentFillByBlock: number[] = [];
+  /** K4b (Fußpunkt): tiefster leerer Bodenrand je Block (Max über die Frames). */
+  private bottomPadByBlock: number[] = [];
+  /** K4b: Flieger/Schweber je Block (Rezept-Animation procFlyFlap/procHover). */
+  private hoverByBlock: boolean[] = [];
 
   constructor(sim: SimView, scene: THREE.Scene) {
     this.sceneRef = scene;
@@ -945,6 +973,12 @@ export class BillboardLayer {
       // Billboard-Höhe (Quad-Scale) je Sim-Typ.
       contentFillForType: (type: number) => this.contentFillForType(type),
       billboardHeightForType: (type: number) => this.billboardHeightFor(type),
+      // K4b (Fußpunkt-Beleg): Bodenrand, Schwebe-Flag und effektive
+      // Vertikal-Verschiebung je Sim-Typ.
+      bottomPadForType: (type: number) => this.contentBottomPadForType(type),
+      isHoverType: (type: number) => this.isHoverType(type),
+      groundOffsetForType: (type: number) =>
+        this.groundOffsetFor(type, this.billboardHeightFor(type)),
     };
 
     // Debug-Hook K1 (Block-0-Bug): Renderer erfassen, sobald der Billboard-Mesh
@@ -987,11 +1021,14 @@ export class BillboardLayer {
   private computeContentFill(): void {
     const blocks = this.atlas.status.blocks;
     const fills: number[] = new Array(blocks * blocks).fill(1);
+    const pads: number[] = new Array(blocks * blocks).fill(0);
+    this.hoverByBlock = this.hoverFlagsByBlock();
     const img = this.atlas.texture.image as
       | { data?: Uint8Array | Uint8ClampedArray; width?: number; height?: number }
       | undefined;
     if (!img?.data || !img.width || !img.height) {
       this.contentFillByBlock = fills;
+      this.bottomPadByBlock = pads;
       return;
     }
     const data = img.data;
@@ -1004,6 +1041,7 @@ export class BillboardLayer {
       const bx = b % blocks;
       const by = Math.floor(b / blocks);
       let maxFrac = 0;
+      let maxPad = 0;
       for (let dir = 0; dir < ATLAS_ROWS; dir++) {
         for (let frame = 0; frame < ATLAS_COLS; frame++) {
           const ox = (bx * ATLAS_COLS + frame) * cell;
@@ -1023,13 +1061,67 @@ export class BillboardLayer {
           }
           if (top >= 0) {
             const frac = (bottom - top + 1) / cell;
-            if (frac > maxFrac) maxFrac = frac;
+            // Fußpunkt (K4b): Bodenrand der ZELL-POSE, die die Hüllkurve
+            // definiert (höchste Silhouette = Kompositions-Pose im Bogen).
+            // Diese Pose steht auf dem Grund; Lauf-/Flügelposen haben einen
+            // anderen Bodenrand und weichen natürlich um wenige Pixel ab
+            // (kein Per-Pose-Offset — sonst springt der Gegner im Lauf).
+            if (frac > maxFrac) {
+              maxFrac = frac;
+              maxPad = (oy + cell - (bottom + 1)) / cell;
+            }
           }
         }
       }
       fills[b] = maxFrac;
+      pads[b] = maxPad;
     }
     this.contentFillByBlock = fills;
+    this.bottomPadByBlock = pads;
+  }
+
+  /** K4b: je Block true, wenn die Klasse ein Flieger/Schweber ist (Rezept-
+   *  Animation procFlyFlap/procHover). Mock-Blöcke sind nie Flieger. */
+  private hoverFlagsByBlock(): boolean[] {
+    const blocks = this.atlas.status.blocks;
+    const flags: boolean[] = new Array(blocks * blocks).fill(false);
+    for (let t = 0; t < TYPE_CLASS_IDS.length; t++) {
+      if (!this.atlas.isRealType(t)) continue;
+      const cls = TYPE_CLASS_IDS[t];
+      const input = REAL_CLASSES.find((c) => c.classId === cls);
+      const kind = input?.recipe?.animation?.kind;
+      if (kind === "procFlyFlap" || kind === "procHover") {
+        flags[this.atlas.blockForType(t)] = true;
+      }
+    }
+    return flags;
+  }
+
+  /** K4b: tiefster leerer Bodenrand der Klasse (0..1), 0 wenn unbekannt. */
+  contentBottomPadForType(type: number): number {
+    const pad = this.bottomPadByBlock[this.atlas.blockForType(type)];
+    return Number.isFinite(pad) && pad > 0 ? Math.min(1, pad) : 0;
+  }
+
+  /** K4b: Flieger/Schweber? (Rezept-Animation; Mock = false → Bodenkontakt). */
+  isHoverType(type: number): boolean {
+    return this.hoverByBlock[this.atlas.blockForType(type)] === true;
+  }
+
+  /**
+   * K4b (AD-Befund): Betrag, um den die Plane nach unten gesetzt wird, damit
+   * der sichtbare Fuß auf dem Boden steht (Flieger: eingebackene Schwebehöhe
+   * bleibt). Mock-/unbekannte Typen → 0 (alter Stand, keine Verschiebung).
+   */
+  groundOffsetFor(type: number, quadHeightM: number): number {
+    if (!this.atlas.isRealType(type)) return 0;
+    const hClass = billboardClassHeightM(type, this.atlas.worldHeightForType(type));
+    return billboardGroundOffsetM(
+      hClass,
+      quadHeightM,
+      this.contentBottomPadForType(type),
+      this.isHoverType(type),
+    );
   }
 
   /** K2 (Klassenband): sichtbare Füllhöhe der Klasse (0..1), nie ≤ 0. */
@@ -1194,7 +1286,10 @@ export class BillboardLayer {
           h *= Math.min(BILLBOARD_MINSCREEN_MAX_FACTOR, BILLBOARD_MIN_SCREEN_PX / projPx);
         }
       }
-      this.pos.set(sim.x[i], gy + lift, sim.z[i]);
+      // K4b (AD-Befund #28203): sichtbarer Fuß auf den Boden (Flieger behalten
+      // ihre eingebackene Schwebehöhe) — ohne das schwebt z. B. bat 1,4 m.
+      const off = this.groundOffsetFor(type, h);
+      this.pos.set(sim.x[i], gy + lift - off, sim.z[i]);
       this.scale.set(h, h, h);
       this.mat4.compose(this.pos, this.yRot, this.scale);
       this.mesh.setMatrixAt(i, this.mat4);
@@ -1260,7 +1355,8 @@ export class BillboardLayer {
           h *= Math.min(BILLBOARD_MINSCREEN_MAX_FACTOR, BILLBOARD_MIN_SCREEN_PX / projPx);
         }
       }
-      this.pos.set(o.x, gy + lift, o.z);
+      const off = this.groundOffsetFor(type, h);
+      this.pos.set(o.x, gy + lift - off, o.z);
       this.scale.set(h, h, h);
       this.mat4.compose(this.pos, this.yRot, this.scale);
       this.mesh.setMatrixAt(i, this.mat4);
