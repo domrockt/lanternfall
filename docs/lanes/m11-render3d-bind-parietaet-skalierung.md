@@ -88,11 +88,58 @@ xpPct 0 unverändert, Level-2-Zeitpunkt = Formel, Bot-Rohbetrag).
 
 ## K3 — Charakterwechsel-API (Fix)
 
-_folgt_
+`SimBindSource` hat ein Instanzfeld `playerCharacter: CharacterId`
+(Startwert `BIND_PLAYER_CHARACTER` = "kael", damit alle Aufrufer ohne Argument
+bitgleich bleiben) und `setPlayerCharacter(id)`:
+
+- baut `playerStartBuild(id)` (Startwaffe L1 des Charakters) und leitet
+  Waffen + Mods über `rebuildPlayerWeapons` neu ab (`CHARACTERS[playerCharacter].mods`),
+- **kein** LEVEL_UP-Ereignis, **kein** XP-/Level-Reset, **keine** Wellen-/Tick-
+  Änderung, kein RNG-Verbrauch → derselbe Aufruf = dieselbe Build-Signatur,
+- Bot/`combat=0`: nur das Feld (kein Spieler-Build vorhanden → bitgleich).
+
+`playerStartBuild(character = BIND_PLAYER_CHARACTER)` und
+`SimBindSource.playerStartBuild()` (main.ts:943) liefern jetzt die Startwaffe des
+aktiven Charakters.
+
+| Beleg | vorher | nachher |
+|---|---|---|
+| `activeCharacter` nach Konstruktion | — (Konstante) | `kael` |
+| Start-Build | `flail:1` für jeden | kael `flail:1`, nach `setPlayerCharacter("mira")` **`ember:1`** |
+| LEVEL_UP-Ereignisse beim Wechsel | — | 0 |
+| XP-Mod nach Wechsel | immer Kael | Mira 100 % / Kael 75 % (K2-Pin) |
+
+Pin: K3-Block in `tests/render3d-bind-parietaet-skalierung.test.ts`
+(Wechsel, Determinismus nach Doppelwechsel, kein Level-Up/Wellen-Reset, Bot-Erhalt).
 
 ## Offener Punkt: main.ts-Anschluss (TABU in diesem Job)
 
-_folgt_
+`src/render3d/main.ts` ist in diesem Job gesperrt (Claim der Lane
+m11-render3d-levelup-wahl-echt). Dort wechselt `setHero` **nur** das sichtbare
+Billboard; der Kampf-Build bleibt Kael. Zwei Dinge fehlen:
+
+1. `setHero` muss die Quelle umschalten (`bindSource.setPlayerCharacter`),
+2. der Start-Build muss in die Build-SSOT (`powerupsLayer.build`) gespiegelt
+   werden — sonst zieht `effectiveBuild()` (simSource) weiter den alten
+   `powerupsLayer.build` als Annahme-Ziel und der Wechsel wird im nächsten Tick
+   überschrieben.
+
+Exakter Diff-Vorschlag (`src/render3d/main.ts`, Hook bei Z. 1946; `bindSource`
+und `powerupsLayer` sind dort im Scope, main.ts:850/910):
+
+```diff
+       setHero: (id: string) => {
+         const ok = heroLayer.setHero(id as HeroId);
+-        return ok ? heroLayer.id : null;
++        if (!ok) return null;
++        bindSource?.setPlayerCharacter(id as HeroId); // Kampf folgt dem Helden
++        if (bindSource?.build) powerupsLayer.build = bindSource.build; // Build-SSOT
++        return heroLayer.id;
+       },
+```
+
+Nach dem Edit: `npx tsc --noEmit` + ein Probe-Lauf `?sim=bind&hero=mira` mit
+Build-Signatur `ember:1` (Probe-Hook `__lf3d.setHero("mira")` existiert bereits).
 
 ## Erhalt / Regression
 

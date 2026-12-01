@@ -97,3 +97,63 @@ describe("K2 XP-Modifikator: grantXp gewichtet mit xpPct (Run.ts:1646)", () => {
     expect(bot.xp - b0).toBe(GEM);
   });
 });
+
+describe("K3 setPlayerCharacter: Build/Mods-Wechsel ohne Level-Up/Wellen-Reset", () => {
+  const sig = (src: ReturnType<typeof createSimBindSource>): string =>
+    (src.build?.weapons ?? []).map((w) => `${w.id}:${w.level}`).join(",");
+
+  it("wechselt Startwaffe + Mods, lässt XP/Level und Wellen unberührt", () => {
+    const src = createSimBindSource(SIM_BIND_SEED, { combat: "player" });
+    expect(src.activeCharacter).toBe("kael");
+    expect(sig(src)).toBe("flail:1");
+    src.grantXp(4); // Kael: +3 XP (K2), noch Level 1
+    const lvl = src.level;
+    const xp = src.xp;
+    const emitted = src.levelUpsEmitted;
+    const tickBefore = src.tick.value;
+    const eventsBefore = src.events.count;
+
+    src.setPlayerCharacter("mira");
+
+    expect(src.activeCharacter).toBe("mira");
+    expect(sig(src)).toBe("ember:1");
+    expect(src.level).toBe(lvl); // kein Level-Reset
+    expect(src.xp).toBe(xp); // kein XP-Reset
+    expect(src.levelUpsEmitted).toBe(emitted); // kein Level-Up emittiert
+    expect(src.events.count).toBe(eventsBefore);
+    expect(src.tick.value).toBe(tickBefore); // keine Welle/Zeit weitergeschaltet
+  });
+
+  it("Determinismus: gleicher Aufruf = gleiche Build-Signatur", () => {
+    const a = createSimBindSource(SIM_BIND_SEED, { combat: "player" });
+    a.setPlayerCharacter("mira");
+    const b = createSimBindSource(SIM_BIND_SEED, { combat: "player" });
+    b.setPlayerCharacter("mira");
+    b.setPlayerCharacter("kael");
+    b.setPlayerCharacter("mira");
+    expect(sig(b)).toBe(sig(a));
+    expect(sig(a)).toBe("ember:1");
+  });
+
+  it("XP-Mod folgt dem Wechsel: Kael 75 %, Mira 100 % desselben Betrags", () => {
+    const src = createSimBindSource(SIM_BIND_SEED, { combat: "player" });
+    const k0 = src.xp;
+    src.grantXp(4);
+    const kaelGain = src.xp - k0;
+    src.setPlayerCharacter("mira");
+    const m0 = src.xp;
+    src.grantXp(4);
+    const miraGain = src.xp - m0;
+    expect(kaelGain).toBeCloseTo(3, 12);
+    expect(miraGain).toBe(4);
+    expect(kaelGain / miraGain).toBeCloseTo(0.75, 12);
+  });
+
+  it("Bot-Pfad: Wechsel setzt keinen Spieler-Build (Erhalt)", () => {
+    const bot = createSimBindSource(SIM_BIND_SEED, { combat: "bot" });
+    expect(bot.build).toBeNull();
+    bot.setPlayerCharacter("mira");
+    expect(bot.activeCharacter).toBe("mira");
+    expect(bot.build).toBeNull();
+  });
+});

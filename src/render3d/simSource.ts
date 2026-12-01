@@ -165,10 +165,13 @@ export const BIND_LEVELUP_RNG_SALT = 0x5f3a2c11;
  * Start-Build des Spielermodus — Parität zum v1-Start
  * (src/systems/LevelUpSystem.ts:21-23 `addWeapon(startWeapon, 1)` für den
  * gewählten Charakter). Neue Kopie je Aufruf (addWeaponSlot klont).
+ * K3 (m11-render3d-bind-parietaet-skalierung): `character` ist die Wahl der
+ * Quelle (Default = bisheriger Startheld, damit Aufrufer ohne Argument
+ * bitgleich bleiben).
  */
-export function playerStartBuild(): ProgressionBuild {
+export function playerStartBuild(character: CharacterId = BIND_PLAYER_CHARACTER): ProgressionBuild {
   return {
-    weapons: addWeaponSlot([], CHARACTERS[BIND_PLAYER_CHARACTER].startWeapon, 1),
+    weapons: addWeaponSlot([], CHARACTERS[character].startWeapon, 1),
     passives: [],
   };
 }
@@ -673,7 +676,7 @@ export class SimBindSource implements SimSource {
     // EIGENER Level-up-Strom (nur "player"): nie combatRng, nie Wellen-RNG.
     this.levelUpRng = new SeededRng((seed ^ BIND_LEVELUP_RNG_SALT) >>> 0);
     if (this.combatMode === "player") {
-      this.playerBuild = playerStartBuild();
+      this.playerBuild = playerStartBuild(this.playerCharacter);
       this.rebuildPlayerWeapons(this.playerBuild);
     } else {
       this.pickupRadiusPx = PICKUP_RADIUS_BASE_PX * COMBAT_MODS.pickupRadiusMul;
@@ -707,7 +710,35 @@ export class SimBindSource implements SimSource {
 
   /** Öffentlicher Start-Build des Spielermodus (Kopie, siehe `playerStartBuild`). */
   playerStartBuild(): ProgressionBuild {
-    return playerStartBuild();
+    return playerStartBuild(this.playerCharacter);
+  }
+
+  /**
+   * K3 (m11-render3d-bind-parietaet-skalierung): Charakterwechsel zur Laufzeit.
+   * Ersetzt die bisherige Konstante `BIND_PLAYER_CHARACTER` als Build-/Mod-Quelle
+   * (v1: die Wahl aus der CharSelect-Szene). Baut den Start-Build des neuen
+   * Charakters (Startwaffe L1) und leitet Waffen + Mods über
+   * `rebuildPlayerWeapons` neu ab. Emittiert KEIN LEVEL_UP, resettet weder
+   * XP/Level noch Wellen und verbraucht keinen RNG: derselbe Aufruf liefert
+   * dieselbe Build-Signatur. Bot/aus: nur das Feld (dort gibt es keinen
+   * Spieler-Build; der Bot behält seinen 6-Evo-Build, bitgleich).
+   */
+  setPlayerCharacter(id: CharacterId): void {
+    this.playerCharacter = id;
+    if (this.combatMode !== "player") return;
+    const build = playerStartBuild(id);
+    this.playerBuild = build;
+    this.rebuildPlayerWeapons(build);
+  }
+
+  /** Aktiver Charakter des Spielermodus (Beleg/Test, K3). */
+  get activeCharacter(): CharacterId {
+    return this.playerCharacter;
+  }
+
+  /** Spieler-Build des Spielermodus (null in Bot/aus) — Beleg/Test (K3). */
+  get build(): ProgressionBuild | null {
+    return this.playerBuild;
   }
 
   // ── SimSource-Vertrag (K2) ────────────────────────────────────────────────
@@ -1208,7 +1239,7 @@ export class SimBindSource implements SimSource {
   private effectiveBuild(): ProgressionBuild {
     const target = this.chestRewardTarget?.getBuild() ?? null;
     if (target && target.weapons.length > 0) return target;
-    return this.playerBuild ?? playerStartBuild();
+    return this.playerBuild ?? playerStartBuild(this.playerCharacter);
   }
 
   /**
@@ -1221,7 +1252,7 @@ export class SimBindSource implements SimSource {
    * übernommen (kein Sofortschuss durch Rebuild).
    */
   private rebuildPlayerWeapons(build: ProgressionBuild): void {
-    const charMods = CHARACTERS[BIND_PLAYER_CHARACTER].mods;
+    const charMods = CHARACTERS[this.playerCharacter].mods;
     const passiveMods = build.passives.map(
       (p) => PASSIVES[p.id as PassiveId]?.levels[p.level - 1]?.mods ?? {},
     );
@@ -1689,7 +1720,7 @@ export class SimBindSource implements SimSource {
     // powerupsLayer.consumeLevelUp) — kein Doppel-Grant. Bot/aus: kein Zug.
     const gained = res.level - before;
     if (this.combatMode === "player" && !this.chestRewardTarget && gained > 0) {
-      let build = this.playerBuild ?? playerStartBuild();
+      let build = this.playerBuild ?? playerStartBuild(this.playerCharacter);
       for (let i = 0; i < gained; i++) build = applyOneLevelUp(build, 1, this.levelUpRng);
       this.playerBuild = build;
     }
