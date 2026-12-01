@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30486,
+  "next": 30670,
   "cards": [
     {
       "id": 1,
@@ -48800,6 +48800,42 @@
       ],
       "created": "2026-12-01T06:08:21Z",
       "updated": "2026-12-01T06:09:50Z"
+    },
+    {
+      "id": 30666,
+      "title": "m11-render3d-chest-live-optik K1: Vorher-Beleg (Probe-Skript, JSON+Shots, ?post=0-A/B)",
+      "description": "scripts/m11-chest-live-optik-probe.mjs: fester Seed, feste Kamera, Truhen-Frame + Frame B, misst Luma-Max, Anteil>250, p95, Mittel-Delta, std je Frame; JSON+Shots nach ~/games/.evidence/m11-render3d-chest-live-optik/vorher/ + shots/abnahme/m11-chest-live-optik-vorher-*.png; Renderer-String + 0 JS-Fehler im JSON; ?post=0-A/B im selben Lauf. Abnahme: JSON existiert mit Renderer-String (nicht SwiftShader) und 0 jsErrors, 2 Shots.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-12-01T07:27:29Z",
+      "updated": "2026-12-01T07:27:29Z"
+    },
+    {
+      "id": 30667,
+      "title": "m11-render3d-chest-live-optik K2: Fix post.ts — reward-/szenengebundenes Highlight-Band",
+      "description": "Ein Hebel in src/render3d/post.ts: Truhen-Frame (und Frame B) mehr Highlight-Kontrast (Kern 250-255, sichtbarer Rim/Glow), ohne globales Mittelband/Exposure. Band nur im Reward-Fenster aktiv, danach Pixel-Diff 0 außerhalb. Abnahme: Probe --tag nachher zeigt Kern>=250, kein globaler std-Absturz; nur post.ts geändert.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T07:27:29Z",
+      "updated": "2026-12-01T07:27:29Z"
+    },
+    {
+      "id": 30668,
+      "title": "m11-render3d-chest-live-optik K3: Test tests/render3d-chest-live-optik.test.ts",
+      "description": "Vertrag: (1) Kern-/Rim-Schwellen Truhen-Frame; (2) globale Gates unverändert (std-Delta <= 8 vs K1-Baseline je Frame, Boss-/Standard-Frame bitgleich außerhalb Reward-Fenster); (3) bestehende post-Gates (Weißpunkt 255, >250-Anteil) grün. Abnahme: Datei existiert, npx vitest run grün, Assertions nicht ans Ist-Verhalten angepasst.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T07:27:29Z",
+      "updated": "2026-12-01T07:27:29Z"
+    },
+    {
+      "id": 30669,
+      "title": "m11-render3d-chest-live-optik K4: Nachher-Beleg + AD-Abnahme + Doku + .lane-done",
+      "description": "Probe --tag nachher identische Kamera/Seed: Truhen-Frame Luma-Max >= 250, Anteil>250 = 2-3 %, Frame B und Truhe AD >= 4/5 gegen ZIELBILD, std-Delta <= 8, 0 JS-Fehler; K1-Schwellen aus post-chest-headroom unverändert grün. Abnahme: Doku docs/lanes/m11-render3d-chest-live-optik.md mit Wertetabelle Vorher/Nachher + Shots in shots/abnahme + .lane-done committet.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T07:27:29Z",
+      "updated": "2026-12-01T07:27:29Z"
     }
   ]
 }
