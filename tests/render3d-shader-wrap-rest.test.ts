@@ -85,7 +85,12 @@ describe("render3d-shader-wrap-rest: Nebenfund + Probe-Tore", () => {
   it("Pilz-Farben SSOT: 0x3fd0c9 nur 1x als Historie im Korrektur-Kommentar, nie in Code-Zeilen", () => {
     const lights = read("../src/render3d/lights.ts");
     const props = read("../src/render3d/props.ts");
-    expect(props).toContain("export const PROP_PILZ_EMISSIVE = 0x59ffe6;");
+    const fxLights = read("../src/render3d/fxLights.ts");
+    // Lane m11-render3d-fx-licht-ssot: der Farb-Definitionsort ist fxLights.ts
+    // (einziger v2-SSOT); props.ts re-exportiert den Wert nur noch unter dem
+    // alten Namen, damit die Verbraucher/Pins stabil bleiben.
+    expect(props).toContain("export const PROP_PILZ_EMISSIVE = FX_LIGHT_V2.pilzEmissive;");
+    expect(fxLights).toContain("FX_LIGHT_V2_HUE_DEG = 171");
     expect(lights).toContain("PROP_PILZ_EMISSIVE (0x59ffe6");
     // SSOT-Fix (merge-m11-render3d-pilz-emissive-const, 4628154d):
     // PILZ_LIGHT_COLOR = PROP_PILZ_EMISSIVE = 0x59ffe6 — der alte Briefing-Wert

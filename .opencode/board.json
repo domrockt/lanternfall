@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33614,
+  "next": 33619,
   "cards": [
     {
       "id": 1,
@@ -53619,6 +53619,126 @@
       ],
       "created": "2026-12-01T19:23:26Z",
       "updated": "2026-12-01T19:25:43Z"
+    },
+    {
+      "id": 33614,
+      "title": "m11-render3d-fx-licht-ssot K0: Inventar + Vorher-Probe (Gates fixiert)",
+      "description": "Alle v2-FX-Lichtfarben in src/render3d/** inventarisieren (grep 0x-RGB, Aufrufer+Wirkung). Probe scripts/m11-fx-licht-ssot-probe.mjs mit VORAB fixierten Gates anlegen: 960x540 und 1280x720, Regionen Pilz-Kappe/Wasser-Spiegelung/Geroell, je Region Pixel-Diff + Mittel-Luma; Vorher-JSON+Shots nach ~/games/.evidence/m11-render3d-fx-licht-ssot/. Abnahme: probe --tag=vorher rc=0, Renderer-String gueltig (kein SwiftShader), 0 JS-Fehler, determinism 2x bitgleich, JSON+PNG vorhanden, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T18:49:50Z",
+          "by": "build",
+          "text": "todo → doing: Start: Inventory + Vorher-Probe mit vorab fixierten Gates"
+        },
+        {
+          "at": "2026-12-01T19:29:59+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33614, Merge branch m11-render3d-fx-licht-ssot (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T18:49:45Z",
+      "updated": "2026-12-01T18:49:50Z"
+    },
+    {
+      "id": 33615,
+      "title": "m11-render3d-fx-licht-ssot K1: SSOT-Modul src/render3d/fxLights.ts",
+      "description": "Neues Modul fxLights.ts mit FX_LIGHT_V2 (pilzEmissive, mushroomMirror, geroellLicht) und dokumentierter PAL-Ableitung (Basiston + benannte Hue/Sat/Level-Konstanten, geroellGain). props.ts/water.ts/propsGltf.ts importieren von dort, lokale Literale + water.ts-Kommentar entfallen. Abnahme: Werte numerisch identisch (0x59ffe6, {3.2,3.5,3.9}), npx tsc --noEmit rc=0, bestehende Pins (render3d-props-farben, -water-ufer-mondpfad, -geroell-wandfuss) gruen, grep 0x59ffe6 in props/water/propsGltf = 0, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T19:05:58Z",
+          "by": "build",
+          "text": "todo → doing: Start fxLights.ts + Umstellung der 3 Aufrufer"
+        },
+        {
+          "at": "2026-12-01T19:08:10Z",
+          "by": "build",
+          "text": "doing → review: fxLights.ts + 3 Aufrufer umgestellt, Werte identisch, tsc rc=0, 104/104 Tests gruen, Commit 0746dd6dc."
+        },
+        {
+          "at": "2026-12-01T19:29:59+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33367, Merge branch m11-render3d-fx-licht-ssot"
+        }
+      ],
+      "created": "2026-12-01T18:49:45Z",
+      "updated": "2026-12-01T19:08:10Z"
+    },
+    {
+      "id": 33616,
+      "title": "m11-render3d-fx-licht-ssot K2: Guard-Test tests/m11-fx-licht-ssot.test.ts",
+      "description": "(a) Werte-Pin hex/Gain exakt, (b) Quell-Scan src/render3d/**: jedes 0x-RGB-Literal ausserhalb fxLights.ts muss in begruendeter Allowlist stehen (lights.ts:266/387 als Folgebedarf), (c) Ableitungs-Test PAL-Ton+Gain = gepinnter Wert, (d) Determinismus (keine Zufallsquelle). Abnahme: Test gruen, Rotlauf belegt (Literal testweise eingefuegt -> rot, im Commit-Text dokumentiert, wieder entfernt), Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T19:08:10Z",
+          "by": "build",
+          "text": "todo → doing: Start Guard-Test"
+        },
+        {
+          "at": "2026-12-01T19:11:42Z",
+          "by": "build",
+          "text": "doing → review: 12/12 gruen, Rotlauf belegt (0x123456 in props.ts -> FAIL mit exakter Meldung, danach entfernt). Commit 269300e56."
+        },
+        {
+          "at": "2026-12-01T19:29:59+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33368, Merge branch m11-render3d-fx-licht-ssot"
+        }
+      ],
+      "created": "2026-12-01T18:49:45Z",
+      "updated": "2026-12-01T19:11:42Z"
+    },
+    {
+      "id": 33617,
+      "title": "m11-render3d-fx-licht-ssot K3: Nachher-Probe + Bitgleichheits-Tore",
+      "description": "Gleiche Probe/Gates wie K0 nach dem Refactor: Pixel-Diff <= 0,05 % je Region UND |dLuma| <= 0,5, 0 JS-Fehler, Draw-Calls +0, npx tsc --noEmit rc=0, npm run build rc=0. Belege nach shots/abnahme/m11-fx-licht-ssot-*.png + ~/games/.evidence/. Abweichung = Import-Fehler suchen, Gates NICHT lockern. Abnahme: Gate-JSON pass=true, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T19:11:42Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Probe + Bitgleichheits-Tore"
+        },
+        {
+          "at": "2026-12-01T19:14:48Z",
+          "by": "build",
+          "text": "doing → review: Nachher rc=0: 0 Pixel Diff (Frame + 3 Regionen, beide Aufloesungen), dLuma 0, Draw-Calls 20->20, Live-Werte identisch, tsc/build/npm test gruen. Commit 47995de32."
+        },
+        {
+          "at": "2026-12-01T19:29:59+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33369, Merge branch m11-render3d-fx-licht-ssot"
+        }
+      ],
+      "created": "2026-12-01T18:49:45Z",
+      "updated": "2026-12-01T19:14:48Z"
+    },
+    {
+      "id": 33618,
+      "title": "m11-render3d-fx-licht-ssot K4: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-fx-licht-ssot.md: Inventar vorher, SSOT-Stand, Ableitungstabelle PAL->Wert, Allowlist mit Grund, Vorher/Nachher-Diff, offene Punkte inkl. lights.ts-Folgebedarf (266 GLOW_SCREEN_BLEND, 387 FIREFLY_LIGHT_COLOR, 805 WISP_LIGHT_COLOR) und der Abweichung zur Abnahme-Zeile grep=1. Abnahme: Doku vorhanden, npm test gruen, .lane-done committet.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T19:14:48Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Doku + .lane-done"
+        },
+        {
+          "at": "2026-12-01T19:29:59+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33618, Merge branch m11-render3d-fx-licht-ssot (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T18:49:45Z",
+      "updated": "2026-12-01T19:14:48Z"
     }
   ]
 }

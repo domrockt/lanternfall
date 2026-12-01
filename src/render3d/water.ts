@@ -26,6 +26,7 @@ import type { WaterMask } from "../worldgen/water";
 import { WATER_LEVEL_M } from "../worldgen/terrain";
 import type { LightsRig } from "./lights"; // nur Typ-Konsum — lights.ts bleibt unangetastet
 import { dayNightAt } from "./daynight"; // Konsum — daynight.ts bleibt unangetastet
+import { FX_LIGHT_V2 } from "./fxLights";
 
 /** Wasserlinie-Offset (Fläche liegt minimal über dem Terrain). */
 export const WATER_Y_OFFSET = 0.02;
@@ -616,9 +617,11 @@ export function shoreWetAt(waterBlend: number, notch = 0): number {
  * lesbar (R4-Lektion: nicht unsichtbar machen).
  */
 export const MUSHROOM_MIRROR_MAX = 8;
-/** Emissive-Farbe der Leuchtpilze = PROP_PILZ_EMISSIVE (src/render3d/props.ts,
- * nur gelesen — im Test gepinnt, um den Claim nicht anzufassen). */
-export const MUSHROOM_MIRROR_COLOR = 0x59ffe6;
+/** Emissive-Farbe der Leuchtpilze — SSOT seit Lane m11-render3d-fx-licht-ssot:
+ * `FX_LIGHT_V2.mushroomMirror` (src/render3d/fxLights.ts); dieselbe
+ * Lichtquelle wie die Kappen-Emissive (props.ts PROP_PILZ_EMISSIVE), kein
+ * zweiter Farb-Definitionsort. Der Name bleibt für Uniform/Pins unverändert. */
+export const MUSHROOM_MIRROR_COLOR = FX_LIGHT_V2.mushroomMirror;
 /** Gauß-Radius des Rest-Halos (m) um den Spiegelpunkt. */
 export const MUSHROOM_MIRROR_RADIUS_M = 1.2;
 /** Mix-Gain des Tupfers Richtung uMushroomCol (Kappe). */
