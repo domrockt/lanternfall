@@ -54267,10 +54267,15 @@
           "at": "2026-12-01T20:25:54Z",
           "by": "build",
           "text": "doing → review: Commit 7f1f7da5d: Inventar-Tabelle + Guard rot (3 failed, 2 passed) + before-Beleg (Wasser-Luma 31,51/28,07, ROI 35,8 %, Mesa Intel RPL-S, 0 JS-Fehler)."
+        },
+        {
+          "at": "2026-12-01T20:38:11Z",
+          "by": "build",
+          "text": "review → review: K0 fertig: Commit 7f1f7da5d (Inventar-Tabelle, Guard rot 3 failed|2 passed, before-Beleg Wasser-Luma 31,51/28,07)."
         }
       ],
       "created": "2026-12-01T20:21:59Z",
-      "updated": "2026-12-01T20:25:54Z"
+      "updated": "2026-12-01T20:38:11Z"
     },
     {
       "id": 33759,
@@ -54287,10 +54292,15 @@
           "at": "2026-12-01T20:28:01Z",
           "by": "build",
           "text": "doing → review: Commit 69e0b092e: PAL[C.fogBlue]/PAL[C.night] via WATER_LOOK_COLORS, Rechnung unveraendert; Guard 9/9 + fx-licht 12/12 gruen, build rc=0, Suite 6053/6053."
+        },
+        {
+          "at": "2026-12-01T20:38:11Z",
+          "by": "build",
+          "text": "review → review: K1 fertig: Commit 69e0b092e (PAL[C.fogBlue]/PAL[C.night], Guard 9/9, fx-licht 12/12, Suite 6053/6053, build rc=0)."
         }
       ],
       "created": "2026-12-01T20:21:59Z",
-      "updated": "2026-12-01T20:28:01Z"
+      "updated": "2026-12-01T20:38:11Z"
     },
     {
       "id": 33760,
@@ -54307,25 +54317,35 @@
           "at": "2026-12-01T20:35:07Z",
           "by": "build",
           "text": "doing → review: Commit 7644dba25: Pixel-Diff 0,000 % (0/921600), Luma-Delta Wasser 0,000, det-Bilder sha256-identisch, Renderer Mesa Intel, 0 JS-Fehler; Live-Page Wasser-Luma 31,51->31,50."
+        },
+        {
+          "at": "2026-12-01T20:38:11Z",
+          "by": "build",
+          "text": "review → review: K2 fertig: Commit 7644dba25 (Pixel-Diff 0,000 % 0/921600, Luma-Delta Wasser 0,000, det-PNG sha256-identisch, Mesa Intel, 0 JS-Fehler)."
         }
       ],
       "created": "2026-12-01T20:21:59Z",
-      "updated": "2026-12-01T20:35:07Z"
+      "updated": "2026-12-01T20:38:11Z"
     },
     {
       "id": 33761,
       "title": "m11-render3d-wasser-palette-ssot K3: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-wasser-palette-ssot.md mit Inventar-Tabelle, Restliste (begruendete Ausnahmen), Messwerten und Belegpfaden; .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerten. AK: npm run build rc=0, npm test gruen, git status --ignored ohne eigene Reste, .lane-done committet.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T20:35:07Z",
           "by": "build",
           "text": "todo → doing: Doku + Restliste + .lane-done + Abschluss-Gates."
+        },
+        {
+          "at": "2026-12-01T20:38:11Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: Commit 57ec5ac30 (Doku + .lane-done, Restliste leer, tsc/build rc=0, npm test 6053/6053)."
         }
       ],
       "created": "2026-12-01T20:21:59Z",
-      "updated": "2026-12-01T20:35:07Z"
+      "updated": "2026-12-01T20:38:11Z"
     }
   ]
 }
