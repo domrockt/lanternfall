@@ -128,3 +128,14 @@ mit Begründung im Test-Kommentar — **kein** Lockern einer Produkt-Anforderung
 5. Probe ist eingefroren; der Nachher-Lauf nutzte exakt dieselbe Datei wie der
    Vorher-Lauf (kein Gate-Tuning). `~/tmp/m11-render3d-fx-licht-ssot-rest/`
    enthält nur Logs, keine Deliverables.
+
+## Merge auf main (2026-12-01)
+
+- Basis aktuell (`merge-base` = main 94028c444), daher kein Rebase nötig.
+- `git merge --no-ff` → `6c0c8b901`, keine Konflikte (nur `board.json` + `.lane-done` lagen bei).
+- `.lane-done` nach dem Merge entfernt (`7f5c9a976`); `board.next` 33723 → 33858 (Kollisionsschutz).
+- Board: 3048 → 3053 Karten, keine main-Karte verloren; Lane-Karten `#33718`–`#33722` auf `done`
+  (Notiz `lane #<alt>, Merge 6c0c8b901`).
+- Build grün (Vite + 17 Prop-GLBs), 560 Testdateien / 6054 Tests grün.
+- Kontroll-Screenshots (`--wait 4000`, 0 JS-Fehler): `shots/merge-m11-render3d-fx-licht-ssot-rest-check-960.png`,
+  `shots/merge-m11-render3d-fx-licht-ssot-rest-check-1280.png` — Terrain voll gefüllt, keine schwarzen Streifen, Nebel/Glühen unverändert.
