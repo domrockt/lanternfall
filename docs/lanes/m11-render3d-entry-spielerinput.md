@@ -58,3 +58,24 @@ Seed 90210, `{combat:"player"}`, 600 Ticks (10 s) ohne Eingabe:
 - `enemyCount = 3`
 
 Gepinnt in `tests/render3d-entry-spielerinput.test.ts` (K0-Block).
+
+## K1 — Eingabemodell (`simSource.ts`)
+
+EIN Kanal, kein zweiter Tick-Pfad:
+
+- `normalizePlayerInput(x, z, deadzone = 0.2)` (`simSource.ts`, exportiert):
+  NaN/∞ → 0, Länge ≤ Deadzone → exakt `(0,0)`, sonst Richtung normiert und
+  Magnitude stetig über die Deadzone abgebildet `(len−dz)/(1−dz)`, geklemmt auf 1.
+- `SimBindSource.setPlayerInput(x, z)`: setzt nur den Zustand (kein Tick, kein
+  RNG-Zug). `playerInput`-Getter für Belege/Tests.
+- `stepTick` (`simSource.ts`, Block „1) Spieler“): bei
+  `combatMode === "player"` **und** Eingabe ≠ 0 gehen `dx/dy` aus den Achsen und
+  `speed = CHARACTERS[aktiver Charakter].speed` (SSOT: mira 62, kael 59 px/s).
+  Sonst exakt die alte Bot-Arithmetik (`cos/sin(t·0.0008)·0.6`, `speed=64`).
+  Klemmung/Boden unverändert `stepPlayerMovement` (Welt-Clamp), `terrainFactor` 1.
+- Bot-/Mock-Modus (`combat:"bot"`, `combat:false`) ignoriert die Achsen.
+
+Pins (`tests/render3d-entry-spielerinput.test.ts`, 6/6 grün):
+Deadzone/NaN/Diagonale/Klemme; Tempo = Charakter-Speed (kael 59, mira 62 über
+`setPlayerCharacter`); Loslassen = Bot-Schritt-Zuwachs bitgleich (kein
+Nachlauf); Bot-Modus mit Eingabe == ohne; K0-Pin unverändert.

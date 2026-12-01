@@ -379,6 +379,45 @@ const BOT_SPEED_PX = 64;
  */
 const BOT_TURN = 0.0008;
 
+// ── Spieler-Eingabe (K1 m11-render3d-entry-spielerinput) ─────────────────────
+
+/**
+ * Radiale Deadzone der Spieler-Eingabe (Achsen-Einheiten 0..1). Gleiche
+ * Größenordnung wie der v1-Stick (`src/input/InputState.ts:112`
+ * TOUCH_DEADZONE 0.12, Hysterese) — hier ohne Hysterese, weil der EINE Kanal
+ * bereits geglättete Achsen bekommt (Tastatur ist digital, Drag ist stetig).
+ */
+export const PLAYER_INPUT_DEADZONE = 0.2;
+
+/** Spieler-Achsen (Welt-Koordinaten: x = rechts, z = unten), Länge 0..1. */
+export interface PlayerInputAxes {
+  x: number;
+  z: number;
+}
+
+/**
+ * Reihenfolge-Vertrag des EINEN Eingabe-Kanals: roh → Deadzone → Normalisierung.
+ *
+ * - Nicht-endliche Werte zählen als 0 (kein NaN in die Sim).
+ * - Innerhalb der Deadzone (Länge ≤ `deadzone`) exakt (0,0) = keine Eingabe.
+ * - Richtung wird auf Einheitslänge normiert; die Magnitude wird über die
+ *   Deadzone hinweg stetig neu abgebildet (`(len-dz)/(1-dz)`, geklemmt auf 1)
+ *   wie beim v1-Stick — halber Drag = halbes Tempo, voller Drag = 100 %.
+ * - Auch Eingaben > 1 (z. B. Tastatur-Diagonale) werden auf Länge 1 geklemmt.
+ */
+export function normalizePlayerInput(
+  x: number,
+  z: number,
+  deadzone = PLAYER_INPUT_DEADZONE,
+): PlayerInputAxes {
+  const ax = Number.isFinite(x) ? x : 0;
+  const az = Number.isFinite(z) ? z : 0;
+  const len = Math.hypot(ax, az);
+  if (!(len > deadzone)) return { x: 0, z: 0 };
+  const mag = Math.min(1, (len - deadzone) / (1 - deadzone));
+  return { x: (ax / len) * mag, z: (az / len) * mag };
+}
+
 /** Frame-Zyklus der Interimslösung: 4 Lauf-Frames über 32 Ticks. */
 const FRAME_TICKS = 8;
 
@@ -572,6 +611,14 @@ export class SimBindSource implements SimSource {
 
   private px = WORLD_SIZE / 2;
   private py = WORLD_SIZE / 2;
+  /**
+   * Spieler-Eingabe (K1): EIN Kanal, bereits normalisiert (Deadzone +
+   * Längenklemme via `normalizePlayerInput`). (0,0) = keine Eingabe → der
+   * bisherige Bot-Pfad läuft bitgleich weiter. Nur der SPIELERMODUS liest die
+   * Achsen; Bot/aus ignorieren sie (Bestands-Pins bleiben unberührt).
+   */
+  private inputX = 0;
+  private inputZ = 0;
   private spawnBudget = 0;
   private lastMinute = -1;
   private nextUid = 1;
@@ -752,6 +799,33 @@ export class SimBindSource implements SimSource {
     return this.playerCharacter;
   }
 
+  /**
+   * Spieler-Eingabe setzen (K1 m11-render3d-entry-spielerinput): EIN Kanal für
+   * Tastatur und Zeiger-Drag. Achsen -1..1 in Weltkoordinaten (x = rechts,
+   * z = unten), Deadzone + Normalisierung passieren hier (`normalizePlayerInput`).
+   *
+   * Vertrag:
+   * - Nur `combatMode === "player"` liest die Achsen; im Bot-/Mock-Modus ist
+   *   `setPlayerInput` wirkungslos (Bot-Pfad bitgleich).
+   * - `(0,0)` schaltet auf den bisherigen Bot-Pfad zurück (exakt gleiche
+   *   Arithmetik wie vor dem Fix, Pin `tests/render3d-entry-spielerinput`).
+   * - Tempo kommt aus `CHARACTERS[aktiver Charakter].speed` (SSOT), nie
+   *   hartkodiert; Klemmung/Boden laufen unverändert über
+   *   `stepPlayerMovement` (Welt-Clamp) mit `terrainFactor` 1.
+   * - Reine Zustandssetzung, kein Tick, kein RNG-Zug (Eingabe ist keine
+   *   RNG-Quelle — Wellen-/Combat-Ströme bleiben unberührt).
+   */
+  setPlayerInput(x: number, z: number): void {
+    const n = normalizePlayerInput(x, z);
+    this.inputX = n.x;
+    this.inputZ = n.z;
+  }
+
+  /** Zuletzt gesetzte (normalisierte) Eingabe — Beleg/Test. */
+  get playerInput(): PlayerInputAxes {
+    return { x: this.inputX, z: this.inputZ };
+  }
+
   /** Spieler-Build des Spielermodus (null in Bot/aus) — Beleg/Test (K3). */
   get build(): ProgressionBuild | null {
     return this.playerBuild;
@@ -789,11 +863,21 @@ export class SimBindSource implements SimSource {
     this.tick.value++;
     const t = this.tick.value;
 
-    // 1) Spieler-Bot (deterministisch, kein Input) — Schritt über den echten
-    //    Sim-Kern (stepPlayerMovement, op-für-op v1-Arithmetik).
+    // 1) Spieler: Eingabe (K1) oder — ohne Eingabe — der bisherige Bot-Pfad
+    //    (deterministisch, kein Input) über den echten Sim-Kern
+    //    (stepPlayerMovement, op-für-op v1-Arithmetik).
     const p = this.playerParams;
-    p.dx = Math.cos(t * BOT_TURN) * 0.6;
-    p.dy = Math.sin(t * BOT_TURN) * 0.6;
+    if (this.combatMode === "player" && (this.inputX !== 0 || this.inputZ !== 0)) {
+      // K1: Achsen sind bereits normalisiert (Deadzone/Klemme). Tempo aus der
+      // Charakter-SSOT (mira 62, kael 59 px/s), nicht BOT_SPEED_PX.
+      p.dx = this.inputX;
+      p.dy = this.inputZ;
+      p.speed = CHARACTERS[this.playerCharacter].speed;
+    } else {
+      p.dx = Math.cos(t * BOT_TURN) * 0.6;
+      p.dy = Math.sin(t * BOT_TURN) * 0.6;
+      p.speed = BOT_SPEED_PX;
+    }
     const res = stepPlayerMovement(this.px, this.py, p);
     this.px = res.x;
     this.py = res.y;

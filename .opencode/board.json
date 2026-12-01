@@ -53304,27 +53304,38 @@
       "id": 33433,
       "title": "m11-render3d-entry-spielerinput K0 VERIFY-FIRST: Ist-Befund Bot-Pfad + Eingabe-Hooks",
       "description": "Belegen (nur lesen, kein Patch): Bot-Kreisbahn in src/render3d/simSource.ts (BOT_TURN/BOT_SPEED, Datei:Zeile), vorhandene keydown/pointerdown-Hooks in main.ts (Level-up-Panel), ob ein Zeiger-/Touch-Bewegungspfad existiert, v1-Bausteine (Run.ts readMoveVector, src/input/*). Messwert: Spielerposition nach 10 s ohne Eingabe (Bot-Kreisbahn) als Vorher-Pin. Abnahme: Zahlen + Datei:Zeile in docs/lanes/...; Zeitbox 20 min; Produktionsdateien tabu.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T18:55:12Z",
           "by": "build",
           "text": "todo → doing: Lane-Start: Ist-Befund aufnehmen (Bot-Pfad simSource.ts:793-799, BOT_SPEED_PX:370, BOT_TURN:380; main.ts keydown:810/pointerdown:832 nur Level-up-Panel)."
+        },
+        {
+          "at": "2026-12-01T18:58:13Z",
+          "by": "build",
+          "text": "doing → review: K0 fertig, Commit 685bd8151: Bot-Pfad simSource.ts:370 BOT_SPEED_PX=64, :380 BOT_TURN=0.0008, :793-799 cos/sin*0.6; main.ts:810/832 nur Level-up-Panel (Gates), kein keyup/pointermove/pointerup; Panel-Pause main.ts:1431-1434. Vorher-Pin 600 Ticks: x=75.54334872205932 z=66.82974457159983 (380 px von Mitte), enemies=3."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T18:55:12Z"
+      "updated": "2026-12-01T18:58:13Z"
     },
     {
       "id": 33434,
       "title": "m11-render3d-entry-spielerinput K1 Eingabemodell in simSource.ts",
       "description": "EIN Kanal setPlayerInput(x,z) (Achsen -1..1, normalisiert, Deadzone 0.2) ersetzt im Spielermodus die Bot-Kreisbahn; Tempo = CHARACTERS[aktiver Charakter].speed (nicht hartkodiert), Kollision/Welt-Clamp ueber stepPlayerMovement, terrainFactor 1. setPlayerInput(0,0) => Bot-Pfad bitgleich (Vorher-Pin unveraendert). Abnahme: tsc rc=0, gezielte Tests gruen, keine Aenderung an Bot/mock-Pfad.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T18:58:13Z",
+          "by": "build",
+          "text": "todo → doing: Start: setPlayerInput(x,z) + normalizePlayerInput (Deadzone 0.2) in simSource.ts; ohne Eingabe Bot-Pfad bitgleich (K0-Pin)."
+        }
+      ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T18:55:06Z"
+      "updated": "2026-12-01T18:58:13Z"
     },
     {
       "id": 33435,
