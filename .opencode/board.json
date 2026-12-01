@@ -49817,10 +49817,15 @@
           "at": "2026-12-01T16:25:48Z",
           "by": "build",
           "text": "doing → review: ABNAHME (Supervisor-Steer): ein Frame r5d-overview, Probe-Kopf-Grenzen. flache Einheitsflaeche floorFlatOfHalf 0,0482 (< 0,05) PASS; Naht P90 2,92 (<= 6,5, besser als vorher 4,57) PASS; Draw-Calls 38 PASS; 0 JS-Fehler, Mesa RPL-S; perf 59,8/60,0 fps (-0,2 %/+1,2 %) PASS; tsc/build/Suite 5569 gruen. Offen dokumentiert: floorLocalFlat-Proxy 0,5403 vs 0,42 (ohne synthetischen 1-px-Dither bei 4,8 px/m nicht erreichbar; AD hat den Dither-Gewinn als Schachbrett belegt). Commit e247afba8, Doku d5c0b9e2d."
+        },
+        {
+          "at": "2026-12-01T16:39:54Z",
+          "by": "build",
+          "text": "AD-R5d (nach .lane-done): Gate-Zahlen bestaetigt, Struktur 3/5 -> FAIL 3,0; Naht 4/5 PASS. AD-Hebel 1+2 gebaut und mit gleicher Probe gemessen (Quad-Sub-Tint 0,12->0,03 gegen Plattenkanten; formMul -> farbiges formTint Moos/Fels; Korn 0,10->0,06): flatOfHalf 0,0459, P90 2,86, localFlat 0,5531, colors 14, calls 38, 0 JS-Fehler. NICHT committet: worldfield.ts-Claim ging 16:30 an m11-render3d-kartenrand-r3. Handover-Patch: ~/games/.evidence/m11-render3d-aussenboden-ring-nebel/r6b-handover/worldfield-r6b.patch (git apply) + r5e-nachher.json/png, Bedarf in .dispatch/requests.md 16:33Z. Doku-Commit 3ed84b99d."
         }
       ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T16:25:48Z"
+      "updated": "2026-12-01T16:39:54Z"
     },
     {
       "id": 32212,
