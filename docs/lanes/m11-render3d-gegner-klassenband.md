@@ -379,3 +379,38 @@ Nicht angefasst: `main.ts`, `worldfield.ts`, `bosses.ts`, Atlas-Erzeugung
 `nachher3-kontaktbogen.png`, `debug*.json/png` aus dem WIP-Probe).
 Abnahme-Bilder in git: `shots/abnahme/m11-gegner-klassenband-nachher.png`
 (K4b-Stand) und `shots/abnahme/m11-gegner-klassenband-vorher-nachher.png`.
+
+### Nachtrag 2026-12-01: Fill-Pins der 6 Zellframing-Klassen (Lane m11-tests-klassenband-fill-pins)
+
+Nach den Merges `m11-assets-zellframing-rest-a` (03:24Z) und
+`m11-render3d-gegner-klassen-bind-rest` (13:45Z) wurde die Fill-Spalte erneut
+mit der unveränderten Probe gemessen (`scripts/m11-gegner-klassenband-probe.mjs`,
+Tag `fillpins-k1`, Lauf auf main `6e83e05d5`):
+
+- Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+  (`rendererValid: true`, kein SwiftShader), `errors: []`,
+  `summary: 30 Klassen, inBand 30, fails [], meanSilOverQuad 0,824`.
+- Beleg: `~/games/.evidence/m11-tests-klassenband-fill-pins/k1-main.json`
+  (+ Kontaktbogen `fillpins-k1-kontaktbogen.png`).
+
+| Klasse | Fill gemessen (k1) | Fill in nachher4.json | Pin im Test vor dieser Lane | Befund |
+|---|---|---|---|---|
+| ghoul | 0,875 (84/96) | 0,875 | 0,875 | stimmt bereits |
+| imp | 0,875 (84/96) | 0,875 | 0,875 | stimmt bereits |
+| lich | 0,875 (84/96) | 0,875 | 0,875 | stimmt bereits |
+| abom | 0,885 (85/96) | 0,885 | 0,8854 | stimmt bereits |
+| gargoyle | 0,865 (83/96) | 0,865 | 0,8646 | stimmt bereits |
+| voidcaller | 0,896 (86/96) | 0,896 | **0,875** | Pin war veraltet → K2 korrigiert |
+
+Damit war der Briefing-Stand „6× noch 1,000“ nach `bind-rest` K5 nur noch für
+`voidcaller` offen (die übrigen 5 hatte K5 schon auf die Live-Werte gezogen).
+Eigene Messung und `nachher4.json` stimmen für alle 6 Fill-Werte exakt überein
+(3 Nachkommastellen = n/96). Die %-Spalten der Tabelle bleiben bewusst der
+`nachher.json`-Stand (00:15Z) — sie sind nicht Teil dieses Auftrags.
+
+Offener Punkt (nicht diese Lane): Die Fill-Pins der übrigen 24 Klassen passen
+nicht mehr zu dieser Messung (z. B. bat 0,8542 gepinnt vs. 0,865 gemessen,
+bog_rat 0,9063 vs. 0,917); die Atlas-Inhalte haben sich nach `bind-rest` K5
+offenbar weiter verschoben. Der Test bleibt grün, weil die Kette
+`Quad = h×1,06/fill` füllungsunabhängig ist — die Pins sollten in einer
+eigenen Karte nachgezogen werden.

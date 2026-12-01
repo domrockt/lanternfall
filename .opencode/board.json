@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32780,
+  "next": 32804,
   "cards": [
     {
       "id": 1,
@@ -51447,6 +51447,42 @@
       ],
       "created": "2026-12-01T15:28:57Z",
       "updated": "2026-12-01T15:49:20Z"
+    },
+    {
+      "id": 32800,
+      "title": "m11-tests-klassenband-fill-pins K1: Ist-Werte nachmessen",
+      "description": "scripts/m11-gegner-klassenband-probe.mjs auf main laufen lassen, 6 fill-Werte (ghoul/imp/lich/abom/gargoyle/voidcaller) gegen ~/games/.evidence/m11-render3d-gegner-klassenband/nachher4.json abgleichen. Abnahme: Abweichungen mit Zahlen belegt.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-12-01T15:53:28Z",
+      "updated": "2026-12-01T15:53:28Z"
+    },
+    {
+      "id": 32801,
+      "title": "m11-tests-klassenband-fill-pins K2: Pins + Doku-Tabelle auf Messwerte",
+      "description": "tests/render3d-gegner-klassenband.test.ts und docs/lanes/m11-render3d-gegner-klassenband.md fill-Spalte fuer die 6 Klassen auf gemessene Werte ziehen; nur Zahlen, keine Assertion abschwaechen. Abnahme: Diff zeigt nur Zahlen/Strings.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T15:53:28Z",
+      "updated": "2026-12-01T15:53:28Z"
+    },
+    {
+      "id": 32802,
+      "title": "m11-tests-klassenband-fill-pins K3: Gate suite+build+grep",
+      "description": "npx vitest run tests/render3d-gegner-klassenband.test.ts gruen, npm run build rc=0, grep: fuer die 6 Klassen kein 1,000 mehr in Test und Doku. Abnahme: Befehle + Ausgabe im Commit/Board.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T15:53:28Z",
+      "updated": "2026-12-01T15:53:28Z"
+    },
+    {
+      "id": 32803,
+      "title": "m11-tests-klassenband-fill-pins K4: Board + Ergebnis + .lane-done",
+      "description": "Karten auf review/done, Kernzahlen in Lane-Doku und .lane-done. Abnahme: .lane-done committet, Kartenstatus konsistent.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T15:53:28Z",
+      "updated": "2026-12-01T15:53:28Z"
     }
   ]
 }
