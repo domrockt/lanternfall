@@ -163,4 +163,18 @@ Claim) — ersatzweise p95 ≈ 55–57 FPS, kein Einbruch > 2 FPS erkennbar.
   auch der BODEN Grün (Material moss/grass), im Spiel ist der Boden braun — `green_pct` kommt hier
   allein aus den Halmen.
 
+**AD-Runde 2** (nach 175fe6857): **FAIL 2/5**, aber Wert/Farbe **4/5** („auslieferbar"). Blocker:
+(1) Formfamilie bleibt ein wiederholter Stern — Atlas änderte nur Pixeldetail, nicht die Form,
+Büschel überlappen nie; (2) Gras steckt im Laternen-Sockel (Prop-Fläche nicht ausgeschlossen).
+Korrekturen (Commit folgt): zwei Formfamilien mit **gemeinsamer gefüllter Basis** (breiter niedriger
+Horst / schmaler hoher Tussock, max. 2 Arme je Seite, kontinuierliche Spalte), Cluster in zwei
+Größenstufen (Horst + Satelliten < 0,3 m), `scaleXZ` 0,85–1,8, **Prop-Fußfläche** (0,55 + 0,2 m) als
+Platzierungs-Verbot.
+
+**Messung AD-R2-Stand (`lookgras-ad9-p0..p2`):** green **10,4 / 9,8 / 10,2 %**, edge **7,3 / 6,2 /
+5,3 %**, Draw-Calls 34–36. Folge: Die AD-Formkorrektur kostet ~2,5 pp `green_pct` gegenüber dem
+AD-R1-Stand (12,5/13,0/12,0) — **die Gate-Untergrenze 12 wird damit nicht mehr erreicht** (gemessener
+Trade-off, Begründung: kürzere Horste + echte Prop-Fläche; das Abnahme-Tor dieser Lane ist das
+AD-Urteil). Die Gate-Zahl wird hier NICHT nachträglich schöngerechnet.
+
 ## K4 — Doku und `.lane-done` (folgt)

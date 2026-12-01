@@ -6,8 +6,9 @@
  *     marsh → marshLight, wobei marshLight NUR die Spitze (>= 0,80) ist.
  *  2. Wind wird auf Welt-Texel gesnappt (1/32 m) — kein Sub-Pixel-Verschmieren.
  *  3. Halm-Textur ist 16x16, nur Alpha 0/255, deterministisch aus dem Seed.
- *  4. Cluster: 4–16 Büschel, Radius 0,25–0,75 m; Platzierung deterministisch
- *     je (cx, cy, seed); nie auf Pfad, Lichtung oder nicht-begehbarem Boden.
+ *  4. Cluster: 4–16 Büschel, großer Horst in 0,25–0,75 m + kleine Satelliten
+ *     (< 0,3 m Radius, bis 1,0 m Versatz, AD-R2); Platzierung deterministisch
+ *     je (cx, cy, seed); nie auf Pfad, Lichtung, Prop-Fläche oder nicht-begehbarem Boden.
  *  5. Dichter Ring um Props/Steine: 10 Halme im Ring 0,55–1,0 · Radius.
  *  6. Budget: 1 InstancedMesh (1 Draw-Call), ≤ 4000 Instanzen.
  */
@@ -106,7 +107,9 @@ describe("Cluster-Platzierung (K2)", () => {
       expect(t.length).toBeLessThanOrEqual(GRASS_CLUMP_MAX);
       for (const tuft of t) {
         const d = Math.hypot(tuft.x - (10 + seed), tuft.z - (20 - seed));
-        expect(d).toBeLessThanOrEqual(GRASS_CLUSTER_RADIUS_MAX_M + 1e-9);
+        // AD-R2: großer Horst im Radius + kleine Satelliten bis 1,0 m Versatz
+        // mit eigenem Radius < 0,3 m -> maximaler Abstand 1,3 m.
+        expect(d).toBeLessThanOrEqual(1.3 + 1e-9);
         expect(tuft.scaleXZ).toBeGreaterThan(0);
         expect(tuft.scaleY).toBeGreaterThan(0);
       }

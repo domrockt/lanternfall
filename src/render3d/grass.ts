@@ -41,7 +41,7 @@ export const GRASS_MAX_INSTANCES = 4000;
 /** Sicht-Radius (m) um die Kamera, in dem Gras gezeichnet wird. */
 export const GRASS_VIEW_RADIUS_M = 30;
 /** Mittlere Büscheldichte in bewachsenen Zellen (Büschel/m²). */
-export const GRASS_DENSITY_PER_M2 = 6.0;
+export const GRASS_DENSITY_PER_M2 = 8.0;
 /** Cluster-Grenzen (Briefing: 4–16 Büschel, 0,25–0,75 m Radius). */
 export const GRASS_CLUMP_MIN = 4;
 export const GRASS_CLUMP_MAX = 16;
@@ -50,6 +50,11 @@ export const GRASS_CLUSTER_RADIUS_MAX_M = 0.75;
 /** Dichter Ring um Props/Steine: Halmzahl + Ringradius (m). */
 export const GRASS_PROP_RING_COUNT = 10;
 export const GRASS_PROP_RING_RADIUS_M = 1.1;
+/** Zuschlag auf den Objektradius, innerhalb dessen kein Gras wächst (m). */
+export const GRASS_PROP_CLEAR_M = 0.2;
+/** Angenommener Objekt-Fußradius, wenn der Prop keine Größe liefert (m) —
+ *  Steine/Wurzeln/Wurzelstöcke des Moors; Bäume sind größer, Gras darunter ist ok. */
+export const GRASS_PROP_FOOT_R_M = 0.55;
 /** Lichtkreis des Helden (Laterne): darin wächst kein Gras (AD-R1: Büschel
  *  standen im Laternenpool und im Steinsockel) — dynamisch um die Kamera. */
 export const GRASS_LANTERN_CLEAR_R_M = 2.5;
@@ -115,30 +120,46 @@ export function buildGrassTextureData(seed: number): Uint8Array {
   const data = new Uint8Array(W * n * 4);
   const rng = grassRng(seed);
   const r = (a: number, b: number) => a + Math.floor(rng() * (b - a + 1));
-  // AD-R1: 4 Varianten, asymmetrische Halme mit Taper (Spitze 1 px, Wurzel 2–3 px),
-  // Innenhalme kürzer. G-Kanal = Halm-Höhe 0..1 (Rampe je Halm, nicht je Quad) —
-  // so bekommt jeder Halm seinen dunklen Fuß und eine helle Spitze.
+  // AD-R2: ZWEI Formfamilien statt einer Sternfamilie:
+  //   Variante 0/2 = breiter, niedriger HORST (gemeinsame gefüllte Basis, keine Arme)
+  //   Variante 1/3 = schmaler, hoher TUSSOCK (max 2 Arme je Seite, kontinuierliche Spalte)
+  // G-Kanal = Halm-Höhe 0..1 → dunkler Fuß, helle Spitze. Keine freistehenden Pixel:
+  // jede Spalte hängt an der gefüllten Basis, beim Lehnen wird das Zwischenpixel mitgesetzt.
+  const FORM = [
+    { baseW: 6, blades: 9, hMin: 6, hMax: 10, width: 3 },  // breiter Horst, niedrig
+    { baseW: 3, blades: 6, hMin: 12, hMax: 15, width: 2 }, // schmaler Tussock, hoch
+    { baseW: 5, blades: 8, hMin: 7, hMax: 12, width: 3 },  // mittlerer Horst
+    { baseW: 4, blades: 6, hMin: 10, hMax: 15, width: 2 }, // mittlerer Tussock
+  ];
   for (let v = 0; v < GRASS_VARIANTS; v++) {
-    const blades = 7 + v % 3;
-    for (let b = 0; b < blades; b++) {
-      const inner = b % 3 === 1; // Innenhalme kürzer
-      let x = r(1, 13);
-      const height = inner ? r(5, 9) : r(9, 15);
-      const lean = rng() < 0.5 ? -1 : 1;
-      for (let y = 0; y < height; y++) {
-        const t = height > 1 ? y / (height - 1) : 0; // 0 Wurzel … 1 Spitze
-        if (t > 0.55 && rng() < 0.4) x += lean;
-        const width = t > 0.8 ? 1 : (t < 0.25 ? 3 : 2);
-        const g = Math.round(255 * (0.12 + 0.88 * t));
-        const py = n - 1 - y;
-        for (let w = 0; w < width; w++) {
-          const px = v * n + ((((x + w) % n) + n) % n);
-          const o = (py * W + px) * 4;
-          data[o] = 255;
-          data[o + 1] = g;
-          data[o + 2] = 255;
-          data[o + 3] = 255;
+    const f = FORM[v];
+    const baseX = r(1, n - f.baseW - 2);
+    const px = (x: number, y: number, h: number): void => {
+      const o = ((n - 1 - y) * W + v * n + (((x % n) + n) % n)) * 4;
+      data[o] = 255;
+      data[o + 1] = h;
+      data[o + 2] = 255;
+      data[o + 3] = 255;
+    };
+    // gemeinsame gefüllte Basis (3 px hoch): der Horst steht auf einem Fuß
+    for (let y = 0; y < 2; y++) {
+      for (let w = 0; w < f.baseW; w++) px(baseX + w, y, Math.round(255 * (0.14 + 0.05 * y)));
+    }
+    for (let b = 0; b < f.blades; b++) {
+      let x = baseX + r(0, f.baseW - 1);
+      const height = r(f.hMin, f.hMax);
+      const leanDir = rng() < 0.5 ? -1 : 1;
+      let arms = 0;
+      for (let y = 2; y < height; y++) {
+        const t = height > 1 ? y / (height - 1) : 0;
+        if (t > 0.55 && arms < 2 && rng() < 0.4) {
+          // Lehnen: Zwischenpixel setzen (keine abgelösten Sprenkel)
+          px(x, y, Math.round(255 * (0.12 + 0.88 * t)));
+          x += leanDir;
+          arms++;
         }
+        const wNow = t > 0.82 ? 1 : (t < 0.3 ? f.width : 2);
+        for (let w = 0; w < wNow; w++) px(x + w, y, Math.round(255 * (0.12 + 0.88 * t)));
       }
     }
   }
@@ -163,6 +184,9 @@ export interface GrassSampler {
   path(x: number, z: number): number;
   /** true = innerhalb der trampelnden Lichtung (kein Gras). */
   clearing(x: number, z: number): boolean;
+  /** true = innerhalb einer Requisiten-/Stein-Grundfläche (AD-R2: kein
+   *  Grassplitter im Sockel-Mesh). */
+  propBlocked?: (x: number, z: number) => boolean;
 }
 
 export interface GrassPropAnchor {
@@ -171,8 +195,8 @@ export interface GrassPropAnchor {
   radiusM?: number;
 }
 
-const MIN_SCALE = 0.9;
-const MAX_SCALE = 1.6;
+const MIN_SCALE = 0.85;
+const MAX_SCALE = 1.8;
 
 /** Ein Büschel (4–16 Halme in 0,25–0,75 m) an einem Anker — Lookdev `addClump`. */
 export function grassClusterTufts(
@@ -182,16 +206,37 @@ export function grassClusterTufts(
   sampler: GrassSampler,
 ): GrassTuft[] {
   const rng = grassRng(seed);
-  const count = GRASS_CLUMP_MIN + Math.floor(rng() * (GRASS_CLUMP_MAX - GRASS_CLUMP_MIN + 1));
+  const total = GRASS_CLUMP_MIN + Math.floor(rng() * (GRASS_CLUMP_MAX - GRASS_CLUMP_MIN + 1));
   const radius = GRASS_CLUSTER_RADIUS_MIN_M + rng() * (GRASS_CLUSTER_RADIUS_MAX_M - GRASS_CLUSTER_RADIUS_MIN_M);
   const out: GrassTuft[] = [];
-  for (let k = 0; k < count; k++) {
+  // Zwei Größenstufen (AD-R2): ein großer Horst + 1–2 kleine Satelliten < 0,3 m,
+  // damit Büschel überlappen statt als Einzelstern zu stehen.
+  const mainN = Math.max(3, Math.round(total * 0.7));
+  for (let k = 0; k < mainN; k++) {
     const a = rng() * Math.PI * 2;
     const d = Math.sqrt(rng()) * radius;
     const x = cx + Math.cos(a) * d;
     const z = cz + Math.sin(a) * d;
     if (!grassAllowed(x, z, sampler)) continue;
     out.push(makeTuft(x, z, rng));
+  }
+  let rest = total - mainN;
+  while (rest > 0) {
+    const satN = Math.min(rest, 2 + Math.floor(rng() * 2));
+    const sa = rng() * Math.PI * 2;
+    const sd = 0.4 + rng() * 0.6;
+    const sx = cx + Math.cos(sa) * sd;
+    const sz = cz + Math.sin(sa) * sd;
+    const sr = 0.15 + rng() * 0.15; // < 0,3 m
+    for (let k = 0; k < satN; k++) {
+      const a = rng() * Math.PI * 2;
+      const d = Math.sqrt(rng()) * sr;
+      const x = sx + Math.cos(a) * d;
+      const z = sz + Math.sin(a) * d;
+      if (!grassAllowed(x, z, sampler)) continue;
+      out.push(makeTuft(x, z, rng));
+    }
+    rest -= satN;
   }
   return out;
 }
@@ -234,6 +279,7 @@ export function grassAllowed(x: number, z: number, sampler: GrassSampler): boole
   if (!sampler.walkable(x, z)) return false;
   if (sampler.clearing(x, z)) return false;
   if (sampler.path(x, z) > GRASS_PATH_MAX) return false;
+  if (sampler.propBlocked?.(x, z)) return false;
   return true;
 }
 
@@ -457,6 +503,14 @@ export class GrassField {
       walkable: (x, z) => walkableAt(x, z),
       path: (x, z) => pathWeight(x, z, this.seed, SIM_SIZE_M),
       clearing: (x, z) => Math.hypot(x - this.clearing.x, z - this.clearing.z) < GRASS_CLEARING_R_M,
+      // AD-R2: echte Prop-Grundfläche ausschließen (R + 0,2 m), nicht nur den Ring.
+      propBlocked: (x, z) => {
+        for (const p of this.props) {
+          const r = GRASS_PROP_FOOT_R_M + GRASS_PROP_CLEAR_M;
+          if (Math.hypot(x - p.x, z - p.z) < r) return true;
+        }
+        return false;
+      },
     };
 
     const texture = new THREE.DataTexture(
