@@ -50649,11 +50649,17 @@
       "id": 32465,
       "title": "m11-ui-pause-padrepeat K3: Test Pause-Options Repeat/Flanke/Pause-Gate",
       "description": "tests/m11-ui-pause-padrepeat.test.ts: (a) gehaltener Stick (Snapshot->readGamepadMoveActions->handlePadFrame ueber 1,2 s) erzeugt >1 Fokus-Wechsel im OptionsMenu, (b) Einzel-Flanke bleibt genau 1 Wechsel (kein Doppel-Sprung), (c) Pause-Gate unveraendert: bestehende pause-Tests bleiben gruen und UI.ts-Pfad aendert den Sim-Freeze nicht. Abnahme: npx vitest run tests/m11-ui-pause-padrepeat.test.ts gruen, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:31:59Z",
+          "by": "build",
+          "text": "todo → doing: Test schreiben: Repeat (a), Flanke/Tap (b), Pause-Gate + Prime (c)."
+        }
+      ],
       "created": "2026-12-01T14:25:06Z",
-      "updated": "2026-12-01T14:25:06Z"
+      "updated": "2026-12-01T14:31:59Z"
     },
     {
       "id": 32466,

@@ -1,0 +1,12 @@
+m11-ui-pause-padrepeat — Pausen-Optionsmenue mit Pad-Repeat (Lane-Card #32463-#32466)
+Fix: src/scenes/UI.ts handlePad nutzt readGamepadMoveActions(snapshot) +
+options.handlePadFrame(held, now) vor dem Fruehreturn; Oeffnen primet lastPadHeld.
+Vorher: Pausen-Optionsmenue 1 Fokus-Wechsel in 1,2 s gehaltenem Stick (Repeat fehlt),
+Titel-Optionen 11 (Kontrolle), Tap 1, simTimeDelta 0, 0 JS-Fehler.
+Nachher: Pausen-Optionsmenue 12 Wechsel in 1,2 s (93-104 ms Takt), Titel 11
+unveraendert, Tap 1, simTimeDelta 0, 0 JS-Fehler, Shots 640x360/1280x720 sauber.
+Tests: tests/m11-ui-pause-padrepeat.test.ts 6/6; Suite 530 Files / 5595 Tests gruen;
+npx tsc --noEmit rc=0; npm run build rc=0.
+Belege: ~/games/.evidence/m11-ui-pause-padrepeat/{vorher,nachher}/probe-*.json,
+shots/abnahme/m11-ui-pause-padrepeat-{vorher,nachher}-{640x360,1280x720}.png.
+Details: docs/lanes/m11-ui-pause-padrepeat.md.
