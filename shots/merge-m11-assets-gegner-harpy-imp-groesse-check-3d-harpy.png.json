@@ -1,0 +1,36 @@
+{
+ "url": "src/render3d/index.html?sim=bind&res=host&probe=1",
+ "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+ "spawnRequest": "harpy,10,101",
+ "spawnResult": {
+  "hookPresent": true,
+  "placed": 10,
+  "alive": 58,
+  "nearWorld": 21,
+  "dists": [
+   0.734,
+   1.055,
+   1.329,
+   1.458,
+   1.972,
+   3.388,
+   3.55,
+   3.978,
+   5.089,
+   5.455,
+   5.486,
+   5.787,
+   6.215,
+   6.467,
+   6.662,
+   6.824,
+   6.97,
+   7.376,
+   7.817,
+   8.116,
+   8.489
+  ]
+ },
+ "errors": [],
+ "pass": true
+}

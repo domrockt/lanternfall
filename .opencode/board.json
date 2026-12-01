@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33077,
+  "next": 33143,
   "cards": [
     {
       "id": 1,
@@ -52165,6 +52165,96 @@
       ],
       "created": "2026-12-01T16:25:21Z",
       "updated": "2026-12-01T16:55:09Z"
+    },
+    {
+      "id": 33137,
+      "title": "m11-assets-gegner-harpy-imp-groesse K0 VERIFY-FIRST: Laufzeitquelle + Build-Schritt",
+      "description": "Laufzeitquelle harpy/imp belegen: per-Typ public/v2/enemies/<id>/atlas.png via loadSheetCanvas/bindSheets vs atlas-combined.ktx2 (nur ASTC-Upgrade mit FNV-Checksum-Guard). Pruefen, ob ein Repo-Skript die Combined-Atlanten baut (m11-atlas-ktx2-bake.mjs). Wenn Combined Laufzeitquelle: nur dokumentierten Build-Schritt ausfuehren, kein Handedit an atlas-combined.*. AK: JSON/Notiz mit Datei:Zeile-Beleg + sha256 der beiden atlas.png vor Fix; fremde Dateien unberuehrt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:09:53Z",
+          "by": "build",
+          "text": "gemergt f108b0591 (lane #32636): Merge-Argus 16:09Z, Rebase 755b8effc, Gates build rc=0 / 55 Tests gruen / ASTC 4x4 7.078.048 B; 3D-Kontrollshots shots/merge-m11-assets-gegner-harpy-imp-groesse-3d-*.png (Harpy+Imp sichtbar)"
+        }
+      ],
+      "created": "2026-12-01T17:09:43Z",
+      "updated": "2026-12-01T17:09:53Z"
+    },
+    {
+      "id": 33138,
+      "title": "m11-assets-gegner-harpy-imp-groesse K1 VORHER: frozen Probe harpy+imp",
+      "description": "VORHER: frozen scripts/m11-gegner-kante-groesse-probe.mjs NUR ausfuehren fuer harpy,imp (fester Seed/Pose, 1280x720, 2-Shot-Stabilisierung nach sheetsReady). AK: probe.json + PNGs + Log unter ~/games/.evidence/m11-assets-gegner-harpy-imp-groesse/vorher/, Werte harpy/imp + tsc rc=0; Commit VOR erstem Daten-Commit. Probe NICHT editieren.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:09:53Z",
+          "by": "build",
+          "text": "gemergt f108b0591 (lane #32637): Merge-Argus 16:09Z, Rebase 755b8effc, Gates build rc=0 / 55 Tests gruen / ASTC 4x4 7.078.048 B; 3D-Kontrollshots shots/merge-m11-assets-gegner-harpy-imp-groesse-3d-*.png (Harpy+Imp sichtbar)"
+        }
+      ],
+      "created": "2026-12-01T17:09:43Z",
+      "updated": "2026-12-01T17:09:53Z"
+    },
+    {
+      "id": 33139,
+      "title": "m11-assets-gegner-harpy-imp-groesse K2 FIX: Zell-Zuschnitt + Fill harpy/imp",
+      "description": "FIX: neues scripts/m11-gegner-harpy-imp-groesse.mjs (Muster m11-wisp-zellbleed-import.mjs): Zell-Zuschnitt/Rand-Crop + Fill-Neuableitung nur harpy/imp aus vorhandenen Quellen, Ausgabe nur public/v2/enemies/harpy|imp/atlas.png (+sheet.json-Zellframing). Alpha binaer, harte Kanten, Palette <=8 Toene je Sprite. AK: 16/16 Zellen ohne Zellkante (Bleed 0), Content-Fill je Sheet im Band zur gemessenen Figur (kein >5%-Ueberschuss), Hashes anderer Typ-Dirs unveraendert, 96px/4x4 unveraendert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:09:53Z",
+          "by": "build",
+          "text": "gemergt f108b0591 (lane #32638): Merge-Argus 16:09Z, Rebase 755b8effc, Gates build rc=0 / 55 Tests gruen / ASTC 4x4 7.078.048 B; 3D-Kontrollshots shots/merge-m11-assets-gegner-harpy-imp-groesse-3d-*.png (Harpy+Imp sichtbar)"
+        }
+      ],
+      "created": "2026-12-01T17:09:43Z",
+      "updated": "2026-12-01T17:09:53Z"
+    },
+    {
+      "id": 33140,
+      "title": "m11-assets-gegner-harpy-imp-groesse K3 TEST: Pins Bleed/Fill/Hashes/Layout",
+      "description": "TEST tests/m11-gegner-harpy-imp-groesse.test.ts pinnt: (a) 16 Zellen beider Sheets beruehren Ober-/Unterkante nicht (Bleed 0), (b) Content-Fill je Sheet im Toleranzband zur gemessenen Figur (kein >5%-Ueberschuss), (c) Hashes der uebrigen Typ-Verzeichnisse unveraendert (Liste im Test), (d) Zellzahl/Layout 96px + Figuren-Anzahl unveraendert. AK: npx vitest run tests/m11-gegner-harpy-imp-groesse.test.ts gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:09:53Z",
+          "by": "build",
+          "text": "gemergt f108b0591 (lane #32639): Merge-Argus 16:09Z, Rebase 755b8effc, Gates build rc=0 / 55 Tests gruen / ASTC 4x4 7.078.048 B; 3D-Kontrollshots shots/merge-m11-assets-gegner-harpy-imp-groesse-3d-*.png (Harpy+Imp sichtbar)"
+        }
+      ],
+      "created": "2026-12-01T17:09:43Z",
+      "updated": "2026-12-01T17:09:53Z"
+    },
+    {
+      "id": 33141,
+      "title": "m11-assets-gegner-harpy-imp-groesse K4 NACHHER: Probe + Gates + AD",
+      "description": "NACHHER: gleiche frozen Probe fuer harpy+imp. AK: beide innerhalb +-2,2% des Groessenbands, 0 JS-Fehler, tsc rc=0, build rc=0, Suite gruen; AD >=4/5 auf In-Game-Kontaktbogen (harpy/imp gleich gross wie Nachbarn, Silhouette nicht angeschnitten); Shots in shots/abnahme/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:09:53Z",
+          "by": "build",
+          "text": "gemergt f108b0591 (lane #32640): Merge-Argus 16:09Z, Rebase 755b8effc, Gates build rc=0 / 55 Tests gruen / ASTC 4x4 7.078.048 B; 3D-Kontrollshots shots/merge-m11-assets-gegner-harpy-imp-groesse-3d-*.png (Harpy+Imp sichtbar)"
+        }
+      ],
+      "created": "2026-12-01T17:09:43Z",
+      "updated": "2026-12-01T17:09:53Z"
+    },
+    {
+      "id": 33142,
+      "title": "m11-assets-gegner-harpy-imp-groesse K5 DOKU + .lane-done",
+      "description": "DOKU docs/lanes/m11-assets-gegner-harpy-imp-groesse.md: Ursache, Zuschnitt-Parameter, Vorher/Nachher-Tabelle (gleiche frozen Probe), AD-Urteil, offene Punkte + .lane-done (5-10 Zeilen). AK: Doku committed, .lane-done committed, Board K0-K5 done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:09:53Z",
+          "by": "build",
+          "text": "gemergt f108b0591 (lane #32641): Merge-Argus 16:09Z, Rebase 755b8effc, Gates build rc=0 / 55 Tests gruen / ASTC 4x4 7.078.048 B; 3D-Kontrollshots shots/merge-m11-assets-gegner-harpy-imp-groesse-3d-*.png (Harpy+Imp sichtbar)"
+        }
+      ],
+      "created": "2026-12-01T17:09:43Z",
+      "updated": "2026-12-01T17:09:53Z"
     }
   ]
 }
