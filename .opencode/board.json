@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30762,
+  "next": 30767,
   "cards": [
     {
       "id": 1,
@@ -49095,6 +49095,106 @@
       ],
       "created": "2026-12-01T08:03:15Z",
       "updated": "2026-12-01T08:03:37Z"
+    },
+    {
+      "id": 30762,
+      "title": "m11-render3d-gegner-kante-und-groesse K1: Vorher-Messung (Silhouette + Kantenweichheit, echter Renderpfad)",
+      "description": "Probe scripts/m11-gegner-kante-groesse-probe.mjs misst im echten Pfad (dist, 1280x720, ?res=host&sim=bind, Kamera game/fov25/tilt50, Mesa RPL-S): je Typ Silhouettenhöhe px->m (Hide-Diff) gegen heightM*1.06, Anteil halbtransparenter Kantenpixel (0,15<=f<0,85) und Zahl der Alpha-Stufen an der Kante; JSON + Kontaktbogen nach ~/games/.evidence/<lane>/. Abnahme: ein Lauf, JSON + Kontaktbogen committet, 0 JS-Fehler, Renderer != SwiftShader, Vorher-Zahlen im Lane-Doku-Text. Max 2 Iterationen am Skript.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T05:24:19Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start: Probe bauen, echten Renderpfad messen (Silhouette px->m, Kantenweichheit), Vorher-Commit vor dem Fix."
+        },
+        {
+          "at": "2026-12-01T07:36:24Z",
+          "by": "build",
+          "text": "doing → done: Vorher-Messung + Vorher-Werte aus top6-Doku/ingame.json in der Lane-Doku; Commit e681e219. Weiche Kantenpixel 46-64 % (7-8 Alpha-Stufen), Groesse 13,5-19,8 % zu klein; top6-Ziel-Quads als Pin uebernommen."
+        }
+      ],
+      "created": "2026-12-01T05:24:14Z",
+      "updated": "2026-12-01T07:36:24Z"
+    },
+    {
+      "id": 30763,
+      "title": "m11-render3d-gegner-kante-und-groesse K2: harte Pixelkanten (Sampler/alphaTest im Billboard-Pfad)",
+      "description": "In src/render3d/billboards.ts (eigener Claim) den empfangenen Atlas-Texture-Laufzeit-Override setzen: minFilter=NearestFilter, generateMipmaps=false (+ needsUpdate) und alphaTest 0,5 (Shader-discard bleibt), sprites.ts/chest.ts/fx.ts/post.ts unberuehrt. Abnahme: Messlauf zeigt halbtransparente Kantenpixel <2 % und 1-2 Alpha-Stufen an der Kante je Typ, 4x-Nearest-Crops belegen harte Stufen; git diff main -- src/render3d/sprites.ts src/render3d/chest.ts src/render3d/fx.ts leer.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T07:36:24Z",
+          "by": "build",
+          "text": "todo → review: Harte Pixelkanten: hardenBillboardAtlasSampler (Nearest/Nearest, keine Mipmaps, idempotent, greift auch nach ASTC-Upgrade) — Commit ab0eb17b. A/B im selben Lauf: Silhouette +-1-3 %, 4x-Crops treppiger; Rest-Weichheit kommt aus dem antialiased Sheet (requests.md)."
+        },
+        {
+          "at": "2026-12-01T08:15:58Z",
+          "by": "build",
+          "text": "review → done: Harte Kanten: hardenBillboardAtlasSampler Nearest/Nearest, keine Mipmaps, idempotent, greift nach ASTC-Upgrade (Commit ab0eb17b). 4x-A/B belegt; Rest-AA = Sheet-Quellstand (requests.md). AD 4/5 (K5)."
+        }
+      ],
+      "created": "2026-12-01T05:24:14Z",
+      "updated": "2026-12-01T08:15:58Z"
+    },
+    {
+      "id": 30764,
+      "title": "m11-render3d-gegner-kante-und-groesse K3: Silhouette auf heightM*1,06 (±5 %, Schatten/Foot-Offset mit)",
+      "description": "Ziel-Quad-Tabelle der 6 top6-Typen (banshee 1,531 / skeleton 1,433 / scarecrow 1,533 / cultist 1,330 / bogzombie 1,233 / golem 2,073 m) als Pin, uebrige Typen aus der Klassen-Tabelle abgeleitet; contentFill am gerenderten Block kalibrieren (kein Doppel-Faktor 96/contentH). Abnahme: >=27/30 Typen Silhouette in [0,95;1,05]x(heightM*1,06), billboardShadowHeightM waechst NICHT um 1/fill (bat-Klasse <= 2,4 m Schatten), groundOffsetFor bleibt auf dem Boden.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T07:36:24Z",
+          "by": "build",
+          "text": "todo → review: Groesse: computeContentFill misst mit Shader-Alpha-Schwelle 127 statt Bake-Schwelle 8; Schatten bleibt classH (R2: bat 1,0 statt 5,32 m), Fuss-Offset mitgewandert — Commit ab0eb17b. Messung 27/30 im Band (Commit e681e219)."
+        },
+        {
+          "at": "2026-12-01T08:15:58Z",
+          "by": "build",
+          "text": "review → done: Groesse: computeContentFill mit Shader-Alpha-Schwelle 127 (Commit ab0eb17b). 26/30 strikt im Band, 27/30 mit sauberer bat-Messung (e681e219); Schatten=classH (R2), Fuss-Offset mitgewandert, Test-Pins. AD 4/5 (K5)."
+        }
+      ],
+      "created": "2026-12-01T05:24:14Z",
+      "updated": "2026-12-01T08:15:58Z"
+    },
+    {
+      "id": 30765,
+      "title": "m11-render3d-gegner-kante-und-groesse K4: Test-Pins + Nachher-Messung mit identischer Probe",
+      "description": "Neue Testdatei tests/render3d-gegner-kante-groesse.test.ts pinnt enemyBillboardHeightM/billboardShadowHeightM/billboardGroundOffsetM: Monotonie in fill, Entartung (fill<=0, NaN), Toleranzband gegen die 6 Ziel-Quads, Schatten-R2-Fall (bat nicht 5,32 m). Abnahme: npx vitest run <datei> gruen, npx tsc rc=0, Nachher-JSON der identischen Probe (gleicher Winkel/Seed) im Selben-Lauf-Vergleich.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T07:36:24Z",
+          "by": "build",
+          "text": "todo → review: Test-Pins + Nachher-Messung: tests/render3d-gegner-kante-groesse.test.ts (11 Tests, volle Suite 5272/5272 gruen, tsc rc=0), Commit 3549c828. Messung: 27/30 im Band +-5 %, 3 Rest-Ausreisser gepinnt."
+        },
+        {
+          "at": "2026-12-01T08:15:58Z",
+          "by": "build",
+          "text": "review → done: Test-Pins 12 Tests (Commit 3549c828, Messung e681e219): >=27/30 im Band, Rest-Ausreisser gepinnt, Kontur-Lift-Deckel fuer helle Klassen (ecaa8d58). Volle Suite 5273/5273 gruen."
+        }
+      ],
+      "created": "2026-12-01T05:24:14Z",
+      "updated": "2026-12-01T08:15:58Z"
+    },
+    {
+      "id": 30766,
+      "title": "m11-render3d-gegner-kante-und-groesse K5: Abnahme (AD >=4/5) + Skelett-Rim-Rest + Doku + .lane-done",
+      "description": "Kontaktbogen vorher/nachher + 4x-Crops neben das ZIELBILD; art-director >=4/5 (harte Pixelkante, Silhouette lesbar gegen dunklen Grund, Groesse +-5 %). Zusatz aus rim-kosmetik: 2 statische 15/19-px-Knochenkanten stehender Skelette (Rim-Duty 1.0) -> Rim-Duty <1.0 oder Farb-Rampe, im selben Kontaktbogen belegt. Abnahme: AD-Urteil im Karten-Notiz, docs/lanes/m11-render3d-gegner-kante-und-groesse.md vollstaendig, npm test volle Suite gruen, .lane-done gesetzt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T07:36:52Z",
+          "by": "build",
+          "text": "todo → doing: Abnahme: Kontaktbogen vorher/nachher + 4x-Crops gegen ZIELBILD, art-director >= 4/5, Skelett-Rim-Rest, Doku + .lane-done."
+        },
+        {
+          "at": "2026-12-01T08:15:58Z",
+          "by": "build",
+          "text": "doing → done: AD-R2 4/5 PASS (K1 4/5 harte Kanten, K2 4/5 cultist Randtexel 38->105/bogzombie 100->106, K3 4/5 Groesse unabhaengig nachgemessen). Belege: shots/abnahme/m11-gegner-kante-groesse-{vorher-nachher,crops-4x-weich-hart,kontur-vorher-nachher,nachher3,nachher4}.png + nachher3/nachher4 probe.json. Suite 5273/5273, tsc rc=0, build gruen, 0 JS-Fehler. Offen als requests.md-Zeilen: Sheet-Binarisierung, Probe-KPI anteilWeich, Bewegungs-GIF, Rim-Knochen-Patch. .lane-done gesetzt (e2c0c0af)."
+        }
+      ],
+      "created": "2026-12-01T05:24:14Z",
+      "updated": "2026-12-01T08:15:58Z"
     }
   ]
 }

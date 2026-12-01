@@ -220,6 +220,47 @@ export const BILLBOARD_NIGHT_FLOOR_TINT: Readonly<[number, number, number]> = [0
 /** Zusätzliche Kontur-Stärke an der Alpha-Kante (zur Basis-Rim-Stärke 0.12). */
 export const BILLBOARD_NIGHT_RIM_STRENGTH = 0.06;
 
+// ── Kontur-Lift für sehr dunkle Klassen (Lane m11-render3d-gegner-kante-und-groesse, K5) ──
+// AD-Befund (K5-R1, 3/5): cultist (dunkles Violett) und bogzombie (Oliv) lösen
+// sich vor dem Moor-Boden auf (Figur-Median 33/42 vs Boden-Median 42; 70-75 %
+// der Figurpixel liegen innerhalb ±10 Luma des Bodens). Ursache ist NICHT der
+// Sampler (K2 belegt) sondern fehlender Kontrast: der Rim oben ist an rimF
+// gekoppelt und im Laternenkreis (distH < BILLBOARD_LANTERN_RADIUS) exakt 0 —
+// dort hatte eine dunkle Figur gar keine abhebende Kante.
+// Hebel: luma-gekoppelter Kontur-Lift (1-2 Texel), der NUR sehr dunkle Körper
+// voll trifft. Bei lfBaseLuma >= HI ist der Term exakt 0; im Übergang
+// (0,025–0,07, dort liegen skeleton/banshee mit ~0,05) bleibt ein abklingender
+// 1-Texel-Ring — gemessen +1,1 (skeleton) / +0,3 (banshee) Luma im Figuren-
+// Mittel, im 4x als blasser Sprenkelring sichtbar, kein Neon/Detailverlust
+// (AD-R2). Der Körper selbst bleibt in jedem Fall unverändert.
+/** Luma (linear, vor Rim/Pools), ab der der Kontur-Lift aus ist (helle Klassen). */
+export const BILLBOARD_DARK_EDGE_LUMA_HI = 0.07;
+/** Luma, unter der der Lift voll wirkt (cultist ~0,013 / bogzombie ~0,031). */
+export const BILLBOARD_DARK_EDGE_LUMA_LO = 0.025;
+/** Zusatz-Luma an der Kontur (linear). Hergeleitet wie der Nacht-Floor: Ziel
+ *  Final-sRGB ≈ 0,31 an der Kante (≈ 81/255) gegen Boden 42/255 ⇒ Δ ≈ +0,15;
+ *  inverse Post-Kette 1,25·l^0,4545 − 0,125 = 0,31 ⇒ l ≈ 0,09. */
+export const BILLBOARD_DARK_EDGE_STRENGTH = 0.09;
+/** Anteil des zweiten Kantenrings (2 Atlas-Texel ≈ 1 Bild-px bei ~0,5 px/Texel). */
+export const BILLBOARD_DARK_EDGE_RING2 = 0.65;
+
+/**
+ * Rein (Test K5): Kontur-Lift-Faktor eines Pixels. `luma` = lfBaseLuma
+ * (linear, vor Rim), `isEdge`/`isEdge2` = 0/1 wie im Shader (1 bzw. 2 Texel
+ * von der Alpha-Kante). 0 ab HI (helle Körper), 1 für sehr dunkle; dazwischen
+ * klingt der Term ab (skeleton/banshee ~0,05 ⇒ ~40 % Stärke, nur an der Kante).
+ */
+export function billboardDarkEdgeTerm(
+  luma: number, isEdge: number, isEdge2: number,
+): number {
+  if (!(isEdge > 0 || isEdge2 > 0)) return 0;
+  const d = (BILLBOARD_DARK_EDGE_LUMA_HI - BILLBOARD_DARK_EDGE_LUMA_LO);
+  const t = Math.min(1, Math.max(0, (luma - BILLBOARD_DARK_EDGE_LUMA_LO) / d));
+  const dark = 1 - t * t * (3 - 2 * t); // 1 - smoothstep(LO, HI, luma)
+  return dark * Math.max(isEdge, BILLBOARD_DARK_EDGE_RING2 * isEdge2)
+    * BILLBOARD_DARK_EDGE_STRENGTH;
+}
+
 // ── 2-px-Rim im DOF-Randband (Lane m11-render3d-nachtsilhouette-dof-rand, K2) ──
 // Offener Punkt der nachtsilhouette-Lane (K4): die DOF-Bande der Post-Pipeline
 // wäscht 1–2-px-Strukturen am oberen/unteren Bildrand aus — die Kontur verliert
@@ -530,6 +571,52 @@ export const HEIGHT_BY_CLASS: ReadonlyMap<string, number> = new Map([
 // ───────────────────────────────────────────────────────────────────────────
 export const ENEMY_ENVELOPE_TARGET_FACTOR = 1.06;
 
+/**
+ * Kante (Lane m11-render3d-gegner-kante-und-groesse K2): Alpha-Test des
+ * Billboard-Shaders. Der Shader verwirft alles unter dieser Deckung
+ * (`discard`), es gibt kein Blending — die Silhouettenkante ist damit
+ * grundsaetzlich binaer. Der Defekt (AD-Nebenbefund 2026-12-01: weiche,
+ * halbtransparente Raender an Haenden/Schweif/Aermeln) kam aus dem
+ * MINIFIKATIONS-Sampler: `magFilter` war schon Nearest, `minFilter` lief als
+ * `LinearMipmapLinear` mit Mipmaps. Bei ~66 Bild-px aus einer 96er-Zelle
+ * mittelt die Mip-Kette Alpha UND Farbe ueber Nachbartexel → duenne
+ * Gliedmassen fallen unter den Test, die Kante bekommt eine Mischrampe.
+ * Der Billboard-Pfad besitzt das Material, also erzwingt er den harten
+ * Vertrag auf der Textur, die er tatsaechlich sampled (auch nach dem
+ * asynchronen ASTC-Upgrade in sprites.ts, das die Textur austauscht).
+ */
+export const BILLBOARD_ALPHA_TEST = 0.5;
+
+/** Alpha-Byte-Schwelle, ab der ein Texel GEZEICHNET wird (a >= 128 ≙ 0,502).
+ *  Der Fill wird mit genau dieser Schwelle gemessen (K3): die Fuellung, die
+ *  die Groessen-Kompensation teilt, muss die GEZEICHNETE Silhouette sein. */
+export const BILLBOARD_ALPHA_TEST_BYTE = Math.round(BILLBOARD_ALPHA_TEST * 255) - 1; // 127
+
+/**
+ * Harter Sampler-Vertrag fuer den Gegner-Atlas (K2): Vergroesserung UND
+ * Verkleinerung Nearest, keine Mipmaps. Mutiert die uebergebene Textur
+ * (Eigentum des Billboard-Layers zur Laufzeit, sprites.ts bleibt unberuehrt)
+ * und laedt sie nur neu, wenn sich etwas geaendert hat. Rueckgabe = dieselbe
+ * Textur (Ketten-freundlich).
+ */
+export function hardenBillboardAtlasSampler<T extends THREE.Texture>(tex: T): T {
+  let dirty = false;
+  if (tex.magFilter !== THREE.NearestFilter) {
+    tex.magFilter = THREE.NearestFilter;
+    dirty = true;
+  }
+  if (tex.minFilter !== THREE.NearestFilter) {
+    tex.minFilter = THREE.NearestFilter;
+    dirty = true;
+  }
+  if (tex.generateMipmaps) {
+    tex.generateMipmaps = false;
+    dirty = true;
+  }
+  if (dirty) tex.needsUpdate = true;
+  return tex;
+}
+
 /** Rein (Test K4): Ziel-Höhe der sichtbaren Silhouetten-Hüllkurve in Metern. */
 export function enemyEnvelopeHeightM(classHeightM: number): number {
   return classHeightM * ENEMY_ENVELOPE_TARGET_FACTOR;
@@ -575,10 +662,14 @@ export function billboardShadowHeightM(
  *   bottomPadFrac = leere Zeilen unter dem Körper / Zellhöhe
  * Bewusst frei von WebGL, damit der Byte-Scan (und die Falle „Blockkante statt
  * Zellkante“ — WIP-Fehler, der alle Klassen 4× zu groß skalierte) als reine
- * Funktion getestet werden kann. Alpha-Schwelle > 8 wie im Bake-Pfad.
+ * Funktion getestet werden kann. `alphaThreshold` ist die Byte-Schwelle
+ * „zählt als Inhalt“: Default 8 wie im Bake-Pfad; `computeContentFill` misst
+ * mit BILLBOARD_ALPHA_TEST_BYTE (127), also der Schwelle, ab der der Shader
+ * das Texel tatsaechlich zeichnet (K3 dieser Lane).
  */
 export function measureCellContent(
   data: ArrayLike<number>, width: number, cellCol: number, cellRow: number, cell: number,
+  alphaThreshold = 8,
 ): { fill: number; bottomPadFrac: number } {
   const ox = cellCol * cell;
   const oy = cellRow * cell;
@@ -588,7 +679,7 @@ export function measureCellContent(
     const row = oy + y;
     let hit = false;
     for (let x = 0; x < cell; x++) {
-      if (data[(row * width + ox + x) * 4 + 3] > 8) { hit = true; break; }
+      if (data[(row * width + ox + x) * 4 + 3] > alphaThreshold) { hit = true; break; }
     }
     if (hit) {
       if (top < 0) top = row;
@@ -726,7 +817,7 @@ void main() {
   // flipY=false → Canvas-Zeile 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
   vec2 uvCell = cellPx / edge + vec2(mx, 1.0 - vUv.y) / edge;
   vec4 c = texture2D(uAtlas, uvCell);
-  if (c.a < 0.5) discard; // Alpha-Test, kein Blending
+  if (c.a < ${BILLBOARD_ALPHA_TEST.toFixed(2)}) discard; // Alpha-Test, kein Blending
 
   // Bevel-Normale (K2): Silhouetten-Kanten kippen zur Außenseite → Laterne/
   // Mond treffen die zugewandte Seite (Zielbild: Licht-Seite + Schattenseite).
@@ -788,6 +879,13 @@ void main() {
   // (∝ rimF, nur außerhalb des Laternenkreises; helle Pixel bytegleich).
   col += rimF * max(0.0, ${BILLBOARD_NIGHT_FLOOR_LUMA.toFixed(4)} - lfBaseLuma)
     * vec3(${BILLBOARD_NIGHT_FLOOR_TINT.map((v) => v.toFixed(2)).join(", ")});
+  // Kontur-Lift sehr dunkler Klassen (Lane gegner-kante-und-groesse, K5):
+  // luma-gekoppelt statt rimF-gekoppelt — greift auch IM Laternenkreis, wo der
+  // Rim oben exakt 0 ist. 1-2 Texel; ab lfBaseLuma >= HI exakt 0 (helle Klassen),
+  // im Uebergang nur ein abklingender 1-Texel-Ring (AD-R2: +1,1 Luma im Mittel).
+  float lfDarkEdge = 1.0 - smoothstep(${BILLBOARD_DARK_EDGE_LUMA_LO.toFixed(3)}, ${BILLBOARD_DARK_EDGE_LUMA_HI.toFixed(3)}, lfBaseLuma);
+  col += lfDarkEdge * max(isEdge, ${BILLBOARD_DARK_EDGE_RING2.toFixed(2)} * isEdge2)
+    * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_DARK_EDGE_STRENGTH.toFixed(3)};
 
   // Türkis Licht-Pools (diese Lane K2): dieselben Pool-Uniforms wie der
   // Terrain-Pool (lights.ts WISP_GLSL/PILZ_GLSL — referenzgeteilt über
@@ -938,10 +1036,15 @@ export class BillboardLayer {
   private bottomPadByBlock: number[] = [];
   /** K4b: Flieger/Schweber je Block (Rezept-Animation procFlyFlap/procHover). */
   private hoverByBlock: boolean[] = [];
+  /** K2 (Kante): zuletzt auf den harten Sampler gebrachte Atlas-Textur —
+   *  Identitaets-Check im Frame (sprites.ts tauscht sie beim ASTC-Upgrade). */
+  private lastHardenedTexture: THREE.Texture | null = null;
 
   constructor(sim: SimView, scene: THREE.Scene) {
     this.sceneRef = scene;
     this.atlas = buildAtlasOrMock(REAL_CLASSES);
+    hardenBillboardAtlasSampler(this.atlas.texture); // K2: harte Pixelkante
+    this.lastHardenedTexture = this.atlas.texture;
     this.atlasStatus = this.atlas.status;
     this.computeContentFill();
     // Debug-/Probe-Hook (m11-render3d-billboard-probe.mjs liest den Status)
@@ -1099,7 +1202,7 @@ export class BillboardLayer {
         for (let frame = 0; frame < ATLAS_COLS; frame++) {
           const cellCol = bx * ATLAS_COLS + frame;
           const cellRow = by * ATLAS_ROWS + dir;
-          const m = measureCellContent(data, width, cellCol, cellRow, cell);
+          const m = measureCellContent(data, width, cellCol, cellRow, cell, BILLBOARD_ALPHA_TEST_BYTE);
           if (m.fill <= 0) continue;
           // Fußpunkt (K4b): Bodenrand der ZELL-POSE, die die Hüllkurve
           // definiert (höchste Silhouette = Kompositions-Pose im Bogen).
@@ -1221,6 +1324,8 @@ export class BillboardLayer {
     if (entries.length === 0) return; // alles Fallback — Atlas bleibt wie er ist
     const old = this.atlas;
     this.atlas = buildAtlasOrMock([...REAL_CLASSES, ...entries]);
+    hardenBillboardAtlasSampler(this.atlas.texture); // K2: harte Pixelkante
+    this.lastHardenedTexture = this.atlas.texture;
     this.atlasStatus = this.atlas.status;
     this.computeContentFill(); // K2: neue Sheet-Blöcke → neue Füllhöhen
     this.sheetsReady = true;
@@ -1276,6 +1381,14 @@ export class BillboardLayer {
   /** Pro Frame: Positionen/Frames aus der SimView in Instanz-Attribute schreiben. */
   update(sim: SimView, lantern: THREE.Vector3, time: number): void {
     const mat = this.mesh.material as THREE.ShaderMaterial;
+    // K2 (Kante): sprites.ts tauscht die Atlas-Textur asynchron gegen die
+    // ASTC-Variante (Mip-Kette gebacken). Der Billboard-Pfad erzwingt auf der
+    // jeweils aktiven Textur den harten Sampler — Identitaets-Check, damit
+    // nach dem Tausch kein Frame mit weicher Minifikation rendert.
+    const activeTex = mat.uniforms.uAtlas.value as THREE.Texture;
+    if (activeTex !== this.lastHardenedTexture) {
+      this.lastHardenedTexture = hardenBillboardAtlasSampler(activeTex);
+    }
     (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
     mat.uniforms.uTime.value = time;
     // K2: sparsame Pool-Bind (0 Allokation im gebundenen Zustand).
