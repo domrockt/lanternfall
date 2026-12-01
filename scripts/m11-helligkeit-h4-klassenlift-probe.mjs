@@ -569,20 +569,26 @@ const ALBEDO_FN = () => {
   return perBlock;
 };
 
-/** Schwellwert aus der gemessenen Verteilung: groesste RELATIVE Luecke der
- *  sortierten Klassen-Albedo; Schwelle = geometrisches Mittel der Luecke.
- *  Damit ist die Grenze dunkel/hell aus den Daten abgeleitet, nicht je Typ
- *  gesetzt. */
+/** Schwellwert aus der gemessenen Verteilung (2-Means auf log(Luma), Start
+ *  min/max, 64 Iterationen) — dieselbe Regel wie billboardClassAlbedoThreshold
+ *  in src/render3d/billboards.ts, hier unabhaengig aus dem Atlas-Canvas
+ *  gemessen. Rueckgabe = geometrisches Mittel der Centroids. */
 function albedoSchwelle(lumas) {
   const v = lumas.filter((x) => typeof x === "number" && x > 0).sort((a, b) => a - b);
-  if (v.length < 2) return { threshold: 0, lo: 0, hi: 0 };
-  let best = { ratio: 0, i: 0 };
-  for (let i = 1; i < v.length; i++) {
-    const ratio = v[i] / Math.max(1e-6, v[i - 1]);
-    if (ratio > best.ratio) best = { ratio, i };
+  if (v.length < 4) return { threshold: 0, c0: 0, c1: 0 };
+  let c0 = Math.log(v[0]), c1 = Math.log(v[v.length - 1]);
+  for (let it = 0; it < 64; it++) {
+    let s0 = 0, n0 = 0, s1 = 0, n1 = 0;
+    for (const x of v) {
+      const l = Math.log(x);
+      if (Math.abs(l - c0) <= Math.abs(l - c1)) { s0 += l; n0++; } else { s1 += l; n1++; }
+    }
+    if (n0 === 0 || n1 === 0) return { threshold: 0, c0: 0, c1: 0 };
+    const a = s0 / n0, b = s1 / n1;
+    if (Math.abs(a - c0) < 1e-9 && Math.abs(b - c1) < 1e-9) { c0 = a; c1 = b; break; }
+    c0 = a; c1 = b;
   }
-  const lo = v[best.i - 1], hi = v[best.i];
-  return { threshold: Math.sqrt(lo * hi), lo, hi, luecke: best.ratio };
+  return { threshold: Math.exp((c0 + c1) / 2), c0: Math.exp(c0), c1: Math.exp(c1) };
 }
 
 /** Inkrementell schreiben: ein Timeout darf die bereits gemessenen
@@ -674,17 +680,16 @@ try {
         if (!a || a.n === 0) continue;
         klassenAlbedo[s.classId] = { block: s.block, srgb: +a.srgb.toFixed(4), lin: +a.lin.toFixed(5), pixels: a.n };
       }
-      const sch = albedoSchwelle(Object.values(klassenAlbedo).map((k) => k.lin));
+      const sch = albedoSchwelle(Object.values(klassenAlbedo).map((k) => k.srgb));
       result.klassenAlbedo = klassenAlbedo;
       result.albedoSchwelle = {
-        lin: +sch.threshold.toFixed(5),
-        lo: +sch.lo.toFixed(5),
-        hi: +sch.hi.toFixed(5),
-        relativeLuecke: +sch.luecke.toFixed(3),
-        klassenDunkel: Object.keys(klassenAlbedo).filter((c) => klassenAlbedo[c].lin < sch.threshold).sort(),
-        klassenHell: Object.keys(klassenAlbedo).filter((c) => klassenAlbedo[c].lin >= sch.threshold).sort(),
+        srgb: +sch.threshold.toFixed(4),
+        centroidDunkel: +sch.c0.toFixed(4),
+        centroidHell: +sch.c1.toFixed(4),
+        klassenDunkel: Object.keys(klassenAlbedo).filter((c) => klassenAlbedo[c].srgb < sch.threshold).sort(),
+        klassenHell: Object.keys(klassenAlbedo).filter((c) => klassenAlbedo[c].srgb >= sch.threshold).sort(),
       };
-      console.log(`[probe] Albedo-Schwelle lin ${sch.threshold.toFixed(5)} (Luecke ${sch.lo.toFixed(5)}..${sch.hi.toFixed(5)} x${sch.luecke.toFixed(2)})`);
+      console.log(`[probe] Albedo-Schwelle sRGB ${sch.threshold.toFixed(4)} (${(sch.threshold * 255).toFixed(1)}/255, Centroids ${sch.c0.toFixed(3)}/${sch.c1.toFixed(3)}, dunkel ${(result.albedoSchwelle.klassenDunkel || []).length})`);
     }
     let typen = scan.filter((s) => !s.fallback && s.classId);
     if (argTypen) typen = typen.filter((s) => argTypen.includes(s.classId));
@@ -959,7 +964,7 @@ function gates(before, after) {
   // der datengetriebenen Schwelle) muessen >= 80 % ihrer Pruefungen bestehen.
   out.R1 = [];
   const albedo = after.klassenAlbedo ?? {};
-  const sch = after.albedoSchwelle?.lin ?? 0;
+  const sch = after.albedoSchwelle?.srgb ?? 0;
   for (const R of resos) {
     const aRes = after.aufloesungen?.[R];
     if (!aRes) continue;
@@ -968,10 +973,10 @@ function gates(before, after) {
       for (const st of ["lichtrand", "dof-oben"]) {
         const sa = a.stands[st];
         if (!sa || sa.dMed === undefined) continue;
-        const lin = albedo[cls]?.lin;
+        const lum = albedo[cls]?.srgb;
         out.R1.push({
           res: R, cls, stand: st, dMed: sa.dMed, bodyMed: sa.bodyMed, ringMed: sa.ringMed,
-          albedoLin: lin ?? null, dunkel: typeof lin === "number" ? lin < sch : null,
+          albedoSrgb: lum ?? null, dunkel: typeof lum === "number" ? lum < sch : null,
           pass: sa.dMed >= 8,
         });
       }

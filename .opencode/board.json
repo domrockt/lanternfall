@@ -54256,16 +54256,21 @@
       "id": 33798,
       "title": "m11-helligkeit-h4-klassenlift K0: VERIFY-FIRST Probe + VORHER-Baseline",
       "description": "h3-Probe (Branch 9b8fbbe4b) als scripts/m11-helligkeit-h4-klassenlift-probe.mjs mit vorab fixierten Gates uebernehmen; VORHER auf main messen (1280x720 + 2560x1600 + m25 optional), JSON+Shots nach ~/games/.evidence/, 0 JS-Fehler + Renderer-String. Abnahme: probe.json vorhanden, Gates-Tabelle dokumentiert, Commit. Zeitbox 20 min, keine Produktionsdatei aendern.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T20:23:16Z",
           "by": "build",
           "text": "todo → doing: K0 VERIFY-FIRST: h3-Probe uebernehmen + VORHER-Baseline auf main (Zeitbox 20 min)."
+        },
+        {
+          "at": "2026-12-01T20:30:28Z",
+          "by": "build",
+          "text": "doing → review: K0 PASS: Probe mit h3-Methode + Albedo/R1-Gate; VORHER main 30/30 Klassen, jsErrors [], Renderer ANGLE Intel Mesa RPL-S, Szene-lumaMean 55,69/55,82. Belege ~/games/.evidence/m11-helligkeit-h4-klassenlift/vorher/ + shots/abnahme/m11-helligkeit-h4-vorher-*. Commit 4d86ffec1."
         }
       ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T20:23:16Z"
+      "updated": "2026-12-01T20:30:28Z"
     },
     {
       "id": 33799,
@@ -54277,10 +54282,15 @@
           "at": "2026-12-01T20:29:57Z",
           "by": "build",
           "text": "todo → doing: K1: h3-Hebel uebernehmen (Diff apply), dann Albedo-Klassifikation (2-Means log-sRGB, Schwelle aus Messung) + Lift nur dunkle Klassen + Luma-Obergrenze."
+        },
+        {
+          "at": "2026-12-01T20:30:28Z",
+          "by": "build",
+          "text": "K1: h3-Diff appliziert (Commit 2ebb6e2c7), tsc rc=0. Jetzt Klassifikation + Lift-Gate."
         }
       ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T20:29:57Z"
+      "updated": "2026-12-01T20:30:28Z"
     },
     {
       "id": 33800,

@@ -35,6 +35,7 @@ import {
   ATLAS_DIRS,
   ATLAS_ROWS,
   AtlasClassInput,
+  atlasCellOrigin,
   BillboardAtlas,
   buildBillboardAtlas,
   CELL,
@@ -433,10 +434,16 @@ export const BILLBOARD_LANTERN_FIGURE_LUMA = 0.05;
  *  (AD-Korrektur 2): ein Faktor erhaelt den Binnenkontrast exakt (Steigung 1
  *  im linearen Band; 8-bit-std steigt mit F^0,4545), waehrend ein Floor die
  *  Flaeche auf einen Wert zieht (innerStd 105/120 FAIL der Vorlage).
- *  Herleitung: Vorher-Koerper am Lichtrand 28–36/255 ⇒ l ≈ 0,024–0,036;
+ *  Herleitung (h3): Vorher-Koerper am Lichtrand 28–36/255 ⇒ l ≈ 0,024–0,036;
  *  Ziel ≥ Ring(≈66)+8 = 74/255 ⇒ l_ziel ≈ 0,109 (Post-Grade + Exposure-
- *  Gate 0,28/0,33). Faktor = 0,109/0,024 ≈ 4,5 → 5,0 mit 3% Reserve. */
-export const BILLBOARD_MOON_DARK_LIFT = 5;
+ *  Gate 0,28/0,33). Faktor = 0,109/0,024 ≈ 4,5.
+ *  Herleitung (h4, klassenbedingter Lift): der Lift greift NUR noch auf
+ *  Klassen mit dunkler Albedo (s. BILLBOARD_CLASS_*). Deren Koerper liegt
+ *  vorher bei 25–36/255 (linear 0,010–0,024); Ziel ≥ 74/255 (linear ≈ 0,10
+ *  nach Post-Gate) ⇒ Faktor = 0,10/0,012 ≈ 8,3 → 8. Das Neon-Risiko der h3
+ *  (helle Klassen 145–164/255) ist durch das Klassen-Gate ausgeschlossen;
+ *  zusaetzlich kappt BILLBOARD_CLASS_LIFT_CEIL_LUMA jeden Pixel auf 140/255. */
+export const BILLBOARD_MOON_DARK_LIFT = 8;
 /** Weiches Ausblenden des Lifts ueber die Toon-Stufengrenze (Soft-Knee auf
  *  der Stufe, nicht auf der Luma — deshalb kein Detailverlust). */
 export const BILLBOARD_MOON_LIFT_STEP_HI = 0.5;
@@ -467,6 +474,123 @@ export function billboardMoonKeyTerm(ndl: number, rimF: number, isEdge: number):
   if (!(rimF > 0) || !(isEdge > 0)) return 0;
   const t = Math.min(1, Math.max(0, (ndl - 0.5) / 0.3));
   return rimF * t * t * (3 - 2 * t) * BILLBOARD_MOON_KEY_STRENGTH;
+}
+
+// ── Klassenbedingter Lift (Lane m11-render3d-helligkeit-nachbesser-h3-klassenlift, K1) ──
+// h3-Restpunkt: der Luma-Gate (per Pixel) blendete den x5-Lift auf hellen
+// Klassen aus (innerStd skeleton 34,8→26,2, wisp 20,3→17,3) und liess ihn auf
+// den dunklen Klassen an der hellen Toon-Stufe aus (Körper−Ring < 8). Deshalb
+// jetzt eine KLASSEN-Klassifikation aus der gemessenen Albedo-Luma:
+//   dunkle Klasse → Lift auf ALLEN Toon-Stufen (Faktor 8), helle Klasse →
+//   exakt 1,0 (bytegleich zum Vorher-Stand, kein innerStd-Verlust).
+/** Max. Atlas-Bloecke im Uniform-Array (Atlas heute 6×6 = 36 Bloecke, Reserve). */
+export const BILLBOARD_CLASS_LUMA_MAX = 64;
+/** Obergrenze des Koerper-Pixels nach dem Lift, linear.
+ *  G4 verlangt Koerper-Mittel ≤ 140/255 (sRGB); (140/255)^2,2 ≈ 0,258 ist
+ *  dieselbe Grenze in linear (Post rechnet 1/2,2). Der Lift wird pixelweise
+ *  so gekappt, dass kein Pixel darueber liegt → das Mittel kann das Tor nicht
+ *  reissen, egal wie hoch der Faktor ist. */
+export const BILLBOARD_CLASS_LIFT_CEIL_LUMA = Math.pow(140 / 255, 2.2);
+/** Relative Breite des Uebergangs der Klassenschwelle (1,0..1,12 × Schwelle). */
+export const BILLBOARD_CLASS_THRESHOLD_SPAN = 0.12;
+/** Mindest-Relativabstand der beiden Albedo-Cluster (log): darunter gilt die
+ *  Verteilung als nicht trennbar → Schwelle 0 = kein Lift (alter Zustand). */
+export const BILLBOARD_CLASS_MIN_SPLIT = 0.15;
+
+/**
+ * Rein (Test K2): Schwelle dunkel/hell aus den gemessenen Klassen-Albedo-Lumas
+ * (8-bit-sRGB-Luma 0..1). 2-Means auf log(Luma), Start = min/max, feste 64
+ * Iterationen (deterministisch, keine Zufallswerte). Rueckgabe = geometrisches
+ * Mittel der beiden Centroids. Damit kommt die Grenze AUS DER VERTEILUNG, es
+ * gibt keinen Magic-Wert je Gegnertyp. 0 = keine trennbare Verteilung.
+ */
+export function billboardClassAlbedoThreshold(lumas: readonly number[]): number {
+  const v = lumas.filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
+  if (v.length < 4) return 0;
+  let c0 = Math.log(v[0]);
+  let c1 = Math.log(v[v.length - 1]);
+  for (let it = 0; it < 64; it++) {
+    let s0 = 0, n0 = 0, s1 = 0, n1 = 0;
+    for (const x of v) {
+      const l = Math.log(x);
+      if (Math.abs(l - c0) <= Math.abs(l - c1)) { s0 += l; n0++; } else { s1 += l; n1++; }
+    }
+    if (n0 === 0 || n1 === 0) return 0;
+    const n0c = s0 / n0;
+    const n1c = s1 / n1;
+    if (Math.abs(n0c - c0) < 1e-9 && Math.abs(n1c - c1) < 1e-9) { c0 = n0c; c1 = n1c; break; }
+    c0 = n0c;
+    c1 = n1c;
+  }
+  if (Math.abs(c0 - c1) < BILLBOARD_CLASS_MIN_SPLIT) return 0;
+  return Math.exp((c0 + c1) / 2);
+}
+
+/**
+ * Rein (Test K2): Klassen-Gate 1 = Lift voll (dunkle Albedo), 0 = keine
+ * Aufhellung (helle Klasse, bytegleich). Zwischen 1,0 und 1,12 × Schwelle
+ * klingt das Gate ab. threshold ≤ 0 (nicht trennbar) ⇒ 0 = kein Lift, statt
+ * blind aufzuhellen (G4-Schutz).
+ */
+export function billboardClassLiftGate(classAlbedoLuma: number, threshold: number): number {
+  if (!(threshold > 0) || !(classAlbedoLuma > 0)) return 0;
+  return 1 - smoothstep01(threshold, threshold * (1 + BILLBOARD_CLASS_THRESHOLD_SPAN), classAlbedoLuma);
+}
+
+/**
+ * Rein (Test K2): multiplikativer Klassen-Lift — GLSL-Spiegel von
+ * `1 + (LIFT−1)·gate·max(1−smoothstep(0.36,0.50,light), gate)`. Dunkle
+ * Klassen: Faktor LIFT auf allen Toon-Stufen (genau die h3-Luecke an der
+ * hellen Stufe). Helle Klassen: exakt 1. Zwischenband: nur die dunkle Stufe.
+ */
+export function billboardMoonClassLift(
+  classAlbedoLuma: number, threshold: number, light: number,
+): number {
+  const gate = billboardClassLiftGate(classAlbedoLuma, threshold);
+  if (gate <= 0) return 1;
+  const stepDark = 1 - smoothstep01(BILLBOARD_MOON_LIFT_STEP_LO, BILLBOARD_MOON_LIFT_STEP_HI, light);
+  const mask = Math.max(stepDark, gate);
+  return 1 + (BILLBOARD_MOON_DARK_LIFT - 1) * gate * mask;
+}
+
+/**
+ * Rein (Test K2): G4-Deckel — begrenzt den Lift so, dass `baseLuma · Faktor`
+ * ≤ BILLBOARD_CLASS_LIFT_CEIL_LUMA bleibt (nie unter 1 = kein Abdunkeln).
+ */
+export function billboardLiftCeil(factor: number, baseLuma: number): number {
+  if (!(factor > 1)) return factor;
+  const cap = BILLBOARD_CLASS_LIFT_CEIL_LUMA / Math.max(baseLuma, 1e-4);
+  return Math.min(factor, Math.max(1, cap));
+}
+
+/**
+ * Mittel der Albedo-Luma eines Atlas-Blocks (8-bit-sRGB-Luma 0..1, nur
+ * Alpha-Pixel) — Grundlage der Klassen-Klassifikation. Einmal beim Atlas-Bau
+ * (nicht im Frame); leerer Block → 0.
+ */
+export function measureBlockAlbedoLuma(
+  data: Uint8Array | Uint8ClampedArray,
+  width: number,
+  blocks: number,
+  block: number,
+  alphaByte = BILLBOARD_ALPHA_TEST_BYTE,
+): number {
+  let sum = 0;
+  let n = 0;
+  for (let dir = 0; dir < ATLAS_DIRS; dir++) {
+    for (let frame = 0; frame < ATLAS_COLS; frame++) {
+      const { px, py } = atlasCellOrigin(block, frame, dir, blocks);
+      for (let y = 0; y < CELL; y++) {
+        for (let x = 0; x < CELL; x++) {
+          const i = ((py + y) * width + (px + x)) * 4;
+          if (data[i + 3] < alphaByte) continue;
+          sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+          n++;
+        }
+      }
+    }
+  }
+  return n > 0 ? sum / (n * 255) : 0;
 }
 
 /**
@@ -859,6 +983,8 @@ uniform vec4 uWispLights[${WISP_LIGHT_COUNT}]; // xyz Position, w Intensität (0
 uniform float uWispRadius;
 uniform vec4 uPilzLights[${PILZ_LIGHT_COUNT}]; // xyz Position, w Faktor (0..1) — referenzgeteilt mit lights.ts
 uniform float uPilzRadius;
+uniform float uClassLuma[${BILLBOARD_CLASS_LUMA_MAX}]; // Albedo-Luma je Atlas-Block (0..1 sRGB)
+uniform float uClassThresh; // Schwelle dunkel/hell aus der Verteilung (2-Means log)
 varying vec2 vUv;
 varying vec3 vData; // block, frame, facing
 varying float vNdcY; // Screen-Y in NDC (diese Lane K2: DOF-Randband-Spiegel)
@@ -906,37 +1032,42 @@ void main() {
   // warm nahe Laterne, kühl in der Ferne
   vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
   vec3 col = pow(c.rgb, vec3(2.2)) * lightAll * tint; // Palette → linear (Post macht 1/2.2)
-  // AD-Korrektur 3 (diese Lane K3): Laternenlicht auf die Figur — NUR Farbton
-  // (warm) innerhalb des BESTEHENDEN Kreises; der Radius bleibt 2,45 m
-  // (lantern ist am/ausserhalb R exakt 0), kein neuer Floor. Die Helligkeit
-  // im Kreis liefert der Soft-Knee unten (Guard: keine Figur > 25 Luma unter
-  // ihrem Ring, K4).
-  float lfLampWarm = clamp(lantern * 5.0, 0.0, 0.6);
+  // K1 (h4, klassenbedingter Lift): Albedo-Luma der KLASSE aus dem Atlas
+  // (CPU-Mittel je Block, uClassLuma) gegen die datengetriebene Schwelle
+  // (2-Means auf log, uClassThresh). Nur dunkle Klassen werden aufgehellt —
+  // helle Klassen bleiben bytegleich (behebt den innerStd-Verlust der h3:
+  // skeleton 34,8→26,2, wisp 20,3→17,3).
+  float lfClassLuma = uClassLuma[int(clamp(block + 0.5, 0.0, ${(BILLBOARD_CLASS_LUMA_MAX - 1).toFixed(1)}))];
+  float lfClassDark = 0.0;
+  if (uClassThresh > 0.0) {
+    lfClassDark = 1.0 - smoothstep(uClassThresh, uClassThresh * ${(1 + BILLBOARD_CLASS_THRESHOLD_SPAN).toFixed(2)}, lfClassLuma);
+  }
+  // AD-Korrektur 3 (h3 K3): Laternenlicht auf die Figur — NUR Farbton (warm)
+  // innerhalb des BESTEHENDEN Kreises (Radius 2,45 m unveraendert) und nur auf
+  // dunklen Klassen (helle bytegleich).
+  float lfLampWarm = clamp(lantern * 5.0, 0.0, 0.6) * lfClassDark;
   col = mix(col, col * vec3(1.18, 1.0, 0.78), lfLampWarm);
   // Nacht-Floor-Basis (Vorgaenger-Lane): Körper-Luma VOR Rim/Pools — der Floor
   // liftet nur, was nach Mond-Toon fast schwarz blieb (siehe Term unten).
   float lfBaseLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  // AD-Korrektur 1+2 (diese Lane K3): KEIN additiver Floor (H2 rueckgebaut).
-  // Stattdessen ein multiplikativer Lift NUR der dunkelsten Toon-Stufe,
-  // gewichtet mit der Mondseite (ndl): Faktor 1 + (LIFT-1) * stepDark * side.
-  // Ein Faktor erhaelt den Binnenkontrast (Steigung 1 linear, 8-bit-std
-  // steigt mit F^0.4545) — anders als ein Floor, der die Flaeche flach zieht.
-  // Das Ausblenden ueber die Stufengrenze (0.36..0.50) ist das "Soft-Knee".
-  // LUMA-GATE (G4-Befund K4-Lauf): nur dunkle Koerper (lfBaseLuma < 0,06..0,10)
-  // verstaerken — sonst treibt der Faktor helle Klassen (banshee/scarecrow/
-  // ghoul) ueber das Neon-Tor (silLuma max 0,55). Helle Koerper bytegleich.
+  // AD-Korrektur 1+2 (h3 K3) + K1 (h4): multiplikativer Lift, KEIN additiver
+  // Floor. Dunkle Albedo-Klassen: Faktor auf ALLEN Toon-Stufen (h3 griff nur
+  // auf der dunkelsten Stufe und verfehlte dort Körper−Ring ≥ 8 an der hellen
+  // Stufe), helle Klassen exakt 1. Ein Faktor erhaelt den Binnenkontrast
+  // (Steigung 1 linear) — anders als ein Floor.
+  float lfStepDark = 1.0 - smoothstep(${BILLBOARD_MOON_LIFT_STEP_LO.toFixed(2)}, ${BILLBOARD_MOON_LIFT_STEP_HI.toFixed(2)}, light);
   float lfDarkLift = 1.0 + ${(BILLBOARD_MOON_DARK_LIFT - 1).toFixed(1)}
-    * (1.0 - smoothstep(${BILLBOARD_MOON_LIFT_STEP_LO.toFixed(2)}, ${BILLBOARD_MOON_LIFT_STEP_HI.toFixed(2)}, light))
-    * (1.0 - smoothstep(0.06, 0.10, lfBaseLuma));
+    * lfClassDark * max(lfStepDark, lfClassDark);
+  // G4-Deckel (K1): kein Pixel ueber 140/255 (linear (140/255)^2,2); das
+  // Koerper-Mittel kann das Neon-Tor damit nicht reissen.
+  lfDarkLift = min(lfDarkLift, max(1.0, ${BILLBOARD_CLASS_LIFT_CEIL_LUMA.toFixed(4)} / max(lfBaseLuma, 0.0001)));
   col *= lfDarkLift;
-  // AD-Korrektur 3 (diese Lane K3): Laternen-HELLIGKEIT auf der Figur —
-  // warmer Mindest-Lift NUR innerhalb des bestehenden 2,45-m-Kreises
-  // (lfLampIn = 0 am Rand, Radius unveraendert) und nur fuer dunkle Koerper
-  // (helle Klassen bytegleich). Guard K4: keine Figur > 25 Luma unter Ring.
-  // NACH dem Faktor-Lift, damit der Mindest-Lift nicht mitmultipliziert wird.
+  // AD-Korrektur 3 (h3 K3): Laternen-HELLIGKEIT auf der Figur — warmer
+  // Mindest-Lift NUR innerhalb des bestehenden 2,45-m-Kreises (Radius
+  // unveraendert), nur dunkle Klassen. NACH dem Faktor-Lift.
   float lfLampIn = 1.0 - smoothstep(${(BILLBOARD_LANTERN_RADIUS * 0.92).toFixed(2)}, ${BILLBOARD_LANTERN_RADIUS.toFixed(2)}, distH);
   col += vec3(1.10, 0.98, 0.82) * max(0.0, ${BILLBOARD_LANTERN_FIGURE_LUMA.toFixed(3)} - lfBaseLuma)
-    * lfLampIn * (1.0 - smoothstep(0.06, 0.12, lfBaseLuma));
+    * lfLampIn * lfClassDark;
 
   // Kühles Rand-Rim NUR außerhalb des Laternenkreises (K2, Nicht-Elites —
   // Elite-Rim bleibt eliteRim.ts): Alpha-Kante (4 Nachbarn), dezenter Zusatz,
@@ -970,7 +1101,8 @@ void main() {
   // mondzugewandten Alpha-Kante (Bevel-Normale, ndl > 0,5), ∝ rimF => im
   // Laternenkreis exakt 0. Kein Koerper-Grundlicht mehr (H1 ersetzt).
   float lfKeySide = smoothstep(0.5, 0.8, clamp(dot(n, uMoonDir) * 0.5 + 0.5, 0.0, 1.0));
-  float lfKeyDark = 1.0 - smoothstep(${BILLBOARD_MOON_KEY_LUMA_LO.toFixed(2)}, ${BILLBOARD_MOON_KEY_LUMA_HI.toFixed(2)}, lfBaseLuma);
+  // K1 (h4): Key-Rand nur auf Klassen mit dunkler Albedo (helle bytegleich).
+  float lfKeyDark = lfClassDark;
   // Vertrag nachtsilhouette-dof-rand: Rim-Terme zeichnen edgeDraw (1 px im
   // Fokus-Band, 2 px im DOF-Band), nicht isEdge — sonst Test-FAIL.
   col += rimF * edgeDraw * lfKeySide * lfKeyDark * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_MOON_KEY_STRENGTH.toFixed(2)};
@@ -1140,6 +1272,11 @@ export class BillboardLayer {
    *  (gargoyle/scarecrow/cultist -3,1..-3,6 px). Der Offset wird deshalb je
    *  gezeichneter Zelle angewendet, nicht typ-global. */
   private bottomPadByCell: number[][] = [];
+  /** K1 (h4): Albedo-Luma je Atlas-Block (sRGB 0..1, Alpha-Mittel) — Quelle
+   *  der Klassen-Klassifikation dunkel/hell. */
+  private classAlbedoByBlock: number[] = [];
+  /** K1 (h4): datengetriebene Schwelle dunkel/hell (2-Means log); 0 = kein Lift. */
+  private classAlbedoThreshold = 0;
   /** K4b: Flieger/Schweber je Block (Rezept-Animation procFlyFlap/procHover). */
   private hoverByBlock: boolean[] = [];
   /** K2 (Kante): zuletzt auf den harten Sampler gebrachte Atlas-Textur —
@@ -1188,6 +1325,10 @@ export class BillboardLayer {
           value: Array.from({ length: PILZ_LIGHT_COUNT }, () => new THREE.Vector4(0, 0, 0, 0)),
         },
         uPilzRadius: { value: PILZ_LIGHT_RADIUS },
+        // K1 (h4): Klassen-Albedo + datengetriebene Schwelle (siehe
+        // computeContentFill; 0-Werte = unbekannt → kein Lift).
+        uClassLuma: { value: this.classLumaUniformValues() },
+        uClassThresh: { value: this.classAlbedoThreshold },
       },
     });
     // vWorld-Varying für Laterne: über onBeforeCompile nachrüsten
@@ -1242,6 +1383,9 @@ export class BillboardLayer {
       // Vertikal-Verschiebung je Sim-Typ.
       bottomPadForType: (type: number) => this.contentBottomPadForType(type),
       isHoverType: (type: number) => this.isHoverType(type),
+      // K1 (h4): Klassen-Albedo + datengetriebene Schwelle (Probe/Test/AD-Beleg).
+      classAlbedoForType: (type: number) => this.classAlbedoByBlock[this.atlas.blockForType(type)] ?? 0,
+      classAlbedoThreshold: () => this.classAlbedoThreshold,
       groundOffsetForType: (type: number) =>
         this.groundOffsetFor(type, this.billboardHeightFor(type)),
     };
@@ -1296,11 +1440,14 @@ export class BillboardLayer {
       this.contentFillByBlock = fills;
       this.bottomPadByBlock = pads;
       this.bottomPadByCell = padsByCell.map(() => new Array(ATLAS_DIRS * ATLAS_COLS).fill(0));
+      this.classAlbedoByBlock = new Array(blocks * blocks).fill(0);
+      this.classAlbedoThreshold = 0; // kein Byte-Bild → kein Lift (alter Zustand)
       return;
     }
     const data = img.data;
     const width = img.width;
     const cell = CELL;
+    const albedo: number[] = new Array(blocks * blocks).fill(0);
     // Die Plane zeigt GENAU EINE Zelle (CELL²) — die Füllhöhe ist relativ zur
     // Zellhöhe, nicht zur Block-Kante (4×4 Zellen). Fehler der ersten
     // Iteration: /blockEdge ergab ~0,25 und skalierte alle Klassen 4× zu groß.
@@ -1310,6 +1457,7 @@ export class BillboardLayer {
       let maxFrac = 0;
       let maxPad = 0;
       const cellPads: number[] = new Array(ATLAS_DIRS * ATLAS_COLS).fill(0);
+      albedo[b] = measureBlockAlbedoLuma(data, width, blocks, b);
       // Richtungs-Achse ist ATLAS_DIRS (Shader-/Bake-Achse `mod(facing, ATLAS_DIRS)`),
       // nicht ATLAS_ROWS — heute beide 4, die Kopplung ist damit explizit.
       for (let dir = 0; dir < ATLAS_DIRS; dir++) {
@@ -1338,6 +1486,39 @@ export class BillboardLayer {
     this.contentFillByBlock = fills;
     this.bottomPadByBlock = pads;
     this.bottomPadByCell = padsByCell;
+    // K1 (h4): Klassen-Albedo + datengetriebene Schwelle (nur echte Klassen-
+    // bloecke, nicht die Mock-Bloecke; jeder Block einmal).
+    this.classAlbedoByBlock = albedo;
+    const realLumas: number[] = [];
+    const seen = new Set<number>();
+    for (let t = 0; t < TYPE_CLASS_IDS.length; t++) {
+      if (!this.atlas.isRealType(t)) continue;
+      const block = this.atlas.blockForType(t);
+      if (seen.has(block)) continue;
+      seen.add(block);
+      const l = albedo[block];
+      if (l > 0) realLumas.push(l);
+    }
+    this.classAlbedoThreshold = billboardClassAlbedoThreshold(realLumas);
+  }
+
+  /** K1 (h4): Uniform-Werte des Klassen-Albedo-Arrays (Länge MAX, Rest 0). */
+  private classLumaUniformValues(): Float32Array {
+    const out = new Float32Array(BILLBOARD_CLASS_LUMA_MAX);
+    const n = Math.min(out.length, this.classAlbedoByBlock.length);
+    for (let i = 0; i < n; i++) out[i] = this.classAlbedoByBlock[i];
+    return out;
+  }
+
+  /** K1 (h4): nach einem Atlas-Rebuild (Sheets) die Klassen-Uniforms live
+   *  nachziehen — gleiches Objekt, keine Material-Neuanlage. */
+  private syncClassLumaUniforms(): void {
+    const mat = this.mesh.material as THREE.ShaderMaterial;
+    const arr = mat.uniforms.uClassLuma.value as Float32Array;
+    arr.fill(0);
+    const n = Math.min(arr.length, this.classAlbedoByBlock.length);
+    for (let i = 0; i < n; i++) arr[i] = this.classAlbedoByBlock[i];
+    mat.uniforms.uClassThresh.value = this.classAlbedoThreshold;
   }
 
   /** K4b: je Block true, wenn die Klasse ein Flieger/Schweber ist (Rezept-
@@ -1470,6 +1651,7 @@ export class BillboardLayer {
     this.lastHardenedTexture = this.atlas.texture;
     this.atlasStatus = this.atlas.status;
     this.computeContentFill(); // K2: neue Sheet-Blöcke → neue Füllhöhen
+    this.syncClassLumaUniforms(); // K1 (h4): neue Bloecke → neue Albedo-Grenze
     this.sheetsReady = true;
     const mat = this.mesh.material as THREE.ShaderMaterial;
     old.texture.dispose();
