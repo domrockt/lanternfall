@@ -34,7 +34,7 @@
   6
  ],
  "directions": 16,
- "notes": "v1 = Styleguide 4.1: F1-F4 Flug-Loop (Kopf 7 px rund mit lanternWhite-Kern 2x2, spitzer Wachsschweif, weicht +-1 px pro Frame quer aus = kein statischer Glow), 16 vorgezeichnete Richtungen (Ziel 16, Mindest 8). F5-F10 Einschlag: F5 ink-Ring mit amber-Rand (17 ms), F6 8x8 candleWhite, F7 kantiger Blast, F8-F10 Feuer stirbt in emberBrown/emberDark (alpha Dither-Rest) + Rauch fog. Rampe endet additiv bei emberOrange, dunkler 1-px-Rand emberShadow alpha. Kein Rot. Abweichung: der Einschlag ist drehinvariant und liegt in allen 16 Richtungs-Sheets identisch (Werkzeug rendert je Richtung das ganze Rezept); die Bind-Lane nimmt fuer den Einschlag Richtung 0.",
+ "notes": "v1 = Styleguide 4.1: F1-F4 Flug-Loop (Kopf 7 px rund mit lanternWhite-Kern 2x2, spitzer Wachsschweif, weicht +-1 px pro Frame quer aus = kein statischer Glow), 16 vorgezeichnete Richtungen (Ziel 16, Mindest 8). F5-F10 Einschlag: F5 ink-Ring mit amber-Rand (17 ms), F6 8x8 candleWhite, F7 kantiger Blast, F8-F10 Feuer stirbt in emberBrown/emberDark (alpha Dither-Rest) + Rauch fog. Rampe endet additiv bei emberOrange, dunkler 1-px-Rand emberShadow alpha. Kein Rot. Abweichung: der Einschlag ist drehinvariant und liegt in allen 16 Richtungs-Sheets identisch (Werkzeug rendert je Richtung das ganze Rezept); die Bind-Lane nimmt fuer den Einschlag Richtung 0. R3 (vfx-check): Antizipations-Ring r 4->9 statt 4->11 (wirkte neben dem 7-px-Kopf als Sticker); preview_shift [24,-14] zeigt den Flug vor dem Helden (Spawn 10 px in Schussrichtung), der Sprite selbst bleibt zentriert.",
  "layers": [
   {
    "type": "comet",
@@ -106,7 +106,7 @@
   {
    "type": "ring",
    "r_from": 4,
-   "r_to": 11,
+   "r_to": 9,
    "t0": 0.0,
    "t1": 1.0,
    "ease": "out",
@@ -198,5 +198,9 @@
    ],
    "cut": 0.05
   }
+ ],
+ "preview_shift": [
+  24,
+  -14
  ]
 }
