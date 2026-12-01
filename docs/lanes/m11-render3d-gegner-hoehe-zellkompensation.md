@@ -132,9 +132,30 @@ alle 21 im Band, Streuung 0,24 pp ≤ 0,5 pp, Draw-Calls unverändert (HUD `call
 0 JS-Fehler, Renderer gültig. Karten #33223–#33225 stehen mit diesem Befund im backlog.
 Die einzige `src`-Änderung dieser Lane ist der aus K4 folgende Fußlinien-Fix K4c.
 
-## K4 AD-Runde 2
+## K4 AD-Runde 2 — PASS 4/5
 
-(siehe Nachtrag am Dateiende nach der zweiten Abnahme)
+`art-director` R2 auf den neuen Belegen (18:30Z): **PASS, Note 4/5**.
+- Größe **4/5**: 21/21 Hüllkurven-Posen im Band, max |ΔMitte| 0,24 pp, Änderung zu R1 ≤ 0,16 pp.
+- Unverzerrt **4,5/5**: quadratische Zelle + uniformes `scale.set(h,h,h)`, nur Y-Position geändert.
+- Fußlinie **5/5**: alle 20 Bodenklassen |Fuß| ≤ 0,9 px (R1: bis +11,5 / −3,6 px); crow steht im
+  Ingame-Shot sichtbar auf ihrer Schatten-Ellipse.
+- Schärfe **4/5**: unverändert harte 1-px-Kanten/Nearest.
+
+AD-Restpunkte (nicht diese Lane, als Folge dokumentiert):
+1. **(d) Bake-Framing je Richtung** (ghoul front 5,42 % vs. Seite 7,08 % ≈ 30 % Streuung; auch crow,
+   reaper_bat, wraith) → Karte für die Schmiede/`asset-smith` (Zellinhalt je Richtung gleich hoch framen).
+   Der Bandvertrag bleibt bewusst auf der Hüllkurve (kein Per-Frame-Zoom — Pulsieren wäre schlimmer).
+2. horror-Kachel (Rezept-Typ, nicht Teil der 21) ist ein Platzhalter-Kasten → `art-producer`.
+3. Lesbarkeit im Ingame (spider/crow/voidcaller dark-on-dark, unruhiger Boden, hartkantiges oranges
+   Licht-Decal) ist Bestand und außerhalb dieser Lane.
+
+## Abnahme
+
+- `npx tsc --noEmit` rc=0.
+- `npm test`: **546 Dateien / 5875 Tests grün** (rc=0, Log `~/tmp/m11-render3d-gegner-hoehe-zellkompensation/test-build2.log`).
+- `npm run build` rc=0.
+- Branch-Stand: `src`-Fix K4c liegt im Supervisor-Snapshot `8aa698647`, Belege/Doku in `d1de5ed7e`;
+  beim Merge den **kompletten Branch** nehmen (beide Commits sind Ancestor von HEAD).
 
 
 ## Belege
@@ -158,4 +179,6 @@ Die einzige `src`-Änderung dieser Lane ist der aus K4 folgende Fußlinien-Fix K
 
 - `ENEMY_ENVELOPE_TARGET_FACTOR = 1.06` (7 % bei 1,1 m), `BILLBOARD_ALPHA_TEST = 0.5` (Byte 127).
 - Band: 6–8 % bei 1,1 m, proportional, ±0,3 pp; REF-Distanz 25 m.
-- Probe-Tabelle (`zellinhalt-vorher.json`) pinnt heightM + Ist-Füllung je Typ.
+- Fußlinie (K4c): Boden-Offset aus dem Bodenrand der GEZEICHNETEN Zelle (`bottomPadByCell`,
+  `dir*4+frame`); Bodenklassen |Fuß| ≤ 0,9 px über alle 16 Zellen, Flieger behalten Hüllkurven-Offset.
+- Probe-Tabelle (`zellinhalt-vorher.json` / `-nachher.json`) pinnt heightM + Ist-Füllung je Typ.

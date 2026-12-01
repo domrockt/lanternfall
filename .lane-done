@@ -1,0 +1,11 @@
+Lane m11-render3d-gegner-hoehe-zellkompensation (Branch m11-render3d-gegner-hoehe-zellkompensation).
+K0 VERIFY-FIRST: Der Groessen-Bedarf "Billboard an der vollen 96er-Zelle" war auf main bereits geschlossen
+(enemyBillboardHeightM = heightM*1.06/Zellfuellung, Merges 03:04-08:15Z): 21/21 Forge-Typen im Band
+6-8 %*h/1.1 +-0,3 pp, max |dMid| 0,24 pp, Bake-Fill == Atlas-Fill (Delta 0,000). Kein Groessen-Fix noetig.
+K4 AD-R1 FAIL 3/5: Fusslinie 2/5 (ghoul +9,2 / golem +11,5 / gargoyle -3,6 px) -> Fix K4c in
+src/render3d/billboards.ts: Boden-Offset je gezeichneter Zelle (dir x frame) statt Huellkurven-Pose.
+Nachher alle 20 Bodenklassen |Fuss| <= 0,9 px, Flieger unveraendert; Groessenband bleibt 21/21.
+AD-R2 PASS 4/5 (Fusslinie 5/5). Restpunkte: Bake-Framing je Richtung (Schmiede-Karte), horror-Platzhalter.
+Abnahme: tsc rc=0, npm test 546 Dateien/5875 Tests gruen, build rc=0, Renderer Mesa Intel, 0 JS-Fehler.
+Belege: ~/games/.evidence/m11-render3d-gegner-hoehe-zellkompensation/ + shots/abnahme/m11-gegner-hoehe-zellkompensation-*.png
+Doku: docs/lanes/m11-render3d-gegner-hoehe-zellkompensation.md
