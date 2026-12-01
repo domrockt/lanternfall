@@ -1,0 +1,21 @@
+# Lane m11-assets-gegner-sheet-hardalpha — done (01.12.2026)
+
+Wurzel der weichen Gegner-Raender belegt und behoben: die 8 Atlanten trugen 3,9-5,1 %
+halbtransparente Texel oberhalb der Renderer-Schwelle (a > 127) mit 0,60x-Luma-Saum; jetzt
+Binaer-Alpha + max. 8 Toene je Zelle, Palette je Typ.
+
+Zahlen (Basis abeb0088, Belege ~/games/.evidence/m11-assets-gegner-sheet-hardalpha/):
+- partial-Alpha 11980/13311/13918/13640/12600/13523/14940/13592 -> 0 (alle 8)
+- Toene/Zelle 1215-2535 -> 7-8; Datei 92,8-147,4 KB -> 11,43-18,03 KB (997 -> 125 KB)
+- fill (`>127`) je Typ exakt wie vorher, Renderer-Delta 0,000 %; Raster/`sheet.json`/Silhouette bitgleich
+- Renderer (Mesa Intel RPL-S): 8/8 Sheets, 16x 200, 0x 404, 0 JS-Fehler, Nearest/keine Mipmaps
+- Tests: `tsc --noEmit` rc=0, `build` rc=0, volle Suite 519 Dateien / 5468 Tests gruen
+
+Urteile: art-director R2 **PASS 4/5** (R1 war 3/5: Palette je Typ, Anker, Chroma-Abdeckung,
+1-px-Kontur) · Reviewer **PASS, keine Blocker** (8 Befunde behoben, 4 Haertungen + 3 Tests nachgezogen).
+
+Folgekarten: #31047 atlas-combined.ktx2 neu backen (Default-ASTC-Pfad faellt per Stale-Guard auf
+RGBA8 zurueck, 21,2 MB statt 3,2-7,1 MB VRAM) · #31048 Kontur-Ton lokal, gepunktete Lichtkante,
+Speckle-Cleanup, scarecrow-Gesicht/bogzombie-Materialtrennung (9-10 Toene Trade-off).
+Fremdtest-Pin `tests/render3d-zellframing-hoehe-top6.test.ts` (nur Baseline-Zahlen) ist in b932db3d
+mit #31046 enthalten; Meldung steht in /home/ai/games/.dispatch/requests.md.
