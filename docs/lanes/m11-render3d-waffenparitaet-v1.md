@@ -107,3 +107,55 @@ lantern-Orbit, ember-Rand). Genau das ist der Paritätsrest.
   unverletzt), L8 7 Dornen/Pierce 4, storm Zielbox + Kette (2 Treffer, außerhalb der Box
   unverletzt), storm ohne Box-Ziel = 0 Schüsse, storm count 2, lantern Ring-Treffer +
   Zentrum unverletzt, lantern 0,3-s-Cooldown.
+
+---
+
+## K4 NACHHER + Pins (gleiche Probe, gleiche Gates)
+
+Nachher-JSON: `~/games/.evidence/m11-render3d-waffenparitaet-v1/nachher.json`
+(`node scripts/m11-waffenparitaet-probe.mjs --tag nachher`). **Messfehler vorher behoben:**
+der erste Nachher-Lauf zeigte thorn „912/96 Homing" — die Ursache war der Probe-Wrapper, der
+die neuen Argumente von `spawnProjectile` (`spec`, `aimMargin`) verschluckte und damit einen
+anderen Pfad maß als das Spiel. Wrapper reicht jetzt alle Argumente durch (eigener Commit);
+die K0-Zahlen sind davon unberührt (dort war thorn ohnehin der Homing-Pfad).
+
+| Gate | Soll | Vorher (K0) | Nachher | Urteil |
+|---|---|---|---|---|
+| G1 Kills außerhalb des Bildes (640×360, 3 Seeds) | ≤ 30 % | 0,0 % (Startbuild) / 68,2 % (6-Waffen-Build) | **3,1 %** | **PASS** |
+| G2 Gegner im Bild bei 1:00 (Mittel) | ≥ 3 | 3,33 | **3,33** | **PASS** |
+| G3 TTK Tier-0 ab Erstkontakt | 1,27–2,11 s | 2,317 s (FAIL) | **1,475 s** | **PASS** |
+| G4 flail/frost/storm/lantern Projektile | 0 | 0 | **0/0/0/0** | **PASS** |
+| G4 thorn Projektile > 0, Homing 0 | 0 Homing | 80/80 Homing | **912 Projektile / 0 Homing** | **PASS** |
+| G4 ember Homing | > 0 | 121 | **130** (87 im 640er, 95 im 1280er Lauf) | **PASS** |
+| G5 Trefferband flail / frost | ≤ 110 / ≤ 84 px | 67,5 / 48,9 | **67,5 / 49,0** | **PASS** |
+| G6 JS-Fehler | 0 | 0 | **0** | **PASS** |
+| G7 tsc / build / Suite | rc=0 / rc=0 / grün | – | **rc=0 / rc=0 / 560 Dateien, 6059 Tests** | **PASS** |
+
+TTK ab Spawn bleibt Struktur (Ring 351 px + Nahkampf): 4,53 / 22,7 / 12,3 s je Seed — nicht das
+Gate (Lead-Entscheidung #32688: ab Erstkontakt).
+
+### Was der Nachher-Lauf zusätzlich zeigt (ehrlich)
+
+- **1280×720:** 0,0 % Offscreen-Kills, 6,33 Gegner im Bild bei 1:00, TTK 1,50 s — dieselben
+  Gates grün, kein JS-Fehler.
+- **Abdeckungslauf (alle 6 Waffen L4, 60 s): 58,3 % Offscreen-Kills, 0 Gegner bei 1:00.**
+  Das ist keine Gate-Verletzung (Gate = Startbuild/Entry), aber der ehrliche Rest: sobald die
+  Reichweiten-Waffen im Build sind, töten sie am Bildrand — ember 4/4 Kills außerhalb
+  (Zielwahl +10 % Rand, wie von Claude gefordert), storm 27/47 (v1-Zielbox ist 290×190 und
+  damit 10 px HÖHER als das halbe 640×360-Bild), thorn-Fächer trifft in diesem Build kaum
+  (0 Kills bei 912 Schüssen, weil storm/ember vorher töten). Das ist die von Claude
+  zurückgestellte Frage (A) „Spawnring knapp außerhalb des Bildes" — kein Fix in dieser Lane.
+- **Draw-Calls:** die Sim-Änderung erzeugt keine Draw-Calls; der Live-Pfad spawnt Schuss-Sprites
+  ausschließlich aus dem Projektil-Pool, also WENIGER als vorher. Im Belegframe 1280×720:
+  `calls 35 tris 79562` (Debug-Zeile im Shot), Renderer
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — kein SwiftShader.
+
+### Offener Hebel (fremde Datei, belegt + beantragt)
+
+`feedLiveWeaponVfx()` in `src/render3d/main.ts` spawnt Schuss-Sprites NUR aus dem
+Projektil-Pool (`weaponShotTracker.detect(projectilePool)`). flail/frost/storm/lantern erzeugen
+seit der Parität keine Projektile mehr → **für 4 von 6 Waffen gibt es im Live-Build keinen
+Schuss-Effekt**, nur die (je Waffe eigenen) Treffer-Einschläge. `main.ts` ist in dieser Lane
+fremd geclaimt; der 6-Zeilen-Bedarf (simSource-Fire-Ring → `fx.spawnWeaponFx`) steht in
+`/home/ai/games/.dispatch/requests.md`. Belegbilder:
+`shots/abnahme/m11-waffenparitaet-1280x720.png`, `…-640x360.png`.
