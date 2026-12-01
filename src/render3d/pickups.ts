@@ -243,64 +243,90 @@ function drawEliteGem(ctx: CanvasRenderingContext2D, ox: number): void {
   P(14, top + 21, halo, 2); // Glut direkt unter der Spitze
 }
 
-/** Herz-Laternchen (lantern-heart.json): 2 Lappen + Kerbe + Spitze + Fassung. */
+/**
+ * Herz-Laternchen (lantern-heart.json): **2 Lappen + Kerbe + Spitze** als
+ * lesbare Herz-Silhouette, 1-px-Glow-Halo anliegend, kleine Laternen-Fassung.
+ *
+ * Umzeichnung (Lane m11-render3d-pickups-herz-optik, AD-Befund #34235 "liest
+ * bei 3× als Zwiebel/Laterne"): der alte Körper war eine Breitenleiter
+ * (6/8/10 px) mit einer 8-Texel-flameBright-Leiste quer über die Lappen und
+ * einem 4-px-Bodenband — Deckel und Ring fraßen Lappen und Spitze. Jetzt:
+ * - Silhouette als explizite Spans je Reihe (12 Texel breit, 14 hoch):
+ *   Lappenspitzen y0 (Kerbe x5..6, 2 Texel breit), volle Breite y2..7,
+ *   Taper y8..13 auf einen 2-Texel-Punkt → Umriss = Herz, nicht Zwiebel.
+ * - 3 Toon-Stufen im Körper: hotRed oben links (Licht), crimson Grundton,
+ *   emberOrange-Mittelkeil unten (warmes Glas), blood rechts/unten (Schatten).
+ * - Deckel: EINE Zeile flameBright (2 Texel) als Laternenflamme IN der Kerbe
+ *   (≤2,5 Texel, keine Leiste) — Boden bleibt ohne Flammenband, die Spitze
+ *   ist der dunkelste Punkt (unterste Silhouetten-Zeile 2 Texel).
+ * - Glow-Fenster 2×2 im Zentrum (Laterne), Rim-Glints lanternWhite NUR auf
+ *   dem Körper (2 Texel), Halo als generierter 1-px-Ring um die ECHTE
+ *   Silhouette — Kerbe (Konkavität) wird nicht gefüllt, kein freistehender
+ *   Halo-Block (AD-Befund 3: 5 Blöcke, Abstand 3 Texel).
+ * Zellgeometrie unverändert: Fenster x 0..15 (ox = 96 bei Cell 3), y 5..18.
+ */
 function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   const body = C.crimson; // Herz-Körper (Mittelstufe)
-  const hot = C.hotRed; // heisse Kante/Highlight
-  const mid = C.emberOrange; // Mittelrot-Stufe (art-director R2: 3 Stufen)
-  const dark = C.blood; // Schattenstufe
+  const hot = C.hotRed; // heisse Kante/Highlight (Licht oben links)
+  const mid = C.emberOrange; // warme Mittelstufe (Glas/Mittelkeil)
+  const dark = C.blood; // Schattenstufe (rechts/unten)
   const glow = fxLightIndex("glow"); // Laternen-Kern/Glasring (emissive) — FX_LIGHT
-  const flame = fxLightIndex("flameBright"); // Deckel/Boden-Ring — FX_LIGHT
+  const flame = fxLightIndex("flameBright"); // Laternenflamme in der Kerbe — FX_LIGHT
   const white = fxLightIndex("lanternWhite"); // Rim-Glints — FX_LIGHT
   const P = (x: number, y: number, c: number, w = 1) => {
     ctx.fillStyle = css(c);
     ctx.fillRect(ox + x, y, w, 1);
   };
-  const top = 6;
-  // Zwei Lappen (y 0..7), flache Kerbe in der Mitte (y 0..2), Spitze (y 8..13).
-  // 3 Toon-Stufen im Körper (art-director R2): hotRed-Licht oben links,
-  // crimson Grundkörper, emberDark-Mittelkeil unten, blood-Schattenkante.
-  for (let y = 0; y < 14; y++) {
-    const lobe = y < 8;
-    const w = lobe ? (y < 2 ? 6 : y < 5 ? 8 : 10) : Math.max(1, 11 - (y - 8) * 2);
-    const x0 = Math.floor((16 - w) / 2);
-    for (let x = 0; x < w; x++) {
-      let c: number = body;
-      if (lobe && y > 0 && x < w * 0.35) c = hot;
-      if (!lobe && x >= w * 0.35) c = y >= 11 ? dark : mid;
-      // Kerbe: Mitte der oberen 3 Reihen ausschneiden (Silhouette stabil).
-      if (lobe && y < 3 && x >= Math.floor(w * 0.35) && x < Math.ceil(w * 0.65)) continue;
-      P(x0 + x, top + y, c);
+  const top = 5;
+  // Spans je Körperreihe (lokal x 0..11, y 0..13); Kerbe = Lücke x5..6 in y0/y1.
+  const shape: readonly (readonly (readonly [number, number])[])[] = [
+    [[2, 4], [7, 9]], // y0  Lappenspitzen (gerundet, 3 Texel)
+    [[1, 4], [7, 10]], // y1  Lappen breiter
+    [[0, 5], [6, 11]], // y2  zusammen (Kerbe 2 Texel tief)
+    [[0, 11]], // y3
+    [[0, 11]], // y4
+    [[0, 11]], // y5
+    [[0, 11]], // y6
+    [[0, 11]], // y7
+    [[1, 10]], // y8  Taper
+    [[1, 10]], // y9
+    [[2, 9]], // y10
+    [[3, 8]], // y11
+    [[4, 7]], // y12
+    [[5, 6]], // y13 Spitze (2 Texel, dunkelster Punkt)
+  ];
+  const X0 = 2; // Zellfenster x 0..15: Körper x 2..13 (Halo 1..14), mittig
+  const filled = new Set<string>();
+  const bodyPx = new Set<string>();
+  const minX = new Map<number, number>();
+  const maxX = new Map<number, number>();
+  for (let y = 0; y < shape.length; y++) {
+    for (const [a, b] of shape[y]) {
+      for (let x = a; x <= b; x++) {
+        let c: number = body;
+        // 3 Toon-Stufen (Licht / Grund / Schatten) + warme Mittelstufe unten.
+        if ((y === 8 && x >= 4 && x <= 8) || (y === 9 && x >= 4 && x <= 7) || (y === 10 && x >= 5 && x <= 8)) c = mid;
+        if (x >= 10 || (y >= 8 && x >= 9) || y >= 12) c = dark;
+        if ((y <= 2 && x <= 2) || (y === 0 && x >= 7 && x <= 9)) c = hot;
+        P(X0 + x, top + y, c);
+        filled.add(`${X0 + x},${top + y}`);
+        bodyPx.add(`${X0 + x},${top + y}`);
+        const ax = X0 + x;
+        minX.set(top + y, Math.min(minX.get(top + y) ?? ax, ax));
+        maxX.set(top + y, Math.max(maxX.get(top + y) ?? ax, ax));
+      }
     }
   }
-  // Laternen-Fassung: glow-Ring VOLL um den Körper (emissive Fenster in allen
-  // Richtungen, art-director Muss) + Deckel-Flamme groß + Boden-Ring.
-  P(5, top + 4, glow, 6); // Glasring quer über der Mitte (emissive)
-  P(3, top + 5, glow, 2); // Ring links
-  P(11, top + 5, glow, 2); // Ring rechts
-  P(4, top + 2, flame, 8); // Deckel (flameBright)
-  P(5, top + 1, flame, 6); // Deckel-Kuppe (große Flamme, 1–2 px höher)
-  P(6, top, hot, 4); // Flammenspitze
-  P(6, top + 12, flame, 4); // Boden-Ring an der Spitze
-  // Kern (glow) unter dem Deckel + Rim-Glints (lanternWhite).
-  P(7, top + 3, glow, 2);
-  P(2, top + 3, white);
-  P(13, top + 3, white);
-  // Glow-Halo: glow-Ring GLEICHMÄSSIG 1 px um die ganze Silhouette
-  // (art-director R2 — kein Abreißen unten/rechts).
-  P(6, top - 1, glow, 4);
-  P(5, top - 2, glow, 6);
-  P(1, top + 3, glow);
-  P(14, top + 3, glow);
-  P(0, top + 5, glow);
-  P(15, top + 5, glow);
-  P(1, top + 7, glow);
-  P(14, top + 7, glow);
-  P(3, top + 10, glow);
-  P(12, top + 10, glow);
-  P(5, top + 12, glow);
-  P(10, top + 12, glow);
-  P(6, top + 13, glow, 4);
+  // Laternen-Fenster (2×2 glow im Zentrum) + Rim-Glints nur auf dem Körper.
+  P(X0 + 5, top + 5, glow);
+  P(X0 + 6, top + 5, glow);
+  P(X0 + 5, top + 6, glow);
+  P(X0 + 6, top + 6, glow);
+  P(X0 + 2, top + 1, white); // einziger Rim-Glint (Licht oben links)
+  // Laternenflamme: 2 Texel flameBright IM Kerbengrund (y1) — sitzt zwischen
+  // den Lappen statt als Leiste darüber (AD-Befund 1).
+  P(X0 + 5, top + 1, flame);
+  P(X0 + 6, top + 1, flame);
 }
 
 /**
