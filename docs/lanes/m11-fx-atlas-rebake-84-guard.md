@@ -76,3 +76,56 @@ Zählprobe (kein Produktcode, `~/tmp/…/k0-classify.mjs`): 84 Dateien,
 Beleg-Integrität (sha256 der Logs, 6c109efed-Stand):
     381db42c461dbbaab6b6047057a420916173f17ee7b2ce3287c5774246aa91aa  k0-84.log
     f8dc532bd83767cd1c6b908c1a001424982fc696b1f59f386085a9198ff5ad6c  k0-83.log
+
+---
+
+## K1 — Erwartung abgeleitet + Guard-Test (Karte #33839)
+
+### Was geändert ist (`scripts/m11-fx-atlas-pixel-rebake.mjs`)
+
+| vorher | nachher |
+|---|---|
+| `if (files.length !== 83) throw` (Zeile 1193) | `assertSnapshotMatchesRepo(files, EXPECT)` — Mengendifferenz gegen die **Dateiliste** von `--expect` (Default `public/v2/fx`) |
+| Fehlertext nennt nur zwei Zahlen | Fehlertext nennt **Namen**: „1 fehlen (lantern-einschlag-f0.png), 0 überzählig“ |
+| `--check` gibt es nicht | Trockenlauf: decode → `bakeRgba` → `measureRgba` → Vertrag, **ohne** mkdir/writeFileSync |
+| Vertragsliste doppelt (nur Bake) | `contractBreaches(rec)` — Bake und `--check` prüfen exakt dieselben 6 Kriterien |
+| `sheet-83-*` als Dateiname | `sheet-<anzahl>-*` |
+
+Neue Exporte (reine Funktionen, Test = Vertrag):
+`FX_SOURCE_DIR`, `expectedFxSources(dir)`, `sourceDiff(expected, actual)`,
+`checkSourceCoverage(files, atlasNames)`, `FX_NON_ATLAS_SOURCES` (15 Einträge
+mit Grund, Quelle `docs/lanes/m11-render3d-fx-atlas-pixel.md:161`).
+Kein Zähl-Literal mehr im Werkzeug (Guard-Test 1 prüft per Datei-Text, dass
+`!== 83` / `erwartet 83` / `sheet-83-` nicht zurückkehren).
+
+### Guard-Test `tests/m11-fx-atlas-rebake-count.test.ts` (9 Tests)
+
+1. `expectedFxSources()` == `readdirSync(public/v2/fx)` (abgeleitet, nicht gezählt)
+   und kein hartes Zähl-Literal im Skript.
+2. Jede FX-Quelle ist **entweder** im Atlas-Slot (`fxSpriteTiles` +
+   `fxHitImpactTiles` + `fxHitImpactEvoTiles` aus `src/render3d/fx.ts`)
+   **oder** in `FX_NON_ATLAS_SOURCES` → `unclassified == []`.
+3. Neue Datei ohne Slot/Tabelle: `checkSourceCoverage([...pngs, "neue-waffe-xyz-f0.png"])`
+   → genau diese Datei ist `unclassified` (der Guard-Fall, ohne Repo-Touch simuliert).
+4. Kein Atlas-Slot ohne Datei (`unboundAtlas == []`) und Nicht-Atlas-Liste
+   nicht veraltet (`stale == []`, jeder Grund ≥ 8 Zeichen).
+5. `sourceDiff`: Snapshot ohne `lantern-einschlag-f0.png` → `missing` nennt
+   genau diese Datei; vollständiger Snapshot (auch verdreht) → leerer Diff;
+   überzählige Datei → `extra`.
+
+RoL/Grün-Beleg: `~/games/.evidence/m11-fx-atlas-rebake-84-guard/k1-rot.log`
+(Import `FX_SOURCE_DIR === undefined` → `TypeError: path must be string`, 0
+Tests gelaufen, rc=1, Stand ohne Ableitung) und `k1-gruen.log`
+(9/9 passed, rc=0).
+
+### Laufzeit-Beleg der Ableitung (dasselbe Skript, zwei Snapshots)
+
+| Snapshot | Ergebnis | Log |
+|---|---|---|
+| 84 Dateien (`~/tmp/…/k0-src`) | `bake: 84 Dateien`, `Verstoesse: 0`, rc=0, 84 PNGs geschrieben | `k1-bake84.log` |
+| 83 Dateien (ohne `lantern-einschlag-f0.png`) | `Error: Quell-Snapshot weicht von … ab: 1 fehlen (lantern-einschlag-f0.png), 0 überzählig`, rc=1, **kein** dst | `k1-bake83.log` |
+
+`npx tsc --noEmit` rc=0. `npm test`: **6052/6053 Tests grün**; einziger Fail
+`tests/bundle-chunks.test.ts` (vite build `ENOTEMPTY … rmdir dist/v2/enemies`
+— Aufräum-Flake unter Volllast, Einzellauf danach **3/3 grün**, kein Bezug zu
+dieser Änderung: kein Produktcode angefasst).

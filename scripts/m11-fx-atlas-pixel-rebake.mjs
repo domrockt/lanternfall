@@ -7,9 +7,9 @@
  * =32) und zeichnet sie mit ~2,7–3,6 Bild-px/Texel → Mixel/weiche Kanten neben
  * 1-px-Props; Treffer (ttl 0,14 s) kollabieren zu weißen Kapseln.
  *
- * Dieses Werkzeug rastert die 83 Sprites am 128er-Raster NEU — OHNE neues
- * Artwork: Form/Silhouette der Quelle bleibt, nur Rasterung/Farbtiefe werden
- * spielgerecht:
+ * Dieses Werkzeug rastert ALLE Sprites des Quellverzeichnisses am 128er-Raster
+ * NEU — OHNE neues Artwork: Form/Silhouette der Quelle bleibt, nur
+ * Rasterung/Farbtiefe werden spielgerecht:
  *   1. Area-Downsample 512 → 128 (exakt 4×4-Box) und Vormultiplizieren
  *      (tex.rgb = mean(c·α) — der additive Shader ignoriert Textur-Alpha),
  *   2. Palette aus dem Sprite selbst (≤ 8 Töne: Kern-/Akzent-/Dominant-Ton
@@ -21,18 +21,28 @@
  *   --snapshot=<dir>   Originale 512er nach <dir> kopieren + sha256-Manifest
  *   --measure --tag=t  Messung JE SPRITE auf dem effektiven 128er-Raster
  *                      (vorher: Quelle per Area-Downsample; nachher: Datei),
- *                      JSON + Kontaktbogen (83 auf einem Bogen) + 4×-Nearest-
+ *                      JSON + Kontaktbogen (alle auf einem Bogen) + 4×-Nearest-
  *                      Crops der 6 Waffen (f0).
- *   --bake             schreibt die 83 Dateien 128×128 aus --src nach --dst.
+ *   --check            TROCKENLAUF: voller Bake im Speicher (decode + Raster-
+ *                      Pipeline + Vertragsprüfung), KEIN Schreibzugriff und
+ *                      kein mkdir — Beleg für "Snapshot ist rebake-fähig".
+ *   --bake             schreibt die Dateien 128×128 aus --src nach --dst.
+ *
+ * Die Erwartung an den Quell-Snapshot ist ABGELEITET (Lane
+ * m11-fx-atlas-rebake-84-guard): Vergleichsliste ist die Dateiliste von
+ * `--expect` (Default `public/v2/fx` im Repo), nicht eine Zahl im Code. Eine
+ * neue FX-Datei im Repo ist damit automatisch erwartet; fehlt sie im Snapshot
+ * (oder ist dort eine überzählige), nennt der Fehler die NAMEN.
  *
  * Aufruf:
  *   node scripts/m11-fx-atlas-pixel-rebake.mjs --snapshot=$HOME/games/.evidence/m11-render3d-fx-atlas-pixel/source-512
  *   node scripts/m11-fx-atlas-pixel-rebake.mjs --measure --tag=vorher --out=$HOME/games/.evidence/m11-render3d-fx-atlas-pixel
+ *   node scripts/m11-fx-atlas-pixel-rebake.mjs --check --src=<snapshot>
  *   node scripts/m11-fx-atlas-pixel-rebake.mjs --bake --src=$HOME/games/.evidence/m11-render3d-fx-atlas-pixel/source-512 --dst=public/v2/fx
  *   node scripts/m11-fx-atlas-pixel-rebake.mjs --measure --tag=nachher --out=$HOME/games/.evidence/m11-render3d-fx-atlas-pixel
  *
  * Belege sind KEIN Deliverable (~/games/.evidence/…), der Worktree bekommt nur
- * die 83 PNGs + dieses Skript.
+ * die PNGs + dieses Skript.
  */
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -922,9 +932,112 @@ function listSprites(dir) {
     .sort((a, b) => a.localeCompare(b));
 }
 
+/* ------------------------------------ Quell-Erwartung (abgeleitet) ---- */
+
+/**
+ * Kanonisches Quellverzeichnis der FX (Repo, `public/v2/fx`) — DIE Referenz
+ * für die Erwartung. Kein Zähl-Literal: die Liste kommt aus dem Verzeichnis,
+ * damit eine neue FX-Datei den Rebake nicht mehr an einer Zahl scheitern lässt
+ * (Lane m11-fx-atlas-rebake-84-guard, Anlass: 83 vs. `lantern-einschlag-f0`).
+ */
+export const FX_SOURCE_DIR = join(REPO, "public/v2/fx");
+
+/**
+ * FX-Quellen OHNE Runtime-Atlas-Slot — mit Grund. Alles, was weder hier noch
+ * in `WEAPON_VFX_SPRITES` / `FX_HIT_IMPACT(_EVO)_BASES` (`src/render3d/fx.ts`)
+ * steht, ist eine unklassifizierte neue Datei: der Guard-Test
+ * (`tests/m11-fx-atlas-rebake-count.test.ts`) macht sie rot, bevor der Bake
+ * sie stillschweigend mitnimmt.
+ *
+ * Quelle der Einordnung: docs/lanes/m11-render3d-fx-atlas-pixel.md:161
+ * (Zweit-/Satelliten-Art; `SIM_EVENT.HIT` und Satelliten rendern prozedural).
+ */
+export const FX_NON_ATLAS_SOURCES = Object.freeze({
+  "flail-schwung-f0": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",
+  "flail-schwung-f1": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",
+  "flail-schwung-f2": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",
+  "flail-schwung-f3": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",
+  "flail-schwung-f4": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",
+  "flail-schwung-f5": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",
+  "lantern-orbit-aura-f0": "Orbit-Aura-Flipbook (Satelliten-Art, kein Atlas-Tile)",
+  "lantern-orbit-aura-f1": "Orbit-Aura-Flipbook (Satelliten-Art, kein Atlas-Tile)",
+  "lantern-orbit-aura-f2": "Orbit-Aura-Flipbook (Satelliten-Art, kein Atlas-Tile)",
+  "lantern-orbit-aura-f3": "Orbit-Aura-Flipbook (Satelliten-Art, kein Atlas-Tile)",
+  "lantern-orbit-aura-f4": "Orbit-Aura-Flipbook (Satelliten-Art, kein Atlas-Tile)",
+  "lantern-orbit-aura-f5": "Orbit-Aura-Flipbook (Satelliten-Art, kein Atlas-Tile)",
+  "eternal-winter-eisspitzen-f0": "Eisspitzen-Ring (Zweit-Art der Evo, prozedural gerendert)",
+  "soul-beacon-aura-f0": "Verbindungskreis der Seele (Zweit-Art, prozedural gerendert)",
+  "thunder-seal-kettenblitz-f0": "Kettenblitz-Segment (Zweit-Art, prozedural gerendert)",
+});
+
+/** Erwartete Quell-Dateinamen = Dateiliste des Repo-Verzeichnisses (sortiert). */
+export function expectedFxSources(dir = FX_SOURCE_DIR) {
+  return listSprites(dir);
+}
+
+/**
+ * Snapshot-Abgleich als Mengendifferenz. `missing` = erwartet, im Snapshot
+ * nicht vorhanden (z. B. `lantern-einschlag-f0.png` in einem alten Snapshot);
+ * `extra` = im Snapshot, im Repo unbekannt. Beide Listen sortiert.
+ */
+export function sourceDiff(expected, actual) {
+  const exp = new Set(expected);
+  const act = new Set(actual);
+  const missing = [...expected].filter((f) => !act.has(f)).sort((a, b) => a.localeCompare(b));
+  const extra = [...actual].filter((f) => !exp.has(f)).sort((a, b) => a.localeCompare(b));
+  return { missing, extra };
+}
+
+/**
+ * Vertrag Dateibestand ↔ Atlas-Slots (reine Funktion, Test/Probe/Skript):
+ *  - `unclassified`: Datei ohne Atlas-Slot UND ohne Eintrag in
+ *    FX_NON_ATLAS_SOURCES → der Guard-Fall "neue FX-Datei ohne Slot/Tabelle".
+ *  - `stale`: Nicht-Atlas-Eintrag ohne Datei (Liste veraltet).
+ *  - `unboundAtlas`: Atlas-Slot ohne Datei (Atlas würde ins Leere laden).
+ */
+export function checkSourceCoverage(files, atlasNames) {
+  const atlas = new Set(atlasNames);
+  const have = new Set(files);
+  const unclassified = files.filter(
+    (f) => !atlas.has(f.replace(/\.png$/, "")) && !(f.replace(/\.png$/, "") in FX_NON_ATLAS_SOURCES),
+  );
+  const stale = Object.keys(FX_NON_ATLAS_SOURCES).filter((n) => !have.has(`${n}.png`));
+  const unboundAtlas = atlasNames.filter((n) => !have.has(`${n}.png`));
+  return { unclassified, stale, unboundAtlas, atlasTiles: atlasNames.length };
+}
+
+/** Snapshot gegen die abgeleitete Erwartung prüfen; wirft mit NAMEN, nicht Zahlen. */
+function assertSnapshotMatchesRepo(files, expectDir) {
+  const expected = expectedFxSources(expectDir);
+  if (expected.length === 0) {
+    throw new Error(`Erwartung leer: ${expectDir} enthält keine PNGs (--expect prüfen)`);
+  }
+  const { missing, extra } = sourceDiff(expected, files);
+  if (missing.length || extra.length) {
+    throw new Error(
+      `Quell-Snapshot weicht von ${expectDir} ab: ` +
+        `${missing.length} fehlen${missing.length ? ` (${missing.slice(0, 8).join(", ")}${missing.length > 8 ? ", …" : ""})` : ""}, ` +
+        `${extra.length} überzählig${extra.length ? ` (${extra.slice(0, 8).join(", ")}${extra.length > 8 ? ", …" : ""})` : ""}`,
+    );
+  }
+  return expected;
+}
+
+/** Vertrags-Verstöße einer gebackenen Datei (Bake und --check teilen die Liste). */
+function contractBreaches(rec) {
+  const reasons = [];
+  if (rec.colorsVisible > MAX_TONES) reasons.push(`colorsVisible ${rec.colorsVisible} > ${MAX_TONES}`);
+  if (rec.semiAlphaPixels !== 0) reasons.push(`semiAlphaPixels ${rec.semiAlphaPixels} != 0`);
+  if (rec.maxLuma > LUMA_MAX) reasons.push(`maxLuma ${rec.maxLuma} > ${LUMA_MAX}`);
+  if (rec.w !== TILE || rec.h !== TILE) reasons.push(`Groesse ${rec.w}x${rec.h} != ${TILE}`);
+  if (rec.post.tinyIslands.dark !== 0) reasons.push(`dunkle Inseln <=2px: ${rec.post.tinyIslands.dark}`);
+  if (rec.post.tinyIslands.glints > MAX_GLINTS) reasons.push(`Glints ${rec.post.tinyIslands.glints} > ${MAX_GLINTS}`);
+  return reasons;
+}
+
 /* ----------------------------------------------------- Kontaktbögen ---- */
 
-/** 83 Tiles 128 px, 10 Spalten → Bogen; Hintergrund dunkel (Alpha sichtbar). */
+/** Alle Tiles 128 px, 10 Spalten → Bogen; Hintergrund dunkel (Alpha sichtbar). */
 function writeContactSheet(items, path) {
   const COLS = 10;
   const rows = Math.ceil(items.length / COLS);
@@ -1058,11 +1171,14 @@ const MODE = {
   snapshot: Boolean(arg("snapshot", false)),
   measure: Boolean(arg("measure", false)),
   census: Boolean(arg("census", false)),
+  check: Boolean(arg("check", false)),
   bake: Boolean(arg("bake", false)),
 };
 const SRC = resolve(String(arg("src", join(REPO, "public/v2/fx"))));
 const DST = resolve(String(arg("dst", join(REPO, "public/v2/fx"))));
 const OUT = resolve(String(arg("out", OUT_DEFAULT)));
+/** Vergleichsliste für die Erwartung (Default: Repo-Quellen). */
+const EXPECT = resolve(String(arg("expect", FX_SOURCE_DIR)));
 const TAG = String(arg("tag", "lauf"));
 
 if (MODE.snapshot) {
@@ -1101,7 +1217,7 @@ if (MODE.measure) {
     previews.push({ name: f.replace(/\.png$/, ""), rgba: eff });
   }
   // Für Vorher-Bilder: effektives 128er-Raster zeigen, wie der Renderer es sieht.
-  const sheet = writeContactSheet(previews, join(OUT, `sheet-83-${TAG}.png`));
+  const sheet = writeContactSheet(previews, join(OUT, `sheet-${previews.length}-${TAG}.png`));
   const crops = [];
   for (const base of ["ember-projektil", "flail-kugel", "frost-nova-ring", "thorn-projektil", "storm-blitz", "lantern-orb"]) {
     const hit = previews.find((p) => p.name === `${base}-f0`);
@@ -1185,12 +1301,63 @@ if (MODE.census) {
   console.log(`JSON: ${join(OUT, `fx-atlas-census-${TAG}.json`)}`);
 }
 
+/**
+ * `--check` — Trockenlauf (Lane m11-fx-atlas-rebake-84-guard K2).
+ * Derselbe Rechenweg wie `--bake` (decode → bakeRgba → measureRgba →
+ * contractBreaches), aber OHNE jeden Schreibzugriff: kein mkdir, kein
+ * writeFileSync, keine Ausgabe in OUT/DST. Beleg-JSON gibt der Aufrufer aus
+ * stdout/stderr weiter (Log), damit der Arbeitsbaum sauber bleibt.
+ */
+if (MODE.check) {
+  const files = listSprites(SRC);
+  const expected = assertSnapshotMatchesRepo(files, EXPECT);
+  const checks = [];
+  const bad = [];
+  for (const f of files) {
+    const p = join(SRC, f);
+    const buf = readFileSync(p);
+    const img = decodePng(buf, p);
+    const baked = bakeRgba(img, p);
+    const m = measureRgba(baked.rgba, TILE, TILE);
+    const rec = {
+      file: f,
+      bytesIn: buf.length,
+      srcW: img.w,
+      srcH: img.h,
+      ...m,
+      palette: baked.palette.length,
+      islandsLe2After: baked.censusAfter.islandsLe2,
+      post: { tinyIslands: tinyIslandStats(baked.rgba, TILE, TILE) },
+    };
+    const reasons = contractBreaches(rec);
+    if (reasons.length) bad.push({ file: f, reasons });
+    else checks.push(f);
+  }
+  const summary = {
+    script: "scripts/m11-fx-atlas-pixel-rebake.mjs",
+    mode: "check",
+    at: new Date().toISOString(),
+    src: SRC,
+    expect: EXPECT,
+    writes: 0,
+    files: files.length,
+    expected: expected.length,
+    passed: checks.length,
+    breaches: bad.length,
+    bad,
+  };
+  console.log(JSON.stringify(summary, null, 2));
+  console.log(`check (Trockenlauf, 0 Schreibzugriffe): ${files.length}/${expected.length} Dateien geprüft, ${bad.length} Verstoesse`);
+  if (bad.length) process.exitCode = 1;
+}
+
 if (MODE.bake) {
   // Nicht in-place backen: SRC muss die 512er-Quelle sein, sonst entsteht ein
   // gemischter Ordner (Re-Bake ist nicht idempotent) und die Quelle ist weg.
   if (SRC === DST) throw new Error(`--bake braucht --src=<512er-Quelle> != --dst (${SRC})`);
   const files = listSprites(SRC);
-  if (files.length !== 83) throw new Error(`erwartet 83 Sprites in ${SRC}, gefunden ${files.length}`);
+  // Erwartung = Dateiliste von --expect (Default public/v2/fx), NICHT eine Zahl.
+  assertSnapshotMatchesRepo(files, EXPECT);
   mkdirSync(DST, { recursive: true });
   const report = [];
   for (const f of files) {
@@ -1227,16 +1394,7 @@ if (MODE.bake) {
       ring: ringFlecks(baked.rgba, TILE, TILE),
     });
   }
-  const bad = report.filter(
-    (r) =>
-      r.colorsVisible > MAX_TONES ||
-      r.semiAlphaPixels !== 0 ||
-      r.maxLuma > LUMA_MAX ||
-      r.w !== TILE ||
-      r.h !== TILE ||
-      r.post.tinyIslands.dark !== 0 ||
-      r.post.tinyIslands.glints > MAX_GLINTS,
-  );
+  const bad = report.filter((r) => contractBreaches(r).length > 0);
   const result = {
     script: "scripts/m11-fx-atlas-pixel-rebake.mjs",
     mode: "bake",
