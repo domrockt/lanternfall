@@ -1761,7 +1761,10 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   // (Außenflächen tauchen bis deepY) → keine Schlitze.
   const E = VOID_FLOOR_EXTENT_M;
   const zoneEdge = [0, ...OUTER_FLOOR_ZONES.map((z) => z.toM)];
-  const FLOOR_PATCH_JITTER = 0.22;
+  // K4: Flecken-Streuung je Zone — der Nahsaum (breiteste sichtbare Fläche)
+  // verträgt die stärkste Verwitterung, die Ferne bleibt ruhig (sonst zerfallen
+  // die Töne in Flecken unter der 0,02-%-Messfläche).
+  const FLOOR_PATCH_JITTER = [0.34, 0.2, 0.22] as const;
   for (let zi = 0; zi < OUTER_FLOOR_ZONES.length; zi++) {
     const a = zoneEdge[zi];
     const b = Math.min(E, zoneEdge[zi + 1]);
@@ -1784,7 +1787,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         const t0 = lo + ((hi - lo) * s) / n;
         const t1 = lo + ((hi - lo) * (s + 1)) / n;
         const q = Math.round(t0 * 4);
-        const step = tint * (1 + FLOOR_PATCH_JITTER * (2 * hashR(q, salt, SEED ^ 0x70f1) - 1));
+        const step = tint * (1 + FLOOR_PATCH_JITTER[zi] * (2 * hashR(q, salt, SEED ^ 0x70f1) - 1));
         const mark = buf.pos.length / 3;
         if (alongZ) {
           barrierQuad(buf, [x0, floorY, t0], [x1, floorY, t0], [x1, floorY, t1], [x0, floorY, t1], [0, 1, 0], step);
