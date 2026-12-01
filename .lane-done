@@ -11,8 +11,9 @@ magFilter != Nearest (WebGLTextures.js:756) -> 1/4/16 bitgleich; mit magFilter
 Linear erhoeht aniso 4 das Flimmern (1,31 -> 5,31 %). Deshalb anisotropy=1.
 LIEFERUNG: GROUND_SAMPLER-Konstante + Guard-Test (2/2), Probe-Skript,
 Vorher/Nachher+Kartenstand-PNGs, Doku. Karten #31206-#31210.
-ABNAHME: tsc rc=0, build rc=0, AD-Delta PASS 4/5. Volle Suite 5505/5506 (1
-lastbedingter 5-s-Timeout in src/worldgen/terrain.test.ts, isoliert 9/9 gruen).
+ABNAHME: tsc rc=0, build rc=0, AD-Delta PASS 4/5, Reviewer PASS. Volle Suite
+5506/5506 gruen (ein frueherer Volllauf: 1 lastbedingter 5-s-Timeout in
+src/worldgen/terrain.test.ts, isoliert 9/9 gruen).
 OFFEN (nicht Sampler): TerrainRing-Kachelmuster (225/64 px) und Nahband-
 Mikrokontrast (-46 %, Preis der Trilinear-Ruhe) = Textur-/Detail-Karte.
 Live-Pfad worldfield.ts unberuehrt (tabu); dort bereits trilinear, Aniso

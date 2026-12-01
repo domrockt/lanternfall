@@ -49633,7 +49633,7 @@
       "id": 31209,
       "title": "m11-render3d-terrain-minfilter K4: NACHHER-Messung + Gates + AD-Urteil",
       "description": "Quelle #15987. Gleiche Probe --tag nachher. Gates (vor Messung gepinnt): Flimmerpixel Fernband <= -25% vs vorher, mean Fernband sinkt, mean Nahband <= +10%, Texturspeicher <= +40%, 0 JS-Fehler, art-director >= 4/5 (Nahband-Pixel-Look erhalten, Fernband ruhiger). Akzeptanz: after-JSON erfuellt Gates, AD-Urteil dokumentiert, Belege in ~/games/.evidence + shots/abnahme/.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-01T13:45:21Z",
@@ -49644,10 +49644,15 @@
           "at": "2026-12-01T13:53:05Z",
           "by": "build",
           "text": "doing → review: K4 committet 9adf4215. Gates gegen Kartenstand (dbg): farFlicker -80,4 %/-48,7 %, farMean -29,7 %/-13,8 %, nearMean -35,7 %/-21,8 %, texMem 1,000, 0 JS-Fehler; probe compare.pass=true. AD Runde 2 PASS 4/5 (A 4/4, B 4/4, C 5/5)."
+        },
+        {
+          "at": "2026-12-01T13:55:40Z",
+          "by": "build",
+          "text": "review → done: Reviewer PASS (5506/5506 gruen, Scope nur Claim-Dateien, Test prueft Konstante+CanvasTexture). AD Runde 2 PASS 4/5 (A4/B4/C5). Gates: farFlicker 0.196/0.513 (-80,4 %/-48,7 %), farMean 0.703/0.862, nearMean 0.643/0.782, texMem 1.000, 0 JS-Fehler, rendererValid."
         }
       ],
       "created": "2026-12-01T13:37:20Z",
-      "updated": "2026-12-01T13:53:05Z"
+      "updated": "2026-12-01T13:55:40Z"
     },
     {
       "id": 31210,
