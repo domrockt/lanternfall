@@ -1,0 +1,16 @@
+Lane m11-render3d-res-stufen-auto (engine-dev) — FERTIG.
+
+Ziel: HUD bleibt in kleinen Fenstern lesbar, Gerätebild unverändert, Debug-Status nur mit ?debug=1.
+- K1 (main.ts:85-166): automatische Stufe ohne ?res — größte RES_STAGES-Stufe mit HP-Box >= 8 CSS-px;
+  neue Stufen 640 (640x360) und 960 (960x540); ?res=native|75|50|host gewinnt unverändert immer.
+- K2 (index.html:15-23 + main.ts:903-907): #lf3d-status default display:none, nur ?debug=1 sichtbar.
+- MESSWERTE (Probe, 10 Läufe, 0 JS-Fehler, ANGLE Mesa Intel RPL-S):
+  640x360 Default: Stufe native->640, HP-Box 4,95 -> 11,00 CSS-px, Level-Text 4,05 -> 9,00.
+  960x540 Default: native->960, HP-Box 7,43 -> 11,00. 1280x720: native->native (9,90), Pad 1280 dpr2:
+  native->native (11,00), 2560x1600: native (22,0) — alle unverändert (Stufe/Backing/k/shown/HUD-BBox gleich).
+  Status-Überlappung vorher 158-1560 px² -> 0 (display:none); ?debug=1 = 6847,5 px² sichtbar.
+- Gates: tsc rc=0, npm run build rc=0, npm test 565 Dateien / 6099 Tests grün (vorher 6087).
+- Belege: ~/games/.evidence/m11-render3d-res-stufen-auto/{vorher,nachher,nachher2}.json + PNGs;
+  shots/abnahme/m11-res-stufen-640x360-3x.png (HUD lesbar + Boss) und m11-res-stufen-2560x1600.png.
+- Offen: frame-exakter Vorher/Nachher-Pixel-Diff braucht Pause-/Step-Hook (ersetzt durch identische
+  Stufen-/Skalen-/HUD-Geometrie + Same-Build-Rauschgrenze 84-90 %); Probe sollte domcontentloaded nutzen.
