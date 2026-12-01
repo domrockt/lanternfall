@@ -49361,8 +49361,14 @@
       "id": 31019,
       "title": "@coder m11-render3d-sicht-framing-boss-closeup Folge: Truhen-Optik im Closeup (Deckel/Korpus/Innenlicht)",
       "description": "AD-Befund K5: Truhe im Closeup ist ein flacher Farbverlaufs-Quad, Deckel durchscheinend und breiter als Korpus, Innenlicht harter gelber Block, keine 1-px-Kontur, kein Kontaktschatten. Abnahme: Deckel opak, Breite = Korpus + 2 px, 3 Holzwerte + 1-px-Kontur, 2-px-Kontaktschatten, Innenlicht als Glint/Dither; AD >= 4/5 auf dem Closeup-Shot der Probe; Bitgleichheit des Default-Pfads wo anwendbar.\n\n[lane #30848] Offener Restbedarf der Lane m11-render3d-sicht-framing-boss-closeup (Merge abeb0088), Begruendung in docs/lanes/m11-render3d-sicht-framing-boss-closeup.md.",
-      "column": "backlog",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T14:39:55+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #31019, Merge branch m11-render3d-chest-closeup-optik"
+        }
+      ],
       "created": "2026-12-01T12:54:19Z",
       "updated": "2026-12-01T12:54:37Z"
     },
