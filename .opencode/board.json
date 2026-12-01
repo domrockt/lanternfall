@@ -54351,7 +54351,7 @@
       "id": 33802,
       "title": "m11-helligkeit-h4-klassenlift K4: AD-Abnahme",
       "description": "Skill scene-review-vs-target: Kontaktbogen + Ingame-Shot, >=4/5. Kriterien: dunkle Gegner mit sichtbarem Lichtrand, helle nicht flach/ausgebrannt, keine Neonflaeche, Stimmung unveraendert. Abnahme: AD-Urteil in Doku, Abnahme-Shot in shots/abnahme/, Commit.",
-      "column": "doing",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-12-01T21:08:27Z",
@@ -54362,19 +54362,30 @@
           "at": "2026-12-01T21:18:14Z",
           "by": "build",
           "text": "doing → doing: K4 AD laeuft: art-director prueft Kontaktbogen vor/nach + Szene-Shots (scene-review-vs-target), messeigene Zahlen: Szene lumaMean 55,91 (Ziel 65), warm 3,1 %, teal 0 % (Ziel 9,3 % Pilze - Bestand, nicht diese Lane)."
+        },
+        {
+          "at": "2026-12-01T21:32:00Z",
+          "by": "build",
+          "text": "doing → blocked: K4 AD FAIL 2/5 (art-director, scene-review-vs-target): Kriterien 3/4/2/4. Lift hellt den GANZEN Koerper (mudling/toad 121/255 vs Ring 56, +40..+65 statt +8..+29), Saum pink, Identitaet kippt (voidcaller navy->hellblau, treant orange); hellen Klassen unangetastet (4/5). MUSS (AD): LIFT 10->4, FACTOR_MAX 28->8, Ceil (115/255)^2.2, echtes G4-Tor bodyMed<=ring+25 und <=110, Rim aus dem Lift, Klassen-Deckel. R1+Erhalt bleiben dabei nicht gleichzeitig erreichbar -> Folgekarte 'klassen-zielwertiger Faktor' (Exponent 1,5-1,7 + weicher Cap 0,12). Fix-Stand committet+gemessen."
         }
       ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T21:18:14Z"
+      "updated": "2026-12-01T21:32:00Z"
     },
     {
       "id": 33803,
       "title": "m11-helligkeit-h4-klassenlift K5: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-helligkeit-nachbesser-h3-klassenlift.md (Klassentabelle, Hebel Datei:Zeile, Vorher/Nachher, AD-Urteil, offene Punkte) + .lane-done. Abnahme: npm run build rc=0, npm test gruen, git status ohne Reste, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T21:32:00Z",
+          "by": "build",
+          "text": "todo → review: K5 Doku (Commit b65aef20f): Klassentabelle 30 Klassen vorher->nachher, Hebel Datei:Zeile, Gate-Bilanz, Erhalt, AD-Urteil 2/5 FAIL + MUSS-Liste, offene Punkte. Kein .lane-done (AD-Tor 4/5 nicht erreicht). build rc=0, tsc rc=0, npm test 6060/6060."
+        }
+      ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T20:23:14Z"
+      "updated": "2026-12-01T21:32:00Z"
     }
   ]
 }
