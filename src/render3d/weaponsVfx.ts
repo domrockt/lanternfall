@@ -233,8 +233,15 @@ export function evoForm(shape: string, palette0: number): { form: number; varian
  */
 export const WEAPON_VFX_CORE_MIX: Readonly<Record<string, { with: number; t: number }>> = {
   frost: { with: 11, t: 0.4 },
+  // K7 (AD-R2): lantern-Kern (amber 20) lag exakt auf dem warmen Laternen-
+  // Lichtpool und las sich nicht. Mischung nach glow(22) hebt den KERN über
+  // den Pool, der gebackene Tinte-Saum bleibt als Trennkante stehen.
+  lantern: { with: 22, t: 0.45 },
   ember: { with: 26, t: 0.3 }, // K4-FAIL: tieferes Feuer (hotRed-Anteil) — trennt ember von lantern (beide warm)
-  flail: { with: 20, t: 0.35 },
+  // K7 (AD-R2): der Amber-Anteil (t 0.35) zog den Knochen-Kern in den warmen
+  // Boden/Lichtpool — auf 0,10 gesenkt, damit der Knochen-Kern die Trennkante
+  // traegt (Form bleibt das gebackene Zahnrad).
+  flail: { with: 20, t: 0.1 },
   thunder_seal: { with: 22, t: 0.75 },
   soul_beacon: { with: 9, t: 0.75 },
 };
@@ -512,8 +519,12 @@ export const WEAPON_VFX_SPRITE_MOD: Readonly<Record<string, WeaponVfxSpriteMod>>
  */
 export const WEAPON_VFX_SPRITE_SCALE: Readonly<Record<string, number>> = {
   frost: 1.2,
-  storm: 1.3,
-  flail: 1.1,
+  storm: 1.1,
+  flail: 2.2,
+  // K7 (AD-R2): Direkt-Waffen-Schüsse waren nach der Parität wieder sichtbar,
+  // aber lantern landete bei ~15 px und verschwand im warmen Lichtpool der
+  // Laternen. AD-Vorgabe: alle Schüsse in EINER Größenklasse (~25-30 px @640).
+  lantern: 2.0,
 };
 
 /**

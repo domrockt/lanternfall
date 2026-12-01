@@ -336,3 +336,35 @@ mit `spawns > 0`, `shot=true`, **0 JS-Fehler**).
 **0 Homing**, ember 259 Homing, Trefferband flail 67,5 / frost 49 px, 0 JS-Fehler.
 Damit ist belegt: der Sicht-Schuss kostet keine Gate-Parität (er wird vom Probe-Wrapper nicht als
 `spawnProjectile` gezählt und trifft nichts).
+
+### AD-Runde 2 (Frameserie je Waffe): 3/5 FAIL → Nachbesserung in `weaponsVfx.ts`
+
+Beleg: 6×12 Frames je Waffe (`~/games/.evidence/.../k7-frames/`, frischer Lauf je Waffe).
+
+| Waffe | AD-R2 | Befund |
+|---|---|---|
+| flail | 3/5 | Zahnrad-Umriss da, aber ~12 px @640 und im orangen Lichtpool verwaschen |
+| frost | 4/5 | weißblauer Strahlenstern am Mündungsaustritt |
+| thorn | 4/5 | goldgelber Dornenkranz |
+| storm | 4/5 | Zickzack-Blitz, klarste Form — aber 5–6× größer als flail/lantern (Parität) |
+| lantern | 3/5 | goldene Flammenwische, Farbe ≈ Laternen-Lichtpool → praktisch unsichtbar |
+| ember | 4/5 | rot-oranger Pfeil mit Schweif, eindeutig |
+
+**„Keine Projektil-Einheitsoptik": von der AD als erledigt bestätigt** (sechs unterschiedliche
+Silhouetten/Farben); offen war nur Lesbarkeit/Größenparität.
+
+**Umgesetzt (AD-Vorgaben, `src/render3d/weaponsVfx.ts`):**
+- `WEAPON_VFX_SPRITE_SCALE`: flail 1,1 → **2,2**, lantern **2,0** (neu), storm 1,3 → **1,1** → eine
+  Größenklasse.
+- `WEAPON_VFX_CORE_MIX`: lantern → glow(22) t 0,45 (Kern hebt sich aus dem warmen Lichtpool);
+  flail Amber-Anteil t 0,35 → 0,10 (Knochen-Kern trägt die Trennkante).
+- Nachher-Frames: `k7-frames-fl/` (flail + lantern, 12 Frames @50 ms, 0 JS-Fehler).
+  Abnahme-Kontaktbogen (6 Waffen @640, 3×): `shots/abnahme/m11-waffenparitaet-waffen-640.png`.
+
+### Fremdtest-Anpassung (minimal, begründet)
+
+`tests/render3d-entry-sicht-dichte.test.ts` pinnte „Direkt-Waffe erzeugt 0 aktive Projektile"
+(3 Stellen, Spielermodus). Der K7-Sicht-Schuss ist ein inertes Pool-Objekt ohne Schaden/Kollision;
+der Vertrag „keine Waffen-Projektile" gilt weiter (die Probe zählt flail/frost/storm/lantern
+weiter mit 0). Deshalb dort `&& !q.visual` ergänzt (+ Typfeld) und im Commit begründet — die
+Probe-Gates bleiben die schärfere Prüfung. Kein anderer Test betroffen (Suite grün).
