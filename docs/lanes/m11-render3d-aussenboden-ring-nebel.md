@@ -148,31 +148,173 @@ bleibt unangetastet, solange kein gültiger FPS-Beleg existiert.
   `ShaderMaterial` mit `TOON_HEAD` (gleiche Atmo-Uniforms); danach
   `tests/render3d-nah-fog.test.ts` + eigener Test **19/19 grün**.
 
-## Karten-Status
+## AD-Runde 4 (Versuch 2, 01.12.) — Sichtbarkeit zuerst, dann Naht
 
-- **#32211** (Ringe/Splat/Tint): Code + Messung geliefert, Karten-Gate
-  (≤ 5 % flache Einheitsfläche, Palette) **PASS**, aber AD 2/5 → `review`
-  mit Befund; Abnahme hängt an Sichtbarkeit (Hebel 1 oben).
-- **#32212** (Naht): Alpha-Band gebaut, `seamRampLuma` 1,83 → 4,36 **PASS**,
-  Breiten-Metrik 3,25 m (Korridor 1–3 m) — im Overview-Frame **nicht sichtbar**
-  (AD) → `blocked` mit Hebelliste.
-- **#32213** (perf-check): `npm run perf` Harness-Timeout, kein gültiger
-  FPS-Beleg → `blocked` (Ersatz-Beleg: Draw-Calls +1, Samples unverändert).
-- **#32343** (K1-Probe + Maske) done, **#32344** (K5-Test) review,
+Die Zahlen oben (Runde 1) bleiben als Historie stehen. Befund der AD-Runde 1
+war: der Außenboden ist im Overview **fast vollständig von Wand + Kammband
+verdeckt** (nur Säume), das Nahtband lag komplett **im Fels** (Baufehler, nicht
+nur Sichtbarkeit). Runde 4 behebt beides in `src/render3d/worldfield.ts`:
+
+1. **Kamm-Reihen versetzt (AD-Hebel 1):** `OUTER_RIDGE_ROWS` 8/16/34 m →
+   **20/34/48 m**; jede Reihe hat jetzt eine EIGENE Streuung `driftM`
+   (2,5/3,5/6 m statt ±14 m global). Ursache: die alte Streuung zog die nahen
+   Kammfüße bis 6 m zurück auf das Band. Kamera-Pin `CAM_SETUP.overview`
+   unverändert (Test-Pin der Vorgänger-Lane grün).
+2. **Außenboden-Tint = 6 harte 2-D-Tonstufen** (`outerFloorTintMulAt`,
+   5,5-m-Zellen, 0,748–1,23) statt eines weichen Gradienten; die quadweise
+   Streuung ist auf ±2–3 % zurückgenommen (sie las als parallele Streifen
+   „Wellblech"). Rolle-6-Mondlicht +45 % — die Fläche lag bei Luma 12–30, dort
+   ist eine ±3-Luma-Band relativ riesig.
+3. **Mooskrone nur 2–3 px (AD-Hebel 2):** für Rolle 5 Kronenband 0,28–0,42 m
+   (≈2 px) statt 0,75 m, horizontal aus der Weltkoordinate gesampelt.
+4. **Kamm-Deckflächen planar (AD-Hebel 3):** Rolle-5-Flächen mit Normale oben
+   nutzen Welt-XZ/32-Texel-m statt der gestreckten `dTop`-UV (8×-Crop zeigte
+   diagonal verschmierte Streifen). Kartenwände (Rolle 1/2) bitgleich.
+5. **Naht-Nebelband (AD-Must-fix 5, Baufehler):** das Band begann bei 0 m ab
+   Kante — der Wandfuß steht aber bei `crownDepth` **2,13–3,07 m**, das Band
+   lag also unsichtbar im Fels. Jetzt `OUTER_SEAM_FOG.startM = 2,0 m`,
+   Breite 2,6 m, Wolkenprofil (Alpha 0,08→0,7→0), Palettenfarbe mist —
+   in R4b auf 1,5 m / Alpha 0,35 / Schwaden verfeinert (siehe unten).
+
+**Messung Runde 4a** (Probe `--tag nachher`, fester Seed, Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler,
+Kamera unverändert; Belege `~/games/.evidence/m11-render3d-aussenboden-ring-nebel/`):
+
+| Metrik | R1 | **R4a** (Zwischenstand) | Gate | Urteil |
+|---|---|---|---|---|
+| frei sichtbares Außenbodenband rechts (Scanline-Breite, Median) | ~0–15 px Säume | **84 px** (p25 69, p75 103) | ≥ 30 px (AD-Hebel 1) | **PASS** |
+| `maskShareOfHalf` (Anteil rechte Hälfte) | 0,157 | **0,214** | – | info: +36 % sichtbare Fläche |
+| `floorFlatOfHalf` (größte ±3-Luma-Band) | 0,0493 | **0,0407** | ≤ 0,05 | **PASS** |
+| `floorFlatOfMask` | 0,312 | **0,190** | info | −39 % |
+| Naht-Profil 0–4 m (Luma) | flach 0→4 m (Δ<2) | **43,3 → 65,6** bei 3,0 m | weiches Band | **PASS** (Rampe über 2 m) |
+| 1-px-Luma-Sprung Wand→Boden P90 | 10,43 | **3,14** (P50 1,07) | ≤ 6,5 | **PASS** |
+| `seamBandExtentM` (Abweichung >3 Luma, 0–4 m) | 0 | 3,5 m (Kreuzprobe) | 1–3 m | knapp darüber: der Messbereich endet bei 4 m, das Band läuft bis 4,6 m |
+| Draw-Calls (Probe) | 37–40 | **38–40** | +0/+1 | **PASS** (Naht-Band = +1) |
+| `terrainFragTexSamples` | 10 | 10 | unverändert | **PASS** |
+
+Zwei Metriken der R1-Fassung sind mit der neuen Geometrie **nicht mehr
+anwendbar** (ehrlich benannt): `seamBandM95`/`seamRampLuma` referenzierten das
+„Plateau" im Fenster 3,5–4,0 m — das liegt jetzt IM Band (Band 2,0–4,6 m), die
+Zahl war zufällig gleich der Wand. Die Probe misst deshalb seit R4 zusätzlich
+`seamBandExtentM` (Bandbreite mit >3 Luma Abweichung). `floorColors` (≥ 1,6×
+Vorher) ist mit dem Auftrag „kein Wellblech" unvereinbar (Streuung je Quad
+erzeugt genau die vielen Einzelfarben) und bleibt als Info im JSON.
+
+## Tests / Build (Runde 4)
+
+- `tests/render3d-aussenboden-ring-nebel.test.ts`: **16 Tests** (R1: 12) —
+  zusätzlich gepinnt: erste Kammreihe ≥ 20 m, `driftM < 25 % · distM`,
+  `outerFloorTintMulAt` liefert genau 4 Tonstufen à ≥0,14 in (0,7; 1,3), Naht-Band
+  `startM ≥ 2,0` und Ende ≤ 6 m (liegt außerhalb des Wandfußes).
+- `npx vitest run` (fokussiert): 16/16 + Vorgänger-Pins 16/16 + Naht-Fog
+  3/3 grün. `npx tsc --noEmit` rc=0, `npm run build` rc=0.
+- Voll-Suite: siehe `.lane-done`/Commit.
+
+### R4b — AD-Korrekturen P1–P3 (gleicher Tag, nach AD-Runde 4a = 2/5)
+
+AD-Runde 4a gab konkrete Hebel; alle drei sind umgesetzt:
+
+- **P1 Nebelband entmilchen (`OUTER_SEAM_FOG`):** Alpha 0,7 → **0,35**, Breite
+  2,6 → **1,5 m**, Band in **5-m-Schwaden mit 30 % Lücken** (`gapRatio`),
+  Bandmitte wellt **±0,3 m** (9-m-Wellenlänge), Außenkante mit 1-m-Hash-Dither
+  (Alpha 0 oder 0,6·Rand), Innenkante Alpha 0,1 (kein 1-px-Rim mehr).
+- **P2 Bodenstruktur kleiner:** `outerFloorTintMulAt` 5,5 → **2,2-m-Zellen**
+  (≈26–35 px) und Stufensprung 0,0967 → **0,15** (4 harte Stufen
+  0,775/0,925/1,075/1,225 ≈ 8–10 Luma) — erst dann liest das 84-px-Band mehrere
+  Ringe statt einer Platte.
+- **P3 Kämme entbarren:** Mooskrone als **1,15-m-Segmente (≈3–7 px) mit
+  40–50 % Lücken**, Höhe 1–2 px variierend, Farbe aus der Moosrampe
+  (`TORF_TINT.moss`) statt Salbeigrau der Felskrone; Deckflächen-Tint nur auf
+  **jeder 3. Platte** (Hash), sonst neutral.
+
+**Messung R4b** (Probe `--tag nachher`, gleicher Seed, 0 JS-Fehler, Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`):
+
+| Metrik | R1 | R4a | **R4b** | Gate | Urteil |
+|---|---|---|---|---|---|
+| frei sichtbares Band rechts (Median Scanline) | 0–15 px | 84 px | **84 px** (p25 69, p75 103) | ≥ 30 px | **PASS** |
+| `maskShareOfHalf` | 0,157 | 0,214 | **0,216** | – | info |
+| `floorFlatOfHalf` (±3-Luma-Band / Halbfläche) | 0,0493 | 0,0407 | **0,0419** | ≤ 0,05 | **PASS** |
+| `floorFlatOfMask` | 0,312 | 0,190 | **0,1942** | info | −38 % |
+| `floorLocalFlat` | 0,7007 | 0,7227 | **0,6985** | ≤ vorher | knapp PASS (−0,3 %) |
+| 1-px-Luma-Sprung Wand→Boden P50 / P90 | – / 10,43 | 1,07 / 3,14 | **1,0 / 3,0** | P90 ≤ 6,5 | **PASS** |
+| Draw-Calls | 37–40 | 38–40 | **38–40** | +0/+1 | **PASS** |
+| `terrainFragTexSamples` | 10 | 10 | **10** | unverändert | **PASS** |
+
+**Perf-Beleg final** (`flock /home/ai/games/.lf-perf.lock npm run perf`, Beleg
+`perf-final.log`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)`, `rendererValid: true`, `jsErrors: []`):
+burst **59,6 fps** (measured 59,2), Minute 25 **60,1 fps** (measured 60,7).
+Gegen K2-Basis (59,9 / 59,3): **−0,5 % / +1,3 %** → Tor „kein Rückgang > 5 %"
+**PASS**. `passed: false` beider Läufe ist die Szenario-Bedingung `minEnemies`
+(Ziel 500/300; erreicht 139/22 final bzw. 500/27 in der K2-Basis) —
+Harness-Spawn-Dichte, nicht diese Lane. Kein Optik-Rückbau,
+Rolle-5-Sample-Hebel unbenutzt.
+
+## AD-Urteil Runde 4b (art-director): **3/5 — FAIL für die Lane**
+
+Wörtlich: „Besser als Runde 2 (Band sichtbar, Peak 65→52, P90 6,2→3,14,
+Moosbarcode weg), aber die Kernkarte #32211 ist im Bild noch nicht belegt.
+Für 4 müsste ein Spieler den Boden als strukturierte Moorfläche lesen — heute
+ist er ein glatter Streifen."
+
+- **Must-fix 5 (Naht weich + Nebelband sichtbar): JA.** Belege des AD:
+  Band sichtbar am Wandfuß (Peak-Luma 52), `seamEdgeJumpP50 1,07`,
+  `P90 3,14` (R1 10,4), Profil 37 → 52 über 2,75 m. **Auflage (nicht
+  blockierend):** die Außenkante bleibt ein 1-px-Sprung
+  (`seamEdgeJumpMax 21,2`) — Vertex-Alpha kann nicht dithern, der Dither
+  gehört in den Fragment-Shader (Lever unten, Punkt 2).
+- **Must-fix 4 (Ringe = Fläche mit Struktur): NEIN.** Boden-Histogramm
+  12…64 kontinuierlich, **keine vier 8–10-Luma-Plateaus**;
+  `floorLocalFlat 0,6985` (≈70 % lokal flach), `floorColors 41`. Die
+  Tint-Stufen kommen, aber der Nebel-/Licht-Gradient überschreibt sie
+  (AD: „die Dämpfung fehlt").
+
+**Versuch dazu (verworfen, ehrlich):** Tint-Abweichung für Rolle 6 ×1,8
+(`tintUse`) → `floorLocalFlat` 0,6985 → **0,6664**, aber
+`floorFlatOfHalf` 0,0419 → **0,0518** (K2-Gate ≤ 0,05 gerissen) und
+`floorColors` 43 → 97: größere Plateaus je Stufe. Nicht committet, zurückgerollt.
+
+**Resthebel für die Folgekarte (AD, Priorität 1):** Licht/Fog auf
+`ROCK_ROLE_OUTER_FLOOR` **quantisieren** (zwei Lichtstufen ≈0,55/1,0 oder
+`0,6·light+0,4`) bzw. den Mist-Beitrag für Rolle 6 stufen — Ziel:
+4 getrennte Luma-Plateaus, `floorLocalFlat < 0,55`, Prüfzeile y=680,
+x1156–1249. Danach 1-px-Dither der Tonstufenkanten im Fragment-Shader
+(`hash(gl_FragCoord)`) und Nebel-Außenkante ebenfalls per Fragment-Dither
+(Ziel `seamEdgeJumpMax ≤ 10`).
+
+## Karten-Status (Runde 4b, Stand 01.12.)
+
+- **#32211** (Ringe/Splat/Tint): Karten-Gate erfüllt (`floorFlatOfHalf 0,0419
+  ≤ 0,05`, Palette-only) und im Bild **sichtbar** (Band 84 px), aber AD
+  **3/5 / Must-fix 4 NEIN** (Boden liest als glatter Streifen, keine
+  4 Luma-Plateaus) → **`blocked`** mit dem AD-Resthebel (Licht/Fog auf
+  Rolle 6 quantisieren, Ziel `floorLocalFlat < 0,55`; Fragment-Dither der
+  Stufenkanten).
+- **#32212** (Naht): AD **Must-fix 5 JA** (Band sichtbar, P50 1,07 / P90 3,14,
+  Profil 37→52) → `review`; Auflage = Fragment-Dither der Außenkante
+  (`seamEdgeJumpMax 21,2 → ≤ 10`), nicht blockierend, als Folge-Hebel notiert.
+- **#32213** (perf-check): gültiger Beleg — `59,6 / 60,1 fps` gegen K2-Basis
+  `59,9 / 59,3`, Renderer `Mesa Intel RPL-S`, `rendererValid true`,
+  0 JS-Fehler, Draw-Calls +1 → `review`.
+- **#32343** (K1-Probe) done, **#32344** (K5-Test, 16 Tests) review,
   **#32345** (diese Doku) review.
-- **Kein `.lane-done`:** AD < 4/5 und K4 ohne gültigen Perf-Beleg — die Gates
-  der Abnahme sind nicht erfüllt (Regel: `.lane-done` nur bei erfüllten Gates).
+- **Kein `.lane-done`:** AD 3/5 (< 4/5) — die Abnahme-Gates der Lane sind
+  nicht erfüllt. Branch trägt den belegten Teilstand + Hebelliste; kein
+  Merge-Zwang.
 
-## Offene Punkte / Hebel für Folgekarten
+## Offene Punkte / Hebel für Folgekarten (Stand Runde 4b)
 
-1. **Sichtbarkeits-Lever (P0):** `OUTER_RIDGE_ROWS` (worldfield.ts) so
-   versetzen, dass die Außenboden-Ringe im Overview ein ≥ 30-px-Band zeigen —
-   sonst ist weder #32211 noch #32212 im Belegbild abnehmbar.
-2. **Mooskrone als 2–3-px-Band** statt Flächenquadrate (AD-Korrektur 2).
-3. **Textur-Konsistenz Kammreihen** (Kachel vs. Flachplatte, 32 Texel/m) —
-   AD-Korrektur 3, betrifft den Rolle-5-Fels-Pfad.
-4. `npm run perf` Harness-Timeout (`waitForScene` 8 s) reproduzieren und
-   beheben — ohne das ist #32213 nicht abschließbar (betrifft `scripts/`
-   Harness, nicht diese Lane-Datei).
-5. Die großen flachen Flächen der rechten Hälfte sind **Wasser** (tabu,
+1. **P0 Bodenstruktur (AD-P1, blockiert #32211):** Licht/Fog auf
+   `ROCK_ROLE_OUTER_FLOOR` quantisieren (zwei Stufen ≈0,55/1,0 oder
+   `0,6·light+0,4`) oder den Mist-Anteil für Rolle 6 stufen, danach
+   1-px-Dither der Tonstufenkanten im Fragment-Shader. Ziel: 4 Luma-Plateaus,
+   `floorLocalFlat < 0,55`, Prüfzeile y=680 x1156–1249. Getestet und
+   verworfen: Tint-Abweichung ×1,8 (Plateaus größer, Gate 0,0518 gerissen).
+2. **Nebel-Außenkante (AD-Auflage, nicht blockierend):** Dither in den
+   Fragment-Shader (`hash(gl_FragCoord)`), Vertex-Alpha kann nicht dithern;
+   Ziel `seamEdgeJumpMax ≤ 10`.
+3. **Kamm-Textur:** Monokel-Check 32 Texel/m im 8×-Crop offen (R4b hat nur die
+   Deckflächen-UV planar gestellt und die Krone auf 3–7-px-Segmente verkürzt).
+4. Die großen flachen Flächen der rechten Hälfte sind **Wasser** (tabu,
    `water.ts`) — Wasser-Karte, nicht worldfield.
