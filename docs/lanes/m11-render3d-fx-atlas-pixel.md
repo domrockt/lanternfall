@@ -93,6 +93,12 @@ es NICHT per Hand nachgebessert; der Ausreißer wandert mit Zahl in diese Doku
 (Temporärer Probelauf vor dem echten Bake: 83/83 Verstöße 0, danach echte
 Dateien geschrieben und nachgemessen — siehe K3.)
 
+**Determinismus-Beleg (K2):** zwei unabhängige Bake-Läufe (Temp-Ziel
+`~/tmp/…/dst` und echt `public/v2/fx`, gleiche Quelle `source-512/`, gleiche
+Skriptversion) ergeben **byte-identische** 83 Dateien:
+`diff <(sha256sum …/dst/*.png|sort) <(sha256sum public/v2/fx/*.png|sort)` = 0
+Zeilen. Kein RNG, stabile Sortier-Tiebreaker (r,g,b), Median-Cut deterministisch.
+
 ## K3-Nachweis (nach Bake)
 
 Siehe `## K3-Ergebnis` unten (nach dem Lauf ergänzt).

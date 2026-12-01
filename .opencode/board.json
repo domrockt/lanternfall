@@ -48279,31 +48279,49 @@
       "id": 30241,
       "title": "m11-render3d-fx-atlas-pixel K3: Rebake 83 Dateien + Nachweis (128x128, <=8 Farben, 0 halbtransparent, kein Pixel>250)",
       "description": "83 Dateien neu schreiben. Nachweis: Bildmasse 128x128 unveraendert, 0 halbtransparente Pixel, <=8 Farben je Sprite, kein Pixel luma>250, kein Pfad-Delta (vite/build unberuehrt), Alpha-BBox +-15 %. Akzeptanz: Nachher-JSON 83/83 gruen + git diff zeigt nur public/v2/fx/*.png.",
-      "column": "todo",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T05:34:01Z",
+          "by": "build",
+          "text": "todo → review: 83/83: 128x128, max 8 Farben, 0 halbtransparente Pixel, maxLuma 250, BBox-Delta 0,00 %, Bytes 13.455.684 -> 194.309. Nur public/v2/fx/*.png geaendert, fx.ts-Diff leer. Commit dd42f249."
+        }
+      ],
       "created": "2026-12-01T05:18:18Z",
-      "updated": "2026-12-01T05:18:18Z"
+      "updated": "2026-12-01T05:34:01Z"
     },
     {
       "id": 30242,
       "title": "m11-render3d-fx-atlas-pixel K4: tests/render3d-fx-atlas-pixel.test.ts (Byte-Read, ohne Renderer)",
       "description": "Pinnt fuer alle 83 Dateien: 128x128, Farbanzahl<=8, halbtransparente Pixel==0, kein Pixel>250, Alpha-BBox +-15 % der Vorher-BBox. Node/zlib-Decode, kein WebGL. Akzeptanz: npx vitest run tests/render3d-fx-atlas-pixel.test.ts gruen, tsc rc=0.",
-      "column": "todo",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T05:34:01Z",
+          "by": "build",
+          "text": "todo → review: tests/render3d-fx-atlas-pixel.test.ts: 85 Tests gruen (83 Sprites + Dateiliste + Tile-Vertrag), tsc rc=0, npm test 5346/5346. Commit 0bfef9c3."
+        }
+      ],
       "created": "2026-12-01T05:18:18Z",
-      "updated": "2026-12-01T05:18:18Z"
+      "updated": "2026-12-01T05:34:01Z"
     },
     {
       "id": 30243,
       "title": "m11-render3d-fx-atlas-pixel K5: Abnahme In-Game vorher/nachher + art-director >=4/5 + Doku + .lane-done",
       "description": "Kontaktbogen vorher/nachher (M25, gleicher Kamera-Moment) neben ZIELBILD.png + REF-effekt-winter.png; art-director >=4/5 (harte Pixelkante, kein Mixel, Treffer keine weisse Kapsel, Kern-Farbe lesbar). Doku docs/lanes/m11-render3d-fx-atlas-pixel.md, 0 JS-Fehler, fx.ts-Diff leer, .lane-done. Akzeptanz: AD-Urteil >=4/5 mit Belegpfad.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T05:34:01Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-In-Game-Shot M25 via zielbild-probe gestartet; danach art-director >=4/5 + Doku + .lane-done."
+        }
+      ],
       "created": "2026-12-01T05:18:18Z",
-      "updated": "2026-12-01T05:18:18Z"
+      "updated": "2026-12-01T05:34:01Z"
     }
   ]
 }
