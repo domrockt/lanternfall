@@ -489,9 +489,10 @@ function hsv(r, g, b) {
 /**
  * Chroma-Abdeckung (AD-R1 Punkt 1: "1-2 Slots fuer Minderheits-Farbtoene
  * reservieren"). Nach der k-Means-Palette wird je signifikanter Farbton-Gruppe
- * (>= 6 % der opaken Texel, Saettigung >= 0,25) geprueft, ob die Palette einen
- * Ton in diesem Farbton-Bereich hat. Fehlt er, ersetzt der Ton aus dieser
- * Gruppe den am wenigsten benutzten Palettenton (Anker dunkel/hell bleiben).
+ * (>= 5 % der opaken Texel mit Saettigung >= 0,22; Parameter minShare) geprueft,
+ * ob die Palette einen Ton in diesem Farbton-Bereich hat. Fehlt er, ersetzt der
+ * Ton aus dieser Gruppe den am wenigsten benutzten Palettenton (Anker
+ * dunkel/hell bleiben).
  * Damit ueberlebt Golem-Moos (9,9 % der Figur) ohne Handwert.
  */
 export function ensureChromaCoverage(palette, hist, opaqueTotal, minShare = 0.05) {
@@ -700,7 +701,24 @@ export function hardenSheet(rgba, width, height, cell, cols, rows, maxTones = MA
   // spiegel-symmetrisch (Licht oben-links), deshalb wird Zeile 3 nach dem
   // Haerten explizit als Spiegel von Zeile 1 geschrieben — deterministisch,
   // und die Kontur bleibt auf beiden Seiten konsistent.
+  //
+  // Vorbedingung (Reviewer 01.12.): nur erlaubt, wenn der INPUT das schon
+  // erfuellt. Sonst wuerde der Pass fremden Zellinhalt still verwerfen.
   if (rows >= 4 && cols >= 1) {
+    for (let cx = 0; cx < cols; cx++) {
+      for (let y = 0; y < cell; y++) {
+        for (let x = 0; x < cell; x++) {
+          const src = ((1 * cell + y) * width + cx * cell + (cell - 1 - x)) * 4;
+          const dst = ((3 * cell + y) * width + cx * cell + x) * 4;
+          for (let k = 0; k < 4; k++) {
+            if (rgba[src + k] !== rgba[dst + k]) {
+              throw new Error(`Spiegel-Vertrag verletzt: Zelle (3,${cx}) weicht von Spiegel(1,${cx}) ab `
+                + `(Texel ${x},${y}) — Sheet nicht umgerechnet.`);
+            }
+          }
+        }
+      }
+    }
     for (let cx = 0; cx < cols; cx++) {
       const yFrom = 1 * cell, yTo = 3 * cell;
       for (let y = 0; y < cell; y++) {
@@ -828,18 +846,35 @@ function args() {
 
 function ensureEvidence() { if (!existsSync(EVIDENCE)) mkdirSync(EVIDENCE, { recursive: true }); }
 
+/** partial-Alpha-Texel je Typ: 0 = Resultat eines --apply, > 0 = Rohstand. */
+function partialByType() {
+  const out = {};
+  for (const t of TYPES) {
+    const s = loadSheet(t);
+    out[t] = measureAtlas(s.img.rgba, s.img.width, s.img.height, s.cell, s.cols, s.rows).partial.count;
+  }
+  return out;
+}
+
 function runMeasure(tag) {
   ensureEvidence();
-  // Schutz gegen ueberschriebene Belege (Reviewer-Befund): ein "vorher"-Lauf
-  // auf schon gehaerteten Sheets wuerde die Baseline still ersetzen.
+  // Schutz gegen ueberschriebene Belege (Reviewer-Befund): ein Lauf auf dem
+  // falschen Stand wuerde die Evidenz still ersetzen — in beide Richtungen.
+  const partial = partialByType();
   if (tag === "vorher") {
-    const dirty = TYPES.filter((t) => measureAtlas(loadSheet(t).img.rgba,
-      loadSheet(t).img.width, loadSheet(t).img.height, loadSheet(t).cell,
-      loadSheet(t).cols, loadSheet(t).rows).partial.count === 0);
+    const dirty = TYPES.filter((t) => partial[t] === 0);
     if (dirty.length > 0) {
       console.error(`ABBRUCH: ${dirty.length}/8 Atlanten sind schon gehaertet (${dirty.join(", ")}).`);
       console.error("Ein --measure --tag vorher darauf wuerde den VORHER-Beleg ueberschreiben.");
       console.error("Originale zurueckholen: git checkout abeb0088 -- public/v2/enemies/<typ>/atlas.png");
+      return 1;
+    }
+  } else {
+    const soft = TYPES.filter((t) => partial[t] > 0);
+    if (soft.length > 0) {
+      console.error(`ABBRUCH: ${soft.length}/8 Atlanten sind noch NICHT gehaertet (${soft.join(", ")}).`);
+      console.error(`Ein --measure --tag ${tag} darauf wuerde einen NACHHER-Beleg mit Teil-Alpha schreiben.`);
+      console.error("Erst: node scripts/m11-sheet-hardalpha.mjs --apply --write");
       return 1;
     }
   }
@@ -906,6 +941,18 @@ function runMeasure(tag) {
 
 function runApply(write) {
   ensureEvidence();
+  // Schutz der Vorher-Evidenz (Reviewer-Befund, symmetrisch zum measure-Guard):
+  // auf schon gehaerteten Sheets waere before.partial == 0 und der Beleg wertlos.
+  if (write) {
+    const partial = partialByType();
+    const done = TYPES.filter((t) => partial[t] === 0);
+    if (done.length > 0) {
+      console.error(`ABBRUCH: ${done.length}/8 Atlanten sind schon gehaertet (${done.join(", ")}).`);
+      console.error("Ein --apply --write darauf wuerde apply-write.json mit before.partial = 0 ueberschreiben.");
+      console.error("Originale zurueckholen: git checkout abeb0088 -- public/v2/enemies/<typ>/atlas.png");
+      return 1;
+    }
+  }
   const report = { lane: LANE, mode: "apply", at: new Date().toISOString(), alphaCut: ALPHA_CUT, maxTones: MAX_TONES, write, types: {} };
   const pairTiles = [];
   for (const type of TYPES) {
@@ -1286,7 +1333,7 @@ window.__probeOut = out;
 
     // Sichtbar-Hoehe je Typ gegen die K1-Baseline (Band +-2,2 %).
     for (const t of TYPES) {
-      const before = loadMeasuredFill(t); // aus vorher-messung.json (K1)
+      const before = loadMeasuredFill(t); // committete FILL_BASELINE (K1)
       const h = report.heights[t];
       const after = h ? h.contentFill : null;
       const deltaPct = before && after ? round(((after - before) / before) * 100, 3) : null;

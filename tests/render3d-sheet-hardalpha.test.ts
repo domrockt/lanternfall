@@ -11,15 +11,17 @@
  *  2. 0 Texel mit 0 < a < 255 (harte Kante; Shader testet a > 127).
  *  3. <= 8 distinkte RGB je Zelle unter den opaken Texeln; verworfenes Alpha
  *     hat auch RGB = 0 (kein Farb-Bleed).
- *  4. Determinismus/Idempotenz: Umrechnung des committeten PNGs ist bitgleich
- *     zu der Datei, die im Repo liegt (gleicher Encoder, gleiche Pixel).
+ *  4. Determinismus/Idempotenz: Umrechnung des committeten PNGs liefert
+ *     pixelgleiches RGBA (Byte-Vergleich, nicht deflate-Bytes).
  *  5. Hoehen-Vertrag: `measureCellContent` (src/render3d/billboards.ts, Schwelle
  *     BILLBOARD_ALPHA_TEST_BYTE) liefert je Typ die K1-Baseline => Sichtbar-
- *     Hoehe aendert sich durch die Binarisierung nicht (Band +-2,2 %).
+ *     Hoehe aendert sich durch die Binarisierung nicht (exakt, nicht nur im Band).
  *
- * Kein Selbstbezug: die Baseline-Zahlen sind die K1-Messung
- * (~/games/.evidence/m11-assets-gegner-sheet-hardalpha/vorher-messung.json) und
- * stehen als committete Kopie hier; das Sheet liefert nur den Ist-Wert.
+ * Kein Selbstbezug: die Baseline-Zahlen sind die K1-Messung (Stand abeb0088,
+ * nachgerechnet vom Reviewer) und stehen als committete Kopie hier; das Sheet
+ * liefert nur den Ist-Wert. Ebenso gepinnt: der Spiegel-Vertrag Zeile 3 =
+ * Spiegel(Zeile 1) und die Palette-Pfade (buildTypePalette /
+ * ensureChromaCoverage), die auf den fertigen Sheets im Shortcut liegen.
  */
 // @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt sie bereit.
 import { readFileSync } from "node:fs";
@@ -30,7 +32,7 @@ import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-ignore — Werkzeug ist plain ESM (.mjs), Vitest loest es auf.
 import * as tool from "../scripts/m11-sheet-hardalpha.mjs";
-const { ALPHA_CUT, MAX_TONES, TYPES, decodePng, encodePngRgba, hardenSheet } = tool as any;
+const { ALPHA_CUT, MAX_TONES, TYPES, decodePng, hardenSheet } = tool as any;
 import { BILLBOARD_ALPHA_TEST_BYTE, measureCellContent } from "../src/render3d/billboards";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -180,6 +182,80 @@ describe("m11-sheet-hardalpha: Determinismus", () => {
     const alphaAt = (x: number, y: number) => out[(y * w + x) * 4 + 3];
     expect(alphaAt(20, 20)).toBe(0);   // a = 127 -> 0
     expect(alphaAt(20, 60)).toBe(255); // a = 128 -> 255
+  });
+});
+
+describe("m11-sheet-hardalpha: Palette-Bau (K2 ohne Shortcut)", () => {
+  // Die Sheets selbst haben nach dem Umbau <= 8 Farben, laufen also im
+  // Idempotenz-Shortcut von hardenSheet. Damit die eigentliche Palettierung
+  // (buildTypePalette + ensureChromaCoverage, ~130 Zeilen) nicht ungetestet
+  // bleibt, hier ein synthetischer Hist: brauner Koerper + 11,5 % Moos-Gruppe.
+  const body: Array<[number, number, number, number]> = [
+    [40, 36, 36, 2600], [70, 60, 52, 2100], [96, 84, 70, 1800],
+    [130, 114, 96, 1500], [168, 150, 128, 1200], [205, 192, 170, 800],
+  ];
+  const moss: Array<[number, number, number, number]> = [
+    [90, 150, 70, 520], [104, 160, 84, 420], [120, 176, 96, 360],
+  ];
+  const hist = new Map<number, number>();
+  let total = 0;
+  for (const [r, g, b, n] of [...body, ...moss]) {
+    hist.set((r << 16) | (g << 8) | b, n);
+    total += n;
+  }
+  const isGreen = (t: number[]) => t[1] > t[0] + 12 && t[1] > t[2] + 8;
+
+  it("buildTypePalette liefert <= 8 Toene und ist deterministisch", () => {
+    const a = tool.buildTypePalette(hist, 8);
+    const b = tool.buildTypePalette(hist, 8);
+    expect(a.length).toBeLessThanOrEqual(8);
+    expect(a.length).toBeGreaterThanOrEqual(3);
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    for (const t of a) {
+      expect(t).toHaveLength(3);
+      for (const c of t) expect(Number.isInteger(c) && c >= 0 && c <= 255).toBe(true);
+    }
+  });
+
+  it("ensureChromaCoverage opfert einen Slot fuer eine 11,5-%-Moos-Gruppe", () => {
+    // Palette ohne Gruenton (nur Braungrau): die Moos-Gruppe muss sich einen
+    // Slot holen, die beiden Luma-Anker duerfen nicht weichen.
+    const plain = [
+      [40, 36, 36], [70, 60, 52], [96, 84, 70],
+      [130, 114, 96], [168, 150, 128], [205, 192, 170],
+      [232, 224, 208], [255, 255, 255],
+    ];
+    const cov = tool.ensureChromaCoverage(plain.map((c) => c.slice()), hist, total);
+    expect(cov.length).toBe(plain.length);
+    expect(cov.some(isGreen), `kein Gruenton in ${JSON.stringify(cov)}`).toBe(true);
+    // Anker (dunkelster und hellster Ton) bleiben erhalten.
+    expect(cov).toContainEqual([40, 36, 36]);
+    expect(cov).toContainEqual([255, 255, 255]);
+    // Ohne signifikante Gruppe (Moos unter der 5-%-Schwelle) bleibt die Palette.
+    const thin = new Map<number, number>();
+    for (const [r, g, b, n] of body) thin.set((r << 16) | (g << 8) | b, n);
+    thin.set((90 << 16) | (150 << 8) | 70, Math.round(total * 0.02));
+    const same = tool.ensureChromaCoverage(plain.map((c) => c.slice()), thin, total * 1.02);
+    expect(same.some(isGreen)).toBe(false);
+  });
+});
+
+describe("m11-sheet-hardalpha: Spiegel-Vertrag der Zeilen", () => {
+  it("Zeile 3 ist das horizontale Spiegelbild von Zeile 1 (je Zelle)", () => {
+    for (const s of sheets) {
+      const cell = s.meta.cellPx;
+      let diff = 0;
+      for (let cx = 0; cx < s.meta.cols; cx++) {
+        for (let y = 0; y < cell; y++) {
+          for (let x = 0; x < cell; x++) {
+            const a = ((1 * cell + y) * s.width + cx * cell + (cell - 1 - x)) * 4;
+            const b = ((3 * cell + y) * s.width + cx * cell + x) * 4;
+            for (let k = 0; k < 4; k++) if (s.rgba[a + k] !== s.rgba[b + k]) diff++;
+          }
+        }
+      }
+      expect(diff, `${s.type}: abweichende Bytes gegen Spiegel`).toBe(0);
+    }
   });
 });
 
