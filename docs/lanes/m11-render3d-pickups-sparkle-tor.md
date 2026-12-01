@@ -130,3 +130,18 @@ geloescht"). Sie sind keine Deliverables und wurden in diesem K4-Commit entfernt
 | #27859 K2 | 00b494ed |
 | #27860 K3 | 8143f132 |
 | #27861 K4 | (dieser Commit) |
+
+## Merge nach main (Job merge-m11-render3d-pickups-sparkle-tor)
+
+Rebase der Lane auf main 8e387efc (nur `board.json`-Konflikte aus den
+Supervisor-WIP-Snapshots, jeweils main-Stand behalten), dann `git merge --no-ff`
+= **b9e7a0e3**. Karten auf main: #29539–#29542 (lane #27858–#27861). `.lane-done`
+und die fünf `tmp-*.mjs` sind NICHT nach main übernommen. Kein `src/`- oder
+`public/`-Diff in der Lane (Erhalt geprüft: `git diff --stat main HEAD -- src/ public/` leer).
+
+Kontroll-Shots nach dem Merge: `shots/merge-m11-render3d-pickups-sparkle-tor-check-960.png`
+und `-check-1280.png` (inkl. Sidecar-JSON), beide Spielfeld voll gerendert, HUD/Held/Props
+da, `jsErrors: []`. Befund: der ERSTE Shot-Satz direkt nach `npm run build` zeigte in beiden
+Viewports einen schwarzen Randstreifen (Terrain-Chunks noch nicht fertig gebaut, Aufnahme zu
+früh); die Wiederholung 3 min später (gleicher Stand, gleicher Build) war vollständig —
+kein Merge-Defekt, sondern Warm-up-Artefakt des Aufnahme-Zeitpunkts.
