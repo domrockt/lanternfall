@@ -591,13 +591,21 @@ function smoothTonesRing(rgba, w, h, passes = 2) {
 }
 
 /**
- * K2b storm-blitz: dunkler Rand 1 px breiter + Mittelton-Anteil höher, ohne
- * Formwechsel (nur Umfärben bestehender Töne + 1-px-Saum am selben Umriss):
- *  1. Silhouette um 1 px dilatieren → dunkelster Ton (Rand wird 1 px breiter),
- *  2. 1-px-Dunkelring direkt um den weißen Kern (Kern/Rand-Kontrast),
- *  3. Ring außerhalb davon → Mittelton (Anteil steigt, Kante liest als Blitz).
- * Keine neuen Farben, Alpha bleibt binär, BBox wächst höchstens 2 px.
+ * K2b storm-blitz: im M25-Bild nur eine dünne helle Linie vor grauen Skeletten
+ * (K1-Baseline: Rand-Kontrast 27,0 %, hellster Ring 188–204 Luma). Befund der
+ * zwei verworfenen Varianten (fx-atlas-census-fixprobe/fixprobe2): ein
+ * zusätzlicher heller Saum oder ein Mid-Ring neben dem Kern senkt den
+ * Kern-Ring-Kontrast, weil das *Fastweiß-Band* (Luma > 190) direkt am Kern
+ * sitzt. Deshalb, ohne Formwechsel und nur mit eigenen Palettentönen:
+ *  1. Fastweiß-Band (Luma > 190, nicht der hellste Kern) → **Mittelton** der
+ *     eigenen Palette (der Blitz bekommt einen Körper statt zweitem Weiß),
+ *  2. Silhouette um 1 px dilatieren → **dunkelster** Palettenton (Rand 1 px
+ *     breiter, trennt den Blitz vom grauen Skelett-Grund).
+ * Messgröße K4: Rand-Kontrast (Kern−Ring)/Ring auf dem M25-Shot 1280×720,
+ * Ziel ≥ +30 % gegen K1 (27,03 % → ≥ 35,1 %). Alpha bleibt binär.
  */
+const STORM_NEAR_WHITE = 190;
+
 function stormReadability(rgba, w, h) {
   const tones = new Map();
   for (let i = 0; i < w * h; i++) {
@@ -611,51 +619,57 @@ function stormReadability(rgba, w, h) {
   const dark = list[list.length - 1];
   // Mittelton = Ton mit Luma am nächsten an 150, aber nicht Kern/Rand.
   const mid = [...list.slice(1, -1)].sort((a, b) => Math.abs(a.L - 150) - Math.abs(b.L - 150))[0] ?? list[1];
-  const coreThr = core.L - 30;
   const setPx = (i, c) => {
     rgba[i * 4] = c[0];
     rgba[i * 4 + 1] = c[1];
     rgba[i * 4 + 2] = c[2];
     rgba[i * 4 + 3] = 255;
   };
+  // 1) Fastweiß-Band → Mittelton (nur vorhandene Töne, keine neuen Farben)
+  const nearWhiteKeys = new Set(
+    list.filter((t) => t !== core && t.L > STORM_NEAR_WHITE).map((t) => `${t.rgb[0]},${t.rgb[1]},${t.rgb[2]}`),
+  );
+  let nearWhitePx = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (rgba[i * 4 + 3] < ALPHA_CUT) continue;
+    const k = `${rgba[i * 4]},${rgba[i * 4 + 1]},${rgba[i * 4 + 2]}`;
+    if (!nearWhiteKeys.has(k)) continue;
+    nearWhitePx++;
+    setPx(i, mid.rgb);
+  }
+  // 2) 1-px-Saum außen → dunkelster Ton (Rand 1 px breiter)
   const origVisible = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) if (rgba[i * 4 + 3] >= ALPHA_CUT) origVisible[i] = 1;
-  const nbrs = (p) => {
-    const x = p % w;
-    const y = (p / w) | 0;
-    const out = [];
-    if (x > 0) out.push(p - 1);
-    if (x < w - 1) out.push(p + 1);
-    if (y > 0) out.push(p - w);
-    if (y < h - 1) out.push(p + w);
-    return out;
-  };
-  // 1) 1-px-Saum außen (dunkler Rand breiter)
-  const grown = [];
+  let grown = 0;
+  const outside = [];
   for (let p = 0; p < w * h; p++) {
     if (origVisible[p]) continue;
-    if (nbrs(p).some((q) => origVisible[q])) grown.push(p);
+    const x = p % w;
+    const y = (p / w) | 0;
+    if (
+      (x > 0 && origVisible[p - 1]) ||
+      (x < w - 1 && origVisible[p + 1]) ||
+      (y > 0 && origVisible[p - w]) ||
+      (y < h - 1 && origVisible[p + w])
+    ) {
+      outside.push(p);
+    }
   }
-  for (const p of grown) setPx(p, dark.rgb);
-  // 2) Dunkelring um den Kern (bestehende Pixel)
-  const contour = [];
-  for (let p = 0; p < w * h; p++) {
-    if (!origVisible[p]) continue;
-    const i = p * 4;
-    if (luma(rgba[i], rgba[i + 1], rgba[i + 2]) >= coreThr) continue;
-    if (nbrs(p).some((q) => origVisible[q] && luma(rgba[q * 4], rgba[q * 4 + 1], rgba[q * 4 + 2]) >= coreThr)) contour.push(p);
+  for (const p of outside) {
+    setPx(p, dark.rgb);
+    grown++;
   }
-  for (const p of contour) setPx(p, dark.rgb);
-  // 3) Ring außerhalb des Dunkelrings → Mittelton (Mittelton-Anteil höher)
-  const midRing = [];
-  for (let p = 0; p < w * h; p++) {
-    if (!origVisible[p] || contour.includes(p)) continue;
-    const i = p * 4;
-    if (luma(rgba[i], rgba[i + 1], rgba[i + 2]) >= coreThr) continue;
-    if (nbrs(p).some((q) => contour.includes(q))) midRing.push(p);
-  }
-  for (const p of midRing) setPx(p, mid.rgb);
-  return { applied: true, grown, contour: contour.length, midRing: midRing.length, coreLuma: +core.L.toFixed(1), midLuma: +mid.L.toFixed(1), darkLuma: +dark.L.toFixed(1) };
+  return {
+    applied: true,
+    grown,
+    nearWhitePx,
+    nearWhiteTones: list.filter((t) => t !== core && t.L > STORM_NEAR_WHITE).map((t) => Math.round(t.L)),
+    contour: 0,
+    midRing: 0,
+    coreLuma: +core.L.toFixed(1),
+    midLuma: +mid.L.toFixed(1),
+    darkLuma: +dark.L.toFixed(1),
+  };
 }
 
 function bakeRgba(img, path) {
@@ -670,7 +684,7 @@ function bakeRgba(img, path) {
   let toneSmooth = false;
   if (/^storm-blitz-f\d\.png$/.test(upperTrim)) storm = stormReadability(small, TILE, TILE);
   if (/^thunder-seal-bodensiegel-f\d\.png$/.test(upperTrim)) {
-    smoothTonesRing(small, TILE, TILE, 2);
+    smoothTonesRing(small, TILE, TILE, 3);
     toneSmooth = true;
   }
   const after = censusRgba(small, TILE, TILE);
