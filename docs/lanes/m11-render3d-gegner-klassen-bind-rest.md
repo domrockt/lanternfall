@@ -260,4 +260,68 @@ Kontaktbogen `shots/abnahme/m11-gegner-kante-groesse-bindrest-nachher-kontaktbog
 
 ## K6 — Abnahme + Doku
 
-(folgt)
+Belege (in git): `shots/abnahme/m11-gegner-klassen-bind-rest-abnahme.png`
+(8 geänderte Typen, je VORHER-Proc | NACHHER-Sheet | ZIELBILD),
+`shots/abnahme/m11-gegner-klassen-bind-rest-uebersicht.png` (30/30 Klassen),
+`shots/abnahme/m11-gegner-klassen-bind-rest-ingame.png` (1280×720, Kamera
+game dist 25 / fov 25 / tilt 50, ASTC live gebunden).
+
+### Vorher/Nachher (Messwerte aus K5)
+
+| Klasse | Quelle | heightM | fill | envM-Delta | feetOffPx | hover | AD |
+|---|---|---|---|---|---|---|---|
+| bat | Forge `20261130-152455-bat-e1b7` | 1,00 | 0,8542 | −2,93 % | −0,2 | nein | **2/5** |
+| bog_rat | Forge `20261130-152455-bog-rat-3651` | 0,72 | 0,9063 | −0,21 % | 1,2 | nein | 3/5 |
+| crow | Forge `20261129-071541-crow-b030` | 0,85 | 0,8854 | −2,93 % | −0,1 | nein | 3/5 |
+| reaper_bat | Forge `20261130-152455-reaper-bat-25a7` | 1,15 | 0,9063 | −1,01 % | 0,8 | nein | 3/5 |
+| spider | Forge `20261130-151029-spider-57b6` | 0,59 | 0,8438 | +0,14 % | −1,0 | nein | **2/5** |
+| wisp | Forge `20261130-151029-wisp-f83d` | 0,95 | 0,8438 | −7,05 % | 4,1 | **ja** | 4/5 |
+| ghoul | Sheet rest-a `d0a6` (K3-Rückbau) | 1,10 | 0,875 | −0,29 % | −0,2 | nein | 4/5 (unverändert) |
+| wraith | Sheet rest-b `b845` (K3-Rückbau) | 1,20 | 0,9063 | −1,41 % | 0,1 | nein | 2/5 (alt) |
+
+### art-director-Urteil K6: **FAIL** (Zeichnung, nicht Bindung)
+
+- **unter 4/5:** bat 2, spider 2, crow 3, bog_rat 3, reaper_bat 3; wisp 4,
+  ghoul 4 (unverändert), wraith 2 (alte Note, durch die Bindung nicht
+  schlechter). Gründe: In-Game zu dunkel (Sprite-Median 31–34 gegen
+  Moor 48–58), spider ohne sichtbare Beine („Ei“), bat-Flügel nicht trennbar,
+  crow-Flügel/Rumpf verschmolzen, reaper_bat-Kopf als Platte/Rauten.
+- **Technik bestanden:** keine Verzerrung (quadratische Zellen, uniforme
+  heightM-Skalierung), harte Pixelkante (`hardenBillboardAtlasSampler`),
+  wisp schwebt 4,1 px, ASTC live gebunden, 22 Sheets + 8 Proc disjunkt.
+  Der AD bestätigt ausdrücklich, dass die Bindung technisch korrekt ist, und
+  bemängelt die Zeichnung der Forge-Sheets (und die Szenenaufnahme: 0
+  erkennbare Gegner im Laternenkreis — KILL 54/1024, aber weit außerhalb des
+  Bildes; ein erneuter Shot ohne Debug-Spawn-Hook blieb leer).
+- **Vertrag K6:** „FAIL wegen der Zeichnung selbst = Befund + requests.md
+  (Kandidat Neu-Schmiede), die Bindung bleibt (Sheet bereits 4/5).“ Genau so
+  umgesetzt: **kein Rollback der Bindung**, kein Code-Fix an Größe/Fußpunkt
+  (die sind grün), Befunde + Kandidaten in
+  `/home/ai/games/.dispatch/requests.md` (bat/spider Neu-Schmiede;
+  crow/bog_rat/reaper_bat Nachbesserung; wisp-Palette; Szenenbeleg mit
+  ≥10 sichtbaren Gegnern + Boden).
+
+### KTX2-Status
+
+ASTC 4×4, `compressedBytes` 7 078 048 B, `edge` 2304, `blocks` 6, Manifest-
+Checksum 445140146; live gebunden (`compressed.format = "ASTC"`), 0 Zeilen
+„ASTC-Atlas veraltet“, 0 JS-Fehler. Keine weitere Atlasänderung nach K4 →
+Bake bleibt gültig.
+
+### Re-Pin-Liste (kumuliert)
+
+- `tests/render3d-atlas-humanoid.test.ts`: Sheet-Ids 16 → 22.
+- `tests/render3d-zielgroesse-klassen.test.ts`: 16 → 22; `not.toBe(1)` nur 16 Humanoide.
+- `tests/render3d-zellframing-rest-a.test.ts`: bat 0,7 → 1,0; reaper_bat 0,9 → 1,15.
+- `tests/render3d-zellframing-rest-b.test.ts`: bog_rat 0,55 → 0,72; crow 0,6 → 0,85; spider 0,7 → 0,59.
+- `tests/render3d-gegner-kante-groesse.test.ts`: MESSUNG (8 Klassen) + `ausserhalb` = {harpy, imp, wisp}.
+- `tests/render3d-gegner-klassenband.test.ts`: MEASURED fill/silMax (live), Regressionsnetz-Fußpunkte (bat/crow/reaper_bat Boden, wisp Schweber, ghoul/wraith neu).
+- `tests/render3d-gegner-klassen-bind-rest.test.ts`: neu (22/8-Vertrag, E1-Höhen, Hover, 384er-Atlas, Blocks/Kante, Mock-Fallback, Drift-Pin 22 Fills).
+- `docs/lanes/m11-render3d-gegner-klassenband.md`: fill-Spalte (K5).
+
+### Scope-Beleg
+
+`git diff --name-only main...HEAD -- src/render3d/sprites.ts assets/recipes/`
+ist leer; `public/v2/enemies/` enthält genau die 6 `sheet.json`,
+`atlas-combined.json`, `atlas-combined.ktx2` (ghoul/wraith nach K3-Rückbau
+bytegleich zu main).
