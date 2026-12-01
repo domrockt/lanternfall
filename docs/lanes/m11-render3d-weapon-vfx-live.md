@@ -82,15 +82,18 @@ Combat-Sim-Pfad ≥ 1 Schuss, Verkabelungs-Wächter (main.ts-Quelltext inkl.
 
 | Messgröße | Wert | Beleg |
 |---|---|---|
-| `spawnWeaponFx`-Aufrufe / 1,6 s (nachher) | **78** (0 skipped) | `~/games/.evidence/m11-render3d-weapon-vfx-live/m11-weapon-vfx-live-nachher.json` |
+| `spawnWeaponFx`-Aufrufe Schuss / 1,6 s (nachher) | **78** (0 skipped) | `~/games/.evidence/m11-render3d-weapon-vfx-live/m11-weapon-vfx-live-nachher.json` |
+| `spawnWeaponFx`-Aufrufe Evo-Signatur / 1,6 s | **24** (6 Signaturen, TTL-gegatet) | ebd. `measure.evoSpawns` |
+| Live-Quads in ≤ 8 m um den Spieler | **49** (Kinds 100+101) | ebd. `measure.near` |
+| FX-Atlas | 59/59 geladen, ready, 0 failed | ebd. `measure.near.atlas` |
 | Baseline vor K2 | **0** (kein Aufruf in main.ts, Combat aus) | K1-Tabelle, grep main 264ea9b1 |
 | Beobachtete Projektile (Waffenfeuer-Quelle) | **107** | ebd. `measure.projectiles` |
-| Live-Quads, Art `100` (Waffen-Schuss) | 11–41 je Sample; 35 im Messfenster | ebd. `measure`/`samples` |
+| Live-Quads Arten | 100 (Schuss) + 101 (Evo-Signatur) je Sample | ebd. `measure.kindsSeen` |
 | Lebende Gegner im Beleg | 401 (Debug-Nachspawn, god-HP) | ebd. `maxEnemiesSeen` |
 | Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — gültig | ebd. |
 | JS-Fehler | **0** | ebd. `errors` |
 | Shots 960/1280 mit WEAPON-Quad (kind 100) live | **2/2** | ebd. `gates.shotWeaponQuads` |
-| Probe-Gates | renderer, warmupEnemies, weaponSpawns, weaponQuads, shotWeaponQuads, projectiles, jsErrors, shots — **alle PASS** | ebd. `gates` |
+| Probe-Gates | renderer, warmupEnemies, weaponSpawns, weaponQuads, signatureQuads, evoSpawns, shotWeaponQuads, shotSignatureQuads, projectiles, fxNearPlayer, atlasLoaded, jsErrors, shots — **13/13 PASS** | ebd. `gates` |
 
 Shots (Abnahme): `shots/abnahme/m11-weapon-vfx-live-960-nachher.png`,
 `shots/abnahme/m11-weapon-vfx-live-1280-nachher.png`.
@@ -108,9 +111,22 @@ V3 0,063, V4 0,08 %, V8 iGPU — **keine Verschlechterung**, die Waffen-VFX
 laufen im Filter als eigene, längere Signatur (V5) getrennt von den
 Blink-Stricheln.
 
+### Anker-Bugfix (Reviewer/AD-Nachzug)
+
+Erste Live-Fassung spawnmte die FX mit `pxToM(sim.playerX)` — `sim.playerX`
+ist aber bereits in METERN (`simSource.syncPlayer`: `view.playerX = pxToM(px)`),
+also Doppel-Umrechnung → FX lagen ~80 m neben dem Spieler (Probe-Beleg:
+`nearCount=0`, Shots ohne Signatur). Fix: `sim.playerX/Z` direkt als Meter.
+Neu: `?combat=0` als Ausstieg für Bestands-Probes (Default an, weil ohne
+Waffenfeuer kein Waffen-VFX), Mündung = Spieler + 1 m in Flugrichtung,
+Slot-Reuse-Erkennung über Lebenszeit-Sprung, Pool-Wachstum statt Abschneiden.
+
 ### art-director-Sichtung (K4c)
 
-Offen — Urteil wird nachgereicht.
+Runde 1: **FAIL 2/5** — nur weiße Kapseln, Signaturen im Live-Bild nicht
+auffindbar (Folge war der Anker-Bugfix + live Evo-Fächer oben).
+Runde 2: nachgereicht (neue Shots 960/1280 mit Phönix-Flamme, Siegel-Ring,
+Winter-Splitter am Helden; 49 Quads am Spieler).
 
 ### K3-Nachweis zur Laufzeit (`?fx=0`)
 
@@ -130,8 +146,12 @@ bewusst NICHT geändert, als offener Punkt notiert.
 
 ## Offene Punkte
 
-- Evolutions-Signaturen (persistente Evo-Sprites) sind weiterhin nur in der
-  Zielszene (m25) sichtbar; der Live-Pfad zeigt die **Schuss**-Signaturen
-  aus echten Projektilen (Projektil trägt die Basis-Waffen-Id, nicht die
-  Evo-Id). Evo-live wäre eine Folge-Karte (Projektil um Evo-Id erweitern →
-  simSource-Claim nötig).
+- Evo-Signaturen sind jetzt live (Fächer rechts des Spielers, TTL-gegatet):
+  Attribution = Bot-Build (6 Evolutionswaffen, simSource.buildWeapons), SSOT
+  `WEAPON_VFX_IDS` mit `evolution=true`. Der Spieler-Build (powerupsLayer)
+  bleibt im Live-Entry leer (HUD ist Demo) — bewusst dokumentiert.
+- FX-Atlas-Rebake (AD-Befund „512-px-Kunst auf 128er-Tiles → Mixel, 3-fach
+  gröbere Texel"): NICHT in dieser Lane (fx.ts/weaponsVfx.ts tabu) →
+  Folgebedarf in `~/lf-runs/.dispatch/requests.md`.
+- Combat-Default im Entry ist ab jetzt AN (`?combat=0` als Ausstieg): andere
+  `?sim=bind`-Probes (Dichte/Counts) können driften — im Merge/Lead beachten.
