@@ -78,6 +78,18 @@ Treiber der 5,44 ist der Title-Untertitel „30 MINUTEN BIS ZUR MORGENDAMMERUNG"
 warmen Laternen-Glow: Median 5,44, hellster Einzelpixel 2,58 (Glow-Kern). Median ist der Vertrag
 (Muster der Vorgänger-Lanes), der Glow bleibt bewusst als Bildsprache.
 
+## Abnahme (Belege)
+
+- **Scan nachher:** `node scripts/m11-menu-kontrast-scan.mjs --tag=nachher` → **PASS**, 0 Kontrast-Fails
+  < 4,5, 0 Overlaps, Gap 7 px, 0 JS-Fehler, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`
+  (kein SwiftShader) in 640x360, 1280x720 und 780x360@3.
+  JSON: `~/games/.evidence/m11-ui-menu-kontrast-rest/nachher-scan.json` (Vorher: `vorher-scan.json`).
+- **Regressionstest:** `tests/menu-kontrast-rest.test.ts` — 15/15 grün (Kontrast-Vertrag der 8 Zielzeilen,
+  gemessene Hintergründe, fog/mist-Verbot in den 4 Dateien, Footer↔Hint-Overlap 0, Title-Gap >= 4/7 px).
+- **Gesamt:** `npm test` 508 Dateien / 5276 Tests grün, `npx tsc --noEmit` rc=0, `npm run build` rc=0.
+- **Shots (in git):** `shots/abnahme/m11-menu-kontrast-{640x360,1280x720}-{title,options,credits,charselect}-nachher.png`.
+- Keine Palette-Werte geändert, GAME.md unberührt, nur die vier zugewiesenen Quelldateien berührt.
+
 ## Offene Punkte
 
 - Der hellste Glow-Pixel unter dem Title-Untertitel liegt bei 2,58:1 (Median 5,44). Wenn Dom auch
