@@ -219,41 +219,95 @@ try {
       const tOpen = await page.evaluate(() => window.__lf3d?.simSource?.animTime?.() ?? null);
       if (tOpen === null) errs.push("keine Sim-Uhr (__lf3d.simSource.animTime)");
 
-      const frames = {};
-      for (const f of FRAMES) {
-        if (tOpen !== null) {
-          await page.waitForFunction(
-            (target) => (window.__lf3d?.simSource?.animTime?.() ?? -1) >= target,
-            tOpen + f.target,
-            { timeout: 10000, polling: "raf" },
-          ).catch(() => {});
-        } else {
-          await new Promise((r) => setTimeout(r, f.target * 1000));
-        }
-        const name = `m11-chest-live-optik-${TAG}-${camera}-${v.tag}-${f.key}-1280x720.png`;
-        const shotAbs = resolve(EVIDENCE, name);
+      // Aufnahme-SERIE statt Zielzeit + Screenshot: der CDP-Screenshot-Overhead
+      // schwankt gemessen zwischen +0,2 und +0,9 s (Sechs Vorläufe) — mit festen
+      // Zielzeiten landet Frame B dadurch mal nach dem Despawn (SSOT-TTL 1,6 s).
+      // Deshalb 12 Aufnahmen dicht hintereinander, je Aufnahme die Sim-Phase UND
+      // die Band-Belegfelder mitschreiben und A/B anschliessend aus der Serie
+      // nach Phase wählen (A ≈ 0,75 s Glow-Peak, B ≈ 1,15 s ruhige offene
+      // Truhe). Kein Wertelauf: die Auswahlregel steht VOR der Messung.
+      const series = [];
+      for (let k = 0; k < 12; k++) {
+        const shotAbs = resolve(EVIDENCE, `m11-chest-live-optik-${TAG}-${camera}-${v.tag}-serie${k}-1280x720.png`);
         await page.screenshot({ path: shotAbs });
-        const captureSim = await page.evaluate(() => window.__lf3d?.simSource?.animTime?.() ?? null);
+        const simNow = await page.evaluate(() => window.__lf3d?.simSource?.animTime?.() ?? null);
         const liveState = await page.evaluate(() => window.__lf3d?.chest?.state?.() ?? null);
-        // Reward-Band-Belegfelder des Composite-Frames (K2-Hook).
+        const rewardHook = await page.evaluate(() => {
+          const h = window.__lf3dPost;
+          if (!h) return null;
+          return { on: h.rewardOn, radius: h.rewardRadius, cx: h.rewardCenterX, cy: h.rewardCenterY };
+        });
+        series.push({
+          k,
+          shot: shotAbs,
+          phaseS: tOpen !== null && simNow !== null ? Number((simNow - tOpen).toFixed(3)) : null,
+          state: liveState,
+          reward: rewardHook,
+          _rgb: rgbOf(shotAbs),
+        });
+      }
+      const TARGET = { A: 0.75, B: 1.15 };
+      const pick = (target, notBefore) => {
+        let best = -1;
+        let bestD = Infinity;
+        for (let i = 0; i < series.length; i++) {
+          const e = series[i];
+          if (i <= notBefore) continue;
+          // Vorher-Build: keine Bandfelder (reward null/leer) → Truhe muss leben.
+          const usable = reward_hook_on(e) || ((e.state?.live ?? 0) > 0);
+          if (!usable) continue;
+          const d = Math.abs((e.phaseS ?? 99) - target);
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        return best;
+      };
+      function reward_hook_on(e) {
+        return !!(e.reward && e.reward.on === 1);
+      }
+      const frames = {};
+      const pickA = pick(TARGET.A, -1);
+      const pickB = pick(TARGET.B, pickA);
+      for (const [key, idx] of [["A", pickA], ["B", pickB]]) {
+        if (idx < 0) continue;
+        const e = series[idx];
+        frames[key] = {
+          shot: e.shot,
+          seriesIndex: e.k,
+          state: e.state,
+          reward: e.reward,
+          phaseS: e.phaseS,
+          whole: stats(e._rgb, 1280, 0, 0, 1280, 720),
+          roi: stats(e._rgb, 1280, ROI.x, ROI.y, ROI.w, ROI.h),
+          playBox: stats(e._rgb, 1280, PLAY_BOX.x, PLAY_BOX.y, PLAY_BOX.w, PLAY_BOX.h),
+          _rgb: e._rgb,
+        };
+      }
+      // Frame C: nach dem Despawn (kein Reward-Fenster mehr).
+      await page.waitForFunction(() => (window.__lf3d?.chest?.state?.().live ?? 0) === 0, { timeout: 15000, polling: "raf" }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 120));
+      {
+        const shotAbs = resolve(EVIDENCE, `m11-chest-live-optik-${TAG}-${camera}-${v.tag}-C-1280x720.png`);
+        await page.screenshot({ path: shotAbs });
+        const simNow = await page.evaluate(() => window.__lf3d?.simSource?.animTime?.() ?? null);
+        const liveState = await page.evaluate(() => window.__lf3d?.chest?.state?.() ?? null);
         const rewardHook = await page.evaluate(() => {
           const h = window.__lf3dPost;
           if (!h) return null;
           return { on: h.rewardOn, radius: h.rewardRadius, cx: h.rewardCenterX, cy: h.rewardCenterY };
         });
         const img = rgbOf(shotAbs);
-        const entry = {
+        frames.C = {
           shot: shotAbs,
           state: liveState,
           reward: rewardHook,
-          phaseS: tOpen !== null && captureSim !== null ? Number((captureSim - tOpen).toFixed(3)) : null,
+          phaseS: tOpen !== null && simNow !== null ? Number((simNow - tOpen).toFixed(3)) : null,
           whole: stats(img, 1280, 0, 0, 1280, 720),
           roi: stats(img, 1280, ROI.x, ROI.y, ROI.w, ROI.h),
           playBox: stats(img, 1280, PLAY_BOX.x, PLAY_BOX.y, PLAY_BOX.w, PLAY_BOX.h),
+          _rgb: img,
         };
-        frames[f.key] = entry;
-        frames[f.key]._rgb = img;
       }
+      result.series = { ...(result.series ?? {}), [key]: series.map((e) => ({ k: e.k, phaseS: e.phaseS, on: e.reward?.on ?? null, live: e.state?.live ?? null })) };
 
       // Effektbeleg im SELBEN Build/Seite: nach Frame C (Truhe despawned)
       // das Band per Laufzeit-Schalter aus und erneut aufnehmen. Ein
