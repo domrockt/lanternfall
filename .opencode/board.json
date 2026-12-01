@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32582,
+  "next": 32587,
   "cards": [
     {
       "id": 1,
@@ -50986,6 +50986,57 @@
       "notes": [],
       "created": "2026-12-01T14:25:06Z",
       "updated": "2026-12-01T14:25:06Z"
+    },
+    {
+      "id": 32582,
+      "title": "m11-render3d-chest-closeup-exposure K1: Vorher-Messung (Probe + JSON)",
+      "description": "Probe scripts/m11-chest-closeup-exposure-probe.mjs auf Closeup-Zustand (?sim=bind, Chest-Closeup) + Normalszene-Kontrolle. Messen: Luma Kontaktschatten-ROI, Holz-ROI Luma/Chroma (b-r), Anteil >=250 Luma, lumaStd Normalszene, Renderer + 0 JS-Fehler. JSON nach ~/games/.evidence/. Probe danach einfrieren. AK: Vorher-JSON mit Renderer-String RPL-S und 0 JS-Fehlern liegt VOR dem Fix-Commit.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T14:44:37Z",
+          "by": "build",
+          "text": "todo → doing: Probe bauen + Vorher-JSON auf aktuellem Build."
+        }
+      ],
+      "created": "2026-12-01T14:44:36Z",
+      "updated": "2026-12-01T14:44:37Z"
+    },
+    {
+      "id": 32583,
+      "title": "m11-render3d-chest-closeup-exposure K2: Fix post.ts szenen-/reward-gebundenes Belichtungsband",
+      "description": "Nur src/render3d/post.ts: Belichtung/Bloom nur im Truhen-Closeup-/Reward-Zustand korrigieren (bestehender Reward-Fenster-/Closeup-Flag). Kein globales Mittelband (abgelehnt: lumaStd 69,3->53,0). AK: Closeup Kontaktschatten sichtbar, Holz nicht creme, Normalszene-Uniformen identisch (A/B).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T14:44:36Z",
+      "updated": "2026-12-01T14:44:36Z"
+    },
+    {
+      "id": 32584,
+      "title": "m11-render3d-chest-closeup-exposure K3: Test render3d-chest-closeup-exposure.test.ts",
+      "description": "Pinnt (a) Closeup-Zustand => Band aktiv (Schwellen aus K1), (b) Normalszene => Band aus (identische Uniformen), (c) post*.test.ts bleiben gruen. AK: npx vitest run tests/render3d-chest-closeup-exposure.test.ts + tests/post*.test.ts + chest-live-optik gruen, keine bestehende Assertion aufgeweicht.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T14:44:36Z",
+      "updated": "2026-12-01T14:44:36Z"
+    },
+    {
+      "id": 32585,
+      "title": "m11-render3d-chest-closeup-exposure K4: Nachher-Messung + AD-Abnahme",
+      "description": "Dieselbe eingefrorene Probe --tag nachher; Kontaktschatten sichtbar, Holz nicht creme, 0 Clipping-Zuwachs Normalszene. AD gegen ZIELBILD + Vorher-Bild Note >= 4/5; sonst max 1 Nachbesserung, dann Teilstand + blocked. AK: Nachher-JSON + AD-Urteil + 640/1280-Shots mit --wait.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T14:44:36Z",
+      "updated": "2026-12-01T14:44:36Z"
+    },
+    {
+      "id": 32586,
+      "title": "m11-render3d-chest-closeup-exposure K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-chest-closeup-exposure.md mit Vorher/Nachher-Zahlen, AD-Urteil, Normalszene-A/B, Hebel + Zeilen in post.ts; .lane-done. AK: Doku vollstaendig, .lane-done committet, git status sauber.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T14:44:36Z",
+      "updated": "2026-12-01T14:44:36Z"
     }
   ]
 }
