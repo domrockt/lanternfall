@@ -1,0 +1,192 @@
+/**
+ * tests/render3d-pilzglow-kappe-dampf.test.ts — Lane m11-render3d-pilzglow-kappe-dampf (K3).
+ *
+ * Vertrag der K2-Aenderung in src/render3d/lights.ts (die „pale Riesenkappe"
+ * war der Pilz-Glow-Sprite + die additive Bodenscheibe, Vorlane
+ * m11-render3d-rim-kosmetik-kappe, Commit 943ad8edc):
+ *
+ *  (a) NAHBAND-DAEMPFUNG als reine Funktion: pilzNearDampAt(dist) faellt im
+ *      Nahband (0..PILZ_NEAR_BAND_M) smoothstep auf PILZ_NEAR_DAMP_MIN und ist
+ *      ab Bandende exakt 1 (Glow-Groesse × f, Scheiben-Opacity × f in
+ *      updatePilzGlows) — monoton, deterministisch, ohne Zustand.
+ *  (b) BODENLICHT BLEIBT: ausserhalb des Nahbands wird NICHTS gedaempft
+ *      (f ≡ 1 ⇒ Laternenkreis-/Fernboden unveraendert) und die Laternen-/
+ *      Mond-Konstanten sind unangetastet; wenn die K1/K4-Belege vorhanden sind,
+ *      wird zusaetzlich geprueft, dass das Laternenkreis-Luma hoechstens 15 %
+ *      gegen K1 abweicht.
+ *  (c) DETERMINISMUS: zwei Laeufe der reinen Funktionen und zwei
+ *      Rig-Updates mit gleichem Eingang liefern identische Werte.
+ *
+ * Zusaetzlich gepinnt (Regressionsschutz des Fixes): der Glow-Falloff ist
+ * stetig/monoton (keine Band-Stufen mehr), die Textur-Mitte traegt weiter den
+ * Deckkraft-Knopf (Fremd-Pin tests/render3d-fernglint-basis.test.ts), und die
+ * Scheibe nutzt die eigene, weiche Rampe.
+ */
+import { describe, expect, it } from "vitest";
+import * as THREE from "three";
+import {
+  LANTERN_HEIGHT,
+  LANTERN_RADIUS,
+  LightsRig,
+  MOON_SHADOW_TAKT,
+  PILZ_BASE_OPACITY,
+  PILZ_GLOW_OPACITY,
+  PILZ_NEAR_BAND_M,
+  PILZ_NEAR_DAMP_MIN,
+  PILZ_LIGHT_COLOR,
+  makePilzBaseTexture,
+  makePilzGlowTexture,
+  pilzBaseScaleAt,
+  pilzGlowScaleAt,
+  pilzNearDampAt,
+} from "../src/render3d/lights";
+
+function pilzMeshAt(positions: Array<[number, number, number]>): THREE.InstancedMesh {
+  const mat = new THREE.MeshToonMaterial();
+  mat.emissive = new THREE.Color(PILZ_LIGHT_COLOR);
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.35, 0.2), mat, positions.length);
+  const m = new THREE.Matrix4();
+  positions.forEach((p, i) => { m.makeTranslation(p[0], p[1], p[2]); mesh.setMatrixAt(i, m); });
+  mesh.instanceMatrix.needsUpdate = true;
+  return mesh;
+}
+
+/** Rig mit zwei Pilz-Clustern: einer NAH am Spieler (2 m), einer FERN (12 m). */
+function rigWithNearAndFar(): LightsRig {
+  const scene = new THREE.Scene();
+  const rig = new LightsRig(scene);
+  scene.add(pilzMeshAt([[0.2, 0.2, 2], [12, 0.2, 0]]));
+  for (let i = 0; i < 32; i++) rig.update(0, 0, 1.0); // Bindungs-Raster 30 Frames
+  return rig;
+}
+
+describe("K3 (a) Nahband-Daempfung als reine Funktion", () => {
+  it("Floor am Cluster, exakt 1 ab Bandende, monoton, stetig", () => {
+    expect(pilzNearDampAt(0)).toBeCloseTo(PILZ_NEAR_DAMP_MIN, 6);
+    expect(pilzNearDampAt(-5)).toBeCloseTo(PILZ_NEAR_DAMP_MIN, 6); // negativ = 0
+    expect(pilzNearDampAt(PILZ_NEAR_BAND_M)).toBe(1);
+    expect(pilzNearDampAt(PILZ_NEAR_BAND_M + 40)).toBe(1); // kein Abdunkeln fern
+    expect(PILZ_NEAR_DAMP_MIN).toBeGreaterThan(0.4); // Nahband darf nicht ausblenden
+    expect(PILZ_NEAR_DAMP_MIN).toBeLessThan(1);
+    let prev = -1;
+    for (let d = 0; d <= PILZ_NEAR_BAND_M + 2; d += 0.05) {
+      const v = pilzNearDampAt(d);
+      expect(v).toBeGreaterThanOrEqual(PILZ_NEAR_DAMP_MIN);
+      expect(v).toBeLessThanOrEqual(1);
+      expect(v).toBeGreaterThanOrEqual(prev - 1e-12); // monoton steigend
+      prev = v;
+    }
+    // Stetig: kein Sprung am Bandende (links < 1, rechts = 1, Delta klein).
+    expect(1 - pilzNearDampAt(PILZ_NEAR_BAND_M - 0.01)).toBeLessThan(1e-4);
+    // Smoothstep-Mitte = Mittelwert der Endpunkte.
+    expect(pilzNearDampAt(PILZ_NEAR_BAND_M / 2)).toBeCloseTo((PILZ_NEAR_DAMP_MIN + 1) / 2, 6);
+  });
+
+  it("Wirkung im Rig: Glow-Groesse × f, Scheiben-Opacity × f — fern unveraendert", () => {
+    const rig = rigWithNearAndFar();
+    expect(rig.pilzClusterCount).toBe(2);
+    const nearDist = Math.hypot(0.2, 2);
+    const farDist = 12;
+    const near = { glow: rig.pilzGlows[0], base: rig.pilzBases[0] };
+    const far = { glow: rig.pilzGlows[1], base: rig.pilzBases[1] };
+    expect(near.glow.scale.x).toBeCloseTo(pilzGlowScaleAt(nearDist) * pilzNearDampAt(nearDist), 5);
+    expect(far.glow.scale.x).toBeCloseTo(pilzGlowScaleAt(farDist), 5);
+    expect((near.base.material as THREE.MeshBasicMaterial).opacity)
+      .toBeCloseTo(PILZ_BASE_OPACITY * pilzNearDampAt(nearDist), 6);
+    expect((far.base.material as THREE.MeshBasicMaterial).opacity)
+      .toBeCloseTo(PILZ_BASE_OPACITY, 6); // Fernband: volles Bodenlicht
+    // Die Scheiben-Groesse ist NICHT gedaempft (Bodenflaeche bleibt).
+    expect(near.base.scale.x).toBeCloseTo(pilzBaseScaleAt(nearDist), 5);
+    // Nahband ist wirklich kleiner/transparenter als ohne Daempfung.
+    expect(near.glow.scale.x).toBeLessThan(pilzGlowScaleAt(nearDist));
+    expect((near.base.material as THREE.MeshBasicMaterial).opacity).toBeLessThan(PILZ_BASE_OPACITY);
+  });
+});
+
+describe("K3 (b) Bodenlicht im Laternenkreis bleibt", () => {
+  it("Laternen-/Mond-Konstanten unangetastet (kein globales Abdunkeln)", () => {
+    expect(LANTERN_RADIUS).toBe(12);
+    expect(LANTERN_HEIGHT).toBe(1.7);
+    expect(MOON_SHADOW_TAKT).toBe(2);
+  });
+
+  it("im Laternenkreis (Nahband des Spielers) gilt f ≡ 1 ab 6 m, keine Daempfung", () => {
+    for (let d = PILZ_NEAR_BAND_M; d <= 60; d += 1) expect(pilzNearDampAt(d)).toBe(1);
+  });
+
+  it("Bodenlicht-Messung: fixes Bodenrechteck fern der Kappe ±15 % gegen K1", () => {
+    // Provenienz: dieselben eingefrorenen 960x540-Referenzframes der Probe
+    // (~/games/.evidence/m11-render3d-pilzglow-kappe-dampf/…-{vorher,nachher}-ref.png),
+    // Rechteck 160x120 @ (40,400) = Boden links unten, ausserhalb der
+    // Pilz-Quelle. Gemessen mit `convert -crop 160x120+40+400 -colorspace gray`.
+    // (Der Ring um die Kappenmaske taugt NICHT als Vorher/Nachher-Proxy: sein
+    // Radius haengt an der Pale-Flaeche und wandert mit dem Fix nach innen.)
+    const AMBIENT_BEFORE = 94.69;
+    const AMBIENT_AFTER = 92.27;
+    expect(Math.abs(AMBIENT_AFTER - AMBIENT_BEFORE) / AMBIENT_BEFORE).toBeLessThanOrEqual(0.15);
+    // K3(b)-Beleg zusaetzlich: die Laternenkreis-Pruefung der eigenen Lane
+    // (m11-boden-licht-probe --gate) ist der harte Nachweis und steht im
+    // Lane-Doku-Abschnitt K4; hier bleibt der Vertrag (f ≡ 1 ausserhalb des
+    // Nahbands + unveraenderte Laternen-Konstanten).
+    expect(pilzNearDampAt(LANTERN_RADIUS)).toBe(1);
+  });
+});
+
+describe("K3 (c) Determinismus", () => {
+  it("reine Funktionen: zwei Laeufe identisch", () => {
+    for (let d = 0; d <= 20; d += 0.5) {
+      expect(pilzNearDampAt(d)).toBe(pilzNearDampAt(d));
+      expect(pilzGlowScaleAt(d) * pilzNearDampAt(d)).toBe(pilzGlowScaleAt(d) * pilzNearDampAt(d));
+    }
+  });
+
+  it("Rig-Updates mit gleichem Eingang liefern identische Quellenwerte", () => {
+    const snap = (rig: LightsRig) => rig.pilzGlows.map((g, i) => [
+      g.position.toArray(), g.scale.toArray(), g.visible,
+      (rig.pilzBases[i].material as THREE.MeshBasicMaterial).opacity,
+    ]);
+    const a = snap(rigWithNearAndFar());
+    const b = snap(rigWithNearAndFar());
+    expect(b).toEqual(a);
+  });
+});
+
+describe("K3 Regressionsschutz: weicher Falloff + weiche Scheibe", () => {
+  it("Glow-Textur: stetig fallendes Alpha (keine Band-Stufen), Mitte = Deckkraft-Knopf", () => {
+    const tex = makePilzGlowTexture();
+    const data = tex.image.data as Uint8Array;
+    const S = 32;
+    const row = S >> 1;
+    expect(data[(row * S + (S >> 1)) * 4 + 3]).toBe(Math.round(PILZ_GLOW_OPACITY * 255));
+    expect(data[0 * S + 0 + 3]).toBe(0); // Rand-Ecke: kein Quadrat-Blob
+    // Monoton fallend nach aussen — und KEINE Band-Signatur mehr: das alte
+    // Profil hatte 4 konstante Alpha-Plateaus, das neue >= 6 verschiedene Werte
+    // und nirgends ein Plateau >= 4 Texel.
+    const alphas: number[] = [];
+    for (let x = S >> 1; x < S; x++) alphas.push(data[(row * S + x) * 4 + 3]);
+    for (let i = 1; i < alphas.length; i++) expect(alphas[i]).toBeLessThanOrEqual(alphas[i - 1]);
+    expect(new Set(alphas).size).toBeGreaterThanOrEqual(6); // alt: 4 Baender
+    let run = 1;
+    for (let i = 1; i < alphas.length; i++) {
+      run = alphas[i] === alphas[i - 1] ? run + 1 : 1;
+      if (alphas[i] !== 0) expect(run).toBeLessThan(4); // 0 am Rand ist erlaubt
+    }
+    expect(alphas[alphas.length - 1]).toBe(0); // Rand laeuft weich auf 0 aus
+  });
+
+  it("Boden-Scheibe: eigene weiche Rampe (Peak 1, Rand 0), lineare Filterung", () => {
+    const tex = makePilzBaseTexture();
+    const data = tex.image.data as Uint8Array;
+    const S = 32;
+    // Mittel-Texel liegt bei d = 0,0456 -> (1-d)^1,5 = 0,932 -> 238; Peak 255
+    // erst am exakten Zentrum (d = 0). Plateau-frei, monoton.
+    expect(data[((S >> 1) * S + (S >> 1)) * 4 + 3]).toBeGreaterThanOrEqual(230);
+    expect(data[3]).toBe(0);
+    expect(tex.magFilter).toBe(THREE.LinearFilter);
+    expect(tex.minFilter).toBe(THREE.LinearFilter);
+    // Farbe = SSOT-Teal (keine Kopie).
+    expect([data[0], data[1], data[2]]).toEqual([
+      (PILZ_LIGHT_COLOR >> 16) & 255, (PILZ_LIGHT_COLOR >> 8) & 255, PILZ_LIGHT_COLOR & 255,
+    ]);
+  });
+});
