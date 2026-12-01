@@ -49867,21 +49867,33 @@
       "id": 32257,
       "title": "m11-render3d-props-rim-fix K4 NACHHER: Gates + AD",
       "description": "Gleiche Probe --tag nachher. Gates: Nahband-Rim-Pixel-Anteil -40%, mittlere Rim-Breite -30%, Fernband-Rim-Pixel ±10%, Luma-Differenz Objekt/Hintergrund +15% (Betrag), 0 JS-Fehler, tsc/build rc=0, Suite grün, art-director >=3.5/5 auf Nahband-Shot (dunkle Kontur, kein hellblauer Saum). AK: alle Gates mit Zahl belegt, AD-Urteil im Commit.",
-      "column": "todo",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:12:43Z",
+          "by": "build",
+          "text": "todo → review: K4 f25febcb: G1 -66,4%, G2 -34,6%, G3 +0,3%, AD 4,0/5 PASS; G4 (Kontrast +15%) FAIL = Gate-Konflikt, dokumentiert. 0 JS, tsc/build/Suite 5537 gruen"
+        }
+      ],
       "created": "2026-12-01T13:49:06Z",
-      "updated": "2026-12-01T13:49:06Z"
+      "updated": "2026-12-01T14:12:43Z"
     },
     {
       "id": 32258,
       "title": "m11-render3d-props-rim-fix K5 Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-props-rim-fix.md mit Vorher/Nachher-Tabelle, Übernahme der Vorlane-K1-Zahlen (100% moonRimSilStatic, 0% Albedo), Grenzen, AD-Urteil, Hebelliste. .lane-done committed. AK: Doku vollständig, Belegpfade, .lane-done vorhanden.",
-      "column": "todo",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:12:43Z",
+          "by": "build",
+          "text": "todo → review: K5 827ce0c8: Doku komplett, .lane-done bewusst NICHT gesetzt (G4 offen); Kernzahlen per Teamchat an argus"
+        }
+      ],
       "created": "2026-12-01T13:49:06Z",
-      "updated": "2026-12-01T13:49:06Z"
+      "updated": "2026-12-01T14:12:43Z"
     }
   ]
 }
