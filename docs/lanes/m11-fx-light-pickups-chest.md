@@ -119,3 +119,68 @@ Zwei Läufe mit identischem Code ⇒ **bytegleich**: die Probe ist diff-fähig (
 mean|ΔLuma| ≤ 2 / Anteil > 2 Luma ≤ 0,5 %). Belege:
 `~/games/.evidence/m11-fx-light-pickups-chest/m11-palette-fx-licht-{vorher,vorher2}.{png,json}`.
 `npm run build` vorher: rc=0 (`~/tmp/m11-fx-light-pickups-chest/build-before.log`).
+
+---
+
+## K1/K2 — Umstellung (Commits `5a4cb0d5a`, `da7491e03`)
+
+`src/render3d/pickups.ts` (K1): `fxLightIndex(name)` + 11 Stellen umgestellt —
+`halo`/`light` = glow, `sparkle` = candleWhite, Herz `glow`, `flame` =
+flameBright, `white` = lanternWhite, 3× Sparkle-Argument der Atlas-Zellen.
+Elite-Gem-Halo nutzt jetzt den einen lokalen `halo` statt 7 Einzel-Lookups
+(gleicher Ton, gleiche Pixel). Albedo/Toon-Facetten unverändert `C.x`
+(body/hot/mid/dark/shade/deep + `drawGem`-Argumente 1–3).
+
+`src/systems/ChestSystem.ts` (K2): 3 Tints — Randpfeil `PAL[fxLightIndex("lantern")]`,
+Truhen-Glow `PAL[fxLightIndex("amber")]`, Burst
+`spark ? lantern : amber`. `grep "PAL\[C\."` in der Datei: **0** Treffer im Code.
+
+Keine Änderung an `src/palette.ts` (`git diff --stat` dieser Lane: nur
+pickups.ts, ChestSystem.ts, Test, Doku). `npx tsc --noEmit` nach K1 und K2: rc=0.
+Pins grün: `render3d-pickups-{sparkle-tor,bind,wiring}` + `palette-fx-licht-gruppe`
+= 32/32; `chest-arrow`/`chest-spawn-fair`/`sim-boss-chest-bind` = 28/28.
+
+---
+
+## K3 — NACHHER-Beleg (Bitgleichheit)
+
+`npm run build` nachher rc=0 (`~/tmp/m11-fx-light-pickups-chest/build-after.log`);
+Kontrolle, dass der Build die Änderung **enthält**: `grep -l "ist kein FX-Licht-Ton"`
+trifft `dist/render3d/assets/render3d-*.js` **und** `dist/assets/Run-*.js`
+(Build 16:35:04 nach den Src-Edits 16:31:54/16:33:12 — kein stale dist).
+
+| Metrik | VORHER | NACHHER | Gate |
+|---|---|---|---|
+| Tick / Frames | 420 / 420 | 420 / 420 | gleich |
+| PNG sha256 | `cda599cf…186730a` | **`cda599cf…186730a`** | **bytegleich** |
+| Anteil Pixel \|ΔLuma\| > 2 | – | **0,00 %** | ≤ 0,5 % → PASS |
+| mean \|ΔLuma\| | – | **0,00** | ±0,5 → PASS |
+| Renderer | Mesa Intel (RPL-S) | Mesa Intel (RPL-S) | gültig (kein SwiftShader) |
+| JS-Fehler | 0 | **0** | PASS |
+| Sim-State | 1024 Gegner, Player (72.24, 65.40) | identisch | deterministisch |
+
+**Grenze der Probe, ehrlich:** die Szenen-Probe (`?sim=bind`) zeigt den v2-Pfad;
+`pickups.ts` ist darin nur sichtbar, wenn Gems im Bild liegen, und `ChestSystem.ts`
+ist v1 (Phaser, nicht im v2-Scene). Darum zusätzlich zwei stellegenaue Readbacks:
+
+1. **Pickup-Atlas (echter Code, Canvas-Stub)** — `tests/fx-light-pickups-chest.test.ts`
+   baut den Atlas mit `makePickupAtlasTexture()` und sammelt jede `fillStyle`-
+   Zuweisung: Farbmenge = exakt die 14 Palette-Ints der 5 Zellen, deterministisch,
+   enthält glow/candleWhite/lanternWhite/flameBright. (Bitgleich, weil die Ints
+   identisch sind — der Shader liest nur diese Textur.)
+2. **ChestSystem-Tints (echter Int)** — dieselbe Testdatei liest die Ints, die in
+   `setTint` gehen: lantern **16766842** (`0xffd77a`), amber **16758861** (`0xffb84d`)
+   — identisch zu `PAL[C.lantern]`/`PAL[C.amber]` vorher.
+
+Messwerte je Stelle als JSON (Testnamen tragen die gemessenen Werte):
+`~/games/.evidence/m11-fx-light-pickups-chest/fx-light-consumers.json`
+(`vitest --reporter=json`), 6/6 Messwert-Zeilen:
+
+| Ton | FX_LIGHT-Index | Int | Hex |
+|---|---|---|---|
+| candleWhite | 12 | 15920600 | `0xf2edd8` |
+| lanternWhite | 13 | 16775398 | `0xfff8e6` |
+| flameBright | 19 | 15700272 | `0xef9130` |
+| amber | 20 | 16758861 | `0xffb84d` |
+| lantern | 21 | 16766842 | `0xffd77a` |
+| glow | 22 | 16772784 | `0xffeeb0` |
