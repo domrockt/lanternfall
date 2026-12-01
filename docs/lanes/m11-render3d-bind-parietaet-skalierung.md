@@ -141,6 +141,27 @@ und `powerupsLayer` sind dort im Scope, main.ts:850/910):
 Nach dem Edit: `npx tsc --noEmit` + ein Probe-Lauf `?sim=bind&hero=mira` mit
 Build-Signatur `ember:1` (Probe-Hook `__lf3d.setHero("mira")` existiert bereits).
 
+## K5 — Probe + Belege (nach Fix)
+
+`node scripts/m11-bind-parietaet-probe.mjs --tag after` → `PASS true`
+(speed/xp/char/browser alle true). Beleg-JSONs in
+`~/games/.evidence/m11-render3d-bind-parietaet-skalierung/`:
+`probe-baseline.json` (vorher), `probe-k1.json`, `probe-k2.json`, `probe-after.json`.
+
+| Tor | Ergebnis nachher |
+|---|---|
+| (a) Tempo t=0/300/900 s | 24,0000 / 24,4800 / 25,4400 px/s — Delta 0,000 % (Grenze 0,1 %) |
+| (b) XP je Gem (4) | kael +3, mira +4 → Ratio 0,7500; Gems bis L2: 11 vs. 8 |
+| (c) Start-Build | kael `flail:1` → nach `setPlayerCharacter("mira")` `ember:1`, 0 LEVEL_UP |
+| (d) Browser | Mesa Intel RPL-S (gültig), **0 JS-/Console-Fehler**, 1280x720 |
+
+Abnahme-Screenshot: `shots/abnahme/m11-bind-parietaet-1280x720.png`
+(`?sim=bind`, Spielermodus, Held + Gegner im Laternenlicht, Statuszeile
+`sim REAL (bound, seed=90210)`).
+
+Hinweis: `__lf3d.simSource.count()` meldet die Mirror-Kapazität (1024 Slots),
+nicht die lebenden Gegner — die Zahl im JSON ist Kapazität, kein Dichte-Beleg.
+
 ## Erhalt / Regression
 
 - **Bestands-Pins**: `tests/simsource-levelup.test.ts`,
