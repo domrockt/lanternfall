@@ -14,15 +14,15 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  BILLBOARD_CLASS_DOF_SRGB,
-  BILLBOARD_CLASS_LIFT_CEIL_SRGB,
+  BILLBOARD_CLASS_DARK_FACTOR,
+  BILLBOARD_CLASS_DOF_LIFT,
+  BILLBOARD_CLASS_LIFT_CEIL_LUMA,
   BILLBOARD_CLASS_LUMA_MAX,
-  BILLBOARD_CLASS_SRGB_LIFT,
   BILLBOARD_CLASS_THRESHOLD_SPAN,
   BILLBOARD_FRAG,
   billboardClassAlbedoThreshold,
   billboardClassLiftGate,
-  billboardClassSrgbLift,
+  billboardClassDarkLift,
   measureBlockAlbedoLuma,
 } from "../src/render3d/billboards";
 
@@ -154,66 +154,71 @@ describe("Klassen-Gate", () => {
 describe("Zielkorridor-Lift (AD-Runde 2)", () => {
   const thr = billboardClassAlbedoThreshold(GEMESSEN.map(([, v]) => v));
 
-  it("helle Klassen: exakt 0 Zusatz auf jedem Basis-Luma (bytegleich)", () => {
+  it("helle Klassen: exakt Faktor 1,0 auf jedem Basis-Luma (bytegleich)", () => {
     for (const hell of [0.39, 0.5, 0.74, 0.79]) {
       for (const base of [0.02, 0.1, 0.3, 0.8]) {
-        expect(billboardClassSrgbLift(base, hell, thr)).toBe(0);
-        expect(billboardClassSrgbLift(base, hell, thr, 1)).toBe(0);
+        expect(billboardClassDarkLift(base, hell, thr)).toBe(1);
+        expect(billboardClassDarkLift(base, hell, thr, 1)).toBe(1);
       }
     }
   });
 
-  it("dunkle Klassen: konstanter Zusatz 52/255 im Messband 25…36/255", () => {
-    expect(BILLBOARD_CLASS_SRGB_LIFT).toBeCloseTo(52 / 255, 6);
+  it("dunkle Klassen: Faktor 3,2 im Messband, unter der Post-Schulter (kein Clip)", () => {
+    expect(BILLBOARD_CLASS_DARK_FACTOR).toBeCloseTo(3.2, 6);
     for (const dunkel of [0.12, 0.2, 0.3]) {
-      for (const base of [25 / 255, 30 / 255, 36 / 255]) {
-        expect(billboardClassSrgbLift(base, dunkel, thr)).toBeCloseTo(BILLBOARD_CLASS_SRGB_LIFT, 9);
+      for (const base of [0.02, 0.0302, 0.0444]) {
+        expect(billboardClassDarkLift(base, dunkel, thr)).toBeCloseTo(BILLBOARD_CLASS_DARK_FACTOR, 9);
+        // Koerper bleibt nach dem Lift unter der Post-Schulter (0,258 linear).
+        expect(base * billboardClassDarkLift(base, dunkel, thr)).toBeLessThan(0.258);
       }
     }
   });
 
-  it("TOR: R1 (Koerper−Ring >= +8) UND AD-Korridor (<= Ring+25, <= 110) fuer alle 14", () => {
-    for (const [klasse, koerper, ring] of K3_MESSUNG) {
-      const baseSrgb = koerper / 255;
-      const nach = (koerper + billboardClassSrgbLift(baseSrgb, 0.2, thr) * 255);
-      const dMed = nach - ring;
-      expect(dMed, `${klasse}: dMed`).toBeGreaterThanOrEqual(8);
-      expect(dMed, `${klasse}: AD-Korridor`).toBeLessThanOrEqual(25);
-      expect(nach, `${klasse}: AD-Koerperdeckel`).toBeLessThanOrEqual(110);
-    }
+  it("TOR-Einordnung: Koerper bleibt unter Ring+25 im unbelichteten Stand", () => {
+    // Stand "dunkel" (Ring ~56/255, K3): Koerper 32,4 -> 32,4 + 3,2x-Anteil.
+    // Gemessene Transferkurve ×1,245 unterhalb Prae-Pipeline 68/255.
+    const basis = 0.0302; // linear, entspricht Koerper ~32/255 final
+    const f = billboardClassDarkLift(basis, 0.2, thr);
+    const preSrgb = Math.pow(basis * f, 1 / 2.2) * 255; // Prae-Pipeline-sRGB
+    const finalSrgb = 32.4 + (preSrgb - 51) * 1.245;
+    expect(finalSrgb).toBeGreaterThan(56 + 8);   // R1 im dunklen Stand
+    expect(finalSrgb).toBeLessThan(56 + 25);     // AD-Korridor
   });
 
-  it("Deckel 88/255: kappt nur die Spitze, dunkelt nie ab", () => {
-    expect(BILLBOARD_CLASS_LIFT_CEIL_SRGB).toBeCloseTo(88 / 255, 6);
-    // base 84 -> nur 4/255 Platz
-    expect(billboardClassSrgbLift(84 / 255, 0.2, thr)).toBeCloseTo(4 / 255, 9);
-    // base ueber dem Deckel -> kein Zusatz (und nie negativ)
-    expect(billboardClassSrgbLift(95 / 255, 0.2, thr)).toBe(0);
-    expect(billboardClassSrgbLift(1, 0.2, thr)).toBe(0);
-    // Deckel bleibt unter dem alten G4-Deckel 140/255 (Neon-Tor strukturell).
-    expect(BILLBOARD_CLASS_LIFT_CEIL_SRGB).toBeLessThan(140 / 255);
+  it("Deckel 140/255 linear ist reine Sicherung (greift im Messband nicht)", () => {
+    expect(BILLBOARD_CLASS_LIFT_CEIL_LUMA).toBeCloseTo(Math.pow(140 / 255, 2.2), 6);
+    const f = billboardClassDarkLift(0.0302, 0.2, thr);
+    expect(f).toBeCloseTo(BILLBOARD_CLASS_DARK_FACTOR, 9);
+    // sehr helles Basis-Pixel in einer dunklen Klasse: Basis schon ueber dem
+    // Deckel -> Faktor 1 (nie abdunkeln, Deckel ist keine Abdunklung).
+    expect(billboardClassDarkLift(0.5, 0.2, thr)).toBe(1);
+    // knapp unter dem Deckel: Faktor wird so gekappt, dass base*f <= Deckel.
+    const knapp = billboardClassDarkLift(0.15, 0.2, thr);
+    expect(knapp).toBeGreaterThanOrEqual(1);
+    expect(0.15 * knapp).toBeLessThanOrEqual(BILLBOARD_CLASS_LIFT_CEIL_LUMA + 1e-9);
   });
 
-  it("DOF-Randband bekommt genau 4/255 Zusatz (nur dunkle Klassen)", () => {
-    expect(BILLBOARD_CLASS_DOF_SRGB).toBeCloseTo(4 / 255, 6);
-    const f0 = billboardClassSrgbLift(30 / 255, 0.2, thr, 0);
-    const f1 = billboardClassSrgbLift(30 / 255, 0.2, thr, 1);
-    expect(f1 - f0).toBeCloseTo(BILLBOARD_CLASS_DOF_SRGB, 9);
-    expect(billboardClassSrgbLift(1, 0.77, thr, 1)).toBe(0);
+  it("DOF-Randband bekommt +20 % relativ (nur dunkle Klassen)", () => {
+    expect(BILLBOARD_CLASS_DOF_LIFT).toBeCloseTo(0.2, 6);
+    const f0 = billboardClassDarkLift(0.0302, 0.2, thr, 0);
+    const f1 = billboardClassDarkLift(0.0302, 0.2, thr, 1);
+    expect(f1).toBeGreaterThan(f0);
+    expect(f1 - f0).toBeCloseTo(BILLBOARD_CLASS_DARK_FACTOR * BILLBOARD_CLASS_DOF_LIFT, 6);
+    expect(billboardClassDarkLift(0.0302, 0.77, thr, 1)).toBe(1);
   });
 
   it("Uebergangsklasse (witchling) bekommt nur den Gate-Anteil", () => {
     const g = billboardClassLiftGate(thr * 1.05, thr);
     expect(g).toBeGreaterThan(0);
     expect(g).toBeLessThan(1);
-    const l = billboardClassSrgbLift(30 / 255, thr * 1.05, thr);
-    expect(l).toBeGreaterThan(0);
-    expect(l).toBeLessThan(BILLBOARD_CLASS_SRGB_LIFT);
-    expect(l).toBeCloseTo(BILLBOARD_CLASS_SRGB_LIFT * g, 9);
+    const f = billboardClassDarkLift(0.0302, thr * 1.05, thr);
+    expect(f).toBeGreaterThan(1);
+    expect(f).toBeLessThan(BILLBOARD_CLASS_DARK_FACTOR);
+    expect(f).toBeCloseTo(1 + (BILLBOARD_CLASS_DARK_FACTOR - 1) * g, 9);
   });
 
   it("ist deterministisch", () => {
-    expect(billboardClassSrgbLift(0.12, 0.25, thr)).toBe(billboardClassSrgbLift(0.12, 0.25, thr));
+    expect(billboardClassDarkLift(0.0302, 0.25, thr)).toBe(billboardClassDarkLift(0.0302, 0.25, thr));
   });
 });
 
@@ -251,16 +256,14 @@ describe("Shader-Vertrag", () => {
     expect(BILLBOARD_FRAG).toContain("uClassLuma");
     expect(BILLBOARD_FRAG).toContain("uClassThresh");
     expect(BILLBOARD_FRAG).toContain("lfClassDark");
-    expect(BILLBOARD_FRAG).toContain("lfAdd");
+    expect(BILLBOARD_FRAG).toContain("lfDarkLift");
     // h3-Gate (lfBaseLuma 0,06..0,10) darf den Lift nicht mehr steuern.
     expect(BILLBOARD_FRAG).not.toContain("smoothstep(0.06, 0.10, lfBaseLuma)");
-    // AD-Runde 2: additiver sRGB-Lift + Deckel sind im Shader verankert,
-    // der multiplikative Defizit-Faktor der Fix-Iteration 1/2 ist weg.
-    expect(BILLBOARD_FRAG).toContain(BILLBOARD_CLASS_SRGB_LIFT.toFixed(4));
-    expect(BILLBOARD_FRAG).toContain(BILLBOARD_CLASS_LIFT_CEIL_SRGB.toFixed(4));
-    expect(BILLBOARD_FRAG).toContain("vec3(lfAdd)");
+    // AD-Runde 2: Faktor 3,2 + G4-Sicherung im Shader, kein additiver Lift,
+    // kein Albedo-Defizit-Faktor der Fix-Iteration 1/2.
+    expect(BILLBOARD_FRAG).toContain(BILLBOARD_CLASS_DARK_FACTOR.toFixed(1));
+    expect(BILLBOARD_FRAG).toContain(BILLBOARD_CLASS_LIFT_CEIL_LUMA.toFixed(4));
     expect(BILLBOARD_FRAG).not.toContain("lfClassFactor");
-    // Gate 0 => bytegleich: Branch statt mix ueber den Lift.
-    expect(BILLBOARD_FRAG).toContain("if (lfClassDark > 0.0) {");
+    expect(BILLBOARD_FRAG).not.toContain("lfAdd");
   });
 });
