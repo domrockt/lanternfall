@@ -54287,10 +54287,25 @@
           "at": "2026-12-01T20:30:28Z",
           "by": "build",
           "text": "K1: h3-Diff appliziert (Commit 2ebb6e2c7), tsc rc=0. Jetzt Klassifikation + Lift-Gate."
+        },
+        {
+          "at": "2026-12-01T20:40:07Z",
+          "by": "build",
+          "text": "doing → review: K1: klassenbedingter Lift in billboards.ts (Commit 48d871db6). Hebel: measureBlockAlbedoLuma + billboardClassAlbedoThreshold (2-Means log, gemessen 86,3/255, 14 dunkle Klassen), billboardMoonClassLift (dunkel x8 auf allen Toon-Stufen, hell exakt 1,0), billboardLiftCeil=(140/255)^2.2. tsc rc=0, build rc=0, Smoke 5 Klassen 0 JS-Fehler, hell bytegleich (wisp 114,51 vs 114,37), dunkel bog_rat 35,7->105,1."
+        },
+        {
+          "at": "2026-12-01T20:54:25Z",
+          "by": "build",
+          "text": "K3-Messung (nachher, 1280+2560): R1 FAIL (50% der Einzelpruefungen; treant/horror/voidcaller/bat noch unter Ring+8) und G1c bogzombie-Edge -38,8 (helle Klasse, body identisch -> Messrauschen). Fix-Iteration 1: Defizit-Faktor = LIFT*(Schwelle/Albedo), Klemmung [8,24] -> fast schwarze Klassen bekommen bis 22x, mittlere 9x. hell bleibt 1,0."
+        },
+        {
+          "at": "2026-12-01T20:54:29Z",
+          "by": "build",
+          "text": "review → doing: Fix-Iteration 1 (aus K3-Messung R1 FAIL): Defizit-Faktor je Klassen-Albedo (LIFT*(Schwelle/Albedo), Klemmung [8,24]) - fast schwarze Klassen bis 22x, mittlere 9x, helle 1,0."
         }
       ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T20:30:28Z"
+      "updated": "2026-12-01T20:54:29Z"
     },
     {
       "id": 33800,
@@ -54305,10 +54320,16 @@
       "id": 33801,
       "title": "m11-helligkeit-h4-klassenlift K3: NACHHER 1280+2560",
       "description": "Gleiche Probe/gleiche Gates 1280x720 und 2560x1600; Tabelle je Klasse (vorher->nachher) + Delta-Bilanz in Doku/JSON. Tor: R1 (Koerper-Ring >= +8) fuer die 12 dunklen Klassen >=80% der Einzelpruefungen, helle Klassen ohne innerStd-Verlust, 0 JS-Fehler. Abnahme: probe.json + Tabelle, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T20:39:58Z",
+          "by": "build",
+          "text": "todo → doing: K3: NACHHER 1280+2560 mit eingefrorener Probe; Tabelle je Klasse + R1/innerStd/G4/G5."
+        }
+      ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T20:23:14Z"
+      "updated": "2026-12-01T20:39:58Z"
     },
     {
       "id": 33802,
