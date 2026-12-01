@@ -155,8 +155,8 @@ export const FX_RING = {
  * den Boden von 9,98 m (unterer Rand) bis **24,84 m (oberer Bildrand)** vor
  * der Kamera. Das alte Fenster 9..18 m deckte davon nur 73 % — jenseits 18 m
  * war das ferne Bilddrittel effektlos (Probe: 21/24 m renderedQuads 0,
- * lodSkippedQuads 1). Das Fenster reicht deshalb bis an den gemessenen
- * Bildrand (farM 25), damit die LOD-Kante NICHT im sichtbaren Bild liegt;
+ * lodSkippedQuads 1). Das Fenster reicht deshalb bis hinter den gemessenen
+ * BODEN-ECKPUNKT (farM 32), damit die LOD-Kante NICHT im sichtbaren Bild liegt;
  * die Daempfung endet im Fernband auf dem Alpha-Boden statt auf 0.
  */
 export const FX_LOD = {
@@ -513,7 +513,7 @@ export interface FxLayerOptions {
   lodFarM?: number;
   /**
    * Alpha-Boden des Distanz-LOD (Lane m11-render3d-fx-lod-fenster K3).
-   * Default: FX_LOD.minAlpha (0.4). Die Daempfung laeuft nur bis zu diesem
+   * Default: FX_LOD.minAlpha (0.5). Die Daempfung laeuft nur bis zu diesem
    * Boden, NICHT auf 0 — sonst waere das Fernband (bis zum Bildrand) wieder
    * unsichtbar. Nur Hebel für Probe/Test.
    */
