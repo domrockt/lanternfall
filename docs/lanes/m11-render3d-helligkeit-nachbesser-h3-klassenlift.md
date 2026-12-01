@@ -141,9 +141,57 @@ je Stand (laternenkreis/lichtrand/dunkel/dof-oben) in
   läuft einmal beim Atlas-Bau (`computeContentFill`), nicht im Frame.
 - Laternen-Radius 2,45 m und `post.ts`/`lights.ts` unberührt.
 
-## K4 — AD-Abnahme
+## K4 — AD-Abnahme: **FAIL 2/5** (art-director, 2026-12-01T21:2xZ)
 
-(siehe unten, nach dem art-director-Urteil)
+Geprüft: Kontaktbogen vorher/nachher (30 Klassen × 4 Stände), Ingame-Shots
+1280×720 + 2560×1600, Skill `scene-review-vs-target`, ZIELBILD-Vergleich.
+
+| Kriterium | Note | Befund des AD |
+|---|---|---|
+| dunkle Gegner heben sich ab / Lichtrand | 3 | Abhebung klar erreicht (R1 +8 bei 85,7 %), aber als **Ganzkörper-Aufhellung**, nicht als Lichtrand: Körper-Median im Stand „dunkel" mudling 121,5 / toad 121,6 / knight 118,1 gegen Ring 55–56 (+40…+65 statt +8…+29). Saum wird pink/magenta statt kühl. |
+| helle Gegner nicht flach/ausgebrannt | 4 | Faktor exakt 1,0 (skeleton 106,6 / banshee 100,2 / wraith 112,7 unverändert), innerStd 27–34, keine Fläche > 140. |
+| keine Neon-/Glow-Fläche | 2 | Körper bei 86 % des 140er-Deckels (121,7/140); Körper:Ring = 2,2 außerhalb des Laternenlichts; Hue kippt (treant orange, voidcaller navy→hellblau, bog_rat Chroma 0,321). Zudem sei G4 **konstruktiv nicht verletzbar** (Per-Pixel-Cap ⇒ Mittel ≤ 140 immer wahr). |
+| Stimmung/Szene unverändert | 4 | Moor-Nacht bleibt Moor-Nacht, lumaMean 56 vor/nach, kein Tag-Look, 0 JS-Fehler. |
+
+**Gesamt 2 (FAIL).** Kern des Urteils: Lesbarkeit wurde durch
+Selbstbeleuchtung „gelöst", nicht durch Licht; im Spielbild (Gegner ~0,7 %
+Bildhöhe) ist der Effekt ohnehin nicht lesbar. Die Szenen-Shots taugen laut AD
+nicht als K1/K3-Beleg (Gegner 0,7 % statt 6–8 %, Held 5,3 % statt 8–10 %,
+> 50 % gleichförmige Fläche, 0 % Türkis) — das ist **vorbestehend** und nicht
+von dieser Karte verursacht.
+
+### MUSS-Korrekturen des AD (für die Folgekarte)
+
+1. Überlift zurücknehmen: `BILLBOARD_MOON_DARK_LIFT` 10 → 4,
+   `BILLBOARD_CLASS_FACTOR_MAX` 28 → 8, Ceil auf `(115/255)^2,2`;
+   Zielkorridor Körper-Median „dunkel" ≤ Ring + 25 (≈ 80/255).
+2. G4 durch ein echtes Tor ersetzen: `bodyMed ≤ ringMed + 25` **und**
+   `bodyMed ≤ 110` (Per-Pixel-Cap allein macht „Mittel ≤ 140" immer wahr).
+3. Rim/Saum aus dem Lift nehmen (Lift nur auf die Albedo vor den Rim-Termen),
+   damit der Saum kühl/blau bleibt.
+4. Klassen-Deckel statt globalem Deckel für Identitätsklassen (voidcaller,
+   horror, treant-Stamm) — z. B. Faktor 3–4 oder Ceil ~95.
+5. Belegbild im Zielmaßstab (≥ 10 lesbare dunkle Gegner im Laternenkreis,
+   Gegner 6–8 %, Held 8–10 %) — sonst ist die Wirkung nicht abnehmbar.
+
+### Einordnung: Warum R1 und AD zusammen kollidieren
+
+Der AD-Zielkorridor `Ring+8 … Ring+25` (≈ 74…91) ist an sich mit R1
+vereinbar. Die Messung zeigt aber, dass ein **einziger** Defizit-Exponent das
+nicht trifft: die fast schwarzen Klassen (treant 25→86, horror 30→73,
+voidcaller 30→75) brauchen Faktor ≈ 20–27, um über Ring+8 zu kommen, während
+die mittleren dunklen Klassen (bog_rat 36→106, mudling 32→122, toad 32→122)
+bei Faktor ≈ 9–11 schon +40…+55 liefern. Ein Absenken des Faktors auf 4 (AD)
+lässt horror/voidcaller/reaper unter Ring+8 fallen; ein harter Output-Cap bei
+~0,12 linear würde die mittleren Klassen oben flach drücken (innerStd-Gate).
+Nächster belegter Hebel: **klassen-zielwertiger Faktor** (Exponent ≈ 1,5–1,7
+auf `Schwelle/Albedo`, weicher Output-Cap ≈ 0,12 linear) — das ist eine neue
+Karte mit einer Messung + AD-Runde 2, kein Blind-Dreh.
+
+**Kein `.lane-done`**: das AD-Tor ≥ 4/5 ist nicht erreicht. Der Fix-Stand ist
+committet und gemessen, die drei Kernzahlen + der Hebel (`billboards.ts:567`
+Defizit-Faktor, `:597` Ceil, `:1077/1100` Shader) gehen als teamchat-Post an
+`argus`.
 
 ## Offene Punkte
 
@@ -159,3 +207,7 @@ je Stand (laternenkreis/lichtrand/dunkel/dof-oben) in
    ≥2 px oder ein A/B im selben Lauf.
 4. Die h3-`G2`-Fails (Körper < Ring bei unveränderten Klassen) sind Bestand und
    bräuchten einen eigenen Hebel (post.ts/Exposure), nicht diese Lane.
+5. AD-Nebenbefunde: die erste Spalte des Kontaktbogens („laternenkreis") zeigt
+   bei einigen Zeilen die Laterne statt des Gegners (die A/B/C-Evidence-PNGs
+   sind korrekt) — Kontaktbogen-Framing der Probe prüfen, bevor er als
+   Abnahmebild dient. `G1d`-Einträge mit `pass: null` sollten als FAIL zählen.

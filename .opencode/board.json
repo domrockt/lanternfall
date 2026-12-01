@@ -54357,10 +54357,15 @@
           "at": "2026-12-01T21:08:27Z",
           "by": "build",
           "text": "todo → doing: K4 AD: Kontaktbogen + Ingame-Shot, scene-review-vs-target, >=4/5. Kriterien: dunkle Gegner sichtbarer Lichtrand, helle nicht flach/ausgebrannt, keine Neonflaeche, Stimmung unveraendert."
+        },
+        {
+          "at": "2026-12-01T21:18:14Z",
+          "by": "build",
+          "text": "doing → doing: K4 AD laeuft: art-director prueft Kontaktbogen vor/nach + Szene-Shots (scene-review-vs-target), messeigene Zahlen: Szene lumaMean 55,91 (Ziel 65), warm 3,1 %, teal 0 % (Ziel 9,3 % Pilze - Bestand, nicht diese Lane)."
         }
       ],
       "created": "2026-12-01T20:23:14Z",
-      "updated": "2026-12-01T21:08:27Z"
+      "updated": "2026-12-01T21:18:14Z"
     },
     {
       "id": 33803,
