@@ -65,7 +65,7 @@ mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | bomber | W | 2 | 20261201-131830-bomber-a1dd | queue | | | image = Konzept v3 (AD) | nein |
 | treant | W | 1 | 20261201-131405-treant-0c99 | failed | – | – | technisch: RuntimeError step 'animated' | nein |
 | treant | W | 2 | 20261201-131830-treant-b3c5 | queue | | | image = Konzept v3 (AD) | nein |
-| centipede | W | 1 | 20261201-131754-centipede-2fc8 | queue | | | | nein |
+| centipede | W | 1 | 20261201-131754-centipede-2fc8 | done | 1,02 | (K3) | | nein |
 
 **Zwischenfall 12:27-12:34Z:** 6 Picture-Submits (122701/122702) schlugen sofort mit Worker-seitigem `ModuleNotFoundError: No module named 'requests'` fehl (D:/assetfurnace Venv, forge_worker.py:195 -> mcp_server.py:108). Kein Rezept-/AD-Fehler; Retry 122836-wolf-konzept-9dfa lief 34 s sauber durch (Venv wieder da), danach die 5 uebrigen neu eingereicht. IDs der Fehlschlaege: horror-56f3, wolf-d21a, toad-7755, bomber-f51a, treant-1984, centipede-98a6 (1. Welle). Einzeln ok: slime 122553, wolf 122836, horror 123034. Danach wieder alle failed: toad bb78/950c, bomber 665e, treant c65f, centipede 27ab. **Erholung 12:35-12:39Z:** nach der Eskalation liefen toad/bomber/treant/centipede 86db/cc7f/6802/2d5a einzeln (submit+wait) sauber durch — Worker wieder ok. **Eskalation 12:34Z:** Zeile in ~/games/.dispatch/requests.md + teamchat-Post an claude (Venv D:/assetfurnace, mcp_server.py:108).
 
@@ -87,7 +87,7 @@ Gruppe H kein `rigged`; `qa.pin_share_pct` hier eintragen (< 45,99 = Warnsignal,
 | toad | 20261201-130352-toad-1600 | done | 282 | ja (rigged 56,6 s / animated 4,9 s) | 89,32 | 2448x2448 (306 px/Zelle) | |
 | bomber | 20261201-130908-bomber-a192 (A1) | failed | | | | | step 'animated' exit 1 -> Anlauf 2 mit image |
 | treant | | | | | | | |
-| centipede | | | | | | | |
+| centipede | 20261201-131754-centipede-2fc8 | done | 232 | ja (rigged 59,0 s / animated 4,9 s) | 1,02 | 2272x2272 (284 px/Zelle) | < 45,99 Warnsignal (Knochenfarbe/Weiss-Drift pruefen) |
 
 ## K3 Dry-Run-Import + Bodenzeilen
 
