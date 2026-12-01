@@ -136,8 +136,10 @@ Laternenpool und belegten „lesbar im Schatten" nicht.
    Atlas-Albedo (`diffuseColor`-Luma / 0,035 ≈ Kachelmittel, Floor 0,82) und
    Oben-Licht (`normal.y`, Floor 0,62); Intensität 1,15 → 1,55 kompensiert den
    Mittelwert (1,55 × ≈0,74 ≈ 1,15). Messung: p10/p90-Spreizung
-   **63,3/92,6 = 29,3 Luma** (totholzast) bzw. **33,9/100,4 = 66,5** (wurzel)
-   statt ~6 im K3-Stand → 3+ lesbare Stufen.
+   **63,3/92,6 = 29,3 Luma** (totholzast, gültig); die im selben Lauf notierten
+   Wurzel-Werte 33,9/100,4 sind laut AD-Runde 2 **ungültig** (Maske defekt,
+   Boden statt Wurzel) — Wurzel-Spreizung nur qualitativ aus dem Crop.
+   K3 hatte ~6 Luma Spreizung → jetzt 3+ lesbare Stufen.
 2. **Kontaktbogen:** `heightM` 0,07 → 0,14, `factor` 0,30 — und der Bogen dämpft
    jetzt zusätzlich die **lit Albedo** (`diffuseFloor` 0,42), weil die gebackene
    Cream-Lichtkante am reinen Emissive-Saum vorbeiging. 8x-Crop: unterste
@@ -152,6 +154,51 @@ Laternenpool und belegten „lesbar im Schatten" nicht.
    JSON, spread-freie Min/Max (V8-Stack-Limit bei >65k Maskenpixeln),
    Draw-Calls über `__lf3d.info` (K1 hatte `null`).
 
+### Runde 2 — FAIL 3,5/5 (art-director, 05:0xZ), Karte #28671 blockiert
+
+Die drei Kernfragen sind mit **JA** beantwortet (mit eigener, laufstabiler
+spaltenweiser Messung, unabhängig von der A/B-Maske):
+
+| Größe | K3 | K4-Runde 2 |
+|---|---|---|
+| Körper-Spreizung totholzast p10/p50/p90 (typ) | 67/69/73 | **67/78/85** |
+| Schatten-Instanz totholzast | – | **67/79/87** (3 Stufen) |
+| Saum (unterste 4 Zeilen ÷ Mittelband) | 0,95/0,86 | **0,77/0,71** (Ziel ≤ 0,80) |
+| Saum im Schatten-Shot (totholzast) | – | **0,64** |
+| Objekt vs. Boden im Schatten-Shot | gleich (schwarz) | Objekt 79 gegen Boden 108, r−b ≈ 50 |
+
+Offen (der Grund für die 4): **Highlight-Clipping**. Die Wurzel-Instanz im
+Schatten-Shot hat p10/p50/p90 = 76/100/**217**, 33,4 % der Objektfläche ≥ 150
+Luma (elfenbeinweiße Marmorierung ≈ „Marmorstumpf/Cookie", nicht Bronze-Holz).
+Ursache: der lineare Albedo-Faktor × 1,55 clippt die gebackenen Cream-Kanten,
+während der Mittelwert im Korridor bleibt (mean #6e4933 ✅, aber bimodal).
+
+**Ungültige Zahlen (AD-Befund, nicht verwenden):** die Wurzel-Isolationsmaske
+des letzten Laufs ist defekt („object" 427 504 px = 46 % des Bildes, bbox
+0..954 × 30..719) — die früher notierten Wurzel-Werte 33,9/100,4 (66 Luma),
+bow4 1,37 und mean #6e4933 aus dem Lauf sind **Boden, nicht Wurzel**.
+Gültig bleiben: totholzast-Werte, Wurzel-mean aus Runde 2 vor dem
+Masken-Ausreißer, Übersicht-Twig-Δ 0,2, sowie die AD-Spaltenmessung oben.
+
+### Offene Restkorrekturen (für Folge-Job, 1 Lauf, kein Re-Forge)
+
+1. **Highlight-Clamp:** Modulationsfaktor deckeln statt linear
+   (`clamp(albedo/mean, 0.45, 1.25)` oder Cream via
+   `smoothstep(120,200,albedoLuma)` komprimieren), `EXTRA_BRONZE_EMISSIVE_INTENSITY`
+   1,55 → ≈ 1,25. Ziel: kein Objektpixel > 150 Luma (aktuell 33 % ≥ 150,
+   p90 217), Bronze-p90 ≤ 120, meanHex weiter ±20 % um #7a4a2a. Danach
+   derselbe Schatten-Shot + 8x-Crop.
+2. **Maske härten:** Isolations-Insel auf Plausibilität prüfen (≤ 4 % Frame,
+   bbox-Δ ≤ 2 px über 2 Läufe), sonst Lauf als ungültig markieren; keine Zahl
+   in die Karte schreiben.
+3. **Typ-Framing Wurzel:** der Typ-Shot zeigt ~60 % der Wurzel hinter dem
+   Laternenpfahl — Abnahme-Shot mit unverdeckter Instanz (setHideHero +
+   Instanzwahl wie im Schatten-Shot).
+
+Die Änderungen aus Runde 1–2 bleiben im Branch (belegt besser: 3 Stufen,
+Saum an beiden Extras, Schatten-Beleg); der Rest ist EIN begrenzter Hebel im
+selben Shader, kein Re-Forge, keine neuen Draw-Calls.
+
 ### Mess-Streuung (ehrlich, 2 Läufe identischer Build)
 
 Die A/B-Maske ist **nicht** lauf-stabil: Laternen-Flackern verschiebt die
@@ -165,3 +212,17 @@ und Atlas-4-Tris (56 960) sind unverändert, Calls 44–48 je Frame je nach
 Live-Szene.
 
 
+
+## Lane-Stand (Ende Versuch 1)
+
+- **#28668 K1 (Vorher-Probe/Baseline): done** — Commit 2ff58137/852ed729.
+- **#28669 K2 (Bronze-Fix + Bogen): done** — Commits bd7854c8/dbe223e4, in
+  Runde 2 um die AD-Hebel erweitert (602f014d).
+- **#28670 K3 (Nachher): done** — Commit 8f772147.
+- **#28671 K4 (AD): BLOCKED** — AD-Runde 1 FAIL 3/5, Runde 2 FAIL 3,5/5.
+  Ein offener Hebel: Highlight-Clamp im selben Shader (Restkorrekturen 1–3
+  oben). Kein Re-Forge, keine neuen Draw-Calls, Probe/Shots liegen vor.
+- **Kein `.lane-done`**: die Abnahme ist nicht ≥ 4/5; ein `.lane-done` würde
+  dem Scheduler eine abgenommene Lane melden. Der Branch ist commit-fest und
+  mergebar (tsc rc=0, 5050/5050 Tests, 0 JS-Fehler), die fehlende Arbeit ist
+  EINE begrenzte Karte (Highlight-Clamp + Maske härten + Wurzel-Framing).
