@@ -65,6 +65,23 @@ mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 Bodenzeilen-Vergleich (gemessen 2026-12-01, unterste Zeile alpha>=8 je Zelle, Spanne je Atlas-Reihe, 96-px-Zellen):
 bog_rat 3-6 px, spider 2-6, skeleton 7-11, wisp (Schweber) 7-11.
 
+## K2 Bakes (Anlauf 1)
+
+Reihenfolge = submit + wait je Figur (6er-Batch brach am Worker-Venv; einzeln stabil). Gate je Bake: status done;
+`done/<id>/<typ>_albedo.png` quadratisch und Breite durch 8 teilbar; Gruppe W `steps_seconds` hat `rigged`;
+Gruppe H kein `rigged`; `qa.pin_share_pct` hier eintragen (< 45,99 = Warnsignal, im K4-Urteil begruenden).
+
+| Typ | Job-ID | Status | seconds | rigged? | pin_share % | Albedo | Note |
+|---|---|---|---|---|---|---|---|
+| slime | 20261201-123946-slime-37a2 | running | | | | | |
+| horror | | | | | | | |
+| mudling | | | | | | | |
+| wolf | | | | | | | |
+| toad | | | | | | | |
+| bomber | | | | | | | |
+| treant | | | | | | | |
+| centipede | | | | | | | |
+
 ## Karten
 
 - K1 #30807 Konzepte + Rezepte
