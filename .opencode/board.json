@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34543,
+  "next": 34586,
   "cards": [
     {
       "id": 1,
@@ -55270,6 +55270,42 @@
       ],
       "created": "2026-12-01T21:44:14Z",
       "updated": "2026-12-01T23:19:02Z"
+    },
+    {
+      "id": 34583,
+      "title": "m11-tests-decal-lichtterm-scope K0: Repro positionsabhaengige Diff-Assertion (Scratch-Branch, 1 fail)",
+      "description": "Scratch-Branch scratch/scope-repro von main + EINE Kommentarzeile in src/render3d/worldfield.ts committen, `npx vitest run tests/m11-decal-lichtterm.test.ts` belegen: 1 fail mit 'src/render3d/worldfield.ts darf nicht im Lane-Diff sein'. Log nach ~/games/.evidence/m11-tests-decal-lichtterm-scope/. Branch danach loeschen, worldfield-Edit NIE auf der Lane committen. Abnahme: Log zeigt 13/14 mit exakt dieser Assertion; lane branch diff enthaelt keine src/-Datei.",
+      "column": "doing",
+      "assignee": "test-auditor",
+      "notes": [
+        {
+          "at": "2026-12-01T23:21:29Z",
+          "by": "build",
+          "text": "todo → doing: K0 Repro gestartet (Scratch-Branch scratch/scope-repro von main, 1 worldfield-Kommentarzeile)"
+        }
+      ],
+      "created": "2026-12-01T23:21:26Z",
+      "updated": "2026-12-01T23:21:29Z"
+    },
+    {
+      "id": 34584,
+      "title": "m11-tests-decal-lichtterm-scope K1: Diff-Assertion branch-scoped (nur Testdatei)",
+      "description": "In tests/m11-decal-lichtterm.test.ts die git-diff-Assertion nur auswerten, wenn `git branch --show-current` 'decal-lichtterm' enthaelt; auf main/fremden Branches skip, Grep-Assertion (keine Marke in lights/worldfield/terrain) bleibt immer aktiv. Keine der 13 anderen Assertions abschwaechen, Begruendung als Kommentar. Abnahme: Scratch-Branch mit worldfield-Kommentar 14/14 gruen, main 14/14 gruen; nur Testdatei im Commit.",
+      "column": "todo",
+      "assignee": "test-auditor",
+      "notes": [],
+      "created": "2026-12-01T23:21:26Z",
+      "updated": "2026-12-01T23:21:26Z"
+    },
+    {
+      "id": 34585,
+      "title": "m11-tests-decal-lichtterm-scope K2/K3: Verify + Doku + .lane-done",
+      "description": "a) Scratch-Branch mit worldfield-Kommentar: Test 14/14. b) main-Worktree 14/14. c) tests/m11-fx-licht-ssot-rest.test.ts + tests/ground-chunk-tex-dup.test.ts gruen. d) voller npm test rc=0 (>=6049). docs/lanes/m11-tests-decal-lichtterm-scope.md mit Vorher/Nachher + Repro-Kommando + Testzahl; .lane-done. Abnahme: git diff --stat main zeigt keine src/-Datei; alle vier Laeufe belegt.",
+      "column": "todo",
+      "assignee": "test-auditor",
+      "notes": [],
+      "created": "2026-12-01T23:21:26Z",
+      "updated": "2026-12-01T23:21:26Z"
     }
   ]
 }
