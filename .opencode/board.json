@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32714,
+  "next": 32785,
   "cards": [
     {
       "id": 1,
@@ -51196,6 +51196,56 @@
       ],
       "created": "2026-12-01T15:28:57Z",
       "updated": "2026-12-01T15:49:20Z"
+    },
+    {
+      "id": 32780,
+      "title": "m11-render3d-weapon-storm-sprite K1: Vorher-Probe (640x360, 2 Seeds) + Sprite-Kopie",
+      "description": "Probe scripts/m11-weapon-storm-sprite-probe.mjs mit VOR der Messung fixierten Grenzen; VORHER-Belege 2 Seeds (Ratio 1,232/1,239, Kern b-r -23,6/-16,0), Sprite-Originale unter .evidence/vorher/. Abnahme: 2 JSONs + Doku-Abschnitt. Beleg Commit 44198f862 (lane #32662), Messwerte docs/lanes/m11-render3d-weapon-storm-sprite.md.",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-12-01T16:04:40Z",
+      "updated": "2026-12-01T16:04:40Z"
+    },
+    {
+      "id": 32781,
+      "title": "m11-render3d-weapon-storm-sprite K2: Blitz-Sprite kalt+hart + unlit-additiver Pass",
+      "description": "5 Sprites storm-blitz-f0..f3 + storm-einschlag-f0 neu (harte getaperte Segmente, 6-Ton-Kaltrampe, BBox +-15% des atlas-pixel-Vertrags, <=8 Farben) + WEAPON_VFX_SPRITE_UNLIT storm [1.05,1.25,1.45]; mixT 0.25/gain 1.5 unveraendert. Abnahme: atlas-pixel 85/85, finale Messung 1,310/1,352, b-r +44,4/+57,7, Diff 49,7/61,7, 1280-Kontrolle 1,357. Commits 0c9c751a8, b3df4c728, 60d6a6b52 (lane #32663).",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-12-01T16:04:40Z",
+      "updated": "2026-12-01T16:04:40Z"
+    },
+    {
+      "id": 32782,
+      "title": "m11-render3d-weapon-storm-sprite K3: Test render3d-weapon-storm-sprite",
+      "description": "tests/render3d-weapon-storm-sprite.test.ts: 22 Assertions (Sprite-Form/Rampe, Modulator-Pin, Nachher-Gates 2 Seeds, Vorher-Beleg). Abnahme: 22/22 gruen, volle Suite 536/5674. Commit a982baa43 (lane #32664).",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-12-01T16:04:40Z",
+      "updated": "2026-12-01T16:04:40Z"
+    },
+    {
+      "id": 32783,
+      "title": "m11-render3d-weapon-storm-sprite K4: Nachher 2 Seeds + Gates + art-director",
+      "description": "Gates G3-G9 PASS (2 Seeds, 640x360), Kontroll-Shot 1280x720; AD R1 3/5 FAIL -> R2 4/5 PASS (2 Runden, Limit eingehalten). Restpunkt fx.ts opaker Kern-Pass als Bedarf in .dispatch/requests.md. Shots shots/abnahme/m11-weapon-storm-sprite-*.png. Commit ea574d8b9 (lane #32665).",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-12-01T16:04:40Z",
+      "updated": "2026-12-01T16:04:40Z"
+    },
+    {
+      "id": 32784,
+      "title": "m11-render3d-weapon-storm-sprite K5: Doku + .lane-done",
+      "description": ".lane-done + Lane-Doku mit Gates/AD/Restpunkten; tsc rc=0, build rc=0, Suite 536/5674 gruen, Vorlane-Vertrag storm-farbe 4/4. Branch gepusht, nicht selbst gemergt. Commit ccca13dfb (lane #32666).",
+      "column": "review",
+      "assignee": "gameplay-dev",
+      "notes": [],
+      "created": "2026-12-01T16:04:40Z",
+      "updated": "2026-12-01T16:04:40Z"
     }
   ]
 }
