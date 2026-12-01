@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 29792,
+  "next": 29956,
   "cards": [
     {
       "id": 1,
@@ -47328,7 +47328,7 @@
     {
       "id": 28669,
       "title": "m11-render3d-propsgltf-extras-tint K2: Fix propsGltf.ts (Extras-Gruppe Bronze-Boost + 1-2px Kontaktbogen)",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "description": "src/render3d/propsGltf.ts: die 2 Kleindeko-Extras (moor-totholzast/moor-wurzel) bekommen eine EIGENE Atlas-Back-Gruppe mit benanntem Bronze-Licht >1 (Herleitung aus K1-Baseline, Ziel ~#7a4a2a) und einen dunklen 1-2px Kontaktring am Fuss; Vertex-Color der Extras neutral. Erhalt: Bestands-Bindings bitgleich, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK unveraendert, KEINE neuen Draw-Calls (Gruppenzahl vorher/nachher gleich). tests/render3d-propsgltf-extras-tint.test.ts pinnt Gruppe/Konstanten/Kontaktring. npx tsc --noEmit rc=0, npm test 0 fail, npm run build rc=0; commit mit #28669.",
       "notes": [
@@ -47341,15 +47341,20 @@
           "at": "2026-12-01T02:28:22Z",
           "by": "build",
           "text": "todo \u2192 doing: K2 gestartet: Extras-Bronze-Tint + Kontaktbogen in propsGltf.ts"
+        },
+        {
+          "at": "2026-12-01T03:24:08Z",
+          "by": "build",
+          "text": "doing \u2192 review: Fix committed dbe223e4: Bronze-Emissive 0x7a4a2a (1,15) nur fuer extras-only Atlas-4-Gruppe + Shader-Kontaktbogen (unterste 0,07 m auf 35%), Program-Cache-Key getrennt, Night-Ambient-Patch verkettet. 22/22 Tests gruen, tsc rc=0. Nachher-Messung folgt in K3."
         }
       ],
       "created": "2026-12-01T00:30:00Z",
-      "updated": "2026-12-01T02:28:22Z"
+      "updated": "2026-12-01T03:24:08Z"
     },
     {
       "id": 28670,
       "title": "m11-render3d-propsgltf-extras-tint K3: Nachher mit unveraenderter Probe (gleiche Kamera/Seed)",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
       "description": "Unveraenderte Probe aus K1 erneut (Label nachher): Extras-Luma/Chroma-Verschiebung im K1-Korridor belegt (Zahl im JSON), Kontaktbogen vorhanden (Dicke 1-2px), Differenz zu Twig-Decals sichtbar (Delta in Doku), keine neuen Draw-Calls/Tris (Zahl vorher/nachher), Twig-/Boden-Pixel ausserhalb Extras-Maske bitgleich. JSON nach ~/games/.evidence/.../extras-tint-nachher.json; commit mit #28670.",
       "notes": [
@@ -47357,10 +47362,15 @@
           "at": "2026-12-01T00:30:00Z",
           "by": "env-artist",
           "text": "angelegt (Briefing m11-render3d-propsgltf-extras-tint, Block #28668-#28687)"
+        },
+        {
+          "at": "2026-12-01T03:24:08Z",
+          "by": "build",
+          "text": "todo \u2192 doing: Nehme K3 an: alter nachher-Lauf (03:00Z) war VOR dem Kontaktbogen-Commit (03:08Z) \u2014 baue HEAD neu und fahre die unveraenderte Probe erneut."
         }
       ],
       "created": "2026-12-01T00:30:00Z",
-      "updated": "2026-12-01T00:30:00Z"
+      "updated": "2026-12-01T03:24:08Z"
     },
     {
       "id": 28671,

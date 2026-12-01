@@ -370,19 +370,28 @@ export const EXTRA_BRONZE_EMISSIVE_INTENSITY = 1.15;
 
 /**
  * Kontaktbogen am Fuß (AD-Vorgabe „lesbarer Kontaktbogen", 1–2 px): der
- * Emissive-Term wird in den untersten `heightM` Metern (lokal, Fuß = y 0) auf
- * `factor` abgesenkt — ein dunkler Saum, der das Teil am Boden erdet. Als
- * SHADER-Term, weil ein Vertex-Color-Bogen am Emissive-Term wirkungslos wäre
- * (Emissive kennt keine Vertex-Farbe) und Geometrie-Varianten den Draw-Vertrag
- * ändern würden.
+ * Emissive-Term wird in den untersten `heightM` Metern ÜBER DER SOCKEL-
+ * GRUNDLINIE auf `factor` abgesenkt — ein dunkler Saum, der das Teil am Boden
+ * erdet. Als SHADER-Term, weil ein Vertex-Color-Bogen am Emissive-Term
+ * wirkungslos wäre (Emissive kennt keine Vertex-Farbe) und Geometrie-Varianten
+ * den Draw-Vertrag ändern würden.
+ *
+ * K3-Befund (Nachher-Messung): der erste Wurf las `position.y` — die Backe ist
+ * aber WELT-RÄUMLICH (bakePropInstances backt die Instanz-Matrix in die
+ * Geometrie, Fuß liegt bei Terrain-Y ≈ 0,2–3 m). `position.y / 0.07` clippte
+ * damit auf 1 und der Bogen war ein No-op (Bogen-Verhältnis 1,18/1,72 statt
+ * ≤ 0,80, im 8x-Crop kein Saum). Richtig ist die Sockel-Grundlinie aus dem
+ * `aBaseY`-Attribut (dieselbe Semantik wie eliteRim.ts `MOON_SIL_VERT`) —
+ * `position.y - aBaseY` ist die Höhe über dem eigenen Fuß, auch im Backe-Pfad.
  */
 export const EXTRA_KONTAKTBOGEN = { heightM: 0.07, factor: 0.35 } as const;
 
 /**
- * Shader-Chunks des Kontaktbogens (rein, testbar): `localY / heightM` läuft im
- * Vertex-Shader in `vLfBowH` (0 = Fuß … 1 = oberhalb des Bogens), der Fragment-
- * Shader dämpft damit den Emissive-Term. Getrennt gehalten, damit der Unit-Test
- * den Patch-Inhalt prüfen kann, ohne WebGL zu brauchen.
+ * Shader-Chunks des Kontaktbogens (rein, testbar): `(position.y - aBaseY) /
+ * heightM` läuft im Vertex-Shader in `vLfBowH` (0 = Fuß … 1 = oberhalb des
+ * Bogens), der Fragment-Shader dämpft damit den Emissive-Term. Getrennt
+ * gehalten, damit der Unit-Test den Patch-Inhalt prüfen kann, ohne WebGL zu
+ * brauchen.
  */
 export function extrasContactBowChunks(bow: { heightM: number; factor: number }): {
   vertexCommon: string;
@@ -391,8 +400,10 @@ export function extrasContactBowChunks(bow: { heightM: number; factor: number })
   fragmentEmissive: string;
 } {
   return {
-    vertexCommon: "#include <common>\nvarying float vLfBowH;",
-    vertexBegin: `#include <begin_vertex>\n\tvLfBowH = clamp(position.y / ${bow.heightM.toFixed(3)}, 0.0, 1.0);`,
+    vertexCommon: "#include <common>\nattribute float aBaseY;\nvarying float vLfBowH;",
+    vertexBegin:
+      `#include <begin_vertex>\n` +
+      `\tvLfBowH = clamp((position.y - aBaseY) / ${bow.heightM.toFixed(3)}, 0.0, 1.0);`,
     fragmentCommon: "#include <common>\nvarying float vLfBowH;",
     fragmentEmissive:
       `\tvec3 totalEmissiveRadiance = emissive;\n` +
