@@ -52250,25 +52250,36 @@
       "id": 33121,
       "title": "m11-render3d-hit-evo-atlas K4 NACHHER: gemeinsamer Frame + AD >=3,5/5",
       "description": "Frame mit phoenix + eternal_winter: zwei verschiedene unterscheidbare Tiles, 0 JS-Fehler, AD-Sichturteil >=3,5/5 (Feuer vs Eis auf einen Blick), Build rc=0, tsc rc=0, Suite gruen. Abnahme: Beleg JSON + shot + AD-Urteil + Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T17:32:46Z",
           "by": "build",
           "text": "backlog → doing: K4 NACHHER: gemeinsamer Frame + AD + build/suite."
+        },
+        {
+          "at": "2026-12-01T18:35:59Z",
+          "by": "build",
+          "text": "doing → review: K4 PASS: Frame [65,67] (phoenix/eternal_winter), 0 JS-Fehler, AD R3 3,5/5 PASS (R1/R2 je 3,0 FAIL, 2 Fix-Runden). Suite 542/5845 gruen, build/tsc rc=0. Commit 211af8682."
         }
       ],
       "created": "2026-12-01T17:04:17Z",
-      "updated": "2026-12-01T17:32:46Z"
+      "updated": "2026-12-01T18:35:59Z"
     },
     {
       "id": 33122,
       "title": "m11-render3d-hit-evo-atlas K5 Abschluss: Doku + .lane-done",
       "description": "Doku vollstaendig, offene Punkte ehrlich gelistet, .lane-done (5-10 Zeilen + Messwerte) committet. Abnahme: .lane-done im Commit, git status --ignored sauber.",
-      "column": "backlog",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T18:35:59Z",
+          "by": "build",
+          "text": "backlog → done: Doku + .lane-done committet (4946bfa1b). Offene Punkte in docs/lanes/m11-render3d-hit-evo-atlas.md K5."
+        }
+      ],
       "created": "2026-12-01T17:04:17Z",
-      "updated": "2026-12-01T17:04:17Z"
+      "updated": "2026-12-01T18:35:59Z"
     }
   ]
 }
