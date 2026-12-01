@@ -126,6 +126,27 @@ export const BIOME_TINTS = [PAL[29], PAL[28], PAL[6]] as const; // mossDark / mo
 // MAKRO-Felder (Nass-/Trocken-Patches) im Generator → keine Naht an Chunk-
 // Grenzen. UV-Skala (4 m/Kachel) und Biom-Tints bleiben unverändert.
 
+/**
+ * Boden-Sampler (K2/K3, Lane m11-render3d-terrain-minfilter, Karte #15987).
+ * Verkleinern linear + trilinear (Dom 21:45Z: „lineares Verkleinern erlaubt“),
+ * Vergrößern bleibt Nearest (Pixel-Look, §6.1).
+ *
+ * `anisotropy` ist hier bewusst 1: three r0.187 setzt TEXTURE_MAX_ANISOTROPY
+ * nur, wenn `magFilter !== NearestFilter` (WebGLTextures.js, früher return);
+ * unter dem geforderten Nearest-magFilter ist 2–4 also wirkungslos. Gemessen
+ * bitgleich bei 1/4/16 (Probe K4, `minfilter-*.json`). Mit magFilter Linear
+ * (nur Kontrolllauf) erhöht anisotropy 4 das Zeit-Flimmern im Fernband sogar
+ * (1,31 % → 5,31 %) — der Hebel ist damit widerlegt, nicht nur wirkungslos.
+ * Der wirksame Hebel ist `minFilter = LinearMipmapLinearFilter` (Fix #16476);
+ * diese Konstante pinnt ihn gegen Rückfall auf NearestMipmapLinear.
+ */
+export const GROUND_SAMPLER = {
+  magFilter: THREE.NearestFilter,
+  minFilter: THREE.LinearMipmapLinearFilter,
+  anisotropy: 1,
+  generateMipmaps: true,
+} as const;
+
 /** Luminanz einer Palette-Farbe (0–255). */
 function lum(c: number): number {
   return ((c >> 16) & 0xff) * 0.3 + ((c >> 8) & 0xff) * 0.6 + (c & 0xff) * 0.1;
@@ -157,10 +178,11 @@ function makeGroundTexture(variant: number): THREE.Texture {
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.magFilter = THREE.NearestFilter; // 128 Texel/m, kein Bilinears — §6.1
-  tex.minFilter = THREE.LinearMipmapLinearFilter; // trilinear: lineares Verkleinern (Dom OK) — kein Nearest-Rauschen in fern
+  tex.magFilter = GROUND_SAMPLER.magFilter; // 128 Texel/m, kein Bilinears — §6.1
+  tex.minFilter = GROUND_SAMPLER.minFilter; // trilinear (Dom OK) — kein Nearest-Rauschen in fern
+  tex.anisotropy = GROUND_SAMPLER.anisotropy; // 1: under Nearest-mag wirkungslos (s. Konstante)
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.generateMipmaps = true;
+  tex.generateMipmaps = GROUND_SAMPLER.generateMipmaps;
   return tex;
 }
 
