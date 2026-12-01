@@ -220,3 +220,20 @@ unverändert grün.
   Gemeinschaftsframe phoenix+eternal_winter `[65,67]`, 0 JS-Fehler,
   Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
   Beleg: `~/games/.evidence/m11-render3d-hit-evo-atlas/nachher.json`.
+
+---
+
+## K3 — Tests (`tests/render3d-hit-evo-atlas.test.ts`)
+
+13 Tests, alle grün (`npx vitest run tests/render3d-hit-evo-atlas.test.ts`).
+
+| Block | prüft |
+|---|---|
+| (a) neue IDs | jede der 5 Kennungen trifft ihr Tile 64…68 — in Mapping-Tabelle, `fxHitImpactTileForWeapon`, `fxHitImpactTileForSimWeapon` **und im HIT-Slot-Readback** der `FxLayer`; Evo-Tiles lückenlos 64…68; PNG vorhanden; Feuer-/Eis-Tint verschieden |
+| (b) Basis-Pin | `ember 59, flail 60, frost 61, thorn 62, storm 63` unverändert; Default-Basis `flail-einschlag`, Default-Tile 60; `lantern` jetzt 64 ≠ Default |
+| (c) Fallback | IDs `NONE/0/11/99/999/-42/NaN` → Tile 60 + Tint `HIT_COLOR` (= flail-Tint); `thunder_seal`/`soul_beacon`/unbekannt/leer → 60; HIT ohne Kennung bindet im Slot Tile 60 und exakt den `HIT_COLOR`-Tripel |
+| (d) Atlas-Readback | `8×10`, `PX 1024`, `HEIGHT 1280`, `SLOTS 80`; Union 69 Tiles, **> 64** (alter Deckel aufgehoben), ≤ 80, Tile-Indizes eindeutig; VRAM 5,0 MiB, Delta ≤ +8 MB (auch mit Mip-Reserve); jedes der 5 PNGs: 128², **0 halbtransparente Pixel**, ≤ 8 Farben, **jede Farbe in `src/palette.ts`**, `maxLuma ≤ 250`, **0 dunkle Inseln ≤ 2 px** |
+| (e) Determinismus | zwei `bakeFive()`-Läufe SHA-256-gleich je Tile; die committeten PNGs sind **byte-gleich** dem Bake-Output (kein Handedit); Layout-Aufruf stabil |
+
+Zusatz: `npx tsc --noEmit` rc=0 (die `.mjs`-Importe sind wie in
+`tests/acceptance-doc-lint.test.ts` per `@ts-ignore` typisiert).
