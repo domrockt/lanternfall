@@ -199,3 +199,20 @@ Abnahmekriterien: Repro auf Altcode fällt (2 Throws) und ist nach dem Fix PASS
 ✓ · 10-min-Lauf ohne Crash/JS-Fehler, 0 Shims im Messpfad ✓ · keine Datei
 außerhalb des Bereichs geändert ✓ (`git diff --name-status 15397526..HEAD`:
 worldfield.ts, Test, Probe, Lane-Doku).
+
+## Merge in main (01.12.2026)
+
+- **Rebase vor dem Merge (Pflicht):** Branch lag auf Basis `15397526`, main war
+  `d49ac0d6`. `git rebase main` ohne Konflikt in Code/Test/Probe; einziger
+  Konflikt `.opencode/board.json` → main-Fassung behalten (Lane-Karten danach
+  per `board_add` neu angelegt). Rebase-Stand: `dd5244c8`.
+- **Rebase-Grün:** `npx tsc --noEmit` rc 0, `vitest render3d-worldfield-nan-halt`
+  + `render3d-bodenhoehe-heightnearest` 20/20, `npm run build` rc 0.
+- **Merge:** `a1b480de` (`--no-ff`), `.lane-done` im Folge-Commit `0a871f0e`
+  wieder entfernt.
+- **Kontroll-Screenshots (960x540 + 1280x720), 0 JS-Fehler, Canvas voll
+  gefüllt, kein Schwarzfeld:**
+  `shots/merge-m11-render3d-worldfield-nan-halt-check-960.png`,
+  `shots/merge-m11-render3d-worldfield-nan-halt-check-1280.png` (+ `.json`-Sidecars).
+- **Board:** Lane-Karten #30787-#30791 als main #31082-#31086 übernommen,
+  alle `done` (Notiz `lane #<alt>, Merge a1b480de`).
