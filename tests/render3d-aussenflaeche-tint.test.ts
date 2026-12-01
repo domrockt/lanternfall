@@ -21,6 +21,9 @@ import { CAM_SETUP } from "../src/render3d/main";
 import {
   OUTER_FLOOR_ZONES,
   OUTER_FOG_BANK,
+  OUTER_OUTCROPS,
+  OUTER_RIDGE_DRIFT_M,
+  OUTER_RIDGE_GAP,
   OUTER_RIDGE_ROWS,
   VOID_FLOOR_EXTENT_M,
   VOID_FLOOR_TINT,
@@ -96,6 +99,39 @@ describe("aussenflaeche-tint: Kamm-Silhouetten", () => {
       expect(row.depthM).toBeGreaterThan(0); // mesa-artige Deckfläche
       expect(row.distM).toBeLessThan(VOID_FLOOR_EXTENT_M);
     }
+  });
+});
+
+describe("aussenflaeche-tint: Gelände-Struktur statt Reihen (AD-Runde 3)", () => {
+  it("Kämme sind unterbrochen (Lückenanteil im Mittelfeld)", () => {
+    expect(OUTER_RIDGE_GAP).toBeGreaterThan(0.15);
+    expect(OUTER_RIDGE_GAP).toBeLessThan(0.5);
+    // Rest-Abdeckung bleibt mehrheitlich — die Kette reißt nicht auf.
+    expect(1 - OUTER_RIDGE_GAP).toBeGreaterThan(0.6);
+  });
+
+  it("Kamm-Fuß streut lateral (kein durchlaufender Sägezahn)", () => {
+    expect(OUTER_RIDGE_DRIFT_M).toBeGreaterThan(0);
+    expect(OUTER_RIDGE_DRIFT_M).toBeLessThan(OUTER_RIDGE_ROWS[1].distM);
+  });
+
+  it("Gestreute Felsblöcke: Größen/Höhen plausibel, Tints wie die Kämme", () => {
+    const O = OUTER_OUTCROPS;
+    expect(O.maxDistM).toBeGreaterThan(O.minDistM);
+    expect(O.minDistM).toBeGreaterThan(0); // nie im Spielfeld
+    expect(O.perSeg).toBeGreaterThan(0);
+    expect(O.perSeg).toBeLessThan(1);
+    expect(O.wMaxM).toBeGreaterThan(O.wMinM);
+    expect(O.hMaxM).toBeGreaterThan(O.hMinM);
+    expect(O.depthMaxM).toBeGreaterThan(O.depthMinM);
+    expect(O.crestTint).toBeGreaterThan(O.faceTint); // Mondkante oben
+    expect(O.maxDistM).toBeLessThan(VOID_FLOOR_EXTENT_M);
+  });
+
+  it("Fernsilhouette reicht über die erste Nebelbank hinaus (Kulisse)", () => {
+    const far = OUTER_RIDGE_ROWS[OUTER_RIDGE_ROWS.length - 1];
+    expect(far.distM).toBeGreaterThan(OUTER_FOG_BANK.backAtM);
+    expect(far.hMaxM).toBeGreaterThan(OUTER_FOG_BANK.hMaxM);
   });
 });
 

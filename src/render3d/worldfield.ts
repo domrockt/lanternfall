@@ -1359,17 +1359,17 @@ export function outerFloorTintAt(distanceM: number): number {
  */
 export const OUTER_FOG_BANK = {
   atM: 24,
-  hMinM: 8,
-  hMaxM: 15,
-  gain: 1.18,
+  hMinM: 10,
+  hMaxM: 22,
+  gain: 1.95,
   /* K4-Nachbesserung (Gate G3/G2): die Bank war EINE Plane in einem Ton
    * (Probe: rechts kein Pixel über Luma 70, std 20,4 < Gate 25,8). Eine
    * zweite, tiefere Bank bei 30 m mit eigener Höhe/Helligkeit staffelt die
    * Sichtfläche in zwei Nebel-Ebenen — Gelände-Tiefe statt Platte. */
   backAtM: 30,
-  backHMinM: 5,
-  backHMaxM: 12,
-  backGain: 1.1,
+  backHMinM: 7,
+  backHMaxM: 17,
+  backGain: 1.55,
 } as const;
 
 /**
@@ -1383,12 +1383,50 @@ export const OUTER_FOG_BANK = {
  * Farben. Die Nebelbank (OUTER_FOG_BANK) steht zwischen Reihe 16 und 34.
  */
 export const OUTER_RIDGE_ROWS = [
-  { distM: 8, hMinM: 2, hMaxM: 6, depthM: 11, faceTint: 0.8, crestTint: 1.2 },
-  { distM: 16, hMinM: 3, hMaxM: 8, depthM: 13, faceTint: 0.78, crestTint: 1.25 },
-  { distM: 34, hMinM: 6, hMaxM: 13, depthM: 20, faceTint: 0.76, crestTint: 1.2 },
-  { distM: 62, hMinM: 8, hMaxM: 17, depthM: 22, faceTint: 0.74, crestTint: 1.15 },
-  { distM: 120, hMinM: 10, hMaxM: 21, depthM: 28, faceTint: 0.72, crestTint: 1.1 },
+  { distM: 8, hMinM: 3, hMaxM: 9, depthM: 16, faceTint: 0.8, crestTint: 1.2 },
+  { distM: 16, hMinM: 5, hMaxM: 12, depthM: 22, faceTint: 0.78, crestTint: 1.25 },
+  { distM: 34, hMinM: 8, hMaxM: 18, depthM: 26, faceTint: 0.76, crestTint: 1.2 },
+  { distM: 62, hMinM: 10, hMaxM: 22, depthM: 32, faceTint: 0.74, crestTint: 1.15 },
+  { distM: 120, hMinM: 12, hMaxM: 26, depthM: 40, faceTint: 0.72, crestTint: 1.1 },
+  { distM: 170, hMinM: 14, hMaxM: 30, depthM: 52, faceTint: 0.7, crestTint: 1.08 },
 ] as const;
+
+/**
+ * AD-Runde 3 (diese Lane, Versuch 2): Die Kamm-Reihen allein lasen in der
+ * Overview als PARALLELE BÄNDER gleicher Platten (AD-R2 „Kieselreihe",
+ * „Maßstab/Detaildichte"). Drei Hebel, alle reine Geometrie auf dem
+ * Fels-Pfad (Rolle 5, Kartenwände bleiben Rolle 1/2 bitgleich):
+ *  1. `OUTER_RIDGE_GAP` — Anteil je Reihe ÜBERSPRUNGENER Segmente: die Kämme
+ *     werden zu unterbrochenen Hügelketten, man sieht durch die Lücken auf die
+ *     tieferen Reihen (kein durchlaufender Sägezahn).
+ *  2. `OUTER_RIDGE_DRIFT_M` — laterale Streuung des Kamm-Fußes je Segment
+ *     (statt einer Geraden auf `distM`).
+ *  3. `OUTER_OUTCROPS` — gestreute Felsblöcke auf dem Außenboden auf HASH-
+ *     Abständen (keine Reihe): Geröll/Felsnasen, die die plane Bodenfläche
+ *     brechen (AD-Must-fix „keine Oberflächenstruktur").
+ * Alle Werte sind deterministisch aus `hashR` (Seed-fest), keine Sim-Berührung.
+ */
+export const OUTER_RIDGE_GAP = 0.28;
+export const OUTER_RIDGE_DRIFT_M = 14;
+/** Laterale Neigung der Kamm-/Blockflächen (m über die Höhe): geneigte
+ *  Felsflächen statt achsparalleler Boxen — das war der „Platten-Stapel"-
+ *  Eindruck der Reihen (AD-R2/R3). */
+export const OUTER_RIDGE_LEAN_M = 4.5;
+export const OUTER_OUTCROPS = {
+  minDistM: 3,
+  maxDistM: 90,
+  /** Wahrscheinlichkeit eines Blocks je `segM`-Segment je Seite. */
+  perSeg: 0.55,
+  segM: 5,
+  wMinM: 2.2,
+  wMaxM: 7.5,
+  hMinM: 0.8,
+  hMaxM: 3.4,
+  depthMinM: 1.6,
+  depthMaxM: 5.5,
+  faceTint: 0.66,
+  crestTint: 1.22,
+} as const;
 
 /** K2 (kulisse-fix-sued): Vertikal-Gradient der Felswände — Fuß-Faktor,
  *  Kronen-Faktor auf den Segment-Tint. Briefing ×0.75/×1.1 reichte nicht:
@@ -1897,6 +1935,8 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     // statt als flache GULF-Füllfläche — Stein-/Schichtstruktur statt Pappe.
     const ridgeRole = ROCK_ROLE_OUTER_RIDGE;
     for (let s = 0; s < n; s++) {
+      // AD-Runde 3: Lücken — die Reihe ist eine Hügelkette, keine Mauer.
+      if (hashR(s, salt ^ 0x5c, SEED ^ 0x6b2a) < OUTER_RIDGE_GAP) continue;
       const t0 = from + ((to - from) * s) / n;
       const t1 = from + ((to - from) * (s + 1)) / n;
       // AD-Runde 1 („Wellblech-Rhythmus"): jede Reihe wird in einzelne Hügel
@@ -1907,24 +1947,27 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       // Sockel bleibt geschlossen, die Kette reißt nicht in schwarze Lücken.
       const hNotch = hh < 0.34 ? 0.6 : 1;
       const h = (row.hMinM + (row.hMaxM - row.hMinM) * hh) * hNotch;
-      const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 10;
+      const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 2 * OUTER_RIDGE_DRIFT_M;
       const depth = row.depthM * (0.6 + 1.0 * hashR(s, salt ^ 0x88, SEED ^ 0x6b1f));
       const at0 = at + dJit;
+      // AD-Runde 3: geneigte Fläche (Krone wandert um ±LEAN gegenüber dem Fuß) —
+      // bricht die achsparallele Boxen-Silhouette der Reihen.
+      const lean = at0 + (hashR(s, salt ^ 0xcc, SEED ^ 0x6b2b) - 0.5) * 2 * OUTER_RIDGE_LEAN_M;
       const faceTint = row.faceTint * (0.85 + 0.3 * hashR(s, salt ^ 0x99, SEED ^ 0x6b20));
       const crestTint = row.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0xaa, SEED ^ 0x6b21));
       if (axis === "x") {
         // Kamm-Face zur Karte (+x bei West-Kamm), Deckfläche nach außen
         const mark = buf.pos.length / 3;
-        barrierQuad(buf, [at0, floorY, t0], [at0, floorY, t1], [at0, floorY + h, t1], [at0, floorY + h, t0], [-outward, 0, 0], faceTint);
+        barrierQuad(buf, [at0, floorY, t0], [at0, floorY, t1], [lean, floorY + h, t1], [lean, floorY + h, t0], [-outward, 0, 0], faceTint);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, ridgeRole, floorY + h, floorY);
         const mark2 = buf.pos.length / 3;
         barrierQuad(
           buf,
-          [at0, floorY + h, t0],
-          [at0, floorY + h, t1],
-          [at0 + outward * depth, floorY + h * 0.7, t1],
-          [at0 + outward * depth, floorY + h * 0.7, t0],
+          [lean, floorY + h, t0],
+          [lean, floorY + h, t1],
+          [lean + outward * depth, floorY + h * 0.7, t1],
+          [lean + outward * depth, floorY + h * 0.7, t0],
           [0, 1, 0],
           crestTint,
         );
@@ -1932,16 +1975,16 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         barrierRock(buf, mark2, ridgeRole, floorY + h, floorY);
       } else {
         const mark = buf.pos.length / 3;
-        barrierQuad(buf, [t0, floorY, at0], [t1, floorY, at0], [t1, floorY + h, at0], [t0, floorY + h, at0], [0, 0, -outward], faceTint);
+        barrierQuad(buf, [t0, floorY, at0], [t1, floorY, at0], [t1, floorY + h, lean], [t0, floorY + h, lean], [0, 0, -outward], faceTint);
         barrierWeights(buf, mark, ROCK);
         barrierRock(buf, mark, ridgeRole, floorY + h, floorY);
         const mark2 = buf.pos.length / 3;
         barrierQuad(
           buf,
-          [t0, floorY + h, at0],
-          [t1, floorY + h, at0],
-          [t1, floorY + h * 0.7, at0 + outward * depth],
-          [t0, floorY + h * 0.7, at0 + outward * depth],
+          [t0, floorY + h, lean],
+          [t1, floorY + h, lean],
+          [t1, floorY + h * 0.7, lean + outward * depth],
+          [t0, floorY + h * 0.7, lean + outward * depth],
           [0, 1, 0],
           crestTint,
         );
@@ -1960,6 +2003,88 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
     ridgeRow("x", F + row.distM, lo, hi, salt + 2, 1, row); // Ost (Face −x)
     ridgeRow("z", F + row.distM, lo, hi, salt + 3, 1, row); // Nord (Face −z)
     ridgeRow("z", -row.distM, lo, hi, salt + 4, -1, row); // Süd (Face +z)
+  }
+
+  // AD-Runde 3: gestreute Felsblöcke/Geröll auf dem Außenboden — Abstand und
+  // Größe je Block gehasht (KEINE Reihe), dadurch bricht die plane Bodenfläche
+  // in Felsnasen und Schutt (Detaildichte in 1×, nicht erst bei 4×). Rolle 5
+  // wie die Kämme (Ambient-Untergrenze, keine schwarzen Löcher).
+  {
+    const O = OUTER_OUTCROPS;
+    const pad = 40;
+    const lo = -O.maxDistM - pad;
+    const hi = F + O.maxDistM + pad;
+    const sides: Array<["x" | "z", 1 | -1, number]> = [
+      ["x", -1, 0x0c01], // West
+      ["x", 1, 0x0c02], // Ost
+      ["z", 1, 0x0c03], // Nord
+      ["z", -1, 0x0c04], // Süd
+    ];
+    for (const [axis, outward, salt] of sides) {
+      const n = Math.ceil((hi - lo) / O.segM);
+      for (let s = 0; s < n; s++) {
+        if (hashR(s, salt, SEED ^ 0x0c11) >= O.perSeg) continue;
+        const t0 = lo + ((hi - lo) * s) / n;
+        const w = O.wMinM + (O.wMaxM - O.wMinM) * hashR(s, salt ^ 0x31, SEED ^ 0x0c12);
+        const t1 = t0 + w;
+        const dist = O.minDistM + (O.maxDistM - O.minDistM) * hashR(s, salt ^ 0x32, SEED ^ 0x0c13);
+        const h = O.hMinM + (O.hMaxM - O.hMinM) * hashR(s, salt ^ 0x33, SEED ^ 0x0c14);
+        const depth = O.depthMinM + (O.depthMaxM - O.depthMinM) * hashR(s, salt ^ 0x34, SEED ^ 0x0c15);
+        const faceTint = O.faceTint * (0.85 + 0.3 * hashR(s, salt ^ 0x35, SEED ^ 0x0c16));
+        const crestTint = O.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0x36, SEED ^ 0x0c17));
+        const at = outward > 0 ? F + dist : -dist;
+        const mark = buf.pos.length / 3;
+        if (axis === "x") {
+          barrierQuad(
+            buf,
+            [at, floorY, t0],
+            [at, floorY, t1],
+            [at, floorY + h, t1],
+            [at, floorY + h, t0],
+            [-outward, 0, 0],
+            faceTint,
+          );
+          barrierWeights(buf, mark, ROCK);
+          barrierRock(buf, mark, ROCK_ROLE_OUTER_RIDGE, floorY + h, floorY);
+          const mark2 = buf.pos.length / 3;
+          barrierQuad(
+            buf,
+            [at, floorY + h, t0],
+            [at, floorY + h, t1],
+            [at + outward * depth, floorY + h * 0.55, t1],
+            [at + outward * depth, floorY + h * 0.55, t0],
+            [0, 1, 0],
+            crestTint,
+          );
+          barrierWeights(buf, mark2, ROCK);
+          barrierRock(buf, mark2, ROCK_ROLE_OUTER_RIDGE, floorY + h, floorY);
+        } else {
+          barrierQuad(
+            buf,
+            [t0, floorY, at],
+            [t1, floorY, at],
+            [t1, floorY + h, at],
+            [t0, floorY + h, at],
+            [0, 0, -outward],
+            faceTint,
+          );
+          barrierWeights(buf, mark, ROCK);
+          barrierRock(buf, mark, ROCK_ROLE_OUTER_RIDGE, floorY + h, floorY);
+          const mark2 = buf.pos.length / 3;
+          barrierQuad(
+            buf,
+            [t0, floorY + h, at],
+            [t1, floorY + h, at],
+            [t1, floorY + h * 0.55, at + outward * depth],
+            [t0, floorY + h * 0.55, at + outward * depth],
+            [0, 1, 0],
+            crestTint,
+          );
+          barrierWeights(buf, mark2, ROCK);
+          barrierRock(buf, mark2, ROCK_ROLE_OUTER_RIDGE, floorY + h, floorY);
+        }
+      }
+    }
   }
 
   const g = new THREE.BufferGeometry();
