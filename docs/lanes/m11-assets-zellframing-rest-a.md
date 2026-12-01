@@ -75,3 +75,37 @@ Spiegel-Vertrag (Reihe 3 = Spiegel von Reihe 1) eingehalten. `sheet.json`: **nur
 ergaenzt** (1 Zeile je Datei, Fenster/Quelle dokumentiert); `cellPx/cols/rows/framesSource/
 dirsSource/worldHeightM` unveraendert (`--sheets` vorher/nachher identisch).
 
+## K3 — Verifikation
+
+**Probe eingefroren** (Supervisor-Anweisung: ab jetzt keine Skript-Edits mehr), genau ein Lauf
+ueber alle 8 Typen — Skript unveraendert gegenueber dem K2-Commit
+(`git diff scripts/m11-enemy-zellframing-rest-a.mjs` leer, sha256 `7782b84a…`):
+
+`node scripts/m11-enemy-zellframing-rest-a.mjs --probe --out …/probe-nachher-k3.json` -> **rc=0**
+
+| Typ | TOP vorher | TOP nachher | BOT vorher | BOT nachher |
+|---|---|---|---|---|
+| abom | 13/16 | **0/16** | 6/16 | **0/16** |
+| lich | 14/16 | **0/16** | 14/16 | **0/16** |
+| voidcaller | 14/16 | **0/16** | 13/16 | **0/16** |
+| bat | 12/16 | **0/16** | 14/16 | **0/16** |
+| reaper_bat | 10/16 | **0/16** | 14/16 | **0/16** |
+| ghoul | 12/16 | **0/16** | 8/16 | **0/16** |
+| imp | 9/16 | **0/16** | 12/16 | **0/16** |
+| gargoyle | 9/16 | **0/16** | 8/16 | **0/16** |
+
+**8/8 Typen 0/0 Zellkontakt, 0 Randpixel** — Gate erfuellt, keine Abweichung, nichts gelockert
+(Zaehlweise unveraendert wie in K1: alpha >= 8, cellPx 96, y=0/y=95).
+
+Test `tests/render3d-zellframing-rest-a.test.ts` (41 Pins, liest **nur** diese 8 Typen):
+384² / 4x4 / 96, alle 16 Zellen mit Inhalt, 0 opake Pixel an y=0/y=95, >= 2 px Rand,
+`cellPx 96 / cols 4 / rows 4 / framesSource [0,2,4,6] / dirsSource [0,2,4,"mirror(2)"] /
+worldHeightM` je Typ eingefroren, Herleitungs-Marker gesetzt, Spiegel-Vertrag Zeile 3 = Spiegel Zeile 1.
+
+Suite: `npx tsc --noEmit` rc=0, `npm test` **500 Dateien / 5102 Tests gruen** (rc=0),
+`npm run build` rc=0. Kein bestehender Test eines anderen Typs angefasst.
+
+Belege: `~/games/.evidence/m11-assets-zellframing-rest-a/probe-nachher-k3.json`,
+`sheets-vorher.json` / `sheets-nachher.json`, Logs `~/tmp/m11-assets-zellframing-rest-a/k3-*.log`.
+
+
