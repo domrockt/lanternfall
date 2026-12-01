@@ -451,6 +451,14 @@ function measure(t) {
 function probe(args) {
   const outPath = expandHome(String(args.out ?? `${EVIDENCE}/probe-${args.tag ?? "vorher"}.json`));
   const types = TYPES.map(measure);
+  for (const t of types) {
+    const def = TYPES.find((x) => x.id === t.type);
+    const srcPath = srcFile(def);
+    const info = sourceInfo(decodePng(readFileSync(srcPath)));
+    t.src = srcPath;
+    t.srcCell = info.srcCell;
+    t.srcEdgeTouch = info.edgeTouch;
+  }
   const report = {
     script: "scripts/m11-enemy-zellframing-rest-b.mjs",
     lane: LANE,
@@ -555,6 +563,77 @@ function loadAllAtlases() {
   return out;
 }
 
+// ---------- Laufzeit-Beleg (Renderer + 0 JS-Fehler + Atlanten im Pfad) ----------
+// Am gebauten dist messen: Renderer3D-Entry laden, rendererString lesen, alle
+// 7 atlas.png ueber den echten Laufzeitpfad dekodieren.
+async function runRuntime(args) {
+  const { spawn } = await import("node:child_process");
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  const dist = expandHome(String(args.dist ?? "dist"));
+  const outPath = expandHome(String(args.out ?? `${EVIDENCE}/runtime.json`));
+  const port = 6900 + Math.floor(Math.random() * 90);
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", dist], { stdio: "ignore" });
+  const result = {
+    script: "scripts/m11-enemy-zellframing-rest-b.mjs",
+    lane: LANE,
+    mode: "runtime",
+    at: new Date().toISOString(),
+    dist,
+    rendererString: null,
+    rendererValid: false,
+    atlanten: {},
+    jsErrors: [],
+    pass: false,
+  };
+  try {
+    const { chromium } = require("playwright");
+    const browser = await chromium.launch({
+      args: ["--use-angle=gles-egl", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"],
+    });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on("pageerror", (e) => result.jsErrors.push(`pageerror: ${e}`));
+    page.on("console", (m) => {
+      if (m.type() === "error" && !/Failed to load resource/.test(m.text())) result.jsErrors.push(`console: ${m.text()}`);
+    });
+    await page.goto(`http://127.0.0.1:${port}/render3d/index.html?res=host&sim=bind&probe=1&noastc=1`, {
+      waitUntil: "load",
+      timeout: 30000,
+    });
+    await page.waitForFunction("window.__lf3d && window.__lf3d.rendererString", null, { timeout: 15000 });
+    result.rendererString = await page.evaluate("window.__lf3d.rendererString");
+    result.rendererValid = !/swiftshader|llvmpipe|software|basic render/i.test(result.rendererString ?? "");
+    for (const t of TYPES) {
+      result.atlanten[t.id] = await page.evaluate(async (id) => {
+        const img = new Image();
+        img.src = `/v2/enemies/${id}/atlas.png?t=${Date.now()}`;
+        try {
+          await img.decode();
+          return { ok: img.width === 384 && img.height === 384, width: img.width, height: img.height };
+        } catch (e) {
+          return { ok: false, error: String(e) };
+        }
+      }, t.id);
+    }
+    await page.waitForTimeout(1500);
+    await browser.close();
+  } catch (e) {
+    result.jsErrors.push(`fatal: ${e}`);
+  } finally {
+    server.kill();
+  }
+  result.pass =
+    result.rendererValid &&
+    Object.values(result.atlanten).every((a) => a.ok) &&
+    result.jsErrors.length === 0;
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, JSON.stringify(result, null, 1) + "\n");
+  console.log(
+    `Runtime: renderer=${result.rendererString} valid=${result.rendererValid} atlanten=${Object.values(result.atlanten).filter((a) => a.ok).length}/7 jsErrors=${result.jsErrors.length} pass=${result.pass}`,
+  );
+  return result;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   let report = null;
@@ -568,13 +647,12 @@ async function main() {
     const outPath = expandHome(String(args.out ?? "shots/abnahme/m11-zellframing-rest-b-kontaktbogen.png"));
     console.log(`Kontaktbogen: ${writeKontaktbogen(before, after, outPath)}`);
   } else if (args.runtime) {
-    const { runRuntime } = await import("./m11-enemy-zellframing-rest-b-runtime.mjs");
     report = await runRuntime(args);
   } else {
     console.log("Modus fehlt: --probe | --import | --contacts | --runtime");
     process.exitCode = 1;
   }
-  if (report && args.strict && !report.pass) process.exitCode = 2;
+  if (report && !report.pass && !args.allowfail) process.exitCode = 2;
   return report;
 }
 
