@@ -1,5 +1,9 @@
 # Lane m11-render3d-entry-sicht-dichte
 
+**Status (01.12.): Teilstand committet, KEIN `.lane-done`** — 5 von 7 Gates
+grün, TTK- und AD-Gate rot (Begründung + Rechnung unten, Hebel für die
+Folgekarte #32219).
+
 **Ziel (Dom):** „Die Grafiken sind mehr oder weniger nur Platzhalter, also
 Gegner und Zauber" + 01.12. 10:44Z: „wenig Gegner, Test-Charakter zu schnell".
 Die Vorgänger-Lane `m11-render3d-entry-spielerkampf` (main `73dcbb9d`) hat den
