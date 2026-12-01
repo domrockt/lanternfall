@@ -1343,22 +1343,24 @@ export function outerFloorTintAt(distanceM: number): number {
  * schließt die plane Fernsicht der Vorher-Overview: dichter Nebel direkt hinter
  * dem ersten Kamm, die Außenfläche liest als Gelände im Nebel (ZIELBILD).
  */
-export const OUTER_FOG_BANK = { fromM: 20, toM: 30, gain: 1.45 } as const;
+export const OUTER_FOG_BANK = { atM: 24, hMinM: 9, hMaxM: 13, gain: 1.5 } as const;
 
 /**
- * K2: Kamm-/Klippensilhouetten auf dem Außenring — gehashte Kamm-Reihen
- * (9 m und 19 m hinter der Kante liegen im Sichtband der Overview, 62 m/120 m
- * tragen die Fernsicht der übrigen Posen) mit gezackter Krone und mesa-artiger
- * Deckfläche. Bewusst KEIN neuer Shader-Pfad: Rolle 3 (ROCK_ROLE_BACKDROP,
- * fog-reduziert) hält die Silhouetten auch im Distanznebel lesbar.
- * faceTint/crestTint sind Tint-Leven des Boden-Materials (Palette-konform über
- * die vorhandenen Splat-Kacheln), keine neuen Farben.
+ * K2: Kamm-/Klippensilhouetten auf dem Außenring — gehashte Kamm-Reihen mit
+ * gezackter Krone und mesa-artiger Deckfläche. Die Reihen liegen im Sichtband
+ * der Overview (8/16/34 m; die Sichtkante des Süd-Bandes liegt bei ~30 m) und
+ * 62/120 m tragen die Fernsicht der übrigen Posen. Bewusst KEIN neuer
+ * Shader-Pfad: Rolle 3 (ROCK_ROLE_BACKDROP, fog-reduziert) hält die
+ * Silhouetten auch im Distanznebel lesbar. faceTint/crestTint sind Tint-Leven
+ * des Boden-Materials (Palette-konform über die Splat-Kacheln), keine neuen
+ * Farben. Die Nebelbank (OUTER_FOG_BANK) steht zwischen Reihe 16 und 34.
  */
 export const OUTER_RIDGE_ROWS = [
-  { distM: 9, hMinM: 2, hMaxM: 5.5, depthM: 8, faceTint: 0.35, crestTint: 1.9 },
-  { distM: 19, hMinM: 3, hMaxM: 7, depthM: 12, faceTint: 0.3, crestTint: 2.2 },
-  { distM: 62, hMinM: 4, hMaxM: 10, depthM: 18, faceTint: 0.3, crestTint: 2.0 },
-  { distM: 120, hMinM: 5, hMaxM: 12, depthM: 22, faceTint: 0.3, crestTint: 2.0 },
+  { distM: 8, hMinM: 2, hMaxM: 5.5, depthM: 5, faceTint: 0.35, crestTint: 1.9 },
+  { distM: 16, hMinM: 3, hMaxM: 7, depthM: 6, faceTint: 0.3, crestTint: 2.2 },
+  { distM: 34, hMinM: 6, hMaxM: 12, depthM: 10, faceTint: 0.28, crestTint: 2.0 },
+  { distM: 62, hMinM: 8, hMaxM: 16, depthM: 14, faceTint: 0.26, crestTint: 1.9 },
+  { distM: 120, hMinM: 10, hMaxM: 20, depthM: 18, faceTint: 0.26, crestTint: 1.8 },
 ] as const;
 
 /** K2 (kulisse-fix-sued): Vertikal-Gradient der Felswände — Fuß-Faktor,
@@ -1782,35 +1784,39 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       }
     }
   }
-  // K2 (aussenflaeche-tint): Nebelbank als EIN Ring-Parameter (OUTER_FOG_BANK)
-  // — flache uFog-Bahn (Rolle 4) mit gehashten Segment-Tints, 2 cm über dem
-  // Außenboden (kein Z-Fighting). Liegt hinter dem ersten Kamm im Sichtband.
+  // K2 (aussenflaeche-tint): Nebelbank als EIN Parameter (OUTER_FOG_BANK) —
+  // senkrechte uFog-Bahn (Rolle 4) mit GEZACKTER Oberkante, 24 m hinter der
+  // Kante (im Sichtband der Overview) und HINTER der Kamm-Reihe bei 16 m:
+  // dunkle Kämme vor heller Nebelwand, dahinter weitere Kamm-Kronen (34/62 m).
+  // ApplyMist bleibt unangetastet — nur der Rolle-4-Pfad wird genutzt.
   {
     const bank = OUTER_FOG_BANK;
-    const strips: Array<[number, number, number, number, number]> = [
-      [-(bank.toM), -(bank.toM), -(bank.fromM), F + bank.toM, 0xf0a1],
-      [F + bank.fromM, -(bank.toM), F + bank.toM, F + bank.toM, 0xf0a2],
-      [-bank.fromM, F + bank.fromM, F + bank.fromM, F + bank.toM, 0xf0a3],
-      [-bank.fromM, -(bank.toM), F + bank.fromM, -bank.fromM, 0xf0a4],
+    const span = 36; // Überstand über die Ecken (geschlossener Ring)
+    const sides: Array<["x" | "z", number, 1 | -1, number]> = [
+      ["x", -bank.atM, -1, 0xf1a1], // West, Blick +x
+      ["x", F + bank.atM, 1, 0xf1a2], // Ost, Blick −x
+      ["z", F + bank.atM, 1, 0xf1a3], // Nord, Blick −z
+      ["z", -bank.atM, -1, 0xf1a4], // Süd, Blick +z
     ];
-    const y = floorY + 0.02;
-    for (const [x0, z0, x1, z1, salt] of strips) {
-      const alongZ = z1 - z0 >= x1 - x0;
-      const lo = alongZ ? z0 : x0;
-      const hi = alongZ ? z1 : x1;
-      const n = Math.max(1, Math.ceil((hi - lo) / 5));
+    for (const [axis, at, outward, salt] of sides) {
+      const from = -bank.atM - span;
+      const to = F + bank.atM + span;
+      const n = Math.ceil((to - from) / 5);
       for (let s = 0; s < n; s++) {
-        const t0 = lo + ((hi - lo) * s) / n;
-        const t1 = lo + ((hi - lo) * (s + 1)) / n;
-        const gain = bank.gain * (0.92 + 0.16 * hashR(Math.round(t0 * 4), salt, SEED ^ 0xf0b1));
+        const t0 = from + ((to - from) * s) / n;
+        const t1 = from + ((to - from) * (s + 1)) / n;
+        const h = bank.hMinM + (bank.hMaxM - bank.hMinM) * hashR(s, salt, SEED ^ 0xf1b1);
+        const top = floorY + h;
+        const gain = bank.gain * (0.9 + 0.2 * hashR(s, salt ^ 0x11, SEED ^ 0xf1b2));
+        const view: [number, number, number] = axis === "x" ? [-outward, 0, 0] : [0, 0, -outward];
         const mark = buf.pos.length / 3;
-        if (alongZ) {
-          barrierQuad(buf, [x0, y, t0], [x1, y, t0], [x1, y, t1], [x0, y, t1], [0, 1, 0], gain);
+        if (axis === "x") {
+          barrierQuad(buf, [at, floorY, t0], [at, floorY, t1], [at, top, t1], [at, top, t0], view, gain);
         } else {
-          barrierQuad(buf, [t0, y, z0], [t1, y, z0], [t1, y, z1], [t0, y, z1], [0, 1, 0], gain);
+          barrierQuad(buf, [t0, floorY, at], [t1, floorY, at], [t1, top, at], [t0, top, at], view, gain);
         }
         barrierWeights(buf, mark, WOOD);
-        barrierRock(buf, mark, ROCK_ROLE_FOG_BANK, y, y);
+        barrierRock(buf, mark, ROCK_ROLE_FOG_BANK, top, floorY);
       }
     }
   }
