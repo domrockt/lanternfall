@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 29579,
+  "next": 29643,
   "cards": [
     {
       "id": 1,
@@ -47540,6 +47540,66 @@
       ],
       "created": "2026-12-01T02:09:58Z",
       "updated": "2026-12-01T02:15:02Z"
+    },
+    {
+      "id": 29619,
+      "title": "m11-render3d-fx-strichel-lesbarkeit K1: Verify/Messung Chaos-25 – Strichel-Quellen klassifiziert",
+      "description": "Lane #28244. Probe scripts/m11-fx-strichel-probe.mjs (--tag vorher/nachher) auf Chaos-Minute-25: Strichel <=12px (98.3%, Median 2px, 1px dick, 0.083% Frame-Fläche), FX 107-379px, Attribution Gegner 925/Props 158/Held 0, 8/8 Gates PASS, Mesa Intel RPL-S iGPU, 0 JS-Fehler. Abnahme: Belegzahlen in docs/lanes/m11-render3d-fx-strichel-lesbarkeit.md.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T02:53:18Z",
+          "by": "build",
+          "text": "lane #28244, Merge 264ea9b1"
+        }
+      ],
+      "created": "2026-12-01T02:53:01Z",
+      "updated": "2026-12-01T02:53:18Z"
+    },
+    {
+      "id": 29620,
+      "title": "m11-render3d-fx-strichel-lesbarkeit K2: Fix Duty/Alpha/Länge der VFX-Strichel – dokumentiertes Ok ohne src-Edit",
+      "description": "Lane #28245. Befund: Spiel-Strichel sind keine VFX (spawnWeaponFx nur in zielszene.ts:650). git diff main auf fx.ts/weaponsVfx.ts leer, Zweitquelle WEAPON_VFX_SHOT_BASE_PX 24. Abnahme: Messung K1 trennt FX 107-379px von Strichel <=12px; keine Codeänderung nötig.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T02:53:18Z",
+          "by": "build",
+          "text": "lane #28245, Merge 264ea9b1"
+        }
+      ],
+      "created": "2026-12-01T02:53:01Z",
+      "updated": "2026-12-01T02:53:18Z"
+    },
+    {
+      "id": 29621,
+      "title": "m11-render3d-fx-strichel-lesbarkeit K3: Tests + Nachher-Probe + AD-Sichtprüfung",
+      "description": "Lane #28246. Guard-Test tests/render3d-fx-strichel-lesbarkeit.test.ts (V5 >=24px, V6 TTL, V7 Kühl-Chroma >=0.05, Warm-Ids, 32 Palettenfarben) 12/12 grün; nachher-Probe 02:08Z 8/8 Gates PASS; art-director PASS 4/5 dokumentiertes Ok mit Crops shots/abnahme/m11-fx-strichel-nachher-zoom-{a..d}.png.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T02:53:18Z",
+          "by": "build",
+          "text": "lane #28246, Merge 264ea9b1"
+        }
+      ],
+      "created": "2026-12-01T02:53:01Z",
+      "updated": "2026-12-01T02:53:18Z"
+    },
+    {
+      "id": 29622,
+      "title": "m11-render3d-fx-strichel-lesbarkeit K4: Doku + .lane-done",
+      "description": "Lane #28247. docs/lanes/m11-render3d-fx-strichel-lesbarkeit.md mit Bilanz (FX 107-379px vs Strichel <=12px, Attribution 955/143/0), Reviewer-PASS-Fixes (PAL/PPM-Zielszene-Konstante, Warm-Id-Containment, fx-chest 4242/2). Offen: Prop-Kappen-Rim/cyaner Wisp-Strich (env-artist/pixel-artist), statische Knochenkanten (eliteRim), nachher2-Re-Messung nach Waffen-VFX-Wiring. .lane-done nicht nach main uebernommen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T02:53:18Z",
+          "by": "build",
+          "text": "lane #28247, Merge 264ea9b1"
+        }
+      ],
+      "created": "2026-12-01T02:53:01Z",
+      "updated": "2026-12-01T02:53:18Z"
     }
   ]
 }
