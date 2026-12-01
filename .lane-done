@@ -1,0 +1,10 @@
+Lane m11-render3d-props-rim-gruppen-gain — K0 VERIFY-FIRST: Strich auf main nicht mehr reproduzierbar.
+Befund: Nahband-Strich (Vorlane 30-79 Luma Rim-Anteil) liegt heute bei 18,9 Luma (Komponente) bzw. 9,3 (Region),
+-76 % / -79 %; Region max Luma ref 106,7 vs rim-aus 107,5 -> kein heller Rim-Pixel mehr (6,0 m, moor-laternenpfahl).
+Ursache: 79d5f7e50 (m11-render3d-props-rim-fix K2, MOON_RIM_SIL_NEAR_GAIN 0,18, Merge 928066ef) + geaenderte Prop-Optik
+(rim-aus 60,2 -> 55,0). Alle Rest-Komponenten mit Rim-Beitrag >= 25 liegen bei 25,3-82,8 m (Fernband, gewollt).
+Konsequenz: keine src-Aenderung; Hebel aRimGain je Bake-Gruppe (K1/K2) nicht gebaut, Design in der Lane-Doku festgehalten.
+Karten #32895-#32899 gegenstandslos -> backlog. Probe: scripts/m11-props-rim-gruppen-gain-probe.mjs (aus Vorlane-Branch).
+Belege: ~/games/.evidence/m11-render3d-props-rim-gruppen-gain/ (JSON, Frames, k0/) +
+shots/abnahme/m11-props-rim-gruppen-gain-k0-vergleich.png (8x: Branch | main Rim an | main Rim aus).
+Gruen: tsc rc=0, build rc=0, npm test 540 Dateien / 5714 Tests, Probe 0 JS-Fehler, Renderer Mesa Intel.
