@@ -1,0 +1,17 @@
+Lane m11-tests-decal-lichtterm-scope — fertig (01.12.2026)
+
+Anlass: tests/m11-decal-lichtterm.test.ts Z.181-198 (git-diff-Claim-Check) war positionsabhaengig
+und wurde in jeder worldfield-Lane falsch rot (m11-worldgen-weltkachel-4m-satz 6056/6057).
+
+K0 Repro: scratch/scope-repro (main + 1 worldfield-Kommentarzeile, c08f08bbd) -> 1 failed | 13 passed,
+Assertion "src/render3d/worldfield.ts darf nicht im Lane-Diff sein". Scratch-Branch geloescht.
+K1 Fix: Diff-Assertion nur noch auf Branch mit "decal-lichtterm" im Namen (git branch --show-current);
+Grep-Assertion (keine Marke in lights/worldfield/terrain) bleibt immer aktiv; 13 andere Assertions unveraendert.
+K2: fremde Lane + worldfield-Edit 14/14 gruen | Original-Lane-Branch + worldfield-Edit weiter 1 fail
+(keine Abschwaechung) | main 14/14 | fx-licht-ssot-rest + ground-chunk-tex-dup 16/16 | npm test 6120/6120 rc=0 |
+npm run build rc=0.
+
+Diff gegen main: nur tests/m11-decal-lichtterm.test.ts, docs/lanes/m11-tests-decal-lichtterm-scope.md,
+.lane-done (+ .opencode/board.json). Keine src/-Datei.
+Belege: ~/games/.evidence/m11-tests-decal-lichtterm-scope/{k0-repro.log,k0-repro.json,k2a-fremde-lane.log,k2d-original-lane.log}
+Doku: docs/lanes/m11-tests-decal-lichtterm-scope.md

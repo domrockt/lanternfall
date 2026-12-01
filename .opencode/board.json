@@ -55312,11 +55312,17 @@
       "id": 34585,
       "title": "m11-tests-decal-lichtterm-scope K2/K3: Verify + Doku + .lane-done",
       "description": "a) Scratch-Branch mit worldfield-Kommentar: Test 14/14. b) main-Worktree 14/14. c) tests/m11-fx-licht-ssot-rest.test.ts + tests/ground-chunk-tex-dup.test.ts gruen. d) voller npm test rc=0 (>=6049). docs/lanes/m11-tests-decal-lichtterm-scope.md mit Vorher/Nachher + Repro-Kommando + Testzahl; .lane-done. Abnahme: git diff --stat main zeigt keine src/-Datei; alle vier Laeufe belegt.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "test-auditor",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T23:24:42Z",
+          "by": "build",
+          "text": "todo → doing: K2/K3: Verify komplett (npm test 6120/6120 rc=0, build rc=0), Doku + .lane-done geschrieben"
+        }
+      ],
       "created": "2026-12-01T23:21:26Z",
-      "updated": "2026-12-01T23:21:26Z"
+      "updated": "2026-12-01T23:24:42Z"
     }
   ]
 }
