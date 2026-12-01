@@ -47528,27 +47528,38 @@
       "id": 28879,
       "title": "m11-assets-zellframing-top6 K3: Import scarecrow + cultist analog",
       "description": "[neu] Gleiche Kette wie K2 fuer scarecrow (Forge-Albedo-Pfad) und cultist (menschlicher Pfad, explizit im Skript markiert). --probe --contacts = 0/0 TOP/BOT je Typ, Layout 96/4x4/16 unveraendert, Bbox-Report je Zelle, sheet.json nachgezogen. AK: 0/0 beide Typen, tsc+Tests gruen, Belege+Doku, ein Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-01T02:24:53Z",
           "by": "build",
           "text": "todo → doing: Start scarecrow+cultist (gleiche Kette, Inset 0 + Union-Bbox-Rand)."
+        },
+        {
+          "at": "2026-12-01T02:25:52Z",
+          "by": "build",
+          "text": "doing → review: Commit d0d988a0. Beleg k3-import.json + nachher-Kontaktbögen: scarecrow 16/15→0/0, cultist 16/13→0/0, Min-Rand 4 px, Layout unverändert, tsc rc=0, humanoid-Test 11/11."
         }
       ],
       "created": "2026-12-01T00:26:44Z",
-      "updated": "2026-12-01T02:24:53Z"
+      "updated": "2026-12-01T02:25:52Z"
     },
     {
       "id": 28880,
       "title": "m11-assets-zellframing-top6 K4: Import bogzombie + golem + Sammel-Gate + Unit-Pin",
       "description": "[neu] Letzte zwei Typen (Briefing nennt bog_rat 14/16; Disponent-Claim + requests.md 21:4xZ nennen bogzombie 15/13 — bog_rat ist nicht geclaimt, daher bogzombie, Abweichung in der Doku begruendet). Danach Sammel-Gate --probe fuer alle 6 = 0/0, Layout 96/4x4/16. Neue Testdatei tests/render3d-zellframing-import.test.ts pinnt Bbox-Crop-Reinheit (0 opak an y=0/y=95 alle 16 Zellen, >=2 px transparenter Rand) + Layout-Konstanten (cellPx 96, 4x4, framesSource/dirsSource, Spiegel-Vertrag Zeile 3 = Spiegel Zeile 1) fuer alle 6 Typen. AK: Sammel-Gate 0/0, Test gruen, tsc gruen, ein Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T02:25:52Z",
+          "by": "build",
+          "text": "todo → doing: Start bogzombie+golem + Sammel-Gate + Unit-Pin (bog_rat-Notiz aus K1 gilt: kein Forge-done-Dir)."
+        }
+      ],
       "created": "2026-12-01T00:26:44Z",
-      "updated": "2026-12-01T00:26:44Z"
+      "updated": "2026-12-01T02:25:52Z"
     },
     {
       "id": 28881,

@@ -273,8 +273,7 @@ export function buildSheet512(albedo, { inset = 0, outCell = 128 } = {}) {
             g = Math.round((cell[s + 1] / cell[s + 3]) * 255);
             b = Math.round((cell[s + 2] / cell[s + 3]) * 255);
           }
-          const mirror = bi === MIRROR_ROW;
-          const dstX = mirror ? ci * outCell + (outCell - 1 - x) : ci * outCell + x;
+          const dstX = ci * outCell + x;
           const dstY = bi * outCell + y;
           const o = (dstY * W + dstX) * 4;
           out[o] = Math.max(0, Math.min(255, r));
@@ -348,7 +347,8 @@ export function importAtlas({ sheet, srcCell, atlasCell = 96, marginPx = 4, wind
           const sx = x0 + x;
           const sy = y0 + y;
           if (sx < 0 || sy < 0 || sx >= srcCell || sy >= srcCell) continue;
-          const s = ((bi * srcCell + sy) * sheet.width + ci * srcCell + sx) * 4;
+          const srcRow = bi === MIRROR_ROW ? 1 : bi;
+          const s = ((srcRow * srcCell + sy) * sheet.width + ci * srcCell + sx) * 4;
           const a = sheet.rgba[s + 3];
           const o = (y * side + x) * 4;
           premul[o] = (sheet.rgba[s] * a) / 255;
@@ -368,7 +368,8 @@ export function importAtlas({ sheet, srcCell, atlasCell = 96, marginPx = 4, wind
             g = Math.round((cell[s + 1] / cell[s + 3]) * 255);
             b = Math.round((cell[s + 2] / cell[s + 3]) * 255);
           }
-          const o = ((bi * atlasCell + y) * atlasW + ci * atlasCell + x) * 4;
+          const dstX = bi === MIRROR_ROW ? ci * atlasCell + (atlasCell - 1 - x) : ci * atlasCell + x;
+          const o = ((bi * atlasCell + y) * atlasW + dstX) * 4;
           out[o] = Math.max(0, Math.min(255, r));
           out[o + 1] = Math.max(0, Math.min(255, g));
           out[o + 2] = Math.max(0, Math.min(255, b));
@@ -627,11 +628,88 @@ function runImport(args, types) {
   return payload;
 }
 
+
+// ---------- Laufzeit-Beleg (Renderer + 0 JS-Fehler + Atlanten im Spielpfad) ----------
+// Der Abnahme-Punkt „0 JS-Fehler, iGPU-Renderer-Pflicht" wird am gebauten dist
+// gemessen: render3d-Entry laden, rendererString lesen, alle Typ-Atlanten über den
+// echten Laufzeitpfad /v2/enemies/<typ>/atlas.png dekodieren.
+async function runRuntime(args, types) {
+  const { spawn } = await import("node:child_process");
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  const dist = expandHome(String(args.dist ?? "dist"));
+  const outPath = expandHome(String(args.out ?? `${EVID}/runtime.json`));
+  const port = 6700 + Math.floor(Math.random() * 200);
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", dist], {
+    stdio: "ignore",
+  });
+  const result = {
+    script: "scripts/m11-enemy-zellframing-import.mjs",
+    mode: "runtime",
+    at: new Date().toISOString(),
+    dist,
+    rendererString: null,
+    rendererValid: false,
+    atlanten: {},
+    jsErrors: [],
+    pass: false,
+  };
+  try {
+    const { chromium } = require("playwright");
+    const browser = await chromium.launch({
+      args: ["--use-angle=gles-egl", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"],
+    });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on("pageerror", (e) => result.jsErrors.push(`pageerror: ${e}`));
+    page.on("console", (m) => {
+      if (m.type() === "error" && !/Failed to load resource/.test(m.text())) {
+        result.jsErrors.push(`console: ${m.text()}`);
+      }
+    });
+    await page.goto(`http://127.0.0.1:${port}/render3d/index.html?res=host&sim=bind&probe=1&noastc=1`, {
+      waitUntil: "load",
+      timeout: 30000,
+    });
+    await page.waitForFunction("window.__lf3d && window.__lf3d.rendererString", null, { timeout: 15000 });
+    result.rendererString = await page.evaluate("window.__lf3d.rendererString");
+    result.rendererValid = !/swiftshader|llvmpipe|software|basic render/i.test(result.rendererString ?? "");
+    result.atlanten = await page.evaluate(async (typen) => {
+      const out = {};
+      for (const t of typen) {
+        const img = new Image();
+        img.src = `/v2/enemies/${t}/atlas.png?t=${Date.now()}`;
+        try {
+          await img.decode();
+          out[t] = { ok: img.width === 384 && img.height === 384, w: img.width, h: img.height };
+        } catch {
+          out[t] = { ok: false, error: "decode failed" };
+        }
+      }
+      return out;
+    }, types);
+    await page.waitForTimeout(1500);
+    await browser.close();
+  } catch (e) {
+    result.jsErrors.push(`fatal: ${e}`);
+  } finally {
+    server.kill();
+  }
+  const alleOk = types.every((t) => result.atlanten[t]?.ok);
+  result.pass = result.rendererValid && alleOk && result.jsErrors.length === 0;
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, JSON.stringify(result, null, 1) + "\n");
+  console.log(`Runtime: renderer=${result.rendererString} valid=${result.rendererValid} ` +
+    `atlanten=${JSON.stringify(Object.fromEntries(Object.entries(result.atlanten).map(([k, v]) => [k, v.ok])))} ` +
+    `jsErrors=${result.jsErrors.length} pass=${result.pass}`);
+  return result;
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const types = String(args.types ?? args.type ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   if (!types.length) throw new Error("--type <t> oder --types a,b,c fehlt");
   if (args.probe) return probe(args, types);
+  if (args.runtime) return runRuntime(args, types);
   if (args.check) return check(args);
   return runImport(args, types);
 }

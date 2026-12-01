@@ -109,3 +109,44 @@ Kapuze/Füßen vollständig im Bild, kein flacher Zellkanten-Schnitt, kein Nachb
 
 `npx tsc --noEmit` rc=0, `npx vitest run tests/render3d-atlas-humanoid.test.ts` 11/11 grün
 (Full-Suite + build folgen im Sammel-Gate K4).
+
+## K4 (#28880) — Import bogzombie + golem + Sammel-Gate + Unit-Pin
+
+**Spiegel-Korrektur im Werkzeug (während K4):** die Spiegelreihe 3 wurde zuerst im
+128er-Zwischenbild erzeugt und danach mit dem (asymmetrischen) Union-Fenster beschnitten —
+damit war Zeile 3 NICHT das exakte Pixel-Spiegelbild von Zeile 1 (Spiegel-Vertrag des
+Billboard-Shaders). Behoben: Block 3 liest Block 1 und spiegelt erst am 96er-Atlas-Cell
+(wie im erprobten wisp-Tool). **Alle 6 Atlanten wurden danach mit dem korrigierten Werkzeug
+neu importiert** — die Hashes in den K2/K3-Tabellen sind damit überholt, verbindlich ist
+diese Tabelle.
+
+| Typ | Fenster (512er) | Atlas sha256_16 (final) | TOP vorher → nachher | BOT vorher → nachher | Min-Rand T/B/L/R |
+|---|---|---|---|---|---|
+| banshee | x0 −5, y0 −6, side 139 | `d94c5450bb5274ba` | 15 → **0** | 15 → **0** | 4/4/15/15 |
+| skeleton | x0 −6, y0 −6, side 138 | `58233b8f7f4f7b3a` | 15 → **0** | 15 → **0** | 4/4/23/23 |
+| scarecrow | x0 −4, y0 −6, side 137 | `d90982542143b5f2` | 16 → **0** | 15 → **0** | 4/4/8/8 |
+| cultist | x0 −4, y0 −6, side 137 | `5207a373d2b3f2f6` | 16 → **0** | 13 → **0** | 4/4/12/12 |
+| bogzombie | x0 −4, y0 −6, side 137 | `bae9fe030d79f074` | 15 → **0** | 13 → **0** | 4/4/14/14 |
+| golem | x0 −6, y0 −2, side 136 | `17996923e6869d35` | 15 → **0** | 16 → **0** | 4/4/12/12 |
+
+**Sammel-Gate** (`--probe` über alle 6, Beleg `~/games/.evidence/m11-assets-zellframing-top6/k4-gate.json`,
+`pass: true`): 0/16 TOP, 0/16 BOT, 0 Randpixel-Summe für jeden Typ; Zellzahl 16, `cellPx 96`,
+4×4 unverändert; Figur je Zelle 74–85 px hoch (kein Bildanteil verloren), Zentrum 42–54 px
+(48 ± 6). Import-Beleg: `k4-import-all.json`.
+
+**Unit-Pin** `tests/render3d-zellframing-import.test.ts` (31 Tests):
+1. je Typ 384² RGBA, 4×4 à 96 px, Inhalt je Zelle;
+2. je Typ 0 opake Pixel (alpha ≥ 8) an y=0/y=95 (mit Vorher-Zahl im Testnamen);
+3. je Zelle ≥ 3 px Rand oben/unten, ≥ 4 px links/rechts, Höhe ≥ 70 px, Breite ≥ 30 px,
+   Zentrum 48 ± 8/±10 px (vollständig + zentriert);
+4. Spiegel-Vertrag Zeile 3 = Spiegel Zeile 1 (pixelgenau, alle 4 Spalten);
+5. Layout-Konstanten je `sheet.json`: cellPx 96, cols/rows 4, framesSource, dirsSource,
+   `framing`-Feld (marginPx 4, insetAlbedoPx 0);
+6. **Bbox-Crop-Reinheit der Logik** am synthetischen 4×4-Sheet: `computeGeometry` deckt
+   Union + Rand ab (quadratisches Fenster), `importAtlas` liefert 0 Randpixel und volle
+   Figurhöhe — der Pin testet die Werkzeug-Logik, nicht nur die Daten.
+
+**Verifikation:** `npm run build` rc=0; `npx vitest run` **499 Dateien / 5077 Tests grün**
+(31 neue). Laufzeit-Beleg (`--runtime`, `~/games/.evidence/m11-assets-zellframing-top6/k5-runtime.json`):
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (kein SwiftShader),
+alle 6 Atlanten über `/v2/enemies/<typ>/atlas.png` als 384² dekodiert, **0 JS-Fehler**, pass=true.

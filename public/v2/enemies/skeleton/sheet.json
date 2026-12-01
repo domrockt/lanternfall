@@ -35,16 +35,16 @@
     "mode": "union-bbox+rand (m11-assets-zellframing-top6)",
     "marginPx": 4,
     "window512": {
-      "x0": -5,
+      "x0": -6,
       "y0": -6,
       "side": 138
     },
     "union512": {
       "x0": 27,
       "y0": 0,
-      "x1": 101,
+      "x1": 99,
       "y1": 126,
-      "contentW": 74,
+      "contentW": 72,
       "contentH": 126
     },
     "insetAlbedoPx": 0,
