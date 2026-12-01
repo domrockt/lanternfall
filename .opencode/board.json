@@ -55301,7 +55301,7 @@
       "id": 34584,
       "title": "m11-tests-decal-lichtterm-scope K1: Diff-Assertion branch-scoped (nur Testdatei)",
       "description": "In tests/m11-decal-lichtterm.test.ts die git-diff-Assertion nur auswerten, wenn `git branch --show-current` 'decal-lichtterm' enthaelt; auf main/fremden Branches skip, Grep-Assertion (keine Marke in lights/worldfield/terrain) bleibt immer aktiv. Keine der 13 anderen Assertions abschwaechen, Begruendung als Kommentar. Abnahme: Scratch-Branch mit worldfield-Kommentar 14/14 gruen, main 14/14 gruen; nur Testdatei im Commit.",
-      "column": "review",
+      "column": "done",
       "assignee": "test-auditor",
       "notes": [
         {
@@ -55313,16 +55313,21 @@
           "at": "2026-12-01T23:24:51Z",
           "by": "build",
           "text": "doing → review: K1 Fix Commit c11b9ddad: Diff-Assertion branch-scoped. Belege: fremde Lane+worldfield 14/14 (k2a), Original-Lane-Branch+worldfield 1 fail (k2d), main 14/14."
+        },
+        {
+          "at": "2026-12-01T23:29:24Z",
+          "by": "build",
+          "text": "review → done: K1 done, Commit c11b9ddad; reviewer PASS (Test-Fix 4/4: scope-guard nur Diff, 0 geloeschte Zeilen, 14 it() vorher/nachher, kein src/)."
         }
       ],
       "created": "2026-12-01T23:21:26Z",
-      "updated": "2026-12-01T23:24:51Z"
+      "updated": "2026-12-01T23:29:24Z"
     },
     {
       "id": 34585,
       "title": "m11-tests-decal-lichtterm-scope K2/K3: Verify + Doku + .lane-done",
       "description": "a) Scratch-Branch mit worldfield-Kommentar: Test 14/14. b) main-Worktree 14/14. c) tests/m11-fx-licht-ssot-rest.test.ts + tests/ground-chunk-tex-dup.test.ts gruen. d) voller npm test rc=0 (>=6049). docs/lanes/m11-tests-decal-lichtterm-scope.md mit Vorher/Nachher + Repro-Kommando + Testzahl; .lane-done. Abnahme: git diff --stat main zeigt keine src/-Datei; alle vier Laeufe belegt.",
-      "column": "review",
+      "column": "done",
       "assignee": "test-auditor",
       "notes": [
         {
@@ -55334,10 +55339,15 @@
           "at": "2026-12-01T23:24:51Z",
           "by": "build",
           "text": "doing → review: K2/K3 Commit 79c93420c: npm test 6120/6120 rc=0, build rc=0, Diff gegen main nur Testdatei+Doku+.lane-done+board.json."
+        },
+        {
+          "at": "2026-12-01T23:29:24Z",
+          "by": "build",
+          "text": "review → done: K2/K3 done, Commits 79c93420c + eb12e4daf. npm test 6120/6120 rc=0, build rc=0; reviewer PASS mit Merge-Hinweis (main-Karten #34605-34613 erst nach Branch-Punkt entstanden -> beim Merge ergaenzen) in der Lane-Doku vermerkt."
         }
       ],
       "created": "2026-12-01T23:21:26Z",
-      "updated": "2026-12-01T23:24:51Z"
+      "updated": "2026-12-01T23:29:24Z"
     }
   ]
 }
