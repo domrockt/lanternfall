@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33547,
+  "next": 33553,
   "cards": [
     {
       "id": 1,
@@ -53519,6 +53519,72 @@
       ],
       "created": "2026-12-01T17:29:38Z",
       "updated": "2026-12-01T18:11:45Z"
+    },
+    {
+      "id": 33547,
+      "title": "m11-render3d-decal-lichtterm K0: VERIFY-FIRST — Werte-Herkunft + Probe + Baseline",
+      "description": "details.ts DETAIL_VERT/FRAG + Materialaufbau gelesen; Mondfarbe/-richtung als Quellkopie verankert; scripts/m11-decal-lichtterm-probe.mjs mit vorab fixierten Gates; VORHER-Messung (JSON + 1280x720-Shot, Renderer-String, 0 JS-Fehler) committet. Abnahme: probe.json label=before vorhanden, Gates im Skriptkopf dokumentiert, Kein Produktionscode geaendert.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T19:24:34Z",
+          "by": "build",
+          "text": "todo → doing: K0 gestartet (verify-first, 20-min-Box)"
+        }
+      ],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T19:24:34Z"
+    },
+    {
+      "id": 33548,
+      "title": "m11-render3d-decal-lichtterm K1: Mond-/Hemisphere-Term in DETAIL_FRAG",
+      "description": "Lichtterm im Fragment (flache Decals Normale up, aufrechte Halme kamera-/windunabhaengig), Distanz-Fade wie vorhandene Ausblendung, c.a<0.5 discard + harte Kante unveraendert, kein Licht im Laternenkreis (keine Doppel-Aufhellung), isMush (Sprite 6) unveraendert. Abnahme: npx tsc --noEmit rc=0, Zwischenstand committet.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T19:23:41Z"
+    },
+    {
+      "id": 33549,
+      "title": "m11-render3d-decal-lichtterm K2: Gates messen (Nachher)",
+      "description": "Probe label=after: dLuma Decal-Boden ausserhalb Laternenkreis >= +6 in >=60% der Pixel-Stichproben; innerhalb +-1 (vs before); Gras/Schilf-Luma -10..+15 %; Pilzlicht (6) +-1; Draw-Calls +0; neue Uniforms/Material <=2; p95 Frame-Zeit +<=0,1 ms; 0 JS-Fehler. Abnahme: probe.json after mit allen Gates, Renderer-String gueltig.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T19:23:41Z"
+    },
+    {
+      "id": 33550,
+      "title": "m11-render3d-decal-lichtterm K3: Tests tests/m11-decal-lichtterm.test.ts",
+      "description": "Determinismus (gleicher Tick -> gleiches Bild), Quell-Pins fuer den Lichtterm, Grenz-Pins der drei Luma-Gates, Quell-Grep dass lights.ts/worldfield.ts/terrain.ts nicht im Diff sind. Abnahme: npx vitest run tests/m11-decal-lichtterm.test.ts gruen.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T19:23:41Z"
+    },
+    {
+      "id": 33551,
+      "title": "m11-render3d-decal-lichtterm K4: NACHHER-Shots + AD-Abnahme",
+      "description": "1280x720 Nahband nachts ausserhalb + innerhalb Laternenkreis; AD (scene-review-vs-target) >=3,5/5: Kiesel/Laub/Halme als Formen lesbar, Boden nicht flaechig schwarz, Laternenkreis unveraendert, keine glowing pebbles. Abnahme: AD-Urteil + 2 Shots in shots/abnahme/.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T19:23:41Z"
+    },
+    {
+      "id": 33552,
+      "title": "m11-render3d-decal-lichtterm K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-decal-lichtterm.md mit Hebel, Werte-Herkunft, Vorher/Nachher-Tabelle, AD-Urteil, offenen Punkten; .lane-done mit Kernzahlen. Abnahme: Dateien committet, npm run build + npm test gruen.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T19:23:41Z",
+      "updated": "2026-12-01T19:23:41Z"
     }
   ]
 }
