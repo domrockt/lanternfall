@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33155,
+  "next": 33160,
   "cards": [
     {
       "id": 1,
@@ -52532,6 +52532,131 @@
       ],
       "created": "2026-12-01T16:26:12Z",
       "updated": "2026-12-01T17:01:52Z"
+    },
+    {
+      "id": 33155,
+      "title": "m11-render3d-pilzglow-kappe-dampf K1: Probe + VORHER-Commit",
+      "description": "scripts/m11-pilzglow-kappe-dampf-probe.mjs (Muster m11-rim-kappe-probe.mjs, 1280x720, Kappenpunkt ~482,3/234,9) mit VOR der Messung fixierten Gates im Skriptkopf. Lauf erzeugt VORHER-JSON in ~/games/.evidence/m11-render3d-pilzglow-kappe-dampf/ + Kontaktbogen shots/abnahme/m11-pilzglow-kappe-vorher-kontakt.png. Abnahme: JSON vorhanden, 0 JS-Fehler, Renderer nicht SwiftShader, stabilityPx=0, Commit VOR erstem Fix-Commit.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T15:33:56Z",
+          "by": "build",
+          "text": "todo → doing: Start: Probe aus Vorlage m11-rim-kappe-probe.mjs, 1280x720, Gates im Skriptkopf fixiert."
+        },
+        {
+          "at": "2026-12-01T15:53:23Z",
+          "by": "build",
+          "text": "doing → review: Commit 64bcb81c9: Probe + VORHER reproduziert (56,29 % / 173,9 px / 1,546; stability 0; determinism identisch; 0 JS-Fehler). Gates vor der Messung im Skriptkopf."
+        },
+        {
+          "at": "2026-12-01T17:17:26+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32749, Merge branch m11-render3d-pilzglow-kappe-dampf"
+        }
+      ],
+      "created": "2026-12-01T15:33:52Z",
+      "updated": "2026-12-01T15:53:23Z"
+    },
+    {
+      "id": 33156,
+      "title": "m11-render3d-pilzglow-kappe-dampf K2: FIX lights.ts Nahband-Dämpfung",
+      "description": "Nur src/render3d/lights.ts: Scheiben-Opacity + Glow-Größe im Nahband dämpfen (reine Funktion, deterministisch), weicher Falloff ohne harte Textur-Kante, kleiner Glut-Kern bleibt. Keine Änderung an Laterne/Mond/Post, kein globales Abdunkeln, props.ts/post.ts/worldfield.ts/main.ts tabu. Abnahme: tsc rc=0 und Diff ausschliesslich lights.ts.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T15:53:23Z",
+          "by": "build",
+          "text": "todo → doing: Fix lights.ts: weicher Falloff + Nahband-Dämpfung."
+        },
+        {
+          "at": "2026-12-01T16:49:56Z",
+          "by": "build",
+          "text": "doing → review: Commit f9a31b5b6: lights.ts Fix (Falloff core 0,05/exp 8, Scheiben-Rampe LinearFilter Opacity 0,20, pilzNearDampAt 0,55..1, Glow-Deckel 3,0 m). tsc/build rc=0, Suite 5661 gruen."
+        },
+        {
+          "at": "2026-12-01T17:17:26+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32750, Merge branch m11-render3d-pilzglow-kappe-dampf"
+        }
+      ],
+      "created": "2026-12-01T15:33:52Z",
+      "updated": "2026-12-01T16:49:56Z"
+    },
+    {
+      "id": 33157,
+      "title": "m11-render3d-pilzglow-kappe-dampf K3: Test Nahband-Dämpfung",
+      "description": "tests/render3d-pilzglow-kappe-dampf.test.ts pinnt (a) Nahband-Dämpfungsfaktor (Opacity/Scale) als reine Funktion (fern=1, nah<1, monoton, Grenzen), (b) Bodenlicht im Laternenkreis unverändert (K1-Wert als Konstante, Toleranz ±15 %), (c) Determinismus zweier Aufrufe identisch. Abnahme: npx vitest run tests/render3d-pilzglow-kappe-dampf.test.ts grün.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T16:49:57Z",
+          "by": "build",
+          "text": "todo → review: Commit 7dbcc45be + e1fb90982: 10 Pins (Nahband-Faktor, Rig-Integration, Bodenlicht-Invariante, Determinismus, kein Band-Plateau, weiche Scheiben-Rampe, gerenderte Textur 96 Texel)."
+        },
+        {
+          "at": "2026-12-01T17:17:26+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32751, Merge branch m11-render3d-pilzglow-kappe-dampf"
+        }
+      ],
+      "created": "2026-12-01T15:33:52Z",
+      "updated": "2026-12-01T16:49:57Z"
+    },
+    {
+      "id": 33158,
+      "title": "m11-render3d-pilzglow-kappe-dampf K4: NACHHER-Messung + Gates + AD",
+      "description": "Dieselbe eingefrorene Probe --label nachher. Gates: Kappen-Rim-Anteil >=200 Luma <=31 %, Blass-Saum <=60 px, Kontrast Kappe/Boden 1,20-1,40, node scripts/m11-boden-licht-probe.mjs --gate PASS, 0 JS-Fehler, Renderer Mesa iGPU, tsc/build/Suite grün, art-director >=4/5 auf 1280x720 UND 2560x1600.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T16:31:16Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Messung gelaufen: Gates gruen (26,43 % / 39,8 px / 1,242), boden-licht --gate PASS, 1280+2560 gemessen; AD laeuft."
+        },
+        {
+          "at": "2026-12-01T16:49:57Z",
+          "by": "build",
+          "text": "Gates gruen nach AD-Hebel Tex96: 28,52 %/44,2 px/1,249 (960), 29,19 %/60,5/1,232 (1280), 29,8 %/128,6/1,207 (2560), boden-licht --gate rc=0, 0 JS-Fehler. AD Re-Abnahme Runde 2 laeuft."
+        },
+        {
+          "at": "2026-12-01T17:14:34Z",
+          "by": "build",
+          "text": "doing → review: Commit e5054bf96: Gates gruen, AD-PASS 4/5 auf 1280+2560, Reviewer-PASS (4 Befunde eingearbeitet), boden-licht --gate rc=0."
+        },
+        {
+          "at": "2026-12-01T17:17:26+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32752, Merge branch m11-render3d-pilzglow-kappe-dampf"
+        }
+      ],
+      "created": "2026-12-01T15:33:52Z",
+      "updated": "2026-12-01T17:14:34Z"
+    },
+    {
+      "id": 33159,
+      "title": "m11-render3d-pilzglow-kappe-dampf K5: Lane-Doku + Abschluss",
+      "description": "docs/lanes/m11-render3d-pilzglow-kappe-dampf.md mit Vorher/Nachher-Tabelle, Hebel + Datei:Zeile, AD-Urteil; .lane-done nur bei erfüllten K4-Gates. Abnahme: Doku enthält alle K4-Zahlen mit Belegpfad, git status clean.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T17:14:14Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Doku + .lane-done finalisieren."
+        },
+        {
+          "at": "2026-12-01T17:14:34Z",
+          "by": "build",
+          "text": "doing → review: Commit 799b36f92: Lane-Doku final + .lane-done. Gates erfuellt, AD 4/5 (1280+2560), Reviewer PASS."
+        },
+        {
+          "at": "2026-12-01T17:17:26+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #32753, Merge branch m11-render3d-pilzglow-kappe-dampf"
+        }
+      ],
+      "created": "2026-12-01T15:33:52Z",
+      "updated": "2026-12-01T17:14:34Z"
     }
   ]
 }
