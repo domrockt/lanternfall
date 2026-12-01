@@ -1491,8 +1491,13 @@ export function outerFloorTintMulAt(x: number, z: number): number {
 export const SEAM_FOG_DRAW_CALLS = 1;
 
 export const OUTER_SEAM_FOG = {
-  widthM: 2.4,
-  alpha: 0.85,
+  /** Abstand der Band-Innenkante zur Feldkante (m). 2,0 m: die Bandmitte liegt
+   *  dann AUSSERHALB des Wandfußes (Kronentiefe 2,13–3,07 m). Vorher begann das
+   *  Band bei 0 m und lag komplett im Fels — im Bild unsichtbar (AD-R4: „ein
+   *  Nebelband am Wandfuß ist nirgends zu sehen", seamRampLuma 2,5). */
+  startM: 2.0,
+  widthM: 2.6,
+  alpha: 0.7,
   liftM: 0.06,
   colorPal: 8, // C.mist (PAL 8) — heller Dunst, Palette
 } as const;
@@ -1747,17 +1752,21 @@ void main() {
  */
 function buildOuterSeamFogGeometry(): THREE.BufferGeometry {
   const W = OUTER_SEAM_FOG.widthM;
-  const S = 0;
+  const S = OUTER_SEAM_FOG.startM;
   const y = BARRIER_FLOOR_Y_M + OUTER_SEAM_FOG.liftM;
   const rim = 0.2; // Überstand in die Ecken (kein Schlitz)
   const base = palF(OUTER_SEAM_FOG.colorPal);
   const c: [number, number, number] = [Math.pow(base[0], 2.2), Math.pow(base[1], 2.2), Math.pow(base[2], 2.2)];
   const pos: number[] = [];
   const col: number[] = [];
+  // Wolken-Profil (4 Stufen, relativ zur Bandbreite): leise vom Wandfuß
+  // aufsteigend, Peak bei 45 %, zum Boden hin auslaufend — keine harte Kante
+  // innen (AD-Must-fix 5: weiche Naht, keine gerade Diagonale).
   const steps: Array<[number, number, number, number]> = [
-    [0, W * 0.27, OUTER_SEAM_FOG.alpha, OUTER_SEAM_FOG.alpha * 0.73],
-    [W * 0.27, W * 0.62, OUTER_SEAM_FOG.alpha * 0.73, OUTER_SEAM_FOG.alpha * 0.29],
-    [W * 0.62, W, OUTER_SEAM_FOG.alpha * 0.29, 0],
+    [0, W * 0.15, OUTER_SEAM_FOG.alpha * 0.12, OUTER_SEAM_FOG.alpha * 0.5],
+    [W * 0.15, W * 0.45, OUTER_SEAM_FOG.alpha * 0.5, OUTER_SEAM_FOG.alpha],
+    [W * 0.45, W * 0.75, OUTER_SEAM_FOG.alpha, OUTER_SEAM_FOG.alpha * 0.45],
+    [W * 0.75, W, OUTER_SEAM_FOG.alpha * 0.45, 0],
   ];
   const quad = (
     a: [number, number, number], b: [number, number, number],
