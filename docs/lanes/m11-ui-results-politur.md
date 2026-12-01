@@ -131,8 +131,57 @@ Fix 14/14 gruen. Probe-Messfix (Balken vs. 6-px-Legenden-Swatch trennen,
 
 ## K5 — NACHHER + AD + Abschluss (#30971)
 
-_(offen)_
+`node scripts/m11-results-politur-probe.mjs --tag nachher` — 3 Laeufe (640x360,
+1280x720, 640x360-stress12), Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)`, 0 JS-Fehler, alle Gates **PASS**:
+
+| Metrik | VORHER | NACHHER | Grenze | |
+|---|---|---|---|---|
+| M1 Raster Header/Total/Zeile 1 | 95/104/113 → 9/9 | **97/105/113 → 8/8** | 8/8 | PASS |
+| M2 Anker links/rechts | 10 / 5 px | **10 / 11 px** | \|d\|≤2, ≥6 | PASS |
+| M3 Legenden-Draws | 0 | **2** (`BASIS`=lantern, `EVOLUTION`=paleMist) | 2 | PASS |
+| M4 Einheiten | 12x K + 1x M | **13x K + 0x M** (`GESAMT: 3700K`) | 100 % K | PASS |
+| M5 Name→Balken | 5 px | **8 px** | ≥6 | PASS |
+| Overlaps / Clipping | 0 / 0 | 0 / 0 (auch stress12) | 0/0 | PASS |
+| Zeilen / JS-Fehler | 12 / 0 | 12 / 0 | 12/0 | PASS |
+
+Mess-JSON: `~/games/.evidence/m11-ui-results-politur/probe-nachher.json` (Vorher:
+`probe-before.json`, `zwischen/` fuer den Zwischenstand). Abnahme-Bilder in git:
+`shots/abnahme/m11-results-politur-640x360.png` und `…-1280x720.png`; der
+1280er-Shot ist exakt der 640er-Render 2x nearest (`compare -metric AE` = **0**).
+
+**AD-Urteil (art-director, 2026-12-01): PASS — 4/5 auf 640x360 und 4/5 auf 1280x720.**
+Belege des Urteils: M1 4/5 (8-px-Raster gehalten; Summenzeile jetzt gold wie der
+Header → Kopfblock liest als Block, erste Datenzeile weiss getrennt), M2 4,5/5
+(Werte/Header/Total/Legende fluchten auf x528, 11 px zur Innenkante 539), M3 4,5/5
+(Swatch-Pixel `srgb(243,205,118)` vs Balken `srgb(243,206,118)` bzw. pale
+`137,153,160` vs `137,154,160` → optisch identisch; Mapping Basis/Evolution
+korrekt), M4 4,5/5 (alle Werte K, Summe 3700K = 600+460+400+380+340+320+290+250+210+210+170+70),
+M5 4,5/5 (SEELENLEUCHTFEUER endet x424, Balken ab x432). 1280 = AE 0, keine
+Unschaerfe, 0 JS-Fehler, Renderer Mesa Intel RPL-S (kein SwiftShader).
+
+Zwei AD-Nachbesserungen aus R1 sind im Abschluss umgesetzt (im K5-Commit):
+Legenden-Swatches mit derselben Alpha wie die Balkenfuellung (`BAR_FILL_ALPHA = 0.95`,
+vorher Alpha 1 → 5 % Farbabweichung) und Summenzeile in `C.lantern` statt
+`C.candleWhite` (im 8-px-Raster las sie sonst als Teil der ersten Datenzeile).
+
+Gates auf dem K5-Stand: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 ·
+`npx vitest run` **5461/5461 Tests in 518 Dateien gruen** (inkl.
+`tests/results-politur.test.ts` 14/14). Hinweis zur Ehrlichkeit: ein erster
+Suite-Lauf zeigte 4 rote Tests in fremden Dateien (`hazard-tex-cap`,
+`render3d-groundtex-feinschliff`, `render3d-simsource-elite`, `worldgen-fels-fuss`);
+alle vier laufen isoliert gruen (30/30) und 3 von 4 auch auf dem Stand VOR dieser
+Lane (`b42de5ac`) — Last-Flakes des Gesamtlaufs, nicht durch diese Lane verursacht.
 
 ## Offene Punkte
 
-_(wird beim Abschluss gefuellt)_
+- **Ausserhalb dieser Lane (Bestand/ fremder Vertrag), vom AD bestaetigt:**
+  A1 Banner „NEUER BESTWERT: ZEIT,…" (26-Zeichen-Vertrag `tests/text-wrap.test.ts`,
+  Ship-Blocker) · A2 Footer-Kontrast 2,73:1 · A4 Spaltentrennlinie 1,15:1.
+- **Neu vom AD gesehen (nicht in M1–M5, nicht angefasst):** Balken-Track
+  (`nightMid` auf Panel) hat 1,10:1 und ist bei 640 kaum sichtbar; Balkenfuellung
+  sitzt y+3 (2 px unter der Textmitte) — beides Bestand aus m10.
+- **Vertragswechsel** in `tests/results-overlap.test.ts` und
+  `tests/results-followup.test.ts` (alter 9-px-Takt / 2-px-Luft) — Begruendung in K2.
+- `formatDamageCompact` (M/K-Logik) bleibt fuer andere Aufrufer erhalten; der
+  Ergebnis-Screen nutzt nur noch `formatDamageThousands`.

@@ -1,0 +1,10 @@
+m11-ui-results-politur — AD-Politur M1-M5 am Ergebnis-Screen (Karten #30967-#30971)
+M1 Kopfblock 9/9 px -> 8/8 px (Header 97, Total 105, Zeile 1 113 bei 640x360)
+M2 Wertspaltenband: links 10 / rechts 5 px -> links 10 / rechts 11 px (Panel-Innenkante 539)
+M3 Legende: 0 -> 2 Swatches (BASIS=lantern/gold, EVOLUTION=paleMist; Pixel = Balkenfarbe)
+M4 Einheiten: 12xK + 1xM -> 13xK + 0xM (GESAMT: 3700K, Summe nachrechenbar)
+M5 Name SEELENLEUCHTFEUER -> Balken: 5 px -> 8 px
+Overlaps 0, Clipping 0, 12 Zeilen, 0 JS-Fehler (640x360, 1280x720, stress12); 1280 = AE 0 (2x nearest)
+AD: PASS 4/5 auf 640x360 und 4/5 auf 1280x720
+tsc rc=0, build rc=0, vitest 5461/5461 in 518 Dateien gruen (results-politur 14/14)
+Offen (ausserhalb Lane): A1 Banner-Text, A2/A4 Kontraste, Track-Kontrast, Balkenlage y+3
