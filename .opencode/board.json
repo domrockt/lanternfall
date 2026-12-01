@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33306,
+  "next": 33309,
   "cards": [
     {
       "id": 1,
@@ -52794,6 +52794,36 @@
       ],
       "created": "2026-12-01T17:37:30Z",
       "updated": "2026-12-01T17:37:57Z"
+    },
+    {
+      "id": 33306,
+      "title": "m11-render3d-aussenboden-ring-nebel K1: Vorher-Probe (exakte Außenboden-Maske, Naht-Profil)",
+      "description": "Probe scripts/m11-aussenboden-ring-nebel-probe.mjs: 1280x720 Overview, Maske via ?dbg=floor, Metriken floorLocalFlat/floorColors/Naht-Profil/Draw-Calls, Grenzen im Skriptkopf fixiert. Abnahme: vorher-JSON + PNG in ~/games/.evidence, Commit. (lane #32343)",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T17:49:09Z",
+      "updated": "2026-12-01T17:49:09Z"
+    },
+    {
+      "id": 33307,
+      "title": "m11-render3d-aussenboden-ring-nebel K5: Test tests/render3d-aussenboden-ring-nebel.test.ts",
+      "description": "Pinnt Ring-Farbvarianz >1 Stufe je Flaeche, Naht-Band 1-3 m, Perf-/Draw-Call-Gate-Konstante, Determinismus (gleicher Seed = gleiche Verteilung). Abnahme: npx vitest run gruen. (lane #32344)",
+      "column": "review",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T17:49:09Z",
+      "updated": "2026-12-01T17:49:09Z"
+    },
+    {
+      "id": 33308,
+      "title": "m11-render3d-aussenboden-ring-nebel K6: Lane-Doku + .lane-done",
+      "description": "Vorher/Nachher-Zahlen, Perf-Beleg mit Renderer-String, AD-Urteil in docs/lanes/m11-render3d-aussenboden-ring-nebel.md + .lane-done. Abnahme: Doku enthaelt alle Gates mit Zahlen. (lane #32345)",
+      "column": "review",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T17:49:09Z",
+      "updated": "2026-12-01T17:49:09Z"
     }
   ]
 }
