@@ -112,10 +112,11 @@ des Rests, belegt:
 Pixel-Art-Outline* faelschlich als Mischpixel (der Randpixel ist dunkler als der Koerper, aber
 hart). Endgueltige Definition: Mischpixel = Pixel **ausserhalb** des gezeichneten Randpixels mit
 Figur-Signal zwischen 6 und 50 % der Randintensitaet (Uebergangsbreite > 0). Damit:
-Mittel **2,1 %** ueber 30 Typen, 19/30 unter 2 %; die Ausreisser sind die Typen mit 1-px-Gliedern
+Mittel **2,2 %** ueber 30 Typen, 19/30 unter 2 %; die Ausreisser sind die Typen mit 1-px-Gliedern
 (skeleton 15,7 %, ghoul 10,0 %, cultist 5,4 %) — dort liegt der Nachbarpixel eines 1 px breiten
-Knochens zwangslaeufig im Zwischenbereich. Das KPI "< 2 %" ist damit im Mittel erreicht, nicht
-fuer jeden Typ; die 4x-Crops + der A/B-Diff sind der belastbare Beleg.
+Knochens zwangslaeufig im Zwischenbereich. Das KPI "< 2 %" ist damit **im Mittel knapp
+verfehlt (2,2 %)** und fuer 19/30 Typen erreicht; die 4x-Crops + der A/B-Diff sind der
+belastbare Beleg fuer die harte Kante, das Sheet (requests.md) fuer den Rest.
 
 ## K3 Groesse (2026-12-01)
 
