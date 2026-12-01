@@ -1,11 +1,11 @@
 /**
  * tests/render3d-fx-atlas-pixel.test.ts — Lane m11-render3d-fx-atlas-pixel (K4).
  *
- * Vertrag der 83 Waffen-/Evo-FX-Sprites (`public/v2/fx/*.png`) nach dem
+ * Vertrag der 84 Waffen-/Evo-FX-Sprites (`public/v2/fx/*.png`) nach dem
  * Rebake (AD-Befund der Vorgänger-Lane: 512er Malkunst auf 128er-Tiles →
  * Mixel/weiche Kanten, Treffer als weiße Kapseln):
  *
- *  1. genau die 83 Dateien (keine gelöscht/umbenannt/neu), RGBA8, 128×128
+ *  1. genau die 84 Dateien (keine gelöscht/umbenannt/neu), RGBA8, 128×128
  *     (== FX_SPRITE_TILE_PX des Renderers, damit drawImage 1:1 ist),
  *  2. sichtbare Farben ≤ 8 (Palette aus dem Sprite selbst, vormultipliziert),
  *  3. halbtransparente Pixel == 0 (harte Alpha-Kante bei 25 % Deckung),
@@ -73,6 +73,7 @@ const BEFORE_BBOX: Readonly<Record<string, readonly [number, number, number, num
   "frost-nova-ring-f5": [2, 2, 124, 124],
   "frost-nova-ring-f6": [3, 3, 122, 122],
   "frost-nova-ring-f7": [4, 4, 120, 120],
+  "lantern-einschlag-f0": [13, 13, 101, 101],
   "lantern-orb-f0": [47, 2, 35, 116],
   "lantern-orbit-aura-f0": [17, 9, 96, 110],
   "lantern-orbit-aura-f1": [15, 8, 99, 112],
@@ -229,10 +230,10 @@ function stats(rgba: Uint8Array, w: number, h: number): SpriteStats {
   };
 }
 
-describe("m11-fx-atlas-pixel — 83 FX-Sprites spielgerecht gerastert", () => {  it("genau die 83 Vertrags-Dateien liegen vor (keine gelöscht/umbenannt/neu)", () => {
+describe("m11-fx-atlas-pixel — 84 FX-Sprites spielgerecht gerastert", () => {  it("genau die 84 Vertrags-Dateien liegen vor (keine gelöscht/umbenannt/neu)", () => {
     const onDisk = readdirSync(DIR).filter((f: string) => f.endsWith(".png")).sort();
     expect(onDisk).toEqual(NAMES.map((n) => `${n}.png`));
-    expect(NAMES).toHaveLength(83);
+    expect(NAMES).toHaveLength(84);
   });
 
   it("Tile-Größe des Renderers == Sprite-Größe (drawImage 1:1, kein Upscale)", () => {

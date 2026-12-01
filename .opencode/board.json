@@ -52210,40 +52210,56 @@
       "id": 33119,
       "title": "m11-render3d-hit-evo-atlas K2 Bake + Mapping: 5 Evo-Einschlaege",
       "description": "5 neue Einschlag-Tiles backen (scripts/m11-fx-hit-evo-atlas-bake.mjs, Palette-SSOT, harte Alpha, Luma<=250), Atlas 8x10, SIM_WEAPON_ID 7-11 + fx.ts Tabellen; Basis 59-63 unveraendert, Default 60. Abnahme: Bake-Report 0 Verstoesse + tsc rc=0 + Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T17:12:23Z",
           "by": "build",
           "text": "backlog → doing: K2 Bake (8x10, 5 Tiles) + SIM_WEAPON_ID/fx.ts-Mapping."
+        },
+        {
+          "at": "2026-12-01T17:32:46Z",
+          "by": "build",
+          "text": "doing → review: K2: 5 Tiles (0 Verstoesse, deterministisch, SHA im Report), Atlas 8x10 69/80, SIM-IDs 7-10, Default 60. Commit 7cc64e711."
         }
       ],
       "created": "2026-12-01T17:04:17Z",
-      "updated": "2026-12-01T17:12:23Z"
+      "updated": "2026-12-01T17:32:46Z"
     },
     {
       "id": 33120,
       "title": "m11-render3d-hit-evo-atlas K3 Tests: tests/render3d-hit-evo-atlas.test.ts",
       "description": "5 neue IDs -> eigenes Tile; 6 Basis-Tiles unveraendert; unbekannt -> 60/HIT_COLOR; Atlas-Readback keine 64/64-Ueberbelegung, Format/VRAM im Budget, keine dunklen Inseln <=2 px; 2 Bakes SHA-gleich. Abnahme: npx vitest run tests/render3d-hit-evo-atlas.test.ts gruen + Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T17:31:38Z",
           "by": "build",
           "text": "backlog → doing: K3 Testdatei tests/render3d-hit-evo-atlas.test.ts."
+        },
+        {
+          "at": "2026-12-01T17:32:46Z",
+          "by": "build",
+          "text": "doing → review: K3: tests/render3d-hit-evo-atlas.test.ts 13/13 gruen, tsc rc=0. Commit 1001732dc."
         }
       ],
       "created": "2026-12-01T17:04:17Z",
-      "updated": "2026-12-01T17:31:38Z"
+      "updated": "2026-12-01T17:32:46Z"
     },
     {
       "id": 33121,
       "title": "m11-render3d-hit-evo-atlas K4 NACHHER: gemeinsamer Frame + AD >=3,5/5",
       "description": "Frame mit phoenix + eternal_winter: zwei verschiedene unterscheidbare Tiles, 0 JS-Fehler, AD-Sichturteil >=3,5/5 (Feuer vs Eis auf einen Blick), Build rc=0, tsc rc=0, Suite gruen. Abnahme: Beleg JSON + shot + AD-Urteil + Commit.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T17:32:46Z",
+          "by": "build",
+          "text": "backlog → doing: K4 NACHHER: gemeinsamer Frame + AD + build/suite."
+        }
+      ],
       "created": "2026-12-01T17:04:17Z",
-      "updated": "2026-12-01T17:04:17Z"
+      "updated": "2026-12-01T17:32:46Z"
     },
     {
       "id": 33122,

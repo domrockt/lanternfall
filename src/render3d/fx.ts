@@ -402,7 +402,7 @@ function spritePlaceholderTexture(): THREE.DataTexture {
 /**
  * Runtime-Atlas laden (nur Browser-Kontext): lädt alle gebundenen Frames,
  * blittet sie auf 128-px-Tiles (Downsample 512→128, geglättet — eine
- * Pixelgröße) in eine 1024²-Canvas und erzeugt die Atlas-Textur. `null` in
+ * Pixelgröße) in eine 1024×1280-Canvas und erzeugt die Atlas-Textur. `null` in
  * node (kein DOM — FxLayer-Konstruktor bleibt node-fähig für fx-layer-Tests;
  * dort rendert alles prozedural). Ein fehlgeschlagener Frame → `failed`
  * (dauerhaft prozedural), keine Ausnahme.

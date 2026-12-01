@@ -237,3 +237,48 @@ unverändert grün.
 
 Zusatz: `npx tsc --noEmit` rc=0 (die `.mjs`-Importe sind wie in
 `tests/acceptance-doc-lint.test.ts` per `@ts-ignore` typisiert).
+
+---
+
+## K4 NACHHER — gemeinsamer Frame + Abnahme
+
+### Messung (gleiches Werkzeug wie K1, `--tag nachher`)
+
+Beleg: `~/games/.evidence/m11-render3d-hit-evo-atlas/nachher.json`,
+Bild: `shots/abnahme/m11-hit-evo-atlas-1280x720-nachher.png`
+(Sicht-Crop `kontakt-both-nachher-160pct.png` in `.evidence`),
+Render-Kontaktbogen `shots/abnahme/m11-hit-evo-atlas-tiles.png`.
+
+| Waffe | Sim-ID | spriteTiles | Kern-RGB (hellste 25 %) | G1 | G2 |
+|---|---|---|---|---|---|
+| lantern | 6 | **[64]** | 198,7 / 156,7 / 34,4 (Gold) | true | true |
+| phoenix | 7 | **[65]** | 129,5 / 109,9 / 65,3 (warm) | true | true |
+| wrath_pendulum | 8 | **[66]** | 84,8 / 102,5 / 76,2 | true | true |
+| eternal_winter | 9 | **[67]** | 143,8 / 254,7 / 252,7 (Eisweiß) | true | true |
+| thorn_storm | 10 | **[68]** | 158,1 / 245,6 / 239,4 | true | true |
+
+Gemeinschaftsframe phoenix + eternal_winter (Abstand ±2,8 m): 8 HIT-Slots,
+`spriteTiles=[65,67,65,67,…]`, **distinctTiles = 2**, 0 JS-Fehler,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+
+Ehrlich: das Probe-`verdict` steht auf FAIL, weil das geerbte Visual-Gate
+**G3** (`hitPixels ≥ 120`) bei `eternal_winter` (90/99) und `thorn_storm`
+(66/69) nicht erreicht wird — dieselbe Two-Weapon-Konstellation fiel schon in
+**VORHER** durch dieses Gate (56/137 bzw. 96/64): die ROI-Schwelle wird aus
+dem Ambient-Rauschen gebildet und die Laternen-Flackel heben sie. Es ist keine
+Regression und **kein K4-Kriterium**; die harten Gates G1/G2/G4/G5/G6 sind
+alle true. Kein Gate wurde nachträglich gelockert.
+
+### Abnahme
+
+| Kriterium | Beleg |
+|---|---|
+| zwei verschiedene, unterscheidbare Tiles im selben Frame | `[65,67]`, distinctTiles 2 (JSON + Crop) |
+| 0 JS-Fehler | `jsErrors.length = 0`, Renderer kein SwiftShader |
+| AD-Sichturteil ≥ 3,5/5 (Feuer vs Eis, nicht nur Farbton) | **AD_PLACEHOLDER** |
+| `npm run build` rc=0 | Build-Log `~/tmp/m11-render3d-hit-evo-atlas/build-k4.log` |
+| `npx tsc --noEmit` rc=0 | Lauf vor dem K4-Commit |
+| Suite grün | `npx vitest run`: **542 Dateien / 5843 Tests grün** |
+
+Nebenbei in diesem Commit: Kommentar in `fx.ts` („1024²" → „1024×1280")
+nachgezogen, damit die Doku nicht lügt.

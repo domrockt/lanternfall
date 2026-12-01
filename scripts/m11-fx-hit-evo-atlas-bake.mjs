@@ -266,12 +266,12 @@ function despeckleDark(rgba, w, h) {
   return removed;
 }
 
-/** 1-px-Kontur: sichtbarer Pixel mit transparentem 4er-Nachbarn → Palettenindex 0? */
+/** 1-px-Kontur: sichtbarer Pixel mit transparentem 4er-Nachbarn. */
 /* Für additive Sprites ist eine schwarze Linie unsichtbar; der dunkelste
  * Warmton (15 emberDark) gibt dennoch die geforderte 1-px-Kante und bleibt
  * im selben Farbklima wie die bestehenden Einschläge. */
 const CONTOUR_TONE = 15;
-function contour(rgba, w, h) {
+function contour(rgba, w, h, tone = CONTOUR_TONE) {
   const set = [];
   for (let i = 0; i < w * h; i++) {
     if (rgba[i * 4 + 3] < ALPHA_CUT) continue;
@@ -287,12 +287,62 @@ function contour(rgba, w, h) {
     }
   }
   for (const i of set) {
-    rgba[i * 4] = PAL[CONTOUR_TONE][0];
-    rgba[i * 4 + 1] = PAL[CONTOUR_TONE][1];
-    rgba[i * 4 + 2] = PAL[CONTOUR_TONE][2];
+    rgba[i * 4] = PAL[tone][0];
+    rgba[i * 4 + 1] = PAL[tone][1];
+    rgba[i * 4 + 2] = PAL[tone][2];
     rgba[i * 4 + 3] = 255;
   }
   return set.length;
+}
+
+/** Alle sichtbaren Komponenten ≤ maxPx außer der größten entfernen (Doodles). */
+function removeSmallIslands(rgba, w, h, maxPx) {
+  const comps = components(rgba, w, h).sort((a, b) => b.length - a.length);
+  let removed = 0;
+  for (const c of comps.slice(1)) {
+    if (c.length > maxPx) continue;
+    for (const p of c) rgba[p * 4] = rgba[p * 4 + 1] = rgba[p * 4 + 2] = rgba[p * 4 + 3] = 0;
+    removed++;
+  }
+  return removed;
+}
+
+/**
+ * Einen Ton von außen auf `targetShare` seiner Ausgangsmenge abschmelzen
+ * (Randpixel zu `replacement`). Begrenzt auf 40 Runden; deterministisch.
+ */
+function erodeTone(rgba, tone, targetShare, replacement) {
+  const key = `${PAL[tone][0]},${PAL[tone][1]},${PAL[tone][2]}`;
+  const isTone = (i) =>
+    rgba[i * 4 + 3] >= ALPHA_CUT && `${rgba[i * 4]},${rgba[i * 4 + 1]},${rgba[i * 4 + 2]}` === key;
+  let count = 0;
+  for (let i = 0; i < TILE * TILE; i++) if (isTone(i)) count++;
+  const target = Math.floor(count * targetShare);
+  let pass = 0;
+  while (count > target && pass++ < 40) {
+    const edge = [];
+    for (let i = 0; i < TILE * TILE; i++) {
+      if (!isTone(i)) continue;
+      const x = i % TILE;
+      const y = (i / TILE) | 0;
+      if (
+        (x > 0 && !isTone(i - 1)) ||
+        (x < TILE - 1 && !isTone(i + 1)) ||
+        (y > 0 && !isTone(i - TILE)) ||
+        (y < TILE - 1 && !isTone(i + TILE))
+      ) {
+        edge.push(i);
+      }
+    }
+    if (!edge.length) break;
+    for (const i of edge) {
+      rgba[i * 4] = PAL[replacement][0];
+      rgba[i * 4 + 1] = PAL[replacement][1];
+      rgba[i * 4 + 2] = PAL[replacement][2];
+    }
+    count -= edge.length;
+  }
+  return { before: count, passes: pass };
 }
 
 export function measure(rgba, w = TILE, h = TILE) {
@@ -341,41 +391,11 @@ export function measure(rgba, w = TILE, h = TILE) {
   };
 }
 
-/* --------------------------------------------- lantern: prozedurales Tile --- */
+/* ------------------------------------ prozedurale Einschläge (K4-Fix) --- */
 
-/**
- * Goldener Ring-Einschlag: Kern (Laternenweiß/Glow), hohler Ring mit dunklem
- * Innenrand + 8 kurzen Zungen. 4×4-Supersampling, danach harte Alpha-Kante,
- * Palette-Snap, 1-px-Konturton, Despeckle. Vollständig deterministisch.
- */
-export function bakeLanternRgba() {
+/** 4×4-Supersampling: Mehrheitston je Pixel, harte Kante bei ≥ 50 % Deckung. */
+function rasterTone(toneAt, contourTone) {
   const S = TILE;
-  const cx = 63.5;
-  const cy = 63.5;
-  const half = (7 * Math.PI) / 180;
-  const toneAt = (x, y) => {
-    const dx = x - cx;
-    const dy = y - cy;
-    const r = Math.hypot(dx, dy);
-    if (r <= 6) return 13; // lanternWhite — Kern
-    if (r <= 13) return 22; // glow
-    if (r <= 17) return 21; // lantern
-    if (r <= 19) return 19; // flameBright — Kernrand
-    if (r <= 28) return -1; // hohler Ring
-    if (r <= 31) return 15; // emberDark — Innenrand
-    if (r <= 33) return 17; // emberOrange
-    if (r <= 35) return 19; // flameBright — Ringband
-    if (r <= 50) {
-      const k = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
-      const da = Math.abs(Math.atan2(dy, dx) - k * (Math.PI / 4));
-      if (da <= half) {
-        if (r > 47) return 15; // Kontur an der Zungenspitze
-        if (r > 42) return 19;
-        return 20; // amber
-      }
-    }
-    return -1;
-  };
   const out = new Uint8Array(S * S * 4);
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
@@ -389,7 +409,7 @@ export function bakeLanternRgba() {
           counts.set(t, (counts.get(t) ?? 0) + 1);
         }
       }
-      if (n < 8) continue; // < 50 % Deckung → harte Kante
+      if (n < 8) continue;
       let best = -1;
       let bestN = -1;
       for (const [t, c] of [...counts.entries()].sort((a, b) => a[0] - b[0])) {
@@ -405,10 +425,173 @@ export function bakeLanternRgba() {
       out[o + 3] = 255;
     }
   }
-  contour(out, S, S);
+  contour(out, S, S, contourTone);
   despeckleDark(out, S, S);
   clampLuma(out);
   return out;
+}
+
+/**
+ * lantern — organischer Laternen-Einschlag statt Zahnrad (AD-K4-Fix):
+ * gefüllte dunkle Scheibe (kein Loch), zwei offene Lichtbögen mit
+ * unregelmäßigem Rand, drei ungleiche Lichtstreifen, kleine Glutspäne.
+ */
+export function bakeLanternRgba() {
+  const cx = 63.5;
+  const cy = 63.5;
+  const core = { x: 55.5, y: 70.0 };
+  const gaps = [-Math.PI / 2, Math.PI / 2];
+  const streaks = [
+    { a: -2.15, len: 52, w: 3.4 },
+    { a: 0.18, len: 58, w: 4.2 },
+    { a: 2.42, len: 46, w: 2.8 },
+  ];
+  const chips = [
+    [24, 36, 2],
+    [96, 88, 2],
+  ];
+  const toneAt = (x, y) => {
+    const dx = x - core.x;
+    const dy = y - core.y;
+    const r = Math.hypot(dx, dy);
+    if (r <= 5) return 13; // lanternWhite
+    if (r <= 9) return 22; // glow
+    for (const s of streaks) {
+      const ux = Math.cos(s.a);
+      const uy = Math.sin(s.a);
+      const along = dx * ux + dy * uy;
+      if (along <= 4 || along > s.len) continue;
+      const perp = Math.abs(-dx * uy + dy * ux);
+      const halfW = 0.6 + (s.w - 0.6) * (1 - along / s.len);
+      if (perp <= halfW) return along > s.len * 0.72 ? 19 : 21;
+    }
+    const dx2 = x - cx;
+    const dy2 = y - cy;
+    const r2 = Math.hypot(dx2, dy2);
+    const ang = Math.atan2(dy2, dx2);
+    let inGap = false;
+    for (const g of gaps) {
+      let d = Math.abs(ang - g);
+      if (d > Math.PI) d = 2 * Math.PI - d;
+      if (d < 0.42) inGap = true;
+    }
+    const rIn = 31 + 1.6 * Math.sin(5 * ang);
+    const rOut = 42 + 2.6 * Math.sin(3 * ang + 0.7);
+    if (!inGap && r2 >= rIn && r2 <= rOut) {
+      if (r2 < rIn + 3) return 17;
+      if (r2 > rOut - 2) return 20;
+      return 19;
+    }
+    if (r2 <= 44) return 15; // dunkle Füllung statt Loch
+    for (const [px, py, s] of chips) {
+      if (Math.abs(x - px) <= s && Math.abs(y - py) <= s) return 22;
+    }
+    return -1;
+  };
+  return rasterTone(toneAt, 15);
+}
+
+/**
+ * wrath-pendulum — Einschlag mit Hierarchie statt gleichförmigem 16er-Stern:
+ * ein dominanter langer Spike (einseitig hotRed), zwei mittlere, mehrere
+ * kurze; Zentrum leicht aus der Mitte; zwei Punkte statt „+"-Sparkles.
+ */
+export function bakeWrathPendulumRgba() {
+  const cx = 72.5;
+  const cy = 56.5;
+  const spikes = [
+    { a: -2.62, len: 58, w: 7.0, hot: true },
+    { a: 0.42, len: 42, w: 5.2 },
+    { a: 2.02, len: 38, w: 5.0 },
+    { a: -1.18, len: 27, w: 4.0 },
+    { a: 3.3, len: 25, w: 3.4 },
+    { a: 1.22, len: 21, w: 3.2 },
+    { a: -0.36, len: 18, w: 3.0 },
+  ];
+  const dots = [
+    [34, 84, 2],
+    [106, 78, 2],
+  ];
+  const toneAt = (x, y) => {
+    const dx = x - cx;
+    const dy = y - cy;
+    const r = Math.hypot(dx, dy);
+    if (r <= 5) return 22;
+    if (r <= 10) return 20;
+    if (r <= 13) return 19;
+    for (const s of spikes) {
+      const ux = Math.cos(s.a);
+      const uy = Math.sin(s.a);
+      const along = dx * ux + dy * uy;
+      if (along <= 0 || along > s.len) continue;
+      const perp = -dx * uy + dy * ux;
+      const halfW = 0.5 + (s.w / 2) * (1 - along / s.len);
+      if (Math.abs(perp) <= halfW) {
+        if (s.hot && perp < -halfW * 0.15 && along > 4) return 26;
+        return along < 8 ? 20 : 19;
+      }
+    }
+    for (const [px, py, rad] of dots) {
+      if (Math.hypot(x - px, y - py) <= rad) return 21;
+    }
+    return -1;
+  };
+  return rasterTone(toneAt, 15);
+}
+
+/**
+ * thorn-storm — 5 ungleiche, gebogene Dornenranken (Basis 5–6 px → 1 px
+ * Spitze, ungleiche Winkel/Längen) statt 16 gleichförmiger Speichen; zwei
+ * abspringende Dornen-Chips, kleiner Glutkern.
+ */
+export function bakeThornStormRgba() {
+  const cx = 61.5;
+  const cy = 65.5;
+  const vines = [
+    { a: 0.18, bend: 0.62, len: 50, w: 6.0 },
+    { a: 1.28, bend: -0.5, len: 41, w: 5.0 },
+    { a: 2.52, bend: 0.68, len: 54, w: 6.0 },
+    { a: 3.74, bend: -0.62, len: 37, w: 4.4 },
+    { a: 4.88, bend: 0.46, len: 46, w: 5.2 },
+  ];
+  const chips = [
+    [27, 38, 3],
+    [98, 96, 2.4],
+  ];
+  const toneAt = (x, y) => {
+    const dx = x - cx;
+    const dy = y - cy;
+    const r = Math.hypot(dx, dy);
+    if (r <= 6) return 19;
+    let bestT = -1;
+    for (const v of vines) {
+      for (let k = 0; k <= 40; k++) {
+        const t = k / 40;
+        const ang = v.a + v.bend * t * t;
+        const rr = 5 + v.len * t;
+        const px = cx + rr * Math.cos(ang);
+        const py = cy + rr * Math.sin(ang);
+        const halfW = 0.5 + (v.w / 2) * Math.pow(1 - t, 1.5);
+        if (Math.hypot(x - px, y - py) <= halfW && t > bestT) bestT = t;
+      }
+    }
+    if (bestT >= 0) return bestT < 0.22 ? 30 : 31;
+    for (const [px, py, rad] of chips) {
+      if (Math.hypot(x - px, y - py) <= rad) return 31;
+    }
+    return -1;
+  };
+  return rasterTone(toneAt, 28);
+}
+
+/** Phoenix: Weißkern verkleinern + lose Doodle-Inseln entfernen (AD-Fix). */
+export function bakePhoenixRgba() {
+  const file = join(FX_DIR, "phoenix-einschlag-f0.png");
+  const img = decodePng(readFileSync(file), file);
+  const rgba = normalizeExisting(Uint8Array.from(img.rgba));
+  removeSmallIslands(rgba, TILE, TILE, 80);
+  erodeTone(rgba, 13, 0.5, 22);
+  return rgba;
 }
 
 /* ------------------------------------------------------------- Bake ------ */
@@ -421,17 +604,25 @@ function normalizeExisting(rgba) {
   return rgba;
 }
 
+/** Prozedurale/gefixte Generatoren (Rest: vorhandenes Artwork normalisieren). */
+const EVO_GENERATORS = {
+  "lantern-einschlag": () => ({ rgba: bakeLanternRgba(), source: "prozedural (Skript)" }),
+  "wrath-pendulum-einschlag": () => ({ rgba: bakeWrathPendulumRgba(), source: "prozedural (Skript)" }),
+  "thorn-storm-einschlag": () => ({ rgba: bakeThornStormRgba(), source: "prozedural (Skript)" }),
+  "phoenix-einschlag": () => ({ rgba: bakePhoenixRgba(), source: "Artwork + Kern-Fix (Skript)" }),
+};
+
 /** Die 5 neuen Einschlag-Tiles als { name → RGBA8-Puffer } (deterministisch). */
 export function bakeFive() {
   const out = [];
   for (const name of EVO_HIT_TILES) {
     let rgba;
     let source;
-    const file = join(FX_DIR, `${name}-f0.png`);
-    if (name === "lantern-einschlag") {
-      rgba = bakeLanternRgba();
-      source = "prozedural (Skript)";
+    const gen = EVO_GENERATORS[name];
+    if (gen) {
+      ({ rgba, source } = gen());
     } else {
+      const file = join(FX_DIR, `${name}-f0.png`);
       if (!existsSync(file)) throw new Error(`Quelle fehlt: ${file}`);
       const img = decodePng(readFileSync(file), file);
       if (img.w !== TILE || img.h !== TILE) throw new Error(`${file}: ${img.w}×${img.h}, erwartet 128×128`);
