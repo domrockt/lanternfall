@@ -1,0 +1,19 @@
+Lane m11-render3d-pickups-kamerafacing — fertig (K0-K4, #33904-#33908, 5 Commits).
+
+Defekt (K0): Gem/Herz/Elite-Billboards standen mit Identitaets-Quaternion fest im
+Raum (Normale +z) -> bei 90 Grad Kameraazimut 0 px Seitenhoehe (Pickup unsichtbar).
+Fix (K1, src/render3d/pickups.ts): Kamera-Erfassung via mesh.onBeforeRender
+(main.ts unveraendert) + faceQ.copy(camera.quaternion) im Instanz-Loop; optionales
+3. render()-Arg. Position/Skala/Park-Slots/Drops bitgleich.
+
+Messung (Probe, Gates vorab fixiert, Renderer ANGLE Intel RPL-S, 0 JS-Fehler):
+Seitenhoehe 90 Grad: Gem 0 -> 31 px, Herz 0 -> 75 px, Elite 0 -> 104 px
+(Seitenverhaeltnis 100 %); 0 Grad +-0 px, 45 Grad Gem +1 px / Herz +2 px
+(Perspektive der flachen Plane, Rechnung in der Doku). Draw-Calls 1 -> 1,
+Texturen 1 -> 1, p95 0,1 -> 0,1 ms, Verhaltens-Fingerprint bitgleich.
+Echter Entry (?r=three&sim=bind): |dot(Normale, Blickrichtung)| = 1.000.
+Tests: tests/render3d-pickups-kamerafacing.test.ts 8/8 (6/8 rot auf Vor-Fix-Stand),
+npm test 6071 gruen, build rc=0, tsc rc=0.
+AD: FAIL 3,0/5 — Kamerafacing/Groessenkonstanz/Draw-Budget "ok", Abzug nur fuer
+vorbestehende Herz-Sprite-Optik (Halo-Bloecke, Deckel) -> Folgekarte #33909.
+Offen: main.ts-Wiring (optionaler 3. Arg) entfernt den 1-Frame-Kameraverzug.

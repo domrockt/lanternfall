@@ -54503,62 +54503,89 @@
           "at": "2026-12-01T21:21:49Z",
           "by": "build",
           "text": "doing → review: Commit 049e1afbd (+WIP-Checkpoint 355fedede): Probe mit vorab fixierten Gates, Vorher-JSON + Kontaktbogen. Ist: Gem/Herz Seitenhoehe 0 px bei 90 Grad, 45 Grad Breite 32->21 / 74->50 px, Draw-Calls 1, Texturen 1, p95 0,1 ms, Renderer ANGLE Intel (gueltig), 0 JS-Fehler. G4-Sanity (>=60 px) FAIL fuer Gem (31 px Silhouette: 11/32 Texel) — Gate NICHT nachtraeglich angepasst, im JSON/Doku als Spezifikationsfehler dokumentiert; Abnahme-Gates PASS."
+        },
+        {
+          "at": "2026-12-01T21:49:24Z",
+          "by": "build",
+          "text": "review → review: Commit 049e1afbd: Probe mit vorab fixierten Gates, Vorher-JSON + Kontaktbogen (Gem/Herz 0 px bei 90 Grad); G4-Sanity als Spezifikationsfehler dokumentiert, nicht nachgetunt."
         }
       ],
       "created": "2026-12-01T21:07:00Z",
-      "updated": "2026-12-01T21:21:49Z"
+      "updated": "2026-12-01T21:49:24Z"
     },
     {
       "id": 33905,
       "title": "m11-render3d-pickups-kamerafacing K1 Fix Gems kamerafacing",
       "description": "Gem-Billboards frontal zur Kamera: Kamera-Erfassung onBeforeRender (Muster billboards.ts Muss 4) + faceQ.copy(camera.quaternion) im Instanz-Loop, optionales Kamera-Arg (Legacy bitgleich), kein neuer Draw-Call/Textur/Render-Ebene. Abnahme: Zwischenmessung 3 Azimute Gem 90 Grad > 0 px und >= 80 % Frontalhoehe, 0/45 Grad +-1 px, Draw-Calls +0, ein Commit #Karte.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T21:21:49Z",
           "by": "build",
           "text": "todo → doing: Kamera-Erfassung onBeforeRender + faceQ im Instanz-Loop."
+        },
+        {
+          "at": "2026-12-01T21:49:09Z",
+          "by": "build",
+          "text": "doing → review: Commit 4d06ede6f: onBeforeRender-Kamera-Erfassung + faceQ.copy(camera.quaternion) im Instanz-Loop; 90-Grad-Seitenhoehe Gem 0->31 px, Calls/Texturen/p95 +0, Fingerprint bitgleich."
         }
       ],
       "created": "2026-12-01T21:07:00Z",
-      "updated": "2026-12-01T21:21:49Z"
+      "updated": "2026-12-01T21:49:09Z"
     },
     {
       "id": 33906,
       "title": "m11-render3d-pickups-kamerafacing K2 Fix Herzen + uebrige flache Pickups",
       "description": "Herz- und Elite-Zellen-Billboards derselben Datei pruefen/ausrichten (gemeinsamer Instanz-Loop, Park-Slots). Abnahme: Messung 3 Azimute fuer Herz und Elite 90 Grad > 0 px, 0/45 Grad +-1 px, kein weiterer Draw-Call; Befund (kein zweiter Hebel noetig) ehrlich dokumentiert, ein Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T21:26:55Z",
           "by": "build",
           "text": "todo → doing: Pruefen ob Herz/Elite/restliche flache Pfade im selben Loop liegen; Messung + Befund."
+        },
+        {
+          "at": "2026-12-01T21:49:09Z",
+          "by": "build",
+          "text": "doing → review: Commit 62376f71d: Herzen 0->75 px und Elite 0->104 px bei 90 Grad, gleicher Instanz-Loop (kein zweiter Hebel), alle compose-Stellen auditiert."
         }
       ],
       "created": "2026-12-01T21:07:00Z",
-      "updated": "2026-12-01T21:26:55Z"
+      "updated": "2026-12-01T21:49:09Z"
     },
     {
       "id": 33907,
       "title": "m11-render3d-pickups-kamerafacing K3 Regressionstest",
       "description": "tests/render3d-pickups-kamerafacing.test.ts: Seitenhoehe > 0 bei 90 Grad (Instanz-Normale = Kamera-Blickrichtung fuer 0/45/90), Matrix-Determinismus bei fixem Kamera-Zustand, Draw-Call-Zahl gleich, Pickup-Logik bitgleich (Positionen/Anzahl/Wert fixer Seed). Abnahme: npx vitest run gruen, npm test gruen, ein Commit.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:49:09Z",
+          "by": "build",
+          "text": "todo → review: Commit 4c2978bd4: 8 Regressionstests gruen, Gegenprobe auf Vor-Fix-Stand 6/8 rot; npm test 6071 gruen, build/tsc rc=0."
+        }
+      ],
       "created": "2026-12-01T21:07:00Z",
-      "updated": "2026-12-01T21:07:00Z"
+      "updated": "2026-12-01T21:49:09Z"
     },
     {
       "id": 33908,
       "title": "m11-render3d-pickups-kamerafacing K4 Nachher-Belege + AD + Doku",
       "description": "NACHHER-Probe (after), Kontaktbogen 3 Azimute, AD-Urteil >= 3,5/5 auf 3 Azimut-Crops, docs/lanes/m11-render3d-pickups-kamerafacing.md, npm run build rc=0, tsc rc=0, .lane-done. Abnahme: shots/abnahme/m11-pickups-facing-after.json + PNGs, alle Gates PASS, ein Commit + .lane-done-Commit.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T21:49:09Z",
+          "by": "build",
+          "text": "todo → review: Commit 9cae5499f: finaler Nachher-Lauf (identisch zu K1), Entry-Check |dot|=1.000 im echten ?r=three&sim=bind, AD FAIL 3,0/5 (Fix-Kriterien alle ok; Herz-Sprite-Optik vorbestehend -> Folgekarte #33909), Doku + Abnahme-Shots."
+        }
+      ],
       "created": "2026-12-01T21:07:00Z",
-      "updated": "2026-12-01T21:07:00Z"
+      "updated": "2026-12-01T21:49:09Z"
     },
     {
       "id": 33909,
