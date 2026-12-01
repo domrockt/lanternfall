@@ -123,6 +123,10 @@ im Shader nach den Desaturierungs-/Exposure-Termen und vor der Körnung;
 (3) Reward-Fenster: nur offene Truhe/Öffnungs-Glow aktiv, geparkte Slots
 (Skala 0), geschlossene Truhen und fremde Frames liefern keine Instanz.
 
+Nachweis: `npx vitest run tests/render3d-chest-live-optik.test.ts` → 17/17
+grün; `npx tsc --noEmit` sauber; **volle Suite** `npm test` → 513 Dateien /
+5329 Tests grün (2026-12-01 12:40Z, Log `~/tmp/m11-chest-live-optik/test-all.log`).
+
 ## AD-Abnahme
 
 (siehe Nachtrag unten — Runde 1 nach dem Fix)
