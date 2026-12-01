@@ -120,10 +120,12 @@ function runOne(seed, vw, vh, opts) {
     return s;
   };
   const origSpawn = src.spawnProjectile.bind(src);
-  src.spawnProjectile = function (w, angle, bossFocus) {
+  src.spawnProjectile = function (w, angle, bossFocus, ...rest) {
     const s = ws(w.weaponId);
     const inactive = src.projectiles.filter((q) => !q.active);
-    const ok = origSpawn(w, angle, bossFocus);
+    // ALLE Argumente weiterreichen (spec = Homing/Leben/Radius, aimMargin):
+    // ein Wrapper, der sie schluckt, misst einen anderen Pfad als das Spiel.
+    const ok = origSpawn(w, angle, bossFocus, ...rest);
     s.projectiles++;
     if (ok) {
       const p = inactive.find((q) => q.active) ?? src.projectiles[src.projectiles.length - 1];
