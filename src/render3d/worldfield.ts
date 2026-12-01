@@ -699,12 +699,14 @@ const TERRAIN_VERT = /* glsl */ `
 attribute vec4 aW0; // Silt, Schlamm, Moos, Gras
 attribute vec2 aW1; // Stein, Wurzeln
 attribute float aPath; // Lane m11-worldgen-matschpfad: Pfad-Gewicht [0..1]
+attribute float aClear; // Lane m11-look-lichtung-komposition: Matsch-Gewicht Lichtung/Pfad [0..1]
 attribute float aTint;
 attribute vec3 aRock; // Lane m11-render3d-fels-wiring: (role, topY, contactY)
 varying vec3 vWorld;
 varying vec4 vW0;
 varying vec2 vW1;
 varying float vPath;
+varying float vClear;
 varying float vTint;
 varying vec3 vRock;
 void main() {
@@ -712,6 +714,7 @@ void main() {
   vW0 = aW0;
   vW1 = aW1;
   vPath = aPath;
+  vClear = aClear;
   vTint = aTint;
   vRock = aRock;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -835,6 +838,7 @@ varying vec3 vWorld;
 varying vec4 vW0;
 varying vec2 vW1;
 varying float vPath; // Lane m11-worldgen-matschpfad
+varying float vClear; // Lane m11-look-lichtung-komposition: Matsch-Gewicht Lichtung/Pfad
 varying float vTint;
 varying vec3 vRock; // Lane m11-render3d-fels-wiring: (role, topY, contactY)
 uniform sampler2D uT0; // Silt
@@ -1169,7 +1173,14 @@ void main() {
       vnoise(vWorld.xz * ${PATH_GLOSS_FREQ_GLSL})) * pw * glossCore;
     albedo = mix(albedo, vec3(${PATH_GLOSS_TONE_GLSL}), gloss * ${PATH_GLOSS_MIX_GLSL});
   }
-  vec3 n = nFace; // Flächennormale bereits oben berechnet (UV-Auswahl)
+  // Lane m11-look-lichtung-komposition (K4): Die Relief-Senke (0,16–0,18 m)
+  // kippt auf dem 1-m-Mesh den Flächen-Normalen-Term in eine der 3 Toon-Stufen —
+  // im Bild harte, dreieckige Shading-Keile (Beleg ~/.evidence/…/ab-Facetten).
+  // Deshalb NUR in Lichtung/Pfad (dort ist der Boden ohnehin flach und offen)
+  // die Normale zur Senkrechten blenden: kein Facetten-Kippen, kein Draw-Call,
+  // außerhalb der Lichtung bleibt der Shader bitgleich (vClear = 0).
+  float flatK = clamp(smoothstep(-0.02, 0.35, vClear) + clamp(vPath, 0.0, 1.0), 0.0, 1.0);
+  vec3 n = normalize(mix(nFace, vec3(0.0, 1.0, 0.0), flatK));
   // Lane m11-render3d-boden-licht-zielbild: Boden torfig-warm (ZIELBILD-Band
   // #2d3326–#4e392b, luma 15–25 %, R > B — vorher kühl-grünlich 0.80/1.02/0.88,
   // „Grün-Frosch-Look“), Moos-Inseln (Splat-Gewicht Moos + Gras-Anteil) bleiben
@@ -2585,6 +2596,7 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   const w0 = new Float32Array(cells * 6 * 4);
   const w1 = new Float32Array(cells * 6 * 2);
   const wpath = new Float32Array(cells * 6); // Lane m11-worldgen-matschpfad: aPath
+  const wclear = new Float32Array(cells * 6); // Lane m11-look-lichtung-komposition: aClear
   const tint = new Float32Array(cells * 6);
   let p = 0;
   const put = (x: number, y: number, z: number, cls: number) => {
@@ -2599,6 +2611,7 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
     w0[p * 4] = w[0]; w0[p * 4 + 1] = w[1]; w0[p * 4 + 2] = w[2]; w0[p * 4 + 3] = w[3];
     w1[p * 2] = w[4]; w1[p * 2 + 1] = w[5];
     wpath[p] = pw;
+    wclear[p] = cw; // K4: Blend-Gewicht der Normalen-Glättung in Lichtung/Pfad
     tint[p] = 0.88 + 0.22 * fbm(x * 0.02, z * 0.02, SEED ^ 0x1234, 2);
     p++;
   };
@@ -2633,6 +2646,7 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   g.setAttribute("aW0", new THREE.BufferAttribute(w0, 4));
   g.setAttribute("aW1", new THREE.BufferAttribute(w1, 2));
   g.setAttribute("aPath", new THREE.BufferAttribute(wpath, 1)); // Lane m11-worldgen-matschpfad
+  g.setAttribute("aClear", new THREE.BufferAttribute(wclear, 1)); // Lane m11-look-lichtung-komposition
   g.setAttribute("aTint", new THREE.BufferAttribute(tint, 1));
   // Lane m11-render3d-fels-wiring: Boden hat KEINE Fels-Rolle (role = 0) —
   // der Boden-Pfad im TERRAIN_FRAG bleibt bitgleich (ERHALT-Pin).
