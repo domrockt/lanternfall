@@ -40,19 +40,7 @@
  */
 import * as THREE from "three";
 import { PAL, C } from "../palette";
-import {
-  applyLanternReaction,
-  applyToonBands,
-  toonBandUniforms,
-  LF_VWORLD_DECL_RE,
-  TOON_POOL_RADIUS_M,
-  TOON_BAND_THRESHOLDS,
-  TOON_MOON_THRESHOLDS,
-  TOON_POOL_GAIN,
-  TOON_POOL_TINT_GAIN,
-  type LanternUniforms,
-  type ToonBandUniforms,
-} from "./materials";
+import { applyLanternReaction, LF_VWORLD_DECL_RE, applyToonBands, toonBandUniforms, TOON_POOL_RADIUS_M, TOON_BAND_THRESHOLDS, TOON_MOON_THRESHOLDS, TOON_POOL_GAIN, TOON_POOL_TINT_GAIN, type LanternUniforms, type ToonBandUniforms } from "./materials";
 import { PROP_PILZ_EMISSIVE } from "./props";
 import { FX_LIGHT_V2 } from "./fxLights";
 import {
