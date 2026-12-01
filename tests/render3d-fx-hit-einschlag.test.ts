@@ -36,12 +36,14 @@ import {
   FX_TTL,
   FxLayer,
   fxHitImpactTileForWeapon,
+  fxHitImpactTileForSimWeapon,
   fxHitImpactTiles,
+  fxHitTintForSimWeapon,
   fxHitTintForWeapon,
   fxSpriteTileOf,
   fxSpriteTiles,
 } from "../src/render3d/fx";
-import { SIM_EVENT, SimEventRing } from "../src/sim/events";
+import { SIM_EVENT, SIM_WEAPON_ID, SIM_WEAPON_ID_BY_ID, SimEventRing } from "../src/sim/events";
 import { weaponVfxPlan } from "../src/render3d/weaponsVfx";
 
 const FX_DIR = fileURLToPath(new URL("../public/v2/fx", import.meta.url));
@@ -189,5 +191,56 @@ describe("K3 (d) — Treffer-Geometrie unveraendert (bitgleich zum heutigen Stan
     expect(big.size).toBeGreaterThan(small.size);
     expect(big.ttl).toBe(small.ttl);
     expect(big.height).toBe(small.height);
+  });
+});
+
+// ── Waffen-Kennung im HIT-Event (Lane m11-render3d-hit-waffen-id, K3 c/d) ─────
+
+describe("HIT-Waffen-Kennung → Tile/Tint (SIM_WEAPON_ID)", () => {
+  it("(c) jede Basiswaffe trifft ihr *-einschlag-f0-Tile (lantern → Default)", () => {
+    for (const [name, id] of Object.entries(SIM_WEAPON_ID_BY_ID)) {
+      const base = FX_HIT_IMPACT_BY_WEAPON[name];
+      const expected = base
+        ? fxSpriteTileOf(`${base}-f0`)
+        : FX_HIT_IMPACT_TILE_DEFAULT;
+      expect(fxHitImpactTileForSimWeapon(id)).toBe(expected);
+      expect(fxHitImpactTileForSimWeapon(id)).toBe(fxHitImpactTileForWeapon(name));
+    }
+    // Konkrete Vertragswerte (Probe-Gates K1/K4): flail 60, frost 61.
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.flail)).toBe(60);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.frost)).toBe(61);
+  });
+
+  it("(c2) Tint je Kennung = Tint je String-ID", () => {
+    for (const [name, id] of Object.entries(SIM_WEAPON_ID_BY_ID)) {
+      expect(fxHitTintForSimWeapon(id)).toEqual(fxHitTintForWeapon(name));
+    }
+    expect(fxHitTintForSimWeapon(SIM_WEAPON_ID.frost)).not.toEqual(
+      fxHitTintForSimWeapon(SIM_WEAPON_ID.flail),
+    );
+  });
+
+  it("(d) unbekannte/fehlende Kennung → Default-Tile + HIT_COLOR, kein Crash", () => {
+    for (const id of [SIM_WEAPON_ID.NONE, 0, 7, 999, -42, Number.NaN]) {
+      expect(fxHitImpactTileForSimWeapon(id)).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+      expect(fxHitTintForSimWeapon(id)).toEqual(fxHitTintForWeapon(null));
+    }
+    // HIT ohne Kennung rendert bitgleich den Vorher-Zustand (Tile 60).
+    const ring = new SimEventRing();
+    const fx = new FxLayer(new THREE.Scene(), ring);
+    ring.pushHit(0, 1, 64, 96, 20);
+    fx.update(1 / 240);
+    const slot = fx.quads.find((s) => s.active);
+    expect(slot!.spriteTile).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+  });
+
+  it("(d2) HIT MIT Kennung bindet im Slot das Waffen-Tile", () => {
+    const ring = new SimEventRing();
+    const fx = new FxLayer(new THREE.Scene(), ring);
+    ring.pushHit(0, 1, 64, 96, 20, SIM_WEAPON_ID.frost);
+    fx.update(1 / 240);
+    const slot = fx.quads.find((s) => s.active);
+    expect(slot!.spriteTile).toBe(fxSpriteTileOf("frost-einschlag-f0"));
+    expect(slot!.spriteTile).not.toBe(FX_HIT_IMPACT_TILE_DEFAULT);
   });
 });

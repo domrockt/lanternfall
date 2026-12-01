@@ -61,7 +61,7 @@
 import * as THREE from "three";
 import { PAL } from "../palette";
 import { pxToM } from "../sim/units";
-import { SIM_EVENT, type SimEvent, type SimEventHandler, type SimEventRing } from "../sim/events";
+import { SIM_EVENT, SIM_WEAPON_ID, SIM_WEAPON_ID_BY_ID, type SimEvent, type SimEventHandler, type SimEventRing } from "../sim/events";
 import { chestGlowPhase } from "../sim/systems-chest";
 import { heightNearest } from "./worldfield";
 import type { WeaponVfxPlan } from "./weaponsVfx";
@@ -277,10 +277,11 @@ export const FX_HIT_IMPACT_BASES: readonly string[] = [
 export const FX_HIT_IMPACT_DEFAULT_BASE = "flail-einschlag";
 
 /**
- * Waffe → Einschlag-Tile-Basis. Das Sim-Event `HIT` trägt heute KEINE Waffe
- * (`SimEvent` = kind/tick/index/x/y/aux, aux = Schaden) — die Tabelle ist der
- * vorbereitete Zuordnungspunkt, sobald die Sim eine ID mitgibt (offener Punkt,
- * Lane-Doku K5). Unbekannte/fehlende Waffe → neutrales Default-Tile.
+ * Waffe → Einschlag-Tile-Basis. Das Sim-Event `HIT` trägt seit Lane
+ * m11-render3d-hit-waffen-id die numerische Waffe (`SimEvent.weaponId`,
+ * aufgelöst über `fxHitImpactTileForSimWeapon`). Unbekannte/fehlende Waffe
+ * (auch Evolutionswaffen, deren Einschlag im 8×8-Atlas keinen Platz hat) →
+ * neutrales Default-Tile.
  */
 export const FX_HIT_IMPACT_BY_WEAPON: Readonly<Record<string, string>> = {
   ember: "ember-einschlag",
@@ -504,6 +505,31 @@ export const FX_HIT_TINT_BY_WEAPON: Readonly<Record<string, [number, number, num
 export function fxHitTintForWeapon(weaponId: string | null | undefined): [number, number, number] {
   if (!weaponId) return HIT_COLOR;
   return FX_HIT_TINT_BY_WEAPON[weaponId] ?? HIT_COLOR;
+}
+
+/**
+ * Numerische Sim-Waffen-Kennung → Tile/Tint (Lane m11-render3d-hit-waffen-id).
+ * Die Tabellen werden EINMAL im Modul-Init aus der String-SSOT abgeleitet
+ * (kein Daten-Klon, keine Allokation je Treffer): `SIM_WEAPON_ID_BY_ID` liefert
+ * Kennung↔Name, die vorhandenen Tabellen die Werte. `SIM_WEAPON_ID.NONE` und
+ * unbekannte Kennungen sind NICHT enthalten → `?? Default` = bisheriges
+ * Verhalten (Tile 60 `flail-einschlag`, `HIT_COLOR`) bitgleich.
+ */
+const FX_HIT_IMPACT_TILE_BY_SIM_WEAPON: ReadonlyMap<number, number> = new Map(
+  Object.entries(SIM_WEAPON_ID_BY_ID).map(([name, id]) => [id, fxHitImpactTileForWeapon(name)]),
+);
+const FX_HIT_TINT_BY_SIM_WEAPON: ReadonlyMap<number, [number, number, number]> = new Map(
+  Object.entries(SIM_WEAPON_ID_BY_ID).map(([name, id]) => [id, fxHitTintForWeapon(name)]),
+);
+
+/** Einschlag-Tile für eine Sim-Waffen-Kennung; unbekannt/fehlend → Default. */
+export function fxHitImpactTileForSimWeapon(weaponId: number): number {
+  return FX_HIT_IMPACT_TILE_BY_SIM_WEAPON.get(weaponId) ?? FX_HIT_IMPACT_TILE_DEFAULT;
+}
+
+/** Einschlag-Tint für eine Sim-Waffen-Kennung; unbekannt/fehlend → HIT_COLOR. */
+export function fxHitTintForSimWeapon(weaponId: number): [number, number, number] {
+  return FX_HIT_TINT_BY_SIM_WEAPON.get(weaponId) ?? HIT_COLOR;
 }
 
 /**
@@ -1231,20 +1257,23 @@ export class FxLayer implements SimEventHandler {
         FX_INTENSITY.hitBase + Math.max(0, event.aux) * FX_INTENSITY.hitPerDamage,
       );
       const sizeGain = Math.min(FX_HIT_SIZE_GAIN.maxGain, Math.max(0, event.aux) * FX_HIT_SIZE_GAIN.perDamage);
-      // Tint je Waffe (AD-Muss 4): ohne Waffen-ID im Event bitgleich HIT_COLOR.
-      const hitTint = fxHitTintForWeapon(null);
+      // Tint je Waffe (AD-Muss 4, Lane m11-render3d-hit-waffen-id): die
+      // numerische Kennung aus dem Event waehlt die Farbfamilie; unbekannt/
+      // fehlend (-1) → HIT_COLOR bitgleich zum bisherigen Verhalten.
+      const hitTint = fxHitTintForSimWeapon(event.weaponId ?? SIM_WEAPON_ID.NONE);
       // Einschlag-Sprite (K2, Lane m11-render3d-fx-hit-einschlag): statt der
       // prozeduralen Glow-Kapsel rendert der Treffer das gebackene 8-Ton-
-      // Einschlag-Tile (128 px, harte Alpha-Kante, NearestFilter). Das
-      // Sim-Event traegt heute keine Waffen-ID → deterministisch das neutrale
-      // Default-Tile; `fxHitImpactTileForWeapon` ist der Zuordnungspunkt fuer
-      // den Tag, an dem die Sim die Waffe mitliefert. Geometrie UNVERAENDERT
-      // (height/size/ttl wie bisher); fehlt das Tile (-1) oder ist der Atlas
-      // nicht bereit, faellt `update()` auf die bisherige Glow-Maske zurueck.
+      // Einschlag-Tile (128 px, harte Alpha-Kante, NearestFilter). Seit
+      // m11-render3d-hit-waffen-id traegt das HIT-Event die Waffe
+      // (`event.weaponId`, SIM_WEAPON_ID) → je Basiswaffe ihr `*-einschlag-f0`;
+      // unbekannt/fehlend (inkl. Evolutionswaffen) → neutrales Default-Tile 60.
+      // Geometrie UNVERAENDERT (height/size/ttl wie bisher); fehlt das Tile
+      // (-1) oder ist der Atlas nicht bereit, faellt `update()` auf die
+      // bisherige Glow-Maske zurueck.
       this.writeQuad(
         slot, event.kind, wx, wz, FX_HEIGHT.hit, FX_SIZE.hit + sizeGain, FX_TTL.hit,
         hitTint, intensity, seedPhase, 0, 0, 1, 0, 0,
-        FX_HIT_IMPACT_TILE_DEFAULT, 1,
+        fxHitImpactTileForSimWeapon(event.weaponId ?? SIM_WEAPON_ID.NONE), 1,
       );
       // Sprite-Pfad gedaempft (AD-Muss 1): der additive Peak darf die oberen
       // Tonstufen des 8-Ton-Tiles nicht zu einer Platte zuklaten.

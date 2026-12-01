@@ -46,7 +46,7 @@ import {
 } from "../systems/BossSystem";
 import { attachEnemyAiStream, resetAiState } from "../logic/ai-state";
 // m11-split-events K3 (#15327): Sim→Render-Ereignisse — Ringpuffer (phaser-frei) + Konsum-Adapter.
-import { SimEventRing } from "../sim/events";
+import { SimEventRing, simWeaponIdOf } from "../sim/events";
 // m11-sim-feedback-adapter K2: Konsum-Kette (Telemetrie + Feedback) statt nur Telemetrie.
 import {
   GameRendererChain, SimEventAdapter, SimEventTelemetry, SimFeedbackRenderer,
@@ -348,7 +348,7 @@ export class Run extends Phaser.Scene implements SimFeedbackHost {
       // m11-sim-feedback-adapter K2: hit/kill-Audio wandert an den Ring-Konsum
       // (HIT → "hit", DEATH → "kill") — direkter Aufruf entfernt.
       if (killed) this.simEvents.pushDeath(this.simTick, enemy.uid, enemy.x, enemy.y);
-      else this.simEvents.pushHit(this.simTick, enemy.uid, enemy.x, enemy.y, damage);
+      else this.simEvents.pushHit(this.simTick, enemy.uid, enemy.x, enemy.y, damage, simWeaponIdOf(weaponId));
       if (enemy.boss && !killed) this.bossHitFeedback();
       // M10: Evolutions-Signatur am getroffenen Gegner (rein visuell, Throttle im FxSystem).
       this.combat.fx.spawnEvolution(weaponId, killed ? "death" : "hit", enemy.x, enemy.y);
