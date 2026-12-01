@@ -55078,27 +55078,38 @@
       "id": 34213,
       "title": "m11-look-gras-cluster K3: Nachher-Messung, Kontaktbogen, Perf",
       "description": "3 Seeds nachher 1280x720, lookmetrics-JSON, Kontaktbogen VORHER|NACHHER|Lookdev Stufe nach shots/abnahme/m11-look-gras-vergleich.png, fpsMin Tablet hoechstens 2 unter vorher, Draw-Calls +<=2, 0 JS-Fehler, AD >=4/5.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-01T23:05:50Z",
           "by": "build",
           "text": "todo → doing: K3 angenommen: Nachher-Messung 3 Posen, Kontaktbogen, Perf-A/B, AD+perf-check parallel."
+        },
+        {
+          "at": "2026-12-01T23:33:12Z",
+          "by": "build",
+          "text": "doing → review: K3: Nachher 3 Posen (green 12,2/9,9/10,1 %, edge 7,7/6,1/5,5 %, +1 Draw-Call, 0 JS-Fehler, Mesa Intel), Kontaktbogen shots/abnahme/m11-look-gras-vergleich.png, perf-check PASS (+0,04..0,15 ms, +1 Call), AD-Runden 1-4 (2/5 -> 2/5 -> 3/5 -> PASS 4/5 nach Flip-Fix). Commits 175fe6857..7464cecc8."
         }
       ],
       "created": "2026-12-01T22:11:46Z",
-      "updated": "2026-12-01T23:05:50Z"
+      "updated": "2026-12-01T23:33:12Z"
     },
     {
       "id": 34214,
       "title": "m11-look-gras-cluster K4: Doku + .lane-done",
       "description": "docs/lanes/m11-look-gras-cluster.md vollstaendig (Zahlen vorher/nachher, Abweichungen begruendet, Einbau-Bedarf main.ts), .lane-done mit 5-10 Zeilen + teamchat-Kernzahlen. Abnahme: build/tsc/test gruen, Doku committed.",
-      "column": "todo",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T23:33:12Z",
+          "by": "build",
+          "text": "todo → review: K4: docs/lanes/m11-look-gras-cluster.md vollstaendig (Vorher/Nachher, AD-Runden, Trade-offs, offene Punkte, Folgekarte #34516), .lane-done committed, Suite 6113/6113 + build rc=0. Commit 51fc1b81a."
+        }
+      ],
       "created": "2026-12-01T22:11:46Z",
-      "updated": "2026-12-01T22:11:46Z"
+      "updated": "2026-12-01T23:33:12Z"
     },
     {
       "id": 34516,
