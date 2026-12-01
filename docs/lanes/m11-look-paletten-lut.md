@@ -172,8 +172,9 @@ entsättigte Bodenquelle — Hebel 1 (Relief/Komposition) und Hebel 2
 (Toon-Lichtbänder, Albedo neutral + warmes Licht) machen daraus Moorbraun;
 dann landet derselbe LUT-Bau auf 15/16 statt 29.
 
-**Dither-Sweep zur Frage „mehr Dither gegen die Fläche?"** (dieselbe Quelle,
-offline mit identischer LUT, 3 Läufe):
+**Dither-Sweep zur Frage „mehr Dither gegen die Fläche?"** (K1, dieselbe Quelle,
+offline mit identischer LUT, 3 Läufe — **überholt durch AD R1: 0,03 zeigt ein
+sichtbares 4×4-Gitter, R2 senkt auf 0,01, siehe K2**):
 
 | Dither | palette_pct | value_steps | flat_run_pct | edge_pct |
 |---|---|---|---|---|
@@ -216,7 +217,7 @@ Hue-Tabelle — kein Vertrag). Geprüft:
 | `?lut=0` schaltet ab, Default an | „?lut=0 …" | true/false wie fixiert |
 | Dither 0,01 + LUT sind der LETZTE Schritt | Composite-Tests | `0.01` im Shader, kein `0.03`; grain < lut < gl_FragColor |
 
-### R2-Nachbesserung nach AD R1 (FAIL 2/5) — zwei belegte Mängel
+### R2/R3-Nachbesserung nach AD R1 (FAIL 2/5) und R2 (FAIL 2,5/5) — belegte Mängel
 
 **Mangel 1: echte Gegner-Albedo kippte auf Orange.** Die K1-Margin-Regel
 (`dBlut < 0,6·dWelt`) war nur an Bildfarben kalibriert. Die gemessene
@@ -227,16 +228,25 @@ anders. Ersatz: **Hue-Band** statt Abstand.
 
 | Quelle (gemessen) | OKLab-Hue | Chroma | Entscheidung |
 |---|---|---|---|
-| Bat-Albedo `#9c3e49` | 15,9° | 0,126 | **Blut** (25/24) |
+| Bat-Albedo `#9c3e49` (auch 70 % / 50 % Licht) | 15,9° / 15,3° / 15,6° | 0,126 / 0,094 / 0,071 | **Blut** (25/24) |
 | crimson / hotRed / bloodNight | 19,7° / 27,3° / 3,1° | 0,17 / 0,18 / 0,07 | **Blut** |
-| fleshWarm (Palette 27) | 35,8° | 0,149 | **Blut** (27) |
+| Rost-Albedo der Props `rgb(81,23,9)` | 34,7° | 0,090 | Welt (17) — **AD-R2-Leck** |
+| entsättigtes Rostbraun `rgb(95,60,56)` | 26,7° | 0,050 | Welt — **AD-R2-Leckrest** |
 | emberDark / emberBrown / emberOrange | 38,6° / 39,2° / 42,0° | 0,07–0,14 | Welt (15/16/17) |
 | flame / amber / Pool / Prop / Boden / Moos | 50,6° / 74,2° / 64–78° / 75° / 107° / 140° | — | Welt |
 
-Regel: `C ≥ 0,045` **und** (`h ≤ 36°` oder `h ≥ 335°`) → nächster Blut-Ton,
-sonst nächster Welt-Ton (`paletteLut.ts` `isBloodHue`, `BLOOD_HUE_*`). Der
-Rotkeil umfasst 16,9 % der LUT-Zellen (5 550 von 32 768) — reine Rot-/Pink-
-Töne; im Weltbild betroffen: 0,18 % der Pixel.
+Regel (final): `C ≥ 0,06` **und** (`h ≤ 31°` oder `h ≥ 335°`) → nächster
+Blut-Ton, sonst nächster Welt-Ton (`paletteLut.ts` `isBloodHue`,
+`BLOOD_HUE_MAX 31` / `BLOOD_HUE_MIN 335` / `BLOOD_CHROMA_MIN 0,06`).
+Zwei Runden, je mit Messung:
+- R2 (36° / 0,045) fing die Bat, leckte aber **4 341 Rost-Pixel** (0,47 % des
+  Weltbildes, ohne sichtbare Gegner) — AD R2: „genau der Fehler, den die
+  Margin verhindern sollte, nur umgedreht".
+- R3 (31° / 0,06): gemessene Rost-Quellen liegen bei Hue 32,6–35,1° bzw.
+  Chroma 0,045–0,052 → außerhalb; alle Gegner-Rots bleiben drin.
+  Weltbild-Leck: **266 px = 0,029 %** (von 4 341), der Rest sind
+  Dither-Kantensprenkel auf einer Rost-Planke (4×-Crop geprüft).
+Der Rotkeil umfasst 15,0 % der LUT-Zellen (4 926 von 32 768).
 
 **Mangel 2: Dither 0,03 zeigte ein 4×4-Bayer-Gitter** auf der 68-%-Fläche
 (0,03 ≈ eine LUT-Zelle bei 1/31 = 0,032). Offline-Sweep mit identischer LUT
@@ -258,12 +268,17 @@ Gewählt: **0,01** (AD-Empfehlung 0,005–0,01; Kompromiss gegen Banding).
 `__lf3dPost.setLutEnabled(on)` (neuer Laufzeit-Schalter, Muster
 `setRewardBandEnabled`) erlaubt A/B **im selben Frame** statt zweier Läufe:
 `~/tmp/m11-look-paletten-lut/redlive.mjs`, t = 20,02 s (an) / 20,35 s (aus)
-= 20 Frames Abstand, gleicher Seed 90210, 1024 Gegner, 0 JS-Fehler.
+= 20 Frames Abstand (Kamera folgt dem Spieler, NCC der Luma-Karten 0,88 —
+für Rot-Zählung ausreichend, AD-Hinweis), gleicher Seed 90210, 1024 Gegner,
+0 JS-Fehler. Werte mit der finalen Regel (31° / 0,06):
 
 | Bild (t ≈ 20 s) | exakte Blut-Pixel (23–27) | Rot-Anteil (lockere Maske) |
 |---|---|---|
-| LUT **an** | **1 622** (0,18 %) | 4,26 % |
-| LUT **aus** | 0 | 3,15 % |
+| LUT **an** | **99** (0,011 %) | 4,21 % |
+| LUT **aus** | 0 | 3,36 % |
+
+(Zwischenstand R2 mit 36°/0,045: 1 622 Blut-Pixel — die waren zu ~90 %
+Rost-Leck, nicht Gegner.)
 
 Die roten Elemente (Bat-/Gegner-Pixel, rote Props) sind mit LUT **rot**, ohne
 LUT orange-braun; rotbraune Props bleiben `emberBrown` (kein „roter Teppich",
@@ -293,9 +308,9 @@ convert <bild>.png -format %c histogram:info:- | sort -rn | head
 
 | Beleg | Pfad |
 |---|---|
-| Nachher-Shots 3 Seeds R2 (1280×720, Welt ohne HUD) | `~/games/.evidence/m11-look-paletten-lut/after2-<seed>-seed<seed>-world.png` + `after2-<seed>.json` |
-| Nachher-Shots R1 (Dither 0,03, vor R2) | `~/games/.evidence/m11-look-paletten-lut/after-<seed>-…-world.png` |
-| Rot-A/B im SELBEN Frame (LUT an/aus) | `~/games/.evidence/m11-look-paletten-lut/redlive-lut-{an,aus,an2}.png` |
+| Nachher-Shots 3 Seeds final (1280×720, Welt ohne HUD) | `~/games/.evidence/m11-look-paletten-lut/after4-<seed>-seed<seed>-world.png` + `after4-<seed>.json` |
+| Nachher-Shots R2 / R1 (Zwischenstände) | `after2-…` / `after-…` (Dither 0,03) |
+| Rot-A/B im SELBEN Frame (LUT an/aus, final) | `~/games/.evidence/m11-look-paletten-lut/red31b-lut-{an,aus,an2}.png` |
 | Vorher-Shots 3 Seeds | `~/games/.evidence/m11-look-paletten-lut/before-<seed>-…-world.png` |
 | Rot-Kontrollen t=40 s (`?lut=0` / LUT an) | `red40-nolut-*` / `red40-*` |
 | **Kontaktbogen VORHER \| NACHHER \| Vorbild Stufe 3** | `shots/abnahme/m11-look-lut-vergleich.png` (in git) |
@@ -304,17 +319,19 @@ convert <bild>.png -format %c histogram:info:- | sort -rn | head
 **Kontaktbogen:** `montage -label … before-90210-…-world.png after-90210-…-world.png
 ~/games/.lookdev/shots/lookdev-stage3.png -tile 3x1 -geometry 640x360+6+6`.
 
-### R2-Messung (3 Seeds, nach Hue-Band + Dither 0,01)
+### Finale Messung (3 Seeds, Hue-Band 31°/0,06 + Dither 0,01)
 
 ```json
-{"seed":90210,"palette_pct":100.0,"luma_mean":52.5,"focal_ratio":1.14,"warm_pct":5.8,"green_pct":74.5,"value_steps":3,"edge_pct":2.0,"flat_run_pct":44.9}
-{"seed":90211,"palette_pct":100.0,"luma_mean":52.4,"focal_ratio":1.13,"warm_pct":5.8,"green_pct":74.7,"value_steps":3,"edge_pct":2.0,"flat_run_pct":45.6}
-{"seed":90212,"palette_pct":100.0,"luma_mean":52.4,"focal_ratio":1.13,"warm_pct":5.7,"green_pct":74.7,"value_steps":3,"edge_pct":1.9,"flat_run_pct":45.5}
+{"seed":90210,"palette_pct":100.0,"luma_mean":52.5,"focal_ratio":1.14,"warm_pct":6.2,"green_pct":74.5,"value_steps":3,"edge_pct":2.0,"flat_run_pct":45.2}
+{"seed":90211,"palette_pct":100.0,"luma_mean":52.4,"focal_ratio":1.13,"warm_pct":6.2,"green_pct":74.5,"value_steps":3,"edge_pct":2.0,"flat_run_pct":45.2}
+{"seed":90212,"palette_pct":100.0,"luma_mean":52.4,"focal_ratio":1.13,"warm_pct":6.2,"green_pct":74.5,"value_steps":3,"edge_pct":1.9,"flat_run_pct":45.0}
 ```
 
-Gegenüber R1 (Dither 0,03): `flat_run` 47,4 → 45,5, `luma` 53,1 → 52,4 (kein
-Gitter mehr, s. 4×-Crop in K2). `drawCalls` 36–38, 0 JS-Fehler, Renderer Mesa
-Intel. Seed 90210 meldet `seedPatched:false` (er IST der Default-Seed 90210).
+Gegenüber R1 (Dither 0,03): `flat_run` 47,4 → 45,2, `luma` 53,1 → 52,5 (kein
+Gitter mehr, s. 4×-Crop in K2). Blut-Pixel im Weltbild (ohne sichtbare
+Gegner): 4 341 (R2) → **266–283 (0,029–0,031 %)**. `drawCalls` 36–38,
+0 JS-Fehler, Renderer Mesa Intel. Seed 90210 meldet `seedPatched:false`
+(er IST der Default-Seed 90210).
 
 ### Schalter-A/B `?lut=0` (Gate: liefert das Vorher-Bild)
 
@@ -379,13 +396,14 @@ korrekt implementiert; die Bildwirkung hängt an Hebel 1/2 (Relief, Toon-Licht).
 | Metrik | VORHER (Spiel) | NACHHER (LUT) | Lookdev Stufe 3 | Gate | Urteil |
 |---|---|---|---|---|---|
 | `palette_pct` | 0,0 | **100,0** | 100,0 | ≥ 99 | **PASS** |
-| `luma_mean` | 56,2 | 53,1 | 32,5 | ≥ 45 | PASS (eigene Reserve; Vorbild ist dunkler) |
+| `luma_mean` | 56,2 | 52,5 | 32,5 | ≥ 45 | PASS (eigene Reserve; Vorbild ist dunkler) |
 | `value_steps` | 5 | 3 | 3 | ≥ 4 | **FAIL** (wie Vorbild 3 — Wertstruktur der Quelle) |
-| `warm_pct` | 5,7 | 5,9 | 7,7 | 4–12 | PASS |
-| `green_pct` | 3,9 | 76,0 | 38,5 | — | Befund: Fläche kippt auf Moosgrün |
+| `warm_pct` | 5,7 | 6,2 | 7,7 | 4–12 | PASS |
+| `green_pct` | 3,9 | 74,5 | 38,5 | — | Befund: Fläche kippt auf Moosgrün |
 | `edge_pct` | 1,2 | 2,0 | 4,2 | — | Befund: Quelle hat wenig Kanten |
-| `flat_run_pct` | 0,0 | 47,4 | 3,2 | — | **FAIL**: 68 % der Fläche = ein Ton (`mossDark`) |
-| Rot-Anteil | 2,52 % | 3,24 % | — | ≥ Vorher − 2 pp | PASS |
+| `flat_run_pct` | 0,0 | 45,2 | 3,2 | — | **FAIL**: 67 % der Fläche = ein Ton (`mossDark`) |
+| Rot-Anteil | 2,52 % | 3,36 % | — | ≥ Vorher − 2 pp | PASS |
+| Blut-Leck im Weltbild (ohne Gegner) | — | 0,029 % | — | ~0 | PASS (R2: 0,47 %) |
 | Draw-Calls | 38 | 38 | — | ≤ +2 | PASS |
 | JS-Fehler | 0 | 0 | — | 0 | PASS |
 
