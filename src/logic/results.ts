@@ -1,5 +1,6 @@
 import { weaponDef, isEvolutionWeapon } from "../data/weaponIds";
 import { EVOLUTIONS } from "../data/evolutions";
+import { C, PAL } from "../palette";
 import { wrapNameLines } from "./text";
 
 export interface DamageEntry {
@@ -79,6 +80,178 @@ export const RESULTS_GRID = {
   legendSwatchPadX: 2,
   legendEntryGap: 8,
 } as const;
+
+/**
+ * Kontrast-Tinten des Ergebnis-Screens (m11-ui-results-kontrast). Die Szene
+ * liest ausschliesslich diese Werte — keine Farb-Literale im Szenen-Code.
+ * Der Test (tests/m11-ui-results-kontrast.test.ts) pinnt die Farb-IDs, die
+ * Probe liest denselben Report ueber `resultsInkReport()` aus `proof().contrast`
+ * und rechnet ihn unabhaengig nach (zwei Quellen, s. Lane-Doku).
+ */
+export type ResultsInkKey = keyof typeof C;
+
+export interface ResultsInkSpec {
+  /** Fusszeile "ENTER/PFEILE ODER MAUS" (liegt unter dem Panel auf dem Backdrop). */
+  footer: ResultsInkKey;
+  footerAlpha: number;
+  /** 1-px-Spaltentrennlinie zwischen Werte-/Balkenspalte. */
+  divider: ResultsInkKey;
+  dividerAlpha: number;
+  /** Flaeche des UNGEFUELLTEN Balkenrests (Track). */
+  trackSurface: ResultsInkKey;
+  trackSurfaceAlpha: number;
+  /** 1-px-Kante um den Track; macht die Tracklaenge bei 640 sichtbar. */
+  trackRim: ResultsInkKey | null;
+  fillBasis: ResultsInkKey;
+  fillEvolution: ResultsInkKey;
+  /** Fuell-Alpha der Balken UND der Legenden-Swatches (muessen identisch sein). */
+  fillAlpha: number;
+  panel: ResultsInkKey;
+  panelAlpha: number;
+  /** Kamera-Hintergrund hinter dem Panel (Vignette-Basis). */
+  backdrop: ResultsInkKey;
+}
+
+export const RESULTS_INK: ResultsInkSpec = {
+  footer: "fog",
+  footerAlpha: 1,
+  divider: "nightMid",
+  dividerAlpha: 1,
+  trackSurface: "nightMid",
+  trackSurfaceAlpha: 0.9,
+  trackRim: null,
+  fillBasis: "lantern",
+  fillEvolution: "paleMist",
+  fillAlpha: 0.95,
+  panel: "night",
+  panelAlpha: 0.96,
+  backdrop: "nightDeep",
+};
+
+/** WCAG-Kontrast-Gates, VOR der Messung festgeschrieben (Lane-Doku K1). */
+export const RESULTS_CONTRAST_GATES = { surface: 3, fill: 4.5 } as const;
+
+export type RGB = readonly [number, number, number];
+
+export function hexToRgb(hex: number): RGB {
+  return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+}
+
+function channelToLinear(value: number): number {
+  const c = value / 255;
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+export function rgbToHex(rgb: RGB): string {
+  return "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+}
+
+/** Relative Leuchtdichte nach WCAG 2.x (0 = schwarz, 1 = weiss). */
+export function relativeLuminance(rgb: RGB): number {
+  return 0.2126 * channelToLinear(rgb[0]) +
+    0.7152 * channelToLinear(rgb[1]) +
+    0.0722 * channelToLinear(rgb[2]);
+}
+
+/** WCAG-Kontrastverhaeltnis 1..21 (reihenfolge-unabhaengig). */
+export function contrastRatio(a: RGB, b: RGB): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  const hi = Math.max(la, lb);
+  const lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Alpha-Komposition in sRGB (so blendet die GPU ohne Farbraumwechsel). */
+export function compositeOver(top: RGB, alpha: number, bottom: RGB): RGB {
+  return [
+    top[0] * alpha + bottom[0] * (1 - alpha),
+    top[1] * alpha + bottom[1] * (1 - alpha),
+    top[2] * alpha + bottom[2] * (1 - alpha),
+  ];
+}
+
+export interface ResultsInkReport {
+  /** Verwendete Tinten als Hex + Alpha (Quelle fuer die unabhaengige Probe). */
+  spec: {
+    footer: string; footerAlpha: number;
+    divider: string; dividerAlpha: number;
+    trackSurface: string; trackSurfaceAlpha: number;
+    trackRim: string | null;
+    fillBasis: string; fillEvolution: string; fillAlpha: number;
+    panel: string; panelAlpha: number; backdrop: string;
+  };
+  /** Kompositierte Flaechen, auf denen gemessen wird. */
+  surfaces: { panel: string; track: string; backdrop: string };
+  ratios: {
+    footerOnPanel: number;
+    footerOnBackdrop: number;
+    dividerOnPanel: number;
+    trackOnPanel: number;
+    trackRimOnPanel: number | null;
+    fillBasisOnTrack: number;
+    fillEvolutionOnTrack: number;
+  };
+  thresholds: { surface: number; fill: number };
+  gates: { footer: boolean; divider: boolean; track: boolean; fill: boolean };
+  pass: boolean;
+}
+
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/**
+ * Kontrast-Report des Ergebnis-Screens: alle drei in der Lane gemeldeten
+ * Lesbarkeits-Maengel (Fusszeile, Spaltentrennlinie, Balken-Track) plus die
+ * Balkenfuellung gegen die Track-Flaeche — dieselbe Rechnung fuer Szene,
+ * Test und Probe.
+ */
+export function resultsInkReport(): ResultsInkReport {
+  const ink = RESULTS_INK;
+  const hexOf = (key: ResultsInkKey) => "#" + PAL[C[key]].toString(16).padStart(6, "0");
+  const panelSurface = compositeOver(hexToRgb(PAL[C[ink.panel]]), ink.panelAlpha, hexToRgb(PAL[C[ink.backdrop]]));
+  const trackSurface = compositeOver(hexToRgb(PAL[C[ink.trackSurface]]), ink.trackSurfaceAlpha, panelSurface);
+  const footerRgb = compositeOver(hexToRgb(PAL[C[ink.footer]]), ink.footerAlpha, panelSurface);
+  const dividerRgb = compositeOver(hexToRgb(PAL[C[ink.divider]]), ink.dividerAlpha, panelSurface);
+  const rimRgb = ink.trackRim ? hexToRgb(PAL[C[ink.trackRim]]) : null;
+  const fillRgb = (key: ResultsInkKey) =>
+    compositeOver(hexToRgb(PAL[C[key]]), ink.fillAlpha, trackSurface);
+
+  const ratios = {
+    footerOnPanel: round2(contrastRatio(footerRgb, panelSurface)),
+    footerOnBackdrop: round2(contrastRatio(footerRgb, hexToRgb(PAL[C[ink.backdrop]]))),
+    dividerOnPanel: round2(contrastRatio(dividerRgb, panelSurface)),
+    trackOnPanel: round2(contrastRatio(trackSurface, panelSurface)),
+    trackRimOnPanel: rimRgb ? round2(contrastRatio(rimRgb, panelSurface)) : null,
+    fillBasisOnTrack: round2(contrastRatio(fillRgb(ink.fillBasis), trackSurface)),
+    fillEvolutionOnTrack: round2(contrastRatio(fillRgb(ink.fillEvolution), trackSurface)),
+  };
+  const th = RESULTS_CONTRAST_GATES;
+  const gates = {
+    footer: Math.min(ratios.footerOnPanel, ratios.footerOnBackdrop) >= th.surface,
+    divider: ratios.dividerOnPanel >= th.surface,
+    track: (ratios.trackRimOnPanel ?? ratios.trackOnPanel) >= th.surface,
+    fill: Math.min(ratios.fillBasisOnTrack, ratios.fillEvolutionOnTrack) >= th.fill,
+  };
+  return {
+    spec: {
+      footer: hexOf(ink.footer), footerAlpha: ink.footerAlpha,
+      divider: hexOf(ink.divider), dividerAlpha: ink.dividerAlpha,
+      trackSurface: hexOf(ink.trackSurface), trackSurfaceAlpha: ink.trackSurfaceAlpha,
+      trackRim: ink.trackRim ? hexOf(ink.trackRim) : null,
+      fillBasis: hexOf(ink.fillBasis), fillEvolution: hexOf(ink.fillEvolution), fillAlpha: ink.fillAlpha,
+      panel: hexOf(ink.panel), panelAlpha: ink.panelAlpha, backdrop: hexOf(ink.backdrop),
+    },
+    surfaces: {
+      panel: rgbToHex(panelSurface),
+      track: rgbToHex(trackSurface),
+      backdrop: hexOf(ink.backdrop),
+    },
+    ratios,
+    thresholds: { surface: th.surface, fill: th.fill },
+    gates,
+    pass: Object.values(gates).every(Boolean),
+  };
+}
 
 export function collapseEvolutionDamage(damageByWeapon: Record<string, number>): Record<string, number> {
   const out: Record<string, number> = {};

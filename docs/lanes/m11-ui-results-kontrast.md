@@ -1,0 +1,65 @@
+# Lane m11-ui-results-kontrast — Ergebnis-Screen: drei Kontrast-Punkte + Banner (A1)
+
+Folge der heute gemergten Lane `m11-ui-results-politur` (#30761): deren AD-Abschluss
+nennt in „Offene Punkte" drei gemessene Lesbarkeits-Maengel, die im 640-Pfad (Handy)
+bei jedem Run auffallen, plus den AD-Befund A1 zum Bestwert-Banner. Diese Lane fasst
+NUR diese Punkte an — die M1–M5-Politur (Kopfblock-Raster 8 px, Wertspalte 10/11,
+Legende, Einheit K, Name→Balken 8 px) bleibt unveraendert.
+
+Bereich (Disponent): `src/scenes/Results.ts`, `src/logic/results.ts`,
+`tests/m11-ui-results-kontrast.test.ts`, `scripts/m11-ui-results-kontrast-probe.mjs`,
+`docs/lanes/m11-ui-results-kontrast.md`, `shots/abnahme/m11-ui-results-kontrast-*.png`,
+`.lane-done`. Tabu: `src/ui/**`, `src/scenes/{Title,Credits,UI}.ts`, `src/render3d/**`,
+`src/sim/**`, `GAME.md`; `tests/text-wrap.test.ts` nur lesen (26-Zeichen-Vertrag).
+
+Lane-Karten: #32363 (K1 Probe/Vorher), #32364 (K2 Fixes), #32365 (K3 Banner),
+#32366 (K4 Test), #32367 (K5 Nachher/Abnahme).
+
+## Gates — VOR der Messung festgeschrieben (K1, Skriptkopf)
+
+Gemessen wird `scripts/m11-ui-results-kontrast-probe.mjs` **offline** aus den
+eingesetzten Palette-Tinten und Alpha-Werten (kein Pixelraten), bei 640x360 und
+1280x720 mit fester Synthetik (Seed 7, Sieg/Mira, 6 Basen + 6 Entwicklungen,
+Summe 3.700.000, laengster Name `SEELENLEUCHTFEUER`) — dieselben Stats wie in
+`m11-ui-results-politur`.
+
+| Metrik | Flaechenpaar | Grenze (verbindlich) |
+|---|---|---|
+| Fusszeile | Footer-Tinte vs Panel **und** vs Backdrop | min(**2**) **>= 3:1** |
+| Spaltentrennlinie | Trennlinien-Tinte vs Panel | **>= 3:1** |
+| Balken-Track | sichtbare Track-Kante vs Panel (`trackRim`; ohne Kante die Track-Flaeche) | **>= 3:1** |
+| Balkenfuellung | `lantern` **und** `paleMist` vs Track-Flaeche | min >= **4,5:1** |
+
+Nebengates: 0 JS-Fehler, Renderer nicht SwiftShader, Banner-Text `<= 26` Zeichen
+und vollstaendig in der 164-px-Box, Szene-Report == unabhaengige Probe-Rechnung
+(Delta <= 0,02). Eine Wiederholung ist erlaubt, dann gilt der Wert.
+
+Panel-Flaeche = `night` (0x101724) @ 0,96 ueber `nightDeep` (0x0a0e16) → **#101724**;
+Track-Flaeche = `nightMid` @ 0,9 darueber; Fusszeile liegt unter dem Panel auf dem
+Backdrop (Kamera `nightDeep`), deshalb wird sie gegen BEIDE Flaechen geprueft.
+
+## K1 — VORHER (#32363, Commit 1)
+
+`node scripts/m11-ui-results-kontrast-probe.mjs --tag before` — 2 Laeufe (640x360,
+1280x720), Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+0 JS-Fehler, beide Laeufe in jeder Zahl gleich:
+
+| Metrik | Tinte (Ist) | VORHER | Grenze | Urteil |
+|---|---|---|---|---|
+| Fusszeile | `fog` (0x4e5f6e) | **2,73:1** Panel / 2,93:1 Backdrop | >= 3 | **FAIL** |
+| Spaltentrennlinie | `nightMid` (0x17202e) | **1,10:1** | >= 3 | **FAIL** |
+| Balken-Track | `nightMid` @ 0,9 | **1,09:1** (keine Kante) | >= 3 | **FAIL** |
+| Balkenfuellung | `lantern` / `paleMist` @ 0,95 | 10,95 / 5,64 | >= 4,5 | PASS |
+| Banner A1 | `NEUER BESTWERT: ZEIT,..` | 23/26 Zeichen, 137 px in 164 px, Luft 14/13 px | <= 26, kein Clip | PASS |
+
+Die Probe reproduziert damit den AD-Befund exakt: Fusszeile **2,73:1** (identisch
+zur AD-Zahl), Trennlinie 1,10:1, Track 1,09:1. Belege (ausserhalb git):
+`~/games/.evidence/m11-ui-results-kontrast/probe-before.json` und
+`~/games/.evidence/m11-ui-results-kontrast/before/*.png`.
+
+**Instrumentierung ohne Bildaenderung:** Die Tinten stehen jetzt als
+`RESULTS_INK` (+ `resultsInkReport()`, WCAG-Helfer) in `src/logic/results.ts`;
+die Szene liest nur noch diese Werte, `proof().contrast` liefert den Report, die
+Probe rechnet ihn mit eigener WCAG-Implementierung nach (Delta 0,00). Beweis,
+dass K1 nichts umgestellt hat: `compare -metric AE` des 640er-Shots gegen
+`shots/abnahme/m11-results-politur-640x360.png` = **0**.
