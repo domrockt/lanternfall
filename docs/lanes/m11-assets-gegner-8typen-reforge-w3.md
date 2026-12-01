@@ -82,6 +82,24 @@ Gruppe H kein `rigged`; `qa.pin_share_pct` hier eintragen (< 45,99 = Warnsignal,
 | treant | | | | | | | |
 | centipede | | | | | | | |
 
+## K3 Dry-Run-Import + Bodenzeilen
+
+`node scripts/m11-gegner-8typen-import.mjs --import --types <typ> --out ~/games/.evidence/m11-assets-gegner-8typen-reforge-w3/import-dry-<typ>.json`
+(ohne `--write`; Atlas-Kopie unter `~/games/.evidence/m11-assets-gegner-8typen-import-w2/dryrun/<typ>/atlas.png`).
+Bodenzeilen = unterste Zeile mit alpha>=8 je 96-px-Zelle, Spanne je Atlas-Reihe (Vergleich: bog_rat 3-6, spider 2-6,
+skeleton 7-11, wisp 7-11).
+
+| Typ | Dry-Run rc | Atlas | TOP/BOT/SEITE | Bodenzeilen (4 Atlas-Reihen) | Bogen |
+|---|---|---|---|---|---|
+| slime | 0 | 384x384 | 0/16, 0/16, 0/16 | 6-12 \| 8-14 \| 4-10 \| 8-14 | shots/abnahme/m11-gegner-reforge-w3-slime.png |
+| horror | 0 | 384x384 | 0/16, 0/16, 0/16 | 6-13 \| 8-15 \| 4-10 \| 8-15 | shots/abnahme/m11-gegner-reforge-w3-horror.png |
+| mudling | 0 | 384x384 | 0/16, 0/16, 0/16 | 5-11 \| 4-10 \| 4-11 \| 4-10 | shots/abnahme/m11-gegner-reforge-w3-mudling.png |
+| wolf | 0 | 384x384 | 0/16, 0/16, 0/16 | 8-11 \| 4-6 \| 6-9 \| 4-6 | shots/abnahme/m11-gegner-reforge-w3-wolf.png |
+| toad | | | | | |
+| bomber | | | | | |
+| treant | | | | | |
+| centipede | | | | | |
+
 ## Karten
 
 - K1 #30807 Konzepte + Rezepte
