@@ -52914,27 +52914,38 @@
       "id": 33369,
       "title": "m11-render3d-fx-licht-ssot K3: Nachher-Probe + Bitgleichheits-Tore",
       "description": "Gleiche Probe/Gates wie K0 nach dem Refactor: Pixel-Diff <= 0,05 % je Region UND |dLuma| <= 0,5, 0 JS-Fehler, Draw-Calls +0, npx tsc --noEmit rc=0, npm run build rc=0. Belege nach shots/abnahme/m11-fx-licht-ssot-*.png + ~/games/.evidence/. Abweichung = Import-Fehler suchen, Gates NICHT lockern. Abnahme: Gate-JSON pass=true, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T19:11:42Z",
           "by": "build",
           "text": "todo → doing: Nachher-Probe + Bitgleichheits-Tore"
+        },
+        {
+          "at": "2026-12-01T19:14:48Z",
+          "by": "build",
+          "text": "doing → review: Nachher rc=0: 0 Pixel Diff (Frame + 3 Regionen, beide Aufloesungen), dLuma 0, Draw-Calls 20->20, Live-Werte identisch, tsc/build/npm test gruen. Commit 47995de32."
         }
       ],
       "created": "2026-12-01T18:49:45Z",
-      "updated": "2026-12-01T19:11:42Z"
+      "updated": "2026-12-01T19:14:48Z"
     },
     {
       "id": 33370,
       "title": "m11-render3d-fx-licht-ssot K4: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-fx-licht-ssot.md: Inventar vorher, SSOT-Stand, Ableitungstabelle PAL->Wert, Allowlist mit Grund, Vorher/Nachher-Diff, offene Punkte inkl. lights.ts-Folgebedarf (266 GLOW_SCREEN_BLEND, 387 FIREFLY_LIGHT_COLOR, 805 WISP_LIGHT_COLOR) und der Abweichung zur Abnahme-Zeile grep=1. Abnahme: Doku vorhanden, npm test gruen, .lane-done committet.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T19:14:48Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Doku + .lane-done"
+        }
+      ],
       "created": "2026-12-01T18:49:45Z",
-      "updated": "2026-12-01T18:49:45Z"
+      "updated": "2026-12-01T19:14:48Z"
     }
   ]
 }

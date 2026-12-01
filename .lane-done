@@ -1,0 +1,26 @@
+m11-render3d-fx-licht-ssot — fertig (K0-K4, 4 Commits auf Branch m11-render3d-fx-licht-ssot)
+
+Ergebnis: EIN v2-FX-Licht-SSOT `src/render3d/fxLights.ts` (FX_LIGHT_V2 mit
+pilzEmissive/mushroomMirror/geroellLicht, Ableitung Basiston PAL[C.mist] +
+benannte Hue/Sat/Level-Konstanten -> hsvToRgbHex = 0x59ffe6, Geroell als
+kuehler Material-Gain >1). props.ts/water.ts/propsGltf.ts importieren von dort,
+die 2. Kopie in water.ts und der frei stehende Gain-Tripel sind weg.
+
+BITGLEICHHEIT (Gate, beide Aufloesungen 960x540 + 1280x720):
+Frame-Diff 0 Pixel (0/518400 bzw. 0/921600), je Region (Pilz-Kappe,
+Wasser-Spiegelung, Geroell) 0 Pixel Diff und |dLuma| 0,0000, Draw-Calls
+20 -> 20, Determinismus 2x bitgleich, 0 JS-Fehler, Renderer Mesa Intel RPL-S.
+Live-Pfad (?sim=bind): Geroell 3.2/3.5/3.9 und Pilz-Emissive 0x59ffe6 /
+Intensitaet 0.9 vorher == nachher.
+
+Guard `tests/m11-fx-licht-ssot.test.ts` (12 Tests) mit Rotlauf belegt
+(0x123456 in props.ts -> FAIL, danach entfernt); Allowlist 9 Dateien/26 Werte
+mit Grund. Verifikation: tsc rc=0, npm run build rc=0, npm test
+548 Dateien / 5919 Tests gruen.
+
+Offen (Doku Abschnitt 6): lights.ts WISP_LIGHT_COLOR (3. Kopie, Datei seit
+19:16Z claimfrei), bosses.ts MOOR_QUEEN_GLOW_COLOR (4. Kopie),
+worldgen/preview/textures.ts MUSHLIGHT_*, water.ts PAL-Kopien, props-Zieltoene.
+Abweichung zur Abnahme-Zeile grep 0x59ffe6 = 1 im Claim erreicht (props/water/
+propsGltf 0, fxLights 1 Doku-Zeile), repo-weit nicht moeglich (fremde Claims).
+Belege: ~/games/.evidence/m11-render3d-fx-licht-ssot/ + shots/abnahme/.
