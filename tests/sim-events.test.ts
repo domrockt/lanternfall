@@ -273,14 +273,29 @@ describe("SimEvent.weaponId: Ring, Producer, Nicht-HIT-Determinismus, Slot-Vertr
     expect(simWeaponIdOf(undefined)).toBe(SIM_WEAPON_ID.NONE);
   });
 
-  it("(b) Produzent Run.ts setzt die Kennung aus dem Trefferpfad (Quelltext-Vertrag)", () => {
+  it("(b) Produzenten setzen die Kennung aus dem Trefferpfad (Quelltext-Vertrag)", () => {
     // Run.onHit ist Szenen-Glue (Phaser, private Closure) — nicht ohne Fenster
-    // instanziierbar. Geprueft wird daher die einzige Produktions-Push-Stelle:
-    // genau EIN pushHit im src-Baum, 6. Argument simWeaponIdOf(weaponId).
+    // instanziierbar. Geprueft wird daher die Push-Stelle im Quelltext.
+    //
+    // VERTRAGS-AENDERUNG (Lane m11-render3d-hit-live-bind K2, 2026-12-01):
+    // Seit dem HIT-Anschluss der Bind-Quelle gibt es ZWEI Produzenten —
+    // `src/scenes/Run.ts` (v1-Kampf) und `src/render3d/simEventsBridge.ts`
+    // (Render-Bruecke, schreibt `ring.pushHit` im Sink `onSimHit`, gefuettert
+    // von `simSource.emitHit` mit `simWeaponIdOf(weaponId)`). Der Pin „genau
+    // EIN Produzent" war der Vorher-Stand der Lane m11-render3d-hit-waffen-id
+    // und ist durch den belegten Funktionsloch-Fix ueberholt; die
+    // Run.ts-Zusagen (Kennung aus dem Trefferpfad, Import-Form) bleiben 1:1.
     const producers = Object.entries(modMap)
       .filter(([path]) => path.startsWith("src/"))
       .filter(([, src]) => /\.pushHit\(/.test(src));
-    expect(producers.map(([p]) => p)).toEqual(["src/scenes/Run.ts"]);
+    expect(producers.map(([p]) => p).sort()).toEqual([
+      "src/render3d/simEventsBridge.ts",
+      "src/scenes/Run.ts",
+    ]);
+    const bridgeSrc = modMap["src/render3d/simEventsBridge.ts"];
+    expect(bridgeSrc).toMatch(/onSimHit\([\s\S]{0,200}?pushHit\(/);
+    expect(bridgeSrc).toMatch(/from "\.\.\/sim\/events"/);
+    expect(bridgeSrc).toMatch(/onSimHit\([\s\S]{0,160}?weaponId/);
     const runSrc = modMap["src/scenes/Run.ts"];
     expect(runSrc).toMatch(/pushHit\([\s\S]{0,200}?simWeaponIdOf\(weaponId\)\)/);
     expect(runSrc).toContain('import { SimEventRing, simWeaponIdOf } from "../sim/events"');

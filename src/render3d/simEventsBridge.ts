@@ -42,6 +42,22 @@
  * NIEMALS die Wanduhr. Die Brücke legt `dropped`/`pushed`/`lastTick` und die
  * Emit-Zähler je Art als Messgrößen offen (Probe/Telemetrie).
  *
+ * HIT-ANSCHLUSS (Lane m11-render3d-hit-live-bind K2): Der Delta-Detektor kann
+ * Treffer NICHT sehen (er liest nur alive/Position — Schaden und Waffe kennt er
+ * nicht). Die Bind-Quelle (`simSource.ts`) kennt beides am Treffer-Ort und
+ * meldet jeden überlebten Treffer an ihre HIT-Sinks; diese Brücke meldet sich
+ * beim Bau an (`hitProducer` auf der SoA-Sicht, siehe `SimHitProducer`) und
+ * übersetzt den Sink-Aufruf 1:1 in `ring.pushHit(...)` — derselbe Ring, den der
+ * Consumer (`FxLayer.update`) je Frame drainiert. Damit erreicht der echte
+ * SimKampf des `?sim=bind`-Entry den Tile-/Tint-Pfad aus fx.ts.
+ *
+ * Der Push passiert im Sim-Schritt (`stepTick` → `stepCombat`), der immer VOR
+ * dem Drain des Frames liegt (main.ts: advance → observeTick → fx.update) —
+ * der Ring-Vertrag „kein Push während des Drains" bleibt eingehalten.
+ * Tödliche Treffer erzeugen KEIN HIT (v1-Semantik: `Run.ts:350-351` pusht bei
+ * `killed` DEATH statt HIT) — der DEATH kommt wie bisher aus dem Delta-Detektor,
+ * also keine Doppel-Emission.
+ *
  * IMPORT-GUARD: diese Datei importiert nie phaser/three (nur src/sim/**),
  * wie src/render3d/simSource.ts (Test: tests/render3d-sim-events-bridge.test.ts).
  */
@@ -55,12 +71,43 @@ import {
 } from "../sim/events";
 
 /**
+ * Empfänger eines SimKampf-Treffers (Lane m11-render3d-hit-live-bind K2).
+ * `weaponId` ist die numerische Kennung aus `src/sim/events.ts`
+ * (`simWeaponIdOf`), `index` der stabile Enemy-Slot (uid), `damage` in
+ * v1-HP-Einheiten. Aufruf erfolgt im Sim-Schritt — Implementierungen dürfen
+ * nicht allokieren und nicht drainieren.
+ */
+export interface SimHitSink {
+  onSimHit(tick: number, index: number, x: number, y: number, damage: number, weaponId: number): void;
+}
+
+/**
+ * Produzenten-Seite des HIT-Anschlusses: die Bind-Quelle (`simSource.ts`)
+ * bietet diese beiden Methoden an. Angemeldete Sinks bekommen JEDEN
+ * überlebten Treffer genau einmal (keine Doppel-Emission, kein Treffer ohne
+ * Sink-Aufruf).
+ */
+export interface SimHitProducer {
+  addHitSink(sink: SimHitSink): boolean;
+  removeHitSink(sink: SimHitSink): boolean;
+}
+
+/**
+ * Strukturelle Träger-Form der SoA-Sicht: `SimBindSource` hängt ihren
+ * HIT-Produzenten als eigene Eigenschaft an `simView.enemies` (das Objekt, das
+ * `main.ts` der Brücke übergibt). So findet die Brücke den Produzenten OHNE
+ * Verdrahtungs-Zeile in main.ts (Claim-Grenze dieser Lane). Fehlt die
+ * Eigenschaft (reine Test-SoA, Fremdquelle), bleibt der HIT-Pfad aus.
+ */
+export type HitProducerCarrier = { hitProducer?: SimHitProducer | null };
+
+/**
  * Ereignisbrücke: Delta-Detektor über die SoA-Sicht → SimEventRing.
  *
  * Verbrauch (Paar-Job fx-layer): je Tick `observeTick(quelle.tickNow())`
  * NACH dem Sim-Schritt, danach `ring.drain(handler)` (oder `drain`).
  */
-export class SimEventsBridge {
+export class SimEventsBridge implements SimHitSink {
   /** Drain-fertiger Ereignisring (Vertrag src/sim/events.ts). */
   readonly ring: SimEventRing;
 
@@ -82,6 +129,10 @@ export class SimEventsBridge {
   /** Emit-Zähler je Art (Telemetrie — seit Brücken-Konstruktion). */
   spawnsEmitted = 0;
   deathsEmitted = 0;
+  /** HIT-Emit-Zähler (Lane m11-render3d-hit-live-bind, Telemetrie). */
+  hitsEmitted = 0;
+  /** Am HIT-Produzenten der Quelle angemeldet? (Anschluss-Status, Probe). */
+  hitAttached = false;
 
   constructor(enemies: EnemyCoreArrays, ring: SimEventRing = new SimEventRing(DEFAULT_SIM_EVENT_CAPACITY)) {
     this.enemies = enemies;
@@ -91,6 +142,31 @@ export class SimEventsBridge {
     this.prevX = new Float64Array(cap);
     this.prevY = new Float64Array(cap);
     this.prevElite = new Uint8Array(cap);
+    // HIT-Anschluss (K2): meldet sich beim Produzenten der Quelle an, falls die
+    // SoA-Sicht einen trägt (Bind-Quelle). Reine Test-/Fremd-SoA: kein Effekt.
+    const producer = (enemies as EnemyCoreArrays & HitProducerCarrier).hitProducer;
+    if (producer && typeof producer.addHitSink === "function") {
+      this.hitAttached = producer.addHitSink(this);
+    }
+  }
+
+  /**
+   * SimKampf-Treffer (Sink-Vertrag): EIN überlebter Treffer → EIN HIT-Ereignis
+   * im Ring, tick-genau gestempelt (SIM-Tick aus der Quelle, keine Wanduhr).
+   * Wird im Sim-Schritt aufgerufen (vor dem Drain des Frames) — kein Push
+   * während des Drains, keine Allokation (Ring-Slot wird überschrieben).
+   */
+  onSimHit(tick: number, index: number, x: number, y: number, damage: number, weaponId: number): void {
+    this.ring.pushHit(tick, index, x, y, damage, weaponId);
+    this.hitsEmitted++;
+  }
+
+  /** HIT-Anschluss lösen (Szenen-Reset/Tests; ohne Anschluss ein No-op). */
+  detachHitSink(): void {
+    if (!this.hitAttached) return;
+    const producer = (this.enemies as EnemyCoreArrays & HitProducerCarrier).hitProducer;
+    producer?.removeHitSink(this);
+    this.hitAttached = false;
   }
 
   /** Überlaufzähler des Rings (Messsignal, seit Ring-Konstruktion). */
