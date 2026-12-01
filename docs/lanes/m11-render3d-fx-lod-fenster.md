@@ -270,3 +270,17 @@ Waffen-/Evo-Signaturen (gepinnte Verträge und AD-Abnahmen anderer Lanes:
 Evo-Formen, Kem-Sättigung, Strichel-Lesbarkeit). Das braucht eine eigene Karte
 mit eigener Abnahme (Evo-Kontaktbogen + Fächer neu), sonst kippt eine
 Nebenwirkung unbemerkt viele bereits abgenommene Effekte.
+
+## Merge nach main (2026-12-01)
+
+- Rebase auf main vor dem Merge (nötig: Basis lag 67 Commits zurück); Konflikte nur in
+  `.opencode/board.json` (main behalten, Karten danach per `board_add` neu angelegt) und `.lane-done`
+  (Mergesignal, nicht übernommen).
+- Merge-Commit `e6b0c985`, `git merge-base --is-ancestor m11-render3d-fx-lod-fenster main` rc=0.
+  Auf main: `npm run build` rc=0, `npx vitest run` 517 Dateien / 5447 Tests grün (2 Läufe in Folge).
+- Kontroll-Screenshots `shots/merge-m11-render3d-fx-lod-fenster-check-960.png` und `-check-1280.png`
+  (Sidecars mitcommittet), 0 JS-Fehler, kein schwarzes Spielfeld.
+- **Messfalle für künftige Merge-Checks:** `shot.mjs` mit Default-`--wait 700` fängt die v1-Welt
+  manchmal mitten im Chunk-Bake (große schwarze Flächen, harte Rechteckkanten). Mit `--wait 4000`
+  ist dasselbe Bild vollständig gefüllt; der Pre-Merge-Commit `15397526` zeigt dasselbe Verhalten.
+  Kein Merge-Regress, aber vor einem Revert erst mit `--wait 4000` gegenprüfen.
