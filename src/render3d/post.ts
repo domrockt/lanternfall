@@ -509,6 +509,8 @@ export const postTimeHook = {
   setRewardBandEnabled: null as ((on: boolean) => void) | null,
   /** Laufzeit-Schalter des Closeup-Bands (A/B im selben Build). */
   setChestExpoEnabled: null as ((on: boolean) => void) | null,
+  /** Werte-Suchlauf der Probe (fester Kandidatensatz, K2). */
+  setChestExpoTuning: null as ((gain: number, bloomCut: number) => void) | null,
 };
 
 /** Probe-Override `?daynight=<simSeconds>` — friert die Kurve für Belege (null = live). */
@@ -1007,6 +1009,8 @@ uniform float uRewardOn;      // Reward-Band: 1 = Truhe im Reward-Fenster, sonst
 uniform vec2 uChestExpoCenter;  // Closeup-Band: Screen-UV der Truhen-Mitte
 uniform float uChestExpoRadius; // Closeup-Band: UV-Radius (y-Achse), 0 = aus
 uniform float uChestExpoOn;     // Closeup-Band: 1 = Truhe im Closeup-Reward-Fenster
+uniform float uChestExpoGain;   // Closeup-Band: linearer Belichtungs-Gain (CHEST_EXPO.gain)
+uniform float uChestExpoBloomCut; // Closeup-Band: entfernter Bloom-Anteil (CHEST_EXPO.bloomCut)
 varying vec2 vUv;
 
 float hash12(vec2 p) {
@@ -1051,8 +1055,8 @@ void main() {
   float cbInner = uChestExpoRadius * ${(1 - CHEST_EXPO.softEdge).toFixed(2)};
   float cbMask = (1.0 - smoothstep(cbInner, uChestExpoRadius, cbD)) * uChestExpoOn;
   if (cbMask > 0.0) {
-    color -= bloomAdd * (cbMask * ${CHEST_EXPO.bloomCut.toFixed(2)});
-    color *= mix(vec3(1.0), vec3(${CHEST_EXPO.gain.toFixed(2)}), cbMask);
+    color -= bloomAdd * (cbMask * uChestExpoBloomCut);
+    color *= mix(vec3(1.0), vec3(uChestExpoGain), cbMask);
   }
 
   // linear → sRGB (Szene wurde linear in die RT gerendert). K2 dieser Lane:
@@ -1295,6 +1299,7 @@ export class PostPipeline {
     // K2 dieser Lane: zusätzlich der Reward-Band-Schalter (A/B im selben Build).
     postTimeHook.setRewardBandEnabled = (on: boolean) => this.setRewardBandEnabled(on);
     postTimeHook.setChestExpoEnabled = (on: boolean) => this.setChestExpoEnabled(on);
+    postTimeHook.setChestExpoTuning = (g: number, b: number) => this.setChestExpoTuning(g, b);
     postTimeHook.chestExpoKeep = CHEST_EXPO.bloomCut;
     try {
       (window as unknown as Record<string, unknown>).__lf3dPost = postTimeHook;
@@ -1386,6 +1391,8 @@ export class PostPipeline {
         uChestExpoCenter: { value: new THREE.Vector2(0.5, 0.5) },
         uChestExpoRadius: { value: 0.0 },
         uChestExpoOn: { value: 0.0 },
+        uChestExpoGain: { value: CHEST_EXPO.gain },
+        uChestExpoBloomCut: { value: CHEST_EXPO.bloomCut },
       },
       depthTest: false,
       depthWrite: false,
@@ -1432,6 +1439,15 @@ export class PostPipeline {
 
   get isChestExpoEnabled(): boolean {
     return this.chestExpoEnabled;
+  }
+
+  /** Belichtungs-Tuning des Closeup-Bands (K2): NUR für den Werte-Suchlauf der
+   *  Probe (fester Kandidatensatz, danach als Default in CHEST_EXPO gebacken).
+   *  Laufzeit-Werte, keine Spiel-Verhaltensänderung. */
+  setChestExpoTuning(gain: number, bloomCut: number): void {
+    const u = (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms;
+    if (Number.isFinite(gain)) u.uChestExpoGain.value = Math.min(1, Math.max(0.2, gain));
+    if (Number.isFinite(bloomCut)) u.uChestExpoBloomCut.value = Math.min(1, Math.max(0, bloomCut));
   }
 
   /**
