@@ -19,7 +19,7 @@
 // Aufruf: node scripts/m11-atlas-ktx2-bake.mjs [--dist dist] [--edge 2304]
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
@@ -283,6 +283,116 @@ function writeKtx2(vkFormat, blockW, blockH, w, h, levelsRaw) {
   return Buffer.concat([header, Buffer.concat(levelIndex), dfd, Buffer.concat(aligned)]);
 }
 
+// --- Bind-Verifikation (K3 der Lane atlas-ktx2-rebake) -----------------------
+// Der vorhandene VRAM-Probe (scripts/m11-atlas-vram-probe.mjs) liest den Atlas
+// unmittelbar nach dem Sheet-Bind und sieht den asynchronen ASTC-Tausch daher
+// nicht (Race, belegt 01.12.: RGBA8 gemeldet, 0,6 s spaeter ASTC im Hook).
+// Diese Pruefung wartet auf window.__lf3dBillboardAtlas.compressed und belegt
+// damit, was der Default-Pfad wirklich bindet: Format, Kante, Level-Bytes,
+// 0 404, 0 JS-Fehler, Renderer. Aufruf NACH 'npm run build' (dist mit frischem
+// ktx2/manifest): node scripts/m11-atlas-ktx2-bake.mjs --verify-bind [--out f]
+async function verifyBind() {
+  const outPath = arg("out", resolve(EVIDENCE, "verify-bind.json"));
+  if (!existsSync(`${DIST}/render3d/index.html`)) {
+    console.error(`FEHLER: ${DIST}/render3d/index.html fehlt — erst 'npm run build'.`);
+    process.exit(1);
+  }
+  const rep = {
+    script: "scripts/m11-atlas-ktx2-bake.mjs --verify-bind",
+    at: new Date().toISOString(),
+    url: null,
+    rendererString: null,
+    rendererValid: false,
+    astcSupported: null,
+    sheetsReady: false,
+    realCount: null,
+    edge: null,
+    bound: null, // { format, block, bytes, levels } — gesetzt NUR bei komprimierter Textur
+    isCompressedTexture: false,
+    consoleInfo: [],
+    notFound: [],
+    jsErrors: [],
+    waitMs: null,
+    pass: false,
+  };
+  const port = 6600 + Math.floor(Math.random() * 300);
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", DIST], { stdio: "ignore" });
+  const base = `http://127.0.0.1:${port}`;
+  rep.url = `${base}/render3d/index.html?sim=bind`;
+  try {
+    const { chromium } = await loadPlaywright();
+    const browser = await chromium.launch({ args: ["--use-angle=gles-egl"] });
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+      page.on("pageerror", (e) => rep.jsErrors.push(`pageerror: ${e}`));
+      page.on("console", (m) => {
+        if (m.type() === "error") rep.jsErrors.push(`console: ${m.text()}`);
+        if (m.type() === "info" && /\[sprites\] ASTC/.test(m.text())) rep.consoleInfo.push(m.text());
+      });
+      page.on("response", (r) => { if (r.status() >= 400) rep.notFound.push(`${r.status()} ${r.url()}`); });
+      await page.goto(rep.url, { waitUntil: "load", timeout: 30000 });
+      await page.waitForFunction("window.__lf3d && window.__lf3d.rendererString", null, { timeout: 30000 });
+      rep.rendererString = await page.evaluate("window.__lf3d.rendererString");
+      rep.rendererValid = !/swiftshader|llvmpipe|software/i.test(rep.rendererString ?? "");
+      rep.astcSupported = await page.evaluate(() => {
+        const c = document.createElement("canvas").getContext("webgl2");
+        return !!(c && c.getExtension("WEBGL_compressed_texture_astc"));
+      });
+      const t0 = Date.now();
+      try {
+        await page.waitForFunction(
+          () => {
+            const A = window.__lf3dBillboardAtlas;
+            return !!(A && A.compressed && A.texture && A.texture.isCompressedTexture);
+          },
+          null,
+          { timeout: 30000, polling: 100 },
+        );
+      } catch { /* Endstand unten ehrlich lesen */ }
+      rep.waitMs = Date.now() - t0;
+      const st = await page.evaluate(() => {
+        const A = window.__lf3dBillboardAtlas || {};
+        const tex = A.texture;
+        const img = tex && tex.image;
+        return {
+          sheetsReady: A.sheetsReady === true,
+          realCount: Array.isArray(A.real) ? A.real.length : null,
+          blocks: A.blocks ?? null,
+          edge: img ? img.width : null,
+          height: img ? img.height : null,
+          isCompressedTexture: !!tex?.isCompressedTexture,
+          compressed: A.compressed ?? null,
+        };
+      });
+      rep.sheetsReady = st.sheetsReady;
+      rep.realCount = st.realCount;
+      rep.blocks = st.blocks;
+      rep.edge = st.edge;
+      rep.textureHeight = st.height;
+      rep.isCompressedTexture = st.isCompressedTexture;
+      rep.bound = st.compressed;
+      rep.pass =
+        rep.rendererValid && rep.astcSupported && rep.sheetsReady && st.isCompressedTexture &&
+        !!st.compressed && st.compressed.format === "ASTC" && rep.jsErrors.length === 0 &&
+        rep.notFound.length === 0 && st.edge === EDGE;
+    } finally {
+      await browser.close();
+    }
+  } catch (e) {
+    rep.jsErrors.push(`probe: ${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    server.kill();
+  }
+  mkdirSync(resolve(outPath, ".."), { recursive: true });
+  writeFileSync(outPath, JSON.stringify(rep, null, 2) + "\n");
+  console.log(JSON.stringify({ pass: rep.pass, out: outPath, renderer: rep.rendererString, bound: rep.bound, edge: rep.edge, notFound: rep.notFound.length, jsErrors: rep.jsErrors.length, consoleInfo: rep.consoleInfo, waitMs: rep.waitMs }, null, 2));
+  process.exit(rep.pass ? 0 : 1);
+}
+
+if (process.argv.includes("--verify-bind")) {
+  await verifyBind();
+}
+
 // --- Haupt ---------------------------------------------------------------
 const report = {
   script: "scripts/m11-atlas-ktx2-bake.mjs",
@@ -326,7 +436,11 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error" && !m.text().includes("Failed to load resource")) jsErrors.push(`console: ${m.text()}`);
   });
-  await page.goto(`${base}/render3d/index.html?sim=bind`, { waitUntil: "load", timeout: 30000 });
+  // ?noastc=1: RGBA8-Pfad erzwingen (in sprites.ts genau fuer die Bake-Extraktion
+  // vorgesehen). Seit der Re-Bake ist der Guard GUELTIG — ohne den Flag tauscht
+  // upgradeAtlasToAstc die DataTexture nach dem Sheet-Bind (~250 ms) gegen die
+  // CompressedTexture, und `image.data` waere weg (Race beim naechsten Bake).
+  await page.goto(`${base}/render3d/index.html?sim=bind&noastc=1`, { waitUntil: "load", timeout: 30000 });
   await page.waitForFunction("window.__lf3d && window.__lf3d.rendererString", null, { timeout: 15000 });
   report.rendererString = await page.evaluate("window.__lf3d.rendererString");
   await page.waitForFunction(
@@ -451,6 +565,19 @@ try {
   const vkFormat = use.bw === 6 ? 162 : 158;
   const ktx2 = writeKtx2(vkFormat, use.bw, use.bh, EDGE, EDGE, levels);
   writeFileSync(OUT_KTX2, ktx2);
+  // Sheet-Satz + Determinismus-Pins (K4-Vertrag): welcher Stand wurde gebacken?
+  // sheets = sha256 je per-Typ-atlas.png (nur lesen, nie schreiben); der Test
+  // rechnet dieselben Werte aus public/v2/enemies/*/atlas.png nach.
+  const { createHash } = await import("node:crypto");
+  const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
+  const sheetDirRoot = resolve("public/v2/enemies");
+  const sheets = {};
+  for (const entry of readdirSync(sheetDirRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const p = resolve(sheetDirRoot, entry.name, "atlas.png");
+    if (existsSync(p)) sheets[entry.name] = sha256(readFileSync(p));
+  }
+  const sheetSetSha256 = sha256(Object.keys(sheets).sort().map((t) => `${t}:${sheets[t]}`).join("\n"));
   const manifest = {
     vkFormat,
     blockW: use.bw,
@@ -462,7 +589,14 @@ try {
     checksum: report.checksum,
     bakedAt: new Date().toISOString(),
     quality: report.quality,
+    sheets,
+    sheetSetSha256,
+    ktx2Sha256: sha256(ktx2),
   };
+  // payloadSha256 = Inhalt ohne Zeitstempel: zwei Laeufe muessen denselben
+  // Wert liefern (Determinismus-Beleg, unabhaengig von bakedAt/ktx2Sha256).
+  const { bakedAt: _bakedAt, ...payload } = manifest;
+  manifest.payloadSha256 = sha256(JSON.stringify(payload));
   writeFileSync(OUT_JSON, JSON.stringify(manifest, null, 2) + "\n");
   report.bakeSeconds = +((Date.now() - t0) / 1000).toFixed(1);
   writeFileSync(resolve(EVIDENCE, "ktx2-bake-report.json"), JSON.stringify(report, null, 2) + "\n");

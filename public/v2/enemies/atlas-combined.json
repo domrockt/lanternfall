@@ -6,26 +6,26 @@
   "blocks": 6,
   "levelCount": 12,
   "compressedBytes": 7078048,
-  "checksum": 445140146,
-  "bakedAt": "2026-12-01T12:56:24.859Z",
+  "checksum": 2445819691,
+  "bakedAt": "2026-12-01T14:26:03.857Z",
   "quality": {
     "gate": "maxDiff<=16 && pctDiffOver8<=0.1 && psnr>=50 (Level 0) → 6x6, sonst 4x4",
     "candidates": {
       "6x6": {
-        "maxDiff": 165,
-        "pctDiffOver8": 2.1908,
-        "psnrDb": 39.15
+        "maxDiff": 221,
+        "pctDiffOver8": 1.8746,
+        "psnrDb": 39.42
       },
       "4x4": {
-        "maxDiff": 65,
-        "pctDiffOver8": 0.3975,
-        "psnrDb": 46.66
+        "maxDiff": 69,
+        "pctDiffOver8": 0.2882,
+        "psnrDb": 48.06
       }
     },
     "chainL0": {
-      "maxDiff": 65,
-      "pctDiffOver8": 0.3663,
-      "psnrDb": 46.93
+      "maxDiff": 56,
+      "pctDiffOver8": 0.2648,
+      "psnrDb": 48.38
     },
     "perBlock": [
       {
@@ -76,7 +76,7 @@
       {
         "block": 9,
         "maxDiff": 36,
-        "pctOver8": 0.445
+        "pctOver8": 0.133
       },
       {
         "block": 10,
@@ -85,18 +85,18 @@
       },
       {
         "block": 11,
-        "maxDiff": 41,
-        "pctOver8": 0.933
+        "maxDiff": 37,
+        "pctOver8": 0.349
       },
       {
         "block": 12,
-        "maxDiff": 42,
-        "pctOver8": 0.394
+        "maxDiff": 43,
+        "pctOver8": 0.004
       },
       {
         "block": 13,
-        "maxDiff": 35,
-        "pctOver8": 0.418
+        "maxDiff": 28,
+        "pctOver8": 0.024
       },
       {
         "block": 14,
@@ -105,23 +105,23 @@
       },
       {
         "block": 15,
-        "maxDiff": 48,
-        "pctOver8": 0.841
+        "maxDiff": 44,
+        "pctOver8": 0.1
       },
       {
         "block": 16,
-        "maxDiff": 65,
-        "pctOver8": 0.579
+        "maxDiff": 46,
+        "pctOver8": 0.161
       },
       {
         "block": 17,
-        "maxDiff": 34,
-        "pctOver8": 0.456
+        "maxDiff": 32,
+        "pctOver8": 0.116
       },
       {
         "block": 18,
-        "maxDiff": 38,
-        "pctOver8": 0.589
+        "maxDiff": 36,
+        "pctOver8": 0.111
       },
       {
         "block": 19,
@@ -180,9 +180,37 @@
       }
     ],
     "chainL1": {
-      "maxDiff": 50,
-      "pctDiffOver8": 0.6939,
-      "psnrDb": 44.53
+      "maxDiff": 56,
+      "pctDiffOver8": 0.6638,
+      "psnrDb": 44.81
     }
-  }
+  },
+  "sheets": {
+    "abom": "6931ef59fad1131dec8a60a43bcc85fa0acd9390925882df801fe82e89bf8673",
+    "banshee": "b90bf7273cbb9710ef3858faa8fe0a48ad5060534dba58073caa6e0d9e171449",
+    "bat": "1dff34e538140a7e2a342ca952707fe526493860743c6ff29c8c74f3d1ff7d6e",
+    "bog_rat": "11e88da81b098241df86bd034acfe4d907ad1be8531674dd9293ead86d28587e",
+    "bogzombie": "7cf8a521b9921597cb1fdf15daae7ded18f156957419a0663d16c30f103f239a",
+    "crow": "8a24f302149a86ffbf7c61344b160a6b38dec17f9f03239836834e6430b4730c",
+    "cultist": "5efb402a02e89184ba36024e03dcff89645b4fc04fd73a64aa49c7befcaec3c4",
+    "gargoyle": "bb7cbb1a160b7465e074a77552f40cf596ccc6efbc897752296f023ee1a4d619",
+    "ghoul": "3834ec77cfc1567580b7fbcd0b760cb71f55df6ab39391db892b0a47dfb25e5f",
+    "golem": "533cba9f02d3d27d9b249d9b70dff0872e9ab44e9da6824a08e7512f5f099b76",
+    "harpy": "d89cdabccf6410c7716c575b07875d3e001b72ca9ded35884f235fb05a986cdd",
+    "imp": "427821c3f64ce070a4a54da2619f6e08b5b78ee5eeb8d54f263cce47f460bbbf",
+    "knight": "15b30eea02892c2705792b73ec9e0042f52a9f2d86f5a2ffee8bce9d15a9c12f",
+    "lich": "34ef82afca1ed96406efe8b6851e7d14df6804180d26c36f912c947cdae1c33a",
+    "moor-queen": "0a72b25489790f8c564097da4f25706424d01a32bc427542601ba3835e8a886c",
+    "reaper_bat": "2bb281c2944243a6313485509298441ec033c7880c7c2d4c76068c5b705b2d62",
+    "scarecrow": "e170f46c8b5d1ff843ddf3560caf1669c84053be861a0bb7a8b1fa3e57a54856",
+    "skeleton": "52e563536668627ce1ac070f4edb9814e3e8335c316fcf37eee9fe6a5cac1947",
+    "spider": "c2474106f6c9f2c9a0394300759d0f4bae1d10b21d1b91a6ef222fabc44292ae",
+    "voidcaller": "a78f3c0910b29272517cc6f4581880844701db754b2770b490a179cb957199ac",
+    "wisp": "8baa257fd9860e6b126f9fa1f5ddce56aafe90818238e4de7618cca3f0b8dd47",
+    "witchling": "bfcde4c19770d1655686c27fdea337d14ce101e02d077cc1537ace5a7b8bb6fd",
+    "wraith": "28eaabd35dfdd9b15e0a6318a961c3b72320385a2b2f221f930fe6407fb84a2b"
+  },
+  "sheetSetSha256": "31c2b993448f695977f616de9114b39739ba48077d5b24666e1339f23af3c431",
+  "ktx2Sha256": "947663dcc3cd7f03d446ff1a731e4a8f8331c8f4212208eb61bfd2698c669577",
+  "payloadSha256": "d244fbbc920ed8657eeb036f03861c95a3e4b7018d4de9175b8572fbb47001b2"
 }

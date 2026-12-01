@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32573,
+  "next": 32578,
   "cards": [
     {
       "id": 1,
@@ -50812,6 +50812,96 @@
       ],
       "created": "2026-12-01T13:35:24Z",
       "updated": "2026-12-01T14:28:17Z"
+    },
+    {
+      "id": 32573,
+      "title": "m11-render3d-atlas-ktx2-rebake K1 VORHER: Ist-Zustand Default-Pfad belegen",
+      "description": "Probe auf main-Stand (w3-Sheets): Renderer RPL-S iGPU (kein SwiftShader), gebundene Textur Format+Kante, VRAM mit/ohne Mips, sheetsReady 8/8, 0 404, 0 JS-Fehler. JSON nach ~/games/.evidence/m11-render3d-atlas-ktx2-rebake/vorher.json. Abnahme: vorher.json existiert, Format=RGBA8 belegt, MB-Zahl dokumentiert.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T14:20:24Z",
+          "by": "build",
+          "text": "todo → doing: Start: Ist-Zustand Default-Pfad (main-Stand inkl. w3-Reforge)."
+        },
+        {
+          "at": "2026-12-01T14:30:29Z",
+          "by": "build",
+          "text": "doing → done: Lane m11-render3d-atlas-ktx2-rebake abgeschlossen; Beleg in docs/lanes/m11-render3d-atlas-ktx2-rebake.md"
+        }
+      ],
+      "created": "2026-12-01T14:20:21Z",
+      "updated": "2026-12-01T14:30:29Z"
+    },
+    {
+      "id": 32574,
+      "title": "m11-render3d-atlas-ktx2-rebake K2 RE-BAKE atlas-combined.ktx2+json",
+      "description": "node scripts/m11-atlas-ktx2-bake.mjs (vorhandenes Skript) aus allen aktuellen per-Typ-Sheets. Abnahme: ktx2+Manifest neu, 2. Lauf ktx2 bitgleich (SHA-256), Manifest-Checksumme passt, keine per-Typ-atlas.png geaendert (git status).",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T14:27:17Z",
+          "by": "build",
+          "text": "todo → doing: Re-Bake mit vorhandenem Skript, aller aktuellen Sheets (inkl. w3-Reforge)."
+        },
+        {
+          "at": "2026-12-01T14:30:29Z",
+          "by": "build",
+          "text": "doing → done: Lane m11-render3d-atlas-ktx2-rebake abgeschlossen; Beleg in docs/lanes/m11-render3d-atlas-ktx2-rebake.md"
+        }
+      ],
+      "created": "2026-12-01T14:20:21Z",
+      "updated": "2026-12-01T14:30:29Z"
+    },
+    {
+      "id": 32575,
+      "title": "m11-render3d-atlas-ktx2-rebake K3 NACHHER: ASTC gebunden + Hoehen-Delta",
+      "description": "Derselbe Probe-Lauf: compressed texture (compressed hook/format), Kante, MB; 8/8 Sheets, 0 404, 0 JS-Fehler; Sichtbar-Hoehe je Typ Delta 0,000 %; Vergleichs-Shot vorher/nachher. Abnahme: ASTC<=8MB (Mips<=10MB), Delta 0,000 %, Pixel-Diff <=0,5 %.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T14:30:29Z",
+          "by": "build",
+          "text": "todo → done: Lane m11-render3d-atlas-ktx2-rebake abgeschlossen; Beleg in docs/lanes/m11-render3d-atlas-ktx2-rebake.md"
+        }
+      ],
+      "created": "2026-12-01T14:20:21Z",
+      "updated": "2026-12-01T14:30:29Z"
+    },
+    {
+      "id": 32576,
+      "title": "m11-render3d-atlas-ktx2-rebake K4 Test tests/render3d-atlas-ktx2-rebake.test.ts",
+      "description": "Manifest referenziert Sheet-Satz mit passender Checksumme, ktx2 vorhanden+Header gueltig, Determinismus-/Integritaetshash stabil; kein src/render3d/**-Edit. Abnahme: npx vitest run tests/render3d-atlas-ktx2-rebake.test.ts gruen.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T14:30:29Z",
+          "by": "build",
+          "text": "todo → done: Lane m11-render3d-atlas-ktx2-rebake abgeschlossen; Beleg in docs/lanes/m11-render3d-atlas-ktx2-rebake.md"
+        }
+      ],
+      "created": "2026-12-01T14:20:21Z",
+      "updated": "2026-12-01T14:30:29Z"
+    },
+    {
+      "id": 32577,
+      "title": "m11-render3d-atlas-ktx2-rebake K5 Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-atlas-ktx2-rebake.md mit Vorher/Nachher-Tabelle (Format, MB, 8/8, 0 404, Hoehen-Delta), Shots in shots/abnahme/, .lane-done. Abnahme: tsc/build/Suite gruen, Doku+Belege vorhanden.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T14:30:29Z",
+          "by": "build",
+          "text": "todo → done: Lane m11-render3d-atlas-ktx2-rebake abgeschlossen; Beleg in docs/lanes/m11-render3d-atlas-ktx2-rebake.md"
+        }
+      ],
+      "created": "2026-12-01T14:20:21Z",
+      "updated": "2026-12-01T14:30:29Z"
     }
   ]
 }
