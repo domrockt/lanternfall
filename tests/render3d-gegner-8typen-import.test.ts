@@ -1,0 +1,233 @@
+import { describe, expect, it } from "vitest";
+// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs/path bereit.
+import { existsSync, readFileSync } from "node:fs";
+// @ts-ignore
+import { join } from "node:path";
+import { ENEMY_LIST } from "../src/data/enemies";
+import { TYPE_CLASS_IDS } from "../src/render3d/billboards";
+import { ATLAS_COLS, ATLAS_ROWS, CELL, planAtlasBlocks } from "../src/render3d/sprites";
+// @ts-expect-error — reine JS-Helfer aus dem .mjs-Skript, keine d.ts vorhanden
+import { alphaBbox, computeGeometry, countCellEdges, importAtlas } from "../scripts/m11-gegner-8typen-import.mjs";
+
+/**
+ * m11-assets-gegner-8typen-import-w2 (#30176): die 8 Rezept-Typen ohne Typ-Dir
+ * (bomber, centipede, horror, mudling, slime, toad, treant, wolf) und ihre
+ * Schmiede-Import-Kette.
+ *
+ * Befund K1 (docs/lanes/m11-assets-gegner-8typen-import-w2.md, inventory.json):
+ * alle 8 haben ein Proc-Rezept und sind im v2-Atlas gebunden (kein v1-Fallback),
+ * aber nur 1/8 hat einen Schmiede-Bake (slime, AD 2/5 FAIL) → 0 Typ-Dirs.
+ *
+ * Pins:
+ *  1. 30/30 ENEMY_LIST-Ids sind im v2-Pfad gebunden (TYPE_CLASS_IDS nicht null),
+ *     kein Typ doppelt — Fallback bleibt nur für fehlende Klassen im Atlas-Bau.
+ *  2. Jeder Typ-Dir im Build hält das 4×4-Schema (384², cellPx 96, framesSource
+ *     [0,2,4,6], dirsSource [0,2,4,mirror(2)]) — sonst bricht der Sheet-Bind.
+ *  3. Die 8: fehlt der Dir, steht der Typ mit Beleg-Grund in OFFLINE_BAKE
+ *     (dokumentierte Lücke, kein stiller Fallback); existiert er, ist er Pin 2.
+ *  4. Import-Pipeline (Union-Bbox + Rand + Spiegelzeile) liefert 0 Zellkontakt —
+ *     synthetisch geprüft, damit ein kommender Bake ohne Nachjustieren landet.
+ *  5. KTX2-Manifest passt zur Laufzeit-Atlasplanung (edge/blocks/Format).
+ */
+const ROOT = new URL("..", import.meta.url).pathname;
+const ENEMIES = join(ROOT, "public/v2/enemies");
+
+/** Typen des Briefings ohne Schmiede-Dir; Grund = K1-Beleg (Job-Id/Urteil). */
+const OFFLINE_BAKE: Record<string, string> = {
+  bomber: "nie geforjt — nur Proc-Rezept-Bake",
+  centipede: "nie geforjt — nur Proc-Rezept-Bake",
+  horror: "nie geforjt — nur Proc-Rezept-Bake",
+  mudling: "NOT_ANIMATED (20261130-085525-caf7, 20261130-091541-4d47)",
+  slime: "Bake vorhanden, art-director FAIL 2/5 (20261130-085548-slime-ed76) — nicht veroeffentlicht",
+  toad: "nie geforjt — nur Proc-Rezept-Bake",
+  treant: "nie geforjt — nur Proc-Rezept-Bake",
+  wolf: "NOT_ANIMATED (20261129-070641-wolf-9323)",
+};
+const TYPEN8 = Object.keys(OFFLINE_BAKE);
+
+/** Bosse/Prop-Sonderfaelle liegen nicht im 4×4-Gegnerlayout. */
+const NICHT_4X4 = new Set(["moor-queen"]);
+
+interface Sheet {
+  id?: string;
+  cellPx?: number;
+  cols?: number;
+  rows?: number;
+  worldHeightM?: number;
+  framesSource?: unknown;
+  dirsSource?: unknown;
+}
+
+function readSheet(id: string): Sheet {
+  return JSON.parse(readFileSync(join(ENEMIES, id, "sheet.json"), "utf8")) as Sheet;
+}
+
+/** PNG-Kopf (IHDR) ohne Decoder: Maße + Format reichen fuers Layout-Pin. */
+function pngSize(path: string): { w: number; h: number; bitDepth: number; colorType: number } {
+  const d = readFileSync(path);
+  expect(d.readUInt32BE(0), `${path}: PNG-Signatur`).toBe(0x89504e47);
+  return { w: d.readUInt32BE(16), h: d.readUInt32BE(20), bitDepth: d[24], colorType: d[25] };
+}
+
+function dirIds(): string[] {
+  // @ts-ignore
+  const listing: string[] = require("node:fs").readdirSync(ENEMIES);
+  return listing
+    .filter((n: string) => existsSync(join(ENEMIES, n, "sheet.json")))
+    .sort();
+}
+
+describe("8 Rezept-Typen im v2-Renderpfad", () => {
+  it("30/30 ENEMY_LIST-Ids sind gebunden, kein Typ doppelt (kein v1-Fallback)", () => {
+    expect(ENEMY_LIST).toHaveLength(30);
+    expect(TYPE_CLASS_IDS).toHaveLength(ENEMY_LIST.length);
+    // Kein null: jeder Sim-Typ zeigt eine echte Klasse statt Mock-Block.
+    expect(TYPE_CLASS_IDS.filter((c) => c === null)).toEqual([]);
+    // Zuordnung 1:1 (Index = defIndex der Sim) und keine doppelte Klasse.
+    ENEMY_LIST.forEach((e, i) => expect(TYPE_CLASS_IDS[i]).toBe(e.id));
+    expect(new Set(TYPE_CLASS_IDS).size).toBe(30);
+  });
+
+  it("die 8 Briefing-Typen sind in der Sim vorhanden und gebunden", () => {
+    for (const id of TYPEN8) {
+      const idx = ENEMY_LIST.findIndex((e) => e.id === id);
+      expect(idx, `${id} fehlt in ENEMY_LIST`).toBeGreaterThanOrEqual(0);
+      expect(TYPE_CLASS_IDS[idx], `${id} ohne v2-Klasse`).toBe(id);
+    }
+  });
+});
+
+describe("Typ-Dirs halten das 4×4-Schema", () => {
+  const ids = dirIds();
+
+  it("mindestens die 23 Bestands-Dirs sind vorhanden", () => {
+    expect(ids.length).toBeGreaterThanOrEqual(23);
+  });
+
+  it("Atlas ist 384² und sheet.json traegt das Billboard-Layout", () => {
+    for (const id of ids) {
+      if (NICHT_4X4.has(id)) continue;
+      const px = pngSize(join(ENEMIES, id, "atlas.png"));
+      expect([px.w, px.h], `${id}: Atlasmaße`).toEqual([
+        CELL * ATLAS_COLS,
+        CELL * ATLAS_ROWS,
+      ]);
+      expect(px.bitDepth).toBe(8);
+      expect([6, 2]).toContain(px.colorType); // RGBA/RGB, kein Paletten-PNG
+      const sheet = readSheet(id);
+      expect(sheet.cellPx, `${id}: cellPx`).toBe(CELL);
+      expect(sheet.cols, `${id}: cols`).toBe(ATLAS_COLS);
+      expect(sheet.rows, `${id}: rows`).toBe(ATLAS_ROWS);
+      expect(sheet.framesSource, `${id}: framesSource`).toEqual([0, 2, 4, 6]);
+      expect(sheet.dirsSource, `${id}: dirsSource`).toEqual([0, 2, 4, "mirror(2)"]);
+      expect(typeof sheet.worldHeightM, `${id}: worldHeightM`).toBe("number");
+      expect(sheet.worldHeightM as number).toBeGreaterThan(0);
+    }
+  });
+
+  it("die 8 Typen: Dir vorhanden ODER Luecke dokumentiert (kein stiller Fallback)", () => {
+    const offen = TYPEN8.filter((id) => !existsSync(join(ENEMIES, id, "sheet.json"))).sort();
+    expect(offen).toEqual(Object.keys(OFFLINE_BAKE).sort());
+    for (const id of Object.keys(OFFLINE_BAKE)) {
+      expect(OFFLINE_BAKE[id].length, `${id}: Begruendung fehlt`).toBeGreaterThan(12);
+    }
+  });
+});
+
+/** Synthetischer 8×8-Forge-Bogen: 8 Zellen à 32 px, Figur 4..27 (Rand 4). */
+function synthSource(): { width: number; height: number; rgba: Uint8Array } {
+  const srcCell = 32;
+  const size = srcCell * 8;
+  const rgba = new Uint8Array(size * size * 4);
+  const rows = [0, 2, 4];
+  const cols = [0, 2, 4, 6];
+  rows.forEach((r, ri) => {
+    cols.forEach((c, ci) => {
+      // Je Zelle eine andere Fuellhoehe -> Union-Bbox ist echt verschieden.
+      const h = 24 - ri * 2 - ci;
+      for (let y = 0; y < h; y++) {
+        for (let x = 4; x < 28; x++) {
+          const gx = c * srcCell + x;
+          const gy = r * srcCell + 4 + y;
+          const o = (gy * size + gx) * 4;
+          rgba[o] = 200;
+          rgba[o + 1] = 120 + ri * 20;
+          rgba[o + 2] = 60 + ci * 10;
+          rgba[o + 3] = 255;
+        }
+      }
+    });
+  });
+  return { width: size, height: size, rgba };
+}
+
+describe("Import-Pipeline (Union-Bbox + Rand + Spiegelzeile)", () => {
+  const src = synthSource();
+  const srcCell = src.width / 8;
+
+  it("Fenster deckt die Union-Bbox aller 16 Zellen + Rand", () => {
+    const geo = computeGeometry(src, srcCell, CELL, 4);
+    const b = alphaBbox(src.rgba, src.width, 0, 0, srcCell)!;
+    expect(b).not.toBeNull();
+    expect(geo.union.x0).toBe(4);
+    expect(geo.union.x1).toBe(28);
+    expect(geo.window.side).toBeGreaterThan(geo.union.contentW);
+    // Fenster zentriert um die Union-Bbox.
+    const cx = (geo.union.x0 + geo.union.x1) / 2;
+    expect(Math.abs(geo.window.x0 + geo.window.side / 2 - cx)).toBeLessThanOrEqual(1);
+  });
+
+  it("Ergebnis: 384², 0 Zellkontakt auf allen vier Kanten", () => {
+    const built = importAtlas({ src, srcCell, atlasCell: CELL, marginPx: 4 });
+    expect([built.width, built.height]).toEqual([CELL * ATLAS_COLS, CELL * ATLAS_ROWS]);
+    const m = countCellEdges({ width: built.width, height: built.height, rgba: built.rgba }, CELL);
+    expect(m.cols).toBe(ATLAS_COLS);
+    expect(m.rows).toBe(ATLAS_ROWS);
+    for (const c of m.cells) {
+      expect(c.opaque, `Zelle ${c.cell} leer`).toBeGreaterThan(0);
+      expect([c.top, c.bottom, c.left, c.right], `Zelle ${c.cell} beruehrt Zellkante`).toEqual([0, 0, 0, 0]);
+    }
+  });
+
+  it("Zeile 3 ist das horizontale Spiegelbild von Zeile 1", () => {
+    const built = importAtlas({ src, srcCell, atlasCell: CELL, marginPx: 4 });
+    const px = (x: number, y: number) => [
+      built.rgba[(y * built.width + x) * 4],
+      built.rgba[(y * built.width + x) * 4 + 1],
+      built.rgba[(y * built.width + x) * 4 + 2],
+      built.rgba[(y * built.width + x) * 4 + 3],
+    ];
+    let verglichen = 0;
+    for (let c = 0; c < ATLAS_COLS; c++) {
+      for (let y = 0; y < CELL; y += 7) {
+        for (let x = 0; x < CELL; x += 5) {
+          const a = px(c * CELL + x, CELL + y); // Zeile 1 (W)
+          const b = px(c * CELL + (CELL - 1 - x), 3 * CELL + y); // Zeile 3 (mirror W)
+          expect(b, `Zelle ${c} y${y} x${x}`).toEqual(a);
+          verglichen++;
+        }
+      }
+    }
+    expect(verglichen).toBeGreaterThan(0);
+  });
+});
+
+describe("KTX2-Manifest passt zur Laufzeit-Atlasplanung", () => {
+  it("blocks/edge stimmen mit planAtlasBlocks(30 Klassen) ueberein", () => {
+    const plan = planAtlasBlocks(ENEMY_LIST.length, 1);
+    const manifest = JSON.parse(readFileSync(join(ENEMIES, "atlas-combined.json"), "utf8")) as {
+      vkFormat?: number;
+      edge?: number;
+      blocks?: number;
+      levelCount?: number;
+      compressedBytes?: number;
+      checksum?: number;
+    };
+    expect(manifest.blocks).toBe(plan.blocks);
+    expect(manifest.edge).toBe(plan.blocks * CELL * ATLAS_COLS);
+    expect([158, 162]).toContain(manifest.vkFormat); // ASTC 4×4 / 6×6
+    expect(manifest.levelCount).toBeGreaterThan(1);
+    expect(manifest.compressedBytes).toBeGreaterThan(0);
+    expect(manifest.checksum).toBeGreaterThan(0);
+  });
+});
