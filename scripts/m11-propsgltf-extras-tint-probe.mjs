@@ -359,6 +359,143 @@ try {
     }
   }
 
+  // (3b) Extras-Isolation: A/B- Maske (atlas4:solid sichtbar vs. versteckt) —
+  // nur die echten Extras-Pixel. Mean/Luma/Chroma + Bogenband auf DIESER Maske,
+  // plus Vertex-Color-/Tile-Diagnose (warum der Tint nicht ankommt).
+  result.isolation = {};
+  for (const { typ, recipe } of EXTRA_SHOTS) {
+    await page.evaluate((n) => {
+      window.__lf3d.sight.setCamera("closeup");
+      window.__lf3d.sight.setLookAt(n);
+      window.__lf3d.sight.setHideHero(true);
+    }, recipe);
+    await settle();
+    const on = resolve(OUT, `iso-${typ}-on.png`);
+    await page.screenshot({ path: on });
+    await page.evaluate(() => {
+      const m = window.__lf3dProps.group.children.find((c) => c.name === "propbake:atlas4:solid");
+      if (m) m.visible = false;
+    });
+    await settle(20);
+    const off = resolve(OUT, `iso-${typ}-off.png`);
+    await page.screenshot({ path: off });
+    await page.evaluate(() => {
+      const m = window.__lf3dProps.group.children.find((c) => c.name === "propbake:atlas4:solid");
+      if (m) m.visible = true;
+    });
+    const isoFn = `async (onUrl, offUrl) => {
+      const load = (u) => new Promise((res) => { const i = new Image(); i.src = u; i.decode().then(() => res(i)); });
+      const [ia, ib] = await Promise.all([load(onUrl), load(offUrl)]);
+      const W = ia.width, H = ia.height;
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d");
+      ctx.drawImage(ia, 0, 0); const A = ctx.getImageData(0, 0, W, H).data;
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(ib, 0, 0); const B = ctx.getImageData(0, 0, W, H).data;
+      const cols = []; let n = 0, minX = W, maxX = 0, minY = H, maxY = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        const d = Math.abs(A[i]-B[i]) + Math.abs(A[i+1]-B[i+1]) + Math.abs(A[i+2]-B[i+2]);
+        if (d > 12) { cols.push([A[i], A[i+1], A[i+2], d, x, y]); n++;
+          if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+      }
+      if (!n) return { px: 0 };
+      const mean = [0,1,2].map((c) => Math.round(cols.reduce((s, p) => s + p[c], 0) / n * 10) / 10);
+      const luma = (p) => 0.2126*p[0] + 0.7152*p[1] + 0.0722*p[2];
+      const meanL = Math.round(cols.reduce((s, p) => s + luma(p), 0) / n * 10) / 10;
+      const chroma = Math.round(cols.reduce((s, p) => s + Math.max(p[0],p[1],p[2]) - Math.min(p[0],p[1],p[2]), 0) / n * 10) / 10;
+      // Bogenband: unterste 22 % der Masken-BBox.
+      const bh = Math.max(3, Math.round((maxY - minY + 1) * 0.22));
+      const band = cols.filter((p) => p[5] >= maxY - bh + 1);
+      const bandL = band.length ? Math.round(band.reduce((s, p) => s + luma(p), 0) / band.length * 10) / 10 : null;
+      const bandDark = band.filter((p) => luma(p) < 60).length;
+      // Mittelband (35–65 % der BBox) als Koerper-Referenz fuer den Bogen.
+      const my0 = minY + Math.round((maxY - minY) * 0.35), my1 = minY + Math.round((maxY - minY) * 0.65);
+      const mid = cols.filter((p) => p[5] >= my0 && p[5] <= my1);
+      const midL = mid.length ? Math.round(mid.reduce((s, p) => s + luma(p), 0) / mid.length * 10) / 10 : null;
+      const midDark = mid.filter((p) => luma(p) < 60).length;
+      // Zentralfenster (50 %×50 % um die Bildmitte) = Ziel-Instanz im closeup
+      // (dist 7.5 m, fov 25 ⇒ ein 0,5-m-Extra ≈ 110 px hoch): Bogen messbar.
+      const cx0 = Math.floor(W * 0.25), cx1 = Math.floor(W * 0.75);
+      const cy0 = Math.floor(H * 0.25), cy1 = Math.floor(H * 0.75);
+      const cen = cols.filter((p) => p[4] >= cx0 && p[4] <= cx1 && p[5] >= cy0 && p[5] <= cy1);
+      let center = null;
+      if (cen.length > 50) {
+        const cMinY = Math.min(...cen.map((p) => p[5])), cMaxY = Math.max(...cen.map((p) => p[5]));
+        const cch = Math.max(3, cMaxY - cMinY + 1);
+        const cbot = cen.filter((p) => p[5] >= cMaxY - Math.round(cch * 0.18) + 1);
+        const cmid = cen.filter((p) => p[5] >= cMinY + Math.round(cch * 0.35) && p[5] <= cMinY + Math.round(cch * 0.65));
+        const mL = (a) => a.length ? Math.round(a.reduce((s, p) => s + luma(p), 0) / a.length * 10) / 10 : null;
+        center = { px: cen.length, luma: mL(cen),
+          chroma: Math.round(cen.reduce((s, p) => s + Math.max(p[0],p[1],p[2]) - Math.min(p[0],p[1],p[2]), 0) / cen.length * 10) / 10,
+          rMinusB: Math.round((cen.reduce((s, p) => s + p[0] - p[2], 0) / cen.length) * 10) / 10,
+          heightPx: cch, midLuma: mL(cmid), bottomLuma: mL(cbot),
+          bowRatio: mL(cmid) ? Math.round((mL(cbot) / mL(cmid)) * 100) / 100 : null,
+          bbox: [Math.min(...cen.map((p) => p[4])), cMinY, Math.max(...cen.map((p) => p[4])), cMaxY] };
+      }
+      const hx = (v) => "#" + v.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
+      // Maske als PNG (rot eingefaerbt) fuer den AD-Beleg.
+      const mc = document.createElement("canvas"); mc.width = W; mc.height = H;
+      const mctx = mc.getContext("2d"); const md = mctx.createImageData(W, H);
+      for (const p of cols) { const i = (p[5]*W + p[4])*4; md.data[i]=255; md.data[i+1]=0; md.data[i+2]=255; md.data[i+3]=255; }
+      mctx.putImageData(md, 0, 0);
+      return { px: n, meanHex: hx(mean), luma: meanL, chroma,
+        rMinusB: Math.round((mean[0]-mean[2])*10)/10,
+        bbox: [minX, minY, maxX, maxY],
+        band: { px: band.length, luma: bandL, dark: bandDark,
+          darkRatio: band.length ? Math.round(bandDark / band.length * 1000)/10 : null },
+        mid: { px: mid.length, luma: midL,
+          darkRatio: mid.length ? Math.round(midDark / mid.length * 1000)/10 : null },
+        center,
+        maskPng: mc.toDataURL("image/png") };
+    }`;
+    const onData = `data:image/png;base64,${readFileSync(on).toString("base64")}`;
+    const offData = `data:image/png;base64,${readFileSync(off).toString("base64")}`;
+    const iso = await page.evaluate(`(${isoFn})(${JSON.stringify(onData)}, ${JSON.stringify(offData)})`);
+    if (iso.maskPng) {
+      writeFileSync(resolve(OUT, "kontakt", `extras-tint-${LABEL}-${typ}-maske.png`),
+        Buffer.from(iso.maskPng.replace(/^data:image\/png;base64,/, ""), "base64"));
+      delete iso.maskPng;
+    }
+    result.isolation[typ] = iso;
+  }
+
+  // (3c) Diagnose: Vertex-Colors der Atlas-4-Geometrie + Tile-Bild-Mittel.
+  result.diag = await page.evaluate(() => {
+    const m = window.__lf3dProps.group.children.find((c) => c.name === "propbake:atlas4:solid");
+    if (!m) return { error: "propbake:atlas4:solid fehlt" };
+    const col = m.geometry.attributes.color;
+    const uniq = new Map();
+    for (let i = 0; i < col.count; i += 7) {
+      const k = [col.getX(i), col.getY(i), col.getZ(i)].map((v) => v.toFixed(3)).join(",");
+      uniq.set(k, (uniq.get(k) ?? 0) + 1);
+    }
+    let tile = null;
+    const img = m.material?.map?.image;
+    if (img && img.getContext) {
+      const ctx = img.getContext("2d");
+      const sums = [];
+      for (const idx of [16, 17]) {
+        const per = 2, atlas = Math.floor(idx / (per * per)), slot = idx % (per * per);
+        const tilePx = 4096 / per;
+        const x = (slot % per) * tilePx, y = Math.floor(slot / per) * tilePx;
+        const d = ctx.getImageData(x + 8, y + 8, tilePx - 16, tilePx - 16).data;
+        let r = 0, g = 0, b = 0, n = 0, alpha0 = 0;
+        for (let i = 0; i < d.length; i += 4 * 37) { r += d[i]; g += d[i+1]; b += d[i+2]; n++; if (d[i+3] < 8) alpha0++; }
+        sums.push({ tile: idx, atlas, meanR: Math.round(r/n), meanG: Math.round(g/n), meanB: Math.round(b/n), samples: n, transparent: alpha0 });
+      }
+      tile = sums;
+    }
+    return {
+      colorCount: col.count,
+      uniqueColors: [...uniq.entries()].slice(0, 12).map(([k, c]) => ({ linear: k, samples: c })),
+      mapIsCanvas: !!(img && img.getContext),
+      mapSize: img ? `${img.width}x${img.height}` : null,
+      tileMeans: tile,
+      material: { vertexColors: !!m.material.vertexColors, color: `#${m.material.color.getHexString()}`, toneMapped: m.material.toneMapped },
+    };
+  });
+
   // (4) Draw-Calls/Dreiecke gesamt.
   result.drawCalls = await page.evaluate(() => {
     const r = window.__lf3d.renderer?.info?.render;
