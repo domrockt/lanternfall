@@ -83,10 +83,11 @@ const GATES = {
   maxJsErrors: 0,
   requireStable: true,
   // Gueltigkeits-Gate der Messkette (kein Produkt-Gate): Frame-Einfrieren
-  // laesst eine kleine, aufloesungsabhaengige Dither-/Animationsstreuung
-  // ausserhalb der Kappe stehen (960x540: 35 px, 1280x720: 0 px). Erlaubt ist
-  // 0,05 % der Frame-Pixel — weit unter der 100k-px-Kappenmaske.
-  stabilityMaxPx: 0.0005,
+  // laesst eine kleine Dither-/Animationsstreuung ausserhalb der Kappe stehen
+  // (gemessen 960x540: 35 px, 1280x720/2560x1600: 0 px). ABSOLUTES Limit 64 px
+  // (max. ~2x der gemessenen Streuung, < 0,1 % der Kappenmaske) — bewusst kein
+  // Frame-Anteil, sonst waere das Gate bei 2560 automatisch 1843 px weit.
+  stabilityMaxPx: 64,
 };
 
 async function loadPlaywright() {
@@ -459,6 +460,20 @@ try {
     const paleWidth = widths.length
       ? +(widths.slice(0, 8).reduce((s, c) => s + c.w * c.n, 0) / widths.slice(0, 8).reduce((s, c) => s + c.n, 0)).toFixed(2)
       : null;
+    // Ganzbild-Mittel + fixes Bodenrechteck 160x120 @ (40,400) links unten
+    // (fern der Pilz-Quelle): Nachweis "kein globales Abdunkeln" im JSON.
+    const frameMean = (d) => {
+      let sum = 0;
+      for (let p = 0; p < w * h; p++) sum += luma(d, p);
+      return +(sum / (w * h)).toFixed(2);
+    };
+    const rectMean = (d, x0, y0, rw, rh) => {
+      let cnt = 0, sum = 0;
+      for (let y = Math.max(0, y0); y < Math.min(h, y0 + rh); y++) for (let x = Math.max(0, x0); x < Math.min(w, x0 + rw); x++) {
+        cnt++; sum += luma(d, y * w + x);
+      }
+      return cnt ? +(sum / cnt).toFixed(2) : null;
+    };
     const cropMean = (d) => {
       let cnt = 0, sum = 0;
       for (let y = Math.round(cy) - 20; y < Math.round(cy) + 20; y++) for (let x = Math.round(cx) - 20; x < Math.round(cx) + 20; x++) {
@@ -495,6 +510,8 @@ try {
       lanternRingN: lanternRing.n,
       contrastCapGround: ground.mean ? +(capAll.mean / ground.mean).toFixed(3) : null,
       centerCropRef: cropMean(R), centerCropGlowOff: cropMean(A),
+      frameMeanLuma: frameMean(R),
+      ambientRectMeanLuma: rectMean(R, 40, 400, 160, 120),
       crops: { ref: crop(ir), glowOff: crop(ia) },
     };
   }, { refUrl, stateUrl, pt: capPt, pin: PIN });
@@ -507,11 +524,14 @@ try {
     glowOff: { px: mAll.maskPx, bbox: mAll.maskBbox },
     baseOff: { px: baseOnly.capMaskPx, paleShare: baseOnly.capPaleShare,
       paleWidthPx: baseOnly.paleWidthPx, contrast: baseOnly.contrastCapGround,
-      atCapPx: 0, note: "nur Boden-Scheiben aus" },
+      atCapPx: baseOnly.atCapPx ?? null, atCapMeanDelta: baseOnly.atCapMeanDelta ?? null,
+      note: "nur Boden-Scheiben aus" },
     rimOff: { px: mRim.maskPx, bbox: mRim.maskBbox },
-    rimOffAtCap: { px: mAll.atCapPx === 0 ? 0 : mRim.atCapPx, meanDelta: mRim.atCapMeanDelta },
+    rimOffAtCap: { px: mRim.atCapPx, meanDelta: mRim.atCapMeanDelta },
     pale: { px: pale.paleN, bbox: pale.paleBbox },
-    maskStable: mStablePool.maskPx === mAll.maskPx,
+    // Kontrolle, dass der A/B-Blender reproduzierbar dieselbe Maske liefert
+    // (Ref vs. dieselbe Aufnahme) — 0 = deterministisch.
+    maskRepeatDiffPx: mRim.maskPx - mAll.maskPx,
   };
 
   // Determinismus: Pool wieder an, ein Frame, Pool wieder aus -> Kennzahlen
@@ -538,7 +558,7 @@ try {
     paleWidth: after.paleWidthPx !== null && after.paleWidthPx <= g.paleWidthMax,
     contrast: after.contrastCapGround !== null
       && after.contrastCapGround >= g.contrastMin && after.contrastCapGround <= g.contrastMax,
-    stable: !g.requireStable || result.stabilityPx <= g.stabilityMaxPx * VW * VH,
+    stable: !g.requireStable || result.stabilityPx <= g.stabilityMaxPx,
     deterministic: result.determinism.identical,
     jsErrors: result.errors.length <= g.maxJsErrors,
     renderer: result.rendererValid === true,

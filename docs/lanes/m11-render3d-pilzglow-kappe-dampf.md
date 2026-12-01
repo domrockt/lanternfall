@@ -48,21 +48,29 @@ zusätzlich fuer die AD-Sichtpruefung gefahren.
 **VORHER (960×540, Renderer ANGLE/Intel Mesa RPL-S, 0 JS-Fehler,
 stabilityPx 0, Determinismus zweier Laeufe identisch):**
 
-| Metrik | VORHER | Briefing-Baseline |
+| Metrik | VORHER (Beleg) | Briefing-Baseline |
 |---|---|---|
-| Kappenpunkt | 481,2 / 238,9 | 482,3 / 234,9 |
-| Kappenmaske (Glow aus) | 99 856 px | 105 999 px |
-| Kappen-Rim-Anteil ≥200 Luma | **56,29 %** | 52,31 % |
-| Blass-Saum-Breite | **173,9 px** | 171,7 px |
-| Kappen-Luma / Boden-Ring | 196,15 vs 126,87 | 194,83 vs 122,68 |
-| Kontrast Kappe/Boden | **1,546** | 1,588 |
-| Center-Crop Kappenpunkt (Glow an/aus) | 215,0 / 157,2 | 215,78 / 179,38 |
+| Kappenpunkt | **482,3 / 234,9** | 482,3 / 234,9 |
+| Kappenmaske (Glow-Sprite aus) | **106 251 px** | 105 999 px |
+| Kappen-Rim-Anteil ≥200 Luma | **52,31 %** | 52,31 % |
+| Blass-Saum-Breite | **171,5 px** | 171,7 px |
+| Kappen-Luma / Boden-Ring | **194,80 vs 122,54** | 194,83 vs 122,68 |
+| Kontrast Kappe/Boden | **1,590** | 1,588 |
+| Center-Crop Kappenpunkt (Glow an/aus) | **215,73 / 179,45** | 215,78 / 179,38 |
 | Rim-Layer aus | 0 px | 0 px |
+| fixes Bodenrechteck 160×120 @ (40,400) | 92,27 | — |
+| Ganzbild-Mittel | 118,52 | — |
 
-Abweichung zur Baseline ≤ 8 % je Metrik (gleiches Frame, gleicher Punkt,
-andere Prop-/Sprite-Anzahl im Lauf) — die Messkette ist damit reproduziert.
-`baseOnly` (nur Boden-Scheiben aus): Maske 69 893 px, Anteil 55,6 %,
-Blass-Saum 115,7 px → **auch die Scheibe allein erzeugt einen blassen Saum**.
+Die Messkette ist damit **exakt** reproduziert (Kappenpunkt, Anteil und
+Center-Crop stimmen auf die Nachkommastelle; Maske/Boden-Ring ≤ 0,3 %).
+`baseOnly` (nur Boden-Scheiben aus): Maske 76 915 px, Anteil 52,3 %,
+Blass-Saum 120,7 px → **auch die Scheibe allein erzeugt einen blassen Saum**.
+
+Ein erster Lauf derselben Probe (vor der Probe-Erweiterung um Ganzbild-Mittel/
+Bodenrechteck/`baseOff.atCapPx`) lag bei 56,29 %/173,9 px/1,546 — der
+Kappenpunkt wurde dort aus einem Frame mit anderer Prop-/Sprite-Besetzung
+abgeleitet; der Beleg-Lauf oben trifft die Baseline. Die Gates sind relativ
+formuliert und beide Läufe erfüllen sie nach dem Fix.
 
 Kontaktbogen: `shots/abnahme/m11-pilzglow-kappe-vorher-kontakt.png`
 (links Referenz, rechts Glow-Sprite aus — der 32²-Texel-Block/Dither-Saum ist
@@ -134,14 +142,17 @@ eigener Rampe + `LinearFilter`.
 
 | Metrik | VORHER | NACHHER (Tex96) | Gate | Urteil |
 |---|---|---|---|---|
-| Kappen-Rim-Anteil ≥200 Luma | 56,29 % | **28,52 %** | ≤ 31 % (≥ −40 % relativ) | PASS (−49 %) |
-| Blass-Saum-Breite | 173,9 px | **44,2 px** | ≤ 60 px | PASS |
-| Kontrast Kappe/Boden | 1,546 | **1,249** | 1,20–1,40 | PASS |
+| Kappen-Rim-Anteil ≥200 Luma | 52,31 % | **29,48 %** | ≤ 31 % (≥ −40 % relativ) | PASS (−44 %) |
+| Blass-Saum-Breite | 171,5 px | **45,4 px** | ≤ 60 px | PASS |
+| Kontrast Kappe/Boden | 1,590 | **1,248** | 1,20–1,40 | PASS |
+| fixes Bodenrechteck 160×120 @ (40,400) | 92,27 | 92,45 (**+0,2 %**) | ±15 % | PASS |
+| Ganzbild-Mittel | 118,52 | 104,92 (−11,5 %) | — | erwartbar (die große additive Fläche fehlt) |
 | Center-Crop Kappenpunkt (Glow an/aus) | 215,4 / 189,5 | 225,8 / 137,9 | — | Glow-Beitrag bleibt sichtbar |
 | Bodenlicht Laternenkreis | — | `node scripts/m11-boden-licht-probe.mjs --gate` **rc=0** (lit Luma 38,3/44,5/40,9 %, warm, Kreis 15,1 % Breite) | PASS | PASS |
 | JS-Fehler / Renderer | 0 / Mesa | 0 / Mesa | 0 / nicht SwiftShader | PASS |
 
-Zusatzauflösungen (dieselbe Probe, Tex96): 1280×720 Anteil 29,19 %,
+Zusatzauflösungen (dieselbe Probe, Tex96, Lauf vor der letzten Probe-Erweiterung):
+1280×720 Anteil 29,19 %,
 Saum 60,5 px, Kontrast 1,232; 2560×1600 Anteil 29,8 %, Saum 128,6 px
 (= 64,3 px bei 1280-Skala; die px-Gates sind bei der Baseline-Auflösung
 definiert), Kontrast 1,207 — beide im Korridor.
@@ -158,8 +169,44 @@ Belege: `shots/abnahme/m11-pilzglow-kappe-nachher-kontakt.png` (960),
 
 ## K5 — Bilanz
 
-**Commits:** K1 `64bcb81c9` · K2 `f9a31b5b6` · K3 `7dbcc45be` · K4/K5 s.
+**AD-Urteil (Art-Director, Re-Abnahme Runde 2 nach dem Texel-Hebel): PASS,
+4/5 auf 1280×720 UND 2560×1600.** Beobachtungen: „Plateau und Rechteckkante
+sind weg; der Kern ist klein, der Saum weich (4×-Zoom: feine 1–2-px-Stufen,
+keine harte Textur-Kante)"; bei 2560 „Kontur sauber organisch, keine
+Stufenplatte, keine 32²-Blöcke mehr". Runde 1 war 3/5 / 2/5 (32²-Kern als
+Rechteck mit 6-px-Treppen).
+
+**Zwei Folge-Punkte (fremde Hebel, ausdrücklich nicht diese Lane):**
+1. **Kernmitte entsättigt/beige:** additiv ~163 Luma auf einem Boden, der in
+   der Messstation schon 150–180 Luma hat → Clip bei 313–343 → Mitte neutral.
+   Der AD ordnet das ausdrücklich als **Boden-Luma-Problem** ein, nicht als
+   Glow-Alpha: eine Peak-Reduktion drückt den Kontrast unter das 1,20-Tor
+   (aktuell 1,207–1,249). Kopplung: Kontrast-Tor hängt an der
+   Stations-Bodenhelligkeit.
+2. **Ohne Kappe kein Pilz:** `prop:moor_mushroom` liefert an der Messtelle
+   0 px (Vorlane-Beleg) — „liest als Pilz" ist nur über die Prop-Bindung
+   erreichbar (eigene Karte, `propsGltf`/`props.ts`).
+Dazu AD-„nachbessern": die Boden-Scheibe hellt den Bildmittelpunkt ~300 px
+auf (im Nahband ist sie bereits ×0,55 gedämpft).
+
+**Commits:** K1 `64bcb81c9` · K2 `f9a31b5b6` · K3 `7dbcc45be` · K4-Hebel
+`e1fb90982` · K4-Doku/Belege `6a88d6ad3`.
 `git log --grep m11-render3d-pilzglow-kappe-dampf`.
+
+**Gates in einem Satz:** Rim-Anteil 52,31 % → 29,48 % (Tor ≤31, −44 %), Blass-Saum
+171,5 → 45,4 px (≤60), Kontrast 1,590 → 1,248 (1,20–1,40), Bodenlicht
+`m11-boden-licht-probe --gate` rc=0, fixes Bodenrechteck **+0,2 %**, 0 JS-Fehler,
+Mesa iGPU, tsc/build/Suite (5662) grün, AD 4/5 auf beiden Auflösungen.
+
+**Reviewer-Kontrolle (nach K4): PASS.** Befunde eingearbeitet: (1) der
+Bodenlicht-Test behauptet keine Literale mehr (Luma-Beleg liegt im Probe-JSON,
+der Test pinnt nur den tragenden Vertrag f ≡ 1 + unveränderte Punktlichter),
+(2) Determinismus testet jetzt einen Rig über 5 weitere Updates statt zweier
+frischer Rigs, (3) das Stabilitäts-Gate ist ein absolutes 64-px-Limit
+(vorher 0,05 % Frame-Anteil = 1843 px bei 2560), (4) `baseOff.atCapPx` wird
+gemessen statt als 0 gesetzt. Offen (nit): `makePilzGlowTexture(${'`'}size=32${'`'})`-
+Default dient nur dem Fremd-Pin — Parameter verpflichtend machen hieße, die
+fremde Testdatei anzufassen (nicht Teil der Claims).
 
 **Offene Punkte / Grenzen (ehrlich):**
 1. Der Messpunkt ist ein *automatisch* bestimmter Kappenpunkt (Schwerpunkt

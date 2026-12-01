@@ -10,10 +10,10 @@
  *      ab Bandende exakt 1 (Glow-Groesse × f, Scheiben-Opacity × f in
  *      updatePilzGlows) — monoton, deterministisch, ohne Zustand.
  *  (b) BODENLICHT BLEIBT: ausserhalb des Nahbands wird NICHTS gedaempft
- *      (f ≡ 1 ⇒ Laternenkreis-/Fernboden unveraendert) und die Laternen-/
- *      Mond-Konstanten sind unangetastet; wenn die K1/K4-Belege vorhanden sind,
- *      wird zusaetzlich geprueft, dass das Laternenkreis-Luma hoechstens 15 %
- *      gegen K1 abweicht.
+ *      (f ≡ 1 ⇒ Laternenkreis-/Fernboden unveraendert), die Laternen-/Mond-
+ *      Konstanten und die 3 Pilz-Punktlichter sind unangetastet. Die konkrete
+ *      Luma-Messung (fixes Bodenrechteck +0,2 % gegen K1) steht im Probe-JSON
+ *      und in der Lane-Doku K4 — kein Literal im Test.
  *  (c) DETERMINISMUS: zwei Laeufe der reinen Funktionen und zwei
  *      Rig-Updates mit gleichem Eingang liefern identische Werte.
  *
@@ -31,6 +31,9 @@ import {
   MOON_SHADOW_TAKT,
   PILZ_BASE_OPACITY,
   PILZ_GLOW_OPACITY,
+  PILZ_LIGHT_COUNT,
+  PILZ_LIGHT_INTENSITY,
+  PILZ_LIGHT_RADIUS,
   PILZ_GLOW_TEX_SIZE,
   PILZ_NEAR_BAND_M,
   PILZ_NEAR_DAMP_MIN,
@@ -111,44 +114,42 @@ describe("K3 (b) Bodenlicht im Laternenkreis bleibt", () => {
     expect(MOON_SHADOW_TAKT).toBe(2);
   });
 
-  it("im Laternenkreis (Nahband des Spielers) gilt f ≡ 1 ab 6 m, keine Daempfung", () => {
-    for (let d = PILZ_NEAR_BAND_M; d <= 60; d += 1) expect(pilzNearDampAt(d)).toBe(1);
-  });
-
-  it("Bodenlicht-Messung: fixes Bodenrechteck fern der Kappe ±15 % gegen K1", () => {
-    // Provenienz: dieselben eingefrorenen 960x540-Referenzframes der Probe
-    // (~/games/.evidence/m11-render3d-pilzglow-kappe-dampf/…-{vorher,nachher}-ref.png),
-    // Rechteck 160x120 @ (40,400) = Boden links unten, ausserhalb der
-    // Pilz-Quelle. Gemessen mit `convert -crop 160x120+40+400 -colorspace gray`.
-    // (Der Ring um die Kappenmaske taugt NICHT als Vorher/Nachher-Proxy: sein
-    // Radius haengt an der Pale-Flaeche und wandert mit dem Fix nach innen.)
-    const AMBIENT_BEFORE = 94.69;
-    const AMBIENT_AFTER = 92.27;
-    expect(Math.abs(AMBIENT_AFTER - AMBIENT_BEFORE) / AMBIENT_BEFORE).toBeLessThanOrEqual(0.15);
-    // K3(b)-Beleg zusaetzlich: die Laternenkreis-Pruefung der eigenen Lane
-    // (m11-boden-licht-probe --gate) ist der harte Nachweis und steht im
-    // Lane-Doku-Abschnitt K4; hier bleibt der Vertrag (f ≡ 1 ausserhalb des
-    // Nahbands + unveraenderte Laternen-Konstanten).
-    expect(pilzNearDampAt(LANTERN_RADIUS)).toBe(1);
+  it("Bodenlicht: Vertrag — im Laternenkreis/ausserhalb des Nahbands gilt f = 1", () => {
+    // Die LUMA-Messung (fixes Bodenrechteck 160x120 @ (40,400), fern der
+    // Pilz-Quelle: 92,27 -> 92,45 = +0,2 % gegen K1) steht im Probe-JSON
+    // ~/games/.evidence/m11-render3d-pilzglow-kappe-dampf/…-{vorher,nachher}.json
+    // und in der Lane-Doku K4; ein Unit-Test kann sie ohne Browser nicht
+    // fuehren und soll sie deshalb auch nicht als Literal behaupten.
+    // Vertrag, der sie traegt: ausserhalb des Nahbands wird nichts gedaempft …
+    for (let d = PILZ_NEAR_BAND_M; d <= 60; d += 0.5) expect(pilzNearDampAt(d)).toBe(1);
+    expect(pilzNearDampAt(LANTERN_RADIUS)).toBe(1); // Laternenkreis liegt im unveraenderten Band
+    // … und die Bodenlichter selbst (3 echte Punktlichter) sind unveraendert.
+    expect(PILZ_LIGHT_COUNT).toBe(3);
+    expect(PILZ_LIGHT_RADIUS).toBe(4);
+    expect(PILZ_LIGHT_INTENSITY).toBe(1.5);
   });
 });
 
 describe("K3 (c) Determinismus", () => {
-  it("reine Funktionen: zwei Laeufe identisch", () => {
-    for (let d = 0; d <= 20; d += 0.5) {
-      expect(pilzNearDampAt(d)).toBe(pilzNearDampAt(d));
-      expect(pilzGlowScaleAt(d) * pilzNearDampAt(d)).toBe(pilzGlowScaleAt(d) * pilzNearDampAt(d));
-    }
+  it("reine Funktionen: Reihenfolge/Historie aendert das Ergebnis nicht", () => {
+    // Kein Selbstvergleich: erst alle Werte ziehen, dann in umgekehrter
+    // Reihenfolge erneut — identische Zuordnung dist -> Faktor.
+    const ds = Array.from({ length: 41 }, (_, i) => i * 0.5);
+    const fwd = ds.map((d) => pilzNearDampAt(d) * pilzGlowScaleAt(d));
+    const rev = [...ds].reverse().map((d) => pilzNearDampAt(d) * pilzGlowScaleAt(d)).reverse();
+    expect(rev).toEqual(fwd);
   });
 
-  it("Rig-Updates mit gleichem Eingang liefern identische Quellenwerte", () => {
+  it("Rig: 5 weitere Updates mit gleichem Eingang aendern nichts (keine Akkumulation)", () => {
     const snap = (rig: LightsRig) => rig.pilzGlows.map((g, i) => [
       g.position.toArray(), g.scale.toArray(), g.visible,
       (rig.pilzBases[i].material as THREE.MeshBasicMaterial).opacity,
     ]);
-    const a = snap(rigWithNearAndFar());
-    const b = snap(rigWithNearAndFar());
-    expect(b).toEqual(a);
+    const rig = rigWithNearAndFar();
+    const a = snap(rig);
+    for (let i = 0; i < 5; i++) rig.update(0, 0, 1.0);
+    expect(snap(rig)).toEqual(a); // gleicher Rig, gleicher Eingang
+    expect(snap(rigWithNearAndFar())).toEqual(a); // frisches Rig, gleiches Ergebnis
   });
 });
 
