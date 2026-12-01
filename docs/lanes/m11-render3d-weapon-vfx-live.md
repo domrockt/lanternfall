@@ -21,7 +21,7 @@ Tabu (nur lesen): `src/render3d/fx.ts`, `src/render3d/weaponsVfx.ts`,
 | #30037 | K2 Fix in main.ts (spawnWeaponFx am Waffen-Pfad) | review |
 | #30038 | K3 Test-Pin Live-Waffen-VFX | review |
 | #30039 | K4 Beleg + nachher2 + AD-Abnahme | review |
-| #30040 | K5 AD-Nachzug R2 (Anker-Fix + live Evo-Signaturen) | doing |
+| #30040 | K5 AD-Nachzug R2/R3 (Anker-Fix + live Evo-Signaturen) | review |
 
 ## K1 — Befund: welcher Pfad liefert Waffenfeuer? (Karte #30036)
 
@@ -131,9 +131,14 @@ im 2,6-m-Fächer stapelten sich zur Wasch-Schliere; zusätzlich harte
 Sprite-Tile-Kanten (Atlas-Rebake, außerhalb dieser Lane). Hebel: nicht alle 6
 parallel, sondern zyklisch genau einen Index je Schuss, wenige gleichzeitig.
 Runde 3: umgesetzt (Cursor je Schuss, max. 2 gleichzeitig lebend, Probe
-fängt den Peak mit Signatur-Alter <0,15 s). Neue Shots: 1280 mit Phönix in
-voller Zeichnung, 960 mit Winter-Signatur + Wirbel. AD-Urteil R3: siehe
-Board-Notiz / .lane-done.
+fängt den Peak mit Signatur-Alter <0,15 s). **AD-Urteil R3: PASS 4/5** —
+1280: Phönix vollständig gezeichnet (Flügel/Kopf/Flammenrand), verdeckt den
+Helden nicht; 960: Frost-Signatur mit Eissplittern, farblich vom warmen
+Laternenkreis unterscheidbar; höchstens 2 Signaturen im Peak, kein
+Signaturen-Soup. Atlas-Rebake (weiche Gradienten/harte Tile-Kanten) bewusst
+nicht abgewertet (außerhalb dieser Lane, Folgebedarf). Optionaler Rest
+(nicht blockierend): Frost-Wirbel-Alpha +0,15 oder Signatur-Radius 2,6→2,0 m,
+damit der Ring nicht in den warmen Laternenrand ragt.
 
 ### K3-Nachweis zur Laufzeit (`?fx=0`)
 

@@ -1,0 +1,23 @@
+Lane m11-render3d-weapon-vfx-live — Abschluss (2026-12-01)
+
+Ziel: gemalte Waffen-/Evolutions-Effekt-Sprites im ECHTEN Game-Entry (main.ts) live.
+Ergebnis: spawnWeaponFx(weaponVfxPlan(id), x, z, seedSalt) ist im Frame-Pfad von
+src/render3d/main.ts verdrahtet (Muster zielszene.ts:648-650). Feuer-Quelle ist der
+Projektilsatz der Bind-Quelle (Delta-Detektor, K1: der SimEventRing traegt keine
+Waffen-Id); Combat-Opt-in wird fuer ?sim=bind aktiviert (?combat=0 als Ausstieg).
+Zusaetzlich 6 Evo-Signaturen als TTL-/Cursor-gegateter Faecher (max 2 gleichzeitig).
+
+Messwerte (echter Entry: dist/render3d/index.html?sim=bind&probe=1, iGPU RPL-S):
+- 66-82 spawnWeaponFx Schuss-Spawns / 1,6 s, 6-7 Evo-SpawnS, 107 Projektile
+- 36-49 Live-Quads (Kinds 100+101) in <=8 m um den Spieler, FX-Atlas 59/59
+- 401 Gegner im Beleg, 0 JS-Fehler, Probe 13/13 Gates
+- ?fx=0: 60 Projektile, 0 Spawns (Gate haelt)
+- Strichel nachher2: 8/8 PASS (keine Verschlechterung, iGPU)
+- tsc rc=0; Suite 503 Dateien / 5135 Tests gruen; Tabu-Dateien unberuehrt
+- art-director R3: PASS 4/5 (Phoenix/Frost live lesbar, kein Signaturen-Soup)
+
+Offen / Folgebedarf (in ~/games/.dispatch/requests.md): FX-Atlas-Rebake
+(512-px-Kunst auf 128er-Tiles, Sprite-Tile-Kanten) — fx.ts/weaponsVfx.ts tabu.
+Combat-Default im Entry jetzt AN (?combat=0 als Ausstieg); andere ?sim=bind-Probes
+koennen driften. Optional: Frost-Wirbel-Alpha/Radius (main.ts).
+Belege: ~/games/.evidence/m11-render3d-weapon-vfx-live/, shots/abnahme/m11-weapon-vfx-live-*.
