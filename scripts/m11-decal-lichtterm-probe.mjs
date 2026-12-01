@@ -458,7 +458,7 @@ try {
   if (!result.rendererValid) result.errors.push(`Ungueltiger WebGL-Renderer: ${probe.rendererString}`);
 
   const files = {};
-  for (const [name, url] of Object.entries(probe.shots)) files[`${name}-1280x720.png`] = url;
+  for (const [name, url] of Object.entries(probe.shots)) files[`${LABEL}-${name}-1280x720.png`] = url;
   for (const [name, url] of Object.entries(files)) {
     const p = resolve(OUT, name);
     writeFileSync(p, Buffer.from(url.split(",")[1], "base64"));

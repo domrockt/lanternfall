@@ -81,9 +81,78 @@ Abnahme-Bilder in git:
 
 ---
 
-## K1 (#33548) — Fix (folgt)
+## K1 (#33548, Commit `855347c29`) — Fix: Mond-/Hemisphären-Term in DETAIL_FRAG
 
-## K2 (#33549) — Gates (folgt)
+**Hebel:** `src/render3d/details.ts` — `DETAIL_FRAG` bekommt zwei neue Uniforms
+und einen additiven Linear-Term; Material-Aufbau +1 Zeile, `DetailLayer.update`
+spiegelt die Laternen-Position.
+
+- `uLightDir` (Uniform, **keine Kopie**): `lights.ts:1506` schreibt dort
+  `MOON_DIR` hinein — die Decals hängen damit an derselben Mondrichtung wie
+  Terrain/Billboards/Requisiten. Startwert ist das geteilte `mood.uLightDir`.
+- `uLampPos` (Uniform): Kopie der von `applyLanternReaction` bereits an das
+  Material gehängten `uLanternPos` aus `DetailLayer.update` (Fallback
+  Kamera = Spieler-Anker). Kein Laternen-Uniform-Name im Shader → die
+  bestehende Laternen-Reaktion bleibt aktiv (kein Doppel-Patch).
+- Normale: flach `n = up` (dot ≈ 0,30 = Boden-Stufe "low"); aufrecht
+  `n = normalize(up + 0,55·Mondazimut)` — weltfest, **kamera- und
+  windunabhängig** (das Billboard selbst ist kamerazugewandt; der Term nicht).
+- Tint `MOON_GROUND_TINT` importiert (worldfield.ts:381); Maske
+  `smoothstep(LANTERN_GROUND_RADIUS_M, PROP_LANTERN_REACTION_RADIUS_M, d)`
+  (2,45 m … 5,5 m — beide Konstanten importiert); Distanz-Fade `(1 − fog)`;
+  `moonTerm *= (1 − isMush)`.
+- Konstanten (Herleitung im Quellkommentar): `DECAL_MOON_AMBIENT = 0,060`,
+  `DECAL_MOON_DIFFUSE = 0,020`, `DECAL_MOON_UPRIGHT_SCALE = 0,060`,
+  `DECAL_MOON_UPRIGHT_TILT = 0,55`. Reiner JS-Spiegel `decalMoonAmount`
+  (Test-Pin), `DETAIL_FRAG` interpoliert dieselben Konstanten (keine
+  Zahlen-Drift zwischen Shader und Test).
+
+**Unverändert:** `c.a < 0.5 discard` (harte Kante), Alpha-Ausgabe `1.0`,
+Pilzlicht-Pfad (`isMush`-Boost ×1,1), Draw-Calls, Mesh-/Instanzzahl.
+**Neue Uniforms je Material: 2** (`uLightDir`, `uLampPos`) — Limit ≤ 2.
+
+---
+
+## K2 (#33549) — Gates (Nachher), alle grün
+
+`node scripts/m11-decal-lichtterm-probe.mjs --label after`
+(Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+0 JS-Fehler, Determinismus `same: true`).
+
+| Gate | Kriterium | VORHER | NACHHER | Urteil |
+|---|---|---|---|---|
+| G1 | dLuma Decal−Boden außen ≥ +6, Anteil ≥ 60 % | −36,41 / 1,6 % | **+10,57 / 77,1 %** | PASS |
+| G2 | innen Änderung ≤ ±1 Luma | — | Δ **0,84** | PASS |
+| G3 | Gras/Schilf −10 %…+15 % | 52,18 / 55,80 | 55,61 / 58,95 (**+6,6 % / +5,6 %**) | PASS |
+| G4 | Pilzlicht (6) ±1 | 217,59 | **217,59** (Δ 0) | PASS |
+| G5 | Draw-Calls +0 | 10 | **10** | PASS |
+| G6 | neue Uniforms/Material ≤ 2 | 15 | **17 (+2)** | PASS |
+| G7 | p95 Frame-Zeit +≤ 0,1 ms | 1,1 ms | **0,1 ms** (Δ −1,0) | PASS |
+| G8 | 0 JS-Fehler / Renderer gültig | 0 | **0** | PASS |
+
+Je Art (game, außen ≥ 6 m, dLuma / Anteil ≥ +6):
+
+| Art | VORHER | NACHHER |
+|---|---:|---:|
+| Riss | −40,42 / 1,9 % | +9,54 / 68,7 % |
+| Pfütze | −22,66 / 1,9 % | +14,63 / 97,3 % |
+| Tritte | −47,18 / 0 % | +8,91 / 37,5 % (nur 8 px) |
+| Moos-Fleck | −29,90 / 0 % | +9,68 / 88,9 % (9 px) |
+| Wurzel | −33,99 / 0 % | +10,72 / 91,1 % |
+
+**Gate-Lesart G2:** „innen ±1 Luma" wird als *Änderung gegen VORHER* gemessen
+(keine Doppel-Aufhellung; die Laternen-Reaktion liegt dort schon an). Der
+absolute Decal−Boden-Abstand innerhalb des Kreises bleibt der Baseline-Stand
+(−59,3) — bewusst, weil die Zusatzauflage „Laternenkreis NICHT aufhellen"
+lautet. Die Baseline-Werte wurden durch zwei kalibrierte Zwischenstände
+(0,048 → +5,2/44,9 %; 0,056 → +8,8/56,5 %) auf 0,060 nachgezogen; danach
+keine weitere Iteration.
+
+Belege: `~/games/.evidence/m11-render3d-decal-lichtterm/probe.json`
+(`before` + `after`), `after-{game,boden,outside,ufer}-1280x720.png`,
+`shots/abnahme/m11-decal-lichtterm-after-{game,boden,outside}-1280x720.png`.
+
+---
 
 ## K3 (#33550) — Tests (folgt)
 
