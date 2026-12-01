@@ -177,4 +177,42 @@ AD-R1-Stand (12,5/13,0/12,0) — **die Gate-Untergrenze 12 wird damit nicht mehr
 Trade-off, Begründung: kürzere Horste + echte Prop-Fläche; das Abnahme-Tor dieser Lane ist das
 AD-Urteil). Die Gate-Zahl wird hier NICHT nachträglich schöngerechnet.
 
-## K4 — Doku und `.lane-done` (folgt)
+**AD-Runde 3** (ad9-Stand): **FAIL 3/5** — Platzierungs-Blocker **weg** (Sockel sauber), aber die
+Textur war **vertikal invertiert** (DataTexture `flipY=false`: Datenzeile 0 = v0 = Quad-UNTERKANTE;
+`px()` schrieb `n-1-y`) → dunkle Basis oben, helle Spitze unten, jeder Horst las als „dunkle Kappe
+mit hellem Fuß". Zweiter Blocker: die 1-px-`ink`-Kontur des Depth-Passes umfährt jeden Halm
+(2 568 ink-Pixel in 3 px um Gras).
+
+**Flip-Fix** (Commit 7464cecc8, eine Zeile): `px()` schreibt direkt in `y`. Neue Messung
+(`lookgras-ad10-p0..p2`): green **12,2 / 9,9 / 10,1 %**, edge **7,7 / 6,1 / 5,5 %**, luma 56,1–57,2,
+Draw-Calls +1, 0 JS-Fehler. 8x-Crop: dunkler Fuß unten, helle Spitzen oben, Horst liest als Gras.
+Der **Kontur-Blocker ist NICHT in dieser Lane behebbar** (`post.ts`/Depth-Pass, fremder Claim) →
+Bedarfsmeldung (siehe offene Punkte).
+
+## K4 — Doku und `.lane-done` (#34214)
+
+**Was steht (Stand dieses Commits):**
+- `src/render3d/grass.ts` (neu, öffentliche API `createGrassField`/`GrassField`/`attachGrassProbe`),
+  13 Tests in `tests/m11-look-gras-cluster.test.ts`, Messwerkzeug `scripts/m11-look-gras-probe.mjs`.
+- Messwerte: Vorher green 1,5–3,2 % / edge 2,1–2,8 % → Nachher green 9,8–10,4 % / edge 5,3–7,3 %
+  (Stand nach AD-R2; Zwischenstand AD-R1 war green 12,0–13,0 %), Draw-Calls +1 (unabhängig
+  bestätigt), 0 JS-Fehler, Renderer Mesa Intel iGPU, `npm test` 6113/6113, `npm run build` rc=0.
+- Abnahme-Bild: `shots/abnahme/m11-look-gras-vergleich.png` (VORHER | NACHHER | Lookdev Stufe 5).
+
+**Offene Punkte / Bedarf (ehrlich):**
+1. **Einbau in den Default-Pfad fehlt** — `src/render3d/main.ts` ist fremdgeclaimt
+   (`m11-render3d-entry-hud`). Nötig sind 3 Zeilen (siehe K0); Meldung liegt in
+   `.dispatch/requests.md` und als teamchat-Post an `argus`. Ohne Einbau ist (a) das Gras im
+   APK-Default NICHT sichtbar und (b) kein Tablet-`fpsMin` messbar (Briefing-Tor offen).
+2. **`green_pct`-Tor 12–30 nicht erreicht** (9,8–10,4 % nach AD-R2). Ursache gemessen: die
+   AD-Formkorrektur (kürzere Horste, echte Prop-Fläche) kostet ~2,5 pp gegenüber AD-R1
+   (12,0–13,0 %). Das Abnahme-Tor dieser Lane ist das AD-Urteil, nicht die Zahl; die Zahl wird
+   nicht nachträglich schöngerechnet. Wenn die Zahl Vorrang bekommt: Kahls-Schwelle 0,30 → 0,24
+   und Dichte 8,0 → 10,0 heben `green_pct` messbar, kosten aber den AD-Formgewinn.
+3. **Lichtung ist statisch** um den Spawn-Anker (3,2 m) plus dynamischer 2,5-m-Kreis um den Helden.
+   Eine mitwandernde Kampf-Lichtung (Ausschluss in Bewegungsrichtung) wäre ein eigener Hebel.
+4. **Heap nicht gemessen** (perf-check: GC-Läufe verloren den Seitenkontext) — Meldung als
+   „nicht gemessen", nicht als grün. Die `chunks`-Map ist durch das 16×16-Zellenfeld begrenzt
+   (max. 256 Einträge), also kein Leck.
+5. `attachGrassProbe` ist NUR Messpfad (rAF-Tick, Event-Callback); im echten Frame-Block entfällt
+   der Tick und es bleibt `update(camera.position, tSec, lantern)` (keine Frame-Allokation).
