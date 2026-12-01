@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33957,
+  "next": 34044,
   "cards": [
     {
       "id": 1,
@@ -54717,6 +54717,168 @@
       "notes": [],
       "created": "2026-12-01T20:40:24Z",
       "updated": "2026-12-01T20:40:24Z"
+    },
+    {
+      "id": 34037,
+      "title": "m11-vfx-rezepte-restwaffen K0: Vorbild+Styleguide lesen, Frame-Tabellen je Waffe",
+      "description": "Vorbild-Notiz und Waffen-VFX-Styleguide §2-§4 lesen, beide Ergebnis-GIFs ansehen. Je Waffe (Dornensalve/Sturmrune/Geisterlaterne/Glutfunke) Rezept-Skizze in docs/lanes/m11-vfx-rezepte-restwaffen.md: Form in 1 Satz, Geometrie (ground/billboard/line), Frames+hold, Rampe, world_radius_px aus src/data/weapons.ts. AK: 4 Skizzen im Dokument, Radius-Zahl mit Datei:Zeile belegt, Commit. | lane #33678, Merge e72150175",
+      "column": "done",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T20:19:22Z",
+          "by": "build",
+          "text": "todo → doing: K0 begonnen: Vorbild + Styleguide lesen, Frame-Tabellen."
+        },
+        {
+          "at": "2026-12-01T21:24:25Z",
+          "by": "build",
+          "text": "doing → done: K0 abgeschlossen (Commit 97a12029f): Vorbild-GIFs + Styleguide §2-4 gelesen, Frame-Tabellen je Waffe in docs/lanes/m11-vfx-rezepte-restwaffen.md, Radien mit Quelle."
+        }
+      ],
+      "created": "2026-12-01T21:38:36Z",
+      "updated": "2026-12-01T21:38:36Z"
+    },
+    {
+      "id": 34038,
+      "title": "m11-vfx-rezepte-restwaffen K1: Dornensalve (thorn) Rezept + Flipbook + GIF",
+      "description": "Rezept art/vfx/recipes/thorn.json, Ausgabe art/vfx/out/thorn/ (Frames, Sheet, JSON, Preview), GIF shots/abnahme/m11-vfx-thorn.gif. Nadelfaecher aus opaken Alpha-Dornen mit ink-Umriss, kein add. AK: vfxforge VFXFORGE_DONE mit offpalette 0, additive_outside_fx_light [], static_frames<=1, letzter Frame <35% Peak; Radius = src/data/weapons.ts; Commit. | lane #33679, Merge e72150175",
+      "column": "done",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T20:41:40Z",
+          "by": "build",
+          "text": "todo → review: Rezept + 16 Richtungen + GIF fertig, Gates PASS (offpalette 0, add [], static 0, last 9.8% Peak). Commit fdb28eee8. vfx-check-Urteil in K5."
+        },
+        {
+          "at": "2026-12-01T21:29:39Z",
+          "by": "build",
+          "text": "review → done: vfx-check 4/5 PASS (R2). Gates: offpalette 0, add [], static 0, letzter Frame 6,9% Peak, 16 Richtungen. Commits fdb28eee8 + ab14d9b68."
+        }
+      ],
+      "created": "2026-12-01T21:38:36Z",
+      "updated": "2026-12-01T21:38:36Z"
+    },
+    {
+      "id": 34039,
+      "title": "m11-vfx-rezepte-restwaffen K2: Sturmrune (storm) Rezept + Flipbook + GIF",
+      "description": "Rezept art/vfx/recipes/storm.json + out/storm/ + shots/abnahme/m11-vfx-storm.gif. Runen-Glyphe F1, Blitzsaeule mit Leerframes, Bodenscheibe, Kettenhop-Segment; Kern lanternWhite (add), Zacken-Halo kuehl (alpha); kein Blau. AK: dieselben vfxforge-Gates, Radius aus weapons.ts, Commit. | lane #33680, Merge e72150175",
+      "column": "done",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T20:41:40Z",
+          "by": "build",
+          "text": "todo → doing: K2 Sturmrune: bolt/rune/pool-Primitive stehen, Rezept + Gates."
+        },
+        {
+          "at": "2026-12-01T20:44:53Z",
+          "by": "build",
+          "text": "doing → review: storm: Gates PASS (offpalette 0, add [], static 0, last 5.7% Peak), 8 Frames 24 fps, Leerframes F4/F6, Disc r<=14. Commit 84c3cb96b. Abweichung: Disc ist add (Tool kennt kein MAX), im Rezept notiert."
+        },
+        {
+          "at": "2026-12-01T21:29:39Z",
+          "by": "build",
+          "text": "review → done: vfx-check 4/5 PASS. Gates: offpalette 0, add [], static 0, 5,7% Peak; Leerframes F4/F6. Commit 84c3cb96b."
+        }
+      ],
+      "created": "2026-12-01T21:38:36Z",
+      "updated": "2026-12-01T21:38:36Z"
+    },
+    {
+      "id": 34040,
+      "title": "m11-vfx-rezepte-restwaffen K3: Geisterlaterne (lantern) Rezept + Flipbook + GIF",
+      "description": "Rezept art/vfx/recipes/lantern.json + out/lantern/ + shots/abnahme/m11-vfx-lantern.gif. Gerahmte Laterne (emberShadow-Rahmen, add-Flamme <=4x6), 4 Flacker-Frames, Orbit-Spur. AK: vfxforge-Gates (offpalette 0, add nur Warmband, static_frames<=1, Ausklang), Radius aus weapons.ts, Commit. | lane #33681, Merge e72150175",
+      "column": "done",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T20:44:53Z",
+          "by": "build",
+          "text": "todo → doing: K3 Geisterlaterne: lantern/pool/orbTrail stehen; Rezept + Flacker-Loop."
+        },
+        {
+          "at": "2026-12-01T20:50:10Z",
+          "by": "build",
+          "text": "doing → review: lantern: Gates PASS (offpalette 0, add [], static 0, last 19.3% Peak), Flacker 150/100/200/100 ms exakt via hold [3,2,4,2]. Commit 0b9783c14."
+        },
+        {
+          "at": "2026-12-01T21:29:39Z",
+          "by": "build",
+          "text": "review → done: vfx-check 4/5 PASS. Gates: offpalette 0, add [], static 0, 19,3% Peak; Flacker 150/100/200/100 ms. Commits 0b9783c14 + 219956680 (Flamme)."
+        }
+      ],
+      "created": "2026-12-01T21:38:36Z",
+      "updated": "2026-12-01T21:38:36Z"
+    },
+    {
+      "id": 34041,
+      "title": "m11-vfx-rezepte-restwaffen K4: Glutfunke (ember) Rezept + Flipbook + GIF",
+      "description": "Rezept art/vfx/recipes/ember.json + out/ember/ + shots/abnahme/m11-vfx-ember.gif. Komet (runder Kopf, spitzer Schweif), 4-Frame-Flug-Loop, 6-Frame-Einschlag, Richtungen >=8 (Ziel 16). AK: vfxforge-Gates, Richtungszahl im JSON/Sheet nachweisbar, Radius aus weapons.ts, Commit. | lane #33682, Merge e72150175",
+      "column": "done",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T20:50:10Z",
+          "by": "build",
+          "text": "todo → doing: K4 Glutfunke: comet-Primitiv + 16 Richtungen, Flug-Loop 4 + Einschlag 6."
+        },
+        {
+          "at": "2026-12-01T21:01:08Z",
+          "by": "build",
+          "text": "doing → review: ember: Gates PASS (static 0, last 8.9% Peak), 16 Richtungen x 10 Frames. Commit bded0bb18."
+        },
+        {
+          "at": "2026-12-01T21:29:39Z",
+          "by": "build",
+          "text": "review → done: vfx-check 4/5 PASS (R2). Gates: static 0, 11,8% Peak, 16/16 Richtungen als Dateien. Commits bded0bb18 + 6dd206c3b."
+        }
+      ],
+      "created": "2026-12-01T21:38:36Z",
+      "updated": "2026-12-01T21:38:36Z"
+    },
+    {
+      "id": 34042,
+      "title": "m11-vfx-rezepte-restwaffen K5: Sechs-Waffen-Bogen Farbe + 1-bit-Silhouette",
+      "description": "shots/abnahme/m11-vfx-sechs-waffen.png: alle 6 Waffen nebeneinander in Farbe UND als 1-bit-Silhouette, inkl. frost-nova + flail-swing aus ~/games/.vfx/out/. AK: alle 6 ohne Farbe unterscheidbar, vfx-check bestaetigt je Waffe, AD>=4/5 je Vorschau-GIF, Commit. | lane #33683, Merge e72150175",
+      "column": "done",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T21:01:08Z",
+          "by": "build",
+          "text": "todo → review: Bogen + 4 GIFs: alle 6 Formen in 1-bit unterscheidbar (Komet, Nadelfaecher, Saeule+Scheibe, Laterne+Pool, Ring+Scherben, Sichel). Commit 219956680. vfx-check laeuft."
+        },
+        {
+          "at": "2026-12-01T21:29:39Z",
+          "by": "build",
+          "text": "review → done: vfx-check: alle 6 in 1-bit unterscheidbar, Gesamturteil PASS. Commits 219956680 + 33add0cd6."
+        }
+      ],
+      "created": "2026-12-01T21:38:36Z",
+      "updated": "2026-12-01T21:38:36Z"
+    },
+    {
+      "id": 34043,
+      "title": "m11-vfx-rezepte-restwaffen K6: Lane-Doku + .lane-done + Vorbild-Haken",
+      "description": "docs/lanes/m11-vfx-rezepte-restwaffen.md: je Waffe Rezept, Gates, Abweichungen vom Guide mit Grund, AD-Note. .lane-done mit Zusammenfassung+Messwerten. In der Vorbild-Notiz die 'Nachmachen'-Haken fuer die 4 Waffen abhaken. AK: Doku vollstaendig, .lane-done committet, Haken gesetzt. | lane #33684, Merge e72150175",
+      "column": "done",
+      "assignee": "vfx-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T21:01:08Z",
+          "by": "build",
+          "text": "todo → doing: K6: Doku, vfx-check-Urteil, .lane-done, Vorbild-Haken."
+        },
+        {
+          "at": "2026-12-01T21:29:39Z",
+          "by": "build",
+          "text": "doing → done: Lane-Doku mit Rezepten/Gates/Abweichungen + vfx-check-PASS, .lane-done, Vorbild-Haken gesetzt. Commit bc36dfa3d."
+        }
+      ],
+      "created": "2026-12-01T21:38:36Z",
+      "updated": "2026-12-01T21:38:36Z"
     }
   ]
 }
