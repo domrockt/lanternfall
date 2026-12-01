@@ -70,3 +70,30 @@ und zählte sie als `sprite8`…`sprite14`. Diese Lane ergänzt die Namen
 
 **Auftrag für K1/K2 damit:** keine fehlende Art → kein Einbau. Bereits
 vorhandene Arten werden laut Briefing NICHT angefasst.
+
+---
+
+## K1 (#32915) — Kachel-/Material-Prüfung: alle Wunsch-Arten sind gebunden
+
+Kein Rebake, keine Änderung an `public/v2/**` — nur Lesen der Bindung:
+
+- **Atlas:** `src/worldgen/preview/textures.ts` — `SPRITE_CELL = 128` (128
+  Texel/m, Z. 217), `SPRITE_COUNT = 15` (Z. 218), Breite `128 × 15` (Z. 228).
+- **Kacheln (gezeichnet, je 128² Zelle):**
+  `crack` = Sprite 8 (`paintCrack`, Z. 470: ink-Tiefenkern + emberShadow-Flanke
+  + 1-px-Kantensaum), `puddle` = 9 (`paintPuddle`, Z. 504: überlagerte
+  Ellipsen mit Rauschkante + Mondglanz), `tritte` = 10 (`paintTrails`, Z. 540),
+  `rinne` = 11 (`paintRinne`, Z. 560), `moss_isle` = 12 (`paintMossIsle`,
+  Z. 635 → `paintMossBlob` mit dunklem Rand), `moss_fleck` = 13 (Z. 640),
+  `root` = 14 (`paintRoot`, Z. 647: emberDark-Körper + Seitenwurzeln).
+- **UV-Bindung:** `DETAIL_VERT` (`src/render3d/details.ts`, Z. 636)
+  `vUv.x = (iMeta.y + cx + 0.5) / 15` — Sprite-Index wählt die Zelle, `iMeta.y`
+  kommt aus `DetailInstance.sprite` (`buildDetailData`).
+- **Größen/Gates:** `assets/world/detail-set.ts` (nicht in dieser Lane
+  geändert) — Riss 1,7×0,6 m, Pfütze 1,1×0,8, Spuren 1,0×0,4, Rinne 1,8×0,5,
+  Moos-Insel 1,6×1,4, Moos-Fleck 0,8×0,7, Wurzel 1,3×0,4; flache Groß-Decals
+  mit `maxSlopeM`-Gate gegen Clipping auf Hängern.
+
+**Ergebnis:** Für keine Wunsch-Art fehlt eine Kachel — es gibt nichts
+nachzubacken und keine Art zurückzustellen. Der Resthebel „Atlas-Kachel nötig"
+greift nicht.
