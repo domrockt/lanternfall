@@ -191,6 +191,20 @@ m25, 1280×720, echter Renderpfad, gleicher Kamera-Moment):
   sichtbare Texel), Thorn hat einen **Grünkern** (Mittel-Luma 161,2 statt
   246,4), Frost-Kristalle/Ember/Storm zeigen klare Texel-Blöcke.
 
+### K5-Sichtprüfung (Owner, 1 Durchgang, Belege vom finalen Bake 06:11/06:14)
+
+Geprüft: 4×-Nearest-Paar `crop4x-vorher64-flail-kugel.png` / `crop4x-nachher-flail-kugel.png`
+plus In-Game-Paar `ingame-crops/vergleich-flail.png` (3×) und
+`shots/abnahme/m11-fx-atlas-pixel-ingame-nachher.png` (1280×720, m25).
+
+- Flail-Kugel: vorher blass-beige, Rand weich auslaufend; nachher Stachelkugel
+  mit harten Tonstufen (dunkle Unterseite, beiger Glanz) und 1-px-Stacheln —
+  Form identisch, Kernfarbe lesbar.
+- In-Game m25: Frost-Nova rechts als Kristallbüschel mit harten Kanten statt
+  weichem Ring, Ember-Kern orange statt weißer Punkt, Thorn grün; keine
+  weißen Kapseln an Trefferstellen. (Gegner-Silhouetten dominieren das Bild —
+  erwartbar, die Probe schießt 6 Waffen in einen 300-Gegner-Schwarm.)
+
 ## Art-Director-Abnahme
 
 ### Runde 1 — FAIL 2/5
@@ -201,27 +215,46 @@ Befund auf dem 50-%-Alpha-Bake: flail-kugel `Mittel-Luma 248,0 / 99,9 % ≥ 235`
 belegt: die Kugel liegt in der Quelle zu 20,6 % bei α 64..127, der
 50-%-Schnitt schnitt den Körper weg; die Palette sampelte nur α ≥ 128.
 
-### Runde 2 — PASS 4/5
+### Runde 2 — PASS 4/5 (bedingt), art-director-Lauf auf der finalen 06:11-Serie
 
-Nach der Korrektur (25-%-Kante + Vormultiplikation, s. K1-Nachtrag/K3):
+Geprüft: `sheet-83-nachher.png`, `crop4x-nachher-*`, `fx-atlas-nachher.json`,
+In-Game `gruppe-nachher-waffen.png`/`-evo.png` + `ingame-crops/vergleich-*`,
+jeweils gegen `*vorher64*`.
 
 | Kriterium | Urteil | Beleg |
 |---|---|---|
-| 1. Harte Pixelkante | **PASS** | 83/83 Alpha strikt 0/255; 8 genutzte Töne je Sprite; 4×-Crops mit harten Tonkanten; Weichheit im 1280er nur `fx.ts` LinearFilter |
-| 2. Kein Mixel | **PASS (Abstrich)** | Alpha-Maske 99,95–100 % deckungsgleich mit der Quellmaske; keine Mischfarben; Abstrich: 11–14 isolierte 1-px-Inseln an `frost-nova-ring-f0/f2`, `thorn-einschlag-f0` |
-| 3. Keine weiße Kapsel | **PASS** | flail-kugel 101,8 / **0 % ≥ 235** (vorher 248,6 / 99,9 %), flail-einschlag 148,8 / 0 %, thorn 161,2 / 19,6 %; höchster Near-White-Anteil 35,2 % (storm-blitz-Kern, legitim) |
-| 4. Kernfarbe lesbar | **PASS** | Flail-Stahlrampe L52…217 + beiger Glanz, im 4× als gewölbte Kugel; Thorn Grünkern L77…248; Ember orange, Frost kaltblau, Storm blau-weiß, Lantern warm, Evos analog |
+| 1. Harte Pixelkante / kein Mixel | **PASS** | 83/83 tile 128, `maxColors 8` (9 mit Transparenz), `maxSemiAlphaShare 0` bei 83×16 384 Pixeln, `maxLuma 250` exakt; vorher64: `maxSemiAlphaShare 0,503`, `maxColors 5 212`. 4×-Crops zeigen 1-px-Treppen statt weicher Kanten |
+| 2. Treffer nicht als weiße Kapsel | **PASS** | `nearWhitePixels 0` in allen 83, kein Ton > Luma 250, kein reines Schwarz; `flail-einschlag-f0` = grauer Stachel-Stern (max 223); In-Game vorher beiger Wash, nachher Kugel mit Spitzen lesbar |
+| 3. Kernfarbe lesbar | **PASS** | Paletten flail `#DDD9CA/#6F6F74/#2A3644` (Stahl), thorn `#B0BE78/#707D55/#3D533A` (grün), ember `#FB5B2E/#EC4130/#802427`, frost `#AAD3F0/#6681B3/#272B5D`; vorher-Thorn `#E9F0C2`-blass ohne Grünkern |
+| 4. Form/Silhouette erhalten | **PASS** | automatisch über alle 83: `alphaBBox`-Delta **0/83**, `visiblePixels`-Delta **0/83** (flail 4 327 = 4 327, thorn 1 427 = 1 427) |
+| Stil/Animation konsistent | **PASS** | gleiche Detaildichte/Kontur über alle 83, keine Ton-/Form-Sprünge zwischen Frames |
+| Zusatz: Projekt-Palette (`src/palette.ts`) | **FAIL (Doku-Lücke, nicht PASS-Kriterium)** | 0/83 Sprites enthält eine der 32 PAL-Farben, 657 Töne im Atlas (z. B. flail `#FFF7E6` vs. `lanternWhite #FFF8E6`, frost-Cyan fehlt in PAL) |
 
-**AD-Gesamtnote: 4/5 (PASS).** Der Bake ist sauber (binäre Kante, 8 echte
-Rampenstufen, keine weißen Blobs). Die 4,5-Restpunkte sind bewusst NICHT in
-dieser Lane nachgezogen (PASS erreicht, Analyse-Loop-Stopp):
+**AD-Gesamtnote: 4/5 — PASS (bedingt).** Hauptfehler (Mixel + weiße Kapsel,
+vorher 2/5) ist sichtbar weg; Flail/Frost/Thorn/Ember sind im Spiel klar lesbar.
+Keine 4,5 wegen Palette-Abweichung, Streu-Rauschen und dünnem Blitz.
 
-1. 11–14 isolierte 1-px-Inseln (frost-nova-ring-f0/f2, thorn-einschlag-f0)
-   → optionale Despeckle-Runde (Folgekarte, kein Blocker).
-2. Flail im M25-Bild dunkler/tan → Instanz-Tint/Additiv-Intensität in
-   `fx.ts` (fremder Claim; der AD wertet die Kernfarbe am Sprite als erfüllt).
-3. `magFilter/minFilter = NearestFilter` in `src/render3d/fx.ts:317-318`
-   → verbleibende Quad-Weichheit, Folgebedarf (requests.md).
+Offene Punkte (bewusst NICHT in dieser Lane nachgezogen, PASS erreicht;
+Analyse-Loop-Stopp, Briefing erlaubt ausdrücklich „Palette aus dem Sprite selbst“):
+
+1. **Projekt-Palette:** Rebake nutzt die Sprite-eigene 8-Ton-Palette, nicht
+   `src/palette.ts` (GAME.md 93/94). Zwei Wege: Snap auf PAL (max. 8 PAL-Töne)
+   **oder** ~10 FX-Lichttöne in `src/palette.ts` aufnehmen. Als Zeile in
+   `~/games/.dispatch/requests.md` gemeldet (Palette ist fremder Claim).
+2. **Einzelpixel-Rauschen:** `frost-nova-ring-f0` 37 Inseln (34 ≤ 4 px),
+   gleiches Muster `soul-beacon-aura`, `wrath-pendulum-ringschlag`; fleckige
+   2-Ton-Patches im Ringband `thunder-seal-bodensiegel` → Despeckle-Runde
+   (Inseln ≤ 2 px entfernen, BBox halten), Folgekarte.
+3. **Storm-Lesbarkeit:** `storm-blitz-f0` im M25-Bild dünne helle Linie vor
+   grauen Skeletten → dunkler Rand 1 px breiter / Mittelton-Anteil höher
+   (kein Formwechsel), Folgekarte.
+4. **Renderer (fremd):** `magFilter/minFilter = NearestFilter` in
+   `src/render3d/fx.ts:317-318` + ganzzahlige Sprite-Skalierung (Frostring
+   ~1,5×) → requests.md, Job `m11-render3d-fx-lod-fenster`.
+5. **Belege:** `sheet-83-nachher2.png` / `crop4x-nachher2-*` (05:46) sind ein
+   **verworfener überbelichteter Zwischenstand** (Flail `#FFF7E6`-Creme, Thorn
+   fast weiß) und nicht als Abnahme verwenden — als `VERWORFEN.md` im
+   Beleg-Ordner markiert.
 
 ## K4 — Test-Pin
 
