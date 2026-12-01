@@ -146,10 +146,10 @@ Panel ΔPosition = ΔTick = 0, 0 JS-Fehler, kein Software-Renderer.
 | (a) Bildschirmrichtung | Startpunkt nach der Bewegung bei px 386/1259 (Mitte 1280/800) ⇒ Figur lief nach rechts+oben am Schirm | Vorzeichen | PASS |
 | (b) Loslassen (2 s) | Drift 0,000000 m, 120 Ticks gelaufen | 0 | PASS |
 | (c) 10 s ohne Eingabe | Tick 600: (2417,3872, 2138,5518) px == unabhängige Bot-Integration, Δ 0,000000 px; Radius 380,32 px | ≤ 1e-3 px / 380±5 | PASS |
-| (d) Panel offen (Level 10) | ΔTick 0, ΔPosition 0, gehaltene Taste liest als Achse (0,0) (Frame-Gate, nicht nur „kein Tick") | 0 / 0 | PASS |
-| (f) Maus-Drag | Achse (−1, 0) (Schirm rechts), 122 Ticks, Ist −3,6864 m vs. Soll −3,7490 m — rel 1,67 % (rAF-Sampling-Quantisierung, < 2 %) | ≤ 2 % | PASS |
-| (f) Drag loslassen | Achse exakt 0, Position unverändert | 0 | PASS |
-| (d2) Panel-Pick per Maus | 9 Klicks (Level 10 → mehrere Stufen), Panel zu, Achse 0 nach JEDEM Klick, 60 Ticks Drift 0 | Achse 0 | PASS |
+| (d) Panel offen (Level 10) | Taste VOR dem Öffnen gedrückt und WÄHREND offenem Panel gehalten: gelesene Achse (0,0), ΔTick 0, ΔPosition 0 | 0 / 0 | PASS |
+| (f) Maus-Drag | Achse (−1, 0) (Schirm rechts), 117 Ticks VOLLE Achse (Zwischenschritte des Drag ausgeschlossen), Ist == Soll (59 px/s · Ticks) — rel 0,00 % | ≤ 2 % | PASS |
+| (f) Drag loslassen | Achse exakt 0; nach 60 weiteren Ticks Drift 0,000000 m | 0 / ≥ 60 Ticks | PASS |
+| (d2) Panel-Pick per Maus | 9 Klicks (Level 10 → mehrere Stufen), Button je 250 ms GEDRÜCKT gehalten und währenddessen gemessen: Achse nach jedem Klick 0, Panel zu, 60 Ticks Drift 0 | Achse 0 | PASS |
 | (e) Fehler/Renderer | 0 JS-Fehler; `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | 0 / kein Software | PASS |
 
 Messmethode (a): rAF-Sampler je Tick (Tick, Position, aktive Achsen); die
@@ -181,12 +181,13 @@ alten Bot-Pfad (K0-Pin: Position nach 600 Ticks exakt, Browser-Beleg Δ 0 px).
   NaN→0, Klemme 1), `setPlayerInput`, Übernahme-Latch, Tempo =
   `CHARACTERS[…].speed`; Bot-Zweig unverändert.
 - K2 `main.ts`: `playerAxesFromKeys`, `pointerAxesFromClient`,
-  `isPlayerMoveKey`, Listener (keydown/keyup/blur/pointerdown/move/up/cancel),
-  Frame-Gate (Panel offen ⇒ 0), Beleg-Hook `__lf3d.projectToScreen`.
+  `isPlayerMoveKey`, Listener (keydown/keyup/blur/visibilitychange/
+  pointerdown/move/up/cancel), Pointer-Capture, Frame-Gate (Panel offen ⇒ 0),
+  Beleg-Hook `__lf3d.projectToScreen`.
 - K3 Determinismus: gleiche Eingabefolge + Seed ⇒ bitgleich; Wellen-RNG
   eingabeunabhängig.
 - K4 Erhalt: tsc/build rc=0, 5967/5967 Tests grün (552 Dateien).
-- K5 Probe: alle 6 Checks PASS (Tabelle oben), 0 JS-Fehler, Mesa RPL-S.
+- K5 Probe: alle 8 Checks PASS (Tabelle oben), 0 JS-Fehler, Mesa RPL-S.
 - K6: dieser Abschnitt + `.lane-done`.
 
 Commit-Kette: `685bd8151` (K0) → `bb1510a16` (K1) → `4ce8818c3` (K2+Latch) →
