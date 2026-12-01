@@ -1,0 +1,19 @@
+m11-render3d-simsource-debug-spawn — Lane fertig (#32689-#32694)
+
+API: SimBindSource.debugSpawnEnemyNearPlayer(typ, n, seed) -> platziert
+(im Browser: window.__lf3dSimBind.debugSpawnEnemyNearPlayer).
+Eigener SeededRng (Wellen-Strom unangetastet), Ring 3-8 m um die Spielerpose,
+nur begehbare Zellen (CELL_WALKABLE, worldfield-Seed 1234), kein Tick-/Wellen-
+Eingriff; unbekannter Typ -> Error, n<=0 -> No-op.
+
+Messung (scripts/m11-debug-spawn-near-player-probe.mjs, ?sim=bind, Kamera game,
+1280x720, Seed 90210, fester Sim-Tick 15000, Level-Up-Modal weggeklickt):
+  VORHER  onScreen 13-15 / nearVisible 13-15 / nearWorld(<=9m) 7-9  (0 JS-Fehler)
+  NACHHER onScreen 27-29 / nearVisible 27-29 / nearWorld 21-24, placed 16/16
+Der #32282-Effekt "kein Gegner im Bild" war ein offenes Level-Up-Modal
+(verdeckt die Bildmitte), nicht fehlende Gegner - ehrlich dokumentiert.
+
+Gates: tsc rc=0, npm run build rc=0, npx vitest run 5659/5659 gruen (536 Dateien),
+Probe 0 JS-Fehler, Renderer Mesa Intel (RPL-S) (kein SwiftShader).
+Beleg: shots/abnahme/m11-debug-spawn-1280x720.png + K3-Test 7/7 (inkl. Wellen-RNG- + Seed-Drift-Pin).
+Doku: docs/lanes/m11-render3d-simsource-debug-spawn.md (API, Grenzen, Nutzung).

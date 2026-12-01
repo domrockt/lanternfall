@@ -130,10 +130,15 @@ debugSpawnEnemyNearPlayer(typ: EnemyId, n: number, seed: number): number
 
 ## K3 Test — `tests/render3d-simsource-debug-spawn.test.ts` (Commit `#32692`)
 
-5/5 grün: (a) genau n Gegner des Typs, (b) alle Distanzen in [3, 8] m,
-(c) gleicher Seed → identische Positionen (anderer Seed → andere),
-(d) ohne Aufruf identischer Sim-Zustands-Hash über 600 Ticks (+ Tick bleibt
-beim Aufruf unverändert), (e) unbekannter Typ wirft klar, `n <= 0` ist No-op.
+7/7 grün: (a) genau n Gegner des Typs (die NEUEN Slots exakt vom Typ),
+(b) alle Distanzen in [3, 8] m, (c) gleicher Seed → identische Positionen
+(anderer Seed → andere), (d) ohne Aufruf identischer Sim-Zustands-Hash über
+600 Ticks; der Hook-Einstieg mit `n = 0` verändert den Hash nicht, ein echter
+Aufruf den Tick nicht, (e) unbekannter Typ wirft klar, `n <= 0` ist No-op,
+(f) **Wellen-Strom-Pin**: nach 5 Debug-Rittern ist die Spawn-Typfolge (Reihen-
+folge, nicht Multimenge) der nächsten 400 Ticks identisch zu einer Quelle ohne
+Debug-Spawn, (g) **Seed-Drift-Pin**: 160 Spawns über 20 Seeds stehen alle auf
+begehbaren Zellen des echten worldfield-Feldes (`walkableAt`).
 
 ## K4 NACHHER — gleiche Probe (Commit `#32693`)
 
@@ -151,7 +156,7 @@ beim Aufruf unverändert), (e) unbekannter Typ wirft klar, `n <= 0` ist No-op.
 | Renderer | Mesa Intel (RPL-S) | Mesa Intel (RPL-S) |
 
 Gates: `tsc --noEmit` rc=0 · `npm run build` rc=0 ·
-`npx vitest run` 5657/5657 grün (536 Dateien) · Probe 0 JS-Fehler.
+`npx vitest run` 5659/5659 grün (536 Dateien) · Probe 0 JS-Fehler.
 
 Beweisbild: `shots/abnahme/m11-debug-spawn-1280x720.png` — 16 Fledermäuse im
 Ring um den Helden, mit Boden und Kontaktschatten, Laternenpool sichtbar.
@@ -162,3 +167,61 @@ Belege: `~/games/.evidence/m11-render3d-simsource-debug-spawn/nachher.json` +
 Spawn + Sichtbarkeit im Nahfeld), keine Optik-Abnahme — Zeichnung/Farbe der
 bat-/spider-Sheets bleibt Sache der Lanes
 `m11-render3d-helligkeit-gegner-lesbarkeit` / `m11-assets-gegner-bat-spider-reforge`.
+
+---
+
+## K5 API, Grenzen, Nutzung für Folge-Lanes (Commit `#32694`)
+
+### Signatur
+
+```ts
+// src/render3d/simSource.ts (Klasse SimBindSource)
+debugSpawnEnemyNearPlayer(typ: EnemyId, n: number, seed: number): number
+// Browser (nur ?sim=bind):
+window.__lf3dSimBind.debugSpawnEnemyNearPlayer(typ, n, seed) // -> Anzahl platziert
+```
+
+- `typ`: `EnemyId` aus `src/data/enemies.ts` (z. B. `"bat"`, `"spider"`,
+  `"ghoul"`, `"wisp"`). Unbekannt → `Error("Unbekannter Gegnertyp: …")`.
+- `n`: Anzahl (nicht-ganzzahlig wird abgerundet; `<= 0` = No-op, Rückgabe 0).
+- `seed`: eigener RNG-Strom des Spawns (Wellen-RNG bleibt unberührt).
+  **Für reproduzierbare Shots fix halten** (z. B. `90210`).
+- Rückgabe: tatsächlich platziert (≤ n, Deckel `ENEMY_SOA_CAPACITY`; an
+  Wasser/Fels/Klippe/Feldrand wird der Kandidat verworfen).
+
+### Grenzen (bewusst)
+
+- Nur Debug-/Beleg-Pfad: kein Balancing, keine Gegner-Daten, kein Render-Pfad,
+  kein Eingriff in Tick/Wellen-Generator (Test-Pin (d)).
+- Ring **3–8 m** um die Pose; keine Boss-Spawns (dafür `debugSpawnBoss`).
+- Wasser-Vermeidung nutzt den **worldfield-Seed 1234** (gespiegelt, weil
+  `worldfield.ts` ihn nicht exportiert). Ändert eine Welt-Lane den Seed, muss
+  `DEBUG_SPAWN_WORLD_SEED` mit — Test (g) schlägt dann fehl (Drift-Pin).
+- Feldgrenze: `walkable()` lehnt Chunks außerhalb des Feldes ab (Feldgröße
+  aus `WORLD_SIZE`/`CHUNK_SIZE` abgeleitet, kein zusätzliches Literal).
+- Positionen im SoA sofort, im Render erst im nächsten Tick (Probe: 1 s warten).
+
+### Nutzungshinweis für Folge-Lanes (Belag-/Lesbarkeits-Shots)
+
+```js
+// 1) fixen Sim-Zustand herstellen (frame-raten-unabhängig), z. B. Tick 15000
+const src = window.__lf3dSimBind.source;
+while (window.__lf3d.simSource.tick() < 15000) src.advance(0.1);
+// 2) Level-Up-Modals wegklicken (verdecken sonst die Bildmitte!)
+while (window.__lf3d.levelup?.open?.()) window.__lf3d.levelup.pick(0);
+// 3) Gegner deterministisch in den Nahbereich legen
+window.__lf3dSimBind.debugSpawnEnemyNearPlayer("bat", 16, 90210);
+// 4) 1 s warten, dann Shot; Kamera explizit: __lf3d.sight.setCamera("game")
+```
+
+Referenz-Probe: `scripts/m11-debug-spawn-near-player-probe.mjs`
+(`--label … --spawn typ,n,seed --abnahme shots/abnahme/…png`).
+
+### Offen / nicht Teil dieser Lane
+
+- Der Zähler „Laternenkreis“ ist als sichtbares Nahband (≤ 9 m) definiert; der
+  Lichtpool selbst (`LANTERN_GROUND_RADIUS_M = 1,6 m`) ist kleiner als der
+  geforderte Spawn-Ring — wer Gegner *im hellen Pool* braucht, muss den Ring
+  bewusst unterschreiten (dann Fix in dieser Datei nötig).
+- #32282-Bildursache „Level-Up-Modal“ betrifft jede Abnahme-Probe, die lange
+  Sim-Zeit vorspult (Level 10+): Panel vor dem Shot wegklicken.
