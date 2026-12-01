@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30170,
+  "next": 30174,
   "cards": [
     {
       "id": 1,
@@ -47972,6 +47972,106 @@
       ],
       "created": "2026-12-01T04:20:28Z",
       "updated": "2026-12-01T04:23:35Z"
+    },
+    {
+      "id": 30170,
+      "title": "m11-assets-zellframing-rest-b K1: Proben-Vorher (Gate 7 Atlanten)",
+      "description": "Probe-Skript scripts/m11-enemy-zellframing-rest-b.mjs mit --probe/--import/--contacts/--runtime bauen. Kontaktzahlen je Typ reproduzieren gegen requests.md-Soll (bog_rat 14/16, witchling 14/13, crow 8/8, harpy 8/7, knight 8/3, wraith 7/12, spider 5/6). Abweichung dokumentieren, nicht runden. Exitcode rc=2 bei Kontakt>0. Vorher-JSON nach ~/games/.evidence/m11-assets-zellframing-rest-b/.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T02:51:22Z",
+          "by": "build",
+          "text": "todo → doing: Start: Probe-Tool bauen + Vorher-Messung der 7 Atlanten"
+        },
+        {
+          "at": "2026-12-01T03:00:18Z",
+          "by": "build",
+          "text": "doing → review: Commit 1c726a77: Probe-Skript + Vorher-Messung; alle 7 Soll-Werte exakt reproduziert (14/16,14/13,8/8,8/7,8/3,7/12,5/6), rc=2."
+        },
+        {
+          "at": "2026-12-01T04:29:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #29599, Merge branch m11-assets-zellframing-rest-b"
+        }
+      ],
+      "created": "2026-12-01T02:51:19Z",
+      "updated": "2026-12-01T03:00:18Z"
+    },
+    {
+      "id": 30171,
+      "title": "m11-assets-zellframing-rest-b K2: Import je Typ (Union-Bbox + Rand)",
+      "description": "Atlas je Typ aus 8x8-Forge-Kontaktbogen (Zellgroesse = Bildbreite/8, Zeilen [0,2,4,mirror2], Spalten [0,2,4,6]) mit gemeinsamer Union-Bbox + Rand neu ableiten; cellPx 96 / 4x4 und Frames/Anker unveraendert. sheet.json-Herleitung ergaenzen. Abnahme: Nachher-Probe 0 Kontakt je Typ.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T03:00:18Z",
+          "by": "build",
+          "text": "todo → doing: Start: Union-Bbox-Crop + Rand-Inset je Typ"
+        },
+        {
+          "at": "2026-12-01T03:08:19Z",
+          "by": "build",
+          "text": "doing → review: Commit 1f923647 (K2) + abceeb00: 7 Atlanten 0/16 TOP+BOT, Layout/Anker unverändert."
+        },
+        {
+          "at": "2026-12-01T04:29:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #29600, Merge branch m11-assets-zellframing-rest-b"
+        }
+      ],
+      "created": "2026-12-01T02:51:19Z",
+      "updated": "2026-12-01T03:08:19Z"
+    },
+    {
+      "id": 30172,
+      "title": "m11-assets-zellframing-rest-b K3: Verifikation (0 Kontakt, Metadaten, Suite)",
+      "description": "Nachher-Probe 0/16 je Typ (7/7), sheet.json cellPx 96/cols 4/rows 4/framesSource/dirsSource unveraendert, tests/render3d-zellframing-rest-b.test.ts (Pins 4x4/cellPx 96/Anker/Spiegelvertrag/0 Kantenpixel) gruen, npx tsc --noEmit rc=0, npm test gruen, npm run build gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T03:05:08Z",
+          "by": "build",
+          "text": "todo → doing: Start: Nachher-Probe, Test-Datei, tsc, npm test, build"
+        },
+        {
+          "at": "2026-12-01T03:08:19Z",
+          "by": "build",
+          "text": "doing → review: Commit abceeb00: Nachher-Probe 7/7×0/16 (0/7 mit Kontakt), Test 35 grün, Suite 500/5096, Build rc=0, Runtime Mesa RPL-S 7/7 Atlanten 0 JS-Fehler."
+        },
+        {
+          "at": "2026-12-01T04:29:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #29601, Merge branch m11-assets-zellframing-rest-b"
+        }
+      ],
+      "created": "2026-12-01T02:51:19Z",
+      "updated": "2026-12-01T03:08:19Z"
+    },
+    {
+      "id": 30173,
+      "title": "m11-assets-zellframing-rest-b K4: Sicht + Doku + .lane-done",
+      "description": "Kontaktbogen vorher/nachher 4x-Nearest (7 Typen) nach shots/abnahme/m11-zellframing-rest-b-kontaktbogen.png, In-Game-Screenshot mit mehreren Typen (Renderer Mesa Intel RPL-S, kein SwiftShader, 0 JS-Fehler), art-director >=4/5, docs/lanes/m11-assets-zellframing-rest-b.md + .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T03:08:19Z",
+          "by": "build",
+          "text": "todo → doing: Start: Kontaktbogen vorher/nachher, In-Game-Screenshot, art-director, Doku + .lane-done"
+        },
+        {
+          "at": "2026-12-01T04:17:25Z",
+          "by": "build",
+          "text": "doing → review: doing → review: Commit d6962aac (K4). Kontaktbogen vorher/nachher 4x gelabelt + In-Game-Beleg (Mesa Intel RPL-S, 7/7 Typen, 0 JS-Fehler) + Doku + .lane-done. art-director PASS 4/5 (0 Kantenpixel bei alpha>0 in allen 384 Zellen, gleichmäßige Skalierung). Grenzen dokumentiert: Figuren 74-90% der alten Höhe, Basis-Lift 3-4px, 4/7 Quellen srcEdgeTouch (Re-Forge-Thema)."
+        },
+        {
+          "at": "2026-12-01T04:29:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #29602, Merge branch m11-assets-zellframing-rest-b"
+        }
+      ],
+      "created": "2026-12-01T02:51:19Z",
+      "updated": "2026-12-01T04:17:25Z"
     }
   ]
 }

@@ -18,7 +18,7 @@
   4,
   "mirror(2)"
  ],
- "herleitung": "8x8-Kontaktbogen des Forge-Figuren-Jobs 20261130-151029-spider-57b6 (Nachbesserung w2, Lane m11-assets-gegner-nachbesserung-w2 K2 — Rezept-Hebel je AD-FAIL der Ursprungs-Lane, siehe docs/lanes/m11-assets-gegner-nachbesserung-w2.md), Zelle mit 16px-Inset gecroppt, Richtungen in Zeilen [0,2,4]+mirror(2), Frames in Spalten [0,2,4,6], 128px-Zwischenableitung, LANCZOS auf 96px-Zellen (384er-Atlas) — Konvention REBIND/m11-atlas-cell96 unverändert. QA: Forge setzt bei Kreatur-Jobs profile_eye_ok=None (Automatik unzuverlaessig) — Vision-Check/AD-Abnahme in K3 der Lane-Doku; pin_share_pct im result.json des Jobs.",
+ "herleitung": "8x8-Kontaktbogen des Forge-Figuren-Jobs 20261130-151029-spider-57b6 (Nachbesserung w2, Lane m11-assets-gegner-nachbesserung-w2 K2 — Rezept-Hebel je AD-FAIL der Ursprungs-Lane, siehe docs/lanes/m11-assets-gegner-nachbesserung-w2.md), Zelle mit 16px-Inset gecroppt, Richtungen in Zeilen [0,2,4]+mirror(2), Frames in Spalten [0,2,4,6], 128px-Zwischenableitung, LANCZOS auf 96px-Zellen (384er-Atlas) — Konvention REBIND/m11-atlas-cell96 unverändert. QA: Forge setzt bei Kreatur-Jobs profile_eye_ok=None (Automatik unzuverlaessig) — Vision-Check/AD-Abnahme in K3 der Lane-Doku; pin_share_pct im result.json des Jobs. Zellframing-Rest-B (m11-assets-zellframing-rest-b): Neuableitung aus dem vorhandenen 8x8-Kontaktbogen mit gemeinsamer Union-Bbox ueber die 16 genutzten Zellen + 4px Rand (Window 304px @ (-2,-2) je 298px-Zelle, LANCZOS 1:1 auf 96px); Zell-Zuordnung, framesSource/dirsSource und Spiegel-Vertrag unveraendert, kein Re-Forge.",
  "worldHeightHinweis": "Heuristik (keine Hoehe in assets/recipes): Chibi-Standard 1,1 m, Kleintypen darunter — art-director-Abnahme K4 validiert Lesbarkeit/relative Groesse",
  "quelle": {
   "doneDir": "20261130-151029-spider-57b6",
@@ -27,5 +27,25 @@
   "rezept": "assets/recipes/enemies/spider.json",
   "anlauf": "nachbesser-w2",
   "qaHinweis": "profile_eye_ok=None (Kreatur-Job) — AD-Abnahme K3 siehe Lane-Doku"
+ },
+ "zellframing": {
+  "lane": "m11-assets-zellframing-rest-b",
+  "art": "Union-Bbox-Crop + Rand-Inset aus dem 8x8-Forge-Kontaktbogen, 384²/4×4 à 96 px neu abgeleitet",
+  "srcCell": 298,
+  "window": {
+   "x0": -2,
+   "y0": -2,
+   "side": 304
+  },
+  "marginPx": 4,
+  "quelle": "20261130-151029-spider-57b6/spider_albedo.png",
+  "beruehrt": {
+   "top": 0,
+   "bottom": 0
+  },
+  "vorher": {
+   "top": 5,
+   "bottom": 6
+  }
  }
 }
