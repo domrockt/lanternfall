@@ -49200,61 +49200,97 @@
       "id": 31007,
       "title": "m11-render3d-fx-lod-fenster K1: Ist-Messung LOD-Fenster + Bildrand-Distanz (Bindung festschreiben)",
       "description": "scripts/m11-fx-lod-fenster-probe.mjs bauen: gepinnte Effekt-Instanzen je Distanzband 6/9/12/15/18/21/24 m XZ zur Kamera, renderedQuads/lodSkippedQuads/effAlpha je Instanz aus dem Scenengraph, 640x360+1280x720 Shots. Messen, welche Distanz dem Bildrand entspricht (aus demselben Lauf, nicht geschaetzt). Roh-JSON ~/games/.evidence/m11-render3d-fx-lod-fenster/probe-vorher.json, Bilder shots/abnahme/m11-fx-lod-fenster-vorher-*.png. Abnahme: Probe laeuft mit 0 JS-Fehlern, JSON enthaelt alle 7 Distanzbaender + Bildrand-Distanz, Baseline VOR dem Fix committet.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T12:40:56Z",
+          "by": "build",
+          "text": "review → done: lane #30466, Merge e6b0c985"
+        }
+      ],
       "created": "2026-12-01T12:40:48Z",
-      "updated": "2026-12-01T12:40:48Z"
+      "updated": "2026-12-01T12:40:56Z"
     },
     {
       "id": 31008,
       "title": "m11-render3d-fx-lod-fenster K2: Fix A — FX_LOD bis zur gemessenen Bildrand-Distanz weiten",
       "description": "FX_LOD.nearM/farM so weiten, dass Glows bis zur in K1 gemessenen Bildrand-Distanz sichtbar bleiben (ca. +40 %, bandM beibehalten/feiner). Caps bleiben Deckel: Peak renderedQuads <= 64, renderedRings <= 12. Abnahme: Ein-/Ausblendfenster >= Bildrand-Distanz, Cap-Konstanten unveraendert, tsc gruen, gezielte Tests gruen.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T12:40:56Z",
+          "by": "build",
+          "text": "review → done: lane #30467, Merge e6b0c985"
+        }
+      ],
       "created": "2026-12-01T12:40:48Z",
-      "updated": "2026-12-01T12:40:48Z"
+      "updated": "2026-12-01T12:40:56Z"
     },
     {
       "id": 31009,
       "title": "m11-render3d-fx-lod-fenster K3: Fix B — Minimal-LOD-Daempfung anheben (Alpha-Boden statt 0)",
       "description": "Falls K1 zeigt, dass Glows im Fernband flacher sind: Daempfung im Minimal-LOD auf Alpha-Stufe (>= 0,4 im Fernband) statt linear auf 0. Nur so weit, dass Caps halten. Abnahme: Alpha im Fernband >= 40 % im Probe-JSON, renderedQuads-Peak <= 64, Test pinnt Alpha-Boden.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T12:40:56Z",
+          "by": "build",
+          "text": "review → done: lane #30468, Merge e6b0c985"
+        }
+      ],
       "created": "2026-12-01T12:40:48Z",
-      "updated": "2026-12-01T12:40:48Z"
+      "updated": "2026-12-01T12:40:56Z"
     },
     {
       "id": 31010,
       "title": "m11-render3d-fx-lod-fenster K4: Nachher-Messung + Kosten (Burst 500, M25 640/780)",
       "description": "Gleiche Probe gegen Fix + Burst 500 Gegner und Minute-25 bei 640x360 und 780x360@3 (FPS-Langlaeufe NUR unter flock /home/ai/games/.lf-perf.lock, Renderer Mesa RPL-S belegen). Tor: Burst >= 55 FPS, M25 640 >= 50, M25 780 >= 50 (nicht schlechter als Vorher im selben Lauf), renderedQuads-Peak <= 64. Belege probe-nachher.json.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T12:40:56Z",
+          "by": "build",
+          "text": "review → done: lane #30469, Merge e6b0c985"
+        }
+      ],
       "created": "2026-12-01T12:40:48Z",
-      "updated": "2026-12-01T12:40:48Z"
+      "updated": "2026-12-01T12:40:56Z"
     },
     {
       "id": 31011,
       "title": "m11-render3d-fx-lod-fenster K5: Atlas-Folgebedarf NUR wenn merge-m11-render3d-fx-atlas-pixel in main",
       "description": "git merge-base --is-ancestor pruefen. Wenn gemergt: (a) loadFxSpriteAtlas magFilter=NearestFilter (minFilter Linear), (b) HIT-Zweig in onSimEvent auf *-einschlag-Tiles binden statt prozeduraler Weiss-Glow-Kapsel. Sonst: beide Hebel als offenen Punkt in der Lane-Doku, keine Atlas-Dateien anfassen. Abnahme: Merge-Bedingung mit Befehl belegt; entweder 2 belegte Hebel + Tests oder dokumentierter offener Punkt.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T12:40:57Z",
+          "by": "build",
+          "text": "review → done: lane #30470, Merge e6b0c985"
+        }
+      ],
       "created": "2026-12-01T12:40:48Z",
-      "updated": "2026-12-01T12:40:48Z"
+      "updated": "2026-12-01T12:40:57Z"
     },
     {
       "id": 31012,
       "title": "m11-render3d-fx-lod-fenster K6: Tests + Doku + art-director-Abnahme",
       "description": "tests/render3d-fx-lod-fenster.test.ts pinnt (a) Sichtbarkeit im Bildrand-Band, (b) Caps <= 64/12 unveraendert, (c) lodSkippedQuads-Vertrag. docs/lanes/m11-render3d-fx-lod-fenster.md mit Vorher/Nachher-Tabelle + art-director-Sichturteil >= 4/5 gegen Vorher-Bild. Abnahme: npx tsc --noEmit + npm test gruen, npm run build rc=0, 0 JS-Fehler, AD >= 4/5.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T12:40:57Z",
+          "by": "build",
+          "text": "review → done: lane #30471, Merge e6b0c985"
+        }
+      ],
       "created": "2026-12-01T12:40:48Z",
-      "updated": "2026-12-01T12:40:48Z"
+      "updated": "2026-12-01T12:40:57Z"
     }
   ]
 }
