@@ -220,3 +220,15 @@ nearest AE 0, Palette eingehalten). „muss neu: —".
 - `RESULTS_INK`/`resultsInkReport()` sind jetzt die einzige Tintenquelle des
   Ergebnis-Screens; weitere UI-Kontrast-Punkte koennen dasselbe Werkzeug nutzen
   (Probe `scripts/m11-ui-results-kontrast-probe.mjs`).
+
+## Merge in main (2026-12-01)
+
+- Rebase der Lane auf main vor dem Merge (5 Commits, nur `.opencode/board.json`
+  konfliktig -> main-Stand behalten, Karten per `board_add` reangelegt).
+  Danach `npx tsc --noEmit` rc=0, `npm run build` rc=0, `npx vitest run`
+  530 Dateien / 5601 Tests gruen.
+- Merge `7cf0851b` (`--no-ff`), Hygiene-Commit `3e7b956e` entfernt `.lane-done`.
+- Kontroll-Shots auf main (`--wait 4000`, 0 JS-Fehler, kein Schwarz im Feld):
+  - `shots/merge-m11-ui-results-kontrast-check-960.png`
+  - `shots/merge-m11-ui-results-kontrast-check-1280.png`
+- Karten in main: #32523-#32527 (lane #32363-#32367), alle `done`.
