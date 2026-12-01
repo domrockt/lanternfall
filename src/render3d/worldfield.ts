@@ -845,7 +845,12 @@ void main() {
     // K1/K3 (kulisse-fix-sued): fog-reduzierte Terrain-Flächen (role 3:
     // Backdrop-Waldrand, Nassband am Klippenfuß) — G4/G6. Toon-Licht 1:1,
     // Fern-Fog + Senken-Mist mit BACKDROP_FOG_KEEP gedämpft (applyMistKeep).
-    gl_FragColor = vec4(toLinear(applyToonRampKeep(albedo * vTint, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
+    // AD-R4 (Versuch 2): der Außenboden (role 6) liegt sonst bei Luma 12–30
+    // (Median 26) — dort ist eine ±3-Luma-Band relativ riesig (Probe: größte
+    // Einheitsband 5,6 % der Halbfläche). +45 % Mondlicht NUR auf die Rolle-6-
+    // Ringe hebt die Tonstufen über die Bandbreite; Rolle 3 bleibt bitgleich.
+    float floorGain = vRock.x > 5.5 ? 1.45 : 1.0;
+    gl_FragColor = vec4(toLinear(applyToonRampKeep(albedo * vTint * floorGain, nFace, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)}, ${FOG_KEEP_GLSL})), 1.0);
     return;
   }
   if (vRock.x > 0.5) {
@@ -863,6 +868,12 @@ void main() {
     // neues Attribut; deterministisch aus uRock), Bänder lesen als geologische
     // Schichten statt Venetian-Blinds.
     vec2 uvBase = vec2(uRock / ${ROCK_TILE_GLSL}, vWorld.y / ${ROCK_TILE_GLSL} + 0.3 * sin(uRock * 0.8));
+    // AD-Runde 4 (Ring-Nebel, Versuch 2): Deckflächen der Außenring-Kämme
+    // (Rolle 5, Normale oben) planar aus Welt-XZ mit 32 Texel/m. Vorher lief
+    // die Deckfläche über die dTop-V-Achse (nur 0,3·h Höhenspanne auf 16–40 m
+    // Tiefe) und las im 8×-Crop als diagonal verschmierte Streifen. Vertikale
+    // Kamm-Wände behalten die Schicht-UV; Kartenwände (Rolle 1/2) bitgleich.
+    if (vRock.x > 4.5 && abs(nFace.y) > 0.5) uvBase = vWorld.xz / ${ROCK_TILE_GLSL};
     vec3 rock = texture2D(uRockBase, uvBase).rgb;
     // K2b Wandtextur (Lane m11-assets-fels-wandtextur, K4-Handover #23833):
     // triplanar über achsen-planare Projektion nach dominanter Flächennormale,
@@ -876,10 +887,17 @@ void main() {
     }
     // Krone: Band 0.75 m unter der Wandkrone (ROCK_KRONE_M 96 px / 128 Texel/m),
     // Fuß: Band 0.875 m über dem Kontakt (ROCK_FUSS_M 112 px) — weiche Maske.
-    float crownMask = 1.0 - smoothstep(0.55, 0.75, dTop);
+    float crownMask = vRock.x > 4.5
+      ? 1.0 - smoothstep(0.28, 0.42, dTop)  // AD-R4-2: 2–3-px-Mooskante der Kämme
+      : 1.0 - smoothstep(0.55, 0.75, dTop);
     float footMask = 1.0 - smoothstep(0.65, 0.875, dBot);
     if (crownMask > 0.001) {
-      rock = mix(rock, texture2D(uRockCrown, vec2(uRock / ${ROCK_TILE_GLSL}, dTop / ${ROCK_TILE_GLSL})).rgb, crownMask);
+      // Rolle 5: Kronenband horizontal aus der Weltkoordinate sampeln (schmale
+      // Kante, variierender Ton) statt der gestreckten dTop-Spalte.
+      vec2 uvCrown = vRock.x > 4.5
+        ? vec2((vWorld.x + vWorld.z) / ${ROCK_TILE_GLSL}, 0.38)
+        : vec2(uRock / ${ROCK_TILE_GLSL}, dTop / ${ROCK_TILE_GLSL});
+      rock = mix(rock, texture2D(uRockCrown, uvCrown).rgb, crownMask);
     }
     if (footMask > 0.001) {
       rock = mix(rock, texture2D(uRockFoot, vec2(uRock / ${ROCK_TILE_GLSL}, 1.0 - dBot / ${ROCK_TILE_GLSL})).rgb, footMask);
@@ -1385,8 +1403,8 @@ export const VOID_FLOOR_TINT = 0.85;
  */
 export const OUTER_FLOOR_ZONES = [
   { toM: 10, tint: VOID_FLOOR_TINT },
-  { toM: 20, tint: 0.4 },
-  { toM: VOID_FLOOR_EXTENT_M, tint: 1.15 },
+  { toM: 20, tint: 0.52 },
+  { toM: VOID_FLOOR_EXTENT_M, tint: 1.05 },
 ] as const;
 
 /** Reine Funktion: Tint der Außenboden-Zone für Abstand d (m) zur Feldkante. */
@@ -1449,10 +1467,16 @@ export function outerFloorSplatAt(x: number, z: number): FloorSplat {
   return out;
 }
 
-/** Reine Funktion: multiplikativer Tint-Flecken des Außenbodens (0,74–1,26) —
- *  Torf-Flächen dunkler, Moos-/Felskuppen heller, ohne harte Zonenkanten. */
+/** Reine Funktion: multiplikativer Tint-Flecken des Außenbodens —
+ *  AD-R4 (Versuch 2): VIER harte Tonstufen (0,795/0,945/1,095/1,245) aus dem
+ *  glatten 4,6-m-Rauschen statt eines weichen Gradienten. Grund: weiche
+ *  Gradienten durchlaufen jede ±3-Luma-Band breit (Probe: größte Einheitsband
+ *  5,6 % der Halbfläche); harte Stufen mit ~4–5 Luma Sprung zerlegen die
+ *  Fläche in Pixel-Art-Terrassen (1–2-px-Kanten) und senken den Flachanteil. */
 export function outerFloorTintMulAt(x: number, z: number): number {
-  return 0.74 + 0.52 * floorNoise(x, z, 4.6, 0x81a3);
+  const n = clamp01(floorNoise(x, z, 5.5, 0x81a3));
+  const level = Math.min(5, Math.floor(n * 6));
+  return 0.70 + (level + 0.5) * 0.0967;
 }
 
 /**
@@ -1504,13 +1528,24 @@ export const OUTER_FOG_BANK = {
  * des Boden-Materials (Palette-konform über die Splat-Kacheln), keine neuen
  * Farben. Die Nebelbank (OUTER_FOG_BANK) steht zwischen Reihe 16 und 34.
  */
+/**
+ * AD-Runde 4 (diese Lane, Versuch 2): Die Reihen standen bei 8/16 m — mit der
+ * lateralen Streuung (±14 m) deckten ihre Füße das gesamte Außenbodenband ab.
+ * In der Overview war der Außenboden (Ringe/Splat + Naht-Nebel) nur als Säume
+ * zwischen den Kämmen sichtbar (AD: „Must-fix 4 nicht belegbar, Must-fix 5
+ * nein"). Hebel: erste Reihe auf 20 m (Fog-Bank 24/30 bleibt dahinter), zweite
+ * auf 34 m, dritte auf 48 m; je Reihe eine EIGENE Streuung (`driftM`), damit
+ * die nahen Kämme nicht zurück auf das freie Band wandern. So bleibt das Band
+ * 0–20 m (≈ 95 px bei Overview-Distanz) frei für Ringe + Naht — Kamera-Pin
+ * `CAM_SETUP.overview` unverändert.
+ */
 export const OUTER_RIDGE_ROWS = [
-  { distM: 8, hMinM: 3, hMaxM: 9, depthM: 16, faceTint: 0.8, crestTint: 1.2 },
-  { distM: 16, hMinM: 5, hMaxM: 12, depthM: 22, faceTint: 0.78, crestTint: 1.25 },
-  { distM: 34, hMinM: 8, hMaxM: 18, depthM: 26, faceTint: 0.76, crestTint: 1.2 },
-  { distM: 62, hMinM: 10, hMaxM: 22, depthM: 32, faceTint: 0.74, crestTint: 1.15 },
-  { distM: 120, hMinM: 12, hMaxM: 26, depthM: 40, faceTint: 0.72, crestTint: 1.1 },
-  { distM: 170, hMinM: 14, hMaxM: 30, depthM: 52, faceTint: 0.7, crestTint: 1.08 },
+  { distM: 20, hMinM: 3, hMaxM: 9, depthM: 6, faceTint: 0.8, crestTint: 0.85, driftM: 2.5 },
+  { distM: 34, hMinM: 5, hMaxM: 12, depthM: 10, faceTint: 0.78, crestTint: 0.86, driftM: 3.5 },
+  { distM: 48, hMinM: 8, hMaxM: 18, depthM: 26, faceTint: 0.76, crestTint: 1.0, driftM: 6 },
+  { distM: 62, hMinM: 10, hMaxM: 22, depthM: 32, faceTint: 0.74, crestTint: 1.05, driftM: 8 },
+  { distM: 120, hMinM: 12, hMaxM: 26, depthM: 40, faceTint: 0.72, crestTint: 1.05, driftM: 12 },
+  { distM: 170, hMinM: 14, hMaxM: 30, depthM: 52, faceTint: 0.7, crestTint: 1.05, driftM: 14 },
 ] as const;
 
 /**
@@ -1712,13 +1747,13 @@ void main() {
  */
 function buildOuterSeamFogGeometry(): THREE.BufferGeometry {
   const W = OUTER_SEAM_FOG.widthM;
+  const S = 0;
   const y = BARRIER_FLOOR_Y_M + OUTER_SEAM_FOG.liftM;
   const rim = 0.2; // Überstand in die Ecken (kein Schlitz)
   const base = palF(OUTER_SEAM_FOG.colorPal);
   const c: [number, number, number] = [Math.pow(base[0], 2.2), Math.pow(base[1], 2.2), Math.pow(base[2], 2.2)];
   const pos: number[] = [];
   const col: number[] = [];
-  // 3 Stufen: [Abstand von, Abstand bis, Alpha von, Alpha bis]
   const steps: Array<[number, number, number, number]> = [
     [0, W * 0.27, OUTER_SEAM_FOG.alpha, OUTER_SEAM_FOG.alpha * 0.73],
     [W * 0.27, W * 0.62, OUTER_SEAM_FOG.alpha * 0.73, OUTER_SEAM_FOG.alpha * 0.29],
@@ -1745,7 +1780,7 @@ function buildOuterSeamFogGeometry(): THREE.BufferGeometry {
   ];
   for (const at of along) {
     for (const [d0, d1, a0, a1] of steps) {
-      quad(at(-rim, d0), at(F + rim, d0), at(F + rim, d1), at(-rim, d1), [a0, a0, a1, a1]);
+      quad(at(-rim, S + d0), at(F + rim, S + d0), at(F + rim, S + d1), at(-rim, S + d1), [a0, a0, a1, a1]);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -2031,7 +2066,10 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   // K4: Flecken-Streuung je Zone — der Nahsaum (breiteste sichtbare Fläche)
   // verträgt die stärkste Verwitterung, die Ferne bleibt ruhig (sonst zerfallen
   // die Töne in Flecken unter der 0,02-%-Messfläche).
-  const FLOOR_PATCH_JITTER = [0.34, 0.2, 0.22] as const;
+  // AD-R4 (Versuch 2): quadweise Streuung fast aus — sie lief als parallele
+  // Ring-Streifen zur Wand ("Wellblech"). Die organischen Flecken kommen aus
+  // outerFloorTintMulAt (gequanteltes 5,5-m-Rauschen, 2-D-Patches).
+  const FLOOR_PATCH_JITTER = [0.02, 0.02, 0.03] as const;
   // K2-Nachbesserung (Ring-Nebel): RADIALE Unterteilung. Vorher war jede Zone
   // EIN 580 m tiefer Streifen — die Flecken liefen nur LÄNGS der Kante und
   // bildeten parallele Bänder (AD-R1-Kritik "Wellblech"). Jetzt liegen die
@@ -2070,7 +2108,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         const q2 = Math.round(t0 * 8);
         // K2: zusätzlich je 2–3-m-Quadrat ein gehashter Ton-Splitter (Mottling
         // wie Kies/Moos, 10–15 px) — bricht die Restfläche unter dem 0,02-%-Raster.
-        const speck = 1 + 0.2 * (2 * hashR(q2, salt ^ 0x5a, SEED ^ 0x70f2) - 1);
+        const speck = 1 + 0.02 * (2 * hashR(q2, salt ^ 0x5a, SEED ^ 0x70f2) - 1);
         const step = tint * speck * (1 + FLOOR_PATCH_JITTER[zi] * (2 * hashR(q, salt, SEED ^ 0x70f1) - 1));
         const mark = buf.pos.length / 3;
         if (alongZ) {
@@ -2191,7 +2229,9 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       // Sockel bleibt geschlossen, die Kette reißt nicht in schwarze Lücken.
       const hNotch = hh < 0.34 ? 0.6 : 1;
       const h = (row.hMinM + (row.hMaxM - row.hMinM) * hh) * hNotch;
-      const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 2 * OUTER_RIDGE_DRIFT_M;
+      // Streuung je Reihe (AD-R4): die nahen Reihen bleiben vor dem freien
+      // Außenbodenband, nur die fernen Kämme streuen weit.
+      const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 2 * row.driftM;
       const depth = row.depthM * (0.6 + 1.0 * hashR(s, salt ^ 0x88, SEED ^ 0x6b1f));
       const at0 = at + dJit;
       // AD-Runde 3-Fix: Neigung als WINKEL (2–8°, mit der Höhe skaliert) statt

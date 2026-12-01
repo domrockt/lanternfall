@@ -49785,7 +49785,7 @@
       "id": 32211,
       "title": "m11-render3d-aussenflaeche-tint Folge: Außenboden-Ringe auf Splat-/Texturpfad",
       "description": "AD-Must-fix 4 (Rest): die Außenboden-Zonen-Ringe (worldfield.ts, OUTER_FLOOR_ZONES-Quadringe) haben nur eine flache Füllfarbe (GULF-Splat). Abnahme: Ringe laufen über den Ground-/Splat-Texturpfad oder 2-3 gehashte Tint-Stufen + 1-2 px Kantenband je Fläche; Beleg = Übersichts-Shot rechte Hälfte, keine flache Einheitsfläche > 5 % der Hälfte.",
-      "column": "review",
+      "column": "doing",
       "assignee": "env-artist",
       "notes": [
         {
@@ -49797,26 +49797,36 @@
           "at": "2026-12-01T14:34:32Z",
           "by": "build",
           "text": "doing → review: K2 Ringe geliefert, Commit b243c0f5. Gate PASS: floorFlatOfHalf 0,0493->0,0437 (<=0,05), Palette-only; Draw-Calls +1, terrestrische Samples unveraendert. AD R1 2/5 FAIL: Aussenboden im Overview von Wand+Kammband verdeckt (nur Saeume), Naht nicht sichtbar -> Abnahme haengt an OUTER_RIDGE_ROWS-Sichtbarkeit (Doku Hebel 1)."
+        },
+        {
+          "at": "2026-12-01T14:36:25Z",
+          "by": "build",
+          "text": "review → doing: Versuch 2: AD 2/5 – P0-Hebel Sichtbarkeit (Ridge-Reihen versetzen, Mooskrone 2-3px) wird gebaut"
         }
       ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T14:34:32Z"
+      "updated": "2026-12-01T14:36:25Z"
     },
     {
       "id": 32212,
       "title": "m11-render3d-aussenflaeche-tint Folge: weiche Naht Wand↔Außenboden (Alpha-Nebelband)",
       "description": "AD-Must-fix 5 (Rest): die Naht Kartenwand/Außenboden ist eine harte gerade Diagonale. Abnahme: Alpha-Nebelband 1-3 m über die Naht (Transparenz-Pfad im Material, Palette-Farbe, keine neue Datei-Claims ohne Disponent), Beleg-Shot + 0 JS-Fehler; Vorher/Nachher im selben Übersichts-Frame.",
-      "column": "blocked",
+      "column": "doing",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-01T14:34:32Z",
           "by": "build",
           "text": "backlog → blocked: Alpha-Nebelband gebaut (OUTER_SEAM_FOG 2,4 m, PAL 8 mist, +1 Draw-Call), seamRampLuma 1,83->4,36 PASS; Bandbreite 3,25 m (Korridor 1-3 m, Bin-Raster). BLOCKED: im Overview-Frame nicht sichtbar (AD 2/5, Must-fix 5 'nein'), Grund = Sichtbarkeit, nicht Code. Hebel: OUTER_RIDGE_ROWS versetzen (Kamera-Pin bleibt)."
+        },
+        {
+          "at": "2026-12-01T14:36:25Z",
+          "by": "build",
+          "text": "blocked → doing: Versuch 2: Naht im selben Frame sichtbar machen (Bandbreite in Korridor 1-3 m)"
         }
       ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T14:34:32Z"
+      "updated": "2026-12-01T14:36:25Z"
     },
     {
       "id": 32213,
