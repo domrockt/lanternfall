@@ -143,3 +143,80 @@ die Laternen-Flackel/Ambient-Animation zwischen den Waffen hebt sie bei
 Schwelle bleiben (Gate G3 des Vorgänger-Skripts: ≥120). Der harte K1-Vertrag
 (Tile/Slots/JS-Fehler) ist davon unberührt; die Pixelzahl ist nur AD-Hilfe und
 geht nicht in die Abnahme ein. Kein Probe-Edit, um die Zahl zu „reparieren".
+
+---
+
+## K2 — Bake + Mapping (Atlas 8×10, 5 Tiles, Sim-IDs 7–10)
+
+### Bake
+
+Werkzeug (versioniert): `scripts/m11-fx-hit-evo-atlas-bake.mjs`.
+Palette-SSOT wird aus `src/palette.ts` gelesen (32 Hex-Werte, nicht kopiert).
+Die 4 Evo-Quellen lagen bereits als 128×128-RGBA8 in `public/v2/fx/`
+(aus den Evo-FX-Lanes, aber **ungebunden**); sie werden validiert +
+deterministisch neu kodiert (Palette-Snap, harte Alpha-Kante, Despeckle,
+Luma-Deckel 250). `lantern-einschlag` fehlte und wird prozedural erzeugt:
+goldener Ring-Einschlag (Kern + hohler Ring + 8 Zungen) mit dunklem 1-px-Rand,
+4×4-Supersampling, 7 Palettentöne.
+
+Beleg: `~/games/.evidence/m11-render3d-hit-evo-atlas/evo-atlas-bake-report.json`
++ `evo-einschlag-sheet.png`; Kontaktbogen
+`shots/abnahme/m11-hit-evo-atlas-tiles.png` (5 Tiles, 3× nearest, Tile-Nr.).
+
+| Tile | Name | Quelle | Töne (alle Palette) | semi-Alpha | maxLuma | dunkle Inseln ≤2 px | SHA-256 (12) |
+|---|---|---|---|---|---|---|---|
+| 64 | `lantern-einschlag` | prozedural | 7 | 0 | 248,19 | 0 | `301645cc2465` |
+| 65 | `phoenix-einschlag` | Artwork, neu kodiert | 7 | 0 | 248,19 | 0 | `0781541e6b25` |
+| 66 | `wrath-pendulum-einschlag` | Artwork, neu kodiert | 6 | 0 | 237,14 | 0 | `056d25c5f514` |
+| 67 | `eternal-winter-einschlag` | Artwork, neu kodiert | 6 | 0 | 248,19 | 0 | `bae16302096b` |
+| 68 | `thorn-storm-einschlag` | Artwork, neu kodiert | 6 | 0 | 218,99 | 0 | `1f0c51cd8c20` |
+
+Bake-Vertrag: **0 Verstöße**, **deterministisch = true** (zwei Bakes
+byte-gleich, SHA-Vergleich im Skript; K3 pinnt es im Test).
+
+### Atlas-Geometrie (umgesetzt)
+
+`FX_SPRITE_ATLAS_TILES = 8` (Spalten), neu `FX_SPRITE_ATLAS_ROWS = 10`,
+`FX_SPRITE_ATLAS_HEIGHT_PX = 1280`, `FX_SPRITE_ATLAS_SLOTS = 80`; Canvas
+1024×1280, Shader bekommt einen eigenen `v`-Schritt (`tv = 128/1280`).
+**69/80 Slots belegt, 11 frei**; RGBA8 = 5,0 MiB (+1,0 MiB, mit Mips 6,7 MiB)
+— im +8-MB-Budget (K0).
+
+### Mapping
+
+`src/sim/events.ts`: `SIM_WEAPON_ID`/`SIM_WEAPON_ID_BY_ID` um
+`phoenix: 7, wrath_pendulum: 8, eternal_winter: 9, thorn_storm: 10` erweitert
+(lantern bleibt 6). `simWeaponIdOf` unverändert der Producer-Pfad.
+
+`src/render3d/fx.ts`: `FX_HIT_IMPACT_EVO_BASES` + `fxHitImpactEvoTiles()`
+(Tiles 64…68, getrennt von den Basis-Tiles 59…63, damit der Basis-Vertrag
+unberührt bleibt); `FX_HIT_IMPACT_BY_WEAPON`/`FX_HIT_TINT_BY_WEAPON` um die
+5 Waffen ergänzt; `FX_HIT_IMPACT_TILE_BY_SIM_WEAPON`/`…_TINT_…` leiten sich
+weiter EINMAL im Modul-Init aus `SIM_WEAPON_ID_BY_ID` ab. Default bleibt
+Tile 60/HIT_COLOR.
+
+### Vertragsänderungen an bestehenden Tests (begründet)
+
+Der Briefing-Auftrag ersetzt bewusst den alten „64/64, lantern→Default,
+Evos→NONE"-Vertrag. Angepasst (kein Test an Ist-Verhalten gebogen, sondern
+das im Briefing gesetzte neue Soll gepinnt):
+
+| Datei:Zeile | alt | neu | Grund |
+|---|---|---|---|
+| `tests/render3d-fx-hit-einschlag.test.ts` (K3 b) | `lantern → Default` | `lantern → eigenes Tile 64`, `≠ Default` | Briefing: lantern bekommt eigenes Tile |
+| `tests/render3d-fx-hit-einschlag.test.ts` (K3 d) | unbekannte ID `7` | unbekannte ID `99` | 7 ist jetzt `phoenix` |
+| `tests/sim-events.test.ts` (a2) | Tabelle 6 Einträge, Evos → NONE | Tabelle 10 Einträge, `thunder_seal`/`soul_beacon` → NONE | Briefing: Evos bekommen stabile IDs |
+
+Die Basis-Pins (59–63, Default 60, `fxSpriteTiles().length + 5 == 64`) bleiben
+unverändert grün.
+
+### Prüfung K2
+
+- `npx tsc --noEmit` rc=0
+- `npx vitest run tests/render3d-fx-hit-einschlag.test.ts tests/render3d-fx-sprites-bind.test.ts tests/sim-events.test.ts` → **63/63 grün**
+- `npm run build` rc=0
+- Probe (gleiches Werkzeug wie K1, `--tag nachher`): Tiles
+  `lantern 64, phoenix 65, wrath_pendulum 66, eternal_winter 67, thorn_storm 68`;
+  Gemeinschaftsframe phoenix+eternal_winter `[65,67]`, 0 JS-Fehler,
+  Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+  Beleg: `~/games/.evidence/m11-render3d-hit-evo-atlas/nachher.json`.

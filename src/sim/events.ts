@@ -71,8 +71,10 @@ export type SimEventKind = (typeof SIM_EVENT)[keyof typeof SIM_EVENT];
 /**
  * Numerisch stabile Waffen-Kennung im Sim-Event (Vertragswerte — nicht
  * umsortieren). Die Sim reicht sie 1:1 an den Renderer; `simWeaponIdOf` bildet
- * die v1-String-IDs (`src/data/types.ts` WEAPON_IDS) darauf ab. Werte außerhalb
- * dieser Tabelle (Evolutions wie `phoenix`, `eternal_winter`, leer) → NONE:
+ * die v1-String-IDs (`src/data/types.ts` WEAPON_IDS/EVOLUTION_WEAPON_IDS)
+ * darauf ab. Seit Lane m11-render3d-hit-evo-atlas haben auch die
+ * Evolutionswaffen eigene Kennungen (7–10) und Einschlag-Tiles. Werte
+ * außerhalb dieser Tabelle (`thunder_seal`, `soul_beacon`, leer) → NONE:
  * der Renderer fällt dann bitgleich auf das neutrale Default-Tile zurück.
  *
  * Bewusst KEINE Ableitung aus `WEAPON_IDS` per Index: eine Umsortierung der
@@ -87,6 +89,15 @@ export const SIM_WEAPON_ID = {
   thorn: 4,
   storm: 5,
   lantern: 6,
+  /**
+   * Evolutionswaffen (Lane m11-render3d-hit-evo-atlas): eigene Einschlag-Tiles
+   * seit dem 8×10-Atlas. Werte 7–10 sind stabil und werden nie neu belegt —
+   * Lücken sind erlaubt, Umsortieren nicht.
+   */
+  phoenix: 7,
+  wrath_pendulum: 8,
+  eternal_winter: 9,
+  thorn_storm: 10,
 } as const;
 
 /** String-Waffen-ID (v1) → numerische Kennung; unbekannt/leer → NONE. */
@@ -97,6 +108,10 @@ export const SIM_WEAPON_ID_BY_ID: Readonly<Record<string, number>> = {
   thorn: SIM_WEAPON_ID.thorn,
   storm: SIM_WEAPON_ID.storm,
   lantern: SIM_WEAPON_ID.lantern,
+  phoenix: SIM_WEAPON_ID.phoenix,
+  wrath_pendulum: SIM_WEAPON_ID.wrath_pendulum,
+  eternal_winter: SIM_WEAPON_ID.eternal_winter,
+  thorn_storm: SIM_WEAPON_ID.thorn_storm,
 };
 
 /**

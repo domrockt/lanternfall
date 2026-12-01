@@ -95,8 +95,9 @@ describe("K3 (b) — unbekannte Waffe → Fallback ohne Crash", () => {
       expect(id, set).toBeTruthy();
       expect(fxHitImpactTileForWeapon(id)).toBe(fxSpriteTileOf(`${set}-f0`));
     }
-    // lantern hat kein eigenes Einschlag-Tile → neutral, kein -1/kein Crash.
-    expect(fxHitImpactTileForWeapon("lantern")).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
+    // lantern hat seit m11-render3d-hit-evo-atlas ein eigenes Einschlag-Tile.
+    expect(fxHitImpactTileForWeapon("lantern")).toBe(fxSpriteTileOf("lantern-einschlag-f0"));
+    expect(fxHitImpactTileForWeapon("lantern")).not.toBe(FX_HIT_IMPACT_TILE_DEFAULT);
     expect(fxHitImpactTileForWeapon("gibts-nicht")).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
     expect(fxHitImpactTileForWeapon("")).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
     expect(fxHitImpactTileForWeapon(null)).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
@@ -221,7 +222,7 @@ describe("HIT-Waffen-Kennung → Tile/Tint (SIM_WEAPON_ID)", () => {
   });
 
   it("(d) unbekannte/fehlende Kennung → Default-Tile + HIT_COLOR, kein Crash", () => {
-    for (const id of [SIM_WEAPON_ID.NONE, 0, 7, 999, -42, Number.NaN]) {
+    for (const id of [SIM_WEAPON_ID.NONE, 0, 99, 999, -42, Number.NaN]) {
       expect(fxHitImpactTileForSimWeapon(id)).toBe(FX_HIT_IMPACT_TILE_DEFAULT);
       expect(fxHitTintForSimWeapon(id)).toEqual(fxHitTintForWeapon(null));
     }
