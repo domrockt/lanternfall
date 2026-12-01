@@ -198,3 +198,79 @@ describe("K2: Verdrahtung (Tasten + Zeiger-Drag → Welt-Achsen)", () => {
     expect(text).toMatch(/pointercancel", endDrag/);
   });
 });
+
+/** Interna für Bestands-Signaturen (Muster render3d-entry-sicht-dichte). */
+interface BindEnemyIntern {
+  uid: number;
+  defIndex: number;
+  x: number;
+  y: number;
+  hp: number;
+  alive: boolean;
+}
+interface SourceInternals {
+  entities: BindEnemyIntern[];
+}
+
+function enemySignature(src: unknown): string {
+  const { entities } = src as SourceInternals;
+  return entities
+    .map((e) => `${e.uid}:${e.defIndex}:${e.x.toFixed(9)}:${e.y.toFixed(9)}:${e.hp}:${e.alive ? 1 : 0}`)
+    .join("|");
+}
+
+/** Gleiche Eingabefolge für jeden Lauf: rechts, oben, diagonal, loslassen. */
+function playSchedule(src: { setPlayerInput: (x: number, z: number) => void; stepTick: () => void }): void {
+  src.setPlayerInput(1, 0);
+  for (let i = 0; i < 60; i++) src.stepTick();
+  src.setPlayerInput(0, 1);
+  for (let i = 0; i < 60; i++) src.stepTick();
+  src.setPlayerInput(-0.7, -0.7);
+  for (let i = 0; i < 60; i++) src.stepTick();
+  src.setPlayerInput(0, 0);
+  for (let i = 0; i < 120; i++) src.stepTick();
+}
+
+describe("K3: Determinismus + Trennung der RNG-Ströme", () => {
+  it("gleiche Eingabefolge + gleicher Seed ⇒ bitgleiche Position und Bestand", () => {
+    const a = createSimBindSource(90210, { combat: "player" });
+    const b = createSimBindSource(90210, { combat: "player" });
+    playSchedule(a);
+    playSchedule(b);
+    expect(a.view.playerX).toBe(b.view.playerX);
+    expect(a.view.playerZ).toBe(b.view.playerZ);
+    expect(a.enemyCount()).toBe(b.enemyCount());
+    expect(enemySignature(a)).toBe(enemySignature(b));
+  });
+
+  it("anderer Seed ⇒ andere Welt (Pin ist nicht trivial)", () => {
+    const a = createSimBindSource(90210, { combat: "player" });
+    const b = createSimBindSource(12345, { combat: "player" });
+    playSchedule(a);
+    playSchedule(b);
+    // Spielerposition ist seed-frei (Bot/Input arithmetisch) …
+    expect(a.view.playerX).toBe(b.view.playerX);
+    // … der Bestand ist es nicht.
+    expect(enemySignature(a)).not.toBe(enemySignature(b));
+  });
+
+  it("Eingabe ist keine RNG-Quelle: gespawnter Typstrom bleibt gleich", () => {
+    // Spielermodus, 10 s: die pickEnemy-Folge
+    // darf sich durch Bewegung NICHT ändern — gleiche Typen, gleiche UIDs
+    // (Befund: in 10 s stirbt kein Gegner, der Bestand ist reine Spawn-Folge).
+    const idle = createSimBindSource(90210, { combat: "player" });
+    const steered = createSimBindSource(90210, { combat: "player" });
+    steered.setPlayerInput(1, 0);
+    for (let i = 0; i < 600; i++) {
+      idle.stepTick();
+      steered.stepTick();
+    }
+    const types = (src: unknown): string =>
+      (src as SourceInternals).entities.map((e) => `${e.uid}:${e.defIndex}:${e.alive ? 1 : 0}`).join("|");
+    expect(types(steered)).toBe(types(idle));
+    expect(steered.enemyCount()).toBe(idle.enemyCount());
+    expect(types(steered).length).toBeGreaterThan(0); // Pin nicht trivial
+    // Kontrolle: die Bewegung ist angekommen (Positionen unterscheiden sich).
+    expect(Math.abs(steered.view.playerX - idle.view.playerX)).toBeGreaterThan(1);
+  });
+});

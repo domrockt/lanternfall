@@ -53325,37 +53325,54 @@
       "id": 33434,
       "title": "m11-render3d-entry-spielerinput K1 Eingabemodell in simSource.ts",
       "description": "EIN Kanal setPlayerInput(x,z) (Achsen -1..1, normalisiert, Deadzone 0.2) ersetzt im Spielermodus die Bot-Kreisbahn; Tempo = CHARACTERS[aktiver Charakter].speed (nicht hartkodiert), Kollision/Welt-Clamp ueber stepPlayerMovement, terrainFactor 1. setPlayerInput(0,0) => Bot-Pfad bitgleich (Vorher-Pin unveraendert). Abnahme: tsc rc=0, gezielte Tests gruen, keine Aenderung an Bot/mock-Pfad.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T18:58:13Z",
           "by": "build",
           "text": "todo → doing: Start: setPlayerInput(x,z) + normalizePlayerInput (Deadzone 0.2) in simSource.ts; ohne Eingabe Bot-Pfad bitgleich (K0-Pin)."
+        },
+        {
+          "at": "2026-12-01T19:12:50Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig, Commit bb1510a16 (+4ce8818c3 Latch): normalizePlayerInput (Deadzone 0.2, stetige Magnitude), setPlayerInput EIN Kanal, Tempo=CHARACTERS[char].speed, Bot-Pfad bei (0,0) ohne je gesetzte Eingabe bitgleich (K0-Pin). 11/11 Tests."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T18:58:13Z"
+      "updated": "2026-12-01T19:12:50Z"
     },
     {
       "id": 33435,
       "title": "m11-render3d-entry-spielerinput K2 Verdrahtung main.ts (Tasten + Zeiger-Drag)",
       "description": "WASD + Pfeile kontinuierlich (Tastenzustand, keine Flanke), Maus-/Touch-Drag relativ zur Spielfeldmitte in Low-Res-Koordinaten, Loslassen = 0, blur = 0. Panel offen => Eingabe ignoriert/0 (kein Doppel-Griff mit Levelup-Pick). Abnahme: tsc rc=0, pure Helfer getestet, Panel-Pick unveraendert.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T19:12:51Z",
+          "by": "build",
+          "text": "todo → review: K2 fertig, Commit 4ce8818c3: playerAxesFromKeys (W=+z, D=-x wegen Kamera bei -z), pointerAxesFromClient (Low-Res, Mitte, Clamp), keydown/keyup/blur + pointerdown/move/up/cancel, Frame-Gate levelupPaused -> (0,0). projectToScreen-Hook fuer Probe."
+        }
+      ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T18:55:06Z"
+      "updated": "2026-12-01T19:12:51Z"
     },
     {
       "id": 33436,
       "title": "m11-render3d-entry-spielerinput K3 Determinismus + RNG-Trennung",
       "description": "Gleiche Eingabefolge + gleicher Seed => bitgleiche Spielerposition und bitgleicher Bestand (Gegnerzahl/Typenfolge) nach N Ticks. Wellen-RNG unberuehrt (gleiche pickEnemy-Folge mit/ohne Eingabe). Abnahme: Test mit zwei Quellen, identische Signatur; Bot-Signatur == Baseline.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T19:12:51Z",
+          "by": "build",
+          "text": "todo → doing: Start: Determinismus-Pins (gleiche Eingabefolge+Seed, Wellen-RNG unabhaengig) + Probe-Orientierungscheck."
+        }
+      ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T18:55:06Z"
+      "updated": "2026-12-01T19:12:51Z"
     },
     {
       "id": 33437,
