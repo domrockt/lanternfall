@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33433,
+  "next": 33542,
   "cards": [
     {
       "id": 1,
@@ -53299,6 +53299,126 @@
       ],
       "created": "2026-12-01T17:27:39Z",
       "updated": "2026-12-01T18:43:16Z"
+    },
+    {
+      "id": 33534,
+      "title": "m11-render3d-boden-stempel-dichte K0: Verify-first — Verbraucher lesen + Ist-Messung (Instanzen/Art, compareAE flache Decals, 4x-Crop)",
+      "description": "Kein Commit. Verbraucher in src/render3d/details.ts lesen (densityPerChunk/upright/maxSlopeM/SCHILF_RAMP). Ist-Zustand mit Probe aus ~/games/.evidence/m11-render3d-nahband-decals/ nachmessen: Instanzen je Art, compareAE beim Ausblenden der FLACHEN Decals (uFlat=1), 4x-Crop. Zahlen in docs/lanes/m11-render3d-boden-stempel-dichte.md Kopf. Abnahme: Zahlen mit Pfad+Zahl belegt, 0 JS-Fehler, Renderer-String gültig. Ergebnis: 16899 Instanzen (flach 11077), compareAE 6280/230400 px = 2,726 %, Renderer Mesa Intel RPL-S.\n\nHerkunft: lane #33162-#33169 (Lane m11-render3d-boden-stempel-dichte, Merge 016617492) — alte Lane-Karte #33162",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T19:02:11Z",
+          "by": "build",
+          "text": "lane #33162, Merge 016617492"
+        }
+      ],
+      "created": "2026-12-01T19:01:53Z",
+      "updated": "2026-12-01T19:02:11Z"
+    },
+    {
+      "id": 33535,
+      "title": "m11-render3d-boden-stempel-dichte K1: Deterministische Cluster-Verteilungsfunktion im Rezept (Commit 1)",
+      "description": "detail-set.ts: optionale Rezept-Felder clusterCellM/clusterWeight; Default = heutiges Verhalten. Test pinnt: gleicher Seed => identische Liste (Hash), clusterWeight 0 => exakt alte Liste. Ergebnis: Commits 9642669f0 + bb41bcd8f (clamp/validate/Literal-Hash a1de7af6), 9/9 eigene + 27/27 fremde Tests.\n\nHerkunft: lane #33162-#33169 (Lane m11-render3d-boden-stempel-dichte, Merge 016617492) — alte Lane-Karte #33163",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T19:02:11Z",
+          "by": "build",
+          "text": "lane #33163, Merge 016617492"
+        }
+      ],
+      "created": "2026-12-01T19:01:53Z",
+      "updated": "2026-12-01T19:02:11Z"
+    },
+    {
+      "id": 33536,
+      "title": "m11-render3d-boden-stempel-dichte K2: Dichte-Tabelle neu (Commit 2) — flache Masse runter, Makro-Arten halten",
+      "description": "densityPerChunk: Gesamt (96x96) <= 55% des K0-Ist; tuft/pebble/moss_fleck seltener; crack/root/rinne/moss_isle nicht unter Ist. Ergebnis (Commit 87a16a43a): 16 899 -> 9 011 (53,3 %), flache Decals 6 939, Makro >= Ist; VIER fremde Ist-Pins begruendet angepasst.\n\nHerkunft: lane #33162-#33169 (Lane m11-render3d-boden-stempel-dichte, Merge 016617492) — alte Lane-Karte #33164",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T19:02:11Z",
+          "by": "build",
+          "text": "lane #33164, Merge 016617492"
+        }
+      ],
+      "created": "2026-12-01T19:01:53Z",
+      "updated": "2026-12-01T19:02:11Z"
+    },
+    {
+      "id": 33537,
+      "title": "m11-render3d-boden-stempel-dichte K3: Größe/Kontur (Commit 3) — Einzelstempel >= 6 Bild-px Kante",
+      "description": "sizeM/scaleJitter so, dass ein Stempel bei 640x360 und 1280x720 als Objekt mit Kontur liest (>=6 Bild-px Kante im Nahband); maxSlopeM-Gates bleiben. Ergebnis (Commits 888057c92 + 917cc0c8e): Kanten 8,9-138,4 px, Breiten auf 1/32 m, h inert zurueckgenommen.\n\nHerkunft: lane #33162-#33169 (Lane m11-render3d-boden-stempel-dichte, Merge 016617492) — alte Lane-Karte #33165",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T19:02:11Z",
+          "by": "build",
+          "text": "lane #33165, Merge 016617492"
+        }
+      ],
+      "created": "2026-12-01T19:01:53Z",
+      "updated": "2026-12-01T19:02:11Z"
+    },
+    {
+      "id": 33538,
+      "title": "m11-render3d-boden-stempel-dichte K4: Messung vorher/nachher (Commit 4) — eigene Probe",
+      "description": "scripts/m11-boden-stempel-dichte-probe.mjs: Kamera game, Seed gepinnt, EIN Lauf misst Instanzzahl je Art, compareAE flache Decals aus/an, Kantenlaenge je Art, Draw-Calls, FPS min. Ergebnis (Commits 86ac32b1d + d75f5f294): gates 8/8, AE 5 304 px (2,302 %), fpsMin 59,5/59,9, Calls 9, 0 Fehler.\n\nHerkunft: lane #33162-#33169 (Lane m11-render3d-boden-stempel-dichte, Merge 016617492) — alte Lane-Karte #33166",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T19:02:11Z",
+          "by": "build",
+          "text": "lane #33166, Merge 016617492"
+        }
+      ],
+      "created": "2026-12-01T19:01:53Z",
+      "updated": "2026-12-01T19:02:11Z"
+    },
+    {
+      "id": 33539,
+      "title": "m11-render3d-boden-stempel-dichte K5: Abnahme-Beleg (Commit 5) — Lane-Doku + Kontaktbogen + .lane-done",
+      "description": "docs/lanes/m11-render3d-boden-stempel-dichte.md mit K0-K4-Zahlen, Kontaktbogen shots/abnahme/m11-boden-stempel-dichte-kontakt.png, ehrliches 'was bleibt'. Ergebnis (Commit d26673ea6): AD 1,8/5 (FAIL, dokumentiert), Folgekarten fuer Lichtterm + Bodenkachel angelegt.\n\nHerkunft: lane #33162-#33169 (Lane m11-render3d-boden-stempel-dichte, Merge 016617492) — alte Lane-Karte #33167",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-01T19:02:11Z",
+          "by": "build",
+          "text": "lane #33167, Merge 016617492"
+        }
+      ],
+      "created": "2026-12-01T19:01:53Z",
+      "updated": "2026-12-01T19:02:11Z"
+    },
+    {
+      "id": 33540,
+      "title": "m11-render3d-boden-lichtterm: DETAIL_FRAG Lichtterm + 1-px Kantensaum",
+      "description": "Folgebedarf aus m11-render3d-boden-stempel-dichte (AD 1,8/5, Beleg docs/lanes/m11-render3d-boden-stempel-dichte.md): src/render3d/details.ts DETAIL_FRAG hat keinen Lichtterm -> flache Decals bleiben auch im Laternenkreis schwarz (#0B0A09), alle Rezepte sehen gleich aus. Einbau: Toon-Licht (Schluessel oben-links, 3 Stufen, warmer Laternen-Falloff, kuehler Mondanteil) + 1-px Kantensaum, wie billboards.ts/props es tun. Abnahme: 4x-Crop zeigt Riss/Pfuetze/Rinne/Moos-Insel unterscheidbar, AD gegen ZIELBILD-Boden >= 4/5, fpsMin >= 55, Draw-Calls +0, 0 JS-Fehler, bestehende Detail-Tests gruen. Owner engine-dev, Kontrolleure art-director + perf-check.\n\nHerkunft: lane #33162-#33169 (Lane m11-render3d-boden-stempel-dichte, Merge 016617492) — alte Lane-Karte #33168",
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-12-01T19:02:11Z",
+          "by": "build",
+          "text": "lane #33168, Merge 016617492"
+        }
+      ],
+      "created": "2026-12-01T19:01:53Z",
+      "updated": "2026-12-01T19:02:11Z"
+    },
+    {
+      "id": 33541,
+      "title": "m11-render3d-bodenkachel-varianten: Teppich aus der Bodenkachel loesen",
+      "description": "Folgebedarf aus m11-render3d-boden-stempel-dichte: der sichtbare schwarze Klecks-Teppich kommt laut AD NICHT aus der Detail-Ebene (Ausblenden der flachen Decals aendert 0-1411 px/200x200), sondern aus der Bodenkachel (src/worldgen/groundtex.ts: Nass-Patches + Torfrissnetz + Feinkorn, 512 px/4 m, GROUND_TILE_VARIANTS = 2). Noetig: Kachel 4 m -> 8 m, Varianten 2 -> 4-6, Nass-Patches weicher/groesser, Risse als 1-px-Linien mit Saum statt Klecks+Steg. Abnahme: Teppich-Attribution per Hide-Test (Terrain aus -> Teppich weg) belegt, 4x-Crop zeigt keine identischen Stempel-Wiederholungen, AD >= 4/5, fpsMin >= 55, Draw-Calls nicht steigen, 0 JS-Fehler. Owner env-artist, Kontrolleure art-director + perf-check.\n\nHerkunft: lane #33162-#33169 (Lane m11-render3d-boden-stempel-dichte, Merge 016617492) — alte Lane-Karte #33169",
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-12-01T19:02:11Z",
+          "by": "build",
+          "text": "lane #33169, Merge 016617492"
+        }
+      ],
+      "created": "2026-12-01T19:01:53Z",
+      "updated": "2026-12-01T19:02:11Z"
     }
   ]
 }
