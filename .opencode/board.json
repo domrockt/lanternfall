@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 28877,
+  "next": 28882,
   "cards": [
     {
       "id": 1,
@@ -47476,6 +47476,62 @@
       "notes": [],
       "created": "2026-11-30T21:39:53Z",
       "updated": "2026-11-30T21:39:53Z"
+    },
+    {
+      "id": 28877,
+      "title": "m11-assets-zellframing-top6 K1: Gate-Inventar reproduzieren (6 Typen) + Baseline-JSON",
+      "description": "[neu, Block #28877-#28896] Neues Skript scripts/m11-enemy-zellframing-import.mjs (Kopie des erprobten m11-wisp-zellbleed-import.mjs, typ-parametrisiert) mit --probe/--contacts fuer die 6 Typen banshee, skeleton, scarecrow, cultist, bogzombie, golem. Zellkanten-Kontakte (alpha>=8, y=0/y=95) muessen die Inventar-Tabelle der Wisp-Lane innerhalb +-1 treffen (banshee 15/15, skeleton 15/15, scarecrow 16/15, cultist 16/13, bogzombie 15/13, golem 15/16); Abweichung = Doku-Korrektur, KEINE Code-Aenderung. AK: Baseline-JSON + Vorher-Kontaktboegen in ~/games/.evidence/m11-assets-zellframing-top6/ committet, Zahlen im Lane-Doc, eine Karte = ein Commit.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T00:26:49Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Werkzeug scripts/m11-enemy-zellframing-import.mjs anlegen, --probe --contacts fuer 6 Typen, Baseline-JSON, Abgleich Inventar-Tabelle ±1"
+        }
+      ],
+      "created": "2026-12-01T00:26:44Z",
+      "updated": "2026-12-01T00:26:49Z"
+    },
+    {
+      "id": 28878,
+      "title": "m11-assets-zellframing-top6 K2: Import banshee + skeleton (menschlicher Pfad) mit Rand-Crop",
+      "description": "[neu] Aus repost-Albedo (8x8-Kontaktbogen der done-Dirs, Pfad je Typ explizit im Skript+Sheet) gemeinsames Union-Bbox-Crop-Fenster + Rand (--margin 4) -> 96er-Zelle, cellPx 96 / 4x4 / 16 Zellen unveraendert. --probe --contacts muss 0/0 TOP/BOT zeigen; Bbox-Report je Zelle im JSON (kein Bildanteil verloren); sheet.json herleitung/quelle nachgezogen (Layout-Felder unveraendert). AK: 0/0 fuer beide Typen, tsc+gezielte Tests gruen, Beleg-JSON + Doku in Lane-Doc, ein Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T00:26:44Z",
+      "updated": "2026-12-01T00:26:44Z"
+    },
+    {
+      "id": 28879,
+      "title": "m11-assets-zellframing-top6 K3: Import scarecrow + cultist analog",
+      "description": "[neu] Gleiche Kette wie K2 fuer scarecrow (Forge-Albedo-Pfad) und cultist (menschlicher Pfad, explizit im Skript markiert). --probe --contacts = 0/0 TOP/BOT je Typ, Layout 96/4x4/16 unveraendert, Bbox-Report je Zelle, sheet.json nachgezogen. AK: 0/0 beide Typen, tsc+Tests gruen, Belege+Doku, ein Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T00:26:44Z",
+      "updated": "2026-12-01T00:26:44Z"
+    },
+    {
+      "id": 28880,
+      "title": "m11-assets-zellframing-top6 K4: Import bogzombie + golem + Sammel-Gate + Unit-Pin",
+      "description": "[neu] Letzte zwei Typen (Briefing nennt bog_rat 14/16; Disponent-Claim + requests.md 21:4xZ nennen bogzombie 15/13 — bog_rat ist nicht geclaimt, daher bogzombie, Abweichung in der Doku begruendet). Danach Sammel-Gate --probe fuer alle 6 = 0/0, Layout 96/4x4/16. Neue Testdatei tests/render3d-zellframing-import.test.ts pinnt Bbox-Crop-Reinheit (0 opak an y=0/y=95 alle 16 Zellen, >=2 px transparenter Rand) + Layout-Konstanten (cellPx 96, 4x4, framesSource/dirsSource, Spiegel-Vertrag Zeile 3 = Spiegel Zeile 1) fuer alle 6 Typen. AK: Sammel-Gate 0/0, Test gruen, tsc gruen, ein Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T00:26:44Z",
+      "updated": "2026-12-01T00:26:44Z"
+    },
+    {
+      "id": 28881,
+      "title": "m11-assets-zellframing-top6 K5: Sicht-Beleg 4x vorher/nachher + Doku + .lane-done",
+      "description": "[neu] 4x-Nearest-Kontaktbogen vorher/nachher je Typ (aus Vorher-Atlas-Snapshot + neuem Atlas, gleiche Skala) + Uebersichtsbogen aller 6 in shots/abnahme/, Laufzeit-Beleg (Renderer-String, 0 JS-Fehler, alle 6 Atlanten 384² ueber /v2/enemies-Pfad). art-director-Abnahme >= 4/5 (keine abgeschnittenen Koepfe/Fueße). Doku docs/lanes/m11-assets-zellframing-top6.md mit git diff --stat (nur die 6 Typ-Verzeichnisse + Skript/Test/Doku/Shots), offene Punkte (atlas-combined.ktx2 stale -> RGBA8-Fallback, 15 Rest-Typen Folge-Job). AK: AD >= 4/5 im Doc, npm test+build gruen, .lane-done committet.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-01T00:26:44Z",
+      "updated": "2026-12-01T00:26:44Z"
     }
   ]
 }
