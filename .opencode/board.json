@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33658,
+  "next": 33804,
   "cards": [
     {
       "id": 1,
@@ -54251,6 +54251,72 @@
       ],
       "created": "2026-12-01T19:23:41Z",
       "updated": "2026-12-01T20:06:49Z"
+    },
+    {
+      "id": 33798,
+      "title": "m11-helligkeit-h4-klassenlift K0: VERIFY-FIRST Probe + VORHER-Baseline",
+      "description": "h3-Probe (Branch 9b8fbbe4b) als scripts/m11-helligkeit-h4-klassenlift-probe.mjs mit vorab fixierten Gates uebernehmen; VORHER auf main messen (1280x720 + 2560x1600 + m25 optional), JSON+Shots nach ~/games/.evidence/, 0 JS-Fehler + Renderer-String. Abnahme: probe.json vorhanden, Gates-Tabelle dokumentiert, Commit. Zeitbox 20 min, keine Produktionsdatei aendern.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T20:23:16Z",
+          "by": "build",
+          "text": "todo → doing: K0 VERIFY-FIRST: h3-Probe uebernehmen + VORHER-Baseline auf main (Zeitbox 20 min)."
+        }
+      ],
+      "created": "2026-12-01T20:23:14Z",
+      "updated": "2026-12-01T20:23:16Z"
+    },
+    {
+      "id": 33799,
+      "title": "m11-helligkeit-h4-klassenlift K1: Klassenbedingter Lift in billboards.ts",
+      "description": "h3-Hebel (Branch 9b8fbbe4b, billboards.ts) uebernehmen, dann Albedo-Luma-Klassifikation je Atlas-Block (Schwelle datengetrieben aus gemessener Albedo-Luma, kein Magic-Number je Typ): Lift nur fuer dunkle Klassen, helle Klassen Lift=1,0 (bytegleich); harte Luma-Obergrenze fuer den Lift (G4). Erster Zwischenstand sofort committen. Abnahme: npx tsc --noEmit rc=0, Commit.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T20:29:57Z",
+          "by": "build",
+          "text": "todo → doing: K1: h3-Hebel uebernehmen (Diff apply), dann Albedo-Klassifikation (2-Means log-sRGB, Schwelle aus Messung) + Lift nur dunkle Klassen + Luma-Obergrenze."
+        }
+      ],
+      "created": "2026-12-01T20:23:14Z",
+      "updated": "2026-12-01T20:29:57Z"
+    },
+    {
+      "id": 33800,
+      "title": "m11-helligkeit-h4-klassenlift K2: Erhalt + Pins",
+      "description": "innerStd je Klasse >= Vorher-0,5 fuer ALLE Klassen; G4 Koerper-Mittel <=140/255 + Near-White <=4,16%; G5 Szene 50-75; G1c/G1d PASS; zbFade/Mipmap + Draw-Calls +0. Tests: Determinismus, Klassentabelle, Gate-Grenzen als Pin. Abnahme: gezielte vitest gruen, Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T20:23:14Z",
+      "updated": "2026-12-01T20:23:14Z"
+    },
+    {
+      "id": 33801,
+      "title": "m11-helligkeit-h4-klassenlift K3: NACHHER 1280+2560",
+      "description": "Gleiche Probe/gleiche Gates 1280x720 und 2560x1600; Tabelle je Klasse (vorher->nachher) + Delta-Bilanz in Doku/JSON. Tor: R1 (Koerper-Ring >= +8) fuer die 12 dunklen Klassen >=80% der Einzelpruefungen, helle Klassen ohne innerStd-Verlust, 0 JS-Fehler. Abnahme: probe.json + Tabelle, Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T20:23:14Z",
+      "updated": "2026-12-01T20:23:14Z"
+    },
+    {
+      "id": 33802,
+      "title": "m11-helligkeit-h4-klassenlift K4: AD-Abnahme",
+      "description": "Skill scene-review-vs-target: Kontaktbogen + Ingame-Shot, >=4/5. Kriterien: dunkle Gegner mit sichtbarem Lichtrand, helle nicht flach/ausgebrannt, keine Neonflaeche, Stimmung unveraendert. Abnahme: AD-Urteil in Doku, Abnahme-Shot in shots/abnahme/, Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T20:23:14Z",
+      "updated": "2026-12-01T20:23:14Z"
+    },
+    {
+      "id": 33803,
+      "title": "m11-helligkeit-h4-klassenlift K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-helligkeit-nachbesser-h3-klassenlift.md (Klassentabelle, Hebel Datei:Zeile, Vorher/Nachher, AD-Urteil, offene Punkte) + .lane-done. Abnahme: npm run build rc=0, npm test gruen, git status ohne Reste, Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T20:23:14Z",
+      "updated": "2026-12-01T20:23:14Z"
     }
   ]
 }
