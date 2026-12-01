@@ -104,4 +104,28 @@ Im Bild sichtbar und vollständig: knight (links), wraith (Mitte oben),
 witchling (Mitte), harpy (rechts), spider (unten Mitte), crow (klein, Mitte),
 bog_rat (klein, links unten) — keine angeschnittenen Gliedmaßen.
 
+**art-director: PASS, 4/5** (eigene, strengere Zählung alpha > 0, nicht ≥ 8):
+in allen 384 Zellen der 7 Atlanten kein einziger Pixel an einer Zellkante;
+Skalierung je Typ gleichmäßig (Frontzeilen-Ratios 0,81–0,88 → kein
+Frame-zu-Frame-Zittern). Noten je Typ 4/5.
+
+Vom AD benannte, ehrlich dokumentierte Grenzen (kein Blocker, Ziel der Lane
+war 0 Zellkontakt + unverändertes Layout):
+1. **Figuren kleiner:** 74–90 % der alten Höhe (harpy 77 %, crow 74 %,
+   knight 82 %, witchling 85 %, spider 88 %, bog_rat 90 %, wraith 83 %) — der
+   Preis für den Rand; crow/harpy sind auf Distanz nur noch als Silhouette
+   lesbar. Ein Re-Forge (größer gerenderte Quelle) wäre der einzige echte
+   Hebel, ist aber nicht Teil dieser Lane.
+2. **Basis-Lift:** der Anker liegt an der Zellunterseite, der Mindest-Rand
+   unten ist 3–4 px → die unterste Fußzeile steht 3–4 px (≈4 % der Zellhöhe)
+   über der Zellbasis. Der Median-Bot-Rand ist größer (6–13 px), weil er über
+   alle Frames des Laufzyklus gemessen ist (Beine heben). Eine Verschiebung
+   des Fensters nach unten würde den 0-Kontakt wieder aufheben (unterste
+   Zeile läuft aus der Zelle), deshalb bewusst NICHT gemacht.
+3. **4/7 Quellen mit `srcEdgeTouch`** (crow/harpy r4/c6, knight r0/c2,
+   wraith r2/c4): dort berührt die Figur schon im 8×8-Forge-Bogen die
+   Quell-Zellkante; diese 1 px fehlen weiterhin (nur nicht mehr am
+   Atlas-Rand). Re-Forge-Thema, in `sheet.json` als `srcEdgeTouch` geführt.
+
+
 

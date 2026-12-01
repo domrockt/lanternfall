@@ -1,0 +1,24 @@
+Lane m11-assets-zellframing-rest-b — Zell-Framing-Rest Teil B (7 Typen), FERTIG.
+
+Typen: bog_rat, witchling, crow, harpy, knight, wraith, spider.
+Ursache war Framing (fester Inset je Quellzelle), nicht Bildqualitaet.
+
+Messung (Probe, alpha>=8, cellPx 96, 4x4, y=0/y=95), TOP/BOT vorher -> nachher:
+  bog_rat 14/16 -> 0/0   witchling 14/13 -> 0/0   crow 8/8 -> 0/0   harpy 8/7 -> 0/0
+  knight 8/3 -> 0/0      wraith 7/12 -> 0/0       spider 5/6 -> 0/0
+7/7 Typen 0 Zellkontakt (Vorher-Zahlen exakt die requests.md-Inventarmessung, 64 TOP + 75 BOT Zellen).
+
+Fix: scripts/m11-enemy-zellframing-rest-b.mjs (Union-Bbox + 4 px Rand je Typ, Neuableitung aus dem
+vorhandenen 8x8-Forge-Kontaktbogen, kein Re-Forge). Layout unveraendert: 384²/4x4, cellPx 96,
+framesSource/dirsSource, Spiegel-Vertrag, worldHeightM. Figuren stehen dadurch ~12-18 % kleiner in
+der Zelle (Preis fuer den Rand, vorher waren Gliedmassen abgeschnitten).
+
+Verifikation: Probe 7/7x0/16 rc=0, Rand >=3 px je Zelle, Test tests/render3d-zellframing-rest-b.test.ts
+35/35 gruen, npm test 500 Dateien/5096 Tests gruen, tsc rc=0, npm run build rc=0.
+Belege (Sicht): shots/abnahme/m11-zellframing-rest-b-kontaktbogen.png (vorher/nachher, 4x, gelabelt),
+shots/abnahme/m11-zellframing-rest-b-ingame.png (Mesa Intel RPL-S, kein SwiftShader, 7/7 sichtbar, 0 JS-Fehler).
+JSON-Belege: ~/games/.evidence/m11-assets-zellframing-rest-b/{probe-vorher,probe-nachher,runtime,ingame}.json
+Doku: docs/lanes/m11-assets-zellframing-rest-b.md
+Sicht-Abnahme: art-director PASS 4/5 (0 Kantenpixel bei alpha>0 in allen 384 Zellen,
+gleichmaessige Skalierung); Grenzen dokumentiert: Figuren 74-90 % der alten Hoehe,
+Basis-Lift 3-4 px, 4/7 Quellen mit srcEdgeTouch (Re-Forge-Thema, nicht diese Lane).
