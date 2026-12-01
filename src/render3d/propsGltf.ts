@@ -332,6 +332,56 @@ export interface PropBakeSource {
   atlasSizePx: number;
   /** Lineare Vertex-Color (propBakeColorLinear) — bei Sil-only-Teilen weiß. */
   color: { r: number; g: number; b: number };
+  /**
+   * Kontaktbogen am Fuß (nur Kleindeko-Extras, K2): die untersten `frac` der
+   * Geometrie-Höhe (lokal, 0 = Fuß) bekommen die Vertex-Color mit `factor`
+   * multipliziert → dunkler Saum, der das Teil am Boden erdet (1–2 px in der
+   * Nahsicht). Ohne Angabe bleibt die Geometrie bitgleich.
+   */
+  contactBow?: { frac: number; factor: number };
+}
+
+/**
+ * Bronze-Tint der 2 Kleindeko-Extras (Grafik-Todo 1.16, AD-Folgebedarf).
+ *
+ * Befund (Lane-Doku, K1): der Extras-Pfad malt `propbake:atlas4:solid`, aber
+ * ALLE seine Vertices tragen den kühlen `PROP_NIGHT_TINT` — `propZielTyp(
+ * extra.name)` liefert `null`, weil es für die Kleindeko-Rezeptnamen keinen
+ * `PROP_ZIEL_TYP`-Eintrag auf main gibt (props.ts ist fremder Claim, wird hier
+ * NICHT angefasst). Die Extras lasen deshalb bei Luma 20,7 (#121612) — im
+ * Schatten ununterscheidbar von den Twig-Decals (~#2a1a14).
+ *
+ * Hebel (AD-Vorgabe der Vorlauf-Lane): NICHT abdunkeln, sondern aufhellen/
+ * sättigen Richtung Bronze. Der Multiplikator liegt auf der gebackenen
+ * Basis-Vertex-Color und darf linear > 1 sein (Muster `PROP_GEROELL_LICHT`
+ * desselben Files); `EXTRA_BRONZE_BOOST` ist die am Messbild kalibrierte Stufe
+ * (Ziel-Korridor `EXTRA_BRONZE_ZIEL` = #7a4a2a ± 20 %, Beleg im Probe-JSON).
+ */
+export const EXTRA_BRONZE_KEYS: ReadonlySet<string> = new Set(["moor-totholzast", "moor-wurzel"]);
+
+/** sRGB-Ziel der Extras (AD-Vorgabe „Bronze ~#7a4a2a", ± 20 % Korridor). */
+export const EXTRA_BRONZE_ZIEL = 0x7a4a2a;
+
+/** Linearer Boost auf die Basis-Vertex-Color der Extras (Kalibrierung K3). */
+export const EXTRA_BRONZE_BOOST = { r: 8.0, g: 4.0, b: 2.6 } as const;
+
+/** Kontaktbogen: unterste 14 % der Extra-Höhe auf 50 % Helligkeit. */
+export const EXTRA_KONTAKTBOGEN = { frac: 0.14, factor: 0.5 } as const;
+
+/**
+ * Bronze-Farbe eines Extra-Backes (rein): Boost nur für die 2 Kleindeko-Keys,
+ * sonst unveränderte Basis. Alle anderen Requisiten bleiben bitgleich.
+ */
+export function extraBronzeColor(
+  key: string,
+  base: { r: number; g: number; b: number },
+): { r: number; g: number; b: number } {
+  if (!EXTRA_BRONZE_KEYS.has(key)) return base;
+  return {
+    r: base.r * EXTRA_BRONZE_BOOST.r,
+    g: base.g * EXTRA_BRONZE_BOOST.g,
+    b: base.b * EXTRA_BRONZE_BOOST.b,
+  };
 }
 
 /**
@@ -367,6 +417,15 @@ export function bakePropInstances(src: PropBakeSource): THREE.BufferGeometry {
 
   const v = new THREE.Vector3();
   const nm = new THREE.Matrix3();
+  // Kontaktbogen (nur wenn angefordert): Schwellwert in LOKALER Höhe; die
+  // Geometrie ist auf den Fuß translatiert (min.y = 0) → frac-Anteil der Höhe.
+  let bowMaxY = -Infinity;
+  const bow = src.contactBow;
+  if (bow) {
+    if (!srcGeo.boundingBox) srcGeo.computeBoundingBox();
+    const bb = srcGeo.boundingBox;
+    if (bb) bowMaxY = bb.min.y + (bb.max.y - bb.min.y) * bow.frac;
+  }
   for (let k = 0; k < count; k++) {
     const mat = src.matrices[k];
     const off = k * per;
@@ -374,6 +433,7 @@ export function bakePropInstances(src: PropBakeSource): THREE.BufferGeometry {
     const base = mat.elements[13];
     for (let i = 0; i < per; i++) {
       const o = off + i;
+      const localY = sp.getY(i);
       v.fromBufferAttribute(sp, i).applyMatrix4(mat);
       pos[o * 3] = v.x; pos[o * 3 + 1] = v.y; pos[o * 3 + 2] = v.z;
       v.fromBufferAttribute(sn, i).applyMatrix3(nm).normalize();
@@ -382,7 +442,8 @@ export function bakePropInstances(src: PropBakeSource): THREE.BufferGeometry {
         uv[o * 2] = remapUvIntoTile(su.getX(i), src.uvRect, src.atlasSizePx);
         uv[o * 2 + 1] = remapUvIntoTileV(su.getY(i), src.uvRect, src.atlasSizePx);
       }
-      col[o * 3] = src.color.r; col[o * 3 + 1] = src.color.g; col[o * 3 + 2] = src.color.b;
+      const f = bow && localY <= bowMaxY ? bow.factor : 1;
+      col[o * 3] = src.color.r * f; col[o * 3 + 1] = src.color.g * f; col[o * 3 + 2] = src.color.b * f;
       baseY[o] = base;
     }
   }
@@ -1105,6 +1166,8 @@ export class PropFieldGltf {
       matrices: THREE.Matrix4[];
       image: CanvasImageSource | null;
       color: { r: number; g: number; b: number };
+      /** K2: Kontaktbogen am Fuß (nur die 2 Kleindeko-Extras). */
+      contactBow?: { frac: number; factor: number };
     }
     const bakeEntries: BakeEntry[] = [];
     const bakeImagesByKey = new Map<string, CanvasImageSource | null>();
@@ -1353,7 +1416,11 @@ export class PropFieldGltf {
           // (PROP_GEROELL_LICHT, AD-Abnahme R1 Fix 2): ein Vertex-Multiplikator
           // ≤ 1 kann die nächtliche Ambient-Crunch nicht kompensieren (Messung
           // Steine 35 vs. Boden 50 sRGB). Ring-Extras unverändert.
-          color: extra.wandfuss ? { r: 1, g: 1, b: 1 } : propBakeColorLinear(typ, !!asset.map),
+          color: extra.wandfuss
+            ? { r: 1, g: 1, b: 1 }
+            : extraBronzeColor(extra.name, propBakeColorLinear(typ, !!asset.map)),
+          // K2: die 2 Kleindeko-Extras bekommen den Kontaktbogen am Fuß.
+          contactBow: EXTRA_BRONZE_KEYS.has(extra.name) ? EXTRA_KONTAKTBOGEN : undefined,
         });
         if (asset.map && !bakeImagesByKey.has(extra.name)) bakeImagesByKey.set(extra.name, asset.map.image as CanvasImageSource);
         this.status.glbInstances += spots.length;

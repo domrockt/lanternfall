@@ -433,6 +433,57 @@ try {
           bowRatio: mL(cmid) ? Math.round((mL(cbot) / mL(cmid)) * 100) / 100 : null,
           bbox: [Math.min(...cen.map((p) => p[4])), cMinY, Math.max(...cen.map((p) => p[4])), cMaxY] };
       }
+      // Groesste zusammenhaengende Masken-Insel = die Ziel-Instanz (ein Extra,
+      // keine Beimischung von Boden/anderen Extras). BFS 8-Nachbarschaft.
+      const idx = new Int32Array(W * H).fill(-1);
+      for (let k = 0; k < cols.length; k++) idx[cols[k][5] * W + cols[k][4]] = k;
+      const seen = new Uint8Array(W * H);
+      let best = null;
+      const stack = [];
+      for (let k = 0; k < cols.length; k++) {
+        const sx = cols[k][4], sy = cols[k][5], so = sy * W + sx;
+        if (seen[so]) continue;
+        const comp = []; stack.length = 0; stack.push(so); seen[so] = 1;
+        while (stack.length) {
+          const o = stack.pop(); const x = o % W, y = (o - x) / W;
+          comp.push(idx[o]);
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            const no = ny * W + nx;
+            if (seen[no] || idx[no] < 0) continue;
+            seen[no] = 1; stack.push(no);
+          }
+        }
+        if (!best || comp.length > best.length) best = comp;
+      }
+      let object = null;
+      if (best && best.length > 200) {
+        const op = best.map((i) => cols[i]);
+        const oMinX = Math.min(...op.map((p) => p[4])), oMaxX = Math.max(...op.map((p) => p[4]));
+        const oMinY = Math.min(...op.map((p) => p[5])), oMaxY = Math.max(...op.map((p) => p[5]));
+        const oh = oMaxY - oMinY + 1;
+        const obot = op.filter((p) => p[5] >= oMaxY - Math.max(2, Math.round(oh * 0.15)) + 1);
+        const omid = op.filter((p) => p[5] >= oMinY + Math.round(oh * 0.4) && p[5] <= oMinY + Math.round(oh * 0.7));
+        const om = [0,1,2].map((c) => Math.round(op.reduce((s, p) => s + p[c], 0) / op.length * 10) / 10);
+        const ml = (a) => a.length ? Math.round(a.reduce((s, p) => s + luma(p), 0) / a.length * 10) / 10 : null;
+        const hex2 = (v) => "#" + v.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
+        object = { px: op.length, meanHex: hex2(om), luma: ml(op),
+          chroma: Math.round(op.reduce((s, p) => s + Math.max(p[0],p[1],p[2]) - Math.min(p[0],p[1],p[2]), 0) / op.length * 10) / 10,
+          rMinusB: Math.round((om[0] - om[2]) * 10) / 10,
+          bbox: [oMinX, oMinY, oMaxX, oMaxY], heightPx: oh,
+          midLuma: ml(omid), bottomLuma: ml(obot),
+          bowRatio: ml(omid) ? Math.round((ml(obot) / ml(omid)) * 100) / 100 : null };
+        // 8x-Nearest-Crop des groessten Extras (AD-Beleg, sauberes Einzelobjekt).
+        const pad = 6;
+        const bx = Math.max(0, oMinX - pad), by = Math.max(0, oMinY - pad);
+        const bw = Math.min(W - bx, oMaxX - oMinX + 1 + pad * 2);
+        const bhp = Math.min(H - by, oMaxY - oMinY + 1 + pad * 2);
+        const zc = document.createElement("canvas"); zc.width = bw * 8; zc.height = bhp * 8;
+        const zctx = zc.getContext("2d"); zctx.imageSmoothingEnabled = false;
+        zctx.drawImage(ia, bx, by, bw, bhp, 0, 0, zc.width, zc.height);
+        object.cropPng = zc.toDataURL("image/png");
+      }
       const hx = (v) => "#" + v.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
       // Maske als PNG (rot eingefaerbt) fuer den AD-Beleg.
       const mc = document.createElement("canvas"); mc.width = W; mc.height = H;
@@ -446,12 +497,17 @@ try {
           darkRatio: band.length ? Math.round(bandDark / band.length * 1000)/10 : null },
         mid: { px: mid.length, luma: midL,
           darkRatio: mid.length ? Math.round(midDark / mid.length * 1000)/10 : null },
-        center,
+        center, object,
         maskPng: mc.toDataURL("image/png") };
     }`;
     const onData = `data:image/png;base64,${readFileSync(on).toString("base64")}`;
     const offData = `data:image/png;base64,${readFileSync(off).toString("base64")}`;
     const iso = await page.evaluate(`(${isoFn})(${JSON.stringify(onData)}, ${JSON.stringify(offData)})`);
+    if (iso.object && iso.object.cropPng) {
+      writeFileSync(resolve(OUT, "kontakt", `extras-tint-${LABEL}-${typ}-objekt8x.png`),
+        Buffer.from(iso.object.cropPng.replace(/^data:image\/png;base64,/, ""), "base64"));
+      delete iso.object.cropPng;
+    }
     if (iso.maskPng) {
       writeFileSync(resolve(OUT, "kontakt", `extras-tint-${LABEL}-${typ}-maske.png`),
         Buffer.from(iso.maskPng.replace(/^data:image\/png;base64,/, ""), "base64"));

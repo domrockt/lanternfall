@@ -47302,7 +47302,7 @@
     {
       "id": 28668,
       "title": "m11-render3d-propsgltf-extras-tint K1: Vorher-Isolationsprobe + Baseline + fixierte Akzeptanzgrenze",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "description": "Probe scripts/m11-propsgltf-extras-tint-probe.mjs (statischer dist-Server, KEIN flock): Nahframe je Extra (moor-totholzast/moor-wurzel) via sight.setPose/closeup/hideHero, Extras-Gruppe isoliert (alle anderen Meshes hidden), Messung mean-RGB/Luma/Chroma der Extras-Pixel + Kontaktbogen-Pixel; Baseline JSON nach ~/games/.evidence/m11-render3d-propsgltf-extras-tint/extras-tint-vorher.json. Akzeptanz VOR dem Fix im Skript+Doku fixiert: Extras-Luma +>=8, hue im Bronze-Korridor ~#7a4a2a +-25 deg, Twig-Decals-Pixel-Delta 0, Renderer != SwiftShader, 0 JS-Fehler. Beleg existiert + commit mit #28668.",
       "notes": [
@@ -47315,10 +47315,15 @@
           "at": "2026-12-01T02:14:54Z",
           "by": "build",
           "text": "todo → doing: K1 gestartet: Probe mit Szene-Dump/Mesh-Attribution gebaut, Build + Baseline-Lauf"
+        },
+        {
+          "at": "2026-12-01T02:29:17Z",
+          "by": "build",
+          "text": "doing → review: K1 done, Commits 2ff58137 + 852ed729. Probe + Baseline: ~/games/.evidence/m11-render3d-propsgltf-extras-tint/extras-tint-vorher.json. Root Cause belegt: alle 170880 Atlas-4-Vertices = PROP_NIGHT_TINT (typ=null, props.ts-Eintraege fehlen auf main); Solid-Atlas rendert die Extras korrekt (56960 Tris = 20x1498+18x1500). Akzeptanzkorridor vor dem Fix fixiert: Luma +25, Chroma >=20, r-b >=25, Bronze #7a4a2a +-20%, Bogen <=0,80. Renderer Mesa RPL-S, 0 JS-Fehler."
         }
       ],
       "created": "2026-12-01T00:30:00Z",
-      "updated": "2026-12-01T02:14:54Z"
+      "updated": "2026-12-01T02:29:17Z"
     },
     {
       "id": 28669,
