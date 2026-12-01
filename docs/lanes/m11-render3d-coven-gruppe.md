@@ -172,8 +172,48 @@ asset-smith, Details unten).
   alle drei Figuren voll im Frame (x 96–1256, y 130–601), keine Anschnittkante.
 - Game-Kamera-Werte unverändert: 130/114/110 px, 18,1/15,8/15,3 %.
 
-## K5 Lane-Stand (ehrlich): K1–K3 abgeschlossen, K4 am Asset-Nachzug blockiert
+## R2 (Fortsetzung): 1-Texel-Silhouetten-Kontur (AD-Punkt 1+3, ohne Re-Forge)
 
+Der AD verlangte für Punkt 1 ausdrücklich „dunkelste Robentöne anheben **oder**
+1-px-Kontur in dunklem Rot". Der erste Weg hieße Atlas/Re-Forge (in diesem
+Briefing verboten). Der zweite ist ein Gruppen-Hebel und liegt in `bosses.ts`:
+`COVEN_OUTLINE` (Ziegelrot `#8f2a1e` linear 0,276/0,024/0,014, Radius 1
+Atlas-Texel) wird im Fragment-Shader aus den Nachbar-Texeln der **eigenen
+Frame-Zelle** gebildet (kein Bleed aus dem 8×8-Nachbarframe). Nur die drei
+Coven-Billboards setzen das Shader-Define `COVEN_OUTLINE`; BellGolem,
+MoorQueen und der Brücken-Pfad kompilieren unverändert (Erhalt-Pins grün).
+
+Messung vorher/nachher im **selben** Probe-Lauf (Uniform `uOutlineOn` 0/1,
+kein Shader-Neubau), Game-Kamera 1280×720, RPL-S, 0 JS-Fehler,
+`~/games/.evidence/m11-render3d-coven-gruppe/nachher.json`:
+
+| Figur | h px / % | Lücke min. | Fuß↔Schatten | ΔLuma Rand an/aus | Anteil ΔLuma≥10 an/aus | Δ(R−G) rot/grün an/aus |
+|---|---|---|---|---|---|---|
+| priesterin | 132 / 18,3 % | – | −2,2 px | **41,3** / 19,6 | **0,967** / 0,917 | **+44,9 / −4,6** |
+| akolyth1 | 115 / 16,0 % | 28 px | −4,3 px | **39,5** / 22,2 | **0,942** / 0,944 | **+57,4 / +12,7** |
+| akolyth2 | 112 / 15,6 % | 47 px | −3,0 px | **38,3** / 20,5 | **0,948** / 0,951 | **+62,1 / +13,0** |
+
+Akolyten-Paar: 226 px, Überdeckung 0 überall. `checks` 15/15 PASS (Höhen-/
+Weltmaß-Band unverändert; die Kontur kostet 1–2 px Silhouette, Lücken
+28/47/226 statt 31/49/229 — weit über der 8-px-Grenze).
+
+**AD-R2-Befund (3/5) und der eine Nachzug:** Der erste Wurf schrieb den Rand
+roh linear in den Framebuffer — der Boss-Pfad nutzt ein Roh-`ShaderMaterial`
+ohne `colorspace_fragment`, gerendert kam deshalb `#460604` (Luma 25) statt
+`#8f2a1e` an (ΔLuma 8–10, Anteil 0,30 — unter der 10er-Schwelle). Nachzug
+(Vorschlag des AD, eine Zeile): `gl_FragColor = vec4(pow(uOutlineColor,
+vec3(1.0/2.2)), 1.0)`. Damit sind die AD-Ziele bei allen drei Figuren
+erfüllt (ΔLuma ≥ 18, Anteil ≥ 0,85, Δ(R−G) ≥ 30, siehe Tabelle). Die
+Rot/Grün-Trennung war schon im ersten Wurf da (Faktor 3–7 besser); der
+zweite Wurf hebt zusätzlich den Helligkeitsabstand der Kanten.
+
+Nicht gelöst und bewusst **nicht** in dieser Lane (Atlas/Re-Forge, Karte
+#28548): grauer Hartschatten quer über die Akolythen-Wangen, orange Flecken
+unter den Augen, Streupixel (Punkte 2+4), die gebackene Laterne ohne
+Glutfarbe/Anbindung an die Hand sowie die Binnen-Jaggies der Laternenkreise
+(Punkt 3 innen — die Kontur glättet nur die Außenkante).
+
+## K5 Lane-Stand (ehrlich): K1–K3 abgeschlossen, K4 am Asset-Nachzug blockiert
 | Karte | Stand |
 |---|---|
 | K1 #28178 Vorher-Probe | review — Baseline + belegte Mängel, Commit 8b035153 |

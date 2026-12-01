@@ -23,6 +23,7 @@ import {
   BELL_GOLEM_CLAPPER_Z_M,
   BELL_GOLEM_SWAY_RAD,
   COVEN_GROUP,
+  COVEN_OUTLINE,
   COVEN_ROLES,
   MOOR_QUEEN_GLOW_COLOR,
   MOOR_QUEEN_HOVER_M,
@@ -32,6 +33,7 @@ import {
   MOOR_QUEEN_YAW_RAD,
   WORLD_HEIGHT_M,
   parseCovenForgeParts,
+  covenOutlineUv,
   covenRoleFacing,
   covenRoleHeight,
   covenRoleOf,
@@ -158,6 +160,24 @@ describe("Coven-Gruppe: composition.json forgeParts", () => {
     expect(parseCovenForgeParts(broken)).toEqual([]);
     const noHeight = { forgeParts: [{ ...base[0], heightM: 0 }, base[1], base[2]] };
     expect(parseCovenForgeParts(noHeight)).toEqual([]);
+  });
+});
+
+describe("Coven-Gruppe: Silhouetten-Kontur (AD-R1 Punkt 1+3, kein Re-Forge)", () => {
+  it("ist dunkelrot, 1 Texel breit und nicht aufhellend-hell", () => {
+    const [r, g, b] = COVEN_OUTLINE.colorLinear;
+    expect(COVEN_OUTLINE.texels).toBe(1);
+    expect(r).toBeGreaterThan(0.15); // steht gegen den Nachtboden
+    expect(r).toBeLessThan(0.4); // bleibt dunkelrot, kein Glow/Saum
+    expect(g).toBeLessThan(0.1);
+    expect(b).toBeLessThan(0.1);
+    expect(r).toBeGreaterThan(g * 5); // Rot-Dominanz (Rot/Grün-Trennung)
+    expect(r).toBeGreaterThan(b * 5);
+  });
+
+  it("rechnet den Kontur-Radius als exakt 1 Atlas-Texel in UV (1024er Atlas)", () => {
+    expect(covenOutlineUv(1024, 1024)).toEqual([1 / 1024, 1 / 1024]);
+    expect(covenOutlineUv(512, 256)).toEqual([1 / 512, 1 / 256]);
   });
 });
 

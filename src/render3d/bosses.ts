@@ -832,7 +832,12 @@ void main() {
       na = max(na, covAlpha(uv + vec2(-uTexel.x,  uTexel.y)));
       na = max(na, covAlpha(uv + vec2( uTexel.x,  uTexel.y)));
       if (na >= 0.5) {
-        gl_FragColor = vec4(uOutlineColor, 1.0);
+        // sRGB-Encoding: der Boss-Pfad rendert Roh-ShaderMaterial ohne
+        // colorspace_fragment, d. h. gl_FragColor geht unverändert in den
+        // Framebuffer. Ein roh-linearer Rand erschien als #460604 (Luma 25,
+        // AD-R2-Befund) statt als das dokumentierte #8f2a1e — deshalb hier
+        // explizit encodieren (nur Coven-Define).
+        gl_FragColor = vec4(pow(uOutlineColor, vec3(1.0 / 2.2)), 1.0);
         return;
       }
     }
@@ -2971,12 +2976,12 @@ export const COVEN_GROUP = {
  * Shader-Define `COVEN_OUTLINE` — BellGolem, MoorQueen und der Brücken-Pfad
  * kompilieren unverändert (Erhalt-Pins grün).
  *
- * `colorLinear`: BOSS_FRAG gibt linear aus; sRGB ≈ #8c2323 (dunkelrot, aber
- * messbar heller als der Nachtboden — ein dunklerer Rand würde mit dem Grund
- * verschmelzen, K4-Kantenmessung |ΔLuma| an den Silhouetten-Rändern).
+ * `colorLinear`: BOSS_FRAG gibt linear aus; sRGB ≈ #8f2a1e (dunkles Ziegelrot,
+ * messbar heller als der Nachtboden — ein noch dunklerer Rand verschmilzt mit
+ * dem Grund, K4-Kantenmessung |ΔLuma| + Rot/Grün an den Silhouetten-Rändern).
  */
 export const COVEN_OUTLINE = {
-  colorLinear: [0.26, 0.016, 0.016] as [number, number, number],
+  colorLinear: [0.276, 0.024, 0.014] as [number, number, number],
   /** Kontur-Radius in Atlas-Texeln (1 Texel ≈ 1 Bild-px bei 1:1 @128er Zelle). */
   texels: 1,
 } as const;
