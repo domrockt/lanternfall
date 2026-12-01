@@ -49573,49 +49573,71 @@
       "id": 31207,
       "title": "m11-render3d-terrain-minfilter K2: Fix terrain.ts Sampler explizit (anisotropy 4, magFilter Nearest)",
       "description": "Quelle #15987. src/render3d/terrain.ts: export GROUND_SAMPLER {magFilter: NearestFilter, minFilter: LinearMipmapLinearFilter, anisotropy: 4, generateMipmaps: true}; makeGroundTexture setzt daraus, sonst keine Aenderung (kein Shader, worldfield.ts tabu). Akzeptanz: tsc rc=0, Probe-After-JSON zeigt anisotropy=4 und unveraenderte mag/min-Filter.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T13:39:55Z",
           "by": "build",
           "text": "todo → doing: Fix terrain.ts Sampler (anisotropy 4)."
+        },
+        {
+          "at": "2026-12-01T13:45:21Z",
+          "by": "build",
+          "text": "doing → review: Fix committet 32f42f2d (siehe Notiz K2)."
         }
       ],
       "created": "2026-12-01T13:37:20Z",
-      "updated": "2026-12-01T13:39:55Z"
+      "updated": "2026-12-01T13:45:21Z"
     },
     {
       "id": 31208,
       "title": "m11-render3d-terrain-minfilter K3: Test tests/render3d-terrain-minfilter.test.ts (Sampler-Pin)",
       "description": "Quelle #15987. Test pinnt GROUND_SAMPLER + instanziierte CanvasTexture (TerrainRing mit document-Stub): magFilter Nearest (Pixel-Look), minFilter LinearMipmapLinear, generateMipmaps true, anisotropy 4 (1..4). Akzeptanz: npx vitest run tests/render3d-terrain-minfilter.test.ts gruen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T13:45:08Z",
           "by": "build",
           "text": "todo → doing: Sampler-Pin-Test schreiben + laufen."
+        },
+        {
+          "at": "2026-12-01T13:45:21Z",
+          "by": "build",
+          "text": "doing → review: Test committet 59b82e0b: tests/render3d-terrain-minfilter.test.ts 2/2 gruen; pinnt GROUND_SAMPLER + instanziierte CanvasTexture."
         }
       ],
       "created": "2026-12-01T13:37:20Z",
-      "updated": "2026-12-01T13:45:08Z"
+      "updated": "2026-12-01T13:45:21Z"
     },
     {
       "id": 31209,
       "title": "m11-render3d-terrain-minfilter K4: NACHHER-Messung + Gates + AD-Urteil",
       "description": "Quelle #15987. Gleiche Probe --tag nachher. Gates (vor Messung gepinnt): Flimmerpixel Fernband <= -25% vs vorher, mean Fernband sinkt, mean Nahband <= +10%, Texturspeicher <= +40%, 0 JS-Fehler, art-director >= 4/5 (Nahband-Pixel-Look erhalten, Fernband ruhiger). Akzeptanz: after-JSON erfuellt Gates, AD-Urteil dokumentiert, Belege in ~/games/.evidence + shots/abnahme/.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T13:45:21Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Lauf final + Vergleich gegen Kartenstand-Kontrolle + AD."
+        }
+      ],
       "created": "2026-12-01T13:37:20Z",
-      "updated": "2026-12-01T13:37:20Z"
+      "updated": "2026-12-01T13:45:21Z"
     },
     {
       "id": 31210,
       "title": "m11-render3d-terrain-minfilter K5: Lane-Doku + .lane-done",
       "description": "Quelle #15987. docs/lanes/m11-render3d-terrain-minfilter.md mit Vorher/Nachher-Tabelle, Gates, Scope-Befund (terrain.ts ist im Live-Entry toter Code; worldfield.ts sampelt live, dort fehlt anisotropy -> requests.md-Zeile) und offenen Punkten; .lane-done mit Messwerten. Akzeptanz: Doku vollstaendig, .lane-done committet, git status sauber.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T13:52:47Z",
+          "by": "build",
+          "text": "todo → doing: Doku + .lane-done."
+        }
+      ],
       "created": "2026-12-01T13:37:20Z",
-      "updated": "2026-12-01T13:37:20Z"
+      "updated": "2026-12-01T13:52:47Z"
     }
   ]
 }
