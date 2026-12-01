@@ -29,7 +29,7 @@ import {
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { spawn } from "node:child_process";
+import { execSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { deflateSync, inflateSync } from "node:zlib";
 
@@ -372,74 +372,180 @@ function quantile(arr, q) {
 // Umrechnung: Ent-Premultiply -> Binaer-Alpha -> max. 8 Toene je Zelle
 // ---------------------------------------------------------------------------
 /**
- * Deterministischer Median-Cut: Boxen werden nach groesster Kanal-Spanne
- * (weighted extent) geteilt, Gleichstand -> erste Box, Split an der
- * gewichteten Median-Position. Palette-Eintrag = gewichteter Mittelwert.
+ * Palette je TYP (nicht je Zelle) — max. 8 Toene fuer alle 16 Zellen eines Sheets.
+ *
+ * Warum (AD-R1 3/5, Belege in docs/lanes/m11-assets-gegner-sheet-hardalpha.md):
+ * eine Palette NACH PIXELZAHL je Zelle verliert kleine, identitaetsgebende
+ * Flaechen (Golem-Moos und Gruh-Augen 386-717 -> 0 Texel) und zieht die
+ * dunkelsten Toene hoch (Bogzombie Luma-Spanne p5-p95 134 -> 109). Zusaetzlich
+ * sprang die Palette zwischen Zellen (Farbwechsel im Lauf).
+ *
+ * Verfahren (deterministisch, keine Handwerte):
+ *  - Kandidaten = alle VOLL opaken Farben (a = 255) des ganzen Sheets.
+ *  - Gewicht = sqrt(Texelzahl): grosse Haut-/Stoffflaechen dominieren die
+ *    Zentrensuche nicht mehr, Akzentfarben ueberleben.
+ *  - Init = gewichteter Mittelwert, dann Farthest-Point (max dist^2 * Gewicht),
+ *    danach 8 Lloyd-Iterationen. Gleichstand -> kleinster Kandidatenindex.
+ *  - Zwei ANKER: dunkelster Ton = reale Farbe am gewichteten Luma-Quantil p3,
+ *    hellster = p97; sie ersetzen das jeweils naechstliegende Zentrum. Das
+ *    stellt die Spanne wieder her, ohne eine Farbe zu erfinden.
  */
-export function medianCut(hist, maxTones) {
-  const items = [...hist.entries()]
+export function buildTypePalette(hist, maxTones = MAX_TONES) {
+  const raw = [...hist.entries()]
     .map(([k, n]) => ({ r: (k >> 16) & 255, g: (k >> 8) & 255, b: k & 255, n }))
     .sort((a, b) => (a.r - b.r) || (a.g - b.g) || (a.b - b.b));
-  if (items.length === 0) return [];
-  let boxes = [{ items: items.slice(), span: boxSpan(items) }];
-  while (boxes.length < maxTones) {
-    let pick = -1, best = 0;
-    for (let i = 0; i < boxes.length; i++) {
-      const b = boxes[i];
-      if (b.items.length < 2) continue;
-      const score = b.span.range * b.span.count;
-      if (score > best || (score === best && pick < 0 && score > 0)) { best = score; pick = i; }
-    }
-    if (pick < 0) break;
-    const box = boxes[pick];
-    const axis = box.span.axis;
-    box.items.sort((a, b) => (a[axis] - b[axis]) || (a.r - b.r) || (a.g - b.g) || (a.b - b.b));
-    const total = box.items.reduce((s, it) => s + it.n, 0);
-    let acc = 0, cut = 1;
-    for (let i = 0; i < box.items.length - 1; i++) {
-      acc += box.items[i].n;
-      cut = i + 1;
-      if (acc * 2 >= total) break;
-    }
-    const left = box.items.slice(0, cut);
-    const right = box.items.slice(cut);
-    if (!left.length || !right.length) { box.items = left.length ? left : right; boxes = boxes.filter((b) => b.items.length > 1 || b === box); break; }
-    boxes.splice(pick, 1,
-      { items: left, span: boxSpan(left) },
-      { items: right, span: boxSpan(right) });
+  if (raw.length === 0) return [];
+  // Stabilitaetsregel fuer die Idempotenz: hat das Sheet schon <= maxTones
+  // Farben (z. B. nach dem ersten Lauf), ist es seine eigene Palette — sonst
+  // wuerden Anker/Zentren das Ergebnis beim zweiten Lauf verschieben.
+  if (raw.length <= maxTones) return raw.map((it) => [it.r, it.g, it.b]);
+  // Bin-Aggregation (5 bit je Kanal) gegen Farb-Fragmentierung: durch das
+  // Resampling sind 2000 fast gleiche Farben mit je ~20 Texeln vorhanden, eine
+  // grosse Flaeche hat aber ~4000 Texel in EINEM Hue. Ohne Bins gewinnt immer
+  // die Extremfarbe statt der Flaeche (AD-R1: Golem-Moos 9,9 % der Figur, aber
+  // 0 Texel in der Ausgabe).
+  const bins = new Map();
+  for (const it of raw) {
+    const key = ((it.r >> 3) << 10) | ((it.g >> 3) << 5) | (it.b >> 3);
+    const e = bins.get(key) ?? { r: 0, g: 0, b: 0, n: 0 };
+    e.r += it.r * it.n; e.g += it.g * it.n; e.b += it.b * it.n; e.n += it.n;
+    bins.set(key, e);
   }
-  // Palette = MEDOID je Box (existierende Farbe, die dem gewichteten Mittel am
-  // naechsten liegt), nicht das Mittel selbst: ein RGB-Mittel ueber Hue-Grenzen
-  // entsaettigt (Vormessung: Banshee-Gruen wurde mint, Golem-Glow braun).
-  return boxes.filter((b) => b.items.length).map((b) => medoid(b.items));
+  const items = [...bins.values()]
+    .map((e) => ({ r: Math.round(e.r / e.n), g: Math.round(e.g / e.n), b: Math.round(e.b / e.n), n: e.n, w: Math.sqrt(e.n) }))
+    .sort((a, b) => (a.r - b.r) || (a.g - b.g) || (a.b - b.b));
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  const wsum = items.reduce((s, it) => s + it.w, 0);
+  let centers = [[
+    Math.round(items.reduce((s, it) => s + it.r * it.w, 0) / wsum),
+    Math.round(items.reduce((s, it) => s + it.g * it.w, 0) / wsum),
+    Math.round(items.reduce((s, it) => s + it.b * it.w, 0) / wsum),
+  ]];
+  while (centers.length < maxTones) {
+    let best = -1, bestScore = 0;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      let near = Infinity;
+      for (const c of centers) { const d = d2([it.r, it.g, it.b], c); if (d < near) near = d; }
+      const score = near * it.w;
+      if (score > bestScore) { bestScore = score; best = i; }
+    }
+    if (best < 0 || bestScore <= 0) break;
+    centers.push([items[best].r, items[best].g, items[best].b]);
+  }
+  for (let iter = 0; iter < 8; iter++) {
+    const acc = centers.map(() => ({ r: 0, g: 0, b: 0, w: 0 }));
+    for (const it of items) {
+      let bi = 0, bd = Infinity;
+      for (let c = 0; c < centers.length; c++) {
+        const d = d2([it.r, it.g, it.b], centers[c]);
+        if (d < bd) { bd = d; bi = c; }
+      }
+      acc[bi].r += it.r * it.w; acc[bi].g += it.g * it.w; acc[bi].b += it.b * it.w; acc[bi].w += it.w;
+    }
+    centers = centers.map((c, i) => (acc[i].w > 0
+      ? [Math.round(acc[i].r / acc[i].w), Math.round(acc[i].g / acc[i].w), Math.round(acc[i].b / acc[i].w)]
+      : c));
+  }
+  // Anker p3 / p97 (gewichtete Luma-Quantile, reale Farben).
+  const byLuma = items.slice().sort((a, b) => (luma(a.r, a.g, a.b) - luma(b.r, b.g, b.b)) || (a.r - b.r));
+  const wtot = byLuma.reduce((s, it) => s + it.n, 0);
+  const atQuantile = (q) => {
+    let accW = 0;
+    for (const it of byLuma) { accW += it.n; if (accW >= wtot * q) return [it.r, it.g, it.b]; }
+    return [byLuma[byLuma.length - 1].r, byLuma[byLuma.length - 1].g, byLuma[byLuma.length - 1].b];
+  };
+  const anchors = [atQuantile(0.03), atQuantile(0.97)];
+  for (const a of anchors) {
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < centers.length; i++) { const d = d2(centers[i], a); if (d < bd) { bd = d; bi = i; } }
+    centers[bi] = a;
+  }
+  // Dedupe (deterministisch, Reihenfolge erhalten).
+  const seen = new Set();
+  const palette = [];
+  for (const c of centers) {
+    const k = (c[0] << 16) | (c[1] << 8) | c[2];
+    if (seen.has(k)) continue;
+    seen.add(k);
+    palette.push(c);
+  }
+  return palette;
 }
 
-function medoid(items) {
-  const n = items.reduce((s, it) => s + it.n, 0);
-  const mr = items.reduce((s, it) => s + it.r * it.n, 0) / n;
-  const mg = items.reduce((s, it) => s + it.g * it.n, 0) / n;
-  const mb = items.reduce((s, it) => s + it.b * it.n, 0) / n;
-  let best = items[0], bestD = Infinity;
-  for (const it of items) {
-    const d = (it.r - mr) ** 2 + (it.g - mg) ** 2 + (it.b - mb) ** 2;
-    if (d < bestD) { bestD = d; best = it; }
+/** HSV-Farbe eines RGB-Tons: [hue 0..360, sat 0..1, val 0..1]. */
+function hsv(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d > 0) {
+    if (mx === r) h = 60 * (((g - b) / d) % 6);
+    else if (mx === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
   }
-  return [best.r, best.g, best.b];
+  if (h < 0) h += 360;
+  return [h, mx === 0 ? 0 : d / mx, mx / 255];
 }
 
-function boxSpan(items) {
-  let rmin = 255, rmax = 0, gmin = 255, gmax = 0, bmin = 255, bmax = 0, count = 0;
-  for (const it of items) {
-    count += it.n;
-    if (it.r < rmin) rmin = it.r; if (it.r > rmax) rmax = it.r;
-    if (it.g < gmin) gmin = it.g; if (it.g > gmax) gmax = it.g;
-    if (it.b < bmin) bmin = it.b; if (it.b > bmax) bmax = it.b;
+/**
+ * Chroma-Abdeckung (AD-R1 Punkt 1: "1-2 Slots fuer Minderheits-Farbtoene
+ * reservieren"). Nach der k-Means-Palette wird je signifikanter Farbton-Gruppe
+ * (>= 6 % der opaken Texel, Saettigung >= 0,25) geprueft, ob die Palette einen
+ * Ton in diesem Farbton-Bereich hat. Fehlt er, ersetzt der Ton aus dieser
+ * Gruppe den am wenigsten benutzten Palettenton (Anker dunkel/hell bleiben).
+ * Damit ueberlebt Golem-Moos (9,9 % der Figur) ohne Handwert.
+ */
+export function ensureChromaCoverage(palette, hist, opaqueTotal, minShare = 0.05) {
+  if (palette.length < 3) return palette;
+  const groups = new Map(); // Sektor (30°) -> {n, r,g,b (gewichtet)}
+  let total = 0;
+  for (const [k, n] of hist) {
+    const r = (k >> 16) & 255, g = (k >> 8) & 255, b = k & 255;
+    const [h, sat] = hsv(r, g, b);
+    if (sat < 0.22) continue; // fast neutral (Grau/Weiss/Schwarz) bildet keine Gruppe
+    total += n;
+    const sec = Math.floor(h / 30) % 12;
+    const e = groups.get(sec) ?? { r: 0, g: 0, b: 0, n: 0, sr: 0, sg: 0, sb: 0, sat: 0 };
+    e.r += r * n; e.g += g * n; e.b += b * n; e.n += n;
+    // Repraesentant der Gruppe = gesaettigtster Ton (nicht der Mittelwert:
+    // der Mittelwert einer Moos-Gruppe ist ausgewaschenes Olive).
+    if (sat > e.sat) { e.sat = sat; e.sr = r; e.sg = g; e.sb = b; }
+    groups.set(sec, e);
   }
-  const span = [rmax - rmin, gmax - gmin, bmax - bmin];
-  let axis = 0;
-  if (span[1] > span[axis]) axis = 1;
-  if (span[2] > span[axis]) axis = 2;
-  return { range: span[axis], axis, count };
+  if (total === 0) return palette;
+  const use = new Array(palette.length).fill(0);
+  for (const [k, n] of hist) use[nearestTone(palette, (k >> 16) & 255, (k >> 8) & 255, k & 255)] += n;
+  const byLuma = palette.map((c, i) => ({ i, l: luma(c[0], c[1], c[2]) })).sort((a, b) => a.l - b.l);
+  const protect = new Set([byLuma[0].i, byLuma[byLuma.length - 1].i]);
+  // Deckung: Farbton im selben Sektor (±25°) und mindestens 80 % der
+  // Saettigung der Gruppe (hoechstens 0,35). Ein ausgewaschenes Olive
+  // (#abab78, Hue 60, sat 0,30) deckt eine Moos-Gruppe (Hue 90) damit NICHT
+  // ab — genau daran ist Golem-Moos in AD-R1 gestorben.
+  const covered = (sec, groupSat) => palette.some((c) => {
+    const [h, sat] = hsv(c[0], c[1], c[2]);
+    if (sat < Math.min(0.35, groupSat * 0.8)) return false;
+    const d = Math.abs(h - (sec * 30 + 15));
+    return Math.min(d, 360 - d) <= 25;
+  });
+  const basis = opaqueTotal > 0 ? opaqueTotal : total;
+  const sectors = [...groups.entries()]
+    .filter(([, e]) => e.n / basis >= minShare)
+    .sort((a, b) => b[1].n - a[1].n);
+  for (const [sec, e] of sectors) {
+    const gr = e.sat >= 0.30 ? e.sr : Math.round(e.r / e.n);
+    const gg = e.sat >= 0.30 ? e.sg : Math.round(e.g / e.n);
+    const gb = e.sat >= 0.30 ? e.sb : Math.round(e.b / e.n);
+    if (covered(sec, hsv(gr, gg, gb)[1])) continue;
+    let slot = -1, worst = Infinity;
+    for (let i = 0; i < palette.length; i++) {
+      if (protect.has(i)) continue;
+      if (use[i] < worst) { worst = use[i]; slot = i; }
+    }
+    if (slot < 0) return palette;
+    palette = palette.slice();
+    palette[slot] = [Math.round(gr), Math.round(gg), Math.round(gb)];
+    use[slot] = e.n;
+  }
+  return palette;
 }
 
 function nearestTone(palette, r, g, b) {
@@ -452,72 +558,162 @@ function nearestTone(palette, r, g, b) {
   return best;
 }
 
-/**
- * Eine Zelle umrechnen. Reihenfolge (wichtig gegen dunkle Saeume):
- *  1. Ent-Premultiply: fuer 0<a<255 ist RGB auf ~92 % der Vollfarbe verdunkelt
- *     (Messung K1) -> rgb * 255/a, geklemmt. Das holt die echte Koerperfarbe
- *     in die Naeherung, statt sie als dunklen Saeum zu quantisieren.
- *  2. Palette aus den VOLL opaken Texeln (a=255); sind die weniger als 25 % der
- *     spaeter opaken, zusaetzlich die ent-premultiplizierten Teil-Alpha-Farben.
- *  3. Jeder Texel mit a >= 128 -> naechster Palettenton, a=255. Alles darunter
- *     -> 0,0,0,0 (auch RGB genullt: kein Farb-Bleed in Mipmaps/Filter).
- */
-export function hardenCell(rgba, width, ox, oy, cell, maxTones = MAX_TONES) {
-  const full = new Map();
-  const all = new Map();
-  let opaqueCount = 0;
-  const trueColor = (o, a) => {
-    const r = rgba[o], g = rgba[o + 1], b = rgba[o + 2];
-    if (a === 255) return [r, g, b];
-    const f = 255 / a;
-    return [Math.min(255, Math.round(r * f)), Math.min(255, Math.round(g * f)), Math.min(255, Math.round(b * f))];
-  };
-  for (let y = 0; y < cell; y++) {
-    for (let x = 0; x < cell; x++) {
-      const o = ((oy + y) * width + ox + x) * 4;
-      const a = rgba[o + 3];
-      if (a < ALPHA_CUT) continue;
-      opaqueCount++;
-      const [r, g, b] = trueColor(o, a);
-      const k = (r << 16) | (g << 8) | b;
-      all.set(k, (all.get(k) ?? 0) + 1);
-      if (a === 255) full.set(k, (full.get(k) ?? 0) + 1);
+/** Luma des naechsten voll opaken Texels (Radius <= 4) oder null. */
+function nearestOpaqueLuma(rgba, width, ox, oy, cell, x, y) {
+  for (let r = 1; r <= 4; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= cell || ny >= cell) continue;
+        const no = ((oy + ny) * width + ox + nx) * 4;
+        if (rgba[no + 3] === 255) return luma(rgba[no], rgba[no + 1], rgba[no + 2]);
+      }
     }
   }
-  const fullN = [...full.values()].reduce((s, n) => s + n, 0);
-  const hist = fullN >= opaqueCount * 0.25 && full.size >= 2 ? full : all;
-  const palette = medianCut(hist.size ? hist : all, maxTones);
+  return null;
+}
+
+/**
+ * 1-px-Kontur-Pass (AD-R1: dunkle Randtexte Cultist 53 % -> 9 %, Bogzombie
+ * 63 % -> 23 %). Rein geometrisch und deterministisch, aus GAME.md ("Dunkle
+ * Gegner: 1-px-Lichtkante oben-links"): ein Silhouetten-Texel bekommt
+ *  - den DUNKELSTEN Palettenton, wenn nur auf der Schattenseite (rechts/unten)
+ *    ein leerer Nachbar liegt,
+ *  - den HELLSTEN, wenn nur oben-links ein leerer Nachbar liegt.
+ * Beidseitig (Ecke) bleibt der Ton unveraendert — kein Zusatzton, keine
+ * Doppelpixel, Silhouette unveraendert (Alpha wird nicht angefasst).
+ */
+function contourPass(px, cell, palette) {
+  if (palette.length < 2) return;
+  let di = 0, li = 0;
+  for (let i = 1; i < palette.length; i++) {
+    if (luma(...palette[i]) < luma(...palette[di])) di = i;
+    if (luma(...palette[i]) > luma(...palette[li])) li = i;
+  }
+  const dark = palette[di], light = palette[li];
+  const src = Buffer.from(px);
+  const empty = (x, y) => x < 0 || y < 0 || x >= cell || y >= cell || src[(y * cell + x) * 4 + 3] === 0;
+  for (let y = 0; y < cell; y++) {
+    for (let x = 0; x < cell; x++) {
+      const p = (y * cell + x) * 4;
+      if (src[p + 3] !== 255) continue;
+      const shadow = empty(x + 1, y) || empty(x, y + 1);
+      const lit = empty(x - 1, y) || empty(x, y - 1);
+      if (shadow === lit) continue;
+      const t = shadow ? dark : light;
+      px[p] = t[0]; px[p + 1] = t[1]; px[p + 2] = t[2];
+    }
+  }
+}
+
+/**
+ * Eine Zelle umrechnen (mit der Palette des TYPS).
+ *  1. Farbe: bei a = 255 roh. Bei Teil-Alpha normalerweise Ent-Premultiply
+ *     (rgb * 255/a, geklemmt) — ABER nur, wenn die rohe Farbe nicht deutlich
+ *     dunkler als der naechste opake Nachbar ist (< 0,85x Luma): sonst ist sie
+ *     eine ECHTE dunkle Kante (K1-Messung) und wird nicht aufgehellt.
+ *  2. a >= 128 -> naechster Palettenton + 255; alles darunter -> 0,0,0,0.
+ *  3. 1-px-Kontur-Pass (siehe contourPass).
+ */
+export function hardenCell(rgba, width, ox, oy, cell, palette) {
   const out = Buffer.alloc(cell * cell * 4);
-  if (palette.length === 0) return { pixels: out, palette: [], opaquePx: 0 };
+  if (!palette || palette.length === 0) return { pixels: out, palette: [], opaquePx: 0 };
+  let opaqueCount = 0;
   for (let y = 0; y < cell; y++) {
     for (let x = 0; x < cell; x++) {
       const o = ((oy + y) * width + ox + x) * 4;
       const a = rgba[o + 3];
       const p = (y * cell + x) * 4;
       if (a < ALPHA_CUT) continue;
-      const [r, g, b] = trueColor(o, a);
-      const t = palette[nearestTone(palette, r, g, b)];
+      opaqueCount++;
+      const r = rgba[o], g = rgba[o + 1], b = rgba[o + 2];
+      let c;
+      if (a === 255) {
+        c = [r, g, b];
+      } else {
+        const ref = nearestOpaqueLuma(rgba, width, ox, oy, cell, x, y);
+        const rawLuma = luma(r, g, b);
+        c = ref !== null && rawLuma > 0 && rawLuma < 0.85 * ref
+          ? [r, g, b]
+          : [Math.min(255, Math.round(r * 255 / a)), Math.min(255, Math.round(g * 255 / a)), Math.min(255, Math.round(b * 255 / a))];
+      }
+      const t = palette[nearestTone(palette, c[0], c[1], c[2])];
       out[p] = t[0]; out[p + 1] = t[1]; out[p + 2] = t[2]; out[p + 3] = 255;
     }
   }
+  contourPass(out, cell, palette);
   return { pixels: out, palette, opaquePx: opaqueCount };
 }
 
 /** Ganzes Sheet umrechnen (Zellraster, Reihenfolge, Masse bleiben identisch). */
 export function hardenSheet(rgba, width, height, cell, cols, rows, maxTones = MAX_TONES) {
+  // Palette des TYPS aus dem ganzen Sheet. Basis sind die VOLL opaken Texel;
+  // hat ein Sheet kaum welche (Testzelle, extreme Kantenweichheit), fallen die
+  // ent-premultiplizierten Teil-Alpha-Farben ein — sonst waere die Palette leer.
+  const histFull = new Map();
+  const histAll = new Map();
+  let opaqueN = 0, fullN = 0;
+  for (let y = 0; y < rows * cell; y++) {
+    for (let x = 0; x < cols * cell; x++) {
+      const o = (y * width + x) * 4;
+      const a = rgba[o + 3];
+      if (a < ALPHA_CUT) continue;
+      opaqueN++;
+      const k = (rgba[o] << 16) | (rgba[o + 1] << 8) | rgba[o + 2];
+      if (a === 255) {
+        fullN++;
+        histFull.set(k, (histFull.get(k) ?? 0) + 1);
+      } else {
+        const f = 255 / a;
+        const kr = (Math.min(255, Math.round(rgba[o] * f)) << 16)
+          | (Math.min(255, Math.round(rgba[o + 1] * f)) << 8)
+          | Math.min(255, Math.round(rgba[o + 2] * f));
+        histAll.set(kr, (histAll.get(kr) ?? 0) + 1);
+      }
+    }
+  }
+  const useFull = fullN >= opaqueN * 0.25 && histFull.size >= 2;
+  const hist = useFull ? histFull : histAll;
+  // Idempotenz: sind es schon <= maxTones Farben (Ergebnis eines Laufs), wird
+  // die Palette unveraendert uebernommen — kein Chroma-Eingriff mehr.
+  const palette = hist.size <= maxTones
+    ? [...hist.keys()].sort((a, b) => ((a >> 16) & 255) - ((b >> 16) & 255)
+      || ((a >> 8) & 255) - ((b >> 8) & 255) || (a & 255) - (b & 255))
+      .map((k) => [(k >> 16) & 255, (k >> 8) & 255, k & 255])
+    : ensureChromaCoverage(buildTypePalette(hist, maxTones), hist, opaqueN);
   const out = Buffer.alloc(width * height * 4);
   const cells = [];
   for (let cy = 0; cy < rows; cy++) {
     for (let cx = 0; cx < cols; cx++) {
       const ox = cx * cell, oy = cy * cell;
-      const res = hardenCell(rgba, width, ox, oy, cell, maxTones);
+      const res = hardenCell(rgba, width, ox, oy, cell, palette);
       for (let y = 0; y < cell; y++) {
         res.pixels.copy(out, ((oy + y) * width + ox) * 4, y * cell * 4, (y + 1) * cell * 4);
       }
       cells.push({ cx, cy, palette: res.palette, opaquePx: res.opaquePx });
     }
   }
-  return { rgba: out, cells };
+  // Spiegel-Vertrag des Shaders/Sheets: Zeile 3 ist das horizontale Spiegel-
+  // bild von Zeile 1 (tests/render3d-zellframing-import.test.ts und
+  // -rest-a/-rest-b pinnen das zeilenweise). Der Kontur-Pass ist NICHT
+  // spiegel-symmetrisch (Licht oben-links), deshalb wird Zeile 3 nach dem
+  // Haerten explizit als Spiegel von Zeile 1 geschrieben — deterministisch,
+  // und die Kontur bleibt auf beiden Seiten konsistent.
+  if (rows >= 4 && cols >= 1) {
+    for (let cx = 0; cx < cols; cx++) {
+      const yFrom = 1 * cell, yTo = 3 * cell;
+      for (let y = 0; y < cell; y++) {
+        for (let x = 0; x < cell; x++) {
+          const src = ((yFrom + y) * width + cx * cell + (cell - 1 - x)) * 4;
+          const dst = ((yTo + y) * width + cx * cell + x) * 4;
+          out[dst] = out[src]; out[dst + 1] = out[src + 1];
+          out[dst + 2] = out[src + 2]; out[dst + 3] = out[src + 3];
+        }
+      }
+    }
+  }
+  return { rgba: out, cells, palette };
 }
 
 // ---------------------------------------------------------------------------
@@ -626,13 +822,27 @@ function args() {
   const a = process.argv.slice(2);
   const has = (f) => a.includes(`--${f}`);
   const val = (f, d) => { const i = a.indexOf(`--${f}`); return i >= 0 ? a[i + 1] : d; };
-  return { measure: has("measure"), apply: has("apply"), write: has("write"), ingame: has("ingame"), astc: has("astc"), tag: val("tag", "vorher"), types: val("types", "") };
+  return { measure: has("measure"), apply: has("apply"), write: has("write"), ingame: has("ingame"), astc: has("astc"), contacts: has("contacts"),
+    base: val("base", "abeb0088"), tag: val("tag", "vorher"), types: val("types", "") };
 }
 
 function ensureEvidence() { if (!existsSync(EVIDENCE)) mkdirSync(EVIDENCE, { recursive: true }); }
 
 function runMeasure(tag) {
   ensureEvidence();
+  // Schutz gegen ueberschriebene Belege (Reviewer-Befund): ein "vorher"-Lauf
+  // auf schon gehaerteten Sheets wuerde die Baseline still ersetzen.
+  if (tag === "vorher") {
+    const dirty = TYPES.filter((t) => measureAtlas(loadSheet(t).img.rgba,
+      loadSheet(t).img.width, loadSheet(t).img.height, loadSheet(t).cell,
+      loadSheet(t).cols, loadSheet(t).rows).partial.count === 0);
+    if (dirty.length > 0) {
+      console.error(`ABBRUCH: ${dirty.length}/8 Atlanten sind schon gehaertet (${dirty.join(", ")}).`);
+      console.error("Ein --measure --tag vorher darauf wuerde den VORHER-Beleg ueberschreiben.");
+      console.error("Originale zurueckholen: git checkout abeb0088 -- public/v2/enemies/<typ>/atlas.png");
+      return 1;
+    }
+  }
   const report = {
     lane: LANE, mode: "measure", tag, at: new Date().toISOString(),
     acceptance: {
@@ -765,6 +975,44 @@ function runApply(write) {
   console.log(`\n${join(EVIDENCE, name)}`);
   console.log(`Soll: ${ok ? "PASS" : "FAIL"}${write ? "" : " (Dry-Run: nichts geschrieben)"}`);
   return ok ? 0 : 2;
+}
+
+/**
+ * Abnahme-Kontaktboegen (K5): "vorher" aus einem git-Stand (Default: der
+ * Merge-Basis-Commit vor dieser Lane), "nachher" aus dem Worktree. Schreibt
+ * 2x-Vorher/Nachher (je 8 Typen) und das 4x-Paar (Zelle dir0/frame0) nach
+ * shots/abnahme/ (git) + Evidence. Kein Ad-hoc-Skript, ein Aufruf.
+ */
+function runContacts(base = "abeb0088") {
+  ensureEvidence();
+  const shots = join(REPO, "shots/abnahme");
+  if (!existsSync(shots)) mkdirSync(shots, { recursive: true });
+  const before = [], after = [], pair = [];
+  for (const t of TYPES) {
+    const buf = execSync(`git show ${base}:${SHEETS}/${t}/atlas.png`, { cwd: REPO, maxBuffer: 1e8 });
+    const b = decodePng(buf);
+    const a = decodePng(readFileSync(join(REPO, SHEETS, t, "atlas.png")));
+    before.push({ rgba: b.rgba, w: b.width, h: b.height, label: `${t} vorher` });
+    after.push({ rgba: a.rgba, w: a.width, h: a.height, label: `${t} nachher` });
+    const cell = readSheet(t).cell;
+    const cb = cropRgba(b.rgba, b.width, 0, 0, cell, cell);
+    const ca = cropRgba(a.rgba, a.width, 0, 0, cell, cell);
+    pair.push({ rgba: cb.rgba, w: cell, h: cell, label: `${t} vorher` });
+    pair.push({ rgba: ca.rgba, w: cell, h: cell, label: `${t} nachher` });
+  }
+  const jobs = [
+    ["kontakt-vorher-2x.png", "m11-sheet-hardalpha-vorher-2x.png", composeContact({ tiles: before, cols: 2, scale: 2 })],
+    ["kontakt-nachher-2x.png", "m11-sheet-hardalpha-nachher-2x.png", composeContact({ tiles: after, cols: 2, scale: 2 })],
+    ["kontakt-paar-4x.png", "m11-sheet-hardalpha-paar-4x.png", composeContact({ tiles: pair, cols: 4, scale: 4, bg: [11, 11, 16], gap: 10, pad: 10 })],
+  ];
+  for (const [evName, shotName, sheet] of jobs) {
+    const png = encodePngRgba(sheet.width, sheet.height, sheet.rgba);
+    writeFileSync(join(EVIDENCE, evName), png);
+    writeFileSync(join(shots, shotName), png);
+    console.log(`${shotName}  ${sheet.width}x${sheet.height}  ${(png.length / 1024).toFixed(0)} KB`);
+  }
+  console.log(`vorher-Basis: ${base}`);
+  return 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -1030,9 +1278,9 @@ window.__probeOut = out;
     };
     report.rendererString = await page.evaluate(() => window.__probe.out.renderer);
     report.astcSupported = await page.evaluate(() => window.__probe.out.astcSupported);
-    report.path = report.astcSupported
-      ? "Probe mit ?noastc=1 (RGBA-Runtime-Bake). Default-Pfad der App wuerde atlas-combined.ktx2 nutzen -> Re-Bake noetig (fremder Claim)."
-      : "Kein ASTC-Support: App nutzt ohnehin den RGBA-Runtime-Bake aus atlas.png -> neue Sheets sind der Default.";
+    report.path = astcMode
+      ? "Probe im Default-Pfad (ohne ?noastc=1): sprites.ts prüft die Manifest-Checksumme; stimmt sie nicht mehr (Sheets geaendert), bleibt der RGBA8-Runtime-Bake aktiv."
+      : "Probe mit ?noastc=1 (RGBA-Runtime-Bake erzwungen).";
     report.rendererValid = !!report.rendererString && !/SwiftShader/i.test(report.rendererString);
     report.heights = await page.evaluate(() => window.__probe.heights());
 
@@ -1124,12 +1372,20 @@ window.__probeOut = out;
 
 function round3(v) { return typeof v === "number" ? Math.round(v * 1000) / 1000 : v; }
 
-/** K1-Fuellwerte (vorher-messung.json) — Baseline fuer das +-2,2-%-Band. */
+/**
+ * K1-Fuellwerte (Schwelle >127) — committete Baseline wie im Vertragstest
+ * (tests/render3d-sheet-hardalpha.test.ts). Bewusst NICHT aus der
+ * Evidence-Datei: die kann fehlen (frischer Checkout) oder ueberschrieben sein
+ * (Reviewer-Befund 01.12.).
+ */
+const FILL_BASELINE = {
+  banshee: 0.875, skeleton: 0.84375, scarecrow: 0.8645833333333334,
+  bogzombie: 0.8645833333333334, cultist: 0.8541666666666666,
+  harpy: 0.875, imp: 0.875, golem: 0.8645833333333334,
+};
+
 function loadMeasuredFill(type) {
-  try {
-    const j = JSON.parse(readFileSync(join(EVIDENCE, "vorher-messung.json"), "utf8"));
-    return j.types?.[type]?.fill?.type ?? null;
-  } catch { return null; }
+  return FILL_BASELINE[type] ?? null;
 }
 
 // Nur als CLI ausfuehren — der Test importiert dieses Modul (decodePng,
@@ -1139,7 +1395,8 @@ if (isCli) {
   const modes = args();
   let rc = 1;
   try {
-    if (modes.ingame) rc = await runIngame(modes.astc);
+    if (modes.contacts) rc = runContacts(modes.base);
+    else if (modes.ingame) rc = await runIngame(modes.astc);
     else if (modes.apply) rc = runApply(modes.write);
     else rc = runMeasure(modes.tag);
   } catch (e) {

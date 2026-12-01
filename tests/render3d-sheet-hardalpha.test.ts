@@ -36,16 +36,20 @@ import { BILLBOARD_ALPHA_TEST_BYTE, measureCellContent } from "../src/render3d/b
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
 
-/** K1-Baseline (vorher-messung.json, Zellfuellung bei Schwelle >127). */
+/**
+ * K1-Baseline (Zellfuellung bei Schwelle >127, exakt — nicht gerundet).
+ * Invariante: die Binarisierung aendert die Maske `a > 127` nicht, also ist der
+ * Wert bitgleich zu vorher (K1/K3).
+ */
 const FILL_BASELINE: Record<string, number> = {
   banshee: 0.875,
-  skeleton: 0.8438,
-  scarecrow: 0.8646,
-  bogzombie: 0.8646,
-  cultist: 0.8542,
+  skeleton: 0.84375,
+  scarecrow: 0.8645833333333334,
+  bogzombie: 0.8645833333333334,
+  cultist: 0.8541666666666666,
   harpy: 0.875,
   imp: 0.875,
-  golem: 0.8646,
+  golem: 0.8645833333333334,
 };
 
 type Sheet = {
@@ -125,9 +129,12 @@ describe("m11-sheet-hardalpha: Binaer-Alpha", () => {
 
 describe("m11-sheet-hardalpha: Toene je Zelle", () => {
   it("hoechstens 8 distinkte RGB je Zelle", () => {
+    // Vertragszahl pinnen: MAX_TONES kommt aus dem Werkzeug und darf sich
+    // nicht unbemerkt erhoehen (sonst waere der Test selbstreferenziell).
+    expect(MAX_TONES).toBe(8);
     for (const s of sheets) {
       const counts = colorsPerCell(s);
-      expect(counts).toHaveLength(16);
+      expect(counts).toHaveLength(s.meta.cols * s.meta.rows);
       expect(Math.max(...counts), `${s.type}: Toene/Zelle`).toBeLessThanOrEqual(MAX_TONES);
       // Jede Zelle muss Inhalt haben (sonst waere die Pose verloren).
       expect(Math.min(...counts), `${s.type}: leere Zelle`).toBeGreaterThan(0);
@@ -139,8 +146,13 @@ describe("m11-sheet-hardalpha: Determinismus", () => {
   it("Umrechnung des committeten PNGs ist bitgleich (deterministisch + idempotent)", () => {
     for (const s of sheets) {
       const again = hardenSheet(s.rgba, s.width, s.height, s.meta.cellPx, s.meta.cols, s.meta.rows);
-      const png = encodePngRgba(s.width, s.height, again.rgba);
-      expect(png.equals(s.buf), `${s.type}: Re-Encode weicht ab`).toBe(true);
+      // Pixel vergleichen, nicht deflate-Bytes (Node-/zlib-Version ist kein Vertrag).
+      const a = Uint8Array.from(again.rgba as Uint8Array);
+      const b = Uint8Array.from(s.rgba);
+      expect(a.length).toBe(b.length);
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++;
+      expect(diff, `${s.type}: abweichende Bytes`).toBe(0);
     }
   });
 
@@ -183,8 +195,8 @@ describe("m11-sheet-hardalpha: Sichtbar-Hoehe (Renderer-Funktion)", () => {
         }
       }
       const base = FILL_BASELINE[s.type];
-      const deltaPct = ((maxFill - base) / base) * 100;
-      expect(Math.abs(deltaPct), `${s.type}: fill ${maxFill} vs ${base}`).toBeLessThanOrEqual(2.2);
+      // Exakt, nicht nur im +-2,2-%-Band: die Maske `a > 127` ist bitgleich.
+      expect(maxFill, `${s.type}: fill exakt`).toBeCloseTo(base, 6);
     }
   });
 });
