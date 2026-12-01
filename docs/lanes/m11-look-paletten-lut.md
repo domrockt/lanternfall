@@ -106,3 +106,83 @@ Beleg-Pflicht K2: Shot mit Telegraph/Blut-FX, Rot-Mittelwert vor/nach.
 | Schalter | `?lut=0` liefert das Vorher-Bild (A/B) | Briefing K1 |
 
 Vorher-Baseline (Perf) wird in K3 mit demselben Profil gemessen; K0 misst nur das Bild.
+
+---
+
+## K1 — LUT-Bau + Shader-Einbau + Schalter `?lut=0`
+
+**Dateien:** `src/render3d/paletteLut.ts` (neu), `src/render3d/post.ts`
+(Uniforms + `bayer4`/`lutSnap` + Block am Ende von `main()` + Uniform-Verdrahtung),
+`tests/m11-look-paletten-lut.test.ts` (neu).
+
+### Bau (Vorbild `lookdev.js:33-50`, Technik übernommen)
+
+| Teil | Wert | Ort |
+|---|---|---|
+| Abfrage-Raster | 32³ Zellen → 1024×32 RGBA, Nearest, keine Mipmaps | `paletteLut.ts` `buildPaletteLutData` / `createPaletteLutTexture` |
+| Abstandsmaß | OKLab, Helligkeit 1.0, Chroma **2.2** | `labDist2` |
+| Blut-Band | PAL 23–27, für die Welt gesperrt | `BLOOD_BAND` |
+| Rot-Margin | `dBlut < 0.6 · dWelt` (siehe Tabelle unten) | `BLOOD_MARGIN` |
+| Dither | Bayer 4×4, Stärke **0.03**, Raster = Low-Res-Puffer | `post.ts` `bayer4`, `LUT_DITHER` |
+| Einbaustelle | **letzter** Term nach Körnung, vor `gl_FragColor` | `post.ts` (Block `uLutOn > 0.5`) |
+| Pass-Kosten | **kein** neuer Pass, ein zusätzlicher Sampler im vorhandenen Composite | Draw-Calls 38 → 38 (gemessen) |
+| Schalter | `?lut=0` → `uLutOn = 0` (kein Term, bitgleich vorher) | `resolveLutEnabled` |
+
+### Margin-Wahl (EINE gemessene Tabelle, kein Hand-Tuning)
+
+Farben aus dem Vorher-Shot gezogen (`PAL_ANALYZE=1 npx vitest run tests/m11-look-paletten-lut.test.ts`
+druckt die Tabelle; `*` = Blut-Band):
+
+| Quellfarbe | Herkunft | 0 | 0,5 | 0,6 | 0,7 | 1,0 |
+|---|---|---|---|---|---|---|
+| `#38382c` | Boden-Masse (1,44 %) | 29 | 29 | 29 | 29 | 29 |
+| `#644f2d` | Lichtpool innen | 30 | 30 | 30 | 30 | 30 |
+| `#a9650f` | Lichtpool Mitte | 18 | 18 | 18 | 18 | 18 |
+| `#74562a` | rotbraune Prop-Fläche | 16 | 16 | 16 | 16 | 16 |
+| `#478578` | Pilz-Türkis | 8 | 8 | 8 | 8 | 8 |
+| `#b8303f` | crimson (Gegner) | 17 | **25\*** | **25\*** | **25\*** | **25\*** |
+| `#e4574d` | hotRed (Gefahr) | 18 | **26\*** | **26\*** | **26\*** | **26\*** |
+| `#8a2836` | crimson über Boden (Mix) | 16 | **24\*** | **24\*** | **24\*** | **24\*** |
+| `#ffb84d` | amber (Laterne) | 20 | 20 | 20 | 20 | 20 |
+
+Ergebnis: im Bereich 0,5–1,0 ist die Abbildung auf allen gemessenen Farben
+**identisch** — die Margin-Regel ist also kein Tuning, sondern eine
+Sicherheitsreserve: sie verlangt, dass Rot *deutlich* näher am Blut-Band liegt
+als am Welt-Band. Gewählt: **0,6** (Mitte des stabilen Bereichs, Reserve nach
+beiden Seiten). Mit `margin 0` (reine Welt-LUT) kippt crimson auf 17/flame —
+dann wäre Rot weg; deshalb braucht es die Ausnahme.
+
+### Erste Nachher-Messung (3 Seeds, echter Pfad, Welt ohne HUD)
+
+```json
+{"seed":90210,"palette_pct":100.0,"luma_mean":53.1,"focal_ratio":1.12,"warm_pct":5.9,"green_pct":75.9,"value_steps":3,"edge_pct":2.0,"flat_run_pct":47.4}
+{"seed":90211,"palette_pct":100.0,"luma_mean":53.0,"focal_ratio":1.12,"warm_pct":5.9,"green_pct":76.0,"value_steps":3,"edge_pct":2.0,"flat_run_pct":47.4}
+{"seed":90212,"palette_pct":100.0,"luma_mean":53.0,"focal_ratio":1.12,"warm_pct":5.9,"green_pct":76.1,"value_steps":3,"edge_pct":2.0,"flat_run_pct":47.4}
+```
+
+`palette_pct 0,0 → 100,0` (Gate ≥ 99 erfüllt), drawCalls 38 → 38,
+0 JS-Fehler, Renderer Mesa Intel (kein SwiftShader).
+
+**Befund (ehrlich, für AD/Leiter):** der Boden kippt auf `mossDark` (68,5 % der
+Fläche): die Quelle ist oliv-grau (Washout, R≈G), im OKLab-Hue liegt Grün näher
+als jedes Blau — und die Palette hat **keinen neutralen Moorbraun-Ton**. Folge:
+`green_pct` 3,9 → 76, `flat_run_pct` 0 → 47,4, `value_steps` 5 → 3. Ursache ist
+NICHT die LUT-Wahl (Lookdev-Stufe 3 hat ebenfalls 3 Stufen), sondern die flache,
+entsättigte Bodenquelle — Hebel 1 (Relief/Komposition) und Hebel 2
+(Toon-Lichtbänder, Albedo neutral + warmes Licht) machen daraus Moorbraun;
+dann landet derselbe LUT-Bau auf 15/16 statt 29.
+
+**Dither-Sweep zur Frage „mehr Dither gegen die Fläche?"** (dieselbe Quelle,
+offline mit identischer LUT, 3 Läufe):
+
+| Dither | palette_pct | value_steps | flat_run_pct | edge_pct |
+|---|---|---|---|---|
+| 0,03 (Vorbild) | 100,0 | 3 | 31,2 | 3,1 |
+| 0,06 | 100,0 | 3 | 21,5 | 5,0 |
+| 0,10 | 100,0 | 3 | 0,0 | 12,4 |
+
+0,06 halbiert die Fläche, zeigt im 3×-Crop aber ein sichtbares Punktraster
+(Beleg `~/tmp/…/vergleich-dither.png`), 0,10 ist Konfetti. **Bleibt bei 0,03
+wie im Vorbild** — die Fläche ist eine Quelle-/Kompositionsfrage (Hebel 1/2),
+nicht eine Dither-Frage; ein stärkerer Dither würde das Bild mit einem Raster
+„retten", das im Lookdev nicht existiert.
