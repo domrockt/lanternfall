@@ -1,0 +1,24 @@
+# Lane m11-fx-atlas-rebake-84-guard — fertig
+
+Anlass: `scripts/m11-fx-atlas-pixel-rebake.mjs` erwartete hart 83 Quelldateien,
+mit `lantern-einschlag-f0.png` sind es 84 → voller Rebake aus Snapshot nicht
+reproduzierbar (docs/lanes/m11-render3d-hit-evo-atlas.md, Offene Punkte 3).
+
+- Erwartung ist jetzt ABGELEITET: Dateiliste von `--expect` (Default
+  `public/v2/fx`); Bake meldet fehlende/ueberzaehlige NAMEN statt Zahlen.
+- Neuer Modus `--check`: voller In-Memory-Bake + Vertrag, 0 Schreibzugriffe.
+- Guard-Test `tests/m11-fx-atlas-rebake-count.test.ts` (9 Tests): rot vor dem
+  Fix (k1-rot.log), gruen danach (k1-gruen.log); jede FX-Quelle ist im
+  Atlas-Slot (69 = 59 Frames + 5 + 5) oder begruendet in
+  `FX_NON_ATLAS_SOURCES` (15) — neue Datei ohne Slot wird rot, bevor der
+  Rebake laeuft.
+- Dry-Run: 84/84 Dateien, 0 Verstoesse, rc=0; Baum-Hash von `public/v2/fx`
+  `2aba97723abd…8cde9b` vor/nach gleich, `git status` identisch (nur
+  Board-JSON des Hosts), Beleg-Ordner bytegleich (mtimes).
+- Bake aus 84er Snapshot rc=0 / 0 Verstoesse; aus 83er Snapshot Abbruch mit
+  "1 fehlen (lantern-einschlag-f0.png)" vor jedem Schreiben (k1-bake83.log).
+- `npx tsc --noEmit` rc=0; `npm test` 6052/6053 (bundle-chunks-Aufraeumflake
+  ENOTEMPTY, Einzellauf 3/3 gruen); kein Produktcode geaendert.
+
+Details + Belegpfade: docs/lanes/m11-fx-atlas-rebake-84-guard.md,
+Belege in ~/games/.evidence/m11-fx-atlas-rebake-84-guard/.

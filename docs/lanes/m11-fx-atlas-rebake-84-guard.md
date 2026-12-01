@@ -129,3 +129,83 @@ Tests gelaufen, rc=1, Stand ohne Ableitung) und `k1-gruen.log`
 `tests/bundle-chunks.test.ts` (vite build `ENOTEMPTY … rmdir dist/v2/enemies`
 — Aufräum-Flake unter Volllast, Einzellauf danach **3/3 grün**, kein Bezug zu
 dieser Änderung: kein Produktcode angefasst).
+
+---
+
+## K2 — Trockenlauf `--check`, Doku, Abschluss (Karte #33840)
+
+### Aufruf und Ergebnis
+
+```
+$ node scripts/m11-fx-atlas-pixel-rebake.mjs --check --src=$HOME/tmp/m11-fx-atlas-rebake-84-guard/k0-src
+… "writes": 0, "files": 84, "expected": 84, "passed": 84, "breaches": 0, "bad": []
+check (Trockenlauf, 0 Schreibzugriffe): 84/84 Dateien geprüft, 0 Verstoesse
+rc=0
+```
+
+- **84/84** Dateien gelesen und durch die volle Pipeline geschickt
+  (decode → Area-/Alpha-/Palette-/Despeckle-Schritte → `contractBreaches`),
+  **0 Verstöße** (8 Töne, 0 halbtransparente Pixel, Luma ≤ 250, 128×128,
+  0 dunkle Inseln ≤ 2 px, ≤ 8 Glints), **rc=0**.
+- Derselbe Lauf gegen das Repo-Verzeichnis (`--check` ohne `--src`, also
+  `public/v2/fx` selbst): 84/84, 0 Verstöße, rc=0
+  (`k2-check-repo.log`). Der ausgelieferte Bestand erfüllt den Vertrag
+  ebenfalls — der Pfad ist reproduzierbar.
+
+### Kein Schreibzugriff (drei unabhängige Belege)
+
+1. `git status --short` vor und nach dem Lauf identisch; einzige Zeile ist die
+   **vorbestehende** `.opencode/board.json` (Board-Werkzeug des Hosts, vor
+   dieser Lane geändert, nicht von diesem Lauf).
+2. Baum-Hash von `public/v2/fx` vor/nach gleich:
+   `2aba97723abd72f24dac453272f46728b5bab10f9b2a9b2b9457f8e2978cde9b`
+   (sha256 über `sha256sum` aller Dateien, sortiert).
+3. Beleg-Verzeichnis unverändert, obwohl `--out=$EV` übergeben wurde:
+   `ls -la --time-style=full-iso` vor/nach **bytegleich** (auch die mtimes der
+   vorhandenen Belege) — `--check` schreibt nicht einmal sein JSON.
+
+Logs: `~/games/.evidence/m11-fx-atlas-rebake-84-guard/k2-vor.log`,
+`k2-check84.log`, `k2-nach.log`, `k2-check-repo.log`, `k2-ev-vor.log`,
+`k2-ev-nach.log`.
+
+### Was `--check` für den nächsten Bedarf bedeutet
+
+Ein voller Rebake aus einem Quell-Snapshot ist jetzt so prüfbar, bevor
+`public/v2/fx` angefasst wird:
+
+```
+node scripts/m11-fx-atlas-pixel-rebake.mjs --check --src=<snapshot>   # muss rc=0 sein
+node scripts/m11-fx-atlas-pixel-rebake.mjs --bake --src=<snapshot> --dst=public/v2/fx
+```
+
+Fehlt im Snapshot eine Datei, die im Repo liegt (oder ist eine fremde drin),
+bricht der Lauf **vor dem ersten Schreiben** mit Namensliste ab
+(`k1-bake83.log`).
+
+### Abnahme dieser Lane
+
+| Kriterium | Beleg |
+|---|---|
+| Skript bricht nicht mehr an einer Zahl | kein Zähl-Literal mehr; Bake nimmt 84 Dateien (`k1-bake84.log`, rc=0) |
+| Erwartung abgeleitet (Dateiliste/Atlas-Tabelle) | `expectedFxSources()` == `public/v2/fx`; `checkSourceCoverage()` gegen `fxSpriteTiles`+Hit/Evo-Tiles |
+| Guard-Test rot vor / grün nach | `k1-rot.log` (rc=1, keine Ableitung) → `k1-gruen.log` (9/9) |
+| Guard deckt „neue FX-Datei ohne Slot“ | Test 3 (`neue-waffe-xyz-f0.png` → `unclassified`), Test 4 (Slot ohne Datei / veraltete Liste) |
+| Dry-Run 84/84, rc=0, kein Schreibzugriff | `k2-check84.log`, Baum-Hash + `git status` identisch |
+| `npx tsc --noEmit` rc=0 | K1 (nach Test-/Skript-Änderung), keine Produktcode-Änderung |
+| `npm test` | 6052/6053 (bundle-chunks-Aufräum-Flake, Einzellauf grün) |
+
+### Offene Punkte
+
+1. **15 ungebundene FX-Quellen** (`FX_NON_ATLAS_SOURCES`) haben weiter keinen
+   Runtime-Atlas-Slot — das ist der Binde-Bedarf aus
+   `docs/lanes/m11-render3d-fx-atlas-pixel.md:161` (HIT/Satelliten rendern
+   prozedural), **nicht** dieser Lane. Eine Bindung ist jetzt billiger zu
+   prüfen: Slot in `fx.ts`/`weaponsVfx.ts` eintragen → Eintrag aus
+   `FX_NON_ATLAS_SOURCES` löschen, Guard bleibt grün.
+2. Das Werkzeug hat **keine `.d.mts`**; der Guard-Test importiert es deshalb
+   mit `@ts-expect-error` (Repo-Muster, z. B.
+   `tests/render3d-gegner-8typen-import.test.ts`). Wenn das Skript öfter
+   von TypeScript aus benutzt wird, lohnt eine `scripts/m11-fx-atlas-pixel-rebake.d.mts`
+   (fremde Datei → nicht in dieser Lane angelegt).
+3. `--check` prüft den **Vertrag** der gebackenen Pixel, nicht die Optik im
+   Spiel (dafür bleiben AD-/Screenshot-Gates zuständig).
