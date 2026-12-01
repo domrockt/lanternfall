@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33957,
+  "next": 34022,
   "cards": [
     {
       "id": 1,
@@ -54717,6 +54717,62 @@
       "notes": [],
       "created": "2026-12-01T20:40:24Z",
       "updated": "2026-12-01T20:40:24Z"
+    },
+    {
+      "id": 34017,
+      "title": "m11-render3d-res-stufen-auto K0: Ist-Zahlen HUD-Kernhoehe + Status-Bbox (Verify-first)",
+      "description": "Verify-first, 20-min-Box, KEINE Produktionsdatei aendern. Probe scripts/m11-res-stufen-probe.mjs (headless Chromium, iGPU): je Fenster 640x360/960x540/1280x720/2560x1600 mit Default-Stage und ?res=host HUD-Kern-BBox je Zone (Strip/HP/XP/Level/Timer) in CSS-px + Inhaltsskala k + Anzeigeskala + #lf3d-status-BBox vs linke HUD-Ecke. Abnahme: Tabelle (Wert+Einheit+Datei:Zeile) in docs/lanes/m11-render3d-res-stufen-auto.md, JSON+PNG in ~/games/.evidence/m11-render3d-res-stufen-auto/, ein Commit, Karte zu. Renderer-String echt (kein SwiftShader), 0 JS-Fehler.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T21:46:58Z",
+          "by": "build",
+          "text": "todo → doing: K0 Verify-first gestartet (20-min-Box, keine Produktionsdatei)."
+        }
+      ],
+      "created": "2026-12-01T21:44:14Z",
+      "updated": "2026-12-01T21:46:58Z"
+    },
+    {
+      "id": 34018,
+      "title": "m11-render3d-res-stufen-auto K1: automatische Render-Stufe ohne HUD-Verlust",
+      "description": "resolveResStage erweitern: explizites ?res=native|75|50|host gewinnt IMMER (Verhalten bitgleich, Test gepinnt). Ohne Param groesste RES_STAGES-Stufe, deren HUD-Kern (9-px-HP-Box) in CSS-px >= 8 bleibt (k * Anzeigeskala); kleine Stages 640x360 und 960x540 ergaenzen, damit 640x360-Fenster 1:1 rendert. Zielgeraet (1280 CSS, dpr 2 = 2560x1600) MUSS native bleiben (Auswahl + Pixel <= 0,05 % Diff). Reine Auswahl-Logik, kein Kamera/FOV/HUD-Layout-Change. Abnahme: 640x360-Fenster HUD-Kern >= 8 CSS-px, tsc rc=0, gezielte Tests gruen.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T21:44:14Z",
+      "updated": "2026-12-01T21:44:14Z"
+    },
+    {
+      "id": 34019,
+      "title": "m11-render3d-res-stufen-auto K2: Debug-Status nur mit ?debug=1",
+      "description": "src/render3d/index.html: #lf3d-status im Default unsichtbar (0 sichtbare Pixel), nur mit ?debug=1 sichtbar (main.ts eine Zeile). Keine anderen Styles aendern, HUD-Canvas unberuehrt. Abnahme: Default-Frame 0 sichtbare Status-Pixel, mit ?debug=1 sichtbar; Sicht-Shot beide Faelle; 0 JS-Fehler.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T21:44:14Z",
+      "updated": "2026-12-01T21:44:14Z"
+    },
+    {
+      "id": 34020,
+      "title": "m11-render3d-res-stufen-auto K3: Abnahme-Probe 4 Fenster + Kontaktbogen",
+      "description": "Probe (kein FPS -> ohne flock), 4 Fenstergroessen 640x360/960x540/1280x720/2560x1600: HUD-Kern-BBox + CSS-Hoehe, ?res-Echo (__lf3d.resStage), 0 JS-Fehler, Renderer-String echt. Vorher/Nachher-Pixel-Diff fuer Zielgeraet (1280 CSS dpr2) und 1280x720 ?res=host <= 0,05 %. Kontaktbogen shots/abnahme/m11-res-stufen-*: 640x360 automatisch lesbar (HUD-Kern >= 8 px) + 2560x1600 unveraendert. Abnahme: JSON in ~/games/.evidence/, 2 Abnahme-PNGs in git, Belege zeigen HUD waehrend laufendem Kampf.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T21:44:14Z",
+      "updated": "2026-12-01T21:44:14Z"
+    },
+    {
+      "id": 34021,
+      "title": "m11-render3d-res-stufen-auto K4: Unit-Pins + Doku + .lane-done",
+      "description": "tests/render3d-res-stufen-auto.test.ts: explizites ?res gewinnt immer; Pad-Viewport (1280 CSS, dpr 2) -> native bitgleich; 640x360-Fenster -> kleinere Stage mit HUD-Kern >= 8 CSS-px; 1280x720 -> wie vorher. Doku Vorher/Nachher-Tabelle + Hebel Datei:Zeile, .lane-done. Abnahme: npx tsc --noEmit rc=0, npm run build rc=0, voller npm test rc=0 mit Testzahl >= vorher, Doku + .lane-done im Commit.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T21:44:14Z",
+      "updated": "2026-12-01T21:44:14Z"
     }
   ]
 }
