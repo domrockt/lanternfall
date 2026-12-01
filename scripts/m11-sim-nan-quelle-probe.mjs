@@ -44,6 +44,10 @@ const OUT = resolve(argOf("out", join(homedir(), "games/.evidence/m11-sim-nan-qu
 const MINUTES = Number(argOf("minutes", "10")) || 10;
 const LIMIT_TICKS = 60 * 60 * MINUTES; // fester 60-Hz-Takt (SIM_TICK_HZ)
 const UNTIL = Number(argOf("until", "0")) || LIMIT_TICKS;
+const BURST_COUNT = Number(argOf("burst-count", "0")) || 0;
+const BURST_AFTER = Number(argOf("burst-after", "0")) || 0;
+const BURST_TICKS = Number(argOf("burst-ticks", "0")) || 3600;
+const TARGET_TICKS = BURST_COUNT > 0 && BURST_AFTER > 0 ? BURST_AFTER + BURST_TICKS : UNTIL;
 const W = 1280;
 const H = 720;
 const OUT_JSON = join(OUT, `${TAG}.json`);
@@ -358,21 +362,45 @@ try {
       const proto = Object.getPrototypeOf(globalThis.__lf3dSimBind.source);
       proto.advance = () => {};
     });
-    let next = 1000;
+    let spawned = false;
+    let nextTo = 500;
     while (true) {
+      const cur = await page.evaluate(() => globalThis.__lf3dSimBind.source.tickNow());
+      if (BURST_COUNT > 0 && !spawned && cur >= BURST_AFTER) {
+        // Erzwungene Randbedingung (Muster perf-Probe): dichter Schwarm am
+        // Spawn-Ring. Der Bot-Drift allein bleibt durch den Waffen-Auto-Bot
+        // dünn (≤ 15 lebende Gegner in 20 min), der Endgame-Burst ist der
+        // belegte Stressfall (855k NaN-Höhenaufrufe in der Perf-Lane).
+        result.burst = await page.evaluate((n) => {
+          const s = globalThis.__lf3dSimBind.source;
+          for (let i = 0; i < n; i++) {
+            const a = (i / Math.max(1, n)) * Math.PI * 2;
+            const r = 420 + ((i * 37) % 160);
+            s.spawnAt("bog_rat", s.px + Math.cos(a) * r, s.py + Math.sin(a) * r);
+          }
+          return { requested: n, tick: s.tickNow(), entities: s.entities.length, alive: s.aliveCount };
+        }, BURST_COUNT);
+        spawned = true;
+        nextTo = (result.burst.tick ?? nextTo) + 500;
+      }
+      const to = Math.min(nextTo, TARGET_TICKS);
+      if (to <= cur) {
+        if (cur >= TARGET_TICKS) break;
+        nextTo = cur + 500;
+        continue;
+      }
       const step = await page.evaluate(
-        ({ from, to }) => {
+        ({ toTick }) => {
           const s = globalThis.__lf3dSimBind.source;
           const S = globalThis.__nanState;
-          while (s.tickNow() < to && !S.found) s.stepTick();
+          while (s.tickNow() < toTick && !S.found) s.stepTick();
           return { tick: s.tickNow(), found: S.found, ticks: S.ticks };
         },
-        { from: next, to: next + 1000 },
+        { toTick: to },
       );
-      next += 1000;
       result.ticksChecked = step.ticks;
-      if (step.found || step.tick >= UNTIL) break;
-      if (next > UNTIL + 1000) next = UNTIL + 1000;
+      if (step.found || step.tick >= TARGET_TICKS) break;
+      nextTo = to + 500;
     }
   } else {
     const limit = MINUTES * 60 * 1000;
@@ -427,6 +455,9 @@ try {
   if (MODE === "replay") {
     result.found = await page.evaluate(() => globalThis.__nanState.found);
     result.ticksChecked = await page.evaluate(() => globalThis.__nanState.ticks);
+  } else {
+    result.ticksChecked = await page.evaluate(() => globalThis.__nanState?.ticks ?? 0);
+    result.found = result.found ?? (await page.evaluate(() => globalThis.__nanState?.found ?? null));
   }
 
   // Loop-Leben: Frame-Zähler über 1,5 s (nur drift sinnvoll; replay hält
