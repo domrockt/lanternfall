@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32582,
+  "next": 32667,
   "cards": [
     {
       "id": 1,
@@ -50986,6 +50986,57 @@
       "notes": [],
       "created": "2026-12-01T14:25:06Z",
       "updated": "2026-12-01T14:25:06Z"
+    },
+    {
+      "id": 32662,
+      "title": "m11-render3d-weapon-storm-sprite K1: Vorher-Probe (640x360, 2 Seeds) + Sprite-Kopie",
+      "description": "Probe scripts/m11-weapon-storm-sprite-probe.mjs bauen (Grenzen im Skriptkopf fixiert: G3 ratio>=1.25, G4 b-r>=+30, G5 Diff>=25/255), VORHER mit aktuellem Stand messen (2 Seeds, 640x360, >=2 Gegner im Bild), Original-Sprites nach ~/games/.evidence/m11-render3d-weapon-storm-sprite/vorher/ kopieren, JSON+PNG als Beleg committen (nur Probe+Doku). AK: probe-vorher-seed*.json vorhanden, Vorher-Zahlen dokumentiert, 0 JS-Fehler.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T14:57:05Z",
+          "by": "build",
+          "text": "todo → doing: Start: Vorher-Probe 640x360 + Sprite-Kopie"
+        }
+      ],
+      "created": "2026-12-01T14:56:59Z",
+      "updated": "2026-12-01T14:57:05Z"
+    },
+    {
+      "id": 32663,
+      "title": "m11-render3d-weapon-storm-sprite K2: Blitz-Sprite kalt+hart + unlit-additiver Pass",
+      "description": "public/v2/fx/storm-blitz-f0..f3.png (128x128) neu: Zickzack/Aeste, harter kalter Kern (b-r>=+30), kalter Saum, keine reine Glow-Scheibe. Sprite-Pfad fuer storm unlit-additiv (weaponsVfx.ts, Struktur nutzen, kein neues Beleuchtungsmodell); mixT 0.25/gain 1.5 bleibt. AK: 4 Frames 128x128 RGBA, Kontaktbogen zeigt Blitzform, tsc rc=0.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T14:56:59Z",
+      "updated": "2026-12-01T14:56:59Z"
+    },
+    {
+      "id": 32664,
+      "title": "m11-render3d-weapon-storm-sprite K3: Test render3d-weapon-storm-sprite",
+      "description": "tests/render3d-weapon-storm-sprite.test.ts: Sprite-Form (4 Frames 128x128, Blitz-Silhouette schmal, harter kalter Kern b-r>=+30, <=10 Toene), Mod-Pin (storm mixT<=0.25/gain>=1.5, andere Mods bitgleich), Nachher-JSON-Vertrag (ratio>=1.25, b-r>=+30, Diff>=25, Determinismus). AK: npx vitest run tests/render3d-weapon-storm-sprite.test.ts gruen, tsc rc=0.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T14:56:59Z",
+      "updated": "2026-12-01T14:56:59Z"
+    },
+    {
+      "id": 32665,
+      "title": "m11-render3d-weapon-storm-sprite K4: Nachher 2 Seeds + Gates + art-director",
+      "description": "Nachher-Probe 2 Seeds (640x360): G3 ratio>=1.25, G4 b-r>=+30, G5 Diff>=25/255, 0 JS-Fehler, Renderer!=SwiftShader; Vorher/Nachher-JSONs in ~/games/.evidence/m11-render3d-weapon-storm-sprite/. art-director >=4/5 auf Spiel-Shot + Kontaktbogen (1 Runde, 1280x720 Kontroll-Shot). AK: alle Gates belegt, AD-Urteil in Doku + shots/abnahme/.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T14:56:59Z",
+      "updated": "2026-12-01T14:56:59Z"
+    },
+    {
+      "id": 32666,
+      "title": "m11-render3d-weapon-storm-sprite K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-weapon-storm-sprite.md mit Vorher/Nachher-Tabelle, Hebeln (Datei:Zeile), Gates, AD-Urteil, offenen Punkten. build+tests einmal vor Commit. AK: tsc+build rc=0, Tests gruen, .lane-done mit Kernzahlen, git status sauber.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T14:56:59Z",
+      "updated": "2026-12-01T14:56:59Z"
     }
   ]
 }
