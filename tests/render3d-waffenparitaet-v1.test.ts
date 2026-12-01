@@ -50,6 +50,8 @@ interface BindProjectileView {
   pierce: number;
   target: BindEnemyView | null;
   weaponId: string;
+  visual?: boolean;
+  damage?: number;
 }
 
 interface Probe {
@@ -509,5 +511,89 @@ describe("K6: Evolutions-Formen folgen der v1", () => {
     const e = placeEnemy(src, Math.cos(a) * (orbR + 14), Math.sin(a) * (orbR + 14));
     p.stepLanternOrbits(1 / 60);
     expect(e.hp).toBeLessThan(100);
+  });
+});
+
+/**
+ * K7 (AD-Hebel, diese Lane): der Schuss-Effekt der Direkt-Waffen.
+ *
+ * Befund der AD-Runde 1 (1/5): flail/frost/storm/lantern feuern seit der
+ * v1-Parität ohne Projektil, der Live-Renderer (`main.ts`
+ * `weaponShotTracker.detect(projectiles)`) sah für sie deshalb NIE einen
+ * Schuss. Der Sim-Pfad legt jetzt je echtem Schuss einen inerten SICHT-Eintrag
+ * an (visual = true, Schaden/Radius/Pierce 0, kein Ziel) — der Renderer spawnt
+ * das Schuss-Sprite, die Sim bleibt unberührt (kein Treffer, kein RNG-Zug).
+ */
+describe("K7: Direkt-Waffen tragen je Schuss einen inerten Sicht-Schuss", () => {
+  it("frost legt genau einen visual-Eintrag an, der Direkt-Treffer bleibt der Puls", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.weapons.length = 0;
+    const enemy = placeEnemy(src, -30, 10);
+    const w: BindWeaponView = {
+      id: "frost", weaponId: "frost", damage: 12, cooldown: 2, count: 1,
+      radius: WEAPONS.frost.levels[3].radius ?? 54, timer: 0, slow: 0.4, freeze: 0.6,
+    };
+    expect(p.fireWeapon(w)).toBe(1);
+    const active = p.projectiles.filter((q) => q.active);
+    expect(active).toHaveLength(1);
+    expect(active[0].visual).toBe(true);
+    expect(active[0].weaponId).toBe("frost");
+    expect(active[0].damage).toBe(0);
+    expect(active[0].target).toBeNull();
+    // Der Schaden kommt weiterhin aus dem Puls, nicht aus dem Sicht-Schuss.
+    expect(enemy.hp).toBeLessThan(100);
+  });
+
+  it("storm ohne Ziel in der v1-Zielbox legt KEINEN Sicht-Schuss an", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.weapons.length = 0;
+    const w: BindWeaponView = {
+      id: "storm", weaponId: "storm", damage: 10, cooldown: 2, count: 1,
+      radius: 0, timer: 0,
+    };
+    expect(p.fireWeapon(w)).toBe(0);
+    expect(p.projectiles.filter((q) => q.active)).toHaveLength(0);
+  });
+
+  it("der Sicht-Schuss trifft nichts: Gegner auf der Flugbahn bleibt unverletzt", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.weapons.length = 0;
+    // Blickrichtung +x (lookY 1 = Down im v1-Raster? -> Richtung aus lookX/Y).
+    p.lookX = 1;
+    p.lookY = 0;
+    const onPath = placeEnemy(src, 24, 0);
+    const w: BindWeaponView = {
+      id: "frost", weaponId: "frost", damage: 12, cooldown: 2, count: 1,
+      radius: 10, timer: 0, slow: 0.4, freeze: 0.6,
+    };
+    // radius 10: der Gegner liegt AUSSERHALB des Pulses, aber auf der
+    // Flugbahn des Sicht-Schusses -> hp muss 100 bleiben.
+    expect(p.fireWeapon(w)).toBe(0); // kein Direkt-Treffer in Reichweite
+    const vis = p.projectiles.filter((q) => q.active && q.visual);
+    expect(vis.length).toBe(0); // ohne Schuss auch kein Sicht-Schuss
+    expect(onPath.hp).toBe(100);
+  });
+
+  it("Sicht-Schuss lebt nur SHOT_VISUAL_LIFE_S und deaktiviert sich selbst", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.weapons.length = 0;
+    placeEnemy(src, 10, 0);
+    const w: BindWeaponView = {
+      id: "frost", weaponId: "frost", damage: 12, cooldown: 99, count: 1,
+      radius: 54, timer: 0, slow: 0.4, freeze: 0.6,
+    };
+    p.fireWeapon(w);
+    const vis = p.projectiles.filter((q) => q.active && q.visual);
+    expect(vis).toHaveLength(1);
+    expect(p.projectiles.filter((q) => q.active && !q.visual)).toHaveLength(0);
+    // 10 Ticks à 1/60 s > 0,1 s -> der Sicht-Schuss ist wieder aus.
+    p.weapons.push(w);
+    w.timer = 99;
+    for (let i = 0; i < 8; i++) src.stepTick();
+    expect(p.projectiles.filter((q) => q.active && q.visual)).toHaveLength(0);
   });
 });

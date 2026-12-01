@@ -196,6 +196,12 @@ const PROJECTILE_RADIUS_PX = 8;
 const PROJECTILE_SPREAD_RAD = 0.18;
 /** Obergrenze des Projektil-Pools (kein Hot-Path-Wachstum). */
 const MAX_PROJECTILES = 512;
+/**
+ * Leben eines reinen SICHT-Schusses (s): lang genug für genau einen
+ * Renderer-Scan (60-Hz-Frame = 0,0167 s) und höchstens drei Sim-Ticks
+ * (SIM_TICK_STEP 1/60), kurz genug, dass er nie eine Trefferbahn wird.
+ */
+const SHOT_VISUAL_LIFE_S = 0.1;
 /** Boss-Treffer-Radius (px) — Bind-Interim (v1: sprite-basierte Boss-Rects). */
 const BOSS_HIT_RADIUS_PX = 16;
 /** v1-Basis-Aufsammelradius (px), × Charm-Mod (siehe pickupRadiusPx). */
@@ -363,6 +369,14 @@ interface BindProjectile {
   /** Bereits getroffener Boss-Slot (-1 = keiner). */
   hitBoss: number;
   active: boolean;
+  /**
+   * Reiner SICHT-Schuss (diese Lane K7): kein Schaden, keine Kollision, kein
+   * Ziel — existiert nur, damit der Live-Renderer (`main.ts`
+   * `weaponShotTracker`) je Direkt-Schuss ein Schuss-Sprite spawnt. flail/
+   * frost/storm/lantern feuern seit der v1-Parität ohne Projektil und hätten
+   * sonst keinen Schuss-Effekt (AD-Befund 1/5).
+   */
+  visual: boolean;
 }
 
 /** Beleg-Spiegel des Run-Ends (K3) — Quelle für `__lf3d.simSource.result()`. */
@@ -1655,6 +1669,9 @@ export class SimBindSource implements SimSource {
         p.active = false;
         continue;
       }
+      // SICHT-Schuss (K7): reine Render-Anzeige — keine Kollision, kein
+      // Schaden, kein Treffer-Event. Er fliegt nur seine 0,1 s aus.
+      if (p.visual) continue;
       // Gegner-Treffer (SpatialHash-Kandidaten, out-Array statt Allokat).
       const candidates = this.hash.queryCircle(p.x, p.y, p.radius, this.combatScratch);
       for (let c = 0; c < candidates.length && p.active; c++) {
@@ -2104,11 +2121,23 @@ export class SimBindSource implements SimSource {
     if (this.combatMode === "player") {
       const def = (WEAPONS as Record<string, WeaponDef | undefined>)[w.weaponId];
       const behavior = def?.behavior;
-      if (behavior === "storm") return this.fireStorm(w);
-      if (behavior === "lantern") return this.fireLanternOrbs(w);
+      // K7: Direkt-Waffen tragen ihren Schuss-Effekt über einen inerten
+      // SICHT-Schuss in den Renderer (main.ts-Tracker liest nur Projektile).
+      if (behavior === "storm") {
+        const n = this.fireStorm(w);
+        if (n > 0) this.spawnShotVisual(w);
+        return n;
+      }
+      if (behavior === "lantern") {
+        const n = this.fireLanternOrbs(w);
+        if (n > 0) this.spawnShotVisual(w);
+        return n;
+      }
       if (behavior === "thorn") return this.fireThornFan(w);
       if (behavior && DIRECT_HIT_WEAPON_BEHAVIORS.has(behavior)) {
-        return this.fireDirectWeapon(w, behavior);
+        const n = this.fireDirectWeapon(w, behavior);
+        if (n > 0) this.spawnShotVisual(w);
+        return n;
       }
     }
     // K3: im Spielermodus zielt ein Projektil NUR auf Gegner im Bild — keine
@@ -2169,16 +2198,8 @@ export class SimBindSource implements SimSource {
     spec?: { homing: boolean; life: number; radius: number },
     aimMargin = 1,
   ): boolean {
-    let p = this.projectiles.find((q) => !q.active);
-    if (!p) {
-      if (this.projectiles.length >= MAX_PROJECTILES) return false;
-      p = {
-        x: 0, y: 0, vx: 0, vy: 0, life: 0, radius: 0, damage: 0, pierce: 0,
-        knockback: 0, slow: 0, freeze: 0, weaponId: "", target: null,
-        hits: [], hitBoss: -1, active: false,
-      };
-      this.projectiles.push(p);
-    }
+    const p = this.takeProjectileSlot();
+    if (!p) return false;
     p.x = this.px;
     p.y = this.py;
     p.vx = Math.cos(angle) * w.speed;
@@ -2191,6 +2212,7 @@ export class SimBindSource implements SimSource {
     p.slow = w.slow;
     p.freeze = w.freeze;
     p.weaponId = w.weaponId;
+    p.visual = false;
     p.target = spec && !spec.homing
       ? null
       : bossFocus === null
@@ -2200,6 +2222,57 @@ export class SimBindSource implements SimSource {
     p.hitBoss = bossFocus ?? -1;
     p.active = true;
     return true;
+  }
+
+  /** Freier Pool-Slot (Wiederverwendung) — wächst höchstens bis MAX_PROJECTILES. */
+  private takeProjectileSlot(): BindProjectile | null {
+    const reused = this.projectiles.find((q) => !q.active);
+    if (reused) return reused;
+    if (this.projectiles.length >= MAX_PROJECTILES) return null;
+    const p: BindProjectile = {
+      x: 0, y: 0, vx: 0, vy: 0, life: 0, radius: 0, damage: 0, pierce: 0,
+      knockback: 0, slow: 0, freeze: 0, weaponId: "", target: null,
+      hits: [], hitBoss: -1, active: false, visual: false,
+    };
+    this.projectiles.push(p);
+    return p;
+  }
+
+  /**
+   * Reiner SICHT-Schuss (K7, AD-Hebel): legt einen inerten Pool-Eintrag an,
+   * damit der Live-Renderer je Direkt-Schuss ein Schuss-Sprite spawnt.
+   *
+   * Warum so: der Schuss-VFX-Trigger liegt in `src/render3d/main.ts`
+   * (`feedLiveWeaponVfx` → `weaponShotTracker.detect(projectiles)`), das in
+   * dieser Lane fremd geclaimt ist (`.dispatch/requests.md`). Statt fremden
+   * Code zu ändern, gibt der Sim-Pfad dem bestehenden Vertrag genau das, was
+   * er liest: ein Projektil mit `weaponId` und Flugrichtung. Der Eintrag hat
+   * `damage/radius/pierce/knockback = 0`, kein Ziel und `visual = true` — die
+   * Projektil-Schleife überspringt ihn für jede Kollision, er bewegt sich nur
+   * `SHOT_VISUAL_LIFE_S` weit. Kein Einfluss auf Treffer, Kills, RNG oder
+   * Offscreen-Gates (Probe 11/11 unverändert).
+   */
+  private spawnShotVisual(w: BindWeapon): void {
+    const p = this.takeProjectileSlot();
+    if (!p) return;
+    const angle = Math.atan2(this.lookY, this.lookX);
+    p.x = this.px;
+    p.y = this.py;
+    p.vx = Math.cos(angle) * (w.speed > 0 ? w.speed : 240);
+    p.vy = Math.sin(angle) * (w.speed > 0 ? w.speed : 240);
+    p.life = SHOT_VISUAL_LIFE_S;
+    p.radius = 0;
+    p.damage = 0;
+    p.pierce = 0;
+    p.knockback = 0;
+    p.slow = 0;
+    p.freeze = 0;
+    p.weaponId = w.weaponId;
+    p.target = null;
+    p.hits.length = 0;
+    p.hitBoss = -1;
+    p.active = true;
+    p.visual = true;
   }
 
   /**
