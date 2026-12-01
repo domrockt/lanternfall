@@ -86,3 +86,56 @@ aktuellen Stand **nicht reproduzierbar** — sie wurden seither behoben
   `worldfield.ts` (fremder Claim). Der Probe-Shim zählt die Fälle
   (`nanHeights`), statt die Messung zu verlieren.
 - `--nofx`-A/B (FX-Layer aus der Szene disposed) ist als K2-Beleg vorhanden.
+
+## K2 — Attribution: wo geht die Frame-Zeit hin?
+
+Belege: `…/m11-perf-endgame-burst-k2-nofx.json` (FX-Layer disposed),
+`…/m11-perf-endgame-burst-k2-noprobe.json` (ohne `preserveDrawingBuffer`),
+`…/m11-perf-endgame-burst-k2-1280x800.json`, plus die K1-JSONs (Attribution in
+`state.ms`).
+
+| Messung (2560×1600) | mit FX | ohne FX (`--nofx`, disposed) | Urteil |
+|---|---|---|---|
+| M25 fpsAvg / fpsMin1s | 45,9–52,3 / 34,9–46,0 | 51,3 / 48,2 | **kein FX-Effekt** (innerhalb der Lauf-Streuung) |
+| Long-Frames > 50 ms (8 s) | 9–14 | 9 | unverändert |
+| Draw-Calls M25 | 36,8–37,6 | 36,0 | FX = **1–2 Calls** (Vertrag §10: 1 je Attribut-Gruppe) |
+| FX-Instanzen M25 | live 6,5–9,2 / gerendert 2,1–5,9 | – | weit unter Cap 64 |
+| FX-Instanzen 500-Burst | live 25–35 / gerendert 19–28 | – | Cap 64 nie erreicht, `capSkipped 0` |
+
+**Layer-Kosten je Frame (Rolling-ms aus `__lf3d`):**
+
+| Posten | M25 nativ | Anteil an 16,7 ms | 500-Burst | 780×360@3 |
+|---|---|---|---|---|
+| `fx.update` | 0,007 ms (max 1,0) | **0,04 %** | 0,012 ms | 0,005 ms |
+| `billboards` | 0,30 ms | 1,8 % | 0,33 ms | 0,29 ms |
+| `post.render` | 0,80 ms | 4,8 % | 0,75 ms | 0,61 ms |
+| `hud` | 0,25 ms | 1,5 % | 0,26 ms | 0,22 ms |
+| JS gesamt | 1,73 ms avg | 10,4 % | 1,73 ms | 1,47 ms |
+| Rest (GPU/Fill, nicht in JS) | 15 ms | 90 % | 15 ms | 15 ms |
+
+**Elite-Rim:** `EliteRimLayer` wird im Spiel-Entry **nicht instanziiert** —
+`grep -rn "EliteRimLayer" src/` findet nur Definition, Tests und Probes;
+`src/render3d/main.ts` baut die Ebene nicht. Die Elite-Markierung im Spiel läuft
+über den Billboard-Shader (`billboards.ts`, fremder Claim). Kosten im
+Spielpfad: **0 ms, 0 Draw-Calls, 0 Instanzen**. Ein Perf-Hebel an
+`eliteRim.ts` kann den Endgame-Frame daher nicht verändern (belegt durch
+Abwesenheit im Render-Graph, nicht durch Messung).
+
+**Stall-Ursache (Auflösungsskalierung):**
+
+| Internauflösung | M25 fpsAvg | p95 | Long-Frames | Urteil |
+|---|---|---|---|---|
+| 2560×1600 (Tablet-native) | 45,9–52,3 | 16,8–33,4 ms | 9–14 × 100–183 ms | Host-iGPU fill-limitiert |
+| 1280×800 | **60,0** | 16,7 ms | **0** | sauber |
+| 780×360 | **60,0** | 16,8 ms | **0** | sauber |
+
+Die Stalls sind **rein auflösungsabhängig** (gleiche Szene, gleiche Gegner-/
+FX-Zahl): 4,1 MP gegen 1,0 MP bzw. 0,28 MP. Damit ist es Fill/Bandwidth des
+Host-iGPU (Mesa RPL-S), kein Layer-/JS-Posten. Auf dem Zielgerät ist derselbe
+Pfad mit 120 FPS gemessen (Lane m11-proto-device-r2, Panel-Cap 120).
+
+**K2-Urteil:** Der belegte Hebel existiert in `fx.ts`/`eliteRim.ts` **nicht**.
+FX kostet 0,04 % des Frames und ist bereits gecappt (Cap 64/Ringe 12, LOD 9–18 m
+aus der Vorgänger-Lane m11-render3d-fx-cap-500); Elite-Rim ist im Spielpfad
+nicht gebaut. Ein Edit an diesen Dateien wäre kein Perf-Fix, sondern
+Qualitätsrisiko ohne Messwirkung.

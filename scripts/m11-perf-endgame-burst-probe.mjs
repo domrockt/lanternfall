@@ -260,7 +260,7 @@ try {
       };
     });
 
-  await page.goto(`${BASE}/src/render3d/index.html?sim=bind&res=host&probe=1`, { waitUntil: "load" });
+  await page.goto(`${BASE}/src/render3d/index.html?sim=bind&res=host${argv.includes("--probe") ? "&probe=1" : ""}`, { waitUntil: "load" });
   await page.waitForFunction(
     () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
     { timeout: 30000 },
