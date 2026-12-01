@@ -89,3 +89,39 @@ Verworfene Varianten (und warum):
 **Wenn die Meldung wieder auftritt:** Probe starten (Stack-Aufnahme ist eingebaut);
 `dupErrors.byStack` im JSON nennt dann die konkrete Add-Stelle (`Datei:Zeile`), und der
 Fix ist ein `exists()`-Guard genau dort.
+
+## K3 — Nachher + Regressionstest
+
+Nachher = VORHER (kein Produktionscode geändert): 2× Probe **0** dup bei FPS avg
+59,9 / 59,1 und 0 JS-Fehlern; Original-Harness **0** dup bei FPS 60,0, 6/6 Bossen,
+6 Truhen, `dawn`, 0 JS-Fehlern. FPS-Grenze „>= VORHER − 2“ ist damit erfüllt.
+
+`tests/m11-skipto-textur-guard.test.ts` (5 Tests, grün) pinnt den Vertrag:
+
+1. Quell-Audit: in `src/gfx/GroundRenderer.ts` gibt es **keinen** `textures.createCanvas`/
+   `addCanvas`-Aufruf mit `chunk_`-Key außer dem Guard-Adapter (Zeile 956), und
+   `acquireChunkTexture` existiert.
+2. `exists()`-Guard steht textuell **vor** `registry.createCanvas` (sonst warnt Phaser
+   und liefert `null`).
+3. `src/scenes/Run.ts` (skipTo-Pfad) enthält keinen `chunk_`-Key und keinen
+   Chunk-`createCanvas`.
+4. 600 s Streaming-/Eviction-Churn über 5 Chunk-Keys (deterministischer LCG, ein
+   Wasser-Chunk mit 3 Stufen): Registry-Zahl == Zahl eindeutiger Keys, genau eine
+   Neuanlage je Key, 0 „already in use“-Warnungen, jede Wiederanforderung `reused`.
+5. Klassen-Wechsel am selben Key: Registry bleibt bei genau einer Textur, alter Key
+   wird freigegeben (0 Warnungen).
+
+Zusätzlich bestehen die 6 Guards aus `tests/ground-chunk-tex-dup.test.ts` unverändert.
+
+## Offene Punkte
+
+- Die 22× Meldung vom 28.11. (main `5731ab22`) ist auf dem heutigen Stand **nicht
+  reproduzierbar**; ein Restrisiko bleibt, weil die damalige Ursache nicht mehr belegbar
+  ist (Build-/Mess-Artefakt-Hypothese). Der Befund sollte beim nächsten v1.0-Gate-Lauf
+  erneut am Host-m25-JSON geprüft werden; die Probe liefert bei Wiederauftreten den
+  Stack und damit die Add-Stelle.
+- Ein voller 30-min-Guard-Lauf wurde in dieser Lane **nicht** erneut gefahren (kein
+  Produktionscode geändert; der QA-Guard-Lauf auf `5731ab22` hatte 0 JS-Fehler). Der
+  m25-Pfad deckt 6/6 Bosse, 6 Truhen und `dawn` ab.
+- Der FPS-Beleg läuft unter `flock /home/ai/games/.lf-perf.lock` mit Host-iGPU
+  (`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`); kein Geräte-Lauf.
