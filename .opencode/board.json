@@ -50483,10 +50483,15 @@
           "at": "2026-12-01T14:19:55Z",
           "by": "build",
           "text": "lane #30700: Doku docs/lanes/m11-render3d-water-rim-kante.md + tsc rc=0 + build rc=0 + Suite 5422/5422 auf Lane-Stand; .lane-done bewusst NICHT gesetzt und NICHT nach main uebernommen (Lane endete ohne Marker). Merge 429b165c."
+        },
+        {
+          "at": "2026-12-01T14:21:05Z",
+          "by": "build",
+          "text": "Merge-Abnahme auf main abgeschlossen: Merge 429b165c (Lane ist ancestor, rc=0); auf main tsc rc=0, Test 10/10, volle Suite 528 Dateien/5582 Tests EXIT=0, build rc=0; Kontroll-Shots 960/1280 mit --wait 4000: 0 JS-Fehler, kein schwarzer Pixel (darkShare 0.000). Belege shots/merge-m11-render3d-water-rim-kante-check-*.png (Commit 2cad6109), Doku-Abschnitt 'Merge auf main'. .lane-done nicht gesetzt/nicht uebernommen."
         }
       ],
       "created": "2026-12-01T14:19:46Z",
-      "updated": "2026-12-01T14:19:55Z"
+      "updated": "2026-12-01T14:21:05Z"
     }
   ]
 }

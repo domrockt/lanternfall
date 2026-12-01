@@ -201,7 +201,8 @@ Nichts außerhalb der Disponent-Zuteilung.
   Alle drei Ufer = Endstand des Lane-Branches → der Rebase hat keine Zahl verändert.
 - **Merge-Commit `429b165c`** (`git merge-base --is-ancestor … main` rc=0),
   `npx tsc --noEmit` rc=0, `tests/render3d-water-rim-kante.test.ts` 10/10 grün,
-  `npm run build` rc=0.
+  `npm run build` rc=0, volle Suite auf main **528 Dateien / 5582 Tests grün**
+  (`npx vitest run`, EXIT=0).
 - **Kontroll-Shots** (`--wait 4000`, Lehre 2026-12-01T12:49: Default 700 ms zeigt
   schwarze Chunk-Bake-Flächen, die kein Regress sind):
   `shots/merge-m11-render3d-water-rim-kante-check-960.png` (960×540) und
