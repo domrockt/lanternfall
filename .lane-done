@@ -1,0 +1,14 @@
+Lane m11-ui-results-kontrast (Karten #32363-#32367, Branch m11-ui-results-kontrast)
+Ziel: die drei auf main offenen Ergebnis-Screen-Maengel (A2/A4/Track) + Banner A1.
+Vorher -> Nachher (WCAG, offline aus Tinten; Probe, 2x: 640x360 + 1280x720, 0 JS-Fehler):
+- Fusszeile 2,73:1 (fog) -> 4,16:1 Panel / 4,46:1 Backdrop (mist)
+- Spaltentrennlinie 1,10:1 -> 4,16:1 (mist)
+- Balken-Track 1,09:1 -> 4,16:1 sichtbare 1-px-Kante (mist); Fuellung unveraendert 10,95/5,64
+- Banner A1: kein Ueberlauf (23/26 Zeichen, 137 px in 164 px, Luft 14/13) -> kein Fix, Vertrag unangetastet
+Hebel: src/logic/results.ts RESULTS_INK (footer/divider/trackRim = mist) + resultsInkReport();
+       src/scenes/Results.ts:169-196 (Tinte + 1-px-Track-Kante als 3 Rechtecke)
+Layout unveraendert: Diff gegen Vor-Lane-Shot = 1884 px, nur Fusszeile/Trennlinie/Balkenrahmen.
+Belege: tsc rc=0, npm run build rc=0, Vitest 5561/5561 (12 neue Tests, 5 rot gegen K1-Tinten),
+AD PASS 4/5 (640er); Shots shots/abnahme/m11-ui-results-kontrast-{640x360,1280x720}.png.
+Offen (nicht blockierend): Banner-Copy-Entscheidung, Trennlinien-Ende (Bestand), Rahmen vs paleMist.
+Details docs/lanes/m11-ui-results-kontrast.md.

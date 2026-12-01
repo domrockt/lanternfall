@@ -4,7 +4,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from "../config";
 import { PixelText } from "../gfx/font";
 import { fitBanner } from "../gfx/text";
 import { iconTextureKey } from "../gfx/icons";
-import { damageTotal, layoutResultRows, resultsLayout, stressEntries } from "../logic/results";
+import { damageTotal, layoutResultRows, resultsInkReport, resultsLayout, stressEntries, RESULTS_INK } from "../logic/results";
 import { hasFlag } from "../logic/rng";
 import { CHARACTERS } from "../data/characters";
 import type { CharacterId } from "../data/types";
@@ -28,7 +28,7 @@ export interface RunResult {
 
 /** Fuell-Alpha der Schadensbalken — die Legenden-Swatches nutzen DENSELBEN Wert,
  *  sonst weichen Legenden- und Balkenfarbe sichtbar voneinander ab (AD-Befund). */
-const BAR_FILL_ALPHA = 0.95;
+const BAR_FILL_ALPHA = RESULTS_INK.fillAlpha;
 
 export class Results extends Phaser.Scene {
   private result!: RunResult;
@@ -90,7 +90,10 @@ export class Results extends Phaser.Scene {
     new PixelText(this, cx, 40 + oy, victory ? "SIEG - DU HAST ÜBERLEBT" : "NIEDERLAGE", C.mist, "center").setDepth(2);
 
     // Zwei Spalten: links Charakter/Zeit/Kills/Level, rechts Schadensbalken.
-    this.add.rectangle(cx - 34, 132 + oy, 1, 140, PAL[C.nightMid], 1).setOrigin(0.5).setDepth(1);
+    // m11-ui-results-kontrast: Tinte/Alpha aus RESULTS_INK (Test + Probe messen
+    // denselben Wert); Layout-Masse bleiben unveraendert.
+    this.add.rectangle(cx - 34, 132 + oy, 1, 140, PAL[C[RESULTS_INK.divider]], RESULTS_INK.dividerAlpha)
+      .setOrigin(0.5).setDepth(1);
 
     const char = CHARACTERS[this.result.character as CharacterId];
     const charName = char ? char.name.toUpperCase() : "?";
@@ -181,11 +184,23 @@ export class Results extends Phaser.Scene {
         new PixelText(this, rect.x, rect.y, line, C.bone).setDepth(2);
       });
       const bar = row.barBg;
-      this.add.rectangle(bar.x, bar.y + bar.h / 2, bar.w, bar.h, PAL[C.nightMid], 0.9)
+      this.add.rectangle(bar.x, bar.y + bar.h / 2, bar.w, bar.h, PAL[C[RESULTS_INK.trackSurface]], RESULTS_INK.trackSurfaceAlpha)
         .setOrigin(0, 0.5).setDepth(1);
+      if (RESULTS_INK.trackRim) {
+        // 1-px-Kante oben/unten/rechts: die Track-Tinte allein erreicht auf dem
+        // Panel keine 3:1 (nightMid 1,09; zwischen fog 2,73 und mist 4,16 gibt
+        // es keine Palettenfarbe), und eine helle Track-FLAECHE wuerde die
+        // paleMist-Fuellung unter 4,5:1 druecken. Deshalb dunkle Flaeche +
+        // helle Kante; als 1-px-Rechtecke ganzzahlig auf dem Pixelraster.
+        const rim = PAL[C[RESULTS_INK.trackRim]];
+        this.add.rectangle(bar.x, bar.y - 1, bar.w + 1, 1, rim).setOrigin(0, 0).setDepth(1);
+        this.add.rectangle(bar.x, bar.y + bar.h, bar.w + 1, 1, rim).setOrigin(0, 0).setDepth(1);
+        this.add.rectangle(bar.x + bar.w, bar.y - 1, 1, bar.h + 2, rim).setOrigin(0, 0).setDepth(1);
+      }
       const fill = row.barFill;
+      const fillColorKey = row.isEvolution ? RESULTS_INK.fillEvolution : RESULTS_INK.fillBasis;
       this.add.rectangle(fill.x, fill.y + fill.h / 2, fill.w, fill.h,
-        PAL[row.isEvolution ? C.paleMist : C.lantern], BAR_FILL_ALPHA).setOrigin(0, 0.5).setDepth(1);
+        PAL[C[fillColorKey]], BAR_FILL_ALPHA).setOrigin(0, 0.5).setDepth(1);
       new PixelText(this, row.valueRect.x, row.valueRect.y, row.valueText, C.candleWhite).setDepth(2);
     });
 
@@ -205,6 +220,16 @@ export class Results extends Phaser.Scene {
         id: row.id, name: row.name, damage: row.damage, isEvolution: row.isEvolution,
         lines: row.lines, nameRects: row.nameRects,
       })),
+      banner: {
+        text: bannerText,
+        chars: bannerText.length,
+        boxW: 164,
+        textW: Math.max(0, bannerText.length * 6 - 1),
+        maxChars: 26,
+      },
+      // m11-ui-results-kontrast: gemessene WCAG-Verhaeltnisse der eingesetzten
+      // Tinten (Fusszeile, Trennlinie, Track, Fuellung) — Probe liest sie hier.
+      contrast: resultsInkReport(),
     };
     this.registry.set("lf-results-proof", this.proofData);
 
@@ -219,7 +244,8 @@ export class Results extends Phaser.Scene {
     // scrollbares Element in Results (Schadensliste max. 12 Zeilen, statisch
     // im Panel — siehe docs/lanes/m10-gamepad-nav-scenes-r2.md).
     this.focus = new MenuFocus(this.buttons);
-    new PixelText(this, cx, H - 9, "ENTER/PFEILE ODER MAUS", C.fog, "center").setDepth(2);
+    new PixelText(this, cx, H - 9, "ENTER/PFEILE ODER MAUS", C[RESULTS_INK.footer], "center")
+      .setDepth(2).setAlpha(RESULTS_INK.footerAlpha);
 
     const kb = this.input.keyboard!;
     kb.removeAllListeners("keydown");
