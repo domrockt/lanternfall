@@ -24,11 +24,11 @@ hat damit keine PASS-Typen und ist nicht noetig.
 | slime | 2/5 FAIL (37a2) | 2/5 FAIL (6559) | bleibt Proc; Weiss-Drift + Kuppel-Navy + 2-px-Augen |
 | mudling | 2/5 FAIL (bd19) | 3/5 FAIL (e13b) | bleibt Proc; Korper graubraun statt mossNight/marsh |
 | horror | 3/5 FAIL (5390) | 3/5 FAIL (8d16) | bleibt Proc; Bein-Tentakel, Profil-Auge, Koerper zu hell |
-| wolf | 2/5 FAIL (7f77) | (A2) | |
+| wolf | 2/5 FAIL (7f77) | A2 20261201-131830-wolf-a3f4 (AD ausstehend) | |
 | toad | 3/5 FAIL (1600) | 3/5 FAIL (de5c) | bleibt Proc; Iris creme, Kite-Membranen, Farb-Ramp |
 | bomber | technisch failed (a192) | technisch failed (a1dd) | bleibt Proc; Rig-Schritt 'animated' exit 1 -> Werkzeug-Hebel (Claude-Zeile 13:26Z) |
-| treant | technisch failed (0c99) | (A2) | |
-| centipede | 2/5 FAIL (2fc8) | (A2) | |
+| treant | technisch failed (0c99) | 2/5 FAIL (b3c5) | bleibt Proc; Krone Noise, Palette kaum getroffen, Arme zu duenn |
+| centipede | 2/5 FAIL (2fc8) | A2 20261201-134129-centipede-f66e (AD ausstehend) | |
 
 Gemeinsame Ursache: die Schmiede-Palette folgt den Pins nur teilweise (slime 13,7 % innerhalb +/-25 der Pins,
 toad 4 % exakt marsh, centipede 0 Amber-Pixel) und der Hover-/Walk-Rig erzeugt bei den Gruppen-H-Bodies
@@ -82,7 +82,7 @@ mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | bomber | W | 1 | 20261201-130908-bomber-a192 | failed | – | – | technisch: RuntimeError step 'animated' (Rig, animate exit 1) | – |
 | bomber | W | 2 | 20261201-131830-bomber-a1dd | failed | – | – | erneut RuntimeError step 'animated' (auch mit image) -> 2x technisch, bleibt Proc; Zeile an Claude 13:26Z | nein |
 | treant | W | 1 | 20261201-131405-treant-0c99 | failed | – | – | technisch: RuntimeError step 'animated' | nein |
-| treant | W | 2 | 20261201-131830-treant-b3c5 | queue | | | image = Konzept v3 (AD) | nein |
+| treant | W | 2 | 20261201-131830-treant-b3c5 | done | 29,19 | 10-10/4-5/6-9/4-5 | AD 2/5 FAIL (Krone Noise, Palette 6/3/8 px, Arme 1-2 px, Augen nicht lesbar); 2x -> Proc bleibt | nein |
 | centipede | W | 1 | 20261201-131754-centipede-2fc8 | done | 1,02 | 4-12/7-10/8-12/7-10 | AD 2/5 FAIL (Weiss-/Grau-Drift statt bone, 0 Amber-Augen, Kopf zu gross, 1-px-Haarbeine) | nein |
 | centipede | W | 2 | 20261201-134129-centipede-f66e | queue | | | Beschreibung korrigiert (bone-Clamp, Amber-Augen mit Socket, Segmentplatten, dickere Beine) + cleanup rebuild | nein |
 
