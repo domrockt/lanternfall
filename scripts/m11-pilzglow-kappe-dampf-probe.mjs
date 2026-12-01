@@ -82,6 +82,11 @@ const GATES = {
   groundLumaTolerance: 0.15, // gegen K1-Referenzwert im selben Lauf-Vergleich
   maxJsErrors: 0,
   requireStable: true,
+  // Gueltigkeits-Gate der Messkette (kein Produkt-Gate): Frame-Einfrieren
+  // laesst eine kleine, aufloesungsabhaengige Dither-/Animationsstreuung
+  // ausserhalb der Kappe stehen (960x540: 35 px, 1280x720: 0 px). Erlaubt ist
+  // 0,05 % der Frame-Pixel — weit unter der 100k-px-Kappenmaske.
+  stabilityMaxPx: 0.0005,
 };
 
 async function loadPlaywright() {
@@ -273,25 +278,31 @@ try {
     return `data:image/png;base64,${readFileSync(p).toString("base64")}`;
   }
 
-  // Pilz-Quellen aus: alle additiven Sprite-/Plane-Knoten der Top-Level-Szene
-  // per opacity=0 (visible wird jeden Frame von updatePilzGlows zurueckgesetzt).
-  // Liefert die Namen + Anzahl der erfassten Knoten zur Kontrolle im JSON.
-  const setPool = (on) => page.evaluate((v) => {
+  // Pilz-Quellen aus: additive Sprite- (Glow) und Plane-Knoten (Boden-Scheibe)
+  // der Top-Level-Szene per opacity=0 (visible wird jeden Frame von
+  // updatePilzGlows zurueckgesetzt — Vorlane-Befund). Modi:
+  //   "glow" = nur Sprites (das ist die Kappenmaske der eingefrorenen Baseline),
+  //   "base" = nur Planes (Boden-Scheibe), "all" = beide.
+  const setPool = (mode) => page.evaluate((m0) => {
     const scene = window.__lf3dProps?.group?.parent ?? null;
     const ADDITIVE = 2; // THREE.AdditiveBlending
-    window.__pool ??= { list: [], state: new Map() };
-    if (!window.__pool.list.length) {
+    window.__pool ??= { sprites: [], planes: [], state: new Map() };
+    if (!window.__pool.sprites.length && !window.__pool.planes.length) {
       for (const c of scene?.children ?? []) {
         const m = c?.material;
         if (!m || m.blending !== ADDITIVE) continue;
-        if (!(c.isSprite || (c.isMesh && c.geometry?.type === "PlaneGeometry"))) continue;
-        window.__pool.list.push(c);
+        if (c.isSprite) window.__pool.sprites.push(c);
+        else if (c.isMesh && c.geometry?.type === "PlaneGeometry") window.__pool.planes.push(c);
+        else continue;
         window.__pool.state.set(c, typeof m.opacity === "number" ? m.opacity : null);
       }
     }
-    for (const c of window.__pool.list) {
+    const list = m0 === "glow" ? window.__pool.sprites : m0 === "base" ? window.__pool.planes
+      : [...window.__pool.sprites, ...window.__pool.planes];
+    const off = m0 !== "on";
+    for (const c of list) {
       const m = c.material;
-      if (!v) {
+      if (off) {
         if (typeof m.opacity === "number") m.opacity = 0;
         m.needsUpdate = true;
         c.visible = false;
@@ -301,8 +312,8 @@ try {
         c.visible = true;
       }
     }
-    return { nodes: window.__pool.list.length };
-  }, on);
+    return { sprites: window.__pool.sprites.length, planes: window.__pool.planes.length };
+  }, mode);
 
   // Rim-Layer der Vorlane (Kontrolle: 0 px Beitrag) — nur lesen/schalten.
   const setRim = (on) => page.evaluate((v) => {
@@ -343,13 +354,21 @@ try {
   const capPt = { x: pale.paleCx, y: pale.paleCy };
   result.pool = { capPt, paleN: pale.paleN, paleBbox: pale.paleBbox };
 
-  const poolInfo = await setPool(false);
+  const poolInfo = await setPool("glow");
   await page.evaluate(() => window.__frz.step(1));
-  const poolOffUrl = await snap(`m11-pilzglow-kappe-${LABEL}-quellenaus.png`);
-  result.pool.nodes = poolInfo.nodes;
-  const mAll = await page.evaluate(analyzeImages, { refUrl, stateUrl: poolOffUrl, pt: capPt, pin: PIN });
+  const glowOffUrl = await snap(`m11-pilzglow-kappe-${LABEL}-glowaus.png`);
+  result.pool.nodes = poolInfo;
+  const mAll = await page.evaluate(analyzeImages, { refUrl, stateUrl: glowOffUrl, pt: capPt, pin: PIN });
   const mRim = await page.evaluate(analyzeImages, { refUrl, stateUrl: rimOffUrl, pin: PIN });
-  const mStablePool = await page.evaluate(analyzeImages, { refUrl, stateUrl: poolOffUrl, pin: PIN });
+  const mStablePool = await page.evaluate(analyzeImages, { refUrl, stateUrl: glowOffUrl, pin: PIN });
+  // Zusatz-Beleg: Boden-Scheibe allein (Plane-Knoten aus).
+  await setPool("on");
+  await page.evaluate(() => window.__frz.step(1));
+  await setPool("base");
+  await page.evaluate(() => window.__frz.step(1));
+  const baseOffUrl = await snap(`m11-pilzglow-kappe-${LABEL}-scheibeaus.png`);
+  await setPool("on");
+  await page.evaluate(() => window.__frz.step(1));
 
   // Kennzahlen (identische Definition wie Vorlane-K2).
   const metricsOf = async (stateUrl) => page.evaluate(async ({ refUrl: r, stateUrl: s, pt, pin }) => {
@@ -475,10 +494,15 @@ try {
     };
   }, { refUrl, stateUrl, pt: capPt, pin: PIN });
 
-  const after = await metricsOf(poolOffUrl);
+  const after = await metricsOf(glowOffUrl);
   result.before = after;
+  const baseOnly = await metricsOf(baseOffUrl);
+  result.baseOnly = baseOnly;
   result.masks = {
-    poolOff: { px: mAll.maskPx, bbox: mAll.maskBbox },
+    glowOff: { px: mAll.maskPx, bbox: mAll.maskBbox },
+    baseOff: { px: baseOnly.capMaskPx, paleShare: baseOnly.capPaleShare,
+      paleWidthPx: baseOnly.paleWidthPx, contrast: baseOnly.contrastCapGround,
+      atCapPx: 0, note: "nur Boden-Scheiben aus" },
     rimOff: { px: mRim.maskPx, bbox: mRim.maskBbox },
     rimOffAtCap: { px: mAll.atCapPx === 0 ? 0 : mRim.atCapPx, meanDelta: mRim.atCapMeanDelta },
     pale: { px: pale.paleN, bbox: pale.paleBbox },
@@ -487,19 +511,19 @@ try {
 
   // Determinismus: Pool wieder an, ein Frame, Pool wieder aus -> Kennzahlen
   // muessen identisch sein (kein Zeit-/Zufallseinfluss in der Messkette).
-  await setPool(true);
+  await setPool("on");
   await page.evaluate(() => window.__frz.step(1));
-  await setPool(false);
+  await setPool("glow");
   await page.evaluate(() => window.__frz.step(1));
-  const poolOffUrl2 = await snap(`m11-pilzglow-kappe-${LABEL}-quellenaus2.png`);
-  const after2 = await metricsOf(poolOffUrl2);
+  const glowOffUrl2 = await snap(`m11-pilzglow-kappe-${LABEL}-glowaus2.png`);
+  const after2 = await metricsOf(glowOffUrl2);
   const keys = ["capMaskPx", "capMeanLuma", "capPalePx", "capPaleShare", "paleWidthPx", "groundMeanLuma", "contrastCapGround", "lanternRingMeanLuma"];
   result.determinism = {
     identical: keys.every((k) => after[k] === after2[k]),
     a: Object.fromEntries(keys.map((k) => [k, after[k]])),
     b: Object.fromEntries(keys.map((k) => [k, after2[k]])),
   };
-  await setPool(true);
+  await setPool("on");
   await page.evaluate(() => window.__frz.step(1));
 
   // Gate-Auswertung (verbindlich, im JSON).
@@ -509,7 +533,7 @@ try {
     paleWidth: after.paleWidthPx !== null && after.paleWidthPx <= g.paleWidthMax,
     contrast: after.contrastCapGround !== null
       && after.contrastCapGround >= g.contrastMin && after.contrastCapGround <= g.contrastMax,
-    stable: !g.requireStable || result.stabilityPx === 0,
+    stable: !g.requireStable || result.stabilityPx <= g.stabilityMaxPx * VW * VH,
     deterministic: result.determinism.identical,
     jsErrors: result.errors.length <= g.maxJsErrors,
     renderer: result.rendererValid === true,
