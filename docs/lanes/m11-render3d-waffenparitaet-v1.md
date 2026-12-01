@@ -212,19 +212,23 @@ Szenen-Befunde außerhalb dieser Lane (Boden > 50 % einförmig, nur 1 Gegner sic
 4. Für die Wiederabnahme **GIF/Frameserie 1–3 s um die Auslösung je Waffe** (zwei Stills ohne
    Bewegungsbeleg reichen der AD nicht).
 
-## Status der Lane (ehrlich)
+## Status der Lane (Endstand, K7-Nachlauf 22:35Z)
 
-- **SIM-Parität vollständig und gemessen grün:** 11/11 Gates, 6059 Tests, build/tsc rc=0,
-  0 JS-Fehler, Mesa-Renderer. Die Briefing-Zahlen sind erfüllt (Kills außerhalb 70,6 %/68,2 %
-  → **3,1 %**; Gegner im Bild 1:00 **3,33**; TTK Erstkontakt 2,32 → **1,475 s**).
-- **AD-Gate rot (1/5)** aus einem Grund, der in dieser Lane strukturell nicht heilbar ist:
-  der Schuss-VFX-Trigger liegt in `src/render3d/main.ts` (`feedLiveWeaponVfx()` speist sich
-  ausschließlich aus `weaponShotTracker.detect(projectilePool)`, `main.ts:1466-1485`), und
-  `main.ts` ist fremd geclaimt. Zusätzlich fremde Szenenhebel (Punkt 3/4 oben).
-- **Deshalb endet die Lane OHNE `.lane-done`** — der Lead/Disponent entscheidet über einen
-  Merge-Job (Sim-Parität ist ein Netto-Gewinn: 4 Waffen töten nicht mehr als Homing-Geschosse)
-  und legt den Verdrahtungs-Job mit der belegten Datei an. Kein Blind-Fix, kein viertes
-  Verify-Spiel.
+- **SIM-Parität vollständig und gemessen grün:** 11/11 Gates (Nachher-Probe nach K7 erneut
+  gelaufen, Zahlen unverändert), **560 Testdateien / 6069 Tests grün**, `npx tsc --noEmit` rc=0,
+  `npm run build` rc=0, 0 JS-Fehler, Mesa-Renderer (`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`).
+  Briefing-Zahlen erfüllt: Kills außerhalb des Bildes 70,6 % / 68,2 % → **3,1 %**; Gegner im Bild
+  1:00 **3,33** (Soll ≥ 3); TTK Erstkontakt 2,317 → **1,475 s** (Korridor 1,27–2,11).
+- **AD-Gate erfüllt: 4/5 PASS** (Runde 1: 1/5 FAIL → K7 Sicht-Schuss + Größenklasse → Runde 2 mit
+  Nachbesserung: flail 4/5, lantern 4/5, frost/thorn/storm/ember 4/5; „keine
+  Projektil-Einheitsoptik" von der AD bestätigt).
+- **Ehrlicher Rest:** der von der AD empfohlene Kern-Tint für flail/lantern ist durch fremde Pins
+  blockiert (Abschnitt „Fremdvertrag blockiert den Tint-Hebel"): fremder Dateibedarf, kein
+  Paritätsdefekt. Resthebel für einen Folgejob: `WEAPON_VFX_CORE_MIX` flail t 0,35 → 0,10 und
+  lantern → glow(22) t 0,45, **erst nach Freigabe** der Pins in `tests/render3d-fx-kern-sat.test.ts`
+  („Fremd-Pins unberührt") und `tests/render3d-weapon-fx-zielbild.test.ts:65/141`.
+- **Fremder, weiterhin offener Szenenhebel (nicht diese Lane):** Boden einförmig, Laternen-Glow als
+  Klotz, Held zu groß, Cyan-Kante statt dunkler Kontur (AD-R1) — Sicht-/Szenen-Lanes.
 
 Kernzahlen für die Übergabe:
 | Kennzahl | Vorher | Nachher | Hebel |
@@ -232,9 +236,7 @@ Kernzahlen für die Übergabe:
 | Kills außerhalb des Bildes (640×360, 3 Seeds, 2 min) | 70,6 % (Briefing) / 68,2 % (6-Waffen-Build) | **3,1 %** | `src/render3d/simSource.ts` fireDirectWeapon/fireStorm/fireThornFan |
 | Gegner im Bild bei 1:00 | 0,15 | **3,33** | dito (Nahbereich statt Homing) |
 | TTK Tier-0 ab Erstkontakt | 2,317 s | **1,475 s** | dito |
-| Schuss-Optik je Waffe (AD) | – | **1/5 FAIL** | `src/render3d/main.ts:1466` (fremd) |
-
----
+| Schuss-Optik je Waffe (AD) | 1/5 (4 Waffen ohne Schuss-Effekt) | **4/5** | `simSource.ts` spawnShotVisual (K7) + `weaponsVfx.ts` WEAPON_VFX_SPRITE_SCALE |
 
 ## K6 Review-Fix (Reviewer-FAIL behoben)
 
@@ -353,11 +355,12 @@ Beleg: 6×12 Frames je Waffe (`~/games/.evidence/.../k7-frames/`, frischer Lauf 
 **„Keine Projektil-Einheitsoptik": von der AD als erledigt bestätigt** (sechs unterschiedliche
 Silhouetten/Farben); offen war nur Lesbarkeit/Größenparität.
 
-**Umgesetzt (AD-Vorgaben, `src/render3d/weaponsVfx.ts`):**
+**Umgesetzt und ausgeliefert (`src/render3d/weaponsVfx.ts`) — nur der freie Hebel:**
 - `WEAPON_VFX_SPRITE_SCALE`: flail 1,1 → **2,2**, lantern **2,0** (neu), storm 1,3 → **1,1** → eine
-  Größenklasse.
-- `WEAPON_VFX_CORE_MIX`: lantern → glow(22) t 0,45 (Kern hebt sich aus dem warmen Lichtpool);
-  flail Amber-Anteil t 0,35 → 0,10 (Knochen-Kern trägt die Trennkante).
+  Größenklasse (20–60 px @640).
+- Kern-Tints (`WEAPON_VFX_CORE_MIX`) wurden **verworfen** — sie verletzen fremde Pins, siehe
+  „Fremdvertrag blockiert den Tint-Hebel" unten. AD-Delta auf dem ausgelieferten Stand:
+  **flail 4/5, lantern 4/5, Gate über alle sechs 4/5 → PASS**.
 - Nachher-Frames: `k7-frames-fl/` (flail + lantern, 12 Frames @50 ms, 0 JS-Fehler).
   Abnahme-Kontaktbogen (6 Waffen @640, 3×): `shots/abnahme/m11-waffenparitaet-waffen-640.png`.
 
