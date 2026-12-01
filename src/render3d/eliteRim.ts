@@ -1148,6 +1148,48 @@ export function moonRimSilBiasNdc(biasM: number, near = 0.5, far = 300): number 
  * Mond-Rim ist ein Top-Light-Effekt — Rim am Bodenkontakt darf ausklingen. */
 export const MOON_RIM_SIL_GROUND_FADE_M = 0.12;
 
+/* --- Nahband-Dämpfung (Lane m11-render3d-props-rim-fix, K2) ---------------- */
+/**
+ * BEFUND (Vorlane m11-render3d-props-rim-nahband, K1): der helle blass-cyane
+ * Rim-Strich im Nahband besteht zu 100 % aus diesem Sil-Rim (Mesh-Albedo
+ * 0 %). Der Bake-Pfad hat EIN gemergtes Sil-Mesh mit EINEM ShaderMaterial
+ * (`propsGltf.ts` attachStatic) — eine Typ-Tabelle könnte nur über ein
+ * gebackenes Vertex-Attribut adressieren und würde denselben Rezepttyp auch
+ * im Fernband dämpfen (Fernband-Gate ±10 % wäre für Holz-Props verletzt).
+ * Der Befund ist eine SCREEN-Distanz-Eigenschaft („Nahband"), keine
+ * Rezept-Eigenschaft. Deshalb dämpft der Shader den Rim distanzbandweise:
+ * voll im Nahband bis FULL, Rampe auf exakt 1.0 bis END — Fragmente jenseits
+ * von END sind bitgleich zum Vorher-Stand (Der Shader rechnet mit der
+ * FRAGMENT-Distanz; eine Instanz, deren Zentrum im Grenzband 24–29 m liegt,
+ * kann an ihrer kamera-nahen Silhouette noch in die Rampe fallen — G3 misst
+ * deshalb die Fernband-POSE, nicht nur den Instanz-Ursprung).
+ *
+ * Werte: 0.18 bei ≤24 m (der gemessene Strich liegt bei 6–24 m), Rampe
+ * 24→27 m; Fragmente ≥27 m behalten Faktor 1.0 (Fernband-Gate).
+ */
+export const MOON_RIM_SIL_NEAR_GAIN = 0.18;
+export const MOON_RIM_SIL_NEAR_FULL_M = 24;
+export const MOON_RIM_SIL_NEAR_END_M = 27;
+
+/**
+ * Rein + deterministisch: Nahband-Faktor des Sil-Rims — SPALTBILD des
+ * Shader-Terms `mix(uNearGain, 1.0, smoothstep(uNearFull, uNearEnd, dist))`.
+ * `distM` = Kameraabstand des Fragments (m). Bis `fullM` gilt `gain`,
+ * zwischen `fullM` und `endM` weich (smoothstep), ab `endM` exakt 1.0.
+ */
+export function moonRimSilNearGain(
+  distM: number,
+  gain: number = MOON_RIM_SIL_NEAR_GAIN,
+  fullM: number = MOON_RIM_SIL_NEAR_FULL_M,
+  endM: number = MOON_RIM_SIL_NEAR_END_M,
+): number {
+  const g = Math.min(Math.max(gain, 0), 1);
+  if (!(endM > fullM)) return distM <= fullM ? g : 1;
+  const t = Math.min(Math.max((distM - fullM) / (endM - fullM), 0), 1);
+  const s = t * t * (3 - 2 * t);
+  return g + (1 - g) * s;
+}
+
 const MOON_SIL_VERT = /* glsl */ `
 uniform float uBand;
 uniform float uDepthBias; // NDC-Tiefen-Bias je w (welt-räumlich: uBiasM·2/(far−near))
@@ -1202,6 +1244,9 @@ uniform vec3 uCamPos;
 uniform float uFadeNear;
 uniform float uFadeFar;
 uniform float uGroundFade; // Ausblend-Strecke über der Sockel-Grundlinie (m)
+uniform float uNearGain;   // Nahband-Faktor (Lane props-rim-fix)
+uniform float uNearFull;   // bis hier voll gedämpft (m)
+uniform float uNearEnd;    // ab hier Faktor 1.0 (m)
 varying vec3 vNormalW;
 varying vec3 vWorldW;
 varying float vBaseY;
@@ -1221,6 +1266,10 @@ void main() {
   // Instanz-Matrix) blenden aus — dort ist die Kante physikalisch bedeutungs-
   // los und der Hull ragt als abgelöste Flecken unter den Sockel.
   fade *= clamp((vWorldW.y - vBaseY) / max(uGroundFade, 1e-5), 0.0, 1.0);
+  // Lane m11-render3d-props-rim-fix K2: Nahband dämpfen, Fernband exakt 1.0
+  // (Spaltbild zu moonRimSilNearGain()). Der helle Strich im Nahband war zu
+  // 100 % dieser Rim; jenseits uNearEnd bleibt der Rim bitgleich.
+  fade *= mix(uNearGain, 1.0, smoothstep(uNearFull, uNearEnd, dist));
   vec3 o = min(uColor * (w * fade * uIntensity), vec3(1.0));
   if (o.r + o.g + o.b < 0.003) discard; // unsichtbar → kein Blending-Beitrag
   gl_FragColor = vec4(o, 1.0);          // AdditiveBlending: Beitrag = o
@@ -1252,6 +1301,12 @@ export interface MoonRimSilOptions {
   edge?: number;
   topBias?: number;
   distanceFade?: { near: number; far: number } | null;
+  /** Nahband-Faktor (Lane props-rim-fix). DEFAULT: MOON_RIM_SIL_NEAR_GAIN. */
+  nearGain?: number;
+  /** Bis zu diesem Kameraabstand voll gedämpft (m). DEFAULT: 24. */
+  nearFullM?: number;
+  /** Ab diesem Kameraabstand Faktor 1.0 (Fernband erhalten). DEFAULT: 27. */
+  nearEndM?: number;
 }
 
 /**
@@ -1298,6 +1353,17 @@ export class MoonRimSilLayer {
       uDepthBias: { value: moonRimSilBiasNdc(MOON_RIM_SIL_BIAS_M) },
       // Sockel-Ausblendung (K7-Abnahme Runde 2: „Blobs am Fuß“).
       uGroundFade: { value: MOON_RIM_SIL_GROUND_FADE_M },
+      // Nahband-Dämpfung (m11-render3d-props-rim-fix K2). Klemmung hier, weil
+      // GLSL smoothstep bei edge0 >= edge1 UNDEFINIERT ist; das JS-Spaltbild
+      // fängt denselben Fall als harte Stufe ab (reviewer S1).
+      uNearGain: { value: Math.min(Math.max(options.nearGain ?? MOON_RIM_SIL_NEAR_GAIN, 0), 1) },
+      uNearFull: { value: options.nearFullM ?? MOON_RIM_SIL_NEAR_FULL_M },
+      uNearEnd: {
+        value: Math.max(
+          options.nearEndM ?? MOON_RIM_SIL_NEAR_END_M,
+          (options.nearFullM ?? MOON_RIM_SIL_NEAR_FULL_M) + 1e-3,
+        ),
+      },
     };
     this.material = new THREE.ShaderMaterial({
       vertexShader: MOON_SIL_VERT,
