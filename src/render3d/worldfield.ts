@@ -49,6 +49,9 @@ import {
 // Lane m11-worldgen-matschpfad (Grafik-Todo 1.2): reines Pfadband-Modul —
 // deterministisch je Seed, 1:1 hier konsumiert (Splat + aPath-Attribut).
 import { pathWeight } from "../worldgen/worldfield";
+// Lane m11-look-lichtung-komposition (K3): Relief-Senke + Matsch-Splat aus dem
+// Kompositions-Feld (Lichtungen/Pfade, SSOT worldgen/clearing.ts).
+import { getComposition, type CompositionField } from "../worldgen/clearing";
 // Lane m11-worldgen-fels-tex-generator (Merge e22f1327): Fels-Kachel-Datenbasis —
 // der Wiring-Job (diese Lane) konsumiert die Exporte über assets/world/rock-set.ts.
 import {
@@ -74,10 +77,24 @@ const HEIGHT_ENC = 4.6; // Höhe = r*4.6 − 2 (wie Preview)
 
 const field: ChunkTerrain[] = generateChunks(0, 0, FIELD_CHUNKS, FIELD_CHUNKS, SEED);
 
+/**
+ * Komposition (Lane m11-look-lichtung-komposition): Lichtungen + Pfadnetz +
+ * Relief + Rahmen. Anker = Feldmitte — DIESELBE Eingabe wie der worldgen-
+ * Platzierungs-Pfad (props.ts Default `spawnX/Y = Feldmitte`), damit Matsch-
+ * Fläche, Relief und Vegetationsrahmen exakt auf denselben Lichtungen sitzen
+ * (ein Memo, ein Feld). Der Spieler spawnt per findWalkableAnchor() wenige
+ * Meter davon — er steht damit in der Start-Lichtung.
+ */
+const COMPOSITION: CompositionField = getComposition({
+  seed: SEED,
+  fieldM: FIELD_M,
+  anchor: { x: FIELD_M / 2, z: FIELD_M / 2 },
+});
+
 /** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln].
  *  pathW (Lane m11-worldgen-matschpfad): Pfad-Gewicht [0..1] des Matschpfads —
  *  im Korridor dominiert Schlamm, Gras/Wurzeln weichen aus (außerhalb bitgleich). */
-function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0): number[] {
+function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0, clearingW = 0): number[] {
   if (cls === CELL_WATER) return [1, 0, 0, 0, 0, 0];
   if (cls === CELL_CLIFF || cls === CELL_ROCK) return [0, 0, 0, 0, 1, 0];
   const mistPatch = fbm(wx * 0.055, wy * 0.055, SEED ^ 0x5eed1, 3);
@@ -90,9 +107,12 @@ function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0)
   // Schlamm (Splat-Kachel 1); Gras/Wurzeln weichen aus. Nur LOKAL: außerhalb
   // des Pfad-Gewichts bleibt der abgenommene Boden-Grundstand bitgleich
   // (Torf-Gate boden-licht-zielbild unangetastet).
-  const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud) * (1 - pathW);
-  const roots = smoothstep(0.62, 0.8, mistPatch) * clamp01((0.28 - h) / 0.22) * (1 - mud) * (1 - pathW);
-  mud = Math.max(mud, pathW);
+  // K3 (m11-look-lichtung-komposition): Lichtungs-/Pfadfläche ist getretene
+  // Matschfläche (Lookdev matAt: clearing() < 0 → mud). Gras/Wurzeln weichen.
+  const trampled = Math.max(pathW, clearingW);
+  const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud) * (1 - trampled);
+  const roots = smoothstep(0.62, 0.8, mistPatch) * clamp01((0.28 - h) / 0.22) * (1 - mud) * (1 - trampled);
+  mud = Math.max(mud, trampled);
   let moss = Math.max(0, 1 - mud - grass - roots);
   const w = [0, mud, moss, grass, 0, roots];
   const sum = w.reduce((a, b) => a + b, 0) || 1;
@@ -158,7 +178,9 @@ export function heightNearest(wx: number, wz: number): number {
   const c = chunkAt(x, z);
   const gx = Math.min(GRID - 1, Math.max(0, Math.round(x) - c.cx * CHUNK_SIZE));
   const gy = Math.min(GRID - 1, Math.max(0, Math.round(z) - c.cy * CHUNK_SIZE));
-  const h = c.heights[gy * GRID + gx];
+  // K3 (m11-look-lichtung-komposition): Lichtung/Pfad liegt 0,15–0,18 m tiefer —
+  // dieselbe Senke wie im Mesh (Relief-SSOT worldgen/clearing.ts).
+  const h = c.heights[gy * GRID + gx] - COMPOSITION.relief(x, z);
   // Letzte Schranke: nur ein beschädigtes Chunk kann hier NaN/undefined liefern.
   if (!Number.isFinite(h)) return WATER_PLANE_Y;
   return h < WATER_PLANE_Y ? WATER_PLANE_Y : h;
@@ -2567,8 +2589,13 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   let p = 0;
   const put = (x: number, y: number, z: number, cls: number) => {
     const pw = pathWeight(x, z, SEED, FIELD_M);
-    const w = splatWeights(y, cls, x, z, pw);
-    pos[p * 3] = x; pos[p * 3 + 1] = y; pos[p * 3 + 2] = z;
+    // K3 (m11-look-lichtung-komposition): Relief-Senke identisch zu heightNearest
+    // (Mesh und Kollisions-/Prop-Höhe dürfen nicht auseinanderlaufen).
+    const rh = COMPOSITION.relief(x, z);
+    const cw = COMPOSITION.weight(x, z);
+    const yh = y - rh;
+    const w = splatWeights(yh, cls, x, z, pw, cw);
+    pos[p * 3] = x; pos[p * 3 + 1] = yh; pos[p * 3 + 2] = z;
     w0[p * 4] = w[0]; w0[p * 4 + 1] = w[1]; w0[p * 4 + 2] = w[2]; w0[p * 4 + 3] = w[3];
     w1[p * 2] = w[4]; w1[p * 2 + 1] = w[5];
     wpath[p] = pw;
@@ -2619,9 +2646,9 @@ function buildHeightTexture(): THREE.DataTexture {
   for (let gy = 0; gy < px; gy++) {
     for (let gx = 0; gx < px; gx++) {
       const c = chunkAt(gx, gy);
-      out[gy * px + gx] = Math.round(
-        ((c.heights[(gy % CHUNK_SIZE) * GRID + (gx % CHUNK_SIZE)] + 2) / HEIGHT_ENC) * 255,
-      );
+      // K3: Höhen-Textur trägt dieselbe Relief-Senke wie Mesh/heightNearest.
+      const hRel = c.heights[(gy % CHUNK_SIZE) * GRID + (gx % CHUNK_SIZE)] - COMPOSITION.relief(gx, gy);
+      out[gy * px + gx] = Math.round(((hRel + 2) / HEIGHT_ENC) * 255);
     }
   }
   const tex = new THREE.DataTexture(out, px, px, THREE.RedFormat, THREE.UnsignedByteType);

@@ -183,6 +183,18 @@ describe("K3 Relief-Senke", () => {
     expect(far.h).toBe(0);
   });
 
+  it("heightNearest trägt dieselbe Senke wie das Mesh (SSOT relief)", async () => {
+    const { FIELD, heightNearest, cellAt } = await import("../src/render3d/worldfield");
+    // Feldmitte = Anker-Lichtung (Chunk 2/2, Rasterpunkt 0/0).
+    const chunk = FIELD[2 * 4 + 2];
+    const raw = chunk.heights[0];
+    const expected = raw - field.relief(64, 64);
+    expect(Math.abs(heightNearest(64, 64) - expected)).toBeLessThan(1e-6);
+    expect(heightNearest(64, 64)).toBeLessThan(raw - 0.15);
+    // Relief ändert die Zellmaske (Kollision/Begehbarkeit) NICHT.
+    expect(cellAt(64, 64)).toBe(chunk.mask[0]);
+  });
+
   it("Pfadspur ist 0,16 m tief", () => {
     const s = field.segments[0];
     const mx = (s.ax + s.bx) / 2;
