@@ -536,6 +536,19 @@ export function enemyEnvelopeHeightM(classHeightM: number): number {
 }
 
 /**
+ * Rein (Test K3): Quad-Welthöhe, die die SICHTBARE Silhouette auf die
+ * Ziel-Hüllkurve bringt. `contentFill` = Alpha-BBox-Höhe der Atlas-Zelle
+ * relativ zur Zellhöhe (0..1, computeContentFill). Entartete/fehlende Füllung
+ * (≤ 0, nicht endlich) → keine Kompensation (1), Untergrenze 0,05 wie
+ * contentFillForType. Die Kette ist damit ohne WebGL testbar:
+ * Klasse → heightM → Hüllkurve → Quad-Höhe → Bildhöhen-Anteil.
+ */
+export function enemyBillboardHeightM(classHeightM: number, contentFill: number): number {
+  const fill = Number.isFinite(contentFill) ? Math.max(0.05, contentFill) : 1;
+  return enemyEnvelopeHeightM(classHeightM) / fill;
+}
+
+/**
  * Rein (Test K4): erwartete Billboard-Welthöhe für Sim-Typ `type` — die
  * heightM der Klasse (HEIGHT_BY_CLASS), nicht die hartkodierte Mock-Tabelle.
  * Nur wenn die Klasse unbekannt ist (null), fällt sie auf `fallbackH` zurück.
@@ -1036,7 +1049,7 @@ export class BillboardLayer {
     if (explicitH !== undefined) return explicitH;
     if (!this.atlas.isRealType(type)) return billboardClassHeightM(type, hAtlas);
     const hClass = billboardClassHeightM(type, hAtlas);
-    return enemyEnvelopeHeightM(hClass) / this.contentFillForType(type);
+    return enemyBillboardHeightM(hClass, this.contentFillForType(type));
   }
 
   /** Status-Hook für Probe/Verify (live-Sicht auf den aktuellen Atlas). */
