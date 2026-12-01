@@ -33,7 +33,7 @@ fixer Seed 90210 ⇒ identische Tick-Folge).
 
 | Lauf | Dauer | geprüfte Sim-Ticks | erster NaN | lebende Gegner (min/max) | JS-Fehler | Loop |
 |---|---|---|---|---|---|---|
-| `drift` 10 min (`k1-drift-10min.json`) | 602 s | 32 177 | **keiner** | 0 / 6 | 0 | lebt (+455 Frames/1,5 s) |
+| `drift` 10 min (`k1-drift-10min.json`) | 602 s | 32 013 (End-Tick 32 177) | **keiner** | 0 / 6 | 0 | lebt (+455 Frames/1,5 s) |
 | `drift` 20 min (`k1-drift-20min.json`, hartes Limit) | 1 202 s | **62 529** (per Tick) | **keiner** | 0 / 15 | 0 | lebt (+490 Frames/1,5 s) |
 | `replay` 10 min (`k1-replay-10min.json`) | 5 s | 35 931 | **keiner** | – | 0 | – |
 | `replay` 20 min (`k1-replay-20min.json`) | 6 s | **71 944** | **keiner** | – | 0 | – |
@@ -196,3 +196,58 @@ ein src-Edit am fremden Claim und wurde bewusst **nicht** eingebaut.
   Debug-Spawn). In K2 mit **1 000 Gegnern** + Kampf über 7 200 Ticks geprüft:
   0 NaN, 0 JS-Fehler (`k2-burst-1000.json`). Ein src-Fix folgt nur bei
   belegtem Erst-Erzeuger — es gibt keinen.
+- **Empfehlung (kein Fix):** Tritt in einem künftigen Lauf doch eine nicht-finite
+  Sim-Position auf, ist der Erstkontakt mit
+  `node scripts/m11-sim-nan-quelle-probe.mjs --mode drift --tag <name> --minutes 10`
+  in einem Schritt belegbar: die Probe stoppt beim ersten NaN und dumpt
+  Entität/Felder/hp/Tick/letzte 20 Events plus die Nachbar-Slots.
+- **Empfehlung an die Perf-Lane:** Die 855 232 `heightNearest`-NaN-Aufrufe aus
+  `m11-perf-endgame-burst-budget.md` sind **nicht** als Sim-Positions-NaN
+  bestätigt. Sie sollten ohne die dortigen Mess-Shims (Pose-Pin +
+  `timeScale`-Patch) nachgemessen werden; die Sim-Quelle liefert in Bot-Drift
+  und 1 000er-Burst ausschließlich endliche Koordinaten.
+- **Latentes Risiko (bewusst nicht gefixt):** `knockbackVector`,
+  `stepPlayerMovement` (Schwelle `len < 0.001`), `clampWorld` und
+  `clampKnockbackSpeed` **propagieren** NaN, wenn sie je nicht-finite Eingaben
+  bekommen. Ein Guard dort wäre nur mit einem reproduzierbaren Erst-Erzeuger
+  zulässig (Briefing: „einen zweiten Guard zu bauen ist KEIN Fix“); der
+  Regressionslauf `tests/sim-nan-quelle.test.ts` schlägt an, sobald ein
+  solcher Pfad entsteht.
+
+## Abschluss (K5)
+
+| Karte | Commit | Ergebnis |
+|---|---|---|
+| #31186 K1 Repro/Negativbeleg | `45d855e6` | 10/20-min-Drift + 72k-Tick-Replay: **0 NaN**, 0 JS-Fehler; `vorher.json` |
+| #31187 K2 Rechenkette | `d1fc866a` | 1 000er-Endgame-Burst/7 200 Ticks: 0 NaN; Erst-Erzeuger-Audit (Datei:Zeile) |
+| #31188 K3 Regressionstest | `57ecf43b` | `tests/sim-nan-quelle.test.ts` 5/5 grün, kein src-Fix (kein Repro) |
+| #31189 K4 Nachher-Drift | `edd5c51a` | 10 min: 0 NaN, 0 JS-Fehler, Loop lebt, Guard-Eingaben 0 |
+| #31190 K5 Doku/Abschluss | dieser Commit | Doku + `.lane-done`; tsc/build/volle Suite grün |
+
+**Abnahmekriterien (ehrlich):**
+- K1-Beleg **negativ**: kein NaN im harten 20-min-Limit (62 529 Ticks per Tick
+  geprüft) und im deterministischen 72 000-Tick-Replay — dokumentiert statt
+  „NaN erfunden“; Beleg `~/games/.evidence/m11-sim-nan-quelle/vorher.json`.
+- Ursache: **kein Erst-Erzeuger** in `src/sim/`/Bind-Bridge nachweisbar;
+  Rechenkette + alle Schreibstellen sind im Doku-Abschnitt K2 tabelliert.
+- Fix: **keiner** — Briefing verbietet Blind-Fix; `src/sim/` unverändert,
+  Sim-/Determinismus-Pins unverändert grün.
+- Nachher-Drift 10 min: **0 NaN, 0 JS-Fehler, Loop lebt, Guard 0** ✓.
+- `src/render3d/*` und `tests/render3d-worldfield-nan-halt.test.ts`
+  **unangetastet** (`git diff <merge-base> --name-only` enthält keine
+  render3d-Datei) ✓.
+- Nicht-Reproduzierbarkeit: Negativ-Beleg + Empfehlung statt Blind-Fix ✓.
+
+**Grün-Nachweis K5:**
+
+```
+$ npx tsc --noEmit                          → rc 0
+$ npx vitest run --maxWorkers=6             → Test Files 522 passed | Tests 5509 passed (rc 0)
+$ npm run build                             → rc 0 (nur bekannte Chunk-Größen-Warnung)
+$ npx vitest run tests/sim-nan-quelle.test.ts → 5 passed
+```
+
+Geänderte Dateien dieser Lane: `scripts/m11-sim-nan-quelle-probe.mjs`,
+`tests/sim-nan-quelle.test.ts`, `docs/lanes/m11-sim-nan-quelle.md`,
+`.lane-done`, `.opencode/board.json`. **Keine `src/`-Datei geändert.**
+

@@ -1,0 +1,17 @@
+m11-sim-nan-quelle — abgeschlossen (NEGATIVBEFUND, kein src-Fix)
+
+Ziel war die Quelle der nicht-finiten Sim-Position; das Briefing erlaubt bei
+Nicht-Reproduzierbarkeit ausdrücklich den ehrlichen Negativ-Beleg ohne Blind-Fix.
+
+Belege (~/games/.evidence/m11-sim-nan-quelle/):
+- Bot-Drift (?sim=bind, Bot, Kampf an, keine Pins): 10 min 32 013 Ticks und
+  20 min 62 529 Ticks per Tick geprüft -> 0 NaN, 0 JS-Fehler, Loop lebt.
+- Deterministischer Replay (Seed 90210): 72 000 Ticks -> 0 NaN.
+- Endgame-Burst 1 000 bog_rat + Kampf, 7 200 Ticks -> 0 NaN.
+- Nachher-Drift 10 min: 24 406 Ticks, 0 NaN, Guard-Eingaben (heightNearest) 0.
+
+Ergebnis: kein Erst-Erzeuger in src/sim/ nachweisbar; latent NaN-weiterreichende
+Stellen (knockbackVector, stepPlayerMovement-Schwelle, clampWorld) sind im Doku
+tabelliert. Regressionsschutz tests/sim-nan-quelle.test.ts (5 Tests, 6 000 Ticks
++ 400er-Burst) grün. Volle Suite 522 Dateien / 5 509 Tests grün, tsc+build rc 0.
+src/render3d/* und der worldfield-Guard unverändert; keine src/-Datei geändert.
