@@ -588,10 +588,16 @@ export const REWARD_BAND = {
   /** Kontrast-Pivot (Grade-Mitte) und -Faktor im Band. */
   pivot: 0.5,
   contrast: 1.6,
-  /** Highlight-Kopfraum: ab hiLo Richtung Weisspunkt, voll ab hiHi. */
-  hiLo: 0.62,
-  hiHi: 0.86,
-  headroom: 0.95,
+  /** Highlight-Kopfraum: ab hiLo Richtung Weisspunkt, voll ab hiHi.
+   *  AD-Runde 1: NICHT als breiter Weiss-Schleier (0,95 über 0,62..0,86) —
+   *  der geklemmte Deckel liegt bei 0,85, dort traf der Schleier die ganze
+   *  Truhenfläche und machte sie milchig-pink (= genau der AD-FAIL „weich/
+   *  flächig", nur heller). Der Kontrast-Gain allein liefert den Weisspunkt
+   *  (0,85 × 1,6-Pivot → 1,0); Kopfraum nur noch als schmaler Rim-Kick ganz
+   *  oben, damit die hellste Kante der Truhe nicht flach wirkt. */
+  hiLo: 0.86,
+  hiHi: 0.97,
+  headroom: 0.18,
   /** Radius-Klemmen (UV, y-Achse) — Truhe zu weit weg/ausserhalb = kein Band. */
   minRadiusUv: 0.012,
   maxRadiusUv: 0.45,
@@ -1268,15 +1274,24 @@ export class PostPipeline {
         const o = found.index * 16;
         const halfH = Math.abs(arr[o + 5]) * 0.5; // Skala y = Welt-Höhe
         if (halfH > 0) {
-          this.rbLocal.set(arr[o + 12], arr[o + 13], arr[o + 14]);
+          // Der Instanz-Ursprung sitzt am Truhen-BODEN (chest.ts), nicht in der
+          // Mitte: Band-Mitte = Ursprung + halbe Höhe, Radius = projizierte
+          // halbe Höhe. AD-Runde 1 hatte die Mitte auf dem Ursprung (Band sass
+          // ~20 px zu tief, Frame B blieb deshalb unberuehrt: Max 237,7 /
+          // 0,00 % > 250, obwohl on = 1).
+          const baseX = arr[o + 12];
+          const baseY = arr[o + 13];
+          const baseZ = arr[o + 14];
+          this.rbLocal.set(baseX, baseY + halfH, baseZ);
           this.rbCenter.copy(this.rbLocal).applyMatrix4(mesh.matrixWorld).project(camera);
           this.rbTop
-            .set(this.rbLocal.x, this.rbLocal.y + halfH, this.rbLocal.z)
+            .set(baseX, baseY + halfH * 2, baseZ)
             .applyMatrix4(mesh.matrixWorld)
             .project(camera);
           if (this.rbCenter.z <= 1 && this.rbTop.z <= 1) {
             const ndcX = (this.rbCenter.x + 1) * 0.5;
             const ndcY = (1 - this.rbCenter.y) * 0.5;
+            // projizierte halbe Truhenhöhe (Mitte → Oberkante) in y-UV.
             const dy = Math.abs((1 - this.rbTop.y) * 0.5 - ndcY);
             const r = Math.min(
               REWARD_BAND.maxRadiusUv,
