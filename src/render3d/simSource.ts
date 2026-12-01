@@ -220,6 +220,35 @@ const DIRECT_HIT_WEAPON_BEHAVIORS: ReadonlySet<string> = new Set([
   "flail", "frost", "storm", "lantern",
 ]);
 
+/**
+ * v1 `CombatSystem.fireFlail`: der Schwung trifft einen Sektor von ±`halfArc`
+ * um die Blickachse (`Math.PI / 2.2` ≈ 81,8°), NICHT eine Halbebene. Ab L5
+ * (`count >= 2`) schwingt die Waffe beidseitig (zweiter Bogen um +π).
+ */
+const FLAIL_HALF_ARC_RAD = Math.PI / 2.2;
+
+/** v1 `CombatSystem.fireFrost`: Slow haelt 1,4 s (Freeze kommt aus der Stufe). */
+const FROST_SLOW_TIME_S = 1.4;
+
+/**
+ * v1-Schwung-Test: liegt (dx,dy) im Sektor ±`FLAIL_HALF_ARC_RAD` um die
+ * Blickachse? `bothSides` (v1 L5) erlaubt zusätzlich den gespiegelten Bogen.
+ */
+function flailHitsArc(dx: number, dy: number, lookAngle: number, bothSides: boolean): boolean {
+  const a = Math.atan2(dy, dx);
+  if (angleDiffRad(a, lookAngle) <= FLAIL_HALF_ARC_RAD) return true;
+  return bothSides && angleDiffRad(a, lookAngle + Math.PI) <= FLAIL_HALF_ARC_RAD;
+}
+
+/** Winkel-Differenz (0..π) — Kopie der v1-Hilfe aus `CombatSystem.ts`. */
+function angleDiffRad(a: number, b: number): number {
+  let d = a - b;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return Math.abs(d);
+}
+
+
 /** Passive-Mods des Bots (L5) — nur konsumiert (PICKUP/Masse wie v1-Formel). */
 const COMBAT_MODS = {
   cooldownMul: 1 - (PASSIVES.tome.levels[COMBAT_PASSIVE_LEVEL_INDEX].mods.cooldownPct ?? 0) / 100,
@@ -1626,7 +1655,8 @@ export class SimBindSource implements SimSource {
   /**
    * Direkt-Treffer einer v1-Waffe ohne Projektil (K2): alle lebenden Gegner im
    * Wirkradius um den SPIELER nehmen sofort Schaden.
-   *  - "flail": Halbkreis in Blickrichtung (`count>=2` = beidseitig, v1 L5).
+   *  - "flail": Sektor ±`FLAIL_HALF_ARC_RAD` (π/2.2) um die Blickachse
+   *    (`count>=2` = zweiter Bogen um +π, v1 L5 "beidseitig").
    *  - "frost": Puls im Kreis, Slow/Freeze aus der v1-Stufe.
    *  - "lantern": kreisende Lichter = Orbit-Radius der Stufe um den Spieler.
    *  - "storm": Blitzschlag auf die `count` NÄCHSTEN Gegner im Bild (Reichweite
@@ -1641,8 +1671,7 @@ export class SimBindSource implements SimSource {
     const r = storm ? Math.hypot(GAME_WIDTH / 2, GAME_HEIGHT / 2) : w.radius;
     if (!(r > 0)) return 0;
     const bothSides = halfCircle && w.count >= 2;
-    const fx = this.lookX;
-    const fy = this.lookY;
+    const lookAngle = Math.atan2(this.lookY, this.lookX);
     let hits = 0;
 
     // Sturm: genau die `count` nächsten Gegner im Bild (v1 "count Blitze").
@@ -1659,10 +1688,7 @@ export class SimBindSource implements SimSource {
       const d2 = dx * dx + dy * dy;
       const reach = r + e.radius;
       if (d2 > reach * reach) continue;
-      if (halfCircle && !bothSides) {
-        const len = Math.sqrt(d2) || 1;
-        if ((dx / len) * fx + (dy / len) * fy < 0) continue;
-      }
+      if (halfCircle && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
       if (storm) {
         stormTargets.push(e);
         continue;
@@ -1691,10 +1717,7 @@ export class SimBindSource implements SimSource {
       const d2 = dx * dx + dy * dy;
       const reach = r + BOSS_HIT_RADIUS_PX;
       if (d2 > reach * reach) continue;
-      if (halfCircle && !bothSides) {
-        const len = Math.sqrt(d2) || 1;
-        if ((dx / len) * fx + (dy / len) * fy < 0) continue;
-      }
+      if (halfCircle && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
       const d = damageFor(w.damage, true, b.age, this.combatRng.next());
       b.hp -= d.finalDamage;
       if (b.hp <= 0) {
@@ -1725,7 +1748,7 @@ export class SimBindSource implements SimSource {
     }
     if (w.slow > 0) {
       e.slowFactor = Math.max(e.slowFactor, w.slow);
-      e.slowTimer = Math.max(e.slowTimer, 1);
+      e.slowTimer = Math.max(e.slowTimer, FROST_SLOW_TIME_S);
     }
     if (w.freeze > 0) e.freezeTimer = Math.max(e.freezeTimer, w.freeze);
   }

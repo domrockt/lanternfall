@@ -54256,27 +54256,38 @@
       "id": 33658,
       "title": "m11-render3d-waffenparitaet-v1 K0 VERIFY-FIRST: Probe + Ist-Pfad je Waffe, Gates fixieren",
       "description": "Probe scripts/m11-waffenparitaet-probe.mjs (3 Seeds, 2 min, 640x360 + 1280x720, ?sim=bind Spielermodus) bauen und EINMAL laufen lassen. Belegen: welcher Pfad im Default-Build aktiv ist (Projektil vs. Direkt) je Waffe, Homing-Anteil, Kills ausserhalb des Bildes, Gegner im Bild bei 1:00, TTK Tier-0. Ist-Werte + VORHER-JSON committen, Gates VOR dem Fix festschreiben. Abnahme: JSON im Commit, je Waffe eine Zeile Ist-Wert, Gates-Liste in der Lane-Doku. Zeitbox 20 min, Produktionscode tabu.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T20:22:28Z",
           "by": "build",
           "text": "todo → doing: K0 angelaufen: Probe bauen (Ist-Pfad je Waffe), Gates fixieren."
+        },
+        {
+          "at": "2026-12-01T20:30:53Z",
+          "by": "build",
+          "text": "doing → review: K0 commit 685f2dfd7. Befund: Anlass-70,6%-Offscreen ist am Startbuild schon behoben (0,0 %, view60 3,33 durch Merge entry-sicht-dichte). Paritaetsrest je Waffe belegt: thorn 80/80 Homing (Abdeckungslauf 68,2 % Offscreen), flail-Sektor 180 statt +-82, frost slowTimer 1,0 statt 1,4, storm ohne Kettenblitz/Zielbox 290x190, lantern ohne Orbit, ember ohne +10 % Rand. TTK Erstkontakt 2,317 s (Gate 1,27-2,11). Vorher-JSON ~/games/.evidence/m11-render3d-waffenparitaet-v1/vorher.json"
         }
       ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T20:22:28Z"
+      "updated": "2026-12-01T20:30:53Z"
     },
     {
       "id": 33659,
       "title": "m11-render3d-waffenparitaet-v1 K1 flail + frost: Halbkreis bzw. Puls statt Homing",
       "description": "flail = Halbkreis-Sektor (v1 halfArc PI/2.2) in Blickrichtung mit Rueckstoss, Radius 56-94 aus weapons.ts; frost = Puls um den Spieler mit Slow/Freeze (slowTimer 1.4 s) und Radius aus SSOT. Keine neuen Zahlen. Abnahme: Probe zeigt 0 Projektile fuer flail/frost im Spielermodus, Radius/Slow/Freeze == weapons.ts, npx vitest gruen, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T20:30:53Z",
+          "by": "build",
+          "text": "todo → doing: K1 angelaufen: flail-Sektor +-halfArc (PI/2.2), frost slowTimer 1,4 s."
+        }
+      ],
       "created": "2026-12-01T20:22:25Z",
-      "updated": "2026-12-01T20:22:25Z"
+      "updated": "2026-12-01T20:30:53Z"
     },
     {
       "id": 33660,
