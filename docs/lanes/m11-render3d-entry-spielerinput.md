@@ -142,12 +142,12 @@ Panel ΔPosition = ΔTick = 0, 0 JS-Fehler, kein Software-Renderer.
 
 | Check | Messung | Grenze | Urteil |
 |---|---|---|---|
-| (a) 3 s D + 2 s W | 182 + 121 Eingabe-Ticks; Ist x −5,5927 m / z 3,7182 m == Soll (59 px/s · Ticks) — rel 0,00 % | ≤ 2 % | PASS |
+| (a) 3 s D + 2 s W | 180 + 126 Eingabe-Ticks; Ist x −5,5312 m / z 3,8719 m vs. Soll −5,5313 / 3,8719 m (59 px/s · Ticks) — rel 0,00 % | ≤ 2 % | PASS |
 | (a) Bildschirmrichtung | Startpunkt nach der Bewegung bei px 386/1259 (Mitte 1280/800) ⇒ Figur lief nach rechts+oben am Schirm | Vorzeichen | PASS |
 | (b) Loslassen (2 s) | Drift 0,000000 m, 120 Ticks gelaufen | 0 | PASS |
 | (c) 10 s ohne Eingabe | Tick 600: (2417,3872, 2138,5518) px == unabhängige Bot-Integration, Δ 0,000000 px; Radius 380,32 px | ≤ 1e-3 px / 380±5 | PASS |
 | (d) Panel offen (Level 10) | Taste VOR dem Öffnen gedrückt und WÄHREND offenem Panel gehalten: gelesene Achse (0,0), ΔTick 0, ΔPosition 0 | 0 / 0 | PASS |
-| (f) Maus-Drag | Achse (−1, 0) (Schirm rechts), 117 Ticks VOLLE Achse (Zwischenschritte des Drag ausgeschlossen), Ist == Soll (59 px/s · Ticks) — rel 0,00 % | ≤ 2 % | PASS |
+| (f) Maus-Drag | Achse (−1, 0) (Schirm rechts), 120 Ticks VOLLE Achse (Zwischenschritte des Drag ausgeschlossen), Ist == Soll (59 px/s · Ticks) — rel 0,00 % | ≤ 2 % | PASS |
 | (f) Drag loslassen | Achse exakt 0; nach 60 weiteren Ticks Drift 0,000000 m | 0 / ≥ 60 Ticks | PASS |
 | (d2) Panel-Pick per Maus | 9 Klicks (Level 10 → mehrere Stufen), Button je 250 ms GEDRÜCKT gehalten und währenddessen gemessen: Achse nach jedem Klick 0, Panel zu, 60 Ticks Drift 0 | Achse 0 | PASS |
 | (e) Fehler/Renderer | 0 JS-Fehler; `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | 0 / kein Software | PASS |
@@ -187,7 +187,7 @@ alten Bot-Pfad (K0-Pin: Position nach 600 Ticks exakt, Browser-Beleg Δ 0 px).
 - K3 Determinismus: gleiche Eingabefolge + Seed ⇒ bitgleich; Wellen-RNG
   eingabeunabhängig.
 - K4 Erhalt: tsc/build rc=0, 5967/5967 Tests grün (552 Dateien).
-- K5 Probe: alle 8 Checks PASS (Tabelle oben), 0 JS-Fehler, Mesa RPL-S.
+- K5 Probe: alle 9 Checks PASS (Tabelle oben), 0 JS-Fehler, Mesa RPL-S.
 - K6: dieser Abschnitt + `.lane-done`.
 
 Commit-Kette: `685bd8151` (K0) → `bb1510a16` (K1) → `4ce8818c3` (K2+Latch) →

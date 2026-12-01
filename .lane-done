@@ -1,0 +1,23 @@
+m11-render3d-entry-spielerinput — FERTIG (Karten #33433-#33439)
+
+Der Bind-Entry (?sim=bind, combatMode "player") ist steuerbar: WASD/Pfeile
+(Zustand, kein Flanken-Trigger) + Maus/Touch-Drag ab dem Spielfeld laufen in
+EINEN Kanal SimBindSource.setPlayerInput (Deadzone 0,2, normalisiert,
+allokationsfrei im Frame); Tempo = CHARACTERS[aktiver Charakter].speed
+(kael 59 / mira 62 px/s). Ohne jemals gesetzte Eingabe ist der Bot-Pfad
+bitgleich (K0-Pin: 600 Ticks x=75.54334872205932 z=66.82974457159983,
+enemies=3). Die erste Eingabe != 0 schaltet den Autopiloten dauerhaft ab
+(Loslassen = stehen, keine Bot-Kreisbahn). Panel offen => Achse 0 + keine
+Ticks; ein Karten-Pick startet keinen Drag (defaultPrevented-Guard, Reviewer-R1).
+
+Belege: tests/render3d-entry-spielerinput.test.ts 14/14; Probe
+scripts/m11-entry-spielerinput-probe.mjs 9/9 Checks PASS — (a) Tastenversatz
+rel 0,00 % (180+126 Ticks), (f) Maus-Drag Achse (-1,0), 120 Voll-Ticks, rel 0,00 %, Loslassen-Drift 0, Bot-Pin Delta 0,000000 px / Radius
+380,32 px, (d) Frame-Gate Achse 0 + 0 Tick, (d2) 9 Kartenklicks ohne
+Bewegung, 0 JS-Fehler, Mesa Intel RPL-S. Shots
+shots/abnahme/m11-entry-spielerinput-{1280x720,640x360,panel-1280x720}.png,
+JSON ~/games/.evidence/m11-render3d-entry-spielerinput/probe.json.
+Erhalt: tsc rc=0, npm run build rc=0, vitest 5967/5967 (552 Dateien).
+Doku: docs/lanes/m11-render3d-entry-spielerinput.md — offene Punkte:
+Gamepad, Terrain-Slow (terrainFactor 1), HUD-Leiste fehlt in den Shots
+(fremde hud.ts).

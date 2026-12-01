@@ -338,24 +338,25 @@ async function main() {
     await new Promise((res) => setTimeout(res, 200));
     const dragSamples = await stopSampler(page);
     // Nur die Voll-Achsen-Strecke bewerten (Zwischenschritte des Drag sind
-    // Teilmagnituden und dürfen nicht als Vollspeed-Ticks zählen).
-    const dragRun = fullRun(dragSamples) ?? activeRun(dragSamples);
-    const dragAfter = await readState(page);
-    const dragTicks = dragRun ? dragRun.ticks : 0;
+    // Teilmagnituden und dürfen nicht als Vollspeed-Ticks zählen). KEIN
+    // Fallback auf Teilmagnituden — sonst wäre (f) wieder falsch-positiv.
+    const dragRun = fullRun(dragSamples);
+    if (!dragRun || dragRun.ticks === 0) {
+      fail("f_drag_no_full_axis", { samples: dragSamples.length });
+    }
+    const dragTicks = dragRun.ticks;
     const dragExpX = -(KAEL_SPEED_PX * dragTicks) / 60 / PPM;
-    const dragGotX = dragRun
-      ? dragRun.last.x - (dragRun.prev ? dragRun.prev.x : dragRun.first.x)
-      : 0;
+    const dragGotX = dragRun.last.x - dragRun.first.x;
     const dragRel = dragExpX !== 0 ? Math.abs((dragGotX - dragExpX) / dragExpX) : 1;
     results.checks.f_drag = {
       ticks: dragTicks,
-      axis: dragRun ? { x: dragRun.last.ax, z: dragRun.last.az } : null,
+      axis: { x: dragRun.last.ax, z: dragRun.last.az },
       expectedX: +dragExpX.toFixed(4),
       measuredX: +dragGotX.toFixed(4),
       relError: +dragRel.toFixed(4),
       pass: true,
     };
-    if (!dragRun || dragRun.last.ax > -0.99) fail("f_drag_axis", results.checks.f_drag);
+    if (dragRun.last.ax > -0.99) fail("f_drag_axis", results.checks.f_drag);
     if (dragRel > TOL_OFFSET) fail("f_drag_offset", results.checks.f_drag);
     // Loslassen nach Drag: Achse 0 und Position steht.
     const dragRelease = await readState(page);
@@ -387,13 +388,13 @@ async function main() {
     const level = await page.evaluate(() => window.__lf3d.grantXp(500));
     await page.waitForFunction(() => window.__lf3d.levelup.open(), null, { timeout: 15000 });
     const panelBefore = await readState(page);
-    const panelAxis = await page.evaluate(() => ({
+    await new Promise((res) => setTimeout(res, 1500));
+    const panelAfterWhileHeld = await readState(page);
+    const panelHeld = await page.evaluate(() => ({
       input: window.__lf3dSimBind.source.playerInput,
       open: window.__lf3d.levelup.open(),
     }));
-    await new Promise((res) => setTimeout(res, 1500));
-    const panelAfterWhileHeld = await readState(page);
-    const panelAxisHeld = await page.evaluate(() => window.__lf3dSimBind.source.playerInput);
+    const panelAxisHeld = panelHeld.input;
     await page.keyboard.up("d");
     const panelDelta = Math.hypot(
       panelAfterWhileHeld.x - panelBefore.x,
@@ -401,7 +402,7 @@ async function main() {
     );
     results.checks.d_panel = {
       level,
-      panelOpen: panelAxis.open,
+      panelOpen: panelHeld.open,
       tickDelta: panelAfterWhileHeld.tick - panelBefore.tick,
       posDeltaM: panelDelta,
       // Während des Haltens gelesen (Taste liegt an, Panel offen) — muss 0 sein.
