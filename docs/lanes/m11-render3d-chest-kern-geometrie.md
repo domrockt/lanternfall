@@ -1,0 +1,100 @@
+# Lane m11-render3d-chest-kern-geometrie
+
+**Ziel:** Den in `m11-render3d-post-truhen-kern` offen belegten AD-Defekt am
+Truhen-**KERN** beheben — Ursache laut AD eindeutig die Truhen-Geometrie/-Albedo
+in `src/render3d/chest.ts`, **nicht** der Post-Pass. Kein Post-Tuning, kein
+Kamera-/Shot-Tuning, `post.ts`/`daynight.ts`/`main.ts`/`worldfield.ts`/
+`billboards.ts`/`propsGltf.ts` unberuehrt.
+
+Karten: #30124 (K1 Vorher-Probe), #30125 (K2 Geometrie), #30126 (K3
+Albedo/Licht), #30127 (K4 Verifikation), #30128 (K5 Doku + Erhalt).
+
+## Befund (uebernommen, nicht neu erfunden)
+
+Vor-Lane `m11-render3d-post-truhen-kern`, Abschnitt „AD-Abnahme + Offene
+Punkte", AD-Runde 2 (`--camera=play`, 1280×720, Sim-Moment 0,416 s, **3/5**):
+
+| # | AD-Befund am Kern |
+|---|---|
+| a | Kern = hartes Rechteck **32×29 px #FFFFFF** (928 geclippte Pixel, 38 % des 50×46-Kern-ROIs) |
+| b | kein 1–2-px heller Rim auf der Deckel-Oberkante |
+| c | Lichtrichtung invertiert: Deckel(-Oberkante) ist die **dunkelste** Flaeche |
+| d | keine Plankenfugen/Eisenbaender lesbar |
+
+Ursache im Code: der Kern ist der `Lichtstrahl`-Part des Rezepts
+(`assets/recipes/pickups/chest.json`, `open`, 0,22×0,38×0,22 m,
+`lanternWhite (…, emissive)`) — im Bake ein **flaches `BoxGeometry`-Rechteck**
+in `MeshBasicMaterial`, also ein ausgefuellter Weissblock ohne Falloff. Deckel,
+Fugen und Baender existieren nur als grobe Boxen ohne Kontrastkante.
+
+## Messaufbau (`scripts/m11-chest-kern-geometrie-probe.mjs`)
+
+Identischer Aufbau wie die Vor-Lane (dist-Build, 1280×720, echte GPU-Kette,
+`?sim=bind`, `debugOpenChest()` → echter Oeffnungs-Event, Aufnahme auf der
+**Sim-Uhr** bei `tOpen + 0,400 s` = Ende des Burst-Fensters, LID 280 ms /
+BURST 420 ms):
+
+- `closeup`: `sight.setCamera("closeup")` + `setPose(x,z)`, Held versteckt
+  (`?sightHideHero=1`) — Messpfad der **eingefrorenen** Kern-ROI
+  x 440, y 240, 400×420 (168.000 px; 2,0 % Gate = 3.360 px > 250).
+- `play`: normale Spiel-Kamera, Held sichtbar, keine Probe-API-Eingriffe
+  (das vom AD gepruefte „Spielgeschehen"). Kern-ROI laut AD = 2.442 px
+  (928 px = 38 %), Suchfenster x 380..940, y 220..640.
+
+Varianten `live` (Post-Kette wie im Spiel) und `?post=0` (Scene-Render, ohne
+Highlight-Schulter). **Wichtig fuer diesen Stand:** der Post-Fix der
+Parallel-Lane (`HIGHLIGHT_PEAK_*` in `post.ts`) ist auf diesem Branch **nicht
+gemerged** — `live` kappt den Weisspunkt schon durch `NIGHT_EXPOSURE` 0,85
+(Luma-Max 239). Deshalb ist `?post=0` die physikalische Referenz fuer den
+Weisspunkt; `live` wird parallel ausgewiesen (Brief K4: beide Werte, nicht am
+Post-Fix vorbeimessen).
+
+Weitere Metriken je closeup-Bild:
+- **Rim-Profil** Deckel-Oberkante: steilste Zeilenkante im Band
+  x 600..790, y 396..464 (Suchfenster 400..432); Rim = 2 Zeilen an der Kante,
+  Deckelflaeche = 6..18 px darunter, `rimDelta` = Rim − Deckelflaeche.
+- **Luma je Flaeche**: Deckel-Oberkante (Rim-Band), Deckelflaeche,
+  Koerperfront (x 620..780, y 650..700).
+- **play-Kern**: groesste 4-Nachbar-Komponente > 250 im Suchfenster → px + bbox.
+
+Abnahme-Grenzen (K1 eingefroren, in K4 unveraendert): Kern-ROI >250 ≤ 2,0 %
+(post0) · play-Kernblob ≤ 48 px und bbox ≤ 10×12 px (kein 32×29-Rechteck) ·
+Rim ≥ 1 px mit Δ ≥ 10 Luma · Oberkante > Deckelflaeche > Koerperfront.
+
+## K1 — Vorher-Messung (echte GPU, 0 JS-Fehler)
+
+Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` —
+kein SwiftShader. Sim-Phase 0,417 s. Beleg:
+`~/games/.evidence/m11-render3d-chest-kern-geometrie/chest-kern-geometrie-vorher.json`
+(+ 4 PNGs), Abnahme-Bilder in git:
+`shots/abnahme/m11-chest-kern-geometrie-vorher-closeup-1280x720.png` und
+`-vorher-play-1280x720.png` (jeweils `?post=0`, damit das Weiss sichtbar ist).
+
+| Bild | Luma-Max | >250 Ganzbild | Kern-ROI >250 | ROI-Mittel | p95 |
+|---|---|---|---|---|---|
+| closeup live | 239 | 0,00 % | **0,00 %** | 169,26 | 217 |
+| closeup post0 | 255 | 0,73 % | **7,98 %** (13.406 px) | 147,67 | 255 |
+| play live | 239 | 0,00 % | 0,00 % | 104,08 | 141 |
+| play post0 | 255 | 0,73 % | 0,73 % | 65,43 | 113 |
+
+| play-Kern (`post0`) | px | bbox | Anteil AD-Kern-ROI |
+|---|---|---|---|
+| VORHER | **856** | **32×29 px** bei (616,361) | **35,1 %** |
+
+| closeup `post0` | Wert |
+|---|---|
+| Deckel-Oberkante (Zeilenkante) | y 419 (Sprung +38,6 Luma) |
+| Rim-Band | 2 px, Mittel **210,53** |
+| Deckelflaeche (6..18 px darunter) | Mittel **208,39** |
+| **rimDelta** | **+2,14 Luma** (kein lesbarer Rim, Gate Δ ≥ 10) |
+| Koerperfront | Mittel **95,92** |
+
+Damit sind die AD-Befunde (a) und (b) exakt reproduziert (32×29-Rechteck,
+Rim-Delta 2 Luma). (c)/(d) zeigen sich im Bild: die Deckel-Oberkante ist ein
+19-px-Streifen `srgb(101,59,53)` (Luma ≈ 76) ueber der hellen Deckelflaeche
+`srgb(255,230,150)`; Plankenfugen fehlen, die Eisenbaender sind
+`blueGrey` auf `emberBrown` ohne Hellkante (Kontrast < 15 Luma).
+
+## Offene Punkte
+
+- K1 committed: Probe + Vorher-Belege stehen, Fix beginnt mit K2.
