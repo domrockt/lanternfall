@@ -188,6 +188,12 @@ try {
           }
           calls.push(info.render.calls);
           tris.push(info.render.triangles);
+          // Panel-Freiheit im Messfenster: ein im Spiel offenes Level-up-Panel
+          // verdeckt die Szene (HUD-Last / Sichtbeleg). Muster perf.mjs.
+          if ((now - (globalThis.__lfLvT || 0)) > 500) {
+            globalThis.__lfLvT = now;
+            if (window.__lf3d.levelup.open()) window.__lf3d.levelup.pick(0);
+          }
           enemies.push(window.__lf3d.kamera.sim().aliveCount ?? 0);
           fxLive.push(window.__lf3d.fx.metrics.liveQuads ?? 0);
           fxRendered.push(window.__lf3d.fx.metrics.renderedQuads ?? 0);

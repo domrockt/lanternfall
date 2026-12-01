@@ -1,0 +1,11 @@
+Lane m11-perf-endgame-burst-budget — abgeschlossen (kein src-Fix in fx.ts/eliteRim.ts, belegt).
+
+Messung (v2-Game-Entry, Kampf-Bot, Sim per timeScale 30 auf M25, iGPU Mesa RPL-S, 0 JS-Fehler):
+- 780x360@3 (Briefing-Pfad): M25 60,0/59,4/60,0 FPS, Burst500 60,0/59,1/60,0 (3 Laeufe) -> Ziel M25>=50 & Burst>=55 ERFUELLT, 0 Long-Frames, p99 16,8 ms.
+- 2560x1600 (Tablet-native, Host-iGPU): M25 45,9-53,5, Burst 45,0-54,1, fpsMin1s bis 25,6; p95 16,8 ms, aber 6-13 Stalls 133-333 ms je 8 s -> Fill/Bandwidth, aufloesungsabhaengig (1280x800 und 780x360: 0 Stalls).
+- FX-Layer: update 0,007-0,019 ms (0,04-0,11 % Frame), 2 Draw-Calls, <=28 Instanzen im 500er-Burst, Cap 64 nie erreicht. A/B mit disposed FX: kein FPS-Unterschied, Stalls unveraendert. EliteRimLayer ist im Spiel-Entry NICHT instanziiert (0 ms).
+- v1/Phaser-Abnahmepfad `npm run perf --viewport=780x360 --dpr=3`: Burst 59,4 / M25 60,0 -> die zitierten 41,3-46,4 (Versuch 3, 27.11.) sind nicht reproduzierbar (seither behoben).
+
+Ergebnis: kein FX-Hebel belegbar -> keine Qualitaetsaenderung; statt Fix 6 Budget-Guard-Pins (tests/render3d-perf-endgame-burst-budget.test.ts). Suite 5166/5166 gruen, build rc=0.
+Offen/fremd: Host-Stalls bei 4,1 MP (post/main A/B), heightNearest-NaN-Crash (worldfield.ts), Elite-Rim-Wiring (main.ts) — Empfehlungen mit Datei+Erwartung in docs/lanes/m11-perf-endgame-burst-budget.md K5.
+Belege: ~/games/.evidence/m11-perf-endgame-burst-budget/ ; Shots: shots/abnahme/m11-perf-endgame-burst-*.png.
