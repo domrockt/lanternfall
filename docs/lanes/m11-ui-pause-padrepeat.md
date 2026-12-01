@@ -71,14 +71,16 @@ Gleiche Probe (`--tag nachher`) gegen denselben Stand:
 
 | Messung | Vorher | Nachher |
 |---|---|---|
-| Fokus-Wechsel Pausen-Optionsmenue in 1,2 s | 1 | **12** (Abstand 93–104 ms) |
-| Kontrolle Titel-Optionsmenue | 11 | 11 (unveraendert) |
+| Fokus-Wechsel Pausen-Optionsmenue in 1,2 s | 1 | **12** (Lauf 1), **11** (Lauf 2 nach Review-Nit) — Abstand 93–104 ms |
+| Kontrolle Titel-Optionsmenue | 11 | 11 (beide Laeufe, unveraendert) |
 | Einzel-Tap im Pausen-Optionsmenue | 1 | 1 |
 | Sim-Zeit-Delta (Pause-Gate) | 0 | 0 |
 | Pausen-Overlay sichtbar hinter Options | ja | ja |
 | JS-Fehler | 0 | 0 |
 
-Belege: `~/games/.evidence/m11-ui-pause-padrepeat/nachher/probe-nachher.json`,
+Belege: `~/games/.evidence/m11-ui-pause-padrepeat/nachher/probe-nachher.json`
+(zweiter Lauf ueberschreibt dasselbe JSON; Logs
+`~/tmp/m11-ui-pause-padrepeat/k4-nachher3.log` = 12, `k4-nachher4.log` = 11),
 `shots/abnahme/m11-ui-pause-padrepeat-nachher-640x360.png`,
 `shots/abnahme/m11-ui-pause-padrepeat-nachher-1280x720.png`
 (1280x720 und 640x360: Rahmen zentriert, 8 Zeilen + Footer, kein Clipping).
@@ -91,6 +93,29 @@ Gates:
   `~/tmp/m11-ui-pause-padrepeat/k4-test.log`)
 - Probe nachher: alle Gates PASS, 0 JS-Fehler
 - Diff nur `src/scenes/UI.ts` + eigene Test-/Probe-/Doku-/Shot-Dateien
+
+## Review (reviewer, PASS)
+
+Urteil PASS (530 Files / 5595 Tests, tsc rc=0, Evidenz gegengeprueft; keine
+blockierenden Befunde). Uebernommen:
+
+- Held-Actions werden nur noch in Pause-/Overlay-Frames abgeleitet
+  (`s.paused || this.options.visible`), damit Gameplay-Frames keine zusaetzliche
+  `ActionState`-Allokation pro Frame zahlen (AGENTS „keine Allokationen im
+  Frame“). Commit 15c9cbc54.
+- Source-Pins robuster: `handlePadFrame(held ?? this.lastPadHeld, now)`,
+  Oeffnen-Stellen `>= 3` statt `=== 3`; Test-Strings nachgezogen
+  (Commit 3d5e655a3), danach Nachher-Probe erneut: 11 Wechsel/1,2 s, alle Gates
+  PASS, 0 JS-Fehler.
+
+Nicht umgesetzt (bewusst, Karte bleibt klein):
+
+- Die 4 Verhaltenstests pinnen den Widget-Vertrag (`OptionsMenu.handlePadFrame`);
+  der Regressionsschutz fuer die UI.ts-Verdrahtung ist die Source-Assertion
+  plus die In-Game-Probe. Eine testbare Extraktion der Entscheidung aus
+  `handlePad` waere ein eigener Umbau (nicht Teil dieses Tickets).
+- „Pausen-Hauptmenue bleibt nach Options-Close mit gehaltenem Stick still“ ist
+  weiterhin ungetestet (Verhalten unveraendert, Flanken-Pfad).
 
 ## Offene Punkte / Grenzen
 
