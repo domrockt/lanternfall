@@ -124,3 +124,35 @@ misst die Animation, nicht die Farbänderung — Befund siehe unten):
 
 Belege (außerhalb git): `~/games/.evidence/m11-wasser-palette-ssot/{before,after,before-det,after-det}.{png,json}`;
 Abnahme-Kopien in git: `shots/abnahme/m11-wasser-palette-{before,after,det}.png` + `…-{before,after,det}.json`.
+
+## K3 — Abschluss, Restliste, Folgebedarf
+
+**Restliste im Wasserpfad: leer.** Nach K1 enthält `src/render3d/water.ts` im Code kein
+6-stelliges `0x`-RGB-Literal; die fünf 8-stelligen `Math.imul`-Hash-Konstanten (Zell-Hash der
+Reed-/Ripple-Deterministik) sind keine Farben und bleiben. Der Guard scannt bewusst nur `water.ts`
+(Scope dieser Karte) — ein projektweiter Farb-Literal-Scan existiert bereits als
+`tests/m11-fx-licht-ssot.test.ts` (b) über `src/render3d/**`; dessen Allowlist ist durch diese Lane
+um `water.ts` kürzer geworden.
+
+**Begründete Ausnahmen (bleiben stehen, keine stille Farbänderung):** keine Farb-Ausnahme im
+Wasserpfad. Die Hash-Konstanten sind als „keine Farbe" in der K0-Tabelle dokumentiert.
+
+**Offene Punkte / Folgebedarf (nicht Teil dieser Karte):**
+
+1. Weitere Paletten-Duplikate außerhalb `water.ts` sind unverändert offen (Stand der SSOT-Lane,
+   `docs/lanes/m11-render3d-fx-licht-ssot.md` §6): `lights.ts` (`0x59ffe6`, `0x8fa0a6`),
+   `bosses.ts` (`MOOR_QUEEN_GLOW_COLOR`, 4. Kopie), `props.ts` Ziel-/Nacht-Tint-Töne — alle
+   fremde Claims bzw. eigene Lanes (`m11-render3d-fx-licht-ssot-rest` läuft parallel auf
+   `lights.ts`/`bosses.ts`).
+2. Ein Frame-Freeze-Hook (`?frame=T`) für die echte Dev-Page fehlt weiterhin (fx-licht-ssot §6.7);
+   deshalb läuft das Pixel-Gate dieser Lane auf dem deterministischen Einzelframe (Produktionsmodule,
+   feste Zeit), nicht auf der Live-Seite. `src/render3d/main.ts` ist fremder Claim.
+3. `PAL_RGB_WATER`/`PAL_RGB_DEEP` sind seit K1 exportiert (nur für den Wert-Pin); kein weiterer
+   Konsument — falls später jemand die Wasserfarben im JS braucht, ist das der SSOT-Ort.
+
+### Abschluss-Gates (K3)
+
+- `npx tsc --noEmit` rc=0, `npm run build` rc=0, `npm test` grün (Zähler im K3-Commit).
+- Guard: `0x3a4a5c`/`0x101724` stehen nur noch in einem Kommentar von `water.ts` (Code-Scan grün),
+  neue Literale nur mit Allowlist-Eintrag + Doku-Zeile.
+- Belege ohne SwiftShader (Mesa Intel RPL-S in jedem JSON), 0 JS-Fehler in allen vier Läufen.

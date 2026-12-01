@@ -1,0 +1,15 @@
+m11-render3d-wasser-palette-ssot — fertig (Karten #33758–#33761, Commits 7f1f7da5d/69e0b092e/7644dba25).
+Anlass: docs/lanes/m11-render3d-fx-licht-ssot.md §6 Punkt 4 (letzte Paletten-Duplikat-Stelle im Wasserpfad).
+Inventar (K0): 6-stellige 0x-Literale in src/render3d/water.ts = nur die zwei Duplikate 0x3a4a5c =
+PAL[C.fogBlue] (Z.693-695) und 0x101724 = PAL[C.night] (Z.698-700), beide bytegleich; 5 achtstellige
+Math.imul-Hash-Konstanten sind keine Farben und bleiben. Guard rot auf Ist-Stand belegt (3 failed | 2 passed).
+Umbau (K1): PAL_RGB_WATER/PAL_RGB_DEEP = palRgb(PAL[WATER_LOOK_COLORS.water|deep]), Rechnung
+((v>>16)&255)/255 unveraendert, kein Shader-/Uniform-/Verhaltenswechsel. Guard 9/9 gruen;
+tests/m11-fx-licht-ssot.test.ts Allowlist-Eintrag water.ts entfernt (eingeloester Folgebedarf, Fremddatei
+in .dispatch/requests.md 20:27Z begruendet). npm test 6053/6053, build rc=0, tsc rc=0.
+Wertneutralitaet (K2): deterministischer Einzelframe (Produktionsmodule, T=7,25 s, Kamera ueber Wasser,
+2x Render bitgleich) Pixel-Diff VORHER/NACHHER 0,000 % (0/921 600 px), max. Kanaldelta 0, Luma-Delta Wasser
+0,000 (ROI 460 771 px), before/after-det.png sha256-identisch 0f170a6b. Live-Dev-Page 1280x720 (Kamera shore):
+Wasser-Luma 31,51 -> 31,50, Median 28,07 -> 28,07. Renderer Mesa Intel RPL-S (kein SwiftShader), 0 JS-Fehler.
+Restliste Wasserpfad leer. Belege ~/games/.evidence/m11-wasser-palette-ssot/ + shots/abnahme/m11-wasser-palette-*.
+Offen (fremd/andere Lanes): lights.ts/bosses.ts/props.ts Paletten-Kopien, Frame-Freeze-Hook ?frame=T.

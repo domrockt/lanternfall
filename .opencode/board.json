@@ -54296,25 +54296,36 @@
       "id": 33760,
       "title": "m11-render3d-wasser-palette-ssot K2: Nachher-Beleg Wertneutralitaet",
       "description": "Gleicher Shot/Pose wie K0 nach dem Umbau: after.json + Pixel-Diff VORHER/NACHHER. AK: Pixel-Diff <= 0,05 %, mittlere Luma-Aenderung Wasser <= 0,5, Renderer-String echt (nicht SwiftShader), 0 JS-Fehler, Belege ~/games/.evidence/m11-wasser-palette-ssot/after.json.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T20:28:01Z",
           "by": "build",
           "text": "todo → doing: Nachher-Shot + Pixel-Diff gegen before.png."
+        },
+        {
+          "at": "2026-12-01T20:35:07Z",
+          "by": "build",
+          "text": "doing → review: Commit 7644dba25: Pixel-Diff 0,000 % (0/921600), Luma-Delta Wasser 0,000, det-Bilder sha256-identisch, Renderer Mesa Intel, 0 JS-Fehler; Live-Page Wasser-Luma 31,51->31,50."
         }
       ],
       "created": "2026-12-01T20:21:59Z",
-      "updated": "2026-12-01T20:28:01Z"
+      "updated": "2026-12-01T20:35:07Z"
     },
     {
       "id": 33761,
       "title": "m11-render3d-wasser-palette-ssot K3: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-wasser-palette-ssot.md mit Inventar-Tabelle, Restliste (begruendete Ausnahmen), Messwerten und Belegpfaden; .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerten. AK: npm run build rc=0, npm test gruen, git status --ignored ohne eigene Reste, .lane-done committet.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T20:35:07Z",
+          "by": "build",
+          "text": "todo → doing: Doku + Restliste + .lane-done + Abschluss-Gates."
+        }
+      ],
       "created": "2026-12-01T20:21:59Z",
-      "updated": "2026-12-01T20:21:59Z"
+      "updated": "2026-12-01T20:35:07Z"
     }
   ]
 }
