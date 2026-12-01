@@ -10,11 +10,12 @@
  * Dieses Werkzeug rastert die 83 Sprites am 128er-Raster NEU — OHNE neues
  * Artwork: Form/Silhouette der Quelle bleibt, nur Rasterung/Farbtiefe werden
  * spielgerecht:
- *   1. Area-Downsample 512 → 128 (alpha-gewichtet, exakt 4×4-Box),
+ *   1. Area-Downsample 512 → 128 (exakt 4×4-Box) und Vormultiplizieren
+ *      (tex.rgb = mean(c·α) — der additive Shader ignoriert Textur-Alpha),
  *   2. Palette aus dem Sprite selbst (≤ 8 Töne: Kern-/Akzent-/Dominant-Ton
  *      als Seeds + Median-Cut-Boxen), KEINE Interpolation zwischen Tönen,
  *   3. Luma-Deckel 250 (Near-White-Korridor; Palettenton wird abgedunkelt),
- *   4. harte Alpha-Kante (a ≥ 128 → 255, sonst 0), RGBA8-PNG.
+ *   4. harte Alpha-Kante (Deckung ≥ 64/255 → 255, sonst 0), RGBA8-PNG.
  *
  * Modi (deterministisch, kein Zufall):
  *   --snapshot=<dir>   Originale 512er nach <dir> kopieren + sha256-Manifest
@@ -42,8 +43,14 @@ import { inflateSync, deflateSync } from "node:zlib";
 const REPO = resolve(new URL("..", import.meta.url).pathname);
 const OUT_DEFAULT = join(homedir(), "games/.evidence/m11-render3d-fx-atlas-pixel");
 const TILE = 128;
-/** Sichtbare Alpha-Schwelle (harte Kante): >= HALF → 255, sonst 0. */
-const HALF = 128;
+/**
+ * Harte Alpha-Kante: mittlere Deckung >= ALPHA_CUT → 255, sonst 0.
+ * 64/255 ≈ 25 % Deckung: der 50-%-Schnitt (128) hat bei weich gemalten
+ * Sprites den Körper verschluckt (AD-Befund: flail-kugel 20,6 % der Quelle
+ * liegt bei α 64..127 → Kugel wurde zur weißen Sichel). Es bleibt binär
+ * (0 halbtransparente Pixel), nur die Schwelle ist 25 % statt 50 %.
+ */
+const ALPHA_CUT = 64;
 const MAX_TONES = 8;
 /** Rec.709-Luma, identisch in Skript und Test (tests/render3d-fx-atlas-pixel.test.ts). */
 const LUMA_MAX = 250;
@@ -176,11 +183,17 @@ function areaDownsample(img, path) {
       }
       const o = (ty * TILE + tx) * 4;
       const n = f * f;
-      out[o + 3] = Math.round(sa / n);
+      const avgA = sa / n;
+      out[o + 3] = Math.round(avgA);
       if (sa > 0) {
-        out[o] = Math.round(sr / sa);
-        out[o + 1] = Math.round(sg / sa);
-        out[o + 2] = Math.round(sb / sa);
+        // Additiver Beitrag des Texels = mean(c·α): der Shader zeichnet
+        // tex.rgb × Instanz mit AdditiveBlending (fx.ts:734) und ignoriert
+        // Textur-Alpha. Vormultiplizieren erhält die Leuchtenergie exakt,
+        // wenn die harte Kante die weiche Alpha-Rampe ersetzt.
+        const k = avgA / 255;
+        out[o] = Math.round((sr / sa) * k);
+        out[o + 1] = Math.round((sg / sa) * k);
+        out[o + 2] = Math.round((sb / sa) * k);
       }
     }
   }
@@ -188,7 +201,7 @@ function areaDownsample(img, path) {
 }
 
 function hardAlpha(rgba) {
-  for (let i = 3; i < rgba.length; i += 4) rgba[i] = rgba[i] >= HALF ? 255 : 0;
+  for (let i = 3; i < rgba.length; i += 4) rgba[i] = rgba[i] >= ALPHA_CUT ? 255 : 0;
   return rgba;
 }
 
@@ -209,7 +222,7 @@ function clampLuma(r, g, b) {
 function buildPalette(rgba) {
   const samples = [];
   for (let i = 0; i < rgba.length; i += 4) {
-    if (rgba[i + 3] < HALF) continue;
+    if (rgba[i + 3] < ALPHA_CUT) continue;
     samples.push([rgba[i], rgba[i + 1], rgba[i + 2]]);
   }
   if (samples.length === 0) return [];
@@ -375,7 +388,7 @@ function measureRgba(rgba, w, h) {
       const key = `${rgba[i]},${rgba[i + 1]},${rgba[i + 2]},${a}`;
       colors.add(key);
       if (a > 0 && a < 255) semi++;
-      if (a < HALF) continue;
+      if (a < ALPHA_CUT) continue;
       visible++;
       colorsVisible.add(`${rgba[i]},${rgba[i + 1]},${rgba[i + 2]}`);
       const L = luma(rgba[i], rgba[i + 1], rgba[i + 2]);
@@ -544,7 +557,7 @@ if (MODE.measure) {
     tag: TAG,
     at: new Date().toISOString(),
     src: SRC,
-    constants: { tile: TILE, half: HALF, maxTones: MAX_TONES, lumaMax: LUMA_MAX, luma: "rec709: 0.2126r+0.7152g+0.0722b" },
+    constants: { tile: TILE, alphaCut: ALPHA_CUT, premultiplied: true, maxTones: MAX_TONES, lumaMax: LUMA_MAX, luma: "rec709: 0.2126r+0.7152g+0.0722b" },
     summary,
     sheet,
     crops,
