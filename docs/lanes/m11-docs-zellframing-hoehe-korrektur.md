@@ -69,3 +69,40 @@ Commit-Text war eine Fehlzaehlung; die Testdatei ist unveraendert.
 **Folgerung (verbindlich fuer K2):** Sichtbare Silhouette auf main = `1,06 × classHeightM`
 (~+6 % ueber Soll, gewollt). Die −15 … −24 % aus K4 sind der Stand **vor** Merge `7f8ce392`
 (Bypass-Pfad), kein Ist-Stand.
+
+## K2 Doku umgeschrieben (2026-12-01) — #30382, Commit `5fd2c2e7`
+
+Geaenderte Datei: **nur** `docs/lanes/m11-assets-zellframing-hoehe-top6.md`
+(`git diff --stat a63fa37e..HEAD` → 2 Doku-Dateien, 0 Code/Test/Asset).
+
+### Vorher → Nachher (die drei falschen Aussagen)
+
+| # | Vorher (Stand nach Merge) | Nachher (belegt) |
+|---|---|---|
+| 1 | K4: „Im heutigen Renderpfad ist die sichtbare Figur **15–24 % zu klein**“; K5: „Figuren 15–24 % zu klein“; „Offener Punkt: bis zum Merge rendert das Spiel 15–24 % zu klein“ | „Messstand **VOR Merge `7f8ce392`**, Messpfad umgeht den Kompensationspfad“ (`billboards.ts:1019`/`:1395`/`:1192` vs. `:1195`); auf main: Silhouette = `1,06 * classHeightM` ≈ **+6 %, gewollt** (`billboards.ts:531`, `:546-551`, Test `render3d-gegner-klassenband.test.ts:126`) |
+| 2 | K3/K5/Checkliste: „37 Tests“, „37/37“ | **31 Tests** (1 + 6×5), `npx vitest run …` → `Tests 31 passed (31)` |
+| 3 | Tabellen „Uebergebene Soll-Quad-Hoehen“ (1,449/1,371/1,504/1,288/1,260/1,885) und „Ziel-Quad-Hoehen“ (1,531/1,433/1,533/1,330/1,233/2,073) | beide **gestrichen**; Ersatz: „Quad = `1,06 * classHeightM / contentFill`, sichtbare Huellkurve = `1,06 * classHeightM` — der +6-%-Faktor ist gewollt“ (`billboards.ts:531`, `:546-551`, `:1195`) |
+
+Zusatz: K4-Tabelle auf die gueltige historische Messung reduziert (Soll / Figur / Delta),
+Kopf-Banner + Fussnote zur AD-Abnahme (die AD-Zahlen „+15–24 %“ beziehen sich auf die
+Bypass-Bildpaare, nicht auf main), neuer Abschnitt **„Korrektur 2026-12-01“** mit allen
+Belegstellen.
+
+### Weiter gueltig (unveraendert stehen gelassen)
+
+- `sheet.json` ist **nicht** der Renderpfad (`HEIGHT_BY_CLASS` aus `SHEET_CLASSES`/
+  `REAL_CLASSES`, `billboards.ts:506-509`) — K2-Befund.
+- PNG-/BBox-Messung per ImageMagick als unabhaengige zweite Implementierung bestaetigt
+  (skeleton 77, golem 81.5, cultist 82 px) — K1-Gegenprobe.
+
+## K3 Abschluss (2026-12-01) — #30383
+
+- Doku-Note mit Belegstellen: Abschnitt „Korrektur 2026-12-01“ in
+  `docs/lanes/m11-assets-zellframing-hoehe-top6.md` (jede Ersatzaussage mit Datei:Zeile bzw.
+  Testlauf) + Protokoll oben (K1).
+- `.lane-done` gesetzt.
+- Kontrollen: `grep -n "37 Tests\|37/37"` in beiden Doku-Dateien → kein Treffer (rc=1);
+  `git diff --stat a63fa37e..HEAD` → ausschliesslich `docs/lanes/*.md`.
+- Hinweis fuer den Disponenten: Board-Karte **#30259** (todo, „… Doku-Korrektur: Ist-Stand ist
+  +6 % …“) beschreibt denselben Auftrag, liegt aber ausserhalb meines reservierten Blocks
+  (#30381-#30400) — nicht angefasst; dieser Auftrag ist mit #30381-#30383 erledigt.

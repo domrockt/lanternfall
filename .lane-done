@@ -1,0 +1,19 @@
+Lane m11-docs-zellframing-hoehe-korrektur — fertig (2026-12-01)
+
+Ziel: 3 falsche Aussagen in docs/lanes/m11-assets-zellframing-hoehe-top6.md gegen den
+gemergten Stand korrigieren (Korrektur-Meldung 05:3xZ). Reine Doku-Lane.
+
+Commits:
+- 195a0be0  #30381 K1: selbst verifiziert — billboards.ts:531 ENEMY_ENVELOPE_TARGET_FACTOR 1.06,
+            :546-551 enemyBillboardHeightM = 1.06*classHeightM/fill (Aufruf :1195);
+            setInstanceOverride :1019/:1395/:1192 umgeht ihn (Skript h explizit :254/:371);
+            vitest tests/render3d-zellframing-hoehe-top6.test.ts: Tests 31 passed (31) = 1+6x5.
+- 5fd2c2e7  #30382 K2: K4-Befund + K5-Wortlaut auf "Stand vor Merge 7f8ce392, Messpfad umgeht
+            den Kompensationspfad"; Testzahl 37 -> 31; Ziel-Quad-Tabellen gestrichen, ersetzt
+            durch 1,06*classHeightM/fill (+6 % Huellkurve ist gewollt).
+
+Messwerte/Belege: 31/31 Tests rc=0; grep "37 Tests|37/37" ohne Treffer; Diff nur 2
+docs/lanes/*.md (0 Code-/Test-/Asset-Zeilen).
+
+Weiter gueltig: sheet.json ist nicht der Renderpfad; ImageMagick-BBox-Messung unabhaengig
+bestaetigt. Offen (fremd): Board-Karte #30259 (Duplikat ausserhalb meines Blocks).
