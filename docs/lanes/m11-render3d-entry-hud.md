@@ -166,3 +166,15 @@ Laeufen `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
 3. `res`=native auf einem kleineren Host-Fenster zeigt jetzt das GANZE Frame
    (0,45) statt eines zentrierten Ausschnitts — gewollte Folge des Fixes
    (vorher war der Ausschnitt ein 2,2x-Zoom ohne HUD).
+
+## Abnahme (messbar) — Stand
+1. HUD-Kern im 1280-Shot messbar: ja (12672/760/4572/126/162 px, Default-native;
+   `res=host` 15360/954/5080/168/210 px). 640-Shot: ja
+   (2880/192/572/44/56 px bzw. host 3840/212/1270/36/45 px).
+2. Level-up-Panel/Boss-Banner ueberlappen keine Kernzone: Test
+   `tests/render3d-entry-hud.test.ts` (3 Formate x Panel/Banner), gruen.
+3. `npx tsc --noEmit` rc=0, `npm run build` rc=0, Suite 560/6054 gruen,
+   0 JS-Fehler in K0/K3, Renderer Mesa/ANGLE (kein SwiftShader).
+4. Draw-Calls 34/36 = K0, p95 17,0-17,6 ms <= K0 (17,3-17,5 ms, Toleranz 0,1).
+5. Nur Disponent-Dateien angefasst (main.ts, hud.ts, Test, Probe, Doku, Shots,
+   Board, .lane-done).

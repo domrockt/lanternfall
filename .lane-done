@@ -1,0 +1,23 @@
+Lane m11-render3d-entry-hud — HUD-Kern im 3D-Bind-Entry sichtbar
+========================================================================
+Problem: ?sim=bind&combatMode=player zeigte Herzen/HP, XP, Level und Timer
+NICHT, obwohl HUD-Quelle+ViewModel+Draw liefen (Level-up-Panel/Boss-Banner
+erschienen). K0 belegte: 61440 Strip-Pixel gezeichnet, 0 auf dem Schirm.
+Ursache: Anzeige-Skala blieb im Stufe-0-Fall auf Legacy-CSS 1 (hud.ts:829) —
+Buehne 2560x1600/1280x720 groesser als das Fenster, per body-flex zentriert
+(y=-440/-620), HUD-Kern oben damit ausserhalb des Viewports.
+Fix (aa66242a9): hudShownScale() klemmt die Anzeige auf den exakten
+Viewport-Fit; main.ts resize() nutzt sie fuer Scene+Stage+HUD (eine Skala).
+
+Zahlen (sichtbare Kern-Pixel im Viewport-Composite, Zonen Strip/HP/XP/Level/Timer):
+  1280x720 native: 0/0/0/0/0  -> 12672 / 760 / 4572 / 126 / 162
+  640x360  native: 0/0/0/0/0  -> 2880 / 192 / 572 / 44 / 56
+  1280x720 host:   15360/954/5080/168/210 -> unveraendert
+  640x360  host:   0/0/0/0/0  -> 3840 / 212 / 1270 / 36 / 45
+Draw-Calls 34/36 unveraendert, p95 17,0-17,6 ms (K0 17,3-17,5), 0 JS-Fehler,
+Renderer ANGLE Mesa Intel RPL-S. Suite 560 Dateien / 6054 Tests gruen,
+build rc=0, tsc rc=0. Tests: tests/render3d-entry-hud.test.ts (10).
+Doku: docs/lanes/m11-render3d-entry-hud.md. Belege:
+~/games/.evidence/m11-render3d-entry-hud/ + shots/abnahme/m11-entry-hud-*.
+Offen: 640x360 mit native-Backing = 0,225-Anzeige (Render-Stufen-Frage,
+Folgekarte); Debug-Status #lf3d-status ueberdeckt roh die linke HUD-Ecke.
