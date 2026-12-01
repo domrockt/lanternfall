@@ -189,9 +189,9 @@ describe("Drift-Pin: Zell-Fuellung der 22 Sheets == Engine-Fill (Teil 2)", () =>
   // BILLBOARD_ALPHA_TEST_BYTE, wie computeContentFill). Die 6 Forge-Sheets aus
   // dem K5-Lauf (bindrest-nachher-rgba2), die 16 Humanoiden aus dem Live-Atlas.
   const FILL: Record<string, number> = {
-    ghoul: 0.875, cultist: 0.8542, knight: 0.7917, imp: 0.875,
+    ghoul: 0.875, cultist: 0.8542, knight: 0.7917, imp: 0.8333,
     skeleton: 0.8438, bogzombie: 0.8646, witchling: 0.875, scarecrow: 0.8646,
-    banshee: 0.875, golem: 0.8646, harpy: 0.875, lich: 0.875,
+    banshee: 0.875, golem: 0.8646, harpy: 0.8229, lich: 0.875,
     wraith: 0.9063, gargoyle: 0.8646, abom: 0.8854, voidcaller: 0.875,
     bat: 0.8542, bog_rat: 0.9063, crow: 0.8854, reaper_bat: 0.9063,
     spider: 0.8438, wisp: 0.8438,

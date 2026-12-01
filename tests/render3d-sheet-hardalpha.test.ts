@@ -49,8 +49,10 @@ const FILL_BASELINE: Record<string, number> = {
   scarecrow: 0.8645833333333334,
   bogzombie: 0.8645833333333334,
   cultist: 0.8541666666666666,
-  harpy: 0.875,
-  imp: 0.875,
+  // harpy/imp: Lane m11-assets-gegner-harpy-imp-groesse (Zell-Zuschnitt K2)
+  // hat die Fransenzeilen der hoechsten Zellen entfernt -> neue Fuellung.
+  harpy: 79 / 96,
+  imp: 80 / 96,
   golem: 0.8645833333333334,
 };
 

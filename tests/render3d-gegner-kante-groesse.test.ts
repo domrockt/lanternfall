@@ -81,11 +81,13 @@ const MESSUNG: readonly {
   { id: "cultist", fill: 0.8542, envM: 1.166, bogenM: 1.167 },
   { id: "bomber", fill: 0.8646, envM: 0.739, bogenM: 0.739 },
   { id: "knight", fill: 0.7917, envM: 1.316, bogenM: 1.272 },
-  { id: "harpy", fill: 0.875, envM: 1.051, bogenM: 0.914 },
+  // harpy/imp: Lane m11-assets-gegner-harpy-imp-groesse K4 (Zell-Zuschnitt +
+  // Nachmessung mit derselben frozen Probe) -> im Band. envM = Median 3 Laeufe.
+  { id: "harpy", fill: 0.8229, envM: 1.16, bogenM: 0.9573 },
   { id: "lich", fill: 0.875, envM: 1.465, bogenM: 1.421 },
   { id: "wraith", fill: 0.9063, envM: 1.252, bogenM: 1.026 },
   { id: "treant", fill: 0.8854, envM: 2.208, bogenM: 2.186 },
-  { id: "imp", fill: 0.875, envM: 0.85, bogenM: 0.805 },
+  { id: "imp", fill: 0.8333, envM: 0.8967, bogenM: 0.8528 },
   { id: "horror", fill: 0.7917, envM: 1.413, bogenM: 1.414 },
   { id: "centipede", fill: 0.125, envM: 0.373, bogenM: 0.373 },
   { id: "gargoyle", fill: 0.8646, envM: 1.341, bogenM: 1.159 },
@@ -233,15 +235,14 @@ describe("Kante/Groesse: gemessene Hüllkurve trifft das Sollband", () => {
     // Rest-Ausreisser sind GEPINNT (kein "passt schon"): computeContentFill
     // ueberschaetzt die gezeichnete Fuellung dieser Zellen (Figur/Quad gegen
     // Fill-Messung). bog_rat ist mit dem Forge-Sheet (Fill 0,9063) jetzt im
-    // Band; neu dabei ist wisp (weiche Flammen-Zelle, Fill 0,8438, gerenderte
-    // Silhouette 6,85 % unter dem Soll) — innerhalb der -12..+5-%-Grenze fuer
-    // die 8 geaenderten Klassen, Ursache = weicher Alpha-Saum, kein Tuning.
-    expect(Object.keys(ausserhalb).sort()).toEqual(["harpy", "imp", "wisp"]);
-    expect(ausserhalb.harpy).toBeLessThan(-0.05);
-    expect(ausserhalb.harpy).toBeGreaterThan(-0.12);
+    // Band; harpy/imp wurden in Lane m11-assets-gegner-harpy-imp-groesse per
+    // Zell-Zuschnitt (Fransenzeilen < 4 Texel) ins Band gebracht. Es bleibt
+    // wisp (weiche Flammen-Zelle, Fill 0,8438, gerenderte Silhouette 6,85 %
+    // unter dem Soll) — innerhalb der -12..+5-%-Grenze fuer die 8 geaenderten
+    // Klassen, Ursache = weicher Alpha-Saum, kein Tuning.
+    expect(Object.keys(ausserhalb).sort()).toEqual(["wisp"]);
     expect(ausserhalb.wisp).toBeLessThan(-0.05);
     expect(ausserhalb.wisp).toBeGreaterThan(-0.12);
-    expect(ausserhalb.imp).toBeGreaterThan(-0.08);
   });
 
   it("Bogen-Pose (frame 0) ist per Konstruktion kleiner als die Hüllkurve", () => {
