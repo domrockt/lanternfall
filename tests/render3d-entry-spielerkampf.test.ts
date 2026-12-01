@@ -15,6 +15,10 @@
  *    Boss-HP unskaliert.
  * 5. Level-up-Grant: ohne Annahme-Ziel eigener Build via applyOneLevelUp
  *    (eigener RNG-Strom), mit Ziel KEIN Doppel-Grant; Bot/aus ohne RNG-Zug.
+ *    Vertragsänderung 01.12. (Lane m11-render3d-bind-parietaet-skalierung K2):
+ *    der Spielermodus gewichtet XP mit dem xpPct-Mod (Kael −25 → Faktor 0,75,
+ *    SSOT src/scenes/Run.ts:1646) — Beträge hier deshalb / 0,75 bzw. × 0,75;
+ *    dieser Pin hielt den zuvor ungewichteten Rohbetrag fest.
  * 6. Evo-Fächer nur für angenommene Evolutionen (liveEvoSignatureIdsFor).
  * 7. Entry-Verkabelung im Rohtext + enableBindCombat()-Default = Bot.
  */
@@ -225,7 +229,7 @@ describe("m11-render3d-entry-spielerkampf: Spielermodus der Bind-Quelle", () => 
     expect(playerBuildOf(src)).toEqual(start);
     expect(src.chestRewardTarget).toBeNull();
 
-    src.grantXp(xpToNext(1));
+    src.grantXp((xpToNext(1) + 1) / 0.75);
     expect(src.level).toBe(2);
     expect(src.events.count).toBe(1); // genau ein LEVEL_UP-Ereignis
     expect(pendingLevelUpsOf(src)).toBe(0); // Quellen-Vertrag bleibt
@@ -321,8 +325,9 @@ describe("m11-render3d-entry-spielerkampf: Spielermodus der Bind-Quelle", () => 
     const before = totalXp();
     raw.gems.drop(raw.px, raw.py, "large", { next: () => 0.5 }); // large = 18 XP
     src.stepTick(); // Sammlung im selben Schritt (Sammel-Distanz < 10 px)
-    expect(totalXp()).toBe(before + 18);
-    expect(src.levelUpsEmitted).toBeGreaterThan(0); // Kette lief (18 >= xpToNext(1))
+    // Kael xpPct −25 → 75 % (SSOT Run.ts:1646, Vertragsänderung K2 dieser Lane).
+    expect(totalXp()).toBe(before + 18 * 0.75);
+    expect(src.levelUpsEmitted).toBeGreaterThan(0); // Kette lief (13,5 >= xpToNext(1))
     const afterCollect = totalXp();
     const levelUpsAfterCollect = src.levelUpsEmitted;
     for (let i = 0; i < 120; i++) src.stepTick();

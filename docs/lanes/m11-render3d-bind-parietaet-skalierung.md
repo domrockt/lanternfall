@@ -143,4 +143,23 @@ Build-Signatur `ember:1` (Probe-Hook `__lf3d.setHero("mira")` existiert bereits)
 
 ## Erhalt / Regression
 
-_folgt_
+- **Bestands-Pins**: `tests/simsource-levelup.test.ts`,
+  `tests/render3d-simsource-runsource.test.ts`, `tests/render3d-sim-bind.test.ts`,
+  `tests/render3d-boss-sim-bind.test.ts`, `tests/render3d-simsource-elite.test.ts`
+  → 48/48 grün ohne Änderung (Bot-/Wellen-Determinismus, Level-Up-Ring).
+- **Vertragsänderung (begründet, Ausnahme-Regel)**: `tests/render3d-entry-spielerkampf.test.ts`
+  hielt an zwei Stellen den **unggewichteten** Roh-XP-Betrag fest (Vertrag von
+  Lane m11-render3d-entry-spielerkampf, gesetzt vor der SSOT-Angleichung).
+  Neues Soll ist die Run-Formel `src/scenes/Run.ts:1646` (Briefing-K2):
+  `grantXp(xpToNext(1))` → `grantXp((xpToNext(1)+1)/0,75)`, Gem-Erwartung
+  `18` → `18 × 0,75`. Beide Pins bleiben inhaltlich gleich (ein Level-Up, eine
+  Gutschrift je Sammlung), nur die Gewichtung ist neu. Im Commit genannt.
+- **Volle Suite**: `npm test` → 542 Dateien / **5838 Tests grün**, rc=0.
+- **Build/Typen**: `npx tsc --noEmit` rc=0, `npm run build` rc=0.
+- **Bosse**: `bossSpeedFor`/`stepBossDirector` unberührt (kein Diff); Boss-Catch-up
+  läuft weiter über den Sim-Export (simSource Z. 872).
+- **Kein neuer Draw-Call**: nur `src/render3d/simSource.ts` (Sim-Quelle) geändert,
+  keine Renderer-/Layer-Datei; die Screenshot-Kette bleibt unverändert.
+- **Bot/`combat=0`**: `speed = def.speed`, `hp = def.hp`, XP-Rohbetrag — durch
+  K1/K2-Pins und den Probe-Bot-Fall belegt.
+

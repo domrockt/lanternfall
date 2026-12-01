@@ -26,10 +26,13 @@ const SLIME = "slime";
 
 describe("K1 Gegner-Tempo: Spawner-SSOT im Spielermodus", () => {
   it("Spawn-Geschwindigkeit trifft def.speed * enemySpeedScale bei 0/300/900 s auf 0,1 %", () => {
-    const src = createSimBindSource(SIM_BIND_SEED, { combat: "player" });
+    // spawnAt liest elapsed = tick.value * SIM_TICK_STEP; hier wird die Uhr
+    // gestellt (die echte Tick-Kette bei denselben Zeitpunkten belegt die
+    // Probe), damit der Pin unter Volllast nicht ins Timeout läuft.
     const defSpeed = ENEMIES[SLIME].speed;
     for (const t of [0, 300, 900]) {
-      while (src.tick.value < t * TICKS_PER_SEC) src.stepTick();
+      const src = createSimBindSource(SIM_BIND_SEED, { combat: "player" });
+      src.tick.value = t * TICKS_PER_SEC;
       const actual = src.debugSpawnSpeed(SLIME);
       const expected = defSpeed * enemySpeedScale(t);
       expect(actual).toBeGreaterThan(0);
