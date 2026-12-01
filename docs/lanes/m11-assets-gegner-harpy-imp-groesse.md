@@ -174,6 +174,9 @@ Laeufen: harpy 1,1599/1,1599 m, imp 0,8968/0,8967 m). Renderer
 | harpy | 1,4169 m | 1,1660 m | 1,1222 m | −3,76 % | **1,1599 m** | **−0,51 %** | 0,8229 | ±2,2 % |
 | imp | 1,0812 m | 0,9011 m | 0,8507 m | −5,58 % | **0,8968 m** | **−0,47 %** | 0,8333 | ±2,2 % |
 
+(Im Nachbar-Lauf misst dieselbe Probe imp 0,8986 m = −0,27 %; beide Laeufe im Band. Die
+frame0-Spalte der Probe ist posenabhaengig und **kein** Groessenbeleg — nur `huell`.)
+
 **Nachbar-Kontaktbogen (gleiche Probe/Kamera, 6 Typen, 0 JS-Fehler, alle im Band):**
 
 | Typ | Figur | Delta |
@@ -191,7 +194,38 @@ Voll-Belege: `~/games/.evidence/m11-assets-gegner-harpy-imp-groesse/nachher/`
 (`probe-final-run{1,2}.json`, `nachbarn-probe-final.json`, `kontaktbogen-nachbarn-final.png`).
 
 **Tore:** `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · volle Suite **5649/5649** gruen
-(535 Dateien) · 0 JS-Fehler · Fremd-Sheets unveraendert (Test c) · Zell-Bleed 0/0.
+(535 Dateien, Lauf 15:40) · 0 JS-Fehler · Fremd-Sheets unveraendert (Test c) · Zell-Bleed 0/0.
 
-**AD-Urteil:** folgt in K5 (art-director auf dem Kontaktbogen; Kriterien: harpy/imp gleich
-gross wie die Nachbarn, Silhouette nicht angeschnitten, Kanten hart, Lesbarkeit).
+**Einordnung des Probe-`pass: false`:** Das JSON setzt `pass=false`, weil `kantenOk=0` ist
+(die Kante-Metrik der Vor-Lane, 55–73 % Mischpixel am huell-Saum). Das ist **nicht** das
+Groessen-Tor: `imBand 6/6`, `maxDeltaProzent 1,94`, Harpy/Imp exakt im ±2,2-%-Korridor.
+Kanten-Saum bleibt offener Punkt der Kante-/Sheet-Lane (kein Rueckbau hier).
+
+## K5 Abnahme — AD-Urteil + Bilanz (2026-12-01)
+
+**art-director (In-Game-Kontaktbogen, K4-Belege): PASS, 4,25/5** (Mittel >= 4, kein Kriterium < 3):
+
+| Kriterium | Note | Befund |
+|---|---|---|
+| 1 Relative Groesse | **5** | Harpy 51 px figurePx zwischen Cultist (50) und Skeleton (52); imp 0,899 m. Kein Zwerg/Riese. |
+| 2 Silhouette nicht angeschnitten | **4** | Zuschnitt entfernt nur 1–5 Zeilen mit <=3 px (Harpy-Kammzeilen 5–8 = 21 px); Spitze bleibt spitz, nur stumpfer; Fuesse/Fluegel/Schwanz unberuehrt, Bleed 0/0. |
+| 3 Harte Kante/Lesbarkeit | **3** | frame0 hart/klar; huell traegt den bekannten 1–2-px-Saum (55–73 % weich) — **unveraendert durch den Zuschnitt**, offener Punkt der Kante-/Sheet-Lane. |
+| 4 Keine neuen Artefakte | **5** | Pixel-Diff min3→min4: nur Zeilenloeschung, `besterShift=+0`, kein Versatz/Fransen/Naht. |
+
+AD-Fazit: "Harpyie/Imp-Zuschnitt (min4), Groessenband harpy/imp, Nachbarn im selben Lauf,
+keine Artefakte" = ok; nichts muss neu. Nachbessern (nicht diese Lane): Kanten-Saum der
+huell-Varianten; Beleg-Hygiene nachgezogen (`harpy-min3-vs-min4.png` liegt jetzt in
+`~/games/.evidence/m11-assets-gegner-harpy-imp-groesse/`, Probe-JSON ist eine Kopie des
+frozen Werkzeugs mit fremdem `lane`-Feld und hardcodiertem Evidence-Pfad).
+
+**Offener Punkt fuer Dom (nicht Lane-Scope):** Imp rendert 5,42 % Bildhoehe und liegt damit
+unter Doms 6–8-%-Band; Ursache ist `worldHeightM: 0.85` in `public/v2/enemies/imp/sheet.json`
+(Klassenhoehe), **nicht** der Zuschnitt. Eine Aenderung waere eine Balance-/Klassen-Entscheidung
+(HEIGHT_BY_CLASS + Rezept), kein Groessen-Fix dieser Lane.
+
+**Bilanz:** Ursache war die Fuellungs-Ueberschaetzung der hoechsten Zelle (Fransenzeilen zaehlen
+als Alpha-BBox, werden im 96→~47-px-Nearest-Frame aber nicht als Silhouette gezaehlt). Hebel:
+Zell-Zuschnitt/Fill-Neuableitung (MIN_ROW_PX=4) + hardalpha-Kontur + dokumentierter KTX2-Rebake.
+Kein Renderer- und kein Forge-Eingriff; nur `public/v2/enemies/{harpy,imp}/atlas.png` (plus
+`atlas-combined.*` als Build-Artefakt) geaendert. Ergebnis: harpy −3,76 % → −0,51 %,
+imp −5,58 % → −0,47 % (gleiche frozen Probe), 0 JS-Fehler, Suite gruen.

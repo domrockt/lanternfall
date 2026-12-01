@@ -1,0 +1,15 @@
+Lane m11-assets-gegner-harpy-imp-groesse — done (2026-12-01)
+Ziel: letzte zwei Groessen-Ausreisser harpy/imp ins Band (±2,2 % um h×1,06) bringen.
+Ursache: computeContentFill zaehlte 1–2 px breite Fransenzeilen (Kamm/Horn) der hoechsten
+Zelle als Fuellung (87,5 %), die der 96→~47-px-Nearest-Frame nicht als Silhouette zeigt.
+Fix: Zell-Zuschnitt/Fill-Neuableitung nur dieser 2 Sheets (MIN_ROW_PX=4, Randzeilen < 4 Texel
+transparent) + einmalige hardalpha-Kontur; kein Renderer-/Forge-Eingriff. Fill harpy 0,8229,
+imp 0,8333, Bleed 0/0, Alpha binaer, Palette max 8. KTX2-Atlas per dokumentiertem Repo-Bake
+neu gebacken (4x4, 7.078.048 B, checksum 3268502120).
+Messergebnis (frozen Probe, noastc=1, 2 stabile Laeufe, RPL-S, 0 JS-Fehler):
+harpy 1,1222 m (-3,76 %) -> 1,1599 m (-0,51 %); imp 0,8507 m (-5,58 %) -> 0,8968 m (-0,47 %).
+Nachbarn im selben Lauf alle im Band (skeleton +1,52, cultist -1,94, knight +1,08, wraith -1,62).
+Gates: tsc rc=0, build rc=0, Suite 5649/5649 gruen, 0 JS-Fehler, AD-Kontaktbogen PASS 4,25/5.
+Offen (nicht diese Lane): huell-Kantensaum (Kante-/Sheet-Lane); imp 5,42 % Bildhoehe wegen
+worldHeightM 0.85 < Doms 6–8-%-Band (Balance-/Klassenentscheidung). Details in
+docs/lanes/m11-assets-gegner-harpy-imp-groesse.md.
