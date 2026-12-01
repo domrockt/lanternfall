@@ -76,9 +76,24 @@ describe("MoonRimSilLayer — Uniform-Vertrag", () => {
     expect(u.uNearGain.value).toBe(MOON_RIM_SIL_NEAR_GAIN);
     expect(u.uNearFull.value).toBe(MOON_RIM_SIL_NEAR_FULL_M);
     expect(u.uNearEnd.value).toBe(MOON_RIM_SIL_NEAR_END_M);
-    // Shader benutzt den Term wirklich (sonst wäre der Fix wirkungslos).
-    expect(layer.material.fragmentShader).toContain("uNearGain");
-    expect(layer.material.fragmentShader).toContain("smoothstep(uNearFull, uNearEnd, dist)");
+    // Shader benutzt den Term wirklich (sonst wäre der Fix wirkungslos) —
+    // MULTIPLIKATIV (nicht `fade =`, sonst gingen DistanceFade/Sockelfade
+    // verloren) und NACH der Sockel-Ausblendung (reviewer S2).
+    expect(layer.material.fragmentShader).toContain(
+      "fade *= mix(uNearGain, 1.0, smoothstep(uNearFull, uNearEnd, dist));",
+    );
+    const shader = layer.material.fragmentShader;
+    expect(shader.indexOf("uGroundFade, 1e-5")).toBeGreaterThan(-1);
+    expect(shader.indexOf("uGroundFade, 1e-5")).toBeLessThan(shader.indexOf("uNearGain, 1.0"));
+  });
+
+  it("klemmt Options (GLSL-smoothstep-Definition, reviewer S1)", () => {
+    const scene = new THREE.Scene();
+    const hi = createMoonRimSil(scene, { nearGain: 2, nearFullM: 20, nearEndM: 10 });
+    expect(hi.material.uniforms.uNearGain.value).toBe(1);
+    expect(hi.material.uniforms.uNearEnd.value).toBeGreaterThanOrEqual(20 + 1e-3);
+    const lo = createMoonRimSil(scene, { nearGain: -1 });
+    expect(lo.material.uniforms.uNearGain.value).toBe(0);
   });
 
   it("Optionen überschreiben das Band (sweepbar ohne Recompile)", () => {
