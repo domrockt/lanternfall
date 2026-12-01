@@ -161,7 +161,7 @@ function intersects(a: Rect, b: Rect): boolean {
  * Index, hinter dem der Trennstrich sitzt. SEELENLEUCHTFEUER (17 Zeichen)
  * bricht so als "SEELEN-" / "LEUCHTFEUER" statt "SEELENLEU" / "CHTFEUER".
  */
-const HYPHEN_HINTS: Record<string, number> = {
+export const NAME_HYPHEN_HINTS: Record<string, number> = {
   SEELENLEUCHTFEUER: 6,
   GEWITTERSIEGEL: 8,
   GEISTERLATERNE: 7,
@@ -195,7 +195,7 @@ export function layoutResultRows(
 
   let y = (options.rowsTop ?? 66) + oy;
   const rows: ResultLayoutRow[] = entries.map((entry) => {
-    const lines = wrapNameLines(entry.name.toUpperCase(), nameMaxChars, 2, HYPHEN_HINTS);
+    const lines = wrapNameLines(entry.name.toUpperCase(), nameMaxChars, 2, NAME_HYPHEN_HINTS);
     const nameRects = lines.map((line, i) => ({
       x: nameX, y: y + i * 8, w: Math.max(1, line.length * 6 - 1), h: 7,
     }));
