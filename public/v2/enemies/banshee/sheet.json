@@ -30,5 +30,24 @@
       "snap": "adaptive (40 colours per figure, ink outline)",
       "old": "<name>_v1pal_*"
     }
+  },
+  "framing": {
+    "mode": "union-bbox+rand (m11-assets-zellframing-top6)",
+    "marginPx": 4,
+    "window512": {
+      "x0": -5,
+      "y0": -6,
+      "side": 139
+    },
+    "union512": {
+      "x0": 17,
+      "y0": 0,
+      "x1": 112,
+      "y1": 127,
+      "contentW": 95,
+      "contentH": 127
+    },
+    "insetAlbedoPx": 0,
+    "herkunft": "scripts/m11-enemy-zellframing-import.mjs --import"
   }
 }
