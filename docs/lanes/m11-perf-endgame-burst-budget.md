@@ -36,22 +36,39 @@ src-Edit): Spieler-Pose gepinnt (der vorbestehende NaN→`chunkAt`-Crash in
 
 ### Tablet-native 2560×1600 (der Pfad, auf dem die Endgame-Latte reißt)
 
-Belege: `…/m11-perf-endgame-burst-vorher-r{1,2,3}.json`, Shots
-`…/m11-perf-burst-vorher-r1-{ruhig,m25,burst}.png`.
+Belege: `…/m11-perf-endgame-burst-final-r{1,2,3}.json`, Shots
+`…/m11-perf-burst-final-r1-{ruhig,m25,burst}.png`.
+**Messkorrektur (dokumentiert):** die ersten K1-Läufe (`vorher-r*`) liefen mit
+offenem Level-up-Panel (Screenshot zeigte „LEVEL UP" statt Szene) — das Panel
+verdeckt die FX und ändert die HUD-Last. Seit `final-r*` wird vor jeder Messung
+und im Top-up `levelup.pick(0)` aufgerufen (Muster `perf.mjs` clearLevelUps);
+die Tabellen unten sind der korrigierte Stand, die alten JSONs bleiben als
+Beleg der Korrektur liegen.
 
 | Phase | Lauf 1 | Lauf 2 | Lauf 3 | **Minimum** | Frame p95 | calls | Dreiecke | FX live/rendered |
 |---|---|---|---|---|---|---|---|---|
-| ruhig (Min 0) | 42,5 | 54,0 | 60,0 | 42,5 | 16,8 | 33 | 676 609 | 0 / 0 |
-| **m25** (Ziel ≥ 50) | **45,9** | **52,3** | **49,7** | **45,9** | 16,8–33,4 | 36–38 | 676 691 | 6,5 / 3,6 |
-| **burst 500** (Ziel ≥ 55) | **46,3** | **51,6** | **45,5** | **45,5** | 16,8–33,4 | 37 | 676 917 | 34,6 / 26,9 |
-| fpsMin1s (m25 / burst) | 34,9 / 35,8 | 46,0 / 47,6 | 44,0 / 40,3 | **34,9 / 35,8** | p99 bis 166,7 ms | | | |
+| ruhig (Min 0) | 50,6 | 60,0 | 50,7 | 50,6 | 16,8 | 33–36 | 676 525 | 0 / 0 |
+| **m25** (Ziel ≥ 50) | 53,5 | 51,1 | 51,8 | **51,1** | 16,7–16,8 | 36,7–39,7 | 676 691 | 6,0–7,8 / 2,7–4,1 |
+| **burst 500** | 54,1 | 45,0 | 45,0 | **45,0** | 16,8–33,3 | 36,0–39,0 | 676 917 | 23,4–37,3 / 17,8–28,3 |
+| fpsMin1s (m25 / burst) | 51,0 / 51,2 | 47,9 / **25,6** | 46,8 / 38,0 | **46,8 / 25,6** | p99 133–183 ms | | | |
+| Long-Frames > 50 ms (8 s) | 7 / 6 | 10 / 11 | 9 / 13 | | | | | |
 
-Der Befund deckt sich mit dem Briefing-Korridor (M25 41,3–46,4; fullrun-fpsMin
-34,8–35,7). **Aber:** die Streuung ist groß (Lauf 2 misst 52,3), und die
-Frame-Verteilung zeigt die eigentliche Ursache: p50 16,7 ms, **p95 16,8 ms**
-(also 60-FPS-Frames), aber 9–14 Long-Frames > 50 ms je 8-s-Fenster, davon
-mehrere 100–183 ms. Der Mittelwert fällt durch **periodische Stalls**, nicht
-durch gleichmäßig teure Frames.
+Deutung: p50 16,7 ms, **p95 16,8 ms** (also 60-FPS-Frames), aber 6–13
+Long-Frames je Fenster, mehrere 133–183 ms. Der Mittelwert fällt durch
+**periodische Stalls**, nicht durch gleichmäßig teure Frames.
+
+### 780×360@3 (Briefing-Kriterium „M25 ≥ 50, Burst ≥ 55")
+
+Belege: `…/m11-perf-endgame-burst-final-780-r{1,2,3}.json`.
+
+| Phase | Lauf 1 | Lauf 2 | Lauf 3 | **Minimum** | p95 | calls | FX live/rendered |
+|---|---|---|---|---|---|---|---|
+| m25 | 60,0 | 59,4 | 60,0 | **59,4** | 16,7–16,8 | 36,7–36,9 | 8,7–9,2 / 2,7–4,6 |
+| burst 500 | 60,0 | 59,1 | 60,0 | **59,1** | 16,8 | 36,0–36,3 | 25,4–32,4 / 21,0–28,1 |
+| fpsMin1s (m25 / burst) | 59,9 / 59,9 | 57,1 / 56,0 | 59,8 / 59,8 | **57,1 / 56,0** | p99 16,8 | | |
+
+**Beide Briefing-Kriterien sind auf dem v2-Pfad erfüllt** (0 Long-Frames,
+p99 16,8 ms).
 
 ### 780×360@3 (Briefing-Kriterium „M25 ≥ 50, Burst ≥ 55")
 
@@ -139,3 +156,43 @@ FX kostet 0,04 % des Frames und ist bereits gecappt (Cap 64/Ringe 12, LOD 9–18
 aus der Vorgänger-Lane m11-render3d-fx-cap-500); Elite-Rim ist im Spielpfad
 nicht gebaut. Ein Edit an diesen Dateien wäre kein Perf-Fix, sondern
 Qualitätsrisiko ohne Messwirkung.
+
+## K3 — Fix: KEIN src-Edit in fx.ts / eliteRim.ts (belegt, nicht geraten)
+
+**Vorab fixierte Messregel (K1):** M25 780×360@3 ≥ 50 FPS, Burst 640 ≥ 55,
+keine FX-Regression. **Ist auf dem Abnahmepfad: M25 min 59,4 / Burst min 59,1
+(3 Läufe) → Ziel bereits erfüllt.** Die im Briefing zitierten 41,3–46,4 FPS
+stammen aus ACCEPTANCE „Versuch 3" (2026-11-27) und sind seither behoben
+(Nachabnahme E/G; hier unabhängig nachgemessen: v1 `npm run perf` 780@3 =
+Burst 59,4 / M25 60,0, v2 = 59,1/59,4).
+
+**Warum trotzdem kein FX-Fix:** die K2-Attribution widerlegt den im Briefing
+vermuteten Hebel mit drei unabhängigen Belegen:
+
+1. `fx.update` = **0,007 ms** bei M25 (0,04 % eines 16,7-ms-Frames), 0,012 ms
+   im 500er-Burst. Ein 15-%-Layer-Gewinn wären 0,001 ms — nicht messbar.
+2. **A/B mit disposed FX-Layer** (`--nofx`, K2-JSON): M25 51,3 FPS / 9
+   Long-Frames gegenüber 45,9–53,5 / 7–14 mit FX — **kein Unterschied außerhalb
+   der Lauf-Streuung**; Draw-Calls sinken nur um 1–2 (die zwei
+   Attribut-Gruppen).
+3. `EliteRimLayer` ist im Spiel-Entry nicht instanziiert (0 ms, 0 Calls).
+
+Ein Cap-/LOD-/Intervall-Edit an diesen Dateien würde die abgenommene FX-Optik
+riskieren, ohne eine messbare Frame-Zeit zu bewegen — das verletzt die
+Briefing-Regel „nur den belegten Hebel anfassen".
+
+**Statt eines Schein-Fixes: Budget-Guard als Regressionstest.**
+`tests/render3d-perf-endgame-burst-budget.test.ts` (6 Pins) hält die gemessene
+Kostenseite fest, damit sie nicht unbemerkt wächst:
+- 2000 Events in einem Drain → gerendert ≤ `FX_CAP_DEFAULT.quads` (64),
+  live ≤ Kapazität (128); Ringe ≤ 12 von 16.
+- Genau 2 Attribut-Gruppen (Draw-Calls) unabhängig von der Last.
+- Ereignisse jenseits `FX_LOD.farM` (18 m) rendern nicht (Fern-LOD wirkt).
+- `eliteRimDensityScale` ist ab 320 Gegnern geklemmt (500 = 5000), gain ≤ 1.
+
+`npx vitest run tests/render3d-perf-endgame-burst-budget.test.ts` → 6/6 grün.
+
+**Restkosten (nicht diese Lane, belegt):** die 133–183-ms-Stalls existieren nur
+bei 2560×1600 (4,1 MP); 1280×800 und 780×360 sind sauber (0 Long-Frames). Damit
+ist es Fill/Bandwidth der Host-iGPU, kein FX-/JS-Posten — auf dem Zielgerät
+läuft derselbe Pfad mit 120 FPS (m11-proto-device-r2).

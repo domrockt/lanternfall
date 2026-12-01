@@ -260,6 +260,17 @@ try {
       };
     });
 
+  const clearLevelUps = () =>
+    page.evaluate(() => {
+      let cleared = 0;
+      for (let i = 0; i < 40; i++) {
+        if (!window.__lf3d.levelup.open()) break;
+        window.__lf3d.levelup.pick(0);
+        cleared++;
+      }
+      return cleared;
+    });
+
   await page.goto(`${BASE}/src/render3d/index.html?sim=bind&res=host${argv.includes("--probe") ? "&probe=1" : ""}`, { waitUntil: "load" });
   await page.waitForFunction(
     () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
@@ -298,10 +309,12 @@ try {
     result.fastForward = { reached, ms: Date.now() - ffT0, tick: await page.evaluate(() => window.__lf3dSimBind.source.tickNow()) };
     await page.evaluate(() => { window.__lfScale = 1; });
     result.combatEnabled = await page.evaluate(() => window.__lfEnableCombat());
+    result.levelUpsCleared = await clearLevelUps();
     if (argv.includes("--nofx")) {
       result.fxDisabled = await page.evaluate(() => { window.__lf3d.fx.dispose(); return true; });
     }
     await page.waitForTimeout(2500); // Kampf anlaufen lassen (Projektile/Treffer)
+    result.levelUpsCleared += await clearLevelUps();
     if (SHOTS) await page.screenshot({ path: join(OUT, `m11-perf-burst-${TAG}-m25-vorlast.png`) });
     result.m25 = { measure: await measure(SECONDS), state: await snapshot() };
     if (SHOTS) await page.screenshot({ path: join(OUT, `m11-perf-burst-${TAG}-m25.png`) });
@@ -327,12 +340,16 @@ try {
     }, BURST_TARGET);
     result.burstInject = inject;
     await page.waitForTimeout(800);
+    result.levelUpsCleared += await clearLevelUps();
     await page.evaluate((target) => {
       let last = performance.now();
       globalThis.__lfBurstTopup = requestAnimationFrame(function loop(now) {
         if (now - last > 100) {
           last = now;
           try {
+            // Level-up-Panel waehrend der Last offen halten? Nein: das Panel
+            // verdeckt die Szene und ist im echten Spiel ein Pausen-Moment.
+            if (window.__lf3d.levelup.open()) window.__lf3d.levelup.pick(0);
             const src = window.__lf3dSimBind.source;
             const need = target - src.aliveCount;
             if (need > 0) {
@@ -349,6 +366,7 @@ try {
     }, BURST_TARGET);
     result.burst = { measure: await measure(SECONDS), state: await snapshot() };
     await page.evaluate(() => cancelAnimationFrame(globalThis.__lfBurstTopup));
+    result.levelUpsClearedBurst = await clearLevelUps();
     if (SHOTS) await page.screenshot({ path: join(OUT, `m11-perf-burst-${TAG}-burst.png`) });
   }
   result.jsErrors = errors;
