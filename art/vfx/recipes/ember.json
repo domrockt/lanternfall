@@ -1,0 +1,202 @@
+{
+ "name": "ember",
+ "size": 128,
+ "frames": 10,
+ "fps": 20,
+ "hold": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "mount": "billboard",
+ "pivot": [
+  64,
+  64
+ ],
+ "world_radius_px": 3,
+ "hitbox": "circle r=3",
+ "hitbox_shape": "circle",
+ "hitbox_source": "Styleguide 4.1 (weapons.ts hat fuer ember kein radius-Feld)",
+ "active_frames": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "directions": 16,
+ "notes": "v1 = Styleguide 4.1: F1-F4 Flug-Loop (Kopf 7 px rund mit lanternWhite-Kern 2x2, spitzer Wachsschweif, weicht +-1 px pro Frame quer aus = kein statischer Glow), 16 vorgezeichnete Richtungen (Ziel 16, Mindest 8). F5-F10 Einschlag: F5 ink-Ring mit amber-Rand (17 ms), F6 8x8 candleWhite, F7 kantiger Blast, F8-F10 Feuer stirbt in emberBrown/emberDark (alpha Dither-Rest) + Rauch fog. Rampe endet additiv bei emberOrange, dunkler 1-px-Rand emberShadow alpha. Kein Rot. Abweichung: der Einschlag ist drehinvariant und liegt in allen 16 Richtungs-Sheets identisch (Werkzeug rendert je Richtung das ganze Rezept); die Bind-Lane nimmt fuer den Einschlag Richtung 0.",
+ "layers": [
+  {
+   "type": "comet",
+   "part": "body",
+   "head_r": 3.5,
+   "tail_len": 11,
+   "tail_wid": 2.2,
+   "wiggle": [
+    0,
+    1,
+    0,
+    -1
+   ],
+   "only_frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "blend": "add",
+   "ramp": [
+    "flameBright",
+    "flame",
+    "emberOrange"
+   ],
+   "cut": 0.12
+  },
+  {
+   "type": "comet",
+   "part": "core",
+   "head_r": 3.5,
+   "only_frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "blend": "add",
+   "ramp": [
+    "lanternWhite",
+    "glow"
+   ],
+   "cut": 0.3
+  },
+  {
+   "type": "comet",
+   "part": "edge",
+   "head_r": 3.5,
+   "tail_len": 11,
+   "tail_wid": 2.2,
+   "wiggle": [
+    0,
+    1,
+    0,
+    -1
+   ],
+   "only_frames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "ramp": [
+    "emberShadow",
+    "emberDark"
+   ],
+   "cut": 0.3
+  },
+  {
+   "type": "ring",
+   "r_from": 4,
+   "r_to": 11,
+   "t0": 0.0,
+   "t1": 1.0,
+   "ease": "out",
+   "width": 1.2,
+   "thin": 0.2,
+   "tail": 0.6,
+   "tail_level": 0.4,
+   "rough": 0.6,
+   "seed": 5,
+   "only_frames": [
+    4
+   ],
+   "ramp": [
+    "amber",
+    "emberShadow",
+    "ink"
+   ],
+   "cut": 0.15
+  },
+  {
+   "type": "core",
+   "r0": 4,
+   "r1": 4,
+   "t0": 0.5,
+   "t1": 0.9,
+   "spikes": 0,
+   "only_frames": [
+    5
+   ],
+   "blend": "add",
+   "ramp": [
+    "candleWhite",
+    "flameBright",
+    "emberOrange"
+   ],
+   "cut": 0.2
+  },
+  {
+   "type": "core",
+   "r0": 3,
+   "r1": 7,
+   "t0": 0.55,
+   "t1": 0.95,
+   "spikes": 6,
+   "only_frames": [
+    6
+   ],
+   "blend": "add",
+   "ramp": [
+    "flameBright",
+    "amber",
+    "emberOrange"
+   ],
+   "cut": 0.15
+  },
+  {
+   "type": "speckle",
+   "count": 12,
+   "r_max": 15,
+   "t0": 0.62,
+   "t1": 1.0,
+   "size": 2,
+   "seed": 44,
+   "only_frames": [
+    7,
+    8
+   ],
+   "ramp": [
+    "emberBrown",
+    "emberDark",
+    "ink"
+   ],
+   "cut": 0.05
+  },
+  {
+   "type": "speckle",
+   "count": 8,
+   "r_max": 18,
+   "t0": 0.82,
+   "t1": 1.35,
+   "size": 2,
+   "seed": 61,
+   "only_frames": [
+    9
+   ],
+   "ramp": [
+    "fog",
+    "mist"
+   ],
+   "cut": 0.05
+  }
+ ]
+}
