@@ -352,36 +352,43 @@ export interface PropBakeSource {
  * Schatten ununterscheidbar von den Twig-Decals (~#2a1a14).
  *
  * Hebel (AD-Vorgabe der Vorlauf-Lane): NICHT abdunkeln, sondern aufhellen/
- * sättigen Richtung Bronze. Der Multiplikator liegt auf der gebackenen
- * Basis-Vertex-Color und darf linear > 1 sein (Muster `PROP_GEROELL_LICHT`
- * desselben Files); `EXTRA_BRONZE_BOOST` ist die am Messbild kalibrierte Stufe
- * (Ziel-Korridor `EXTRA_BRONZE_ZIEL` = #7a4a2a ± 20 %, Beleg im Probe-JSON).
+ * sättigen Richtung Bronze. Ein Vertex-Color-Multiplikator reicht dafür NICHT:
+ * K3-Messung mit Boost (8; 4; 2,6) linear hob die Extras nur von Luma 20,7 auf
+ * 28,6, weil der Post-Grade (`post.ts`, Kontrast 1,25 um 0,5 + quadratische
+ * Zehen-Kompression unter GRADE_KNEE_LO 0,06) alles unter ~0,2 sRGB zerquetscht
+ * (Muster-Befund der Truhen-Lane: „Post-Composite/Nacht-Exposure, nicht das
+ * Prop-Material"). Der Tint läuft deshalb als EMISSIVE-Term der Atlas-Gruppe:
+ * linear addiert er sich VOR dem Grade, und 0x7a4a2a landet per Konstruktion im
+ * Ziel-Korridor (Ausgang sRGB ≈ 0,48 > Zehen-Ende 0,06). Die Gruppe enthält
+ * nachweislich NUR die 2 Extras (K1: 56 960 Tris = 20×1498 + 18×1500) —
+ * kein anderes Requisit bekommt den Term.
  */
 export const EXTRA_BRONZE_KEYS: ReadonlySet<string> = new Set(["moor-totholzast", "moor-wurzel"]);
 
 /** sRGB-Ziel der Extras (AD-Vorgabe „Bronze ~#7a4a2a", ± 20 % Korridor). */
 export const EXTRA_BRONZE_ZIEL = 0x7a4a2a;
 
-/** Linearer Boost auf die Basis-Vertex-Color der Extras (Kalibrierung K3). */
-export const EXTRA_BRONZE_BOOST = { r: 8.0, g: 4.0, b: 2.6 } as const;
+/**
+ * Emissive-Stärke: kompensiert das Nacht-Exposure-Gate (NIGHT_EXPOSURE 0,85,
+ * post.ts) — ohne Kompensation läse der Zielwert als 0,85 × Bronze (≈ -15 %
+ * auf jedem Kanal, noch im ±20 %-Korridor, aber am Rand).
+ */
+export const EXTRA_BRONZE_EMISSIVE_INTENSITY = 1.15;
 
 /** Kontaktbogen: unterste 14 % der Extra-Höhe auf 50 % Helligkeit. */
 export const EXTRA_KONTAKTBOGEN = { frac: 0.14, factor: 0.5 } as const;
 
 /**
- * Bronze-Farbe eines Extra-Backes (rein): Boost nur für die 2 Kleindeko-Keys,
- * sonst unveränderte Basis. Alle anderen Requisiten bleiben bitgleich.
+ * Emissive-Farbe eines Extra-Backes (rein): Bronze nur für die 2 Kleindeko-
+ * Keys, sonst 0 (= kein Emissive, Bestands-Typen bitgleich).
  */
-export function extraBronzeColor(
-  key: string,
-  base: { r: number; g: number; b: number },
-): { r: number; g: number; b: number } {
-  if (!EXTRA_BRONZE_KEYS.has(key)) return base;
-  return {
-    r: base.r * EXTRA_BRONZE_BOOST.r,
-    g: base.g * EXTRA_BRONZE_BOOST.g,
-    b: base.b * EXTRA_BRONZE_BOOST.b,
-  };
+export function extraBronzeEmissive(key: string): number {
+  return EXTRA_BRONZE_KEYS.has(key) ? EXTRA_BRONZE_ZIEL : 0x000000;
+}
+
+/** Trägt eine Backe-Gruppe NUR die Kleindeko-Extras? (rein, Draw-Vertrag) */
+export function isExtrasOnlyGroup(keys: readonly string[]): boolean {
+  return keys.length > 0 && keys.every((k) => EXTRA_BRONZE_KEYS.has(k));
 }
 
 /**
@@ -1416,9 +1423,7 @@ export class PropFieldGltf {
           // (PROP_GEROELL_LICHT, AD-Abnahme R1 Fix 2): ein Vertex-Multiplikator
           // ≤ 1 kann die nächtliche Ambient-Crunch nicht kompensieren (Messung
           // Steine 35 vs. Boden 50 sRGB). Ring-Extras unverändert.
-          color: extra.wandfuss
-            ? { r: 1, g: 1, b: 1 }
-            : extraBronzeColor(extra.name, propBakeColorLinear(typ, !!asset.map)),
+          color: extra.wandfuss ? { r: 1, g: 1, b: 1 } : propBakeColorLinear(typ, !!asset.map),
           // K2: die 2 Kleindeko-Extras bekommen den Kontaktbogen am Fuß.
           contactBow: EXTRA_BRONZE_KEYS.has(extra.name) ? EXTRA_KONTAKTBOGEN : undefined,
         });
@@ -1513,6 +1518,13 @@ export class PropFieldGltf {
           g.keys.every((k) => k === "geroell-steine" || k === "geroell-platte")
         ) {
           mat.color.setRGB(PROP_GEROELL_LICHT.r, PROP_GEROELL_LICHT.g, PROP_GEROELL_LICHT.b);
+        }
+        // K2: die Atlas-4-Gruppe trägt NUR die 2 Kleindeko-Extras → Bronze-
+        // Emissive (lesbar im Schatten, AD-Vorgabe; Begründung am Konstanten-
+        // Block oben). Andere Gruppen bleiben bitgleich (isExtrasOnlyGroup).
+        if (isExtrasOnlyGroup(g.keys)) {
+          mat.emissive.setHex(EXTRA_BRONZE_ZIEL);
+          mat.emissiveIntensity = EXTRA_BRONZE_EMISSIVE_INTENSITY;
         }
         const mesh = new THREE.Mesh(merged, mat);
         mesh.castShadow = g.shadow; // Shadow-Split: exakt die castenden Extras (K1)

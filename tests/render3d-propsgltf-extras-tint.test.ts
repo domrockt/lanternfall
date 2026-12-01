@@ -17,14 +17,15 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import {
   PROP_GLB_BINDINGS,
-  EXTRA_BRONZE_BOOST,
+  EXTRA_BRONZE_EMISSIVE_INTENSITY,
   EXTRA_BRONZE_KEYS,
   EXTRA_BRONZE_ZIEL,
   EXTRA_KONTAKTBOGEN,
   PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK,
   atlasTileRect,
   bakePropInstances,
-  extraBronzeColor,
+  extraBronzeEmissive,
+  isExtrasOnlyGroup,
   propBakeColorLinear,
   propBakeGroups,
   propBakePlan,
@@ -52,45 +53,43 @@ describe("Bronze-Tint der 2 Kleindeko-Extras (K2)", () => {
     expect(EXTRA_BRONZE_ZIEL & 0xff).toBe(0x2a); // B
   });
 
-  it("Boost hellt auf (alle Kanäle > 1) und ist warm (r > g > b)", () => {
-    expect(EXTRA_BRONZE_BOOST.r).toBeGreaterThan(1);
-    expect(EXTRA_BRONZE_BOOST.g).toBeGreaterThan(1);
-    expect(EXTRA_BRONZE_BOOST.b).toBeGreaterThan(1);
-    expect(EXTRA_BRONZE_BOOST.r).toBeGreaterThan(EXTRA_BRONZE_BOOST.g);
-    expect(EXTRA_BRONZE_BOOST.g).toBeGreaterThan(EXTRA_BRONZE_BOOST.b);
+  it("Ziel ist warm (r > g > b) und der Emissive-Term kompensiert das Exposure-Gate", () => {
+    const r = (EXTRA_BRONZE_ZIEL >> 16) & 0xff;
+    const g = (EXTRA_BRONZE_ZIEL >> 8) & 0xff;
+    const b = EXTRA_BRONZE_ZIEL & 0xff;
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    // NIGHT_EXPOSURE 0,85 im Post-Gate (post.ts) → 1/0,85 ≈ 1,18.
+    expect(EXTRA_BRONZE_EMISSIVE_INTENSITY).toBeGreaterThan(1.0);
+    expect(EXTRA_BRONZE_EMISSIVE_INTENSITY).toBeLessThan(1.3);
   });
 
-  it("nur die 2 Kleindeko-Extras bekommen den Boost", () => {
+  it("nur die 2 Kleindeko-Extras bekommen den Emissive-Tint", () => {
     expect([...EXTRA_BRONZE_KEYS].sort()).toEqual(["moor-totholzast", "moor-wurzel"]);
-    const base = propBakeColorLinear(null, true); // = PROP_NIGHT_TINT (linear)
-    for (const key of EXTRA_BRONZE_KEYS) {
-      const c = extraBronzeColor(key, base);
-      expect(c.r).toBeCloseTo(base.r * EXTRA_BRONZE_BOOST.r, 7);
-      expect(c.g).toBeCloseTo(base.g * EXTRA_BRONZE_BOOST.g, 7);
-      expect(c.b).toBeCloseTo(base.b * EXTRA_BRONZE_BOOST.b, 7);
-      // Der Boost hebt den kühlen Nacht-Tint (b > r) in den warmen Bereich.
-      expect(c.r).toBeGreaterThan(c.b);
+    for (const key of EXTRA_BRONZE_KEYS) expect(extraBronzeEmissive(key)).toBe(EXTRA_BRONZE_ZIEL);
+    for (const key of ["moor-baum-totholz", "moor-laternenpfahl", "ruinen-obelisk", "geroell-steine", "moor_mushroom", "ruin_wall"]) {
+      expect(extraBronzeEmissive(key)).toBe(0x000000);
     }
   });
 
-  it("alle anderen Requisiten bleiben bitgleich (Identität)", () => {
-    const base = propBakeColorLinear("holz", true);
-    for (const key of ["moor-baum-totholz", "moor-laternenpfahl", "ruinen-obelisk", "geroell-steine", "moor_mushroom"]) {
-      expect(extraBronzeColor(key, base)).toBe(base);
-    }
+  it("Vertex-Color der Extras bleibt der Nacht-Tint (kein Callout-Glow im Albedo)", () => {
+    // K3-Befund: ein Vertex-Boost erreicht den Bronze-Korridor NICHT (Post-Grade);
+    // die Basis-Vertices bleiben unverändert, der Tint ist additiv (Emissive).
+    const base = propBakeColorLinear(null, true);
+    expect(base.r).toBeCloseTo(0.209, 2);
+    expect(base.b).toBeCloseTo(0.319, 2);
+    expect(base.b).toBeGreaterThan(base.r); // kühl wie bisher
     // Bestands-Farb-SSOT der Vorlauf-Lane bleibt unverändert.
     expect(PROP_NIGHT_TINT).toBe(0x7e8899);
     expect(PROP_ZIEL_HOLZ).toBe(0xb08868);
   });
 
-  it("Baseline-Wert (K1) war der kühle Nacht-Tint — Boost verschiebt nach warm", () => {
-    // K1-Dump: alle Atlas-4-Vertices linear 0.209,0.246,0.319 (= 0x7e8899).
-    const base = propBakeColorLinear(null, true);
-    expect(base.r).toBeCloseTo(0.209, 2);
-    expect(base.b).toBeCloseTo(0.319, 2);
-    expect(base.b).toBeGreaterThan(base.r);
-    const c = extraBronzeColor("moor-totholzast", base);
-    expect(c.b).toBeLessThan(c.r); // warm
+  it("Emissive gilt NUR für eine extras-only Gruppe (kein Fremd-Prop leuchtet)", () => {
+    expect(isExtrasOnlyGroup(["moor-totholzast", "moor-wurzel"])).toBe(true);
+    expect(isExtrasOnlyGroup([])).toBe(false);
+    expect(isExtrasOnlyGroup(["ruin_wall", "ruin_well"])).toBe(false);
+    expect(isExtrasOnlyGroup(["moor-totholzast", "ruin_wall"])).toBe(false);
+    expect(isExtrasOnlyGroup(["geroell-steine", "geroell-platte"])).toBe(false);
   });
 });
 
