@@ -50,9 +50,44 @@ Beleg: `~/games/.evidence/m11-assets-zellframing-top6/k1-baseline.json` (je Typ 
 mit TOP/BOT-Pixelzahl, BBox und Randmaßen) + Vorher-Kontaktbögen
 `vorher-<typ>-atlas-4x.png` / `vorher-<typ>-frames-1-3.png` im selben Ordner.
 
+### Messbefund zum 16-px-Inset (Ursache der Kopffüße)
+
+Der alte Humanoid-Import croppte jede Quellzelle mit **16 px Inset**. Messung an den
+Albedo-Kontaktbögen (`~/tmp/m11-zellframing/edges.mjs`): die Figur reicht in der Zelle bis
+y=0 bzw. y=Zelle−1 (banshee Inhalt y 2…271 von 276, skeleton 0…274 von 281, scarecrow
+0…267, bogzombie 0…273) — das Inset schnitt also echte Kopf-/Fußpixel ab (skeleton
+3 Randpixel oben, scarecrow 14–20, bogzombie 21) und quetschte die Restfigur auf die volle
+Zelle (= Zellkanten-Kontakt im Atlas). **Konsequenz: Inset 0** (volle Zelle; linke/rechte/
+untere Zellkante hat in allen 6 Typen 0 Inhaltspixel → kein Nachbar-Bleed). Die 512²-
+Zwischenableitung bleibt (volle Zelle → 128 px), danach Union-Bbox + 4 px Rand → 96 px.
+
 **Befund-Abweichung bog_rat/bogzombie (Doku-Korrektur, keine Code-Änderung):** Die
 Briefing-Tabelle (Zeile 11) nennt `bog_rat 14/16`, der Job-Record in requests.md sowie die
 Disponent-Claims nennen `bogzombie` (15/13). Beide Zahlen sind reproduziert. `bog_rat`
 hat **kein Forge-done-Dir** (keine Albedo-Quelle, 0 Treffer in `.assetforge/done`) und ist
 nicht geclaimt → es wird `bogzombie` importiert (geclaimte Dateien, Quelle vorhanden);
 `bog_rat` bleibt als Beleg-/Folgepunkt (Re-Render nötig, nicht durch diesen Job abgedeckt).
+
+## K2 (#28878) — Import banshee + skeleton
+
+`node scripts/m11-enemy-zellframing-import.mjs --import --types banshee,skeleton --margin 4 --sheet true --contacts ~/games/.evidence/m11-assets-zellframing-top6/nachher --out ~/games/.evidence/m11-assets-zellframing-top6/k2-import.json`
+
+| Typ | Fenster (512er-Maßstab) | Atlas sha256_16 | TOP vorher → nachher | BOT vorher → nachher | Min-Rand T/B/L/R |
+|---|---|---|---|---|---|
+| banshee | x0 −5, y0 −6, side 139 | `fbecfe2453d75d9a` (vorher `a920f4d8…`) | 15 → **0** | 15 → **0** | 4/4/15/15 |
+| skeleton | x0 −5, y0 −6, side 138 | `0381e115fb93ca7c` (vorher `3f54a911…`) | 15 → **0** | 15 → **0** | 4/4/22/22 |
+
+Union-Bbox (512er): banshee x 17–112, y 0–127 (95×127); skeleton x 27–101, y 0–126 (74×126).
+`cellPx 96`, 4×4, `framesSource`/`dirsSource` unverändert; `sheet.json` bekommt nur das
+Zusatzfeld `framing` (Modus, Rand, Fenster) — `atlas-combined.json` bleibt unberührt.
+Sichtprüfung (4×-Kontaktbogen vorher/nachher, `~/games/.evidence/m11-assets-zellframing-top6/`):
+banshee-Haube und Skelett-Schädel sind nicht mehr flach an der Zellkante abgeschnitten,
+Figur sitzt vollständig mit transparentem Saum in der Zelle; keine Nachbarzell-Reste, kein
+Pixelverlust in der Silhouette.
+
+Ketten-Gegenprobe (`--check`, volle Zelle → 128 → 0,75× ohne Crop): RMSE 22,9/255,
+MAE 3,8/255 (skeleton 25,9 / 5,0) gegen den committeten Alt-Atlas — die 512er-Ableitung ist
+reproduziert (MAE deckt sich mit dem „RMSE ≈ 5/255“ der Rebind-Lane), der einzige bewusste
+Unterschied ist das Framing.
+
+`npm run build` rc=0, `npx vitest run` 498 Dateien / 5046 Tests grün.

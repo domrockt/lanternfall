@@ -239,7 +239,7 @@ export const MIRROR_ROW = 3;
  * Baut die 512²-Zwischenableitung: je Quellzelle 16-px-Inset-Crop -> LANCZOS auf
  * `outCell` (Default 128). Reihe 3 = horizontales Spiegelbild von Reihe 1 (W).
  */
-export function buildSheet512(albedo, { inset = 16, outCell = 128 } = {}) {
+export function buildSheet512(albedo, { inset = 0, outCell = 128 } = {}) {
   const srcCell = Math.floor(albedo.width / 8);
   const blocks = 4;
   const W = outCell * 4;
@@ -306,9 +306,11 @@ export function alphaBbox(rgba, width, ox, oy, cell, th = ALPHA) {
 
 export function computeGeometry(src, srcCell, atlasCell, marginPx) {
   let ux0 = Infinity, uy0 = Infinity, ux1 = -Infinity, uy1 = -Infinity;
-  for (let br = 0; br < 4; br++) {
-    for (const col of SHEET_COLS) {
-      const b = alphaBbox(src.rgba, src.width, col * srcCell, br * srcCell, srcCell);
+  const cols = Math.floor(src.width / srcCell);
+  const rows = Math.floor(src.height / srcCell);
+  for (let br = 0; br < rows; br++) {
+    for (let bc = 0; bc < cols; bc++) {
+      const b = alphaBbox(src.rgba, src.width, bc * srcCell, br * srcCell, srcCell);
       if (!b) continue;
       ux0 = Math.min(ux0, b.minx);
       uy0 = Math.min(uy0, b.miny);
@@ -537,7 +539,7 @@ function check(args) {
   const sheet = buildSheet512(albedo, { inset: Number(args.inset ?? 16), outCell: 128 });
   const plain = importAtlas({
     sheet, srcCell: 128, atlasCell: 96, marginPx: 0,
-    window: { x0: 16, y0: 16, side: 96 },
+    window: { x0: 0, y0: 0, side: 128 },
   });
   const cur = decodePng(readFileSync(atlas));
   const n = Math.min(plain.rgba.length, cur.rgba.length);
@@ -561,7 +563,7 @@ function check(args) {
 function runImport(args, types) {
   const atlasCell = Number(args.cell ?? 96);
   const marginPx = Number(args.margin ?? 4);
-  const inset = Number(args.inset ?? 16);
+  const inset = Number(args.inset ?? 0);
   const outPath = expandHome(String(args.out ?? `${EVID}/import.json`));
   const reports = [];
   for (const type of types) {

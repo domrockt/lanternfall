@@ -47481,7 +47481,7 @@
       "id": 28877,
       "title": "@coder m11-assets-zellframing-top6 K1: Gate-Inventar reproduzieren (6 Typen) + Baseline-JSON",
       "description": "[neu, Block #28877-#28896] Neues Skript scripts/m11-enemy-zellframing-import.mjs (Kopie des erprobten m11-wisp-zellbleed-import.mjs, typ-parametrisiert) mit --probe/--contacts fuer die 6 Typen banshee, skeleton, scarecrow, cultist, bogzombie, golem. Zellkanten-Kontakte (alpha>=8, y=0/y=95) muessen die Inventar-Tabelle der Wisp-Lane innerhalb +-1 treffen (banshee 15/15, skeleton 15/15, scarecrow 16/15, cultist 16/13, bogzombie 15/13, golem 15/16); Abweichung = Doku-Korrektur, KEINE Code-Aenderung. AK: Baseline-JSON + Vorher-Kontaktboegen in ~/games/.evidence/m11-assets-zellframing-top6/ committet, Zahlen im Lane-Doc, eine Karte = ein Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
@@ -47493,20 +47493,31 @@
           "at": "2026-12-01T02:14:38Z",
           "by": "build",
           "text": "Supervisor-Steer erhalten: keine weitere Beleg-Recherche, Werkzeug liegt als scripts/m11-enemy-zellframing-import.mjs (parametrisierter Klon + Humanoid-512-Kette), jetzt --probe --contacts."
+        },
+        {
+          "at": "2026-12-01T02:16:39Z",
+          "by": "build",
+          "text": "doing → review: Commit 6277005c. Beleg: ~/games/.evidence/m11-assets-zellframing-top6/k1-baseline.json — alle 6 Typen exakt auf der Briefing-Tabelle (±0). Doku-Korrektur: Briefing-Zeile nennt bog_rat 14/16, Job-Record/Claims nennen bogzombie 15/13; beide reproduziert, bog_rat hat kein Forge-done-Dir → importiert wird bogzombie (K4)."
         }
       ],
       "created": "2026-12-01T00:26:44Z",
-      "updated": "2026-12-01T02:14:38Z"
+      "updated": "2026-12-01T02:16:39Z"
     },
     {
       "id": 28878,
       "title": "m11-assets-zellframing-top6 K2: Import banshee + skeleton (menschlicher Pfad) mit Rand-Crop",
       "description": "[neu] Aus repost-Albedo (8x8-Kontaktbogen der done-Dirs, Pfad je Typ explizit im Skript+Sheet) gemeinsames Union-Bbox-Crop-Fenster + Rand (--margin 4) -> 96er-Zelle, cellPx 96 / 4x4 / 16 Zellen unveraendert. --probe --contacts muss 0/0 TOP/BOT zeigen; Bbox-Report je Zelle im JSON (kein Bildanteil verloren); sheet.json herleitung/quelle nachgezogen (Layout-Felder unveraendert). AK: 0/0 fuer beide Typen, tsc+gezielte Tests gruen, Beleg-JSON + Doku in Lane-Doc, ein Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T02:16:39Z",
+          "by": "build",
+          "text": "todo → doing: Start Import banshee+skeleton (512er-Kette + Union-Bbox-Rand-Crop)."
+        }
+      ],
       "created": "2026-12-01T00:26:44Z",
-      "updated": "2026-12-01T00:26:44Z"
+      "updated": "2026-12-01T02:16:39Z"
     },
     {
       "id": 28879,
