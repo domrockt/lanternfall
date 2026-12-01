@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30219,
+  "next": 30285,
   "cards": [
     {
       "id": 1,
@@ -48242,6 +48242,57 @@
       ],
       "created": "2026-12-01T04:48:50Z",
       "updated": "2026-12-01T05:08:03Z"
+    },
+    {
+      "id": 30280,
+      "title": "m11-render3d-aussenflaeche-tint K1: Vorher-Probe + Akzeptanzgrenzen",
+      "description": "scripts/m11-aussenflaeche-tint-probe.mjs rendert Overview-Pose (eye 136/100/64, fov 55) 1280x720, schreibt PNG+JSON: je Bildhaelfte (links/rechts) groesste gleichfarbige +/-3-Luma-Band (Anteil), distinkte 8-Bit-Farben mit Anteil >=0,02 %, Luma-Stddev, Kantendichte (Sobel-Proxy |Gx|+|Gy|>24). Akzeptanzgrenzen VOR der Messung in docs/lanes/m11-render3d-aussenflaeche-tint.md festgeschrieben. Vorher-JSON+PNG committet, bevor Fix beginnt. Abnahme: 0 JS-Fehler, Renderer != SwiftShader, Vorher-JSON mit allen 8 Zahlen je Haelfte im Commit.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T05:42:35Z",
+          "by": "build",
+          "text": "todo → doing: K1 start: Probe + Akzeptanzgrenzen vor Messung"
+        }
+      ],
+      "created": "2026-12-01T05:42:28Z",
+      "updated": "2026-12-01T05:42:35Z"
+    },
+    {
+      "id": 30281,
+      "title": "m11-render3d-aussenflaeche-tint K2: Aussenflaeche strukturieren (worldfield.ts)",
+      "description": "src/render3d/worldfield.ts: Aussenboden in 2-3 abstandsabhaengige Tint-Stufen zonieren (harte Kanten, bestehende VOID_FLOOR_TINT=0.85 bleibt erhalten), Kamm-/Klippensilhouetten auf den Aussenring (jagged, deterministisch), Nebelbank naeher an die Kante/dichter. Kein post.ts/terrain.ts/propsGltf.ts, keine Kamera-Pin-/Sim-/Balance-Aenderung. Abnahme: tsc rc=0, npx vitest run tests/render3d-kartenrand.test.ts tests/render3d-kulisse-kante-sued.test.ts gruen, Probe laeuft 0 JS-Fehler.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T05:42:28Z",
+      "updated": "2026-12-01T05:42:28Z"
+    },
+    {
+      "id": 30282,
+      "title": "m11-render3d-aussenflaeche-tint K3: Test Zonierung/Pins",
+      "description": "tests/render3d-aussenflaeche-tint.test.ts pinnt die reine Zonierungsfunktion (Monotonie/harte Stufen/Wertebereich, deterministisch, Palette-konform) und dass CAM_SETUP.overview unveraendert [136,100,64]/[78,0,64]/55 ist + VOID_FLOOR_TINT 0.85 + Aussenboden-Grenzen unveraendert. Abnahme: npx vitest run tests/render3d-aussenflaeche-tint.test.ts gruen, Test rot ohne Fix (Negativprobe dokumentiert).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T05:42:28Z",
+      "updated": "2026-12-01T05:42:28Z"
+    },
+    {
+      "id": 30283,
+      "title": "m11-render3d-aussenflaeche-tint K4: Nachher-Probe + Zahlen-Gate + AD",
+      "description": "Gleiche Probe --tag nachher. Gate: Anteil groesste Einheitsflaeche rechte Haelfte >=30 % kleiner, distinkte Farben (>=0,02 % Anteil) >=50 % mehr, Luma-Stddev rechte Haelfte >=50 % mehr (gegen Vorher-JSON). AD-Urteil gegen ZIELBILD >=4/5 (art-director), Belege in ~/games/.evidence + shots/abnahme/m11-aussenflaeche-tint-{vorher,nachher}-overview.png. Abnahme: alle 3 Gates erfuellt ODER begruendete, vorher dokumentierte Teil-Erfuellung; AD>=4/5.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T05:42:28Z",
+      "updated": "2026-12-01T05:42:28Z"
+    },
+    {
+      "id": 30284,
+      "title": "m11-render3d-aussenflaeche-tint K5: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-aussenflaeche-tint.md mit Vorher/Nachher-Zahlen, AD-Urteil, offenen Punkten; .lane-done im Worktree-Root. Abnahme: tsc rc=0, npm run build rc=0, volle Suite gruen, git status sauber (keine Hilfsordner), .lane-done committet.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-01T05:42:28Z",
+      "updated": "2026-12-01T05:42:28Z"
     }
   ]
 }
