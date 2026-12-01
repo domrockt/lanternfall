@@ -100,3 +100,34 @@ kausal NICHT aus `fx.ts`/`weaponsVfx.ts` stammen.
 Größenklasse (≥ 107 px vs. ≤ 12 px) ⇒ nach der vorab fixierten Regel ist K2 ein
 **dokumentiertes Ok ohne src-Edit** (kein `fx.ts`/`weaponsVfx.ts`-Eingriff).
 
+## K2 — Entscheidung: dokumentiertes Ok, KEIN src-Edit
+
+Die K1-Regel greift: V1–V4 PASS **und** V5 trennt FX (107–379 px) von der
+Strichel-Klasse (≤ 12 px, 97.6 % der Tracks). Damit ist der Bedarf „VFX-Strichel
+im Chaos dämpfen" **nicht belegt** — es gibt keine VFX-Strichel in der
+1–12-px-Klasse, die aus `fx.ts`/`weaponsVfx.ts` stammt.
+
+Zweite, unabhängige Quelle (Code-Vertrag, ohne Browser):
+
+| Quelle | Aussage |
+|---|---|
+| `WEAPON_VFX_SHOT_BASE_PX = 24` (weaponsVfx.ts:81) + `Math.max(sig.w, sig.h)` (Zeile 809) | kleinste Quad-Kante ist per Konstruktion ≥ 24 Referenz-px = 0.75 m ⇒ bei 116 px/m ≥ 87 px projiziert; kann nie ≤ 12 px sein |
+| `WEAPON_VFX_TTL_SHOT = 0.14` (Zeile 51), `FX_TTL.hit = 0.12` (fx.ts:91) | Blitz-Dauern, kein Standbild (V6) |
+| `git diff main -- src/render3d/fx.ts src/render3d/weaponsVfx.ts` | **leer** — diese Lane hat die Dateien nicht angefasst (Erhalt-Pflicht eingehalten) |
+| Chaos-Frame `fxState.quadKinds = [101]` | im Messframe nur Waffen-Signatur-Quads, keine HIT-Ringe live |
+
+**Konsequenz für den ursprünglichen Befund:** Die weißen/amber Strichel im
+*Spielgeschehen* stammen aus Prop-Facetten (Pilz-Kappen-Rims) und
+Gegner-Silhouetten (Knochen/Rim) — 925 + 158 von 1083 Tracks, Held 0. Dazu
+kommt der Zusatzbefund aus K1: der echte Spiel-Entry spawnt gar keine
+Waffen-VFX (`spawnWeaponFx` nur in `zielszene.ts`). Ein VFX-Strichel-Fix wäre
+hier ein Fix am falschen Ort — der richtige Hebel, falls die Prop-/Gegner-Rims
+stören, ist `env-artist`/`pixel-artist` (Props) bzw. `eliteRim`/Sprite-Rim,
+nicht die FX-Farb-SSOT.
+
+**Offener Folgebedarf (nicht diese Lane):** sobald Waffen-VFX im echten
+Game-Entry verdrahtet werden (`main.ts`, vgl. Backlog-Karte zur
+main.ts-Verkabelung), ist die Messung mit `--tag nachher2` zu wiederholen —
+dann sind HIT-Quads live und die Attribution ändert sich. Bis dahin bleibt
+`fx.ts`/`weaponsVfx.ts` unverändert (kein Risiko für die post-Lane-Gates).
+
