@@ -14,6 +14,7 @@
 //   node scripts/m11-enemy-zellframing-rest-b.mjs --import --margin 4
 //   node scripts/m11-enemy-zellframing-rest-b.mjs --contacts --tag nachher
 //   node scripts/m11-enemy-zellframing-rest-b.mjs --runtime
+//   node scripts/m11-enemy-zellframing-rest-b.mjs --ingame
 //
 // Exitcode: Probe/Import rc=2 solange ein Typ Kontakt > 0 hat.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -568,8 +569,7 @@ function loadAllAtlases() {
   return out;
 }
 
-// ---------- Laufzeit-Beleg (Renderer + 0 JS-Fehler + Atlanten im Pfad) ----------
-// Am gebauten dist messen: Renderer3D-Entry laden, rendererString lesen, alle
+// ---------- Laufzeit-Beleg (Renderer + 0 JS-Fehler + Atlanten im Pfad) ----------// Am gebauten dist messen: Renderer3D-Entry laden, rendererString lesen, alle
 // 7 atlas.png ueber den echten Laufzeitpfad dekodieren.
 async function runRuntime(args) {
   const { spawn } = await import("node:child_process");
@@ -639,6 +639,147 @@ async function runRuntime(args) {
   return result;
 }
 
+// ---------- In-Game-Beleg: 7 Typen im echten Renderer (K4) ------------------
+// Nutzt den vorhandenen Debug-Hook __lf3dBillboards.setInstanceOverride()
+// (Muster scripts/m11-nachtsilhouette-dof-probe.mjs): je Typ zwei gepinnte
+// Instanzen (Ring 3,0 m / 5,2 m um die Spieler-Pose, Azimute versetzt).
+// Sim-Zeit wird eingefroren (rAF-Timestamp konstant), damit nichts wegläuft.
+// Gate: Renderer != SwiftShader/Software, >= 4 der 7 Typen im Frustum, 0 JS-Fehler.
+const SIM_TYPE = { bog_rat: 0, witchling: 9, crow: 3, harpy: 19, knight: 18, wraith: 21, spider: 15 };
+
+async function runIngame(args) {
+  const { spawn } = await import("node:child_process");
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  const dist = expandHome(String(args.dist ?? "dist"));
+  const outPath = expandHome(String(args.out ?? `${EVIDENCE}/ingame.json`));
+  const shotPath = expandHome(String(args.shot ?? "shots/abnahme/m11-zellframing-rest-b-ingame.png"));
+  const port = 6990 + Math.floor(Math.random() * 90);
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", dist], { stdio: "ignore" });
+  const base = `http://127.0.0.1:${port}`;
+  const result = {
+    script: "scripts/m11-enemy-zellframing-rest-b.mjs",
+    lane: LANE,
+    mode: "ingame",
+    at: new Date().toISOString(),
+    dist,
+    entry: "render3d/index.html?res=host&mock=1 (Instance-Override, Zeit-Freeze)",
+    rendererString: null,
+    rendererValid: false,
+    placements: [],
+    visibleTypes: [],
+    jsErrors: [],
+    shot: shotPath,
+    pass: false,
+  };
+  let browser = null;
+  try {
+    for (let i = 0; i < 100; i++) {
+      try {
+        if ((await fetch(`${base}/render3d/index.html`)).ok) break;
+      } catch { /* noch nicht bereit */ }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    const { chromium } = require("playwright");
+    browser = await chromium.launch({ args: ["--use-angle=gles-egl", "--disable-background-timer-throttling"] });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on("pageerror", (e) => result.jsErrors.push(`pageerror: ${e}`));
+    page.on("console", (m) => {
+      if (m.type() !== "error") return;
+      if (/Failed to load resource|Atlas|Sheet|nicht ladbar/i.test(m.text())) return;
+      result.jsErrors.push(`console: ${m.text()}`);
+    });
+    await page.goto(`${base}/render3d/index.html?res=host&mock=1`, { waitUntil: "load", timeout: 30000 });
+    await page.waitForFunction(
+      () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
+      null,
+      { timeout: 25000 },
+    );
+    const settle = (f) => page.evaluate((n) => new Promise((res) => {
+      let i = 0;
+      const tick = () => (++i < n ? requestAnimationFrame(tick) : res(i));
+      requestAnimationFrame(tick);
+    }), f);
+    await settle(60);
+    result.rendererString = await page.evaluate("window.__lf3d.rendererString");
+    result.rendererValid = !/swiftshader|llvmpipe|software|basic render/i.test(result.rendererString ?? "");
+
+    // Zeit einfrieren (dt = 0) + Level-up-Panel wegräumen, damit der Frame steht.
+    await page.evaluate(() => {
+      if (!window.__lfProbeRealRaf) window.__lfProbeRealRaf = window.requestAnimationFrame.bind(window);
+      const realRaf = window.__lfProbeRealRaf;
+      const T = 100000.0;
+      window.requestAnimationFrame = (cb) => realRaf(() => cb(T));
+    });
+    await settle(3);
+    for (let i = 0; i < 40; i++) {
+      const open = await page.evaluate(() => window.__lf3d.levelup?.open?.() ?? false);
+      if (!open) break;
+      await page.evaluate(() => window.__lf3d.levelup.pick(0));
+      await settle(6);
+    }
+
+    // Spieler-Pose + Game-Kamera; 7 Typen auf zwei Ringen pinnen.
+    const placements = await page.evaluate((types) => {
+      const p = window.__lf3d.sight.player();
+      window.__lf3d.setResolution(1280, 720);
+      window.__lf3d.sight.setCamera("game");
+      window.__lf3d.sight.setPose(p.x, p.z);
+      const list = [];
+      const n = types.length;
+      types.forEach((t, i) => {
+        [3.0, 5.2].forEach((r, ring) => {
+          const a = (i / n) * Math.PI * 2 + (ring ? Math.PI / n : 0);
+          list.push({
+            x: +(p.x + Math.cos(a) * r).toFixed(3),
+            z: +(p.z + Math.sin(a) * r).toFixed(3),
+            type: t.type,
+            id: t.id,
+            facing: 0,
+            frame: 1,
+          });
+        });
+      });
+      window.__lf3dBillboards.setInstanceOverride(list);
+      return { pose: p, list };
+    }, TYPES.map((t) => ({ id: t.id, type: SIM_TYPE[t.id] })));
+    result.placements = placements.list.map(({ id, type, x, z }) => ({ id, type, x, z }));
+    await settle(6);
+
+    // Sichtbarkeit je Typ (Projektion, gleiche Kamera wie der Frame).
+    result.visibleTypes = await page.evaluate((list) => {
+      const T = window.__lf3dBillboardAtlasDebug.THREE;
+      const cam = window.__lf3dBillboardAtlasDebug.camera();
+      if (!cam) return [];
+      const v = new T.Vector3();
+      const seen = new Set();
+      for (const p of list) {
+        v.set(p.x, 1.0, p.z).project(cam);
+        if (v.z <= 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1) seen.add(p.id);
+      }
+      return [...seen];
+    }, placements.list);
+
+    mkdirSync(dirname(shotPath), { recursive: true });
+    await page.screenshot({ path: shotPath });
+  } catch (e) {
+    result.jsErrors.push(`fatal: ${e}`);
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    server.kill();
+  }
+  result.pass =
+    result.rendererValid &&
+    result.visibleTypes.length >= 4 &&
+    result.jsErrors.length === 0;
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, JSON.stringify(result, null, 1) + "\n");
+  console.log(
+    `Ingame: renderer=${result.rendererString} valid=${result.rendererValid} sichtbar=${result.visibleTypes.length}/7 [${result.visibleTypes.join(",")}] jsErrors=${result.jsErrors.length} pass=${result.pass} -> ${shotPath}`,
+  );
+  return result;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   let report = null;
@@ -653,8 +794,10 @@ async function main() {
     console.log(`Kontaktbogen: ${writeKontaktbogen(before, after, outPath)}`);
   } else if (args.runtime) {
     report = await runRuntime(args);
+  } else if (args.ingame) {
+    report = await runIngame(args);
   } else {
-    console.log("Modus fehlt: --probe | --import | --contacts | --runtime");
+    console.log("Modus fehlt: --probe | --import | --contacts | --runtime | --ingame");
     process.exitCode = 1;
   }
   if (report && !report.pass && !args.allowfail) process.exitCode = 2;
