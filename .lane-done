@@ -1,19 +1,13 @@
-m11-render3d-simsource-debug-spawn — Lane fertig (#32689-#32694)
+Lane m11-palette-fx-licht-gruppe (P7) — FERTIG, kein Rebake, Optik bitgleich.
 
-API: SimBindSource.debugSpawnEnemyNearPlayer(typ, n, seed) -> platziert
-(im Browser: window.__lf3dSimBind.debugSpawnEnemyNearPlayer).
-Eigener SeededRng (Wellen-Strom unangetastet), Ring 3-8 m um die Spielerpose,
-nur begehbare Zellen (CELL_WALKABLE, worldfield-Seed 1234), kein Tick-/Wellen-
-Eingriff; unbekannter Typ -> Error, n<=0 -> No-op.
-
-Messung (scripts/m11-debug-spawn-near-player-probe.mjs, ?sim=bind, Kamera game,
-1280x720, Seed 90210, fester Sim-Tick 15000, Level-Up-Modal weggeklickt):
-  VORHER  onScreen 13-15 / nearVisible 13-15 / nearWorld(<=9m) 7-9  (0 JS-Fehler)
-  NACHHER onScreen 27-29 / nearVisible 27-29 / nearWorld 21-24, placed 16/16
-Der #32282-Effekt "kein Gegner im Bild" war ein offenes Level-Up-Modal
-(verdeckt die Bildmitte), nicht fehlende Gegner - ehrlich dokumentiert.
-
-Gates: tsc rc=0, npm run build rc=0, npx vitest run 5659/5659 gruen (536 Dateien),
-Probe 0 JS-Fehler, Renderer Mesa Intel (RPL-S) (kein SwiftShader).
-Beleg: shots/abnahme/m11-debug-spawn-1280x720.png + K3-Test 7/7 (inkl. Wellen-RNG- + Seed-Drift-Pin).
-Doku: docs/lanes/m11-render3d-simsource-debug-spawn.md (API, Grenzen, Nutzung).
+Ziel (Option b, 14:30Z): FX-Licht = SSOT-Gruppe FX_LIGHT in src/palette.ts, max 10 Toene.
+Ergebnis: FX_LIGHT = 9 PAL-Indizes {12,13,16,17,18,19,20,21,22} + FX_LIGHT_MAX=10,
+Typ FxLightIndex; PAL/C unveraendert, +42 Zeilen rein additiv (nur palette.ts).
+Ausschluss begruendet: 14 emberShadow / 15 emberDark = Schatten/Material, kein Licht.
+Test tests/palette-fx-licht-gruppe.test.ts (4 Pins, Hex-Pin negativ geprueft).
+Gates: |dLuma|>2 = 0,00 % (<=0,5), lumaMean 64,34 == vorher, PNG-sha256 identisch,
+Mesa Intel RPL-S, 0 JS-Fehler, tsc rc=0, build rc=0, Suite 5656/5656 gruen.
+Mess-Befund: ?sim=bind streut 26,89 % -> Probe stoppt bei Tick 420 (deterministisch).
+Offen/fremd: v2-RGB-Konstanten (props.ts:254, water.ts:621, propsGltf.ts:1207) = Folge-Lane;
+Nutzung der Gruppe in v1-Aufrufstellen = Folgekarte. GAME.md-Satz in Lane-Doku K5.
+Commits: f7f2d8be1 (K1) b9abf5763 (K2) fbc7c2964 (K3) 6a7a75167 (K4).

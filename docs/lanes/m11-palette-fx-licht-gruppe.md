@@ -143,3 +143,39 @@ ist und von keinem Codepfad gelesen wird. Belege (nicht in git):
 `~/games/.evidence/m11-palette-fx-licht-gruppe/m11-palette-fx-licht-{before,after}.png|.json`
 (+ `-before2.*` als Determinismus-Beleg). Abnahme-Bilder in git:
 `shots/abnahme/m11-palette-fx-licht-before.png`, `…-after.png`.
+
+---
+
+## K5 — GAME.md-Satz zur Übernahme beim Merge
+
+Beim Merge in `GAME.md` (Abschnitt „Einheitliche Palette", heute Zeilen 93–94) einzusetzen —
+**1–2 Zeilen, wörtlich übernehmbar**:
+
+> **FX-Licht** (Glow-Kern, Halo, Funke, Beam, Punktlicht, Rim) nutzt ausschließlich die
+> Gruppe `FX_LIGHT` in `src/palette.ts` — maximal 10 Töne als PAL-Indizes (aktuell 9:
+> 12/13/16–22; 14/15 sind Schatten-/Materialtöne). Kein Rebake, kein Tuning: neue
+> FX-Licht-Farben nur über diese Gruppe.
+
+## Offene Punkte / Befunde (nicht gefixt, bewusst)
+
+1. **v2-Pfad ist nicht PAL-/FX_LIGHT-gebunden.** `src/render3d/**` führt eigene
+   RGB-Konstanten: `props.ts:254 PROP_PILZ_EMISSIVE=0x59ffe6`, `water.ts:621
+   MUSHROOM_MIRROR_COLOR`, `propsGltf.ts:1207 PROP_GEROELL_LICHT={3.2,3.5,3.9}`,
+   `lights.ts:266 GLOW_SCREEN_BLEND`; sauber dagegen `lights.ts:387
+   FIREFLY_LIGHT_COLOR = PAL[C.amber]`. Ein v2-SSOT wäre eine eigene Lane (diese Dateien
+   sind hier tabu). Zeile in `~/.dispatch/requests.md` (2026-12-01T15:20Z).
+2. **Nutzung nachziehen (Folgekarte).** `FX_LIGHT` ist SSOT, aber die v1-Aufrufstellen
+   (CombatSystem/ChestSystem/DamageNumbers/death.ts/render3d-lights/pickups) referenzieren
+   weiterhin `PAL[C.x]` direkt. Ein Umstellen auf `FX_LIGHT` ist Verhaltens-null, berührt aber
+   fremde Dateien → nicht in dieser Lane.
+3. **Mess-Vorrichtung:** `?sim=bind` ist ohne Uhr-Stopp **nicht** diff-fähig (26,89 % der
+   Pixel streuten zwischen zwei Läufen desselben Codes). Wer künftig „Optik unverändert"
+   belegen will, muss den Tick fixieren (`--frames`, virtuelle 60-Hz-Uhr in
+   `scripts/m11-palette-fx-licht-gruppe.mjs`).
+
+## Bilanz
+
+- Ein Commit je Karte: `f7f2d8be1` (K1) · `b9abf5763` (K2) · `fbc7c2964` (K3) · `6a7a75167` (K4).
+- `src/palette.ts` +42 Zeilen additiv, `PAL`/`C` unverändert; nur 1 src-Datei angefasst
+  (Briefing-Tabu eingehalten: kein `public/v2/**`, kein Rebake, `GAME.md` unverändert).
+- Optik **bitgleich** (PNG-sha256 identisch), alle Gates grün.
