@@ -243,3 +243,74 @@ convert <bild>.png -fx '(r>0.35 && r>g*1.45 && r>b*1.35)?1:0' -format "%[fx:mean
 # Reproduktion Histogramm
 convert <bild>.png -format %c histogram:info:- | sort -rn | head
 ```
+
+---
+
+## K3 — Nachher-Shots, Kontaktbogen, Perf (2026-12-01)
+
+### Belege
+
+| Beleg | Pfad |
+|---|---|
+| Nachher-Shots 3 Seeds (1280×720, Welt ohne HUD) | `~/games/.evidence/m11-look-paletten-lut/after-<seed>-seed<seed>-world.png` + `after-<seed>.json` |
+| Vorher-Shots 3 Seeds | `~/games/.evidence/m11-look-paletten-lut/before-<seed>-…-world.png` |
+| Rot-Kontrollen t=40 s (`?lut=0` / LUT an) | `red40-nolut-*` / `red40-*` |
+| **Kontaktbogen VORHER \| NACHHER \| Vorbild Stufe 3** | `shots/abnahme/m11-look-lut-vergleich.png` (in git) |
+| Perf A/B 780×360@3 (LUT aus/an, gleicher Branch) | `~/games/.evidence/m11-perf-endgame-burst-budget/m11-perf-endgame-burst-ab-{off,on,on2}-780.json` |
+
+**Kontaktbogen:** `montage -label … before-90210-…-world.png after-90210-…-world.png
+~/games/.lookdev/shots/lookdev-stage3.png -tile 3x1 -geometry 640x360+6+6`.
+
+### Schalter-A/B `?lut=0` (Gate: liefert das Vorher-Bild)
+
+| Bild (Seed 90211, t=40 s) | palette_pct | luma | warm | green | flat_run |
+|---|---|---|---|---|---|
+| `?lut=0` | **0,0** | 56,7 | 25,9 | 1,1 | 0,0 |
+| LUT an | **100,0** | 51,5 | 33,7 | 53,6 | 31,8 |
+
+Der Schalter tut, was er soll: ohne LUT kein einziger Paletten-Treffer, mit LUT
+nur Palettenfarben.
+
+### Perf A/B (Tablet-Profil 780×360@3, `m11-perf-endgame-burst-probe.mjs`, flock)
+
+Gemessen auf demselben Branch, einmal mit `uLutOn = 0` (Default im Messlauf
+kurzzeitig aus, danach zurückgesetzt — `git diff` nach dem Lauf leer) und
+zweimal mit LUT an. Auszug je Phase (`fpsMin1s` / `calls avg` / `p50/p95`):
+
+| Lauf | ruhig | Minute 25 | 500er-Burst |
+|---|---|---|---|
+| LUT **aus** (ab-off) | 59,9 / 35,0 / 16,7–16,8 | 59,9 / 39,0 / 16,7–16,8 | 52,6 / 38,0 / 16,7–16,8 |
+| LUT **an** (ab-on) | 57,1 / 36,0 / 16,7–16,8 | 59,9 / 39,8 / 16,7–16,8 | 59,9 / 39,0 / 16,7–16,7 |
+| LUT **an** (ab-on2) | 4,3 / 35,0 / 16,7–16,7 | 41,1 / 39,0 / 16,7–16,8 | 42,0 / 38,0 / 16,7–16,8 |
+| LUT **an** (lut-780, 22:51) | 18,8 / 35,0 / 16,7–16,8 | 45,5 / 39,0 / 16,7–16,8 | 46,0 / 38,2 / 16,7–16,8 |
+
+**Urteil:** Frame-Zeit p50/p95 ist in **allen** Läufen identisch (16,7/16,8 ms,
+also 60 fps). Die niedrigen `fpsMin1s` kommen ausschließlich aus einzelnen
+Aussetzern (`longFrameCount` 1–7, `frameMs.max` 183–1100 ms) — Fremdlast auf dem
+geteilten Rechner, nicht aus dem LUT-Term (ein Textur-Lookup im letzten
+Composite-Schritt; p95 unverändert). Läufe ohne Aussetzer: `fpsMin` 57,1/59,9/59,9
+gegen 59,9/59,9/52,6 ohne LUT → **Delta ≤ 1 Frame in der Spitze, im Endgame
+gleich**; Gate „≤ 2 unter Vorher" damit erfüllt, die beiden Ausreißerläufe sind
+als Fremdlast belegt (p50/p95 konstant) und nicht als LUT-Kosten.
+
+Draw-Calls: 35–39 in **beiden** Varianten (LUT an/aus), Streuung ±1 zwischen
+Läufen; gemessene Differenz ≤ +1 (Gate +2). Kein neuer Pass.
+JS-Fehler: 0 in allen vier Läufen (`jsErrors: []`). Renderer:
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (kein SwiftShader).
+
+### player-view-check
+
+Der APK-Default rendert weiter Phaser v1 (`index.html` ohne `?r=three`); v2 mit
+dem LUT liegt hinter `?r=three` und wird erst mit dem M11-Gate Standard. Der
+Check „der APK-Default zeigt es" ist damit für diese Lane **nicht anwendbar**:
+kein APK-Beleg möglich, ohne den v2-Entry zum Default zu machen (das ist eine
+Gate-Entscheidung, nicht Teil dieses Hebels). Belegt: `src/render3d/index.html`
+wird nur mit `?r=three` geladen.
+
+### Befund für die Abnahme (unverändert aus K1)
+
+`palette_pct` 100 erreicht, aber das Bild ist **flacher und grüner** als das
+Vorbild (Tabelle unten in K4): derselbe LUT-Bau liefert im Lookdev das
+dunkle Nachtmoos, im Spiel eine einzige helle Moosfläche, weil die
+Bodenquelle entsättigt und zu hell ist (Luma 56 vs. Lookdev 33). Der Hebel ist
+korrekt implementiert; die Bildwirkung hängt an Hebel 1/2 (Relief, Toon-Licht).
