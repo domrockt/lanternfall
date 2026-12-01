@@ -499,8 +499,16 @@ export const postTimeHook = {
   rewardRadius: 0,
   rewardCenterX: 0.5,
   rewardCenterY: 0.5,
+  /** Truhen-Closeup-Belichtungsband (K2 dieser Lane) — Beleg-Felder. */
+  chestExpoOn: 0,
+  chestExpoRadius: 0,
+  chestExpoCenterX: 0.5,
+  chestExpoCenterY: 0.5,
+  chestExpoKeep: 0,
   /** Laufzeit-Schalter (A/B im selben Build; ?rewardband=0 setzt den Default). */
   setRewardBandEnabled: null as ((on: boolean) => void) | null,
+  /** Laufzeit-Schalter des Closeup-Bands (A/B im selben Build). */
+  setChestExpoEnabled: null as ((on: boolean) => void) | null,
 };
 
 /** Probe-Override `?daynight=<simSeconds>` — friert die Kurve für Belege (null = live). */
@@ -761,6 +769,73 @@ function resolveRewardBandEnabled(): boolean {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Truhen-Closeup-Belichtungsband (Lane m11-render3d-chest-closeup-exposure K2)
+// ---------------------------------------------------------------------------
+// Befund (#31018, K1 dieser Lane, ~/games/.evidence/
+// m11-render3d-chest-closeup-exposure/vorher/): im GEPOSTETEN Truhen-Closeup
+// liegt der Kontaktschatten unter der Truhe auf dem Exposure-Deckel 216/217
+// (= 255 × NIGHT_EXPOSURE 0,85) und die Truhe ist eine cremefarbene Fläche
+// (Holz-Median 196-201 Luma, Sättigung 0,24-0,35) — der additive ADD-Bloom des
+// Öffnungs-Bursts wäscht die ganze Truhe, der Schatten wird von derselben
+// Addition auf den Deckel gehoben. Ursache ist der Post-Composite (nicht
+// chest.ts, dort ist die Geometrie abgenommen).
+//
+// Hebel: EIN szenen-/reward-gebundenes BAND um die Truhe. KEIN globales
+// Mittelband — die Vor-Entscheidung `m11-render3d-post-chest-headroom` hat
+// gemessen, dass ein globales Band lumaStd 69,3 → 53,0 kostet (abgelehnt).
+// Das Band ist nur aktiv, wenn ALLE Bedingungen gelten:
+//   1. Truhe im Reward-Fenster (offene Zelle oder Öffnungs-Glow — dieselbe
+//      Bindung wie REWARD_BAND über `rewardWindowInstance`),
+//   2. die Truhe PROJIZIERT im Closeup-Fenster (Höhe ≥ closeupMinHeightUv),
+//   3. der Schalter ist an (`?chestexpo=0` ist der A/B-Beleg, Default an).
+// Im Band wird das Bloom-Additiv zurückgenommen (`bloomCut`) und die lineare
+// Belichtung gesenkt (`gain`): der Deckel-Wash WAR der Bloom, der Schatten kam
+// von derselben Addition. Ausserhalb des Bands ist die Maske exakt 0 ⇒
+// Composite bytegleich (Normalszene und Spiel-Frame bleiben unberührt).
+//
+// Werte EINMAL hergeleitet (kein Werteloop): 0,82 linear entspricht bei
+// sRGB-Luma ≈ 216 einem Rückgang von ≈ 50 Luma (sRGB-Kennlinie) — die in K1
+// gemessene Deckel-Distanz; bloomCut 0,75 nimmt dem Band den weissen
+// Bloom-Schleier und lässt 25 % Glanz (die Truhe bleibt beleuchtet).
+export const CHEST_EXPO = {
+  /** Band aktiv erst ab dieser projizierten Truhenhöhe (UV der Bildhöhe).
+   *  K1: Closeup ≈ 0,39-0,41 · Spiel-Kamera ≈ 0,05 (Truhe ~40 px / 720). */
+  closeupMinHeightUv: 0.18,
+  /** Band-Radius = radiusScale × halbe projizierte Truhenhöhe (y-UV). */
+  radiusScale: 1.15,
+  /** Weicher Rand (Anteil des Radius). */
+  softEdge: 0.35,
+  /** Anteil des Bloom-Additivs, der im Band entfernt wird (0..1). */
+  bloomCut: 0.75,
+  /** Linearer Belichtungs-Gain im Band (1 = unverändert). */
+  gain: 0.82,
+  /** Radius-Klemmen (UV, y-Achse) — Truhe zu weit weg/ausserhalb = kein Band. */
+  minRadiusUv: 0.02,
+  maxRadiusUv: 0.55,
+  /** Screen-Marge: Truhe bis 25 % ausserhalb des Bildes zählt noch. */
+  screenMargin: 0.25,
+} as const;
+
+/** Closeup-Fenster (rein, testbar): 1 = die Truhe ist groß genug (Closeup). */
+export function chestExpoWindow(heightUv: number): number {
+  return heightUv >= CHEST_EXPO.closeupMinHeightUv ? 1 : 0;
+}
+
+/** Band-Maske (rein): Reward-Fenster UND Closeup-Fenster UND Schalter. */
+export function chestExpoBand(rewardOn: number, heightUv: number, enabled = true): number {
+  return enabled && rewardOn > 0 && chestExpoWindow(heightUv) > 0 ? 1 : 0;
+}
+
+/** `?chestexpo=0` = Band aus (A/B-Beleg im selben Build); Default an. */
+function resolveChestExpoEnabled(): boolean {
+  try {
+    return new URLSearchParams(location.search).get("chestexpo") !== "0";
+  } catch {
+    return true;
+  }
+}
+
 /** Query-Param `?bloom=0|1` — Beleg-Override (Muster `?dof=0`): Bloom-Pass für
  * Vorher/Nachher-Belege. null = Normalbetrieb (an). */
 function resolveBloomOverride(): boolean | null {
@@ -929,6 +1004,9 @@ uniform float uBloomMaskOn;   // Bloom-Pool-Maske: Schalter (1 = an, 0 = bitglei
 uniform vec2 uRewardCenter;   // Reward-Band: Screen-UV der Truhen-Mitte
 uniform float uRewardRadius;  // Reward-Band: UV-Radius (y-Achse), 0 = aus
 uniform float uRewardOn;      // Reward-Band: 1 = Truhe im Reward-Fenster, sonst 0
+uniform vec2 uChestExpoCenter;  // Closeup-Band: Screen-UV der Truhen-Mitte
+uniform float uChestExpoRadius; // Closeup-Band: UV-Radius (y-Achse), 0 = aus
+uniform float uChestExpoOn;     // Closeup-Band: 1 = Truhe im Closeup-Reward-Fenster
 varying vec2 vUv;
 
 float hash12(vec2 p) {
@@ -962,6 +1040,20 @@ void main() {
   float poolMask = (1.0 - smoothstep(${BLOOM_POOL_R_IN.toFixed(5)}, ${BLOOM_POOL_R_OUT.toFixed(5)}, poolD)) * uBloomMaskOn;
   bloomAdd *= mix(vec3(1.0), vec3(uBloomPoolKeep), poolMask);
   color += bloomAdd;
+
+  // Truhen-Closeup-Belichtungsband (K2 dieser Lane, Kommentar bei CHEST_EXPO):
+  // NUR im Reward-Fenster UND Closeup (uChestExpoOn). Das Bloom-Additiv wird
+  // zurückgenommen — der Deckel-Wash IST der additive Burst-Glow — und die
+  // lineare Belichtung gesenkt: der Exposure-Deckel 0,85 (216) hatte
+  // Kontaktschatten und Holz auf EINE Fläche gedrückt. cbMask = 0 ⇒ color und
+  // bloomAdd unverändert (Normalszene/Spiel-Frame bytegleich).
+  float cbD = length((vUv - uChestExpoCenter) * vec2(uTexel.y / uTexel.x, 1.0));
+  float cbInner = uChestExpoRadius * ${(1 - CHEST_EXPO.softEdge).toFixed(2)};
+  float cbMask = (1.0 - smoothstep(cbInner, uChestExpoRadius, cbD)) * uChestExpoOn;
+  if (cbMask > 0.0) {
+    color -= bloomAdd * (cbMask * ${CHEST_EXPO.bloomCut.toFixed(2)});
+    color *= mix(vec3(1.0), vec3(${CHEST_EXPO.gain.toFixed(2)}), cbMask);
+  }
 
   // linear → sRGB (Szene wurde linear in die RT gerendert). K2 dieser Lane:
   // HYBRID-Encode — echter sRGB-Piecewise für helle Linearwerte (≥
@@ -1157,6 +1249,8 @@ export class PostPipeline {
   private readonly dayNight: DayNightSample = { exposure: NIGHT_EXPOSURE, tintR: 1, tintG: 1, tintB: 1, dawnK: 0 };
   /** Reward-Band (K2): Beleg-Override ?rewardband=0 (A/B im selben Build). */
   private rewardBandEnabled = resolveRewardBandEnabled();
+  /** Truhen-Closeup-Belichtungsband (K2 dieser Lane): Default an, ?chestexpo=0 = A/B. */
+  private chestExpoEnabled = resolveChestExpoEnabled();
   /** Gecachtes Bühnen-Objekt der Truhe (scene-Objekt "chest", InstancedMesh). */
   private chestMesh: THREE.Object3D | null = null;
   /** Lookup-Drossel: getObjectByName nur alle N Frames, solange nichts da ist. */
@@ -1200,6 +1294,8 @@ export class PostPipeline {
     // dieselbe Objektidentität wie postTimeHook → Live-Feldzugriffe der Probe.
     // K2 dieser Lane: zusätzlich der Reward-Band-Schalter (A/B im selben Build).
     postTimeHook.setRewardBandEnabled = (on: boolean) => this.setRewardBandEnabled(on);
+    postTimeHook.setChestExpoEnabled = (on: boolean) => this.setChestExpoEnabled(on);
+    postTimeHook.chestExpoKeep = CHEST_EXPO.bloomCut;
     try {
       (window as unknown as Record<string, unknown>).__lf3dPost = postTimeHook;
     } catch {
@@ -1285,6 +1381,11 @@ export class PostPipeline {
         uRewardCenter: { value: new THREE.Vector2(0.5, 0.5) },
         uRewardRadius: { value: 0.0 },
         uRewardOn: { value: 0.0 },
+        // Truhen-Closeup-Belichtungsband (K2 dieser Lane): Default aus
+        // (Maske 0 = bitgleich); je Frame aus der Truhen-Bühne gesetzt.
+        uChestExpoCenter: { value: new THREE.Vector2(0.5, 0.5) },
+        uChestExpoRadius: { value: 0.0 },
+        uChestExpoOn: { value: 0.0 },
       },
       depthTest: false,
       depthWrite: false,
@@ -1313,6 +1414,24 @@ export class PostPipeline {
 
   get isRewardBandEnabled(): boolean {
     return this.rewardBandEnabled;
+  }
+
+  /** Truhen-Closeup-Belichtungsband an/aus (K2 dieser Lane): A/B-Schalter
+   *  (`?chestexpo=0` setzt den Default, Laufzeit über __lf3dPost). Aus =
+   *  Maske sofort 0 (bytegleich zum Bestand). */
+  setChestExpoEnabled(on: boolean): void {
+    this.chestExpoEnabled = on;
+    if (!on) {
+      (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms.uChestExpoOn.value = 0.0;
+      postTimeHook.chestExpoOn = 0;
+      postTimeHook.chestExpoRadius = 0;
+      postTimeHook.chestExpoCenterX = 0.5;
+      postTimeHook.chestExpoCenterY = 0.5;
+    }
+  }
+
+  get isChestExpoEnabled(): boolean {
+    return this.chestExpoEnabled;
   }
 
   /**
@@ -1345,7 +1464,17 @@ export class PostPipeline {
     let cx = 0.5;
     let cy = 0.5;
     let radius = 0;
-    const mesh = this.rewardBandEnabled ? this.findChestMesh(scene) : null;
+    // Die Truhen-Bühne wird auch für das Closeup-Band gebraucht (auch wenn
+    // das Reward-Band aus ist) — ein Lookup, zwei Verbraucher.
+    const mesh = this.rewardBandEnabled || this.chestExpoEnabled
+      ? this.findChestMesh(scene)
+      : null;
+    // Closeup-Band (K2 dieser Lane): gleiche Bindung/Platzierung wie das
+    // Reward-Band, zusätzlich die projizierte Truhenhöhe als Closeup-Gate.
+    let expoOn = 0;
+    let expoCx = 0.5;
+    let expoCy = 0.5;
+    let expoRadius = 0;
     if (mesh && mesh.isInstancedMesh) {
       const dataAttr = mesh.geometry.getAttribute("aData") as
         | THREE.InstancedBufferAttribute
@@ -1370,6 +1499,8 @@ export class PostPipeline {
         const bb = geo.boundingBox;
         if (bb) {
           this.rbMat.fromArray(arr, o).multiply(mesh.matrixWorld);
+          let ndcMinY = Infinity;
+          let ndcMaxY = -Infinity;
           for (let c = 0; c < 8; c++) {
             this.rbLocal.set(
               c & 1 ? bb.max.x : bb.min.x,
@@ -1380,6 +1511,8 @@ export class PostPipeline {
             this.rbNdc[c * 3] = this.rbCenter.x;
             this.rbNdc[c * 3 + 1] = this.rbCenter.y;
             this.rbNdc[c * 3 + 2] = this.rbCenter.z;
+            if (this.rbCenter.y < ndcMinY) ndcMinY = this.rbCenter.y;
+            if (this.rbCenter.y > ndcMaxY) ndcMaxY = this.rbCenter.y;
           }
           const view = rewardBandView(this.rbNdc, 8, this.height / this.width, this.rbView);
           if (view.on === 1) {
@@ -1387,6 +1520,14 @@ export class PostPipeline {
             cx = view.cx;
             cy = view.cy;
             radius = view.radius;
+            // Projizierte Höhe in UV (NDC −1..1 → 0..1) gegen das Closeup-Gate.
+            const heightUv = (ndcMaxY - ndcMinY) * 0.5;
+            if (chestExpoBand(1, heightUv, this.chestExpoEnabled) > 0) {
+              expoOn = 1;
+              expoCx = view.cx;
+              expoCy = view.cy;
+              expoRadius = radius;
+            }
           }
         }
       }
@@ -1398,6 +1539,13 @@ export class PostPipeline {
     postTimeHook.rewardRadius = radius;
     postTimeHook.rewardCenterX = cx;
     postTimeHook.rewardCenterY = cy;
+    uniforms.uChestExpoOn.value = expoOn;
+    (uniforms.uChestExpoCenter.value as THREE.Vector2).set(expoCx, expoCy);
+    uniforms.uChestExpoRadius.value = expoRadius;
+    postTimeHook.chestExpoOn = expoOn;
+    postTimeHook.chestExpoRadius = expoRadius;
+    postTimeHook.chestExpoCenterX = expoCx;
+    postTimeHook.chestExpoCenterY = expoCy;
   }
 
   /** Bloom-Pool-Maske an/aus (K3 dieser Lane; Qualitätsstufen-Muster setDofEnabled;
