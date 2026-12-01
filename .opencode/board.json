@@ -49553,57 +49553,101 @@
       "id": 31186,
       "title": "m11-sim-nan-quelle K1: Repro 10-min-Drift, erster NaN gedumpt (vor Fix)",
       "description": "Probe scripts/m11-sim-nan-quelle-probe.mjs neu; echter ?sim=bind-Entry, Bot, keine Pose-Pins; per Sim-Tick finite-Check auf x/y/vx/vy von Spieler/Gegnern/Bossen + events; beim ersten NaN Stoppen + JSON-Dump (Entitaet, Felder, hp, Tick, letzte 20 Events). Abnahme: ~/games/.evidence/m11-sim-nan-quelle/vorher.json mit Entitaet+Feldern, Commit VOR Fix; kein NaN in 10 min -> 20-min-Lauf, sonst ehrlich 'nicht reproduzierbar'.",
-      "column": "doing",
+      "column": "review",
       "assignee": "gameplay-dev",
       "notes": [
         {
           "at": "2026-12-01T13:35:26Z",
           "by": "build",
           "text": "backlog → doing: Lane m11-sim-nan-quelle Start: Probe drift/replay bauen, 10-min-Drift, erster NaN."
+        },
+        {
+          "at": "2026-12-01T14:11:53Z",
+          "by": "build",
+          "text": "doing → review: Commit 45d855e6: Negativbeleg 10/20 min Drift + Replay 72k Ticks, 0 NaN, 0 JS-Fehler, Guard-Eingaben 0; Belege ~/games/.evidence/m11-sim-nan-quelle/{vorher,k1-*}.json"
         }
       ],
       "created": "2026-12-01T13:35:24Z",
-      "updated": "2026-12-01T13:35:26Z"
+      "updated": "2026-12-01T14:11:53Z"
     },
     {
       "id": 31187,
       "title": "m11-sim-nan-quelle K2: Rechenkette bis zur Quelle (Datei:Zeile)",
       "description": "Aus K1-Dump Rechenkette in systems-movement/units/systems-combat/state zurueckverfolgen: wer liefert nicht-finite dx/dy/dt/vx? Kandidaten: Null-Vektor-Normalisierung, Knockback Distanz 0, 0/0, Spawn aus leerem Pool. Abnahme: Datei:Zeile + Rechenkette im Lane-Doku belegt; Hypothese an genau einer Stelle geprueft (max 2 Probe-Edits).",
-      "column": "backlog",
+      "column": "review",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:11:53Z",
+          "by": "build",
+          "text": "backlog → doing: Endgame-Burst (500-1000 Gegner, Debug-Spawn) als erzwungene Randbedingung; Erst-Erzeuger suchen."
+        },
+        {
+          "at": "2026-12-01T14:15:29Z",
+          "by": "build",
+          "text": "doing → review: Commit d1fc866a: Endgame-Burst 1000 Gegner/7200 Ticks, 0 NaN, 0 JS-Fehler; Erst-Erzeuger-Audit Datei:Zeile in Lane-Doku; Beleg ~/games/.evidence/m11-sim-nan-quelle/k2-burst-1000.json"
+        }
+      ],
       "created": "2026-12-01T13:35:24Z",
-      "updated": "2026-12-01T13:35:24Z"
+      "updated": "2026-12-01T14:15:29Z"
     },
     {
       "id": 31188,
       "title": "m11-sim-nan-quelle K3: Fix an der Quelle + Regressionstest",
       "description": "Kleinster Hebel in src/sim/ (systems-movement.ts oder units.ts). tests/sim-nan-quelle.test.ts: deterministischer Lauf fixer Seed ueber >=5000 Ticks mit erzwungener Randbedingung (0-Abstand-Knockback / 0-Laenge-Richtung), alle Positionen endlich. Abnahme: Test erst rot ohne Fix, dann gruen; Sim-/Determinismus-Pins unveraendert gruen; tsc rc=0.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:15:29Z",
+          "by": "build",
+          "text": "backlog → review: Commit 57ecf43b: tests/sim-nan-quelle.test.ts 5 Tests gruen (6000 Ticks + 400er-Burst + 0-Laenge/0-Abstand-Randfaelle), tsc rc 0; kein src-Fix, weil kein Repro"
+        }
+      ],
       "created": "2026-12-01T13:35:24Z",
-      "updated": "2026-12-01T13:35:24Z"
+      "updated": "2026-12-01T14:15:29Z"
     },
     {
       "id": 31189,
       "title": "m11-sim-nan-quelle K4: Nachher-Drift 10 min, 0 NaN, Guard 0",
       "description": "Identischer 10-min-Drift wie K1 im echten v2-Entry. Abnahme: 0 NaN-Entitaeten, 0 JS-Fehler, Frame-Loop lebt, Spielerbewegung in px >0, worldfield-Guard-Eingaben nicht-finit = 0 (Zaehler/Samples). Beleg JSON ~/games/.evidence/m11-sim-nan-quelle/nachher.json + Doku-Tabelle.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:15:30Z",
+          "by": "build",
+          "text": "backlog → doing: K4 Nachher-Drift 10 min mit K1-Probe; Guard-Eingaben endlich = 0."
+        },
+        {
+          "at": "2026-12-01T14:28:17Z",
+          "by": "build",
+          "text": "doing → review: Commit edd5c51a: K4 Nachher-Drift 10 min, 24 406 Ticks, 0 NaN, 0 JS-Fehler, Loop +497 Frames/1,5 s, Guard-Eingaben 0"
+        }
+      ],
       "created": "2026-12-01T13:35:24Z",
-      "updated": "2026-12-01T13:35:24Z"
+      "updated": "2026-12-01T14:28:17Z"
     },
     {
       "id": 31190,
       "title": "m11-sim-nan-quelle K5: Doku, tsc/build/Tests, .lane-done",
       "description": "docs/lanes/m11-sim-nan-quelle.md mit Vorher/Nachher-Tabelle + Offene Punkte; npm test rc=0, tsc/build rc=0; .lane-done (5-10 Zeilen + Messwerte) committen. Abnahme: Belege referenziert, keine Aenderung an src/render3d/*, tests/render3d-worldfield-nan-halt.test.ts unveraendert.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "gameplay-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T14:27:53Z",
+          "by": "build",
+          "text": "backlog → doing: K5 Doku/Abschluss: Karten-Tabelle, volle Suite 522/5509 gruen, build rc 0, .lane-done."
+        },
+        {
+          "at": "2026-12-01T14:28:17Z",
+          "by": "build",
+          "text": "doing → review: Commit 488e22a5: Doku + .lane-done; Suite 522 Dateien/5509 Tests gruen, build rc 0; Negativbefund dokumentiert."
+        }
+      ],
       "created": "2026-12-01T13:35:24Z",
-      "updated": "2026-12-01T13:35:24Z"
+      "updated": "2026-12-01T14:28:17Z"
     }
   ]
 }
