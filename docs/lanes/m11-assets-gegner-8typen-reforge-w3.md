@@ -56,7 +56,8 @@ mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | horror | H | 1 | 20261201-124651-horror-5390 | done | 1,61 | (K3) | | offen |
 | wolf | W | 1 | 20261201-125812-wolf-7f77 | done | 61,60 | (K3) | | offen |
 | toad | W | 1 | 20261201-130352-toad-1600 | done | 89,32 | (K3) | | offen |
-| bomber | W | 1 | | | | | | – |
+| bomber | W | 1 | 20261201-130908-bomber-a192 | failed | – | – | technisch: RuntimeError step 'animated' (Rig, animate exit 1) | – |
+| bomber | W | 2 | | | | | Hebel: image = Konzept v3 (AD) | – |
 | treant | W | 1 | | | | | | – |
 | centipede | W | 1 | | | | | | – |
 
@@ -78,7 +79,7 @@ Gruppe H kein `rigged`; `qa.pin_share_pct` hier eintragen (< 45,99 = Warnsignal,
 | mudling | 20261201-125135-mudling-bd19 | done | 362 | nein (hover) | 63,39 | 2216x2216 (277 px/Zelle) | |
 | wolf | 20261201-125812-wolf-7f77 | done | 307 | ja (rigged 99,9 s / animated 4,9 s) | 61,60 | 2232x2232 (279 px/Zelle) | |
 | toad | 20261201-130352-toad-1600 | done | 282 | ja (rigged 56,6 s / animated 4,9 s) | 89,32 | 2448x2448 (306 px/Zelle) | |
-| bomber | | | | | | | |
+| bomber | 20261201-130908-bomber-a192 (A1) | failed | | | | | step 'animated' exit 1 -> Anlauf 2 mit image |
 | treant | | | | | | | |
 | centipede | | | | | | | |
 

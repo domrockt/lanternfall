@@ -1,16 +1,12 @@
 {
  "name": "bomber",
  "kind": "character",
- "description": "A chibi-like small mushroom-person standing upright on two short stubby legs: a plump rounded ember-brown stem body (#7A331A) with two small glowing pale-amber eyes, one broad flame-orange mushroom cap (#CF6B26) with a darker orange rim and a bright spore bump on top, short arms with small hands held away from the body, the whole silhouette simple and closed, clean flat colors with three distinct shading tones, thick solid outlines, bold simple silhouette, in A-pose facing the camera, full body visible, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "image": "/home/ai/games/.assetforge/done/20261201-123612-bomber-konzept-cc7f/bomber-konzept_v3.png",
  "move": "walk",
  "px": 512,
  "dirs": 8,
  "frames": 8,
  "elev": 35,
- "pin_colors": [
-  "#7A331A",
-  "#CF6B26"
- ],
- "konzept_bild": "/home/ai/games/.assetforge/done/20261201-123612-bomber-konzept-cc7f/bomber-konzept_v3.png",
- "_lane": "m11-assets-gegner-8typen-reforge-w3 K1/K2 Anlauf 1: Schmiede-Figur aus der vom art-director gewaehlten Konzeptvariante (konzept_bild). Gruppe H = move hover (rig-frei, fusslos, finish 20000) nach wisp.json; Gruppe W = move walk, aufrecht-Chibi-Muster bog-rat.json/spider.json, kein advanced.height_m. Pins = Palette-Hex aus src/palette.ts, Rollen aus <typ>-prop.json. Hoehe kommt aus HEIGHT_M des Import-Skripts."
+ "pin_colors": ["#7A331A", "#CF6B26"],
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2: Anlauf 1 (20261201-130908-bomber-a192, description + konzept_bild) scheiterte technisch im Schritt 'animated' (Rig, RuntimeError animate exit 1) - kein AD-Urteil. Hebel gemaess Briefing Gruppe W: 'image' = K1-Wahl (art-director v3, steht aufrecht auf zwei kurzen Beinen). Pins/Rollen aus bomber-prop.json, kein advanced.height_m."
 }
