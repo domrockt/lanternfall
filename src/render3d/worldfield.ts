@@ -1318,16 +1318,18 @@ export const VOID_FLOOR_TINT = 0.85;
  * die plane blaugraue Fläche der Overview (Vorher-Beleg: 41,4 % der rechten
  * Bildhälfte in EINER ±3-Luma-Band) liest damit als gestuftes Gelände:
  *   Nahsaum 0–10 m   = VOID_FLOOR_TINT (nasser Moorrand, Kalibration halten),
- *   Mittlere Terrasse 10–20 m = 0,38 (dunkler Torf-/Graben),
- *   Ferne Senke ab 20 m = 1,25 (mondbeschienener Moorboden, im Nebel).
+ *   Mittlere Terrasse 10–20 m = 0,28 (dunkler Torf-/Graben — K4: 0,38 war im
+ *     ±3-Luma-Band der Mitteltöne nicht vom Nahsaum trennbar),
+ *   Ferne Senke ab 20 m = 1,55 (mondbeschienener Moorboden, im Nebel; K4: heller
+ *     als 1,25, damit die Stufe gegen den Nebel als eigene Fläche liest).
  * `toM` ist der Abstand zur Feldkante, Grenzen exklusiv nach oben. Die
  * Sichtkante der Overview liegt bei ~20–26 m (South-Band), deshalb sitzen die
  * Stufen im sichtbaren Bereich (Geometrie-Beleg: Overview-Probe K1).
  */
 export const OUTER_FLOOR_ZONES = [
   { toM: 10, tint: VOID_FLOOR_TINT },
-  { toM: 20, tint: 0.38 },
-  { toM: VOID_FLOOR_EXTENT_M, tint: 1.25 },
+  { toM: 20, tint: 0.22 },
+  { toM: VOID_FLOOR_EXTENT_M, tint: 1.7 },
 ] as const;
 
 /** Reine Funktion: Tint der Außenboden-Zone für Abstand d (m) zur Feldkante. */
@@ -1343,7 +1345,20 @@ export function outerFloorTintAt(distanceM: number): number {
  * schließt die plane Fernsicht der Vorher-Overview: dichter Nebel direkt hinter
  * dem ersten Kamm, die Außenfläche liest als Gelände im Nebel (ZIELBILD).
  */
-export const OUTER_FOG_BANK = { atM: 24, hMinM: 9, hMaxM: 13, gain: 1.5 } as const;
+export const OUTER_FOG_BANK = {
+  atM: 24,
+  hMinM: 8,
+  hMaxM: 15,
+  gain: 2.45,
+  /* K4-Nachbesserung (Gate G3/G2): die Bank war EINE Plane in einem Ton
+   * (Probe: rechts kein Pixel über Luma 70, std 20,4 < Gate 25,8). Eine
+   * zweite, tiefere Bank bei 30 m mit eigener Höhe/Helligkeit staffelt die
+   * Sichtfläche in zwei Nebel-Ebenen — Gelände-Tiefe statt Platte. */
+  backAtM: 30,
+  backHMinM: 5,
+  backHMaxM: 12,
+  backGain: 2.05,
+} as const;
 
 /**
  * K2: Kamm-/Klippensilhouetten auf dem Außenring — gehashte Kamm-Reihen mit
@@ -1356,11 +1371,11 @@ export const OUTER_FOG_BANK = { atM: 24, hMinM: 9, hMaxM: 13, gain: 1.5 } as con
  * Farben. Die Nebelbank (OUTER_FOG_BANK) steht zwischen Reihe 16 und 34.
  */
 export const OUTER_RIDGE_ROWS = [
-  { distM: 8, hMinM: 2, hMaxM: 5.5, depthM: 5, faceTint: 0.35, crestTint: 1.9 },
-  { distM: 16, hMinM: 3, hMaxM: 7, depthM: 6, faceTint: 0.3, crestTint: 2.2 },
-  { distM: 34, hMinM: 6, hMaxM: 12, depthM: 10, faceTint: 0.28, crestTint: 2.0 },
-  { distM: 62, hMinM: 8, hMaxM: 16, depthM: 14, faceTint: 0.26, crestTint: 1.9 },
-  { distM: 120, hMinM: 10, hMaxM: 20, depthM: 18, faceTint: 0.26, crestTint: 1.8 },
+  { distM: 8, hMinM: 2, hMaxM: 5.5, depthM: 5, faceTint: 0.3, crestTint: 1.9 },
+  { distM: 16, hMinM: 3, hMaxM: 7, depthM: 6, faceTint: 0.26, crestTint: 2.2 },
+  { distM: 34, hMinM: 6, hMaxM: 12, depthM: 10, faceTint: 0.24, crestTint: 2.0 },
+  { distM: 62, hMinM: 8, hMaxM: 16, depthM: 14, faceTint: 0.24, crestTint: 1.9 },
+  { distM: 120, hMinM: 10, hMaxM: 20, depthM: 18, faceTint: 0.24, crestTint: 1.8 },
 ] as const;
 
 /** K2 (kulisse-fix-sued): Vertikal-Gradient der Felswände — Fuß-Faktor,
@@ -1746,12 +1761,12 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   // (Außenflächen tauchen bis deepY) → keine Schlitze.
   const E = VOID_FLOOR_EXTENT_M;
   const zoneEdge = [0, ...OUTER_FLOOR_ZONES.map((z) => z.toM)];
-  const FLOOR_PATCH_JITTER = 0.16;
+  const FLOOR_PATCH_JITTER = 0.3;
   for (let zi = 0; zi < OUTER_FLOOR_ZONES.length; zi++) {
     const a = zoneEdge[zi];
     const b = Math.min(E, zoneEdge[zi + 1]);
     const tint = OUTER_FLOOR_ZONES[zi].tint;
-    const segM = zi === 0 ? 4 : zi === 1 ? 6 : 24;
+    const segM = zi === 0 ? 4 : zi === 1 ? 5 : 8;
     // Süd-Nahsaum endet am Nassband (K1): z ∈ [−3, 0] bleibt dem Gradient.
     const southZ1 = zi === 0 ? SOUTH_WET_BAND.zMin : -a;
     const strips: Array<[number, number, number, number, number]> = [
@@ -1792,31 +1807,39 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
   {
     const bank = OUTER_FOG_BANK;
     const span = 36; // Überstand über die Ecken (geschlossener Ring)
-    const sides: Array<["x" | "z", number, 1 | -1, number]> = [
-      ["x", -bank.atM, -1, 0xf1a1], // West, Blick +x
-      ["x", F + bank.atM, 1, 0xf1a2], // Ost, Blick −x
-      ["z", F + bank.atM, 1, 0xf1a3], // Nord, Blick −z
-      ["z", -bank.atM, -1, 0xf1a4], // Süd, Blick +z
+    // K4-Nachbesserung: zwei Nebel-Ebenen (24 m hell, 30 m gedämpft) —
+    // zwei getrennte Helligkeits-Planes statt EINER Platte (Gate G2/G3).
+    const layers = [
+      { atM: bank.atM, hMin: bank.hMinM, hMax: bank.hMaxM, gain: bank.gain, salt: 0xf1a0 },
+      { atM: bank.backAtM, hMin: bank.backHMinM, hMax: bank.backHMaxM, gain: bank.backGain, salt: 0xf2a0 },
     ];
-    for (const [axis, at, outward, salt] of sides) {
-      const from = -bank.atM - span;
-      const to = F + bank.atM + span;
-      const n = Math.ceil((to - from) / 5);
-      for (let s = 0; s < n; s++) {
-        const t0 = from + ((to - from) * s) / n;
-        const t1 = from + ((to - from) * (s + 1)) / n;
-        const h = bank.hMinM + (bank.hMaxM - bank.hMinM) * hashR(s, salt, SEED ^ 0xf1b1);
-        const top = floorY + h;
-        const gain = bank.gain * (0.9 + 0.2 * hashR(s, salt ^ 0x11, SEED ^ 0xf1b2));
-        const view: [number, number, number] = axis === "x" ? [-outward, 0, 0] : [0, 0, -outward];
-        const mark = buf.pos.length / 3;
-        if (axis === "x") {
-          barrierQuad(buf, [at, floorY, t0], [at, floorY, t1], [at, top, t1], [at, top, t0], view, gain);
-        } else {
-          barrierQuad(buf, [t0, floorY, at], [t1, floorY, at], [t1, top, at], [t0, top, at], view, gain);
+    for (const layer of layers) {
+      const sides: Array<["x" | "z", number, 1 | -1, number]> = [
+        ["x", -layer.atM, -1, layer.salt + 1], // West, Blick +x
+        ["x", F + layer.atM, 1, layer.salt + 2], // Ost, Blick −x
+        ["z", F + layer.atM, 1, layer.salt + 3], // Nord, Blick −z
+        ["z", -layer.atM, -1, layer.salt + 4], // Süd, Blick +z
+      ];
+      for (const [axis, at, outward, salt] of sides) {
+        const from = -layer.atM - span;
+        const to = F + layer.atM + span;
+        const n = Math.ceil((to - from) / 5);
+        for (let s = 0; s < n; s++) {
+          const t0 = from + ((to - from) * s) / n;
+          const t1 = from + ((to - from) * (s + 1)) / n;
+          const h = layer.hMin + (layer.hMax - layer.hMin) * hashR(s, salt, SEED ^ 0xf1b1);
+          const top = floorY + h;
+          const gain = layer.gain * (0.82 + 0.36 * hashR(s, salt ^ 0x11, SEED ^ 0xf1b2));
+          const view: [number, number, number] = axis === "x" ? [-outward, 0, 0] : [0, 0, -outward];
+          const mark = buf.pos.length / 3;
+          if (axis === "x") {
+            barrierQuad(buf, [at, floorY, t0], [at, floorY, t1], [at, top, t1], [at, top, t0], view, gain);
+          } else {
+            barrierQuad(buf, [t0, floorY, at], [t1, floorY, at], [t1, top, at], [t0, top, at], view, gain);
+          }
+          barrierWeights(buf, mark, WOOD);
+          barrierRock(buf, mark, ROCK_ROLE_FOG_BANK, top, floorY);
         }
-        barrierWeights(buf, mark, WOOD);
-        barrierRock(buf, mark, ROCK_ROLE_FOG_BANK, top, floorY);
       }
     }
   }
@@ -1861,7 +1884,7 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
       const dJit = (hashR(s, salt ^ 0x77, SEED ^ 0x6b1e) - 0.5) * 6;
       const depth = row.depthM * (0.8 + 0.4 * hashR(s, salt ^ 0x88, SEED ^ 0x6b1f));
       const at0 = at + dJit;
-      const faceTint = row.faceTint * (0.75 + 0.5 * hashR(s, salt ^ 0x99, SEED ^ 0x6b20));
+      const faceTint = row.faceTint * (0.85 + 0.3 * hashR(s, salt ^ 0x99, SEED ^ 0x6b20));
       const crestTint = row.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0xaa, SEED ^ 0x6b21));
       if (axis === "x") {
         // Kamm-Face zur Karte (+x bei West-Kamm), Deckfläche nach außen
