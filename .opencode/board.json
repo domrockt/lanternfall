@@ -51487,25 +51487,41 @@
       "id": 32802,
       "title": "m11-tests-klassenband-fill-pins K3: Gate suite+build+grep",
       "description": "npx vitest run tests/render3d-gegner-klassenband.test.ts gruen, npm run build rc=0, grep: fuer die 6 Klassen kein 1,000 mehr in Test und Doku. Abnahme: Befehle + Ausgabe im Commit/Board.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T16:03:03Z",
           "by": "build",
           "text": "todo → doing: K3 Gate: vitest + build + grep 1,000."
+        },
+        {
+          "at": "2026-12-01T16:03:47Z",
+          "by": "build",
+          "text": "doing → review: Gate: vitest 19/19 gruen; npm run build rc=0 (Log ~/tmp/m11-tests-klassenband-fill-pins/build-k3.log); grep fuer ghoul/imp/lich/abom/gargoyle/voidcaller kein 1,000 in Test/Doku. Commit 3f7e90041."
         }
       ],
       "created": "2026-12-01T15:53:28Z",
-      "updated": "2026-12-01T16:03:03Z"
+      "updated": "2026-12-01T16:03:47Z"
     },
     {
       "id": 32803,
       "title": "m11-tests-klassenband-fill-pins K4: Board + Ergebnis + .lane-done",
       "description": "Karten auf review/done, Kernzahlen in Lane-Doku und .lane-done. Abnahme: .lane-done committet, Kartenstatus konsistent.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-01T16:03:47Z",
+          "by": "build",
+          "text": "todo → doing: K4: .lane-done + Abschlussnotizen."
+        },
+        {
+          "at": "2026-12-01T16:04:50Z",
+          "by": "build",
+          "text": "doing → review: K4: .lane-done committet (f7a781ed3). Kernzahlen: 6 Fills gemessen == nachher4 (0,875/0,875/0,875/0,885/0,865/0,896), nur voidcaller-Pin korrigiert; Gate 19/19 + build rc=0. Offen: 24 weitere Fill-Pins weichen von aktueller Messung ab (eigene Folgekarte)."
+        }
+      ],
       "created": "2026-12-01T15:53:28Z",
-      "updated": "2026-12-01T15:53:28Z"
+      "updated": "2026-12-01T16:04:50Z"
     }
   ]
 }

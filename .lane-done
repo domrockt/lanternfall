@@ -1,0 +1,19 @@
+Lane m11-tests-klassenband-fill-pins (Karten #32800-#32803) — fertig.
+
+Ziel: Fill-Pins der 6 Zellframing-Klassen (ghoul/imp/lich/abom/gargoyle/voidcaller)
+gegen eigene Messung + nachher4.json abgleichen, ohne Assertions zu ändern.
+
+Ist-Messung (main 6e83e05d5, scripts/m11-gegner-klassenband-probe.mjs, Tag fillpins-k1):
+30 Klassen, inBand 30, fails [], errors [], Renderer Mesa Intel RPL-S (kein SwiftShader).
+Beleg: ~/games/.evidence/m11-tests-klassenband-fill-pins/k1-main.json
+
+Fill gemessen == nachher4.json für alle 6 (n/96): ghoul/imp/lich 0,875 · abom 0,885 ·
+gargoyle 0,865 · voidcaller 0,896. Befund: 5 Pins hatte bind-rest K5 schon korrekt,
+nur voidcaller stand noch auf 0,875 -> Test-Pin 0,8958 (86/96), Doku 0,896.
+
+Gate: npx vitest run tests/render3d-gegner-klassenband.test.ts 19/19 grün,
+npm run build rc=0, grep: kein 1,000 mehr für die 6 Klassen in Test/Doku.
+
+Offen (nicht diese Lane): Fill-Pins der übrigen 24 Klassen passen nicht mehr zur
+aktuellen Messung (z. B. bat 0,8542 gepinnt vs 0,865 gemessen, bog_rat 0,9063 vs 0,917);
+tests/render3d-gegner-kante-groesse.test.ts pinnt voidcaller ebenfalls noch 0,875.
