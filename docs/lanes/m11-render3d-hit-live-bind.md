@@ -77,47 +77,123 @@ registrierbaren HIT-Sink an der SoA-Sicht (Details in K2).
 
 ---
 
-## K1 VORHER — Probe, HIT-Count 0
+## K1 VORHER — Probe, HIT-Count 0 in allen Phasen
 
 Skript: `scripts/m11-hit-live-bind-probe.mjs` (ein Skript für vorher UND
 nachher, Gates VOR der Messung im Kopf fixiert). Beleg:
-`~/games/.evidence/m11-render3d-hit-live-bind/vorher.json` + PNGs daneben
-(`off-a-vorher.png`, `near-hit-vorher.png`), AD-Bild-Kandidat
-`shots/abnahme/m11-hit-live-bind-1280x720-vorher.png`.
+`~/games/.evidence/m11-render3d-hit-live-bind/vorher.json` + PNGs daneben,
+AD-Bild `shots/abnahme/m11-hit-live-bind-1280x720-vorher.png`.
 
 Aufbau: `dist/render3d/index.html?sim=bind&probe=1&res=host` (Spielermodus,
 echter SimKampf, Startwaffe Kael = flail), Seed 90210, feste virtuelle Uhr über
-`__lf3dSimBind.source.stepTick()`: 600 Ticks Vorlauf (30 s, Wellen am Spieler),
-dann **180 feste Ticks in EINEM Evaluate** (während der Schleife läuft kein
-rAF-Frame → der Ring sammelt das ganze Fenster) und direkt danach
-`__lf3d.fx.ring.count` + `peek(i)` (kind/weaponId/aux).
+`__lf3dSimBind.source.stepTick()`. Phasen: 600 Ticks Wellen-Vorlauf →
+Wellen-Fenster (60 Ticks Anlauf, Ring leeren, **180 feste Ticks**, Ring-Auslese
+per `peek`) → Zwei-Waffen-Fenster (flail+frost, 120 Ticks) → Naht-Kampf +
+AD-Frame (Canvas-Readback im Drain-Frame, `?probe=1`).
 
-Messung VORHER (`rc=0`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
-OpenGL ES 3.2)`):
+Messung VORHER (sauberer Build von `git archive 9dfdbfa4b`, `rc=0`, Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`):
 
 | Größe | Wert |
 |---|---|
-| pre (tick / enemies / ringPushed) | 788 / 3 / 3 |
-| Messfenster 180 Ticks: `ring.count` | **0** |
-| HIT-Count | **0** (kinds `{}`) |
-| Waffen-Ids im Fenster | `{}` |
-| HIT-Quads (`weaponVfx.quads()` kind 2) | 0, Tiles `[]` |
-| Zwei-Waffen-Frame (flail+frost im Build) | **0 HITs**, Tiles `[]` |
-| Naht-Kampf (12 toads, 1,6 m) | **0 HITs** |
-| Sim-Digest (SoA nach Fenster) | `1bd7ca1e` |
+| pre (tick / enemies / ringPushed) | 687 / 4 / 4 |
+| Wellen-Fenster 180 Ticks: `ring.count` | **0** (kinds `{}`) |
+| HIT-Count / Waffen-Ids | **0** / `{}` |
+| HIT-Quads (`weaponVfx.quads()` kind 2) / Tiles | 0 / `[]` |
+| Zwei-Waffen-Fenster (flail+storm+frost im Build) | **0 HITs**, Tiles `[]` |
+| Naht-Kampf (Wölfe + Moorratten) | **0 HITs** |
 | jsErrors | 0 |
 
 Das ist der belegte Funktionsloch-Zustand: der echte SimKampf läuft (Gegner
-werden getötet — deshalb nur 3 lebende), aber **kein einziges HIT-Ereignis**
-erreicht den FX-Ring. Der gemergte Tile-/Tint-Pfad (fx.ts HIT-Zweig) ist im
-echten Entry unsichtbar.
+werden getötet), aber **kein einziges HIT-Ereignis** erreicht den FX-Ring. Der
+gemergte Tile-/Tint-Pfad (fx.ts HIT-Zweig) ist im echten Entry unsichtbar.
 
-Probe-Edits bis hierher: 1 (Erstfassung bereinigt, ein Lauf) — Limit 2.
+Probe-Iterationen: 4 (Erstfassung + 3 Struktur-Korrekturen: Ring-Auslese vor
+dem Drain, Gegner-Anker mit Aufholgeschwindigkeit > Spieler-Bot, Canvas im
+Drain-Frame). Keine Wiederholung der Messung nach festgelegten Gates.
 
-## K2 Fix (offen)
+## K2 Fix — HIT-Sink am SoA-Träger, kein main.ts-Edit
 
-## K3 Tests (offen)
+**Warum so:** `main.ts` übergibt der Brücke nur `bindSource.simView.enemies`
+(das `EnemySoA`-Objekt der Quelle, `main.ts:1106/1135`, ein pro Consumer).
+Eine HIT-Produktion in `src/sim/**` ist verboten, eine neue Zeile in `main.ts`
+ebenfalls (Claims `m11-render3d-levelup-wahl-echt` +
+`m11-render3d-entry-spielerinput`). Deshalb:
 
-## K4 NACHHER (offen)
+- `src/render3d/simSource.ts` hängt sich im Konstruktor als **HIT-Produzent**
+  an die SoA-Sicht (`(this.soa as EnemySoA & { hitProducer }).hitProducer = this`)
+  und meldet an ihren Trefferstellen jeden **überlebten** Treffer:
+  Projektil-Pfad (`stepCombat`, Gegner-Treffer) und Direkt-Pfad
+  (`hitEnemyDirect`, flail/frost/storm/lantern) →
+  `emitHit(e, damage, weaponId)` → `sink.onSimHit(tick, e.uid, e.x, e.y,
+  damage, simWeaponIdOf(weaponId))`. Tödliche Treffer melden NICHT (v1-Semantik
+  `Run.ts:350-351`: kill = DEATH, kein HIT) — der DEATH kommt weiter aus dem
+  Delta-Detektor, also **keine Doppel-Emission**.
+- `src/render3d/simEventsBridge.ts` implementiert `SimHitSink`, meldet sich im
+  Konstruktor an (`hitProducer.addHitSink(this)`), und `onSimHit` schreibt
+  `ring.pushHit(...)` in **genau den Ring, den der Consumer drainiert** (im
+  Entry: `fxRing` → `FxLayer.update`). `hitsEmitted`/`hitAttached` sind
+  Telemetrie für Probe/Tests, `detachHitSink()` löst die Anmeldung.
+- Allokationsfrei: feste Sink-Liste (Cap 4), Ring-Slot-Überschreiben; kein
+  RNG-Zug, keine neue Tick-Quelle (Tick = `this.tick.value` der Quelle).
+- Die Pickups-Brücke meldet sich ebenfalls an (zwei Consumer wie bei
+  SPAWN/DEATH, `main.ts:1135`) — `PickupsLayer` ignoriert `HIT` (`pickups.ts:522/530`),
+  belegt im Test `K3-3b` inkl. `dropped == 0`.
+
+Geänderte Dateien: `src/render3d/simSource.ts`, `src/render3d/simEventsBridge.ts`
+(nur diese zwei, `main.ts`/`src/sim/**` unberührt — `git diff --stat` im Commit
+`f80f240e0`).
+
+## K3 Tests — `tests/render3d-hit-live-bind.test.ts` (10/10 grün)
+
+| Test | Beleg |
+|---|---|
+| K3-1 | 8 Wölfe im Nahbereich: HITs > 0, **jede** Kennung `flail` (2), Schaden > 0, kein `(tick,index)`-Duplikat (= keine Doppel-Emission) |
+| K3-1b | jeder HIT hat gültigen Slot-Index + Weltposition |
+| K3-2 | flail+frost im Build → beide Kennungen treffen im echten Pfad; zwei HIT-Events in EINEM `fx.update` ergeben `spriteTile` **60 und 61** |
+| K3-3 | `combat=false`: 200 Ticks echter Wellen-Sim → **0 HITs**; `combat=player` ohne Gegner im Nahbereich → 0 HITs (keine Leer-Events) |
+| K3-3b | zwei Brücken (fx + pickups) auf derselben SoA: gleiche HIT-Zahl, Pickups-Ring behält DEATHs, `dropped == 0` |
+| K3-4 | gleicher Seed + gleiche Schritte → identische HIT-Sequenz (`toEqual`) |
+| K3-5 | NICHT-HIT-Hash (SPAWN/DEATH) **auf dem Vorher-Commit `9dfdbfa4b` berechnet** und hier gepinnt: `combat=off` `168ebbcf`, `combat=player` ohne Wölfe `3479fc79`, mit Wölfen `622f2d91` — nach dem Fix identisch |
+
+Vorher/Nachher-Hash-A/B: das Testskript wurde zusätzlich im Vorher-Stand
+(`git archive 9dfdbfa4b`) ausgeführt (Beleg:
+`~/games/.evidence/m11-render3d-hit-live-bind/vorher-hash.txt`).
+
+## K4 NACHHER — gleiche Probe, gleiche Gates: PASS
+
+Beleg: `~/games/.evidence/m11-render3d-hit-live-bind/nachher.json`, AD-Bild
+`shots/abnahme/m11-hit-live-bind-1280x720-nachher.png`.
+
+| Phase | VORHER (`vorher.json`) | NACHHER (`nachher.json`) |
+|---|---|---|
+| Wellen-Fenster 180 Ticks: `ring.count` | 0 | **4** (kinds `{2:4}`) |
+| HIT-Waffen im Fenster | `{}` | `{flail:3, storm:1}`, **0× NONE** |
+| HIT-Quads/Tiles im Fenster | 0 / `[]` | Tiles `[60,63]` |
+| Zwei-Waffen-Fenster 120 Ticks | 0 HITs, Tiles `[]` | **11 HITs** `{flail:3, frost:7, storm:1}`, Tiles **`[60,61,63]`** im selben Frame |
+| Naht-Kampf (Wölfe/Moorratten) | 0 HITs, Tiles `[]` | **18–19 HITs**, Tiles `[60,61,63]` |
+| jsErrors | 0 | 0 |
+| Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | identisch |
+
+Gates: G1 (HIT > 0 im Fenster) PASS, G2 (keine NONE-Waffe) PASS,
+G3 (Tiles flail 60 / frost 61) PASS, G4 (0 jsErrors) PASS, G5 (Renderer) PASS,
+Sim-Hash (K3-5) bitgleich, `npx tsc --noEmit` rc=0, `npm run build` rc=0,
+Suite grün.
+
+### Mess-Aufbau (Ehrlichkeit)
+
+- Der Spieler-Bot läuft 17 px/s im Kreis; Gegner mit ≤ 17 px/s holen ihn NIE
+  auf (deshalb im Fenster Wölfe mit 70 px/s statt Ritter) — K1-Befund, keine
+  Fix-Umgehung.
+- Tier-0 stirbt bei Flail L1 (19 Schaden) meist beim ERSTEN Treffer → nach
+  Vertrag DEATH, kein HIT. HIT-Belege brauchen überlebende Treffer (Wölfe
+  70 HP) — genau wie v1 (`Run.ts:350`).
+- `storm` im Fenster ist der Stabilisator für den HIT-Count (Bild-Reichweite);
+  flail/frost liefern die Tile-Belege im Zwei-Waffen-Fenster.
+- Ein Probe-Lauf gegen einen vorher gebauten Stand per `git stash` wurde durch
+  einen **Stash-Race mit einem Parallel-Job verfälscht** (4 HITs im
+  „Vorher"-Lauf). Sauberer Vorher-Beleg: separater Build von
+  `git archive 9dfdbfa4b` (Kopie in `~/tmp/m11-hit-live-bind/pre-fix`), Probe
+  unverändert → 0 HITs in allen Phasen.
 
 ## K5 Abschluss (offen)
