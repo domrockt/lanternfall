@@ -7,7 +7,7 @@
  * Jede Farb-Pixel-Wahl ist exakt eine Palette-Farbe (Regel aus src/palette.ts).
  */
 
-import { PAL } from "../../palette";
+import { C, PAL } from "../../palette";
 import { schilfTintFor } from "../../../assets/world/detail-set";
 
 /** Kachelkante in Pixeln. Eine Kachel deckt genau 1 × 1 m ab → 128 Texel/m. */
@@ -463,46 +463,122 @@ function paintBone(c: SpriteCanvas, ox: number): void {
 
 // --- Boden-Decals (m11-world-boden-detail K2, alle flach, 32er-Referenz) ----
 
-/** Torfriss: dünne, verzweigte Dunkellinie (ausgetrockneter Torf). Farbe
- *  emberShadow (warm-dunkel, lieft unter den Moor-Tints), vereinzelt ink für
- *  Tiefe. Random-Walk mit festem Seed → deterministisch, Kachelunkritisch
- *  (eigenes Quad, 2-px-Rand im Cell). */
+/**
+ * FLACH_DECAL_RAMP — Single Source of Truth für die Töne der sieben flachen
+ * Boden-Decals (Lane m11-render3d-decal-sprite-kontrast, K1).
+ *
+ * Befund K0 (Probe `scripts/m11-decal-sprite-kontrast-probe.mjs`, Ist-Werte in
+ * docs/lanes/m11-render3d-decal-sprite-kontrast.md): die Decals sind NICHT
+ * kontrastarm, sondern **fast schwarz** — jede Art besteht aus 3 Tönen des
+ * dunklen Ember-/Ink-Bandes (Mittelluma im Atlas 17–36, Max 42 bei 5 von 7
+ * Arten). Auf dem beleuchteten Moor-Boden (Messung: Luma 70–133 im Laternen-
+ * Pool) liest deshalb jeder Stempel als gleichförmiges schwarzes Loch
+ * („Stempel-Teppich“, AD 2/5), nicht als Riss/Pfütze/Moos.
+ *
+ * Ziel dieser Rampe: je Art **drei getrennte Wertbänder** — dunkle 1-px-Kontur,
+ * Körper (≥ 8 Luma über der Kontur, ≥ 8 gegen den Moor-Grund) und ein heller
+ * Wertakzent (Kante/Patch), bei Pfütze/Rinne zusätzlich ein Glanz-Streifen.
+ * Alle Töne sind PAL-Indizes (Regel src/palette.ts) — keine Handpixel ohne
+ * Tabellenbezug, kein Ton über Luma 250, kein Ton im Neon-Bereich (> 200 als
+ * Fläche). Die Maler unten ziehen jeden Decal-Ton ausschließlich aus dieser
+ * Tabelle; ein Test (tests/decal-sprite-kontrast.test.ts) pinnt das.
+ */
+export type FlachDecalKind = "crack" | "puddle" | "tritte" | "rinne" | "moss_isle" | "moss_fleck" | "root";
+
+export interface FlachDecalRamp {
+  /** Dunkle 1-px-Kontur (Rand bzw. Risskern). */
+  contour: number;
+  /** Körper-Hauptton (trägt die Fläche). */
+  body: number;
+  /** Körper-Nebenton (Flanke/Patches im Körper). */
+  bodyAlt: number;
+  /** Heller Wertakzent (Lichtkante/Patch, sparsam). */
+  accent: number;
+  /** Glanz-Streifen (nur Pfütze/Rinne: nasser Mondglanz). */
+  gloss?: number;
+}
+
+export const FLACH_DECAL_RAMP: Readonly<Record<FlachDecalKind, FlachDecalRamp>> = {
+  // Torfriss: ink-Kern (Kontur) + emberDark-Körper + heller Bruchkanten-Glanz.
+  crack: { contour: C.ink, body: C.emberDark, bodyAlt: C.emberShadow, accent: C.mist },
+  // Nasse Pfütze: siltiger mossNight-Rand, nass-kühler Körper, warme Wurfkante,
+  // Mondglanz-Streifen als Wertspitze (keine Flächenaufhellung).
+  puddle: { contour: C.mossNight, body: C.blueGrey, bodyAlt: C.nightSlate, accent: C.emberBrown, gloss: C.paleMist },
+  // Fußspuren: nächtlicher Tritt-Rand, Lehm-Körper, aufgeworfene Lehm-Lippe.
+  tritte: { contour: C.nightDeep, body: C.emberDark, bodyAlt: C.emberShadow, accent: C.emberBrown },
+  // Wasser-Rinne: ink-Graben, Lehm-Körper, kühler Wasser-Saum + Glanz-Streifen.
+  rinne: { contour: C.ink, body: C.emberDark, bodyAlt: C.emberShadow, accent: C.fogBlue, gloss: C.paleMist },
+  // Moos gedeckt (mossNight-Rand, marsh-Kern, spärliche marshLight-Flecken) —
+  // kein Neon, kein Leuchtkern.
+  moss_isle: { contour: C.mossNight, body: C.marsh, bodyAlt: C.mossDark, accent: C.marshLight },
+  moss_fleck: { contour: C.mossNight, body: C.marsh, bodyAlt: C.mossDark, accent: C.marshLight },
+  // Freiliegende Wurzel: ink-Kontur, emberDark-Körper, emberBrown-Lichtkante.
+  root: { contour: C.ink, body: C.emberDark, bodyAlt: C.emberShadow, accent: C.emberBrown },
+};
+
+/** 1-px dunkle Kontur INNERHALB der gesetzten Fläche (Alpha bleibt hart, die
+ *  Deckung/Größe wächst nicht): jedes deckende Pixel mit transparentem
+ *  4-Nachbarn bekommt den Konturton. Nur für Flächen-Sprites (Pfütze); dünne
+ *  Linien (Riss/Rinne/Wurzel) tragen ihre Kontur als Kernlinie selbst. */
+function outlineCell(c: SpriteCanvas, ox: number, color: number, size = SPRITE_CELL): void {
+  const edge: number[] = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const o = (y * c.width + ox + x) * 4;
+      if (c.data[o + 3] === 0) continue;
+      const nb = [x + 1, x - 1, y + 1, y - 1];
+      const outside =
+        nb[0] >= size || nb[1] < 0 || nb[2] >= size || nb[3] < 0 ||
+        c.data[(y * c.width + ox + nb[0]) * 4 + 3] === 0 ||
+        c.data[(y * c.width + ox + nb[1]) * 4 + 3] === 0 ||
+        c.data[((nb[2]) * c.width + ox + x) * 4 + 3] === 0 ||
+        c.data[((nb[3]) * c.width + ox + x) * 4 + 3] === 0;
+      if (outside) edge.push(x, y);
+    }
+  }
+  for (let i = 0; i < edge.length; i += 2) c.set(ox + edge[i], edge[i + 1], rgb(PAL[color]));
+}
+
+/** Torfriss: dünne, verzweigte Linie (ausgetrockneter Torf). Querschnitt (K2):
+ *  heller Bruchkanten-Glanz oben, ink-Kontur als Risskern, emberDark-Körper
+ *  unten, emberShadow-Schattenflanke — drei getrennte Wertbänder statt einer
+ *  schwarzen Linie. Random-Walk mit festem Seed → deterministisch,
+ *  Kachelunkritisch (eigenes Quad, 2-px-Rand im Cell). */
 function paintCrack(c: SpriteCanvas, ox: number): void {
   const rand = mulberry32(0xc7ac);
+  const R = FLACH_DECAL_RAMP.crack;
   const cx = ox + u(16);
   const cy = u(16);
   let y = 0;
-  // K3 (m11-worldgen-groundtex-kontrast-pool): Riss-Kontrast ×2 — Kern 2-3 px
-  // (ink-Tiefenkern + emberShadow-Flanke, vorher 1 px emberShadow), heller
-  // Kantensaum 1 px (emberDark — Licht fängt an der Bruchkante). Formen/
-  // Verzweigung unverändert.
   for (let x = -u(13); x <= u(13); x++) {
     y += rand() < 0.35 ? (rand() < 0.5 ? -1 : 1) : 0;
     y = Math.max(-u(4), Math.min(u(4), y));
-    c.set(cx + x, cy + y, rgb(PAL[0])); // ink — Tiefenkern
-    c.set(cx + x, cy + y + 1, rgb(PAL[14])); // emberShadow — Kernflanke (2 px)
-    if (rand() < 0.5) c.set(cx + x, cy + y - 1, rgb(PAL[14])); // 3. Kern-px
-    if (rand() < 0.5) c.set(cx + x, cy + y + 2, rgb(PAL[15])); // Kantensaum hell
-    if (rand() < 0.35) c.set(cx + x, cy + y - 2, rgb(PAL[15])); // Saum oben
+    c.set(cx + x, cy + y, rgb(PAL[R.contour])); // ink — Risskern/Kontur
+    c.set(cx + x, cy + y + 1, rgb(PAL[R.body])); // emberDark — Körperflanke
+    if (rand() < 0.5) c.set(cx + x, cy + y + 2, rgb(PAL[R.bodyAlt])); // Schattenflanke
+    // Lichtkante an der Bruchkante: sparsam, sonst wirkt der Riss wie eine Naht.
+    if (rand() < 0.45) c.set(cx + x, cy + y - 1, rgb(PAL[R.accent]));
     // kurze Verzweigung
     if (rand() < 0.06) {
       const dir = rand() < 0.5 ? -1 : 1;
       const len = u(2) + ((rand() * u(3)) | 0);
       for (let s = 1; s <= len; s++) {
-        c.set(cx + x + s, cy + y + dir * s, rgb(PAL[0]));
-        c.set(cx + x + s, cy + y + dir * s + Math.sign(dir), rgb(PAL[14]));
-        if (s === len) c.set(cx + x + s, cy + y + dir * s, rgb(PAL[0]));
+        c.set(cx + x + s, cy + y + dir * s, rgb(PAL[R.contour]));
+        c.set(cx + x + s, cy + y + dir * s + Math.sign(dir), rgb(PAL[R.body]));
+        if (s === len) c.set(cx + x + s, cy + y + dir * s, rgb(PAL[R.contour]));
       }
     }
   }
 }
 
-/** Nasse Pfütze: unregelmäßiger, SCHLAMMIGER Nass-Fleck — warm-dunkel
- *  (emberShadow/nightMid-Mischung, nicht blau-schwarz), glatte Fläche liest
- *  sonst als Loch (Vorher-Shot k2-cam0). Kühler Mondglanz-Streich nahe der
- *  oberen Kante + emberDark-Wurfkante unten. KEIN Glow-Halo. */
+/** Nasse Pfütze: unregelmäßiger Nass-Fleck mit Silt-Rand (mossNight), nass-
+ *  kühlem Körper (blueGrey/nightSlate), warmer emberBrown-Wurfkante unten und
+ *  EINEM Mondglanz-Streifen (paleMist) als Wertspitze — keine Flächenaufhellung,
+ *  kein Glow-Halo. Die dunkle Kontur entsteht als 1-px-Rand INNERHALB der Form
+ *  (outlineCell): Deckung/Größe bleiben unverändert, Alpha bleibt hart. */
 function paintPuddle(c: SpriteCanvas, ox: number): void {
   const rand = mulberry32(0x9fdd);
+  const R = FLACH_DECAL_RAMP.puddle;
   const cx = ox + u(16);
   const cy = u(16);
   // Unregelmäßige Pfützenform: 3 überlagerte Ellipsen mit Rausch-Kante.
@@ -519,26 +595,38 @@ function paintPuddle(c: SpriteCanvas, ox: number): void {
         if (d <= 1) inside = true;
       }
       if (!inside) continue;
-      // Schlammton: warm-dunkel gemischt mit kühlem nightMid (nass).
+      // Nass-Körper: kühl (blueGrey/nightSlate) mit warmen Schlamm-Inseln.
       const wet = rand();
-      c.set(cx + x, cy + y, rgb(wet < 0.4 ? PAL[14] : wet < 0.8 ? PAL[3] : PAL[2])); // emberShadow/nightMid/night
+      c.set(cx + x, cy + y, rgb(PAL[wet < 0.45 ? R.body : wet < 0.8 ? R.bodyAlt : R.accent]));
     }
   }
-  // Mondglanz: kurzer diagonaler Streich in der oberen Hälfte (kühl, hell).
-  for (let s = 0; s < u(5); s++) {
-    c.set(cx - u(4) + s, cy - u(2) - (s >> 1), rgb(s < u(2) ? PAL[12] : PAL[9])); // candleWhite/paleMist
+  // Mondglanz: gebogener Streifen (2–3 px bei 32er-Referenz, ~5–8 % der
+  // Fläche) — die einzige Wertspitze, überlebt die Mip-Kette auf Spiel-Distanz.
+  const gloss = R.gloss ?? R.accent;
+  const glen = u(14);
+  for (let s = 0; s < glen; s++) {
+    const gx = cx - u(7) + s;
+    const gy = cy - u(3) + Math.round(Math.sin((s / glen) * Math.PI) * u(2));
+    c.set(gx, gy, rgb(PAL[gloss]));
+    c.set(gx, gy + 1, rgb(PAL[gloss]));
+    if (s % 4 === 0) c.set(gx, gy + 2, rgb(PAL[gloss]));
   }
-  c.set(cx + u(2), cy - u(1), rgb(PAL[9])); // zweiter Reflex
-  // Wurfkante unten: 1 px emberDark (Licht fängt an der Kante).
+  c.set(cx + u(3), cy - u(1), rgb(PAL[gloss])); // zweiter Reflex
+  c.set(cx + u(3), cy, rgb(PAL[gloss]));
+  // Wurfkante unten: 1 px emberBrown (Licht fängt an der aufgeworfenen Kante).
   for (let x = -u(8); x <= u(8); x++) {
-    if (rand() < 0.4) c.set(cx + x, cy + u(4), rgb(PAL[15]));
+    if (rand() < 0.5) c.set(cx + x, cy + u(4), rgb(PAL[R.accent]));
   }
+  outlineCell(c, ox, R.contour);
 }
 
-/** Fußspuren: 4 kleine Tritt-Ovale in leicht geschwungener Folge (14 mit
- *  ink-Kern), Abstand ~4 px — liest sich als Pfad im Schlamm. */
+/** Fußspuren: 4 Tritt-Ovale in leicht geschwungener Folge, Abstand ~4 px.
+ *  Je Tritt: nightDeep-Rand (Kontur), emberDark-Körper, emberShadow-Kern und
+ *  eine emberBrown-Lippe am unteren Rand — liest sich als Pfad im Schlamm
+ *  statt als schwarzer Punkt. */
 function paintTrails(c: SpriteCanvas, ox: number): void {
   const rand = mulberry32(0x71a1);
+  const R = FLACH_DECAL_RAMP.tritte;
   const cx = ox + u(16);
   const cy = u(16);
   for (let i = 0; i < 4; i++) {
@@ -548,39 +636,44 @@ function paintTrails(c: SpriteCanvas, ox: number): void {
       for (let x = -u(2); x <= u(2); x++) {
         const d = (x / u(2)) ** 2 + (y / u(1)) ** 2;
         if (d > 1) continue;
-        c.set(cx + px + x, cy + py + y, rgb(d < 0.4 ? PAL[0] : PAL[14])); // ink-Kern / emberShadow
+        c.set(cx + px + x, cy + py + y, rgb(d < 0.55 ? PAL[R.body] : PAL[R.contour]));
       }
     }
-    c.set(cx + px, cy + py + u(1) + 1, rgb(PAL[15])); // emberDark — Wurfkante
+    c.set(cx + px, cy + py + u(1) + 1, rgb(PAL[R.accent])); // emberBrown — Wurfkante
+    c.set(cx + px - u(1), cy + py + u(1), rgb(PAL[R.accent]));
+    c.set(cx + px - u(1), cy + py - u(1), rgb(PAL[R.bodyAlt]));
   }
 }
 
-/** Wasser-Rinne: geschwungene Lehmfahne — breiterer dunkler Streich mit
- *  warmem emberDark-Rand unten (abfließendes Wasser glättet den Schlamm). */
+/** Wasser-Rinne: geschwungene Lehmfahne — ink-Graben (Kontur), emberDark-Körper,
+ *  emberShadow-Flanke, kühler fogBlue-Wassersaum und ein paleMist-Glanzstreifen
+ *  auf ~1/3 der Länge (abfließendes Wasser glättet den Schlamm). */
 function paintRinne(c: SpriteCanvas, ox: number): void {
   const rand = mulberry32(0x51de);
+  const R = FLACH_DECAL_RAMP.rinne;
+  const gloss = R.gloss ?? R.accent;
   const cx = ox + u(16);
   const cy = u(16);
   let y = 0;
-  // K3 (m11-worldgen-groundtex-kontrast-pool): Rinnen-Kontrast ×2 — Tiefenkern
-  // ink (vorher nur 12 %-Punkte), Kern 2-3 px, emberDark-Saum beidseitig.
   for (let x = -u(13); x <= u(13); x++) {
     y += rand() < 0.3 ? (rand() < 0.5 ? -1 : 1) : 0;
     y = Math.max(-u(3), Math.min(u(3), y));
-    c.set(cx + x, cy + y, rgb(PAL[0])); // ink — Tiefenkern
-    c.set(cx + x, cy + y + 1, rgb(PAL[14])); // emberShadow — Kernflanke
-    if (rand() < 0.5) c.set(cx + x, cy + y - 1, rgb(PAL[14])); // 3. Kern-px
-    c.set(cx + x, cy + y + 2, rgb(PAL[15])); // emberDark — Saum unten
-    if (rand() < 0.4) c.set(cx + x, cy + y - 2, rgb(PAL[15])); // Saum oben
+    c.set(cx + x, cy + y, rgb(PAL[R.contour])); // ink — Grabentiefe
+    c.set(cx + x, cy + y + 1, rgb(PAL[R.body])); // emberDark — Lehmkörper
+    if (rand() < 0.5) c.set(cx + x, cy + y + 2, rgb(PAL[R.bodyAlt])); // Schattenflanke
+    c.set(cx + x, cy + y - 1, rgb(PAL[R.accent])); // fogBlue — Wassersaum
+    if (rand() < 0.35) c.set(cx + x, cy + y - 2, rgb(PAL[gloss])); // Mondglanz
   }
 }
 
-/** Moos-Insel: unregelmäßiges Moospolster mit DUNKLEM Rand (mossNight),
- *  gedecktem Kern (mossDark + marsh-Patches) und spärlichen hellen
- *  Moos-Flecken (marshLight ≤ ~5 %) — gedecktes Moosgrün aus der
- *  SCHILF_RAMP-Familie, KEIN Leuchtkern (ZIELBILD: Moos_inseln am Boden). */
+/** Moos-Insel: unregelmäßiges Moospolster mit DUNKLEM Rand (Kontur mossNight),
+ *  gedecktem Kern (marsh dominant + mossDark-Patches), spärlichen hellen
+ *  Moos-Flecken (marshLight ≤ ~5 %) und einem 1-px hellen Oberkanten-Saum
+ *  (Rand statt Fläche) — gedecktes Moosgrün aus der SCHILF_RAMP-Familie, KEIN
+ *  Leuchtkern (ZIELBILD: Moosinseln am Boden). */
 function paintMossBlob(c: SpriteCanvas, ox: number, randSeed: number, scaleRef: number): void {
   const rand = mulberry32(randSeed);
+  const R = FLACH_DECAL_RAMP.moss_isle;
   const cx = ox + u(16);
   const cy = u(16);
   const s = (v: number): number => Math.round(v * scaleRef);
@@ -591,6 +684,7 @@ function paintMossBlob(c: SpriteCanvas, ox: number, randSeed: number, scaleRef: 
   ];
   const rx = s(14);
   const ry = s(9);
+  const topY = new Map<number, number>();
   for (let y = -ry; y <= ry; y++) {
     for (let x = -rx; x <= rx; x++) {
       let inside = false;
@@ -599,19 +693,26 @@ function paintMossBlob(c: SpriteCanvas, ox: number, randSeed: number, scaleRef: 
         if (d <= 1) inside = true;
       }
       if (!inside) continue;
-      // Rand = 1-2 px dunkler (mossNight), Kern GEDDECKT moosig-HELLER als der
-      // Torf (marsh-dominant, ZIELBILD: Moos-Inseln heben sich grün ab),
-      // Löcher zeigen den Boden (Integration statt „grüner Teppich“).
+      // Rand = 1 px dunkler (mossNight, Kontur), Kern GEDECKT moosig (marsh
+      // dominant, ZIELBILD: Moos-Inseln heben sich grün ab), Löcher zeigen den
+      // Boden (Integration statt „grüner Teppich“).
       const edge = !insideEdge(blobs, x, y, rand, 1);
       if (edge) {
-        c.set(cx + x, cy + y, rgb(PAL[28])); // mossNight — dunkler Rand
+        c.set(cx + x, cy + y, rgb(PAL[R.contour]));
         continue;
       }
       const patch = rand();
       if (patch < 0.08) continue; // Loch — Boden scheint durch (Integration)
-      c.set(cx + x, cy + y, rgb(patch < 0.3 ? PAL[29] : PAL[30])); // mossDark / marsh
-      if (rand() < 0.05) c.set(cx + x, cy + y, rgb(PAL[31])); // marshLight — Flecken
+      c.set(cx + x, cy + y, rgb(patch < 0.28 ? PAL[R.bodyAlt] : PAL[R.body]));
+      if (rand() < 0.05) c.set(cx + x, cy + y, rgb(PAL[R.accent])); // marshLight — Flecken
+      const prev = topY.get(x);
+      if (prev === undefined || y < prev) topY.set(x, y);
     }
+  }
+  // Heller Oberkanten-Saum (1 px, ~50 % der Spalten): das Polster liest als
+  // gewölbtes Objekt, ohne dass die Fläche aufgehellt wird.
+  for (const [x, y] of topY) {
+    if (rand() < 0.5) c.set(cx + x, cy + y, rgb(PAL[R.accent]));
   }
 }
 
@@ -641,24 +742,26 @@ function paintMossFleck(c: SpriteCanvas, ox: number): void {
   paintMossBlob(c, ox, 0x2711, 0.42);
 }
 
-/** Freiliegende Wurzel: geschwungene dunkle Linie (emberDark) mit
- *  emberShadow-Schatten unten, 2 kurzen Seitenwurzeln und spärlichen
- *  emberBrown-Lichtkanten (kein Glow). */
+/** Freiliegende Wurzel: geschwungene Linie mit ink-Kontur (Oberkante),
+ *  emberDark-Körper, emberShadow-Schatten unten, 2 kurzen Seitenwurzeln und
+ *  spärlichen emberBrown-Lichtkanten (kein Glow). */
 function paintRoot(c: SpriteCanvas, ox: number): void {
   const rand = mulberry32(0xbeef1);
+  const R = FLACH_DECAL_RAMP.root;
   const cx = ox + u(16);
   const cy = u(16);
   let y = 0;
   for (let x = -u(12); x <= u(12); x++) {
     y += rand() < 0.3 ? (rand() < 0.5 ? -1 : 1) : 0;
     y = Math.max(-u(3), Math.min(u(3), y));
-    c.set(cx + x, cy + y, rgb(PAL[15])); // emberDark — Wurzelkörper
-    c.set(cx + x, cy + y + 1, rgb(PAL[14])); // emberShadow — Schatten unten
-    if (rand() < 0.15) c.set(cx + x, cy + y, rgb(PAL[16])); // emberBrown — Lichtkante
+    c.set(cx + x, cy + y - 1, rgb(PAL[rand() < 0.55 ? R.accent : R.body])); // Lichtkante oben
+    c.set(cx + x, cy + y, rgb(PAL[R.body])); // emberDark — Wurzelkörper
+    c.set(cx + x, cy + y + 1, rgb(PAL[R.bodyAlt])); // emberShadow — Schatten unten
+    if (rand() < 0.35) c.set(cx + x, cy + y + 2, rgb(PAL[R.contour])); // ink — Kontur unter der Wurzel
     // Seitenwurzel
     if (rand() < 0.05) {
       const dir = rand() < 0.5 ? -1 : 1;
-      for (let s = 1; s <= u(3); s++) c.set(cx + x, cy + y + dir * s, rgb(PAL[15]));
+      for (let s = 1; s <= u(3); s++) c.set(cx + x, cy + y + dir * s, rgb(PAL[R.body]));
     }
   }
 }
