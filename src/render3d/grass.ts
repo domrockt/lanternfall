@@ -278,6 +278,42 @@ export function grassValueNoise(x: number, y: number, seed: number): number {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
+/** Zelle eines Sichtfensters (Mittelpunkt in m, Abstand zur Kamera). */
+export interface GrassWindowCell {
+  cx: number;
+  cy: number;
+  d: number;
+}
+
+/**
+ * Zellen-Ring um die Kamera-Zelle innerhalb GRASS_VIEW_RADIUS_M, sortiert
+ * nach Abstand. Rein und deterministisch (Test pinnt Grenzen/Budget): die
+ * Kamera-Position bestimmt nur das Fenster, nie das Platzierungs-Muster.
+ */
+export function grassWindowCells(
+  ccx: number,
+  ccy: number,
+  cameraPos: { x: number; z: number },
+): GrassWindowCell[] {
+  const r = Math.ceil(GRASS_VIEW_RADIUS_M / GRASS_CELL_M);
+  const cells: GrassWindowCell[] = [];
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const cx = ccx + dx;
+      const cy = ccy + dy;
+      if (cx < 0 || cy < 0) continue;
+      if (cx * GRASS_CELL_M >= SIM_SIZE_M || cy * GRASS_CELL_M >= SIM_SIZE_M) continue;
+      const px = (cx + 0.5) * GRASS_CELL_M;
+      const pz = (cy + 0.5) * GRASS_CELL_M;
+      const d = Math.hypot(px - cameraPos.x, pz - cameraPos.z);
+      if (d > GRASS_VIEW_RADIUS_M + GRASS_CELL_M) continue;
+      cells.push({ cx, cy, d });
+    }
+  }
+  cells.sort((a, b) => a.d - b.d || a.cx - b.cx || a.cy - b.cy);
+  return cells;
+}
+
 // --- Shader ---------------------------------------------------------------
 
 const VERT = /* glsl */ `
@@ -478,23 +514,8 @@ export class GrassField {
     if (!force && key === this.lastCellKey) return;
     this.lastCellKey = key;
 
-    // Ring von Zellen im Sichtradius, nächste zuerst (Budget-Deckel).
-    const r = Math.ceil(GRASS_VIEW_RADIUS_M / GRASS_CELL_M);
-    const cells: { cx: number; cy: number; d: number }[] = [];
-    for (let dy = -r; dy <= r; dy++) {
-      for (let dx = -r; dx <= r; dx++) {
-        const cx = ccx + dx;
-        const cy = ccy + dy;
-        if (cx < 0 || cy < 0) continue;
-        if (cx * GRASS_CELL_M >= SIM_SIZE_M || cy * GRASS_CELL_M >= SIM_SIZE_M) continue;
-        const px = (cx + 0.5) * GRASS_CELL_M;
-        const pz = (cy + 0.5) * GRASS_CELL_M;
-        const d = Math.hypot(px - cameraPos.x, pz - cameraPos.z);
-        if (d > GRASS_VIEW_RADIUS_M + GRASS_CELL_M) continue;
-        cells.push({ cx, cy, d });
-      }
-    }
-    cells.sort((a, b) => a.d - b.d);
+    // Ring von Zellen im Sichtradius (reine Funktion, Test pinnt Determinismus).
+    const cells = grassWindowCells(ccx, ccy, cameraPos);
 
     let n = 0;
     // Gleichmäßige Budget-Verteilung über das GANZE Sichtfenster: bei

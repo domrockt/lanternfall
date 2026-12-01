@@ -22,6 +22,7 @@ import {
   GRASS_PROP_RING_COUNT,
   GRASS_RAMP_PALETTE,
   GRASS_TEXTURE_PX,
+  GRASS_VIEW_RADIUS_M,
   GRASS_WIND_TEXEL_M,
   GrassField,
   buildGrassTextureData,
@@ -29,11 +30,13 @@ import {
   grassHash,
   grassRampIndex,
   grassRingTufts,
+  grassWindowCells,
   placeGrassChunk,
   snapGrassWind,
   type GrassSampler,
 } from "../src/render3d/grass";
 import { PAL } from "../src/palette";
+import { SIM_SIZE_M } from "../src/render3d/worldfield";
 
 /** Sampler, der ALLES erlaubt (Höhe 0, begehbar, kein Pfad, keine Lichtung). */
 const open: GrassSampler = {
@@ -140,8 +143,7 @@ describe("Cluster-Platzierung (K2)", () => {
   });
 });
 
-describe("Budget und API (K1)", () => {
-  it("Budget 4000 Instanzen, 1 Draw-Call (genau ein InstancedMesh)", () => {
+describe("Budget und API (K1)", () => {  it("Budget 4000 Instanzen, 1 Draw-Call (genau ein InstancedMesh)", () => {
     expect(GRASS_MAX_INSTANCES).toBe(4000);
     const field = new GrassField({ seed: 1234, maxInstances: 500, props: [] });
     expect(field.group.name).toBe("grass");
@@ -160,5 +162,42 @@ describe("Budget und API (K1)", () => {
     expect(grassHash(1, 2, 3)).toBe(grassHash(1, 2, 3));
     expect(grassHash(1, 2, 3)).not.toBe(grassHash(2, 1, 3));
     expect(grassHash(1, 2, 3)).not.toBe(grassHash(1, 2, 4));
+  });
+});
+
+describe("Chunk-Ring (K2)", () => {
+  it("Sichtfenster bleibt im Feld und im Radius, sortiert nach Abstand", () => {
+    const cells = grassWindowCells(8, 8, { x: 64, z: 64 });
+    expect(cells.length).toBeGreaterThan(0);
+    for (const c of cells) {
+      expect(c.cx).toBeGreaterThanOrEqual(0);
+      expect(c.cy).toBeGreaterThanOrEqual(0);
+      expect(c.cx * 8).toBeLessThan(SIM_SIZE_M);
+      expect(c.cy * 8).toBeLessThan(SIM_SIZE_M);
+      const d = Math.hypot((c.cx + 0.5) * 8 - 64, (c.cy + 0.5) * 8 - 64);
+      expect(d).toBeLessThanOrEqual(GRASS_VIEW_RADIUS_M + 8 + 1e-9);
+    }
+    for (let i = 1; i < cells.length; i++) expect(cells[i].d).toBeGreaterThanOrEqual(cells[i - 1].d);
+    // Rand-Zellen: keine negativen Indizes am Feldrand.
+    for (const c of grassWindowCells(0, 0, { x: 1, z: 1 })) {
+      expect(c.cx >= 0 && c.cy >= 0).toBe(true);
+    }
+  });
+
+  it("Fenster ist deterministisch und unabhängig vom Platzierungs-Muster", () => {
+    const a = grassWindowCells(8, 8, { x: 64.2, z: 63.9 });
+    const b = grassWindowCells(8, 8, { x: 64.2, z: 63.9 });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+
+  it("Prop-Ringe machen die Gras-Ebene near den Requisiten dichter", () => {
+    const bare = new GrassField({ seed: 1234, props: [] });
+    const ringed = new GrassField({
+      seed: 1234,
+      props: [{ x: 64, z: 64 }, { x: 67, z: 66 }, { x: 62, z: 68 }],
+    });
+    bare.update({ x: 64, z: 64 }, 0, undefined, true);
+    ringed.update({ x: 64, z: 64 }, 0, undefined, true);
+    expect(ringed.count).toBeGreaterThan(bare.count);
   });
 });
