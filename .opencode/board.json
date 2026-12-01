@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33065,
+  "next": 33071,
   "cards": [
     {
       "id": 1,
@@ -51923,6 +51923,112 @@
       ],
       "created": "2026-12-01T16:47:14Z",
       "updated": "2026-12-01T16:50:19Z"
+    },
+    {
+      "id": 33065,
+      "title": "m11-render3d-props-rim-gruppen-gain K0: VERIFY-FIRST — Strich auf heutigem main reproduzieren (Luma + 8x-Crop)",
+      "description": "Probe aus Branch m11-render3d-props-rim-nahband auf heutigen main uebernehmen (scripts/m11-props-rim-gruppen-gain-probe.mjs), 1280x720 eingefrorener Frame, Luma-Rim-Anteil + 8x-Crop der Strich-Komponenten. Abnahme: JSON+PNG unter ~/games/.evidence/m11-render3d-props-rim-gruppen-gain/ mit Renderer-String (kein SwiftShader) und 0 JS-Fehlern; Strich-Kandidaten mit Luma genannt. Ist der Strich nicht mehr reproduzierbar: Befund committen, Karte gegenstandslos, KEINE src-Aenderung.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T16:20:14Z",
+          "by": "build",
+          "text": "todo → doing: VERIFY-FIRST: Probe aus Vorlane-Branch auf heutigen main, Strich-Reproduktion + Luma/Crop"
+        },
+        {
+          "at": "2026-12-01T16:34:06Z",
+          "by": "build",
+          "text": "doing → review: K0 negativ: Strich auf main nicht mehr reproduzierbar (Rim-Beitrag 78,5 -> 18,9 Luma; Region 44,2 -> 9,3). Ursache 79d5f7e50 resp. Merge 928066ef (MOON_RIM_SIL_NEAR_GAIN 0,18). Beleg ~/games/.evidence/m11-render3d-props-rim-gruppen-gain/ + shots/abnahme/m11-props-rim-gruppen-gain-k0-vergleich.png, Commit 574df7990. Keine src-Aenderung."
+        },
+        {
+          "at": "2026-12-01T16:35:50Z",
+          "by": "build",
+          "text": "review → done: K0 abgeschlossen (Commit 574df7990 + d44d80f61, .lane-done): Strich -76 %, keine src-Aenderung; K1-K5 gegenstandslos."
+        }
+      ],
+      "created": "2026-12-01T16:20:11Z",
+      "updated": "2026-12-01T16:35:50Z"
+    },
+    {
+      "id": 33066,
+      "title": "m11-render3d-props-rim-gruppen-gain K1: Hebel A — Rim-Gain je Bake-Gruppe (aRimGain, props.ts SSOT)",
+      "description": "rimGainFor(typeId)-Tabelle in src/render3d/props.ts (unbekannter Typ -> 1,0), Anwendung als Vertex-Attribut aRimGain in der Sil-Geometrie (propsGltf.ts) und Multiplikation im Sil-Shader (eliteRim.ts). Abnahme: Bestandsverhalten fuer alle Props ohne Tabelleneintrag bitgleich (Gain 1,0), tsc rc=0.",
+      "column": "backlog",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T16:34:06Z",
+          "by": "build",
+          "text": "todo → backlog: gegenstandslos nach K0 (Strich-Rest <= 19 Luma < 25-Luma-Strich-Schwelle, kein helles Band mehr); Design aRimGain in der Lane-Doku festgehalten."
+        }
+      ],
+      "created": "2026-12-01T16:20:11Z",
+      "updated": "2026-12-01T16:34:06Z"
+    },
+    {
+      "id": 33067,
+      "title": "m11-render3d-props-rim-gruppen-gain K2: Hebel B — Sil-Mesh je Bake-Gruppe (nur falls K1 mit Bake-Pfad nicht geht)",
+      "description": "Ein Sil-Mesh je Bake-Gruppe (4-6 Draws) mit eigener Intensitaet; Draw-Call-Zuwachs <= +6 im Beleg nennen; Weg in der Doku begruenden. Nur falls K1 blockiert.",
+      "column": "backlog",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T16:34:06Z",
+          "by": "build",
+          "text": "todo → backlog: gegenstandslos nach K0 (Hebel B nur Fallback fuer K1)."
+        }
+      ],
+      "created": "2026-12-01T16:20:11Z",
+      "updated": "2026-12-01T16:34:06Z"
+    },
+    {
+      "id": 33068,
+      "title": "m11-render3d-props-rim-gruppen-gain K3: Messung Vorher/Nachher (Rim-Anteil, 3 unbeteiligte Props, Draw-Calls)",
+      "description": "Probe mit Tick-Stopp misst (a) Luma-Rim-Anteil der betroffenen Oberkante, (b) Aenderung an 3 unbeteiligten Props, (c) Draw-Calls/Frame. Tor: Strich >= 50 % reduziert, unbeteiligte <= 5 Luma mittlere Abweichung, Draw-Calls +0 (K1) bzw. <= +6 (K2), 0 JS-Fehler, Renderer Mesa Intel.",
+      "column": "backlog",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T16:34:06Z",
+          "by": "build",
+          "text": "todo → backlog: gegenstandslos nach K0 (Vorher-Messung liegt vor: JSON+Cross-Check in der Lane-Doku)."
+        }
+      ],
+      "created": "2026-12-01T16:20:11Z",
+      "updated": "2026-12-01T16:34:06Z"
+    },
+    {
+      "id": 33069,
+      "title": "m11-render3d-props-rim-gruppen-gain K4: Sicht-Abnahme 8x-Crop + Spiel-Kamera 640x360/1280x720",
+      "description": "art-director >= 4/5 gegen Vorher-Zustand (Strich weg, Prop-Kante bleibt plastisch, keine schwarze Kante). Belege shots/abnahme/m11-props-rim-gruppen-gain-*.png.",
+      "column": "backlog",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T16:34:06Z",
+          "by": "build",
+          "text": "todo → backlog: gegenstandslos nach K0 (Sicht-Beleg 8x-Crop liegt vor: shots/abnahme/m11-props-rim-gruppen-gain-k0-vergleich.png)."
+        }
+      ],
+      "created": "2026-12-01T16:20:11Z",
+      "updated": "2026-12-01T16:34:06Z"
+    },
+    {
+      "id": 33070,
+      "title": "m11-render3d-props-rim-gruppen-gain K5: Test + Doku + .lane-done",
+      "description": "tests/render3d-props-rim-gruppen-gain.test.ts pinnt Tabellen-Semantik (unbekannter Typ -> 1,0) und neue Shader-Uniforms/Attribute; npm test gruen, tsc/build rc=0. Doku docs/lanes/m11-render3d-props-rim-gruppen-gain.md + .lane-done.",
+      "column": "backlog",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T16:34:06Z",
+          "by": "build",
+          "text": "todo → backlog: gegenstandslos nach K0; Doku + .lane-done sind als Teil von #32894 erledigt."
+        }
+      ],
+      "created": "2026-12-01T16:20:11Z",
+      "updated": "2026-12-01T16:34:06Z"
     }
   ]
 }
