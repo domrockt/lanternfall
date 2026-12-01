@@ -23,10 +23,14 @@
 // KEIN flock: reine Pixel-Arbeit, keine FPS-/Echtzeitmessung.
 //
 // Exitcode: 0 = Soll erfuellt, 2 = Soll verletzt (Zahlen im JSON).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+} from "node:fs";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import { deflateSync, inflateSync } from "node:zlib";
 
 export const LANE = "m11-assets-gegner-sheet-hardalpha";
@@ -622,7 +626,7 @@ function args() {
   const a = process.argv.slice(2);
   const has = (f) => a.includes(`--${f}`);
   const val = (f, d) => { const i = a.indexOf(`--${f}`); return i >= 0 ? a[i + 1] : d; };
-  return { measure: has("measure"), apply: has("apply"), write: has("write"), ingame: has("ingame"), tag: val("tag", "vorher"), types: val("types", "") };
+  return { measure: has("measure"), apply: has("apply"), write: has("write"), ingame: has("ingame"), astc: has("astc"), tag: val("tag", "vorher"), types: val("types", "") };
 }
 
 function ensureEvidence() { if (!existsSync(EVIDENCE)) mkdirSync(EVIDENCE, { recursive: true }); }
@@ -763,16 +767,369 @@ function runApply(write) {
   return ok ? 0 : 2;
 }
 
-async function runIngame() {
+// ---------------------------------------------------------------------------
+// Renderer-Probe (K3): laden die 8 Typen ueber den SHEET_CLASSES-Pfad, wie hoch
+// stehen sie danach (Renderer-Funktion), wie sieht die Textur aus, die der
+// Shader sampelt (Partial-Alpha im kombinierten Atlas)?
+// NUR LESEN — kein Fix in src/render3d/** (fremder Claim).
+// ---------------------------------------------------------------------------
+async function runIngame(astcMode = false) {
   ensureEvidence();
   if (!existsSync(TMP)) mkdirSync(TMP, { recursive: true });
-  const entry = `
-import * as THREE from "three";
-import { BillboardAtlas, SHEET_CLASSES } from "${join(REPO, "src/render3d/billboards.ts")}";
+  const PROBE_ENTRY = String.raw`import * as THREE from "three";
+import { BillboardLayer, TYPE_CLASS_IDS } from __BILLBOARDS__;
+import { PostPipeline } from __POST__;
+import { TerrainRing } from __TERRAIN__;
+import { LightsRig } from __LIGHTS__;
+import { heightNearest } from __WORLDFIELD__;
+import { biomeWeights } from __BIOME__;
+import { ENEMY_LIST } from __ENEMIES__;
+
+const W = 1280, H = 720;
+const TYPES = __TYPES__;
+const out = { ready: false, error: null, heights: {}, atlas: null, renderer: null };
+
+try {
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: true });
+  renderer.setSize(W, H, false);
+  renderer.setPixelRatio(1);
+  const gl = renderer.getContext();
+  const ext = gl.getExtension("WEBGL_debug_renderer_info");
+  out.renderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
+  // Default-Pfad der App: bei ASTC-Support ersetzt sprites.ts die RGBA-Textur
+  // durch das VORGEBACKENE atlas-combined.ktx2 (fremder Claim, nicht von uns
+  // gebacken). Die Probe laeuft mit ?noastc=1, damit die neuen Sheets wirklich
+  // im Bild sind; dieser Flag dokumentiert nur, ob der Default-Pfad abweicht.
+  out.astcSupported = !!gl.getExtension("WEBGL_compressed_texture_astc");
+
+  // PostPipeline ist Pflicht: der Billboard-Shader gibt LINEARE Farbe aus und
+  // erwartet post.ts fuer 1/2.2 + Tonemapping — ohne Post sind die Figuren
+  // fast schwarz (erster Probe-Versuch zeigte nur Boden).
+  const post = new PostPipeline(renderer, W, H);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0b12);
+  const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 300);
+
+  const terrain = new TerrainRing();
+  scene.add(terrain.group);
+  terrain.update(0, 0);
+  const lights = new LightsRig(scene);
+  lights.setBiome(biomeWeights(0, 0, 1234, new Float32Array(3)));
+  lights.update(0, 0, 5.0);
+  // Probe-Licht: Laterne knapp ueber der Figurenreihe, sonst stehen 8 Typen bei
+  // 3.4 m im Nachtlicht und der Screenshot zeigt nur Boden (Beleg soll die
+  // geladenen Sheets ZEIGEN). Nur Uniform-Eingabe der Probe, kein Renderer-Fix.
+  const lantern = new THREE.Vector3(0, 2.1, 2.6);
+
+  const defs = TYPES.map((id, i) => ({
+    classId: id,
+    type: ENEMY_LIST.findIndex((e) => e.id === id),
+    x: (i - (TYPES.length - 1) / 2) * 0.8,
+    z: 3.4,
+  }));
+  const CAP = defs.length;
+  const view = {
+    playerX: 0, playerZ: 0, playerDirX: 0, playerDirZ: 1,
+    count: CAP,
+    x: new Float32Array(CAP), z: new Float32Array(CAP),
+    vx: new Float32Array(CAP), vz: new Float32Array(CAP),
+    type: new Uint8Array(CAP), frame: new Uint8Array(CAP), facing: new Uint8Array(CAP),
+    time: 5.0,
+  };
+  defs.forEach((f, i) => { view.x[i] = f.x; view.z[i] = f.z; view.type[i] = f.type; });
+
+  const billboards = new BillboardLayer(view, scene);
+
+  function frame() {
+    billboards.update(view, lantern, view.time);
+    post.render(scene, camera);
+  }
+  // Kamera auf der -z-Seite: die Billboard-Quads sind mit yRot=PI gedreht und
+  // das Material ist FrontSide — von +z gesehen waeren sie back-face-culled.
+  const gy = heightNearest(0, 3.4);
+  camera.position.set(0, gy + 1.35, -1.4);
+  camera.lookAt(0, gy + 0.75, 3.4);
+  camera.updateProjectionMatrix();
+  frame();
+
+  window.__probe = {
+    out,
+    defs,
+    frame,
+    shot: () => { frame(); return renderer.domElement.toDataURL("image/png"); },
+    debug: () => {
+      const bb = window.__lf3dBillboards;
+      const mesh = bb ? bb.mesh : null;
+      const mat = mesh ? mesh.material : null;
+      const v = new THREE.Vector3();
+      const proj = defs.map((d) => {
+        v.set(d.x, heightNearest(d.x, d.z) + 0.7, d.z).project(camera);
+        return [Math.round((v.x * 0.5 + 0.5) * W), Math.round((1 - (v.y * 0.5 + 0.5)) * H), Math.round(v.z * 100) / 100];
+      });
+      const gl2 = renderer.getContext();
+      const px = new Uint8Array(W * H * 4);
+      gl2.readPixels(0, 0, W, H, gl2.RGBA, gl2.UNSIGNED_BYTE, px);
+      let maxL = 0, lit = 0;
+      for (let i = 0; i < W * H; i++) {
+        const l = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+        if (l > maxL) maxL = l;
+        if (l > 60) lit++;
+      }
+      return {
+        meshCount: mesh ? mesh.count : null,
+        visible: mesh ? mesh.visible : null,
+        inFrustum: mesh ? mesh.frustumCulled : null,
+        uBlocks: mat && mat.uniforms ? mat.uniforms.uBlocks.value : null,
+        uAtlasSize: mat && mat.uniforms && mat.uniforms.uAtlas.value ? [mat.uniforms.uAtlas.value.image.width, mat.uniforms.uAtlas.value.image.height] : null,
+        proj,
+        maxLuma: Math.round(maxL),
+        litPx: lit,
+        cam: [camera.position.x, camera.position.y, camera.position.z],
+      };
+    },
+    // Textur, die der Shader sampelt (kombinierter Atlas nach dem Sheet-Bind).
+    atlasPng: () => {
+      const a = window.__lf3dBillboardAtlas;
+      const img = a && a.texture ? a.texture.image : null;
+      if (!img) return null;
+      // DataTexture: image = { data, width, height } (kein Canvas) -> Canvas bauen.
+      const cv = document.createElement("canvas");
+      cv.width = img.width; cv.height = img.height;
+      const ctx = cv.getContext("2d");
+      const id = ctx.createImageData(img.width, img.height);
+      id.data.set(img.data);
+      ctx.putImageData(id, 0, 0);
+      return cv.toDataURL("image/png");
+    },
+    status: () => {
+      const a = window.__lf3dBillboardAtlas || {};
+      return {
+        sheetsReady: a.sheetsReady === true,
+        blocks: a.blocks,
+        real: a.real || [],
+        fallback: a.fallback || [],
+        blocksPerType: a.blocksPerType || [],
+        textureSize: a.texture && a.texture.image ? [a.texture.image.width, a.texture.image.height] : null,
+        magFilter: a.texture ? a.texture.magFilter : null,
+        minFilter: a.texture ? a.texture.minFilter : null,
+        generateMipmaps: a.texture ? a.texture.generateMipmaps : null,
+      };
+    },
+    heights: () => {
+      const bb = window.__lf3dBillboards;
+      const h = {};
+      for (const d of defs) {
+        h[d.classId] = {
+          type: d.type,
+          contentFill: bb ? bb.contentFillForType(d.type) : null,
+          billboardHeightM: bb ? bb.billboardHeightForType(d.type) : null,
+          bottomPad: bb ? bb.bottomPadForType(d.type) : null,
+        };
+      }
+      return h;
+    },
+    ready: () => {
+      const a = window.__lf3dBillboardAtlas;
+      return !!(a && a.sheetsReady);
+    },
+  };
+  out.ready = true;
+} catch (e) {
+  out.error = String(e && e.stack ? e.stack : e);
+}
+window.__probeOut = out;
 `;
-  // Probe-Entry separat in K3 — hier nur Hinweis, damit K1/K2 nicht haengen.
-  console.log("--ingame wird in K3 (#31044) ausgebaut", entry.length);
-  return 2;
+
+  // Zeilenweise zuordnen, damit die Entry-Datei lesbar bleibt.
+  function fill(tpl, map) {
+    return tpl.replace(/__([A-Z_]+)__/g, (m, k) => (k in map ? map[k] : m));
+  }
+
+  const D = (p) => JSON.stringify(join(REPO, p));
+  const entry = fill(PROBE_ENTRY, {
+    BILLBOARDS: D("src/render3d/billboards.ts"),
+    TERRAIN: D("src/render3d/terrain.ts"),
+    POST: D("src/render3d/post.ts"),
+    LIGHTS: D("src/render3d/lights.ts"),
+    WORLDFIELD: D("src/render3d/worldfield.ts"),
+    BIOME: D("src/worldgen/biome.ts"),
+    ENEMIES: D("src/data/enemies.ts"),
+    TYPES: JSON.stringify(TYPES),
+  });
+
+  const PROBE = join(TMP, "probe");
+  rmSync(PROBE, { recursive: true, force: true });
+  mkdirSync(PROBE, { recursive: true });
+  symlinkSync(join(REPO, "node_modules"), join(PROBE, "node_modules"));
+  writeFileSync(join(PROBE, "probe-entry.html"),
+    `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#0b0b12}</style></head><body><script type="module" src="./probe-entry.js"></script></body></html>\n`);
+  writeFileSync(join(PROBE, "probe-entry.js"), entry);
+
+  const { build } = await import("vite");
+  await build({
+    root: PROBE, configFile: false, logLevel: "error", base: "./",
+    build: { outDir: join(PROBE, "dist"), emptyOutDir: true, rollupOptions: { input: join(PROBE, "probe-entry.html") } },
+  });
+  cpSync(join(REPO, "public/v2"), join(PROBE, "dist/v2"), { recursive: true });
+
+  let pw;
+  try { pw = createRequire(import.meta.url)("playwright"); } catch { pw = createRequire(import.meta.url)("/usr/lib/node_modules/playwright"); }
+
+  const port = 5980 + Math.floor(Math.random() * 60);
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", join(PROBE, "dist")], { stdio: "ignore" });
+  const base = `http://127.0.0.1:${port}`;
+  const report = {
+    lane: LANE, mode: "ingame", at: new Date().toISOString(),
+    url: `${base}/probe-entry.html${astcMode ? "" : "?noastc=1"}`,
+    astcMode,
+    rendererString: null, rendererValid: false,
+    binding: { sheetsReady: false, realSheetTypes: [], missing: [], requests: {}, notFound: [] },
+    heights: {}, atlasTexture: {}, errors: [], pass: false,
+  };
+  let browser = null;
+  try {
+    for (let i = 0; i < 100; i++) {
+      try { const r = await fetch(`${base}/probe-entry.html`); if (r.ok) break; } catch { /* noch nicht bereit */ }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl"] });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    page.on("pageerror", (e) => report.errors.push(`pageerror: ${e.message}`));
+    page.on("console", (m) => { if (m.type() === "error") report.errors.push(`console: ${m.text()}`); });
+    page.on("response", (r) => {
+      const u = r.url();
+      const m = u.match(/\/v2\/enemies\/([a-z_]+)\/atlas\.png/);
+      if (m) report.binding.requests[m[1]] = r.status();
+      if (r.status() >= 400) report.binding.notFound.push(`${r.status()} ${u}`);
+    });
+    page.on("response", (r) => {
+      const u = r.url();
+      if (/atlas-combined\.(json|ktx2)/.test(u)) report.binding.astcFetch = (report.binding.astcFetch || []).concat(`${r.status()} ${u.split("/").pop()}`);
+    });
+    await page.goto(`${base}/probe-entry.html${astcMode ? "" : "?noastc=1"}`, { waitUntil: "load" });
+    await page.waitForFunction(() => !!window.__probe, null, { timeout: 30000 });
+    await page.waitForFunction(() => window.__probe && window.__probe.ready(), null, { timeout: 30000 });
+    const dbg = await page.evaluate(() => window.__probe.debug());
+    report.debug = dbg;
+    console.log("DEBUG", JSON.stringify(dbg));
+    const st = await page.evaluate(() => window.__probe.status());
+    report.binding.sheetsReady = st.sheetsReady;
+    report.binding.blocks = st.blocks;
+    report.binding.realSheetTypes = TYPES.filter((t) => st.real.includes(t));
+    report.binding.missing = TYPES.filter((t) => !st.real.includes(t));
+    report.binding.fallback = st.fallback;
+    report.binding.texture = st.textureSize;
+    report.atlasTexture = {
+      magFilter: st.magFilter, minFilter: st.minFilter, generateMipmaps: st.generateMipmaps,
+      note: "Three-Konstanten: 1000 = NearestFilter, 1008 = LinearMipmapLinearFilter",
+    };
+    report.rendererString = await page.evaluate(() => window.__probe.out.renderer);
+    report.astcSupported = await page.evaluate(() => window.__probe.out.astcSupported);
+    report.path = report.astcSupported
+      ? "Probe mit ?noastc=1 (RGBA-Runtime-Bake). Default-Pfad der App wuerde atlas-combined.ktx2 nutzen -> Re-Bake noetig (fremder Claim)."
+      : "Kein ASTC-Support: App nutzt ohnehin den RGBA-Runtime-Bake aus atlas.png -> neue Sheets sind der Default.";
+    report.rendererValid = !!report.rendererString && !/SwiftShader/i.test(report.rendererString);
+    report.heights = await page.evaluate(() => window.__probe.heights());
+
+    // Sichtbar-Hoehe je Typ gegen die K1-Baseline (Band +-2,2 %).
+    for (const t of TYPES) {
+      const before = loadMeasuredFill(t); // aus vorher-messung.json (K1)
+      const h = report.heights[t];
+      const after = h ? h.contentFill : null;
+      const deltaPct = before && after ? round(((after - before) / before) * 100, 3) : null;
+      if (h) {
+        h.fillBefore = before;
+        h.deltaPct = deltaPct;
+        h.inBand = deltaPct === null ? false : Math.abs(deltaPct) <= 2.2;
+      }
+    }
+
+    // Shots: Szene (8 Typen) + Atlas-Textur (das, was der Shader sampelt).
+    const shot = await page.evaluate(() => window.__probe.shot());
+    const shotPath = join(EVIDENCE, "ingame-szene.png");
+    writeFileSync(shotPath, Buffer.from(String(shot).replace(/^data:image\/png;base64,/, ""), "base64"));
+    report.shots = { scene: shotPath };
+    const atlasShot = await page.evaluate(() => window.__probe.atlasPng());
+    if (atlasShot) {
+      const p = join(EVIDENCE, "ingame-atlas.png");
+      writeFileSync(p, Buffer.from(String(atlasShot).replace(/^data:image\/png;base64,/, ""), "base64"));
+      report.shots.atlas = p;
+      // Partial-Alpha + Toene/Zelle in den 8 Typ-Blöcken der LAUFZEIT-Textur.
+      const img = decodePng(readFileSync(p));
+      const blocks = st.blocks;
+      const blockPx = CELL * 4; // 384 (ATLAS_COLS * CELL)
+      const perType = {};
+      for (const t of TYPES) {
+        const bi = st.blocksPerType[report.heights[t]?.type ?? -1];
+        if (bi === null || bi === undefined) { perType[t] = { block: null }; continue; }
+        const bx = bi % blocks, by = Math.floor(bi / blocks);
+        let partial = 0, opaque = 0, tonesMax = 0;
+        for (let y = 0; y < blockPx; y++) {
+          for (let x = 0; x < blockPx; x++) {
+            const o = ((by * blockPx + y) * img.width + bx * blockPx + x) * 4;
+            const a = img.rgba[o + 3];
+            if (a === 0) continue;
+            if (a === 255) opaque++; else partial++;
+          }
+        }
+        for (let cy = 0; cy < 4; cy++) {
+          for (let cx = 0; cx < 4; cx++) {
+            const set = new Set();
+            for (let y = 0; y < CELL; y++) {
+              for (let x = 0; x < CELL; x++) {
+                const o = ((by * blockPx + cy * CELL + y) * img.width + bx * blockPx + cx * CELL + x) * 4;
+                if (img.rgba[o + 3] !== 255) continue;
+                set.add((img.rgba[o] << 16) | (img.rgba[o + 1] << 8) | img.rgba[o + 2]);
+              }
+            }
+            if (set.size > tonesMax) tonesMax = set.size;
+          }
+        }
+        perType[t] = { block: bi, partial, opaque, tonesMax, partialShare: round(partial / Math.max(1, partial + opaque)) };
+      }
+      report.atlasTexture.perType = perType;
+      report.atlasTexture.partialTotal = Object.values(perType).reduce((s, v) => s + (v.partial || 0), 0);
+      report.atlasTexture.tonesMaxTotal = Math.max(...Object.values(perType).map((v) => v.tonesMax || 0));
+    }
+
+    const okBinding = report.binding.sheetsReady && report.binding.missing.length === 0
+      && report.binding.notFound.length === 0 && report.errors.length === 0;
+    const okHeights = TYPES.every((t) => report.heights[t]?.inBand === true);
+    report.pass = okBinding && okHeights && report.rendererValid;
+    report.criteria = { okBinding, okHeights, rendererValid: report.rendererValid };
+  } catch (e) {
+    report.errors.push(`probe: ${e instanceof Error ? e.stack : String(e)}`);
+  } finally {
+    await browser?.close();
+    server.kill("SIGTERM");
+  }
+  const outPath = join(EVIDENCE, astcMode ? "ingame-default-astc.json" : "ingame.json");
+  writeFileSync(outPath, JSON.stringify(report, null, 2));
+  console.log(`Renderer: ${report.rendererString} (valid=${report.rendererValid})`);
+  console.log(`Bindung: sheetsReady=${report.binding.sheetsReady} real=${report.binding.realSheetTypes.length}/8 404=${report.binding.notFound.length} JS-Fehler=${report.errors.length}`);
+  for (const t of TYPES) {
+    const h = report.heights[t] || {};
+    console.log(`${t.padEnd(10)} fill ${h.fillBefore} -> ${h.contentFill} (${h.deltaPct} %) billboard=${round3(h.billboardHeightM)} ${h.inBand ? "inBand" : "AUSSER BAND"}`);
+  }
+  if (report.atlasTexture.perType) console.log(`Atlas-Textur: partial=${report.atlasTexture.partialTotal} Toene/Zelle max=${report.atlasTexture.tonesMaxTotal} mag=${report.atlasTexture.magFilter} min=${report.atlasTexture.minFilter} mips=${report.atlasTexture.generateMipmaps}`);
+  console.log(`\n${outPath}`);
+  console.log(`Soll: ${report.pass ? "PASS" : "FAIL"}`);
+  return report.pass ? 0 : 2;
+}
+
+function round3(v) { return typeof v === "number" ? Math.round(v * 1000) / 1000 : v; }
+
+/** K1-Fuellwerte (vorher-messung.json) — Baseline fuer das +-2,2-%-Band. */
+function loadMeasuredFill(type) {
+  try {
+    const j = JSON.parse(readFileSync(join(EVIDENCE, "vorher-messung.json"), "utf8"));
+    return j.types?.[type]?.fill?.type ?? null;
+  } catch { return null; }
 }
 
 // Nur als CLI ausfuehren — der Test importiert dieses Modul (decodePng,
@@ -782,7 +1139,7 @@ if (isCli) {
   const modes = args();
   let rc = 1;
   try {
-    if (modes.ingame) rc = await runIngame();
+    if (modes.ingame) rc = await runIngame(modes.astc);
     else if (modes.apply) rc = runApply(modes.write);
     else rc = runMeasure(modes.tag);
   } catch (e) {

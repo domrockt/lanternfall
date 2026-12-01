@@ -75,6 +75,69 @@ Befunde K1:
    Typ ~7-10 % der 1-px-Kontur; das ist die Grenze, an der AD die Lesbarkeit prueft (K5).
 6. **Hoehen-Grundlage**: `fill` 0,844-0,875 (Zellfuellung) ist die Basis der ±2,2-%-Messung in K3.
 
+## K3 Renderer-Bindung + Sichtbar-Hoehe (#31044, nur lesen)
+
+Werkzeug: `node scripts/m11-sheet-hardalpha.mjs --ingame` — baut einen Mini-Entry
+(BillboardLayer + TerrainRing + LightsRig + PostPipeline, sonst nichts), setzt 8 Figuren
+(je 1 pro Typ) in eine Reihe, wartet auf `window.__lf3dBillboardAtlas.sheetsReady`,
+laesst 1 Frame rendern und liest die Werte aus den Probe-Hooks (`contentFillForType`,
+`blockForType`, `texture.image`). Playwright/Chromium `--use-angle=gles-egl`.
+
+Belege: `~/games/.evidence/m11-assets-gegner-sheet-hardalpha/{ingame.json,ingame-szene.png,
+ingame-atlas.png,ingame-default-astc.json}` · Szene-Screenshot in git:
+`shots/abnahme/m11-sheet-hardalpha-renderer-8typen.png`.
+
+| Kriterium | Ist |
+|---|---|
+| Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — kein SwiftShader |
+| `sheetsReady` | true |
+| 8 Typen im `atlas.status.real` | **8/8** (banshee, skeleton, scarecrow, bogzombie, cultist, harpy, imp, golem) |
+| `atlas.status.fallback` | leer |
+| Requests `/v2/enemies/<id>/atlas.png` | 16x 200 (alle SHEET_CLASSES), **0x 404** |
+| JS-/Console-Fehler | **0** |
+| Atlas-Textur (Laufzeit) | 2304², 6 Bloecke, `magFilter`/`minFilter` = 1003 (Nearest), `generateMipmaps` false |
+| Partial-Alpha in den 8 Typ-Bloecken der **GPU-Textur** | **0** |
+| Toene je Zelle in der GPU-Textur (max) | **8** |
+
+Sichtbar-Hoehe je Typ (`contentFillForType` nach dem Bind; Baseline = K1-Wert derselben Zelle):
+
+| Typ | fill vorher | fill nachher | Delta | billboardHeightM | Band ±2,2 % |
+|---|---|---|---|---|---|
+| banshee | 0.875 | 0.875 | 0,000 % | 1,454 | in |
+| skeleton | 0.8438 | 0.84375 | −0,006 % | 1,382 | in |
+| scarecrow | 0.8646 | 0.86458 | −0,002 % | 1,594 | in |
+| bogzombie | 0.8646 | 0.86458 | −0,002 % | 1,287 | in |
+| cultist | 0.8542 | 0.85417 | −0,004 % | 1,365 | in |
+| harpy | 0.875 | 0.875 | 0,000 % | 1,333 | in |
+| imp | 0.875 | 0.875 | 0,000 % | 1,030 | in |
+| golem | 0.8646 | 0.86458 | −0,002 % | 1,962 | in |
+
+Das Delta ist nicht zufaellig klein: `computeContentFill` misst mit
+`BILLBOARD_ALPHA_TEST_BYTE = 127` und `byte > 127`; die Binarisierung setzt genau
+`a >= 128 -> 255`. Die gezaehlte Texelmenge ist damit **bitgleich** dieselbe, die BBox
+kann sich nicht verschieben. Konsequenz: **keine Folgekarte fuer die Hoehe**, und
+`src/render3d/**` bleibt unangetastet (kein Befund gegen das ±2,2-%-Band).
+
+### Befund, der eine Folgekarte braucht (fremder Claim, hier NICHT gefixt)
+
+`--ingame --astc` (Default-Pfad der App, ohne `?noastc=1`) zeigt: dieser Rechner
+**unterstuetzt ASTC** (`WEBGL_compressed_texture_astc` = true) und die App laedt dann
+`/v2/enemies/atlas-combined.{json,ktx2}` (beide 200) — die **vorgebackene** Textur aus
+`scripts/m11-atlas-ktx2-bake.mjs`, gebacken aus den ALTEN weichen Sheets. Auf
+ASTC-Geraeten (diese iGPU, Android GLES 3.2) sieht der Spieler also weiterhin die weiche
+Kante, bis jemand `atlas-combined.*` neu backt. `public/v2/enemies/atlas-combined.*` ist
+fremder Claim → nicht angefasst. Folgekarten-Text:
+**„m11-atlas-astc-rebake: atlas-combined.ktx2 aus den gehaerteten Sheets neu backen
+(scripts/m11-atlas-ktx2-bake.mjs, Qualitaetsgate unveraendert), danach mit ?astc-Default
+nachweisen, dass die 8 Typ-Bloecke partial=0 sind; Beleg ingame-default-astc.json dieser
+Lane als Vorher-Stand.“**
+
+Eigener Fehlversuch (dokumentiert): der erste Probe-Lauf zeigte nur Boden. Ursachen:
+(a) ohne `PostPipeline` gibt der Billboard-Shader lineare Farbe aus (Figuren fast
+schwarz), (b) die Quads sind mit `yRot = PI` gedreht und das Material ist `FrontSide` —
+eine Kamera auf der +z-Seite sieht die Rueckseite (back-face culled). Fix nur in der
+Probe (Post + Kamera auf −z), kein Renderer-Edit.
+
 ## Vorher/Nachher
 
 Stand nach K2 (#31043, `node scripts/m11-sheet-hardalpha.mjs --apply --write`):
