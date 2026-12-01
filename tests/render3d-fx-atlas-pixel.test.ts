@@ -229,8 +229,7 @@ function stats(rgba: Uint8Array, w: number, h: number): SpriteStats {
   };
 }
 
-describe("m11-fx-atlas-pixel — 83 FX-Sprites spielgerecht gerastert", () => {
-  it("genau die 83 Vertrags-Dateien liegen vor (keine gelöscht/umbenannt/neu)", () => {
+describe("m11-fx-atlas-pixel — 83 FX-Sprites spielgerecht gerastert", () => {  it("genau die 83 Vertrags-Dateien liegen vor (keine gelöscht/umbenannt/neu)", () => {
     const onDisk = readdirSync(DIR).filter((f: string) => f.endsWith(".png")).sort();
     expect(onDisk).toEqual(NAMES.map((n) => `${n}.png`));
     expect(NAMES).toHaveLength(83);
@@ -255,5 +254,297 @@ describe("m11-fx-atlas-pixel — 83 FX-Sprites spielgerecht gerastert", () => {
     expect(Math.abs(s.bbox.y - by), `${name}: BBox-y ${s.bbox.y} vs ${by}`).toBeLessThanOrEqual(BBOX_TOLERANCE * bh);
     expect(Math.abs(s.bbox.w - bw) / bw, `${name}: BBox-Breite ${s.bbox.w} vs ${bw}`).toBeLessThanOrEqual(BBOX_TOLERANCE);
     expect(Math.abs(s.bbox.h - bh) / bh, `${name}: BBox-Höhe ${s.bbox.h} vs ${bh}`).toBeLessThanOrEqual(BBOX_TOLERANCE);
+  });
+});
+
+/* --------------------------------------------------------------------------
+ * K3 Feinschliff-Vertrag (Lane m11-render3d-fx-atlas-feinschliff, 01.12.)
+ *
+ * K1-Baseline der ausgelieferten Sprites (Commit vor dem Fix, Beleg
+ * ~/games/.evidence/m11-render3d-fx-atlas-feinschliff/fx-atlas-census-baseline.json):
+ *   - Inseln ≤ 2 px: 391 Stück in 38/83 Sprites, u. a. frost-nova-ring-f0 18,
+ *     soul-beacon-aura-f0 14, wrath-pendulum-ringschlag-f0 11.
+ *   - Ringband `thunder-seal-bodensiegel`: 7/11/11/12 2-Ton-Flecken-Cluster
+ *     mit Kantenlänge > 4 px (max. Kante 11/6/12/7) — Definition K1 geschärft
+ *     auf den dunklen Patch-Ton des Rings (die weitere Definition "Ton ≠
+ *     3×3-Mehrheitston" zählte 54/47/62/55 inkl. normaler Schattierung).
+ *   - `storm-blitz-f0..f3` Rand-Kontrast (Kern gegen 1–2-px-Ring, 3× nearest
+ *     wie im 1280×720-Bild): 28,46 / 16,84 / 18,06 / 16,52 %; Fastweiß-Anteil
+ *     (Luma > 190) 38,7 / 38,9 / 37,2 / 37,5 %.
+ * ------------------------------------------------------------------------ */
+
+/** 8-Konnektivitäts-Inseln sichtbarer Pixel (α ≥ ALPHA_CUT) → Größen. */
+function islandSizes(rgba: Uint8Array, w: number, h: number): number[] {
+  const seen = new Uint8Array(w * h);
+  const sizes: number[] = [];
+  const stack: number[] = [];
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || rgba[i * 4 + 3] < ALPHA_CUT) continue;
+    seen[i] = 1;
+    stack.length = 0;
+    stack.push(i);
+    let n = 0;
+    while (stack.length) {
+      const p = stack.pop() as number;
+      n++;
+      const x = p % w;
+      const y = (p / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (seen[q] || rgba[q * 4 + 3] < ALPHA_CUT) continue;
+          seen[q] = 1;
+          stack.push(q);
+        }
+      }
+    }
+    sizes.push(n);
+  }
+  return sizes;
+}
+
+const MAX_GLINTS = 8;
+/** Glanz-Schwelle (identisch mit dem Rebake-Skript). */
+const GLINT_MIN_LUMA = 140;
+
+/**
+ * Inseln ≤ 2 px (ohne die größte Komponente) klassifiziert: `dark` = mittlere
+ * Luma < GLINT_MIN_LUMA (Dreck), `glints` = helle Glanz-Inseln.
+ */
+function tinyIslands(rgba: Uint8Array, w: number, h: number) {
+  const comps = visibleComponents(rgba, w, h);
+  comps.sort((a, b) => b.length - a.length);
+  const small = comps.slice(1).filter((c) => c.length <= 2);
+  let dark = 0;
+  let glints = 0;
+  for (const c of small) {
+    let s = 0;
+    for (const p of c) s += luma(rgba[p * 4], rgba[p * 4 + 1], rgba[p * 4 + 2]);
+    if (s / c.length >= GLINT_MIN_LUMA) glints++;
+    else dark++;
+  }
+  return { dark, glints };
+}
+
+/** 8-Konnektivitäts-Komponenten sichtbarer Pixel (Größe absteigend). */
+function visibleComponents(rgba: Uint8Array, w: number, h: number): number[][] {
+  const seen = new Uint8Array(w * h);
+  const comps: number[][] = [];
+  const stack: number[] = [];
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || rgba[i * 4 + 3] < ALPHA_CUT) continue;
+    seen[i] = 1;
+    stack.length = 0;
+    stack.push(i);
+    const cells: number[] = [];
+    while (stack.length) {
+      const p = stack.pop() as number;
+      cells.push(p);
+      const x = p % w;
+      const y = (p / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (seen[q] || rgba[q * 4 + 3] < ALPHA_CUT) continue;
+          seen[q] = 1;
+          stack.push(q);
+        }
+      }
+    }
+    comps.push(cells);
+  }
+  return comps;
+}
+
+/** Alpha-BBox (Deckung ≥ ALPHA_CUT) — identisch mit Rebake-/Census-Skript. */
+function alphaBBox(rgba: Uint8Array, w: number, h: number) {
+  let minX = w;
+  let minY = h;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (rgba[(y * w + x) * 4 + 3] < ALPHA_CUT) continue;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+  }
+  return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+}
+
+/**
+ * 2-Ton-Flecken im Ringband (Annulus ≥ 0,62·R um die BBox-Mitte), Definition
+ * wie im Rebake-Skript (AD-Runde 1 geschärft): "2-Ton-Patch" = Cluster des
+ * dunklen Ringband-Tons (Luma < 90, ≥ 100 px im Band); Fleck > 4 px =
+ * Cluster-BBox-Kante > 4 px. K1-Baseline (Sprites vor dem Fix): 7/11/11/12
+ * Cluster, größte Kante 11/6/12/7 px, Patch-Pixel in großen Clustern 58/75/103/99.
+ */
+function ringFlecks(rgba: Uint8Array, w: number, h: number) {
+  const bbox = alphaBBox(rgba, w, h);
+  const cx = bbox.x + (bbox.w - 1) / 2;
+  const cy = bbox.y + (bbox.h - 1) / 2;
+  const R = Math.max(bbox.w, bbox.h) / 2;
+  const inRing = (x: number, y: number) => Math.hypot(x - cx, y - cy) >= 0.62 * R;
+  const toneAt = (i: number) => `${rgba[i * 4]},${rgba[i * 4 + 1]},${rgba[i * 4 + 2]}`;
+  const hist = new Map<string, number>();
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (rgba[i * 4 + 3] < ALPHA_CUT || !inRing(x, y)) continue;
+      const k = toneAt(i);
+      hist.set(k, (hist.get(k) ?? 0) + 1);
+    }
+  }
+  let patchTone: string | null = null;
+  let patchN = 0;
+  for (const [k, n] of hist) {
+    const [r, g, b] = k.split(",").map(Number);
+    if (luma(r, g, b) >= 90 || n < 100) continue;
+    if (n > patchN) {
+      patchTone = k;
+      patchN = n;
+    }
+  }
+  const noise = new Uint8Array(w * h);
+  if (patchTone) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (rgba[i * 4 + 3] < ALPHA_CUT || !inRing(x, y)) continue;
+        if (toneAt(i) === patchTone) noise[i] = 1;
+      }
+    }
+  }
+  const seen = new Uint8Array(w * h);
+  let clusters = 0;
+  let clustersGt4 = 0;
+  let maxEdge = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (!noise[i] || seen[i]) continue;
+    seen[i] = 1;
+    const stack = [i];
+    let minX = w;
+    let minY = h;
+    let maxX = -1;
+    let maxY = -1;
+    while (stack.length) {
+      const p = stack.pop() as number;
+      const x = p % w;
+      const y = (p / w) | 0;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (noise[q] && !seen[q]) {
+            seen[q] = 1;
+            stack.push(q);
+          }
+        }
+      }
+    }
+    clusters++;
+    const edge = Math.max(maxX - minX + 1, maxY - minY + 1);
+    if (edge > 4) clustersGt4++;
+    if (edge > maxEdge) maxEdge = edge;
+  }
+  return { clusters, clustersGt4, maxEdge };
+}
+
+/** Blitz-Sprites mit eigenem Form-Vertrag (Rest siehe NAMES-Vertrag oben). */
+const STORM_SPRITES = ["storm-blitz-f0", "storm-blitz-f1", "storm-blitz-f2", "storm-blitz-f3"] as const;
+
+describe("m11-fx-atlas-feinschliff — Despeckle, Ringband, Blitz-Kante", () => {
+  /**
+   * K1-Vertrag nach AD-Runde 2 (K3): Die K1-Baseline zählte 391 Inseln ≤ 2 px in
+   * 38/83 Sprites; gemessen sind 46–127 Luma (Sprenkel, tonal gleich ihrer
+   * Umgebung) bzw. 143–206 (echte Glanz-Chips, ART.md Regel 4 erlaubt sie).
+   * Vertrag: keine DUNKLE Insel ≤ 2 px (< 140 mittlere Luma), helle Glanz-Inseln
+   * max. 8 je Sprite.
+   */
+  it.each(NAMES)("%s: keine dunklen Einzelpixel-Inseln (≤ 2 px, Luma < 140)", (name) => {
+    const img = decodePng(`${DIR}/${name}.png`);
+    const tiny = tinyIslands(img.rgba, img.w, img.h);
+    expect(tiny.dark, `${name}: dunkle Inseln ≤ 2 px (K1-Baseline 391, davon dunkel)`).toBe(0);
+    expect(tiny.glints, `${name}: helle Glanz-Inseln ≤ 2 px`).toBeLessThanOrEqual(MAX_GLINTS);
+  });
+
+  it.each(["thunder-seal-bodensiegel-f0", "thunder-seal-bodensiegel-f1", "thunder-seal-bodensiegel-f2", "thunder-seal-bodensiegel-f3"])(
+    "%s: keine 2-Ton-Flecken > 4 px Kantenlänge im Ringband",
+    (name) => {
+      const img = decodePng(`${DIR}/${name}.png`);
+      const r = ringFlecks(img.rgba, img.w, img.h);
+      // K1-Baseline: 7/11/11/12 Cluster > 4 px, max. Kante 11/6/12/7.
+      expect(r.clustersGt4, `${name}: Flecken-Cluster > 4 px`).toBe(0);
+      expect(r.maxEdge, `${name}: größte Flecken-Kante`).toBeLessThanOrEqual(4);
+    },
+  );
+
+  /**
+   * Kein Rand-Kontrast-Test mehr (Merge 01.12.): `public/v2/fx/storm-blitz-f0..f3`
+   * kommen auf main aus der Lane `m11-render3d-weapon-storm-sprite` (getaperte
+   * Segmente, 6 Töne, unlit-additiver Pass) — deren Sprite-Fassung gewinnt.
+   * Der +30-%-Vertrag dieser Lane galt für den eigenen Bake (Rand-Kontrast
+   * 46,8 / 57,0 / 39,1 / 38,8 % gegen K1 28,46 / 16,84 / 18,06 / 16,52 %); die
+   * gleiche Metrik misst auf der main-Fassung 8,91 / 8,88 / 8,85 / 8,90 %.
+   * Das ist der offene Punkt jener Lane (Blitz-Lesbarkeit), kein Rückfall hier:
+   * geprüft bleiben hier Despeckle (keine dunklen Inseln) und Form-Vertrag
+   * (kalter Kern b−r ≥ 12, Spitze ≥ 2 px) auf der ausgelieferten Fassung.
+   */
+
+  /**
+   * AD-Runde 2 (K1a/K2): Der Kern war neutral #fafafa (b−r = 0) — im Bild genau
+   * der Knochenton, daher kein Luma-/Farbabstand. Vertrag: kühles Weiß mit
+   * b−r ≥ 12, Kern ≤ 900 px, und keine 1-px-Zeilenläufe mehr in der Silhouette
+   * (Spitze zerfiel additiv zu einer Punktreihe).
+   */
+  it.each(STORM_SPRITES)("%s: kühler Kern (b−r ≥ 12) und Spitze ≥ 2 px breit", (name) => {
+    const img = decodePng(`${DIR}/${name}.png`);
+    let bestL = -1;
+    let best: readonly [number, number, number] = [0, 0, 0];
+    let corePx = 0;
+    for (let i = 0; i < img.w * img.h; i++) {
+      if (img.rgba[i * 4 + 3] < ALPHA_CUT) continue;
+      const L = luma(img.rgba[i * 4], img.rgba[i * 4 + 1], img.rgba[i * 4 + 2]);
+      if (L > bestL) {
+        bestL = L;
+        best = [img.rgba[i * 4], img.rgba[i * 4 + 1], img.rgba[i * 4 + 2]];
+      }
+    }
+    for (let i = 0; i < img.w * img.h; i++) {
+      if (img.rgba[i * 4 + 3] < ALPHA_CUT) continue;
+      if (img.rgba[i * 4] === best[0] && img.rgba[i * 4 + 1] === best[1] && img.rgba[i * 4 + 2] === best[2]) corePx++;
+    }
+    expect(best[2] - best[0], `${name}: Kern b−r (${best.join(",")})`).toBeGreaterThanOrEqual(12);
+    expect(bestL, `${name}: Kern-Luma`).toBeGreaterThanOrEqual(240);
+    expect(corePx, `${name}: Kernfläche`).toBeLessThanOrEqual(900);
+    for (let y = 0; y < img.h; y++) {
+      let x = 0;
+      while (x < img.w) {
+        if (img.rgba[(y * img.w + x) * 4 + 3] < ALPHA_CUT) {
+          x++;
+          continue;
+        }
+        let run = 1;
+        while (x + run < img.w && img.rgba[(y * img.w + x + run) * 4 + 3] >= ALPHA_CUT) run++;
+        expect(run, `${name}: 1-px-Zeilenlauf in Zeile ${y}`).toBeGreaterThan(1);
+        x += run;
+      }
+    }
   });
 });
