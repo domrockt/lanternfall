@@ -53404,27 +53404,38 @@
       "id": 33438,
       "title": "m11-render3d-entry-spielerinput K5 Probe + Belege",
       "description": "scripts/m11-entry-spielerinput-probe.mjs: (a) 3 s rechts + 2 s oben => Versatz <= 2 % vom erwarteten Tempo*Zeit, (b) Loslassen => Position bleibt (kein Nachlauf), (c) 10 s ohne Eingabe => Vorher-Pin identisch, (d) Panel offen => keine Bewegung, (e) 0 JS-Fehler + Renderer-String. Shots 1280x720 + 640x360 in shots/abnahme/.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T19:18:45Z",
           "by": "build",
           "text": "todo → doing: Start: Probe scripts/m11-entry-spielerinput-probe.mjs (a-e) + Shots 1280x720/640x360."
+        },
+        {
+          "at": "2026-12-01T19:32:53Z",
+          "by": "build",
+          "text": "doing → review: K5 fertig, Commit 1cb517ef1 + a52472ebc: Probe alle 6 Checks PASS (Versatz rel 0,00 %, Loslassen Drift 0, Bot-Pin Δ0 px/Radius 380,32, Panel ΔTick 0, 0 JS-Fehler, Mesa RPL-S); Shots 1280x720/640x360/Panel; Beleg ~/games/.evidence/m11-render3d-entry-spielerinput/probe.json + docs."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T19:18:45Z"
+      "updated": "2026-12-01T19:32:53Z"
     },
     {
       "id": 33439,
       "title": "m11-render3d-entry-spielerinput K6 Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-entry-spielerinput.md (Ist-Befund, Eingabemodell, Messwerte vorher/nachher, offene Punkte Gamepad/Terrain-Slow) + .lane-done. Abnahme: Doku enthaelt Zahlen + Datei:Zeile, .lane-done committet, git status sauber.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T19:32:53Z",
+          "by": "build",
+          "text": "todo → doing: Start: Doku-Abschluss (Commit 6e2ea60fc) + Reviewer-Urteil + .lane-done; build rc=0, Suite 5967/5967 nach Allokations-Nachlauf."
+        }
+      ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T18:55:06Z"
+      "updated": "2026-12-01T19:32:53Z"
     }
   ]
 }

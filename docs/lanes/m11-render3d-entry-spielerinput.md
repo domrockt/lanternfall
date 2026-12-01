@@ -192,3 +192,11 @@ alten Bot-Pfad (K0-Pin: Position nach 600 Ticks exakt, Browser-Beleg Δ 0 px).
 
 Commit-Kette: `685bd8151` (K0) → `bb1510a16` (K1) → `4ce8818c3` (K2+Latch) →
 `9f35bbc28` (K3) → `267f9bf10` (K4) → `1cb517ef1` (K5).
+
+### Gegenprobe (Negativ-Beleg, beweist dass die Panel-Checks greifen)
+
+`if (e.defaultPrevented) return;` im Drag-Handler **temporär entfernt** und die
+Probe erneut gefahren → **FAIL** `d2_pick_drag` mit gelesener Achse
+(0,830, 0,558) während des gehaltenen Kartenklicks (der alte Bug). Guard
+zurückgesetzt → 9/9 Checks grün. Damit sind (d)/(d2) keine Tautologien: sie
+messen die Achse WÄHREND des Haltens, nicht danach.
