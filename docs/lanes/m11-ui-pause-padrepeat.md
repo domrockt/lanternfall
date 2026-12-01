@@ -127,3 +127,39 @@ Nicht umgesetzt (bewusst, Karte bleibt klein):
 - Nach dem Schliessen des Options-Overlays mit gehaltenem Stick bleibt das
   Pausen-Hauptmenue bis zum Loslassen still (Flanken-Pfad, unveraendertes
   Verhalten; der Titel nutzt dort `syncMenuPadNav`, UI nicht).
+
+## Merge auf main (9835bc536, 2026-12-01)
+
+Ops-Nachzug zu Vera: der Fastpath `fd2d567d9` hatte nur `af194d716` gemergt;
+die Lane-Spitze (K2-/K3-Followups, K4-Nachtrag) fehlte. Die Lane wurde auf main
+(`d966380ca`) rebased und dann `--no-ff` gemergt (Merge `9835bc536`).
+
+Konfliktaufloesung `src/scenes/UI.ts` — beide Semantiken bleiben:
+
+- Options-Overlay-Repeat (diese Lane): Held wird nur in Pause-/Overlay-Frames
+  abgeleitet (`heldNow = s.paused || overlayOpen ? readGamepadMoveActions(snap)
+  : null`), aufgeloest als `const held: ActionState = heldNow ?? this.lastPadHeld`;
+  `options.handlePadFrame(held, now)` steht weiter vor dem „keine Aktion“-
+  Fruehreturn, `lastPadHeld` wird an allen Oeffnen-Stellen geprimt.
+- Pausen-Hauptmenue-Repeat/Sync (Folge-Lane `m11-ui-pause-hauptmenue-repeat`,
+  `05534eb82`): `syncMenuPadNav` (Overlay konsumiert), `primeMenuPadNav`
+  (Rueckkehr) und `menuPadStep` jeden Frame sind unveraendert uebernommen.
+- Damit steht der Fallback `held ?? this.lastPadHeld` einmal zentral in der
+  Aufloesung statt inline im Options-Aufruf (gleicher Wert, keine
+  Verhaltensaenderung).
+
+Zwei Source-Pins wurden an die gemergte Form angepasst (ein Fix-Commit
+`58b44720`, Verhaltens-Pins unveraendert):
+`tests/ui-pause-hauptmenue-repeat.test.ts` (Variablenform des Held-Pfads) und
+`tests/m11-ui-pause-padrepeat.test.ts` (`handlePadFrame(held, now)`).
+
+Der Abschnitt „Offene Punkte“ oben ist damit teilweise ueberholt: das
+Pausen-Hauptmenue wiederholt inzwischen (Folge-Lane), und UI.ts synct dort
+ebenfalls mit `syncMenuPadNav`.
+
+Gates auf main: `npx tsc --noEmit` rc=0, `npm run build` rc=0, beide
+Pad-Repeat-Testdateien 20/20 gruen (Pause/Menue-Umfeld 56/56). Kontroll-Shots
+`shots/merge-m11-ui-pause-padrepeat-check-960.png` und
+`...-1280.png` (+ Sidecar-JSONs) gesichtet, 0 JS-Fehler, Spielfeld gerendert.
+`.lane-done` wurde nicht nach main uebernommen; die Lane-Karten liegen als
+`#33282-#33285` auf dem main-Board (`lane #32463-#32466`).
