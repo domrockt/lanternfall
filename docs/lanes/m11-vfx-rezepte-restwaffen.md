@@ -104,7 +104,31 @@ Commits im Werkzeug-Repo (`~/games/.tools`, eigenes Git): `c9d3cbd`, `f9f9a6f`, 
 - vfx-check-Urteil: **siehe Abschnitt „vfx-check“ unten** (Note je Waffe, Korrekturen).
 
 ## vfx-check
-_(wird nach dem Kontrolleur-Lauf eingetragen)_
+**Runde 1** (Kontrolleur, Belege in `art/vfx/out/*` + GIFs):
+
+| Waffe | Note | Urteil | Befund |
+|---|---|---|---|
+| Dornensalve | 3 | FAIL | Fächer mit Loch in der Mitte (las als zwei Zapfen); letzter Frame als blasser Bogen statt Stummel am Einschlagpunkt |
+| Sturmrune | 4 | PASS | Blitz + amber-Scheibe sofort lesbar, Leerframes vorhanden; Scheibe additiv (Bind: MAX) |
+| Geisterlaterne | 4 | PASS | Flacker-Hold 3/2/4/2, Spur + Pool lesbar; emberShadow-Rahmen vor Gegnern knapp |
+| Glutfunke | 3 | FAIL | im GIF 15 statt 16 Richtungen gezählt (d00 fehlte als Datei, weil Richtung 0 die Klarnamen trug); Komet klebte im Vorschau-Bild auf den Heldenfüßen; Ring 30 px vs 7-px-Kopf wirkte als Sticker |
+
+Querschnitt Runde 1: alle 4 Sätze 0 off-palette, Add nur in 13/17/18/20/22, Dorn/Frost ohne Add,
+kein Rot/Blau; 1-bit-Bogen: alle 6 unterscheidbar (Glut am schwächsten); 400+ Gegner nicht belegt
+(die Vorschau zeigt nur 8 Dummies – Cap/LOD ist Bind-/Perf-Thema). Hinweis des Kontrolleurs:
+`public/v2/fx/*` enthält noch alte off-palette Sprites (z. B. `storm-blitz-f1` blau) – die Bind-Lane
+darf diese nicht nutzen, sie muss die neuen Sheets laden.
+
+**Runde 2 – Umsetzung (R3, je Waffe die letzte erlaubte Runde)**
+- thorn: Fächer beginnt am Handgelenk (`r0 3`, `stagger 0.30`, kein Loch mehr); F6-Stummel als
+  4 kurze Dornen am Einschlagpunkt (r 26, 30°). Commit `ab14d9b68`.
+- ember: Richtungsdateien `d00..d15` explizit (16 belegt); Antizipations-Ring `r_to 9`;
+  Rezeptfeld `preview_shift [24,-14]` zeigt den Kometen im Vorschau-Bild vor dem Helden
+  (Sprite bleibt zentriert). Commit `6dd206c3b`.
+- Bogen nachgezogen (`33add0cd6`). Werkzeug: `preview_shift` + d00-Ausgabe (`8a50e1d`).
+- Re-Check-Urteil Runde 2: **siehe unten**.
+
+_(Runde-2-Urteil wird nach dem Kontrolleur-Lauf eingetragen)_
 
 ## Offen / Resthebel
 - Einbinden der 4 Sheets + Licht-Layer ins 3D-Spiel: eigene Lane (engine-dev) – `world_radius_px` →
