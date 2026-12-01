@@ -251,6 +251,19 @@ const THORN_SPEC = Object.freeze({
   radius: THORN_PROJECTILE_RADIUS_PX,
 });
 
+/**
+ * thorn_storm (Evo) aus v1 `CombatSystem.fireThornStorm`: Leben 1,5 s,
+ * Trefferradius 5 px, Pierce 999 (Dornenkranz durchschlaegt alles).
+ */
+const THORN_STORM_SPEC = Object.freeze({
+  homing: false,
+  life: 1.5,
+  radius: 5,
+});
+
+/** v1 fireThornStorm: Pierce 999 (Kranz). */
+const THORN_STORM_PIERCE = 999;
+
 /** v1 `CombatSystem.fireStorm`: Zielbox 290/190 px um den Spieler. */
 const STORM_VIEW_HALF_W_PX = 290;
 const STORM_VIEW_HALF_H_PX = 190;
@@ -2004,10 +2017,12 @@ export class SimBindSource implements SimSource {
       ? (Math.PI * 2) / count
       : THORN_FAN_SPREAD_RAD / Math.max(1, count - 1);
     let fired = 0;
-    const spec = THORN_SPEC;
+    const spec = ring ? THORN_STORM_SPEC : THORN_SPEC;
+    // v1 fireThornStorm setzt pierce 999 unabhaengig von der Stufe.
+    const firedWeapon = ring ? { ...w, pierce: THORN_STORM_PIERCE } : w;
     for (let i = 0; i < count; i++) {
       const angle = base + (i - (count - 1) / 2) * step;
-      if (this.spawnProjectile(w, angle, null, spec)) fired++;
+      if (this.spawnProjectile(firedWeapon, angle, null, spec)) fired++;
     }
     return fired;
   }

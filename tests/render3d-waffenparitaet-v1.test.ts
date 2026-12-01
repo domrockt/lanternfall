@@ -475,6 +475,12 @@ describe("K6: Evolutions-Formen folgen der v1", () => {
     };
     expect(p.fireThornFan(w)).toBe(12);
     const active = p.projectiles.filter((q) => q.active);
+    // v1 fireThornStorm: Leben 1,5 s, Trefferradius 5 px, Pierce 999.
+    for (const q of active) {
+      expect(q.life).toBeCloseTo(1.5, 5);
+      expect(q.radius).toBe(5);
+      expect(q.pierce).toBe(999);
+    }
     const backwards = active.filter((q) => q.vx < -1).length;
     expect(backwards).toBeGreaterThan(0); // Kranz, kein Fächer
     // volle 360 Grad: Winkelabstand zwischen benachbarten Schüssen = 2pi/12

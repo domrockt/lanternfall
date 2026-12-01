@@ -268,3 +268,15 @@ TTK 1,475 s), 0 JS-Fehler.
 Offen geblieben (dokumentiert, nicht behoben): Dauer-Mods (`effectiveDuration`, Hourglass)
 wirken im Bind-Rebuild nicht auf Freeze/Lantern-Standzeit/thorn-Leben — das ist Build-Mathe
 außerhalb der Waffen-Parität; `playerOrbState` wird nicht aufgeräumt (max. 6 Einträge).
+
+### Review-Urteil (reviewer)
+
+- Runde 1: **FAIL** — storm/lantern ohne Boss-Treffer + Evo-Abweichungen (siehe K6-Abschnitt).
+- Runde 2 nach Fix: **PASS** („kritische Lücke behoben, ohne Gegner-Regression"; Bot-Pins grün,
+  31 Tests in spielerkampf/parietät/sicht-dichte, `tsc --noEmit` rc=0, 21/21 in
+  `tests/render3d-waffenparitaet-v1.test.ts`).
+- Rest-Nit aus Runde 2, direkt nachgezogen: `thorn_storm` nutzt jetzt die v1-Spec
+  (Leben 1,5 s, Trefferradius 5 px, Pierce 999) statt der Basis-thorn-Werte; Test pinnt es.
+- Akzeptiert als **offener Punkt** (Folgekarte im Backlog): `effectiveDuration`/Hourglass wirkt
+  im Bind-Rebuild nicht auf Freeze/Lantern-Standzeit/thorn-Leben, und die Evolutionen laufen
+  über Basis-Level statt eigener Evo-Stufenwerte.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33665,
+  "next": 33666,
   "cards": [
     {
       "id": 1,
@@ -54382,11 +54382,27 @@
       "id": 33664,
       "title": "m11-render3d-waffenparitaet-v1 K6 Review-Fix: storm/lantern treffen Bosse, Evo-Deltas, Rundung",
       "description": "Reviewer-FAIL beheben: (1) fireStorm und stepLanternOrbits muessen Bosse treffen (v1 fuehrt Bosse im selben Gegner-Pool, BossSystem.ts:279-284; Run.ts:828) — sonst ist ein storm-/lantern-Build im Bosskampf ungewinnbar. (2) Evo-Deltas aus v1: wrath_pendulum halfArc PI/count 1, soul_beacon +14 Radius und 2,6 rad/s, thorn_storm 360-Grad-Faecher. (3) Laternen-Schaden ungerundet (v1 state.orbDamage). (4) Tests fuer Boss-Treffer storm/lantern, Kettenlimit, Evo-Formen; DIRECT_HIT_Set auf flail/frost aufraeumen. Abnahme: Tests gruen, tsc/build rc=0, Probe-Gates unveraendert gruen, Commit.",
-      "column": "doing",
+      "column": "review",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T21:28:23Z",
+          "by": "build",
+          "text": "doing → review: K6 145ed08f2: Reviewer-FAIL behoben — storm/lantern treffen jetzt Bosse (v1 fuehrt sie im Gegner-Pool), Evo-Formen (wrath PI, soul_beacon 2,6 rad/s +14 px, thorn_storm 360 Grad), Rundung nur fuer Ketten-Sprung. +6 Tests (21 in der Datei), 6065 Tests gruen, build/tsc rc=0, Nachher-Probe 11/11 Gates unveraendert gruen."
+        }
+      ],
+      "created": "2026-12-01T21:20:09Z",
+      "updated": "2026-12-01T21:28:23Z"
+    },
+    {
+      "id": 33665,
+      "title": "m11-render3d-waffenparitaet-v1 Folge: Dauer-Mods fuer Direktwaffen (effectiveDuration) + Evo-Level-Mapping",
+      "description": "Offener Punkt aus K6 (Reviewer): (1) `effectiveDuration` (Hourglass/durationPct) wirkt im Bind-Rebuild nicht auf frost-Freeze, lantern-Standzeit und thorn-Leben (v1: CombatSystem.ts:655/990 angewandt). (2) Die Evolutionen laufen generell ueber Basis-Level (`rebuildPlayerWeapons` EVOLUTIONS.baseWeapon); eigene Evo-Stufenwerte (evolution-weapons.ts) sind nicht abgebildet — thorn_storm-Spec wurde in K6 nachgezogen, die Level-Kurve nicht. Abnahme: v1-Formel aus der Build-SSOT, Test pinnt Dauer mit/ohne Hourglass, Probe-Gates unveraendert.",
+      "column": "backlog",
       "assignee": "engine-dev",
       "notes": [],
-      "created": "2026-12-01T21:20:09Z",
-      "updated": "2026-12-01T21:20:09Z"
+      "created": "2026-12-01T21:34:36Z",
+      "updated": "2026-12-01T21:34:36Z"
     }
   ]
 }
