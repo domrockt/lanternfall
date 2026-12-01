@@ -134,3 +134,44 @@ totholzast `woodMean #91846a → #91846a` (Δ ≤ 0,1); wurzel `#c2802f → #c88
 - Kontaktbögen künftig als **4x-Nearest-Crops** der Extras (der hier genutzte Bogen
   war auf 0,756× herunterskaliert und verwischt 1–2-px-Zweige).
 - Renderer/Seed-Vergleichbarkeit war gültig (Mesa RPL-S).
+
+## Abschluss Versuch 2 (Fortsetzung, 2026-12-01T00:1xZ)
+
+Dieser Run prüft den Endstand Versuch 1 nach und schließt die Lane als
+**Teil-Lieferung**. Kein 4. Mess-/Tuning-Zyklus (Stopp-Regel AGENTS.md:
+gleicher Fehlversuch 3× = Stopp; die Ursache ist seit K3 belegt).
+
+**Verifikation (dieser Run, unverändert grüner Stand):**
+- `npx tsc --noEmit` → rc=0
+- `npx vitest run tests/render3d-props-holz-tint.test.ts` → 6/6 grün
+- `npm run build` → rc=0 (`lf-3d-entry-build: 17 Prop-GLBs nach dist/v2/props`)
+- Diff gegen `origin/main`: nur `src/render3d/props.ts` (+7 Zeilen, 2 Einträge),
+  `tests/render3d-props-holz-tint.test.ts` (neu, 115 Zeilen), Probe-Skript,
+  Doku und die 6 Abnahme-Shots — keine fremde Datei angefasst
+  (`placeInstances`/`PROP_CULL_FAR_M`/`PROP_FELDRAND_MARGE_M` unberührt).
+
+**Abnahme-Tabelle (ehrlich):**
+
+| Kriterium | Stand | Beleg |
+|---|---|---|
+| Daten-Ebene: Extras → warmer Holz-Multiplikator (PROP_ZIEL_HOLZ, SSOT) | **erfüllt** | `tests/render3d-props-holz-tint.test.ts` 6/6, Commit 481975a6 |
+| Bestands-Typen bitgleich (24 Einträge + 3 Ziel-Farben) | **erfüllt** | Unit-Pins, Commit 16258c32 |
+| Tint im Spiel sichtbar/messbar dunkler | **NICHT erfüllt** | woodMean totholzast `#91846a → #91846a` (Δ ≤ 0,1), wurzel minimal heller; sichtbarer Extras-Pfad ignoriert Vertex-Color (Isolation: 0 magenta/cyan px) |
+| art-director ≥ 4/5 | **NICHT erfüllt** | AD FAIL 2/5, Vorher/Nachher identisch |
+
+**Warum hier Schluss ist:** Der einzige noch wirksame Hebel ist der sichtbare
+Extras-Pfad (Atlas-Kachel 4 / Sil-/Hull-Gruppe) in `src/render3d/propsGltf.ts` —
+in diesem Auftrag Tabu (fremder Claim) und inzwischen als eigener Job
+**m11-render3d-propsgltf-extras-tint** eingeplant (`propsGltf.ts` claim-frei,
+Briefing: „nur diese 2 Extras + Twig-Erhalt, props.ts der laufenden Lane bleibt
+tabu“). Die von diesem Job erwarteten `props.ts`-Einträge liegen mit diesem Merge
+auf main; der Folge-Job kann direkt am sichtbaren Pfad ansetzen.
+
+**AD-Vorgaben für den Folge-Job (übernommen):** nicht abdunkeln, sondern
+aufhellen/sättigen (Bronze ~`#7a4a2a`); Kontaktbogen als 4x-Nearest-Crops
+(kein Downscale wie im K4-Bogen); Renderer-Beleg Mesa RPL-S gilt.
+
+**Karten-Endstand:** K1 (#26758) done · K2 (#26759) done · K3 (#26760) blocked
+(Test-Pin grün geliefert, Nachher-Wirkung nicht in dieser Lane erreichbar) ·
+K4 (#26761) blocked (AD 2/5, Hebel fremd). Folgekarte #28078 + Job
+m11-render3d-propsgltf-extras-tint übernehmen den sichtbaren Pfad.
