@@ -1,0 +1,16 @@
+{
+ "name": "centipede",
+ "kind": "character",
+ "description": "A chibi-like small bone centipede-person standing upright on two thin bone legs: a segmented pale bone plated body (#B8C4C2) of stacked rounded plates with a slightly lighter bone head (#D9DDCD), two big round glowing pale-amber eyes at the front, several pairs of thin bone legs with clear gaps along the sides, two short antennae on the head, the whole body one clean segmented silhouette, clean flat bone colors with three distinct shading tones, thick solid outlines, in A-pose facing the camera, full body visible, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "pin_colors": [
+  "#B8C4C2",
+  "#D9DDCD"
+ ],
+ "konzept_bild": "/home/ai/games/.assetforge/done/20261201-123812-centipede-konzept-2d5a/centipede-konzept_v3.png",
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K1/K2 Anlauf 1: Schmiede-Figur aus der vom art-director gewaehlten Konzeptvariante (konzept_bild). Gruppe H = move hover (rig-frei, fusslos, finish 20000) nach wisp.json; Gruppe W = move walk, aufrecht-Chibi-Muster bog-rat.json/spider.json, kein advanced.height_m. Pins = Palette-Hex aus src/palette.ts, Rollen aus <typ>-prop.json. Hoehe kommt aus HEIGHT_M des Import-Skripts."
+}

@@ -32,6 +32,26 @@ Gruppe W (`wolf`, `toad`, `bomber`, `treant`, `centipede`): `move: walk`, aufrec
 | treant (Konzept) | W | 1 | 20261201-123712-treant-konzept-6802 | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
 | centipede (Konzept) | W | 1 | 20261201-123812-centipede-konzept-2d5a | done | – | – | 4 Varianten, AD-Wahl laeuft | – |
 | mudling | H | 1 | | | | | Konzept vorhanden: done/20261130-084422-mudling-konzept-392b/mudling-konzept_v1.png | – |
+
+### Konzept-Wahl (art-director, 2026-12-01)
+
+| Typ | Wahl | Datei | Begruendung (AD) |
+|---|---|---|---|
+| slime | v4 | done/20261201-122553-slime-konzept-5eac/slime-konzept_v4.png | groesste/klarste Amber-Augen, geschlossenste Blob-Silhouette |
+| mudling | v3 | done/20261130-084422-mudling-konzept-392b/mudling-konzept_v3.png | groesste Glow-Augen, geschlossener Dom, symmetrische Armpolster |
+| horror | v3 | done/20261201-123034-horror-konzept-9cfc/horror-konzept_v3.png | groesste/ebenmaessigste hotRed-Augen, kompakte Masse |
+| wolf | v3 | done/20261201-122836-wolf-konzept-9dfa/wolf-konzept_v3.png | groesste runde Augen, frontal, steht aufrecht auf zwei Beinen |
+| toad | v3 | done/20261201-123512-toad-konzept-86db/toad-konzept_v3.png | groesste Augen, frontal symmetrisch, aufrecht auf zwei Beinen |
+| bomber | v3 | done/20261201-123612-bomber-konzept-cc7f/bomber-konzept_v3.png | symmetrischer Kopf, gleich grosse Ember-Augen, aufrecht |
+| treant | v3 | done/20261201-123712-treant-konzept-6802/treant-konzept_v3.png | groesste runde Leuchtaugen, gerader Stamm, zwei Wurzelbeine |
+| centipede | v3 | done/20261201-123812-centipede-konzept-2d5a/centipede-konzept_v3.png | groesste Augen, symmetrischer Segment-Torso, aufrecht |
+
+AD-Risiken (Bake beobachten): bomber Kappenschirm duenn, centipede Gliedmassen < 2 px, horror Tentakel duenn,
+slime Kappenfarbe nach nightSlate-Drift, wolf/treat helles Maul bzw. Ast-Arme ausserhalb der Pin-Palette.
+Kontaktbogen der Wahl: `shots/abnahme/m11-gegner-reforge-w3-konzepte.png`.
+
+Figuren-Rezepte (Anlauf 1): `assets/recipes/enemies/{slime,mudling,horror,wolf,toad,bomber,treant,centipede}.json`
+mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | slime | H | 1 | | | | | | – |
 | horror | H | 1 | | | | | | – |
 | wolf | W | 1 | | | | | | – |
