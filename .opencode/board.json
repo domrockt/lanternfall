@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 30199,
+  "next": 30219,
   "cards": [
     {
       "id": 1,
@@ -48152,6 +48152,96 @@
       ],
       "created": "2026-12-01T05:04:41Z",
       "updated": "2026-12-01T05:06:06Z"
+    },
+    {
+      "id": 30214,
+      "title": "m11-render3d-weapon-vfx-live K1: Verify/Anschlussplan Waffenfeuer im echten Entry",
+      "description": "Belegen, welcher Event-/Sim-Pfad Waffenfeuer im echten Entry liefert (FxLayer/fxRing/main.ts, SimEventsBridge, Projectile-Pool, Combat-Opt-in). Ist-Messung spawnWeaponFx-Aufrufe=0 in einem ?sim=bind-Lauf. Ergebnis-Tabelle in docs/lanes/m11-render3d-weapon-vfx-live.md. Abnahme: Tabelle mit Quellzeilen + Messwert, max 15 min.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T04:04:11Z",
+          "by": "build",
+          "text": "doing → done: K1-Befund: kein Waffen-Event im Ring (SimEvent ohne Waffe, Bridge nur SPAWN/DEATH), Feuer nur im privaten Projektilsatz, Combat-Opt-in default AUS -> 0 spawnWeaponFx. Tabelle docs/lanes/m11-render3d-weapon-vfx-live.md, Commit eac60b00."
+        }
+      ],
+      "created": "2026-12-01T03:50:35Z",
+      "updated": "2026-12-01T04:04:11Z"
+    },
+    {
+      "id": 30215,
+      "title": "m11-render3d-weapon-vfx-live K2: Fix in main.ts (spawnWeaponFx an Waffen-Pfad)",
+      "description": "spawnWeaponFx(weaponVfxPlan(id), x, z, seedSalt) am echten Waffen-/Projektions-Pfad in main.ts verkabeln (Muster zielszene.ts:648-650), deterministischer seedSalt, ?fx=0-Flag, FX_MULTI_QUAD respektieren. Nur main.ts editieren. Abnahme: grep-Diff zeigt main.ts; tsc rc=0.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T04:04:11Z",
+          "by": "build",
+          "text": "backlog → review: K2 implementiert: enableBindCombat im simBind-Boot, WeaponShotTracker (Delta), feedLiveWeaponVfx vor fx.update, ?fx=0, Hook __lf3d.weaponVfx. tsc rc=0, Test 10/10. Commit eac60b00."
+        },
+        {
+          "at": "2026-12-01T05:08:03Z",
+          "by": "build",
+          "text": "review → done: K2 done: spawnWeaponFx(weaponVfxPlan(id)) im main.ts-Frame-Pfad (Projektil-Delta + Combat-Opt-in ?combat=0, ?fx=0), Evo-Faecher max 2; Anker-Fix sim.playerX/Z=Meter. tsc rc=0, Pin 16/16, Probe 13/13. Commits 29295821/a9410dc7."
+        }
+      ],
+      "created": "2026-12-01T03:50:35Z",
+      "updated": "2026-12-01T05:08:03Z"
+    },
+    {
+      "id": 30216,
+      "title": "m11-render3d-weapon-vfx-live K3: Test-Pin Live-Waffen-VFX",
+      "description": "Test tests/render3d-weapon-vfx-live.test.ts: bei aktivem Waffen-Event >=1 spawnWeaponFx-Aufruf; ohne Events / ?fx=0 exakt 0; Determinismus zweier Laeufe gleicher Seed identisch. Abnahme: npx vitest run tests/render3d-weapon-vfx-live.test.ts gruen.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T04:21:19Z",
+          "by": "build",
+          "text": "backlog → review: K3 Test-Pin gruen: 10/10 (Delta/Baseline/Reaktivierung/ohne Events/Determinismus/echter Combat-Sim-Pfad/Verkabelungs-Waechter inkl. ?fx=0). Volle Suite 5129/5129 gruen. Commit ea72b08c."
+        },
+        {
+          "at": "2026-12-01T05:08:03Z",
+          "by": "build",
+          "text": "review → done: K3 done: tests/render3d-weapon-vfx-live.test.ts 16/16 (Delta/Baseline/Reuse/Determinismus/echter Combat-Pfad/Guards); volle Suite 5135/5135. Commit ea72b08c + 29295821."
+        }
+      ],
+      "created": "2026-12-01T03:50:35Z",
+      "updated": "2026-12-01T05:08:03Z"
+    },
+    {
+      "id": 30217,
+      "title": "m11-render3d-weapon-vfx-live K4: Beleg + nachher2 + AD-Abnahme",
+      "description": "Probe scripts/m11-weapon-vfx-live-probe.mjs im echten Entry (>=1 Waffen-VFX-Treffer, 0 JS-Fehler) + strichel-Probe --tag nachher2, Shots 960/1280 in shots/abnahme/m11-weapon-vfx-live-*.png, art-director-Sichtung >=4/5 oder dokumentiertes Ok, Lane-Doku + .lane-done.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T05:08:03Z",
+          "by": "build",
+          "text": "backlog → done: K4 done: Probe 13/13 Gates (74 spawns, 6 evo, 107 Projektile, 401 Gegner, Atlas 59/59, 0 JS-Fehler), ?fx=0 Laufzeit 0 Spawns, nachher2 8/8 PASS, Shots 960/1280, AD R3 PASS 4/5. Commits 60e01364/7a323ffa/bca62e3b."
+        }
+      ],
+      "created": "2026-12-01T03:50:35Z",
+      "updated": "2026-12-01T05:08:03Z"
+    },
+    {
+      "id": 30218,
+      "title": "m11-render3d-weapon-vfx-live K5: AD-Nachzug R2 (Anker-Fix + live Evo-Signaturen)",
+      "description": "Nach AD FAIL 2/5: Anker-Bug behoben (sim.playerX/Z sind Meter, Doppel-Umrechnung entfernt), 6 Evo-Signaturen live als TTL-gegateter Fächer rechts des Spielers, Mündungs-Offset, ?combat=0-Ausstieg, Slot-Reuse/ Cap-Wachstum. Abnahme: Probe 13/13 Gates (49 Quads 100+101 in 8 m um Spieler, Atlas 59/59), Shots 960/1280 mit sichtbaren Signaturen, AD >=4/5 oder dokumentiertes Ok. Commits 29295821/60e01364.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-01T05:08:03Z",
+          "by": "build",
+          "text": "doing → done: K5 done: AD-Nachzug R2/R3 — Anker-Fix, live Evo-Signaturen (Cursor je Schuss, max 2), Peak-Aufnahme; AD PASS 4/5. Commit bca62e3b."
+        }
+      ],
+      "created": "2026-12-01T04:48:50Z",
+      "updated": "2026-12-01T05:08:03Z"
     }
   ]
 }

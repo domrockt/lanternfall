@@ -21,8 +21,11 @@
  */
 import * as THREE from "three";
 import { debugCreateMockSource, type SimSource } from "./mockSim";
-import { createSimBindSource, SimBindSource } from "./simSource";
+import { createSimBindSource, enableBindCombat, SimBindSource } from "./simSource";
 import { FxLayer } from "./fx";
+// Lane m11-render3d-weapon-vfx-live K2: gemalte Schuss-/Signatur-Sprites am
+// ECHTEN Waffenfeuer der Bind-Quelle (plan-getriebener Vertrag, fx.ts-Kopf).
+import { WEAPON_VFX_IDS, weaponVfxPlan } from "./weaponsVfx";
 import { SimEventsBridge } from "./simEventsBridge";
 import { SimEventRing, SIM_EVENT, type SimEvent, type SimEventHandler } from "../sim/events";
 import { pxToM } from "../sim/units";
@@ -520,6 +523,155 @@ export function validResolution(w: unknown, h: unknown): boolean {
     && Number.isFinite(w) && Number.isFinite(h) && w >= 1 && h >= 1;
 }
 
+// ---------------------------------------------------------------------------
+// Waffen-VFX live (Lane m11-render3d-weapon-vfx-live K2)
+// ---------------------------------------------------------------------------
+//
+// K1-Befund: Der SimEventRing trägt KEINE Waffen-Id (src/sim/events.ts) und die
+// 3D-Ereignisbrücke leitet nur SPAWN/DEATH ab (simEventsBridge.ts) — es gibt
+// keinen Waffen-Event. Die einzige beobachtbare Feuer-Quelle der Bind-Quelle ist
+// ihr Projektilsatz (`spawnProjectile`, simSource.ts): jedes aktive Projektil
+// trägt `weaponId` + Ursprung. Der Delta-Detektor hier (Muster SimEventsBridge)
+// erkennt je Frame NEU aktive Projektile und meldet sie als Schuss — der
+// Live-Pfad spawnt dann `weaponVfxPlan(id)` über `fx.spawnWeaponFx(...)`
+// (Muster zielszene.ts:648-650, nur lesend übernommen).
+//
+// Der Projektilsatz ist ein privater Pool der Bind-Quelle; der Sim-Vertrag
+// exponiert ihn nicht. Der Zugriff erfolgt bewusst NUR LESEND über diese
+// strukturelle Teilmenge (defensiv: fehlt der Pool, bleibt der Pfad aus — 0
+// Spawns). Kein Edit an simSource.ts/src/sim/**.
+
+/** Nur-Lese-Form eines Bind-Projektils (Teilmenge von BindProjectile). */
+export interface WeaponProjectileView {
+  active: boolean;
+  weaponId: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+}
+
+/** Ein neu abgefeuerter Schuss (Slot = Projektilslot, stabil je Seed). */
+export interface LiveWeaponShot {
+  weaponId: string;
+  slot: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+}
+
+/**
+ * Delta-Detektor über den Projektilsatz: ein Slot, der im vorigen Sample
+ * inaktiv war und jetzt aktiv ist, wurde abgefeuert. Projektile leben ~2 s
+ * (PROJECTILE_LIFE_S), ein Slot wird also nicht innerhalb eines Frames
+ * wiederverwendet — der Vergleich je Frame ist eindeutig. Allokationsfrei:
+ * `prev` ist vorab angelegt, `out` wird mutiert (Android-Regel).
+ */
+export class WeaponShotTracker {
+  private prev: Uint8Array;
+  private prevLife: Float32Array;
+  private baselineDone = false;
+
+  constructor(capacity = 512) {
+    this.prev = new Uint8Array(capacity);
+    this.prevLife = new Float32Array(capacity);
+  }
+
+  /** Baseline neu setzen (Szenen-Reset): der nächste Sample emittiert nicht. */
+  reset(): void {
+    this.prev.fill(0);
+    this.prevLife.fill(0);
+    this.baselineDone = false;
+  }
+
+  /**
+   * Aktuellen Projektilsatz vergleichen; schreibt neue Schüsse in `out`
+   * (vorallokierte Objekte, Mutation) und liefert deren Anzahl. Der ERSTE
+   * Aufruf etabliert nur die Baseline (Anschluss an eine laufende Sim = kein
+   * Feuer-Burst beim Bind).
+   */
+  detect(projectiles: readonly WeaponProjectileView[], out: LiveWeaponShot[]): number {
+    // Pool kann (theoretisch) über die Konstruktor-Kapazität wachsen: einmalig
+    // nachziehen statt still abzuschneiden (Reviewer-Befund 4).
+    if (projectiles.length > this.prev.length) {
+      const next = new Uint8Array(projectiles.length);
+      next.set(this.prev);
+      this.prev = next;
+      const nextLife = new Float32Array(projectiles.length);
+      nextLife.set(this.prevLife);
+      this.prevLife = nextLife;
+    }
+    if (!this.baselineDone) {
+      for (let i = 0; i < projectiles.length; i++) {
+        this.prev[i] = projectiles[i].active ? 1 : 0;
+        this.prevLife[i] = projectiles[i].life;
+      }
+      this.baselineDone = true;
+      return 0;
+    }
+    let n = 0;
+    for (let i = 0; i < projectiles.length; i++) {
+      const p = projectiles[i];
+      const was = this.prev[i] === 1;
+      // NEU oder WIEDERVERWENDET: inaktiver Slot, oder ein Slot, dessen
+      // Lebenszeit gegenüber dem Vortick SPRINGT (find(q=>!q.active) belegt
+      // Slots sofort neu — mehrere Sim-Ticks je Frame; Reviewer-Befund 5).
+      const reused = was && p.active && p.life > this.prevLife[i] + 0.5;
+      if (p.active && (!was || reused) && n < out.length) {
+        const o = out[n];
+        o.weaponId = p.weaponId;
+        o.slot = i;
+        o.x = p.x;
+        o.y = p.y;
+        o.vx = p.vx;
+        o.vy = p.vy;
+        n++;
+      }
+      this.prev[i] = p.active ? 1 : 0;
+      this.prevLife[i] = p.life;
+    }
+    return n;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Live-Evo-Signaturen (K4c-Nachzug nach art-director FAIL 2/5)
+// ---------------------------------------------------------------------------
+//
+// Befund der AD-Abnahme: der Live-Pfad zeigte nur die blitzhaften SCHUSS-
+// Sprites (ttl 0.14 s, ~1 m) — die gemalten Evo-Signaturen (Phönix, Zornpendel,
+// ewiger Winter …) waren im echten Entry gar nicht sichtbar. Der Bot der
+// Bind-Quelle führt aber genau diese 6 Evolutionswaffen (simSource.buildWeapons
+// baut EVOLUTIONS auf L8). Deshalb spiegelt der Live-Pfad sie wie die
+// Referenz-Zielszene (m25): 6 Signaturen als Fächer rechts des Spielers,
+// TTL-gegatet (kein Dauer-Spawn, kein White-out), fester Salt je Index.
+//
+// ids aus dem BESTEHENDEN Vertrag abgeleitet (kein Daten-Klon): alle Pläne mit
+// evolution=true. Winkel/Radius = ZIELSZENE_M25_EVO_* (bewusst als lokale
+// Konstanten gespiegelt, damit main.ts nicht das schwere zielszene-Modul lädt).
+
+/** Die 6 Evo-Signatur-Ids (SSOT weaponsVfx, evolution=true). */
+export const LIVE_EVO_SIGNATURE_IDS: readonly string[] = WEAPON_VFX_IDS.filter(
+  (id) => weaponVfxPlan(id)?.evolution === true,
+);
+
+/** Signatur-Fächer rechts des Spielers (Grad, 0 = +x) — Spiegel der m25-Referenz. */
+export const LIVE_EVO_ANGLE_DEG: readonly number[] = [-60, -36, -12, 12, 36, 60];
+
+/** Ring-Radius (m) + Versatz je zweitem Index — Spiegel der m25-Referenz. */
+export const LIVE_EVO_RADIUS_M = 2.6;
+export const LIVE_EVO_RADIUS_STEP_M = 0.8;
+
+/** Höchstens so viele Evo-Signaturen gleichzeitig (Lesbarkeit im Chaos;
+ *  6 parallel stapelten sich im 2,6-m-Fächer zur Wasch-Schliere — AD R2). */
+export const LIVE_EVO_MAX_LIVE = 2;
+
+/** Mündungs-Offset (m) der Schuss-Sprites in Flugrichtung — verhindert, dass
+ *  alle 6 Waffen auf dem Helden übereinander ausbrennen (AD-Befund). */
+export const LIVE_SHOT_MUZZLE_OFFSET_M = 1.0;
+
 export function createRenderer(options: RendererOptions = {}): void {
   const q = new URLSearchParams(location.search);
   const probe = q.get("probe") === "1";
@@ -948,6 +1100,100 @@ export function createRenderer(options: RendererOptions = {}): void {
   // K1 (Attribution): Layer-Name (Fix-Empfehlung 3, endurance-guard).
   fx.group.name = "fx";
 
+  // -------------------------------------------------------------------------
+  // K2 (Lane m11-render3d-weapon-vfx-live): Waffen-VFX am echten Waffenfeuer.
+  // Der FxLayer-Drain (fx.update) verarbeitet nur Ring-Ereignisse (SPAWN/DEATH/
+  // CHEST); gemalte Schuss-Sprites entstehen über den plan-getriebenen
+  // spawnWeaponFx-Vertrag. Ohne diese Verdrahtung blieb spawnWeaponFx in main.ts
+  // ungenutzt (K1-Zähler = 0) — Waffen waren im echten Entry unsichtbar.
+  // ?fx=0 schaltet die Spawns ab (0 Aufrufe), Default = an.
+  // -------------------------------------------------------------------------
+  const fxWeaponEnabled = q.get("fx") !== "0";
+  const LIVE_PROJECTILE_CAP = 512; // = MAX_PROJECTILES der Bind-Quelle
+  const weaponShotTracker = new WeaponShotTracker(LIVE_PROJECTILE_CAP);
+  const weaponShotBuf: LiveWeaponShot[] = new Array(LIVE_PROJECTILE_CAP);
+  for (let i = 0; i < LIVE_PROJECTILE_CAP; i++) {
+    weaponShotBuf[i] = { weaponId: "", slot: 0, x: 0, y: 0, vx: 0, vy: 0 };
+  }
+  // Nur-Lese-Sicht auf den Projektilsatz der Bind-Quelle (K1: kein Waffen-Event
+  // im Ring; privater Pool, defensiv geprüft). Mock-Pfad → null → Pfad aus.
+  const projectilePool: readonly WeaponProjectileView[] | null = bindSource
+    ? (((bindSource as unknown as { projectiles?: readonly WeaponProjectileView[] }).projectiles) ?? null)
+    : null;
+  let weaponVfxSpawns = 0;
+  let weaponVfxSkipped = 0;
+
+  // Evo-Signaturen (K4c/R2): NUR EINE gleichzeitig lesbare Signatur (AD-Befund:
+  // alle 6 im 2,6-m-Fächer stapelten sich zu einer Wasch-Schliere). Ein
+  // zyklischer Cursor dreht je registriertem Schuss genau einen Index weiter,
+  // sobald die vorige Signatur ihre TTL erreicht hat (alle 6 live, abwechselnd).
+  const liveEvoLastSpawn: number[] = LIVE_EVO_SIGNATURE_IDS.map(() => Number.NEGATIVE_INFINITY);
+  const liveEvoTtl: number[] = LIVE_EVO_SIGNATURE_IDS.map(() => 0);
+  let liveEvoCursor = 0;
+  let liveEvoTime = 0;
+  let liveEvoSpawns = 0;
+
+  /** Je Frame: neue Projektile → Schuss-Sprites (Mündungs-Offset in Flug-
+   *  richtung gegen das Ausbrennen auf dem Helden, AD-Befund 2/5). */
+  function feedLiveWeaponVfx(dt: number): void {
+    if (!fxWeaponEnabled) return;
+    liveEvoTime += dt;
+    if (projectilePool) {
+      const n = weaponShotTracker.detect(projectilePool, weaponShotBuf);
+      for (let i = 0; i < n; i++) {
+        const s = weaponShotBuf[i];
+        const plan = weaponVfxPlan(s.weaponId);
+        if (!plan) {
+          weaponVfxSkipped++;
+          continue;
+        }
+        // Mündung = SPIELERPOSITION + 1 m in Flugrichtung (kadenzunabhängig;
+        // p.x/p.y sind nach stepProjectileKinematics schon geflogen — Reviewer-
+        // Befund 10). Die Richtung trennt die 6 Waffen, statt sie auf dem
+        // Helden auszubrennen (AD-Befund).
+        // sim.playerX/Z sind bereits METER (simSource.syncPlayer: pxToM) — nicht
+        // nochmal umrechnen. p.x/p.y (Projektil) sind v1-Pixel, nur die
+        // Richtung (vx/vy) wird hier gebraucht.
+        const vlen = Math.hypot(s.vx, s.vy) || 1;
+        const mx = sim.playerX + (s.vx / vlen) * LIVE_SHOT_MUZZLE_OFFSET_M;
+        const mz = sim.playerZ + (s.vy / vlen) * LIVE_SHOT_MUZZLE_OFFSET_M;
+        // Seed-Salt deterministisch aus dem Projektilslot (Muster zielszene i+1).
+        fx.spawnWeaponFx(plan, mx, mz, s.slot + 1);
+        weaponVfxSpawns++;
+      }
+    }
+    // Evo-Signaturen: der Bot-Build führt die 6 Evolutionswaffen (K1/AD-Befund);
+    // Fächer rechts des Spielers wie die m25-Referenz. R2: genau EINE Signatur
+    // gleichzeitig — der Cursor dreht je Schuss weiter, aber nur wenn die
+    // vorige TTL abgelaufen ist (keine gestapelte Waschfläche).
+    maybeSpawnLiveEvoSignature();
+  }
+
+  /** Höchstens EINE lesbare Evo-Signatur; rückt den Index zyklisch weiter. */
+  function maybeSpawnLiveEvoSignature(): void {
+    if (!bindSource || LIVE_EVO_SIGNATURE_IDS.length === 0) return;
+    if ((bindSource.enemyCount?.() ?? 0) <= 0) return;
+    // Lesbarkeits-Deckel (AD R2): nie alle 6 parallel. Höchstens
+    // LIVE_EVO_MAX_LIVE Signaturen gleichzeitig, der Cursor dreht je Schuss
+    // weiter (alle 6 kommen über die Zeit dran).
+    let live = 0;
+    for (let k = 0; k < LIVE_EVO_SIGNATURE_IDS.length; k++) {
+      if (liveEvoTime - liveEvoLastSpawn[k] < liveEvoTtl[k]) live++;
+    }
+    if (live >= LIVE_EVO_MAX_LIVE) return;
+    const i = liveEvoCursor % LIVE_EVO_SIGNATURE_IDS.length;
+    const plan = weaponVfxPlan(LIVE_EVO_SIGNATURE_IDS[i]);
+    if (!plan) return;
+    const a = (LIVE_EVO_ANGLE_DEG[i] * Math.PI) / 180;
+    const r = LIVE_EVO_RADIUS_M + (i % 2) * LIVE_EVO_RADIUS_STEP_M;
+    // sim.playerX/Z = METER (simSource.syncPlayer), direkt verwenden.
+    fx.spawnWeaponFx(plan, sim.playerX + Math.cos(a) * r, sim.playerZ + Math.sin(a) * r, i + 1);
+    liveEvoLastSpawn[i] = liveEvoTime;
+    liveEvoTtl[i] = plan.ttl;
+    liveEvoSpawns++;
+    liveEvoCursor = (i + 1) % LIVE_EVO_SIGNATURE_IDS.length;
+  }
+
   /** K1 Dispose-Pfad (Muster fx.ts: Geo/Material disposen, Gruppe aus der Szene). */
   function disposeFx(): void {
     scene.remove(fx.group);
@@ -1153,6 +1399,11 @@ export function createRenderer(options: RendererOptions = {}): void {
     // der echten Kamera (Vorher-Probe K1: Abweichung 0.191, Beleg in
     // docs/lanes/m11-render3d-mond-rim-anbindung.md).
     props.updateMoonRim(camera);
+
+    // K2 (m11-render3d-weapon-vfx-live): neue Projektile dieses Frames als
+    // gemalte Waffen-Shot-Sprites in die bestehende FxLayer schreiben — VOR
+    // dem Drain/Update, damit die Quads im SELBEN Frame mitrendern.
+    feedLiveWeaponVfx(dt);
 
     // K1: Effekt-Ebene nach der Kamera, VOR world.update (Kamera-Uniforms
     // stimmen — Anschluss-Punkt fx-layer-Doku Punkt 3); EIN drain je Frame
@@ -1628,6 +1879,32 @@ export function createRenderer(options: RendererOptions = {}): void {
       }),
       dispose: disposeFx,
     },
+    // K2 (Lane m11-render3d-weapon-vfx-live): Beleg-Hook des Live-Waffen-VFX —
+    // spawns zählt die echten spawnWeaponFx-Aufrufe des Frame-Pfads, projectiles
+    // den beobachteten Projektilsatz, enabled den ?fx=0-Schalter. resetCounters
+    // nullt NUR die Zähler (Baseline der Delta-Erkennung bleibt stehen).
+    weaponVfx: {
+      enabled: () => fxWeaponEnabled,
+      spawns: () => weaponVfxSpawns,
+      skipped: () => weaponVfxSkipped,
+      evoSpawns: () => liveEvoSpawns,
+      evoIds: () => [...LIVE_EVO_SIGNATURE_IDS],
+      projectiles: () => projectilePool?.length ?? 0,
+      atlas: () => fx.spriteAtlas,
+      /** Aktive Quads (Probe: Position/Größe/Sprite — Beleg statt Vermutung). */
+      quads: () => fx.quads
+        .map((q, i) => (q.active ? {
+          i, kind: q.kind, x: +q.x.toFixed(2), z: +q.z.toFixed(2),
+          size: +q.size.toFixed(2), age: +q.age.toFixed(3), ttl: q.ttl,
+          spriteTile: q.spriteTile, spriteFrames: q.spriteFrames,
+        } : null))
+        .filter((q): q is NonNullable<typeof q> => q !== null),
+      resetCounters: () => {
+        weaponVfxSpawns = 0;
+        weaponVfxSkipped = 0;
+        liveEvoSpawns = 0;
+      },
+    },
   };
 }
 
@@ -1668,6 +1945,17 @@ if (typeof window !== "undefined") {
       "[lf3d] Keine Quelle beim Boot: ?sim=bind (echte Sim-Kette) oder ?mock=1 (Debug-Mock) erforderlich.",
     );
   } else {
+    // Lane m11-render3d-weapon-vfx-live K2: Im ECHTEN Entry (?sim=bind) den
+    // Waffen-Auto-Bot der Bind-Quelle freischalten. Befund K1: ohne Combat
+    // feuert keine Waffe (bindCombatEnabled=false) — dann gäbe es kein echtes
+    // Waffenfeuer und die gemalten Schuss-Sprites blieben unsichtbar (Dom
+    // 2026-11-30: Zauber/Waffen nicht als Platzhalter). Der Schalter ist der
+    // dokumentierte Opt-in der Quelle (enableBindCombat, simSource.ts) — kein
+    // src-Edit. Mock-Pfad (?mock=1) bleibt unverändert.
+    // Ausstieg für Bestands-Probes, die den bisherigen (combat-freien) Entry
+    // brauchen: ?combat=0. Default an, weil der Entry ohne Waffenfeuer kein
+    // Waffen-VFX zeigen kann (K1).
+    if (simBind && q.get("combat") !== "0") enableBindCombat();
     createRenderer(simBind ? { simSource: createSimBindSource() } : {});
   }
 }
