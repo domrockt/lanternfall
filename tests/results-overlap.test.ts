@@ -143,7 +143,12 @@ describe("M10 Results-Overlap: 0 Ueberlappungen an allen Aufloesungsprofilen", (
     expect(layout.rows).toHaveLength(12);
     for (const row of layout.rows) {
       expect(row.lines.length).toBeLessThanOrEqual(2);
-      expect(row.lines.join("")).toBe(row.name.toUpperCase());
+      // m11-ui-results-layout: Vertragswechsel — der Umbruch setzt jetzt einen
+      // Trennstrich ("SEELEN-" / "LEUCHTFEUER") statt mitten im Wort zu reissen
+      // ("SEELENLEU" / "CHTFEUER"). Beim Zusammensetzen wird der Strich wieder
+      // entfernt; es darf kein Zeichen fehlen.
+      const rebuilt = row.lines.join("|").replace(/-\|/g, "").replace(/\|/g, " ").replace(/\s+/g, " ");
+      expect(rebuilt).toBe(row.name.toUpperCase().replace(/\s+/g, " "));
     }
   });
 

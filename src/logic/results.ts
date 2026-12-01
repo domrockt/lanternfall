@@ -1,6 +1,6 @@
 import { weaponDef, isEvolutionWeapon } from "../data/weaponIds";
 import { EVOLUTIONS } from "../data/evolutions";
-import { slotNameLines } from "./text";
+import { wrapNameLines } from "./text";
 
 export interface DamageEntry {
   id: string;
@@ -60,8 +60,25 @@ export function collapseEvolutionDamage(damageByWeapon: Record<string, number>):
  * werden per Largest-Remainder so verteilt, dass ihre Summe exakt dem
  * gerundeten Gesamtschaden entspricht (kein Rundungs-Delta).
  */
-export function damageTable(damageByWeapon: Record<string, number>, limit = 12): DamageEntry[] {
-  const collapsed = collapseEvolutionDamage(damageByWeapon);
+export interface DamageTableOptions {
+  /**
+   * true = Basiswaffe UND Entwicklung als eigene Zeilen (12 Zeilen bei
+   * vollem Build: 6 Waffen + 6 Entwicklungen) statt die Basis in die
+   * Evolutionszeile zu kollabieren. Der Ergebnis-Screen zeigt beide.
+   */
+  includeBases?: boolean;
+}
+
+export function damageTable(
+  damageByWeapon: Record<string, number>,
+  limit = 12,
+  options: DamageTableOptions = {},
+): DamageEntry[] {
+  const collapsed = options.includeBases
+    ? Object.fromEntries(
+      Object.entries(damageByWeapon).filter(([, value]) => Number.isFinite(value) && value > 0),
+    )
+    : collapseEvolutionDamage(damageByWeapon);
   const selected = Object.entries(collapsed)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, Math.max(0, limit));
@@ -118,6 +135,8 @@ export interface ResultsLayoutOptions {
   limit?: number;
   /** Bereits gerundeter Gesamtschaden fuer das "GESAMT:"-Label. */
   totalDamage?: number;
+  /** Basiswaffen + Entwicklungen als eigene Zeilen (12 statt 6). */
+  includeBases?: boolean;
 }
 
 export interface ResultsLayout {
@@ -138,10 +157,22 @@ function intersects(a: Rect, b: Rect): boolean {
 }
 
 /**
+ * Natuerliche Trennstellen der langen Waffennamen (deutsche Komposita):
+ * Index, hinter dem der Trennstrich sitzt. SEELENLEUCHTFEUER (17 Zeichen)
+ * bricht so als "SEELEN-" / "LEUCHTFEUER" statt "SEELENLEU" / "CHTFEUER".
+ */
+export const NAME_HYPHEN_HINTS: Record<string, number> = {
+  SEELENLEUCHTFEUER: 6,
+  GEWITTERSIEGEL: 8,
+  GEISTERLATERNE: 7,
+  PHÖNIXSCHWARM: 6,
+};
+
+/**
  * Layout des Ergebnis-Screens als reine Funktion, damit der echte Screen und
- * die Tests dieselben Rechtecke sehen. Namen laufen ueber slotNameLines auf
- * max. 2 Zeilen; Zeilen mit Umbruch bekommen mehr Hoehe. `overlaps` listet
- * jede Ueberlappung (Text vs. Trennlinie/Banner/Balken/Zahlen) mit Namen.
+ * die Tests dieselben Rechtecke sehen. Namen brechen an Wortgrenzen bzw. mit
+ * Trennstrich auf max. 2 Zeilen; `overlaps` listet jede Ueberlappung
+ * (Text vs. Trennlinie/Banner/Balken/Zahlen) mit Namen.
  */
 export function layoutResultRows(
   entries: DamageEntry[],
@@ -151,8 +182,12 @@ export function layoutResultRows(
   const oy = options.oy ?? 45;
   const cx = width / 2;
   const nameX = cx + 6;
-  const barX = cx + 104;
-  const barW = 70;
+  // m11-ui-results-layout: Wertspalte 4px schmaler, Namensspalte dafuer 17
+  // Zeichen breit — der laengste echte Name (SEELENLEUCHTFEUER, 17) steht so
+  // in EINER Zeile statt mitten im Wort zu reissen. 12 Zeilen à 16px passen
+  // weiter exakt (rowsTop 68 -> letztes Icon 304, Panel-Inneres 306).
+  const barX = cx + 112;
+  const barW = 62;
   const valueRightX = cx + 214;
   const nameMaxWidth = barX - nameX - 4;
   const nameMaxChars = Math.max(1, Math.floor((nameMaxWidth + 1) / 6));
@@ -160,7 +195,7 @@ export function layoutResultRows(
 
   let y = (options.rowsTop ?? 66) + oy;
   const rows: ResultLayoutRow[] = entries.map((entry) => {
-    const lines = slotNameLines(entry.name.toUpperCase(), nameMaxChars);
+    const lines = wrapNameLines(entry.name.toUpperCase(), nameMaxChars, 2, NAME_HYPHEN_HINTS);
     const nameRects = lines.map((line, i) => ({
       x: nameX, y: y + i * 8, w: Math.max(1, line.length * 6 - 1), h: 7,
     }));
@@ -191,12 +226,15 @@ export function layoutResultRows(
 
   const headerText = "SCHADEN PRO WAFFE";
   const totalText = `GESAMT: ${formatDamageCompact(options.totalDamage ?? sumRounded(entries))}`;
-  // Kopfblock mit gleichmaessigen Abstaenden: Untertitel endet bei 47+oy
-  // (Szene: Untertitel top 40+oy), Header 50..57+oy, Total 9px ueber den
-  // Zeilen (rowsTop 68 -> 59..66+oy, rowsTop 66 -> 57..64+oy), Zeilen ab
-  // rowsTop+oy. So bleibt der Block dpi-/view-unabhaengig kollisionsfrei.
-  const header: Rect = { x: cx - 20, y: 50 + oy, w: headerText.length * 6 - 1, h: 7 };
-  const totalLabel: Rect = { x: cx - 20, y: (options.rowsTop ?? 66) - 9 + oy, w: totalText.length * 6 - 1, h: 7 };
+  // Kopfblock rechtsbuendig ueber der Wertspalte (Ende = valueRightX). Vorher
+  // stand er links bei cx-20 direkt unter dem ZENTRIERTEN Untertitel; die
+  // versetzten Grundlinien lasen sich als Ueberlappung ("gebrochene
+  // Grundlinie", art-director-FAIL). Rechtsbuendig teilt er sich keine
+  // Grundlinie mehr mit dem Untertitel und steht ueber den Zahlen.
+  const headerW = headerText.length * 6 - 1;
+  const totalW = totalText.length * 6 - 1;
+  const header: Rect = { x: valueRightX - headerW, y: 50 + oy, w: headerW, h: 7 };
+  const totalLabel: Rect = { x: valueRightX - totalW, y: (options.rowsTop ?? 66) - 9 + oy, w: totalW, h: 7 };
   const divider: Rect = { x: cx - 35, y: 107 + oy, w: 2, h: 140 };
   const banner: Rect = { x: cx - 200, y: 187 + oy, w: 164, h: 17 };
 
@@ -229,7 +267,7 @@ export function resultsLayout(
   damageByWeapon: Record<string, number>,
   options: ResultsLayoutOptions = {},
 ): ResultsLayout {
-  const entries = damageTable(damageByWeapon, options.limit ?? 12);
+  const entries = damageTable(damageByWeapon, options.limit ?? 12, { includeBases: options.includeBases });
   return layoutResultRows(entries, {
     ...options,
     totalDamage: options.totalDamage ?? damageTotal(damageByWeapon),
