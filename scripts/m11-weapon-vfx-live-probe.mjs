@@ -111,24 +111,43 @@ try {
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
 
   // Warmup: den echten Sim-Tick direkt vorspulen (Tick-Schleife, kein Harness-
-  // Modul), bis die lebende Gegnerzahl >= MIN_ENEMIES ist (K4: Spielgeschehen).
-  // Der Frame-Loop läuft dabei weiter und spawnt die Waffen-VFX selbst.
+  // Modul). Der Frame-Loop läuft dabei weiter und spawnt die Waffen-VFX selbst.
+  // Combat hält den Schwarm klein (~30 lebende); für den K4-Beleg (>= 100
+  // Gegner, AGENTS-Regel „Gegner nachspawnen“) füllt die Probe danach über den
+  // dokumentierten Spawn-Helfer der Quelle auf — reine Debug-Inszenierung.
   const warm = await page.evaluate(async (minEnemies) => {
     const src = window.__lf3dSimBind?.source;
-    if (!src) return { ticksRun: 0, aliveStart: 0, aliveEnd: 0, error: "kein __lf3dSimBind" };
+    if (!src) return { ticksRun: 0, aliveStart: 0, aliveEnd: 0, injected: 0, error: "kein __lf3dSimBind" };
     const start = src.enemyCount();
     let ticks = 0;
-    const MAX = 120000;
-    while (src.enemyCount() < minEnemies && ticks < MAX) {
-      // In Blöcken ticken, damit der Frame-Loop zwischendurch rendert.
+    const MAX = 24000; // ~6,7 Sim-Minuten
+    while (src.enemyCount() < 40 && ticks < MAX) {
       for (let i = 0; i < 300; i++) { src.stepTick(); ticks++; }
-      if (ticks % 3000 === 0) await new Promise((r) => requestAnimationFrame(() => r(null)));
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
     }
-    return { ticksRun: ticks, aliveStart: start, aliveEnd: src.enemyCount() };
+    // Debug-Nachspawn für den dichten Beleg (kein Spielverhalten, nur Probe).
+    // Die Zusatz-Gegner bekommen „god mode“-HP (AGENTS: Gegner nachspawnen),
+    // sonst räumt der L8-Bot die 160 in unter einer Sekunde ab — der Beleg soll
+    // das Waffen-VFX im dichten Schwarm zeigen, nicht nach dem Kampf.
+    let injected = 0;
+    const mix = ["skeleton", "bogzombie", "skeleton", "mudling", "skeleton", "bat"];
+    if (typeof src.spawnOnRing === "function") {
+      const before = src.entities.length;
+      while (src.enemyCount() < minEnemies + 40 && injected < 400) {
+        src.spawnOnRing(mix[injected % mix.length]);
+        injected++;
+      }
+      for (let i = before; i < src.entities.length; i++) src.entities[i].hp = 1e9;
+      for (let i = 0; i < src.entities.length; i++) src.entities[i].hp = 1e9;
+    }
+    // Ein Frame rendern lassen, damit der neue Schwarm in der SoA-Sicht steht.
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    return { ticksRun: ticks, aliveStart: start, aliveEnd: src.enemyCount(), injected };
   }, MIN_ENEMIES);
   result.warmup.ticksRun = warm.ticksRun ?? 0;
   result.warmup.aliveStart = warm.aliveStart ?? 0;
   result.warmup.aliveEnd = warm.aliveEnd ?? 0;
+  result.warmup.injected = warm.injected ?? 0;
   if (warm.error) result.errors.push(warm.error);
 
   // Messfenster: Zähler nullen, dann ~1,6 s echte Frames (der Bot feuert weiter).
@@ -141,9 +160,8 @@ try {
       skipped: window.__lf3d.weaponVfx.skipped(),
       projectiles: window.__lf3d.weaponVfx.projectiles(),
       liveQuads: window.__lf3d.fx.metrics.liveQuads,
-      quadKinds: Array.from(new Set(
-        window.__lf3d.fx.ring ? [] : [],
-      )),
+      kinds: window.__lf3d.fx.state().quadKinds,
+      enemies: window.__lf3dSimBind?.source?.enemyCount?.() ?? -1,
       enabled: window.__lf3d.weaponVfx.enabled(),
     })));
   }
@@ -165,21 +183,29 @@ try {
   async function shotAt(w, h, name) {
     await page.evaluate(([a, b]) => window.__lf3d.setResolution(a, b), [w, h]);
     await page.waitForTimeout(350);
-    const before = await page.evaluate(() => window.__lf3d.weaponVfx.spawns());
-    // Warten, bis ein neuer Schuss ansteht (max 3 s), dann 3 schnelle Frames.
-    await page.waitForFunction(
-      (b) => window.__lf3d.weaponVfx.spawns() > b,
-      before,
-      { timeout: 3000 },
-    ).catch(() => { /* TTL kurz: notfalls direkt aufnehmen */ });
     const file = resolve(SHOTS, name);
-    await page.screenshot({ path: file });
-    const state = await page.evaluate(() => ({
-      spawns: window.__lf3d.weaponVfx.spawns(),
-      projectiles: window.__lf3d.weaponVfx.projectiles(),
-      fx: window.__lf3d.fx.state(),
-      res: { w: window.__lf3d.info.render.calls },
-    }));
+    let state = null;
+    // Bis zu 8 Versuche: auf einen frischen Waffen-Spawn warten (TTL 0.14 s)
+    // und SOFORT aufnehmen — der Beleg muss die Waffe WÄHREND der Wirkung
+    // zeigen (AGENTS). Nach der Aufnahme prüfen, ob kind 100 live war; sonst
+    // (Screenshot-Latenz > TTL) wiederholen.
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const before = await page.evaluate(() => window.__lf3d.weaponVfx.spawns());
+      await page.waitForFunction(
+        (b) => window.__lf3d.weaponVfx.spawns() > b,
+        before,
+        { timeout: 3000 },
+      ).catch(() => { /* TTL kurz: Versuch zählt trotzdem */ });
+      await page.screenshot({ path: file });
+      state = await page.evaluate(() => ({
+        spawns: window.__lf3d.weaponVfx.spawns(),
+        projectiles: window.__lf3d.weaponVfx.projectiles(),
+        fx: window.__lf3d.fx.state(),
+        enemies: window.__lf3dSimBind?.source?.enemyCount?.() ?? -1,
+      }));
+      if ((state.fx.quadKinds ?? []).includes(100)) break;
+      await page.waitForTimeout(120);
+    }
     result.shots.push({ path: file, width: w, height: h, state });
   }
   await shotAt(960, 540, `m11-weapon-vfx-live-960-${TAG}.png`);
@@ -187,10 +213,17 @@ try {
   await page.evaluate(() => window.__lf3d.setResolution(1280, 720));
 
   // Tore
+  const kindsSeen = new Set(samples.flatMap((s) => s.kinds ?? []));
+  const maxEnemies = Math.max(...samples.map((s) => s.enemies ?? 0));
+  result.measure.kindsSeen = [...kindsSeen];
+  result.measure.maxEnemiesSeen = maxEnemies;
   result.gates = {
     renderer: result.rendererValid,
-    warmupEnemies: result.warmup.aliveEnd >= MIN_ENEMIES,
+    warmupEnemies: maxEnemies >= MIN_ENEMIES,
     weaponSpawns: result.measure.spawns >= 1,
+    weaponQuads: kindsSeen.has(100),
+    shotWeaponQuads: result.shots.length === 2
+      && result.shots.every((s) => (s.state?.fx?.quadKinds ?? []).includes(100)),
     projectiles: result.measure.projectiles >= 1,
     jsErrors: result.errors.length === 0,
     shots: result.shots.length === 2 && result.shots.every((s) => existsSync(s.path)),

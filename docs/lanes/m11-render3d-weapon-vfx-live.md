@@ -78,9 +78,39 @@ Combat-Sim-Pfad ≥ 1 Schuss, Verkabelungs-Wächter (main.ts-Quelltext inkl.
 
 ## K4 — Beleg (Karte #30039)
 
-Offen: Probe `scripts/m11-weapon-vfx-live-probe.mjs` (echter Entry) +
-`m11-fx-strichel-probe.mjs --tag nachher2`, Shots 960/1280,
-art-director-Sichtung, Mess-Tabelle hier.
+### Mess-Tabelle (echter Entry, `dist/render3d/index.html?sim=bind&probe=1`)
+
+| Messgröße | Wert | Beleg |
+|---|---|---|
+| `spawnWeaponFx`-Aufrufe / 1,6 s (nachher) | **78** (0 skipped) | `~/games/.evidence/m11-render3d-weapon-vfx-live/m11-weapon-vfx-live-nachher.json` |
+| Baseline vor K2 | **0** (kein Aufruf in main.ts, Combat aus) | K1-Tabelle, grep main 264ea9b1 |
+| Beobachtete Projektile (Waffenfeuer-Quelle) | **107** | ebd. `measure.projectiles` |
+| Live-Quads, Art `100` (Waffen-Schuss) | 11–41 je Sample; 35 im Messfenster | ebd. `measure`/`samples` |
+| Lebende Gegner im Beleg | 401 (Debug-Nachspawn, god-HP) | ebd. `maxEnemiesSeen` |
+| Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — gültig | ebd. |
+| JS-Fehler | **0** | ebd. `errors` |
+| Shots 960/1280 mit WEAPON-Quad (kind 100) live | **2/2** | ebd. `gates.shotWeaponQuads` |
+| Probe-Gates | renderer, warmupEnemies, weaponSpawns, weaponQuads, shotWeaponQuads, projectiles, jsErrors, shots — **alle PASS** | ebd. `gates` |
+
+Shots (Abnahme): `shots/abnahme/m11-weapon-vfx-live-960-nachher.png`,
+`shots/abnahme/m11-weapon-vfx-live-1280-nachher.png`.
+
+### nachher2 — Strichel-Attribution (K4a)
+
+`npx tsx scripts/m11-fx-strichel-probe.mjs --tag nachher2 --out
+~/games/.evidence/m11-render3d-weapon-vfx-live/strichel`
+→ **PASS** (8/8 Gates), 0 JS-Fehler, Renderer A/B iGPU (RPL-S):
+V1 99,8 % Strichel ≤ 12 px · V2 Dicke Median 1 px · V3 Duty Median 0,063
+(Max 0,813) · V4 Dichte 0,076 % · V5 FX-Ausdehnung 107–328 px ·
+V6 TTL ≤ 1,5 s · V7 Kühl-Chroma min 0,28 · V8 iGPU.
+Vorher (Lane m11-render3d-fx-strichel-lesbarkeit): V1 99,9 %, V2 1 px,
+V3 0,063, V4 0,08 %, V8 iGPU — **keine Verschlechterung**, die Waffen-VFX
+laufen im Filter als eigene, längere Signatur (V5) getrennt von den
+Blink-Stricheln.
+
+### art-director-Sichtung (K4c)
+
+Offen — Urteil wird nachgereicht.
 
 ## Offene Punkte
 

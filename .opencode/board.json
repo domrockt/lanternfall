@@ -47831,21 +47831,33 @@
       "id": 30036,
       "title": "m11-render3d-weapon-vfx-live K1: Verify/Anschlussplan Waffenfeuer im echten Entry",
       "description": "Belegen, welcher Event-/Sim-Pfad Waffenfeuer im echten Entry liefert (FxLayer/fxRing/main.ts, SimEventsBridge, Projectile-Pool, Combat-Opt-in). Ist-Messung spawnWeaponFx-Aufrufe=0 in einem ?sim=bind-Lauf. Ergebnis-Tabelle in docs/lanes/m11-render3d-weapon-vfx-live.md. Abnahme: Tabelle mit Quellzeilen + Messwert, max 15 min.",
-      "column": "doing",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T04:04:11Z",
+          "by": "build",
+          "text": "doing → done: K1-Befund: kein Waffen-Event im Ring (SimEvent ohne Waffe, Bridge nur SPAWN/DEATH), Feuer nur im privaten Projektilsatz, Combat-Opt-in default AUS -> 0 spawnWeaponFx. Tabelle docs/lanes/m11-render3d-weapon-vfx-live.md, Commit eac60b00."
+        }
+      ],
       "created": "2026-12-01T03:50:35Z",
-      "updated": "2026-12-01T03:50:35Z"
+      "updated": "2026-12-01T04:04:11Z"
     },
     {
       "id": 30037,
       "title": "m11-render3d-weapon-vfx-live K2: Fix in main.ts (spawnWeaponFx an Waffen-Pfad)",
       "description": "spawnWeaponFx(weaponVfxPlan(id), x, z, seedSalt) am echten Waffen-/Projektions-Pfad in main.ts verkabeln (Muster zielszene.ts:648-650), deterministischer seedSalt, ?fx=0-Flag, FX_MULTI_QUAD respektieren. Nur main.ts editieren. Abnahme: grep-Diff zeigt main.ts; tsc rc=0.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T04:04:11Z",
+          "by": "build",
+          "text": "backlog → review: K2 implementiert: enableBindCombat im simBind-Boot, WeaponShotTracker (Delta), feedLiveWeaponVfx vor fx.update, ?fx=0, Hook __lf3d.weaponVfx. tsc rc=0, Test 10/10. Commit eac60b00."
+        }
+      ],
       "created": "2026-12-01T03:50:35Z",
-      "updated": "2026-12-01T03:50:35Z"
+      "updated": "2026-12-01T04:04:11Z"
     },
     {
       "id": 30038,
