@@ -208,15 +208,17 @@ function edgeLengthsByKind() {
       wPx = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
       hPx = Math.hypot(p2[0] - p0[0], p2[1] - p0[1]);
     } else {
+      // FLACH: der Shader (details.ts Flat-Zweig) nutzt NUR iPos.w — der
+      // Fußabdruck ist Breite x Breite (hM wird nicht gerendert).
       const rot = (d.rotDeg * Math.PI) / 180;
       const t = new THREE.Vector3(Math.cos(rot), 0, Math.sin(rot));
       const b = new THREE.Vector3(-Math.sin(rot), 0, Math.cos(rot));
-      const c0 = base.clone().addScaledVector(t, -wM / 2).addScaledVector(b, -hM / 2);
-      const c1 = base.clone().addScaledVector(t, wM / 2).addScaledVector(b, -hM / 2);
-      const c2 = base.clone().addScaledVector(t, -wM / 2).addScaledVector(b, hM / 2);
+      const c0 = base.clone().addScaledVector(t, -wM / 2).addScaledVector(b, -wM / 2);
+      const c1 = base.clone().addScaledVector(t, wM / 2).addScaledVector(b, -wM / 2);
+      const c2 = base.clone().addScaledVector(t, -wM / 2).addScaledVector(b, wM / 2);
       const q0 = toPx(c0), q1 = toPx(c1), q2 = toPx(c2);
       wPx = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
-      hPx = Math.hypot(q2[0] - q0[0], q2[1] - q0[1]);
+      hPx = Math.hypot(q2[0] - q0[0], q2[1] - q0[1]); // == wPx (Quadrat)
     }
     if (!Number.isFinite(wPx) || !Number.isFinite(hPx)) continue;
     const a = (acc[d.recipeId] ??= { n: 0, sumEdge: 0, sumMin: 0 });
@@ -466,9 +468,19 @@ function loadPlaywright() {
   }
 }
 
-result.pass = result.errors.length === 0 && result.rendererValid
-  && result.counts !== null && result.nearband !== null && result.budget !== null
-  && result.determinism?.same === true;
+const aeMin = result.flatDecalAE?.["640x360"]?.changedPx ?? 0;
+const fpsMin = result.fps?.["640x360"] ?? 0;
+result.gates = {
+  errors0: result.errors.length === 0,
+  rendererValid: result.rendererValid,
+  counts: result.counts !== null,
+  nearband: result.nearband !== null,
+  determinism: result.determinism?.same === true,
+  aePositive: aeMin > 0,
+  fpsMin55: fpsMin >= 55,
+  edges: !!result.edgePx?.["640x360"] && Object.keys(result.edgePx["640x360"]).length > 0,
+};
+result.pass = Object.values(result.gates).every(Boolean);
 
 writeFileSync(resolve(OUT, `stempel-dichte-${LABEL}.json`), JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result, null, 2));

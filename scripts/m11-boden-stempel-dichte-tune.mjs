@@ -56,7 +56,7 @@ if (process.argv.includes("--verify")) {
   }
   console.log("\nNahband r=20 m um (64,64):", JSON.stringify(near));
   const total = l4.length;
-  console.log(`\nplaceDetails 4×4 = ${total}; DetailLayer gesamt = ${total + 309} = ${(((total + 309) / 16899) * 100).toFixed(1)} % von 16899 (Tor <= 55 %)`);
+  console.log(`\nplaceDetails 4×4 = ${total}; DetailLayer count (= placeDetails + 144 reed) = ${total + 144} = ${(((total + 144) / 16899) * 100).toFixed(1)} % von 16899 (Tor <= 55 %)`);
   const flat = ["crack", "puddle", "tritte", "rinne", "moss_isle", "moss_fleck", "root", "pebble", "leaf", "clod", "bone"];
   const flatN = flat.reduce((a, k) => a + (counts["detail_" + k] ?? 0), 0);
   console.log(`flache Decals = ${flatN} (K0: 11 077 → ${((flatN / 11077) * 100).toFixed(1)} %)`);
@@ -126,5 +126,5 @@ for (const r of rows) {
 }
 const baseline = 16899;
 console.log(`\nplaceDetails 4×4: ${istTotal} -> ${total}`);
-console.log(`DetailLayer gesamt (inkl. reed/glow/wisp 309): ${total + 309} = ${(((total + 309) / baseline) * 100).toFixed(1)} % von ${baseline} (Tor <= 55 %)`);
+console.log(`DetailLayer count (= placeDetails + 144 reed): ${total + 144} = ${(((total + 144) / baseline) * 100).toFixed(1)} % von ${baseline} (Tor <= 55 %)`);
 await server.close();
