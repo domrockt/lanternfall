@@ -1,9 +1,0 @@
-Lane m11-ui-menu-kontrast-rest — Menü-Kontrast/Overlap-Restpunkte (#30300-#30304).
-Befund: alle vier Restpunkte waren bereits in main gebaut (5678d763 Footer, 183e795c Credits/CharSelect, d7d5f1e0 Title-Gap).
-Diese Lane hat keinen Verhaltenswechsel gemacht, sondern unabhaengig nachgewiesen + Vertrag festgenagelt.
-Scan nachher (640x360, 1280x720, 780x360@3): 0 Kontrast-Fails < 4,5, 0 Overlaps, Gap KAEL<->Knopfrahmen 7 px, 0 JS-Fehler.
-Min-Ratios: title 5,44 (Untertitel ueber Glow), options 6,62, credits 6,64, charselect 6,04.
-Vorher laut Ursprungsmessung: fog 2,73/2,95/2,77/2,48, mist 4,16/3,78, Footer-Overlap 465 px^2, Title-Gap 1 px.
-Test tests/menu-kontrast-rest.test.ts 15/15 gruen; npm test 508 Dateien/5276 Tests; tsc rc=0; build rc=0.
-Belege: ~/games/.evidence/m11-ui-menu-kontrast-rest/{vorher,nachher}-scan.json + PNGs; shots/abnahme/m11-menu-kontrast-*-nachher.png.
-Offen (nicht beauftragt): hellster Glow-Pixel unter dem Title-Untertitel 2,58:1 (Median 5,44).
