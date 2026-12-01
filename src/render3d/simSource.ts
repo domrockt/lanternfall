@@ -217,7 +217,9 @@ const HIT_SINK_CAPACITY = 4;
  * behalten den alten Projektil-Pfad (Bitgleich-Pflicht).
  */
 const DIRECT_HIT_WEAPON_BEHAVIORS: ReadonlySet<string> = new Set([
-  "flail", "frost", "storm", "lantern",
+  // storm/lantern/thorn werden im Dispatch VOR diesem Set geroutet — hier
+  // bleiben nur die Sektor-/Puls-Waffen (fireDirectWeapon).
+  "flail", "frost",
 ]);
 
 
@@ -261,6 +263,12 @@ const STORM_CHAIN_MAX_JUMPS = 8;
 const LANTERN_ORBIT_SPEED_RAD_S = 2.1;
 const LANTERN_ORB_HIT_RADIUS_PX = 9;
 const LANTERN_HIT_COOLDOWN_S = 0.3;
+/** v1 `fireLantern`: Seelenleuchtfeuer (Evo) kreist 2,6 rad/s auf +14 px (CombatSystem.ts:990/1041). */
+const SOUL_BEACON_ORBIT_SPEED_RAD_S = 2.6;
+const SOUL_BEACON_RADIUS_BONUS_PX = 14;
+
+/** Treffer-Schluessel eines Bosses im Orbit-/Ketten-Set (Gegner-uids sind >= 0). */
+const BOSS_STORM_HIT_KEY = (index: number): number => -index - 1;
 
 /**
  * v1-Schwung-Test: liegt (dx,dy) im Sektor ±`FLAIL_HALF_ARC_RAD` um die
@@ -788,6 +796,8 @@ export class SimBindSource implements SimSource {
   private readonly stormScratch: BindEnemy[] = [];
   /** storm-Kettenblitz: bereits getroffene uids des aktuellen Blitzes. */
   private readonly stormHit: number[] = [];
+  /** storm: lebende Bosse in der v1-Zielbox (Slot-Indizes), wiederverwendet. */
+  private readonly stormBossScratch: number[] = [];
 
   /** Beleg: Bosse besiegt (seit Konstruktion) — Gate bosses-defeated. */
   bossesDefeatedCount = 0;
@@ -1761,7 +1771,9 @@ export class SimBindSource implements SimSource {
     const halfCircle = behavior === "flail";
     const r = w.radius;
     if (!(r > 0)) return 0;
-    const bothSides = halfCircle && w.count >= 2;
+    // Zornpendel (Evo, v1 fireFlail `evolved`): voller Bogen PI, immer ein Schwung.
+    const wrath = w.id === "wrath_pendulum";
+    const bothSides = wrath || (halfCircle && w.count >= 2);
     const lookAngle = Math.atan2(this.lookY, this.lookX);
     let hits = 0;
 
@@ -1772,7 +1784,8 @@ export class SimBindSource implements SimSource {
       const d2 = dx * dx + dy * dy;
       const reach = r + e.radius;
       if (d2 > reach * reach) continue;
-      if (halfCircle && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
+      if (halfCircle && !wrath && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
+      if (halfCircle && wrath && angleDiffRad(Math.atan2(dy, dx), lookAngle) > Math.PI) continue;
       this.hitEnemyDirect(e, w);
       hits++;
     }
@@ -1785,7 +1798,7 @@ export class SimBindSource implements SimSource {
       const d2 = dx * dx + dy * dy;
       const reach = r + BOSS_HIT_RADIUS_PX;
       if (d2 > reach * reach) continue;
-      if (halfCircle && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
+      if (halfCircle && !wrath && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
       const d = damageFor(w.damage, true, b.age, this.combatRng.next());
       b.hp -= d.finalDamage;
       if (b.hp <= 0) {
@@ -1819,36 +1832,94 @@ export class SimBindSource implements SimSource {
       if (Math.abs(e.y - this.py) >= STORM_VIEW_HALF_H_PX) continue;
       pool.push(e);
     }
-    if (pool.length === 0) return 0;
+    // v1 fuehrt Bosse im SELBEN Gegner-Pool (BossSystem spawnt sie als
+    // enemy.boss, Run.ts uebergibt `this.enemies.active`) — ein storm-Build
+    // muss Bosse treffen koennen, sonst ist der Bosskampf ungewinnbar.
+    const bossPool = this.stormBossScratch;
+    bossPool.length = 0;
+    for (let i = 0; i < BOSS_COUNT; i++) {
+      const b = this.bossState[i];
+      if (!b || !b.alive || b.hp <= 0) continue;
+      if (Math.abs(b.x - this.px) >= STORM_VIEW_HALF_W_PX) continue;
+      if (Math.abs(b.y - this.py) >= STORM_VIEW_HALF_H_PX) continue;
+      bossPool.push(i);
+    }
+    const total = pool.length + bossPool.length;
+    if (total === 0) return 0;
     const count = Math.max(1, w.count);
     const chain = Math.max(0, Math.min(w.chain, STORM_CHAIN_MAX_JUMPS));
+    const hitKeys = this.stormHit;
     let hits = 0;
     for (let i = 0; i < count; i++) {
-      const target = pool[Math.floor(this.combatRng.next() * pool.length)];
-      if (!target || !target.alive || target.hp <= 0) continue;
-      this.hitEnemyDirect(target, w);
+      const pick = Math.floor(this.combatRng.next() * total);
+      let lastX = 0;
+      let lastY = 0;
+      let lastHit = false;
+      if (pick < pool.length) {
+        const target = pool[pick];
+        if (target && target.alive && target.hp > 0) {
+          this.hitEnemyDirect(target, w);
+          lastX = target.x;
+          lastY = target.y;
+          hitKeys.length = 0;
+          hitKeys.push(target.uid);
+          lastHit = true;
+        }
+      } else {
+        const bi = bossPool[pick - pool.length];
+        const b = this.bossState[bi];
+        if (b && b.alive && b.hp > 0) {
+          this.hitBossDirect(b, w);
+          lastX = b.x;
+          lastY = b.y;
+          hitKeys.length = 0;
+          hitKeys.push(BOSS_STORM_HIT_KEY(bi));
+          lastHit = true;
+        }
+      }
+      if (!lastHit) continue;
       hits++;
-      const hitUids = this.stormHit;
-      hitUids.length = 0;
-      hitUids.push(target.uid);
-      let last = target;
       for (let jump = 0; jump < chain; jump++) {
-        let next: BindEnemy | null = null;
+        let nextEnemy: BindEnemy | null = null;
+        let nextBoss = -1;
         let best = STORM_CHAIN_RANGE_PX * STORM_CHAIN_RANGE_PX;
         for (const e of this.entities) {
-          if (!e.alive || e.hp <= 0) continue;
-          if (hitUids.includes(e.uid)) continue;
-          const d2 = (e.x - last.x) ** 2 + (e.y - last.y) ** 2;
+          if (!e.alive || e.hp <= 0 || hitKeys.includes(e.uid)) continue;
+          const d2 = (e.x - lastX) ** 2 + (e.y - lastY) ** 2;
           if (d2 < best) {
             best = d2;
-            next = e;
+            nextEnemy = e;
+            nextBoss = -1;
           }
         }
-        if (!next) break;
-        this.hitEnemyDirect(next, w, STORM_CHAIN_DAMAGE_MUL);
-        hitUids.push(next.uid);
-        last = next;
-        hits++;
+        for (let bi = 0; bi < BOSS_COUNT; bi++) {
+          const b = this.bossState[bi];
+          if (!b || !b.alive || b.hp <= 0) continue;
+          const key = BOSS_STORM_HIT_KEY(bi);
+          if (hitKeys.includes(key)) continue;
+          const d2 = (b.x - lastX) ** 2 + (b.y - lastY) ** 2;
+          if (d2 < best) {
+            best = d2;
+            nextEnemy = null;
+            nextBoss = bi;
+          }
+        }
+        if (nextBoss >= 0) {
+          const b = this.bossState[nextBoss]!;
+          this.hitBossDirect(b, w, STORM_CHAIN_DAMAGE_MUL);
+          hitKeys.push(BOSS_STORM_HIT_KEY(nextBoss));
+          lastX = b.x;
+          lastY = b.y;
+          hits++;
+        } else if (nextEnemy) {
+          this.hitEnemyDirect(nextEnemy, w, STORM_CHAIN_DAMAGE_MUL);
+          hitKeys.push(nextEnemy.uid);
+          lastX = nextEnemy.x;
+          lastY = nextEnemy.y;
+          hits++;
+        } else {
+          break;
+        }
       }
     }
     return hits;
@@ -1868,10 +1939,11 @@ export class SimBindSource implements SimSource {
   }
 
   /**
-   * v1 `CombatSystem.updateOrbs` (K2): die Lichter kreisen mit 2,1 rad/s auf
-   * dem Orbit-Radius; ein Gegner im 9-px-Umkreis eines Lichts nimmt Schaden,
-   * hoechstens alle 0,3 s (v1 orbHitAt je Gegner-uid). Kein Boss-Treffer
-   * (v1 trifft in updateOrbs nur Gegner).
+   * v1 `CombatSystem.updateOrbs` (K2): die Lichter kreisen mit 2,1 rad/s
+   * (Seelenleuchtfeuer 2,6) auf dem Orbit-Radius; ein Gegner ODER Boss im
+   * 9-px-Umkreis eines Lichts nimmt Schaden, hoechstens alle 0,3 s (v1
+   * orbHitAt je Ziel). Bosse liegen in v1 im selben Gegner-Pool, deshalb
+   * treffen die Lichter sie mit (Boss-Trefferradius BOSS_HIT_RADIUS_PX).
    */
   private stepLanternOrbits(dt: number): void {
     const clock = this.tick.value * SIM_TICK_STEP;
@@ -1882,11 +1954,15 @@ export class SimBindSource implements SimSource {
       if (w.orbHits.size > 256) {
         for (const [uid, until] of w.orbHits) if (until < clock) w.orbHits.delete(uid);
       }
+      const evolved = w.id === "soul_beacon";
+      const speed = evolved ? SOUL_BEACON_ORBIT_SPEED_RAD_S : LANTERN_ORBIT_SPEED_RAD_S;
+      const orbRadius = w.orbRadius + (evolved ? SOUL_BEACON_RADIUS_BONUS_PX : 0);
+      const damage = w.orbDamage > 0 ? w.orbDamage : w.damage;
       const n = Math.max(1, w.count);
       for (let i = 0; i < n; i++) {
-        const a = clock * LANTERN_ORBIT_SPEED_RAD_S + (i / n) * Math.PI * 2;
-        const ox = this.px + Math.cos(a) * w.orbRadius;
-        const oy = this.py + Math.sin(a) * w.orbRadius;
+        const a = clock * speed + (i / n) * Math.PI * 2;
+        const ox = this.px + Math.cos(a) * orbRadius;
+        const oy = this.py + Math.sin(a) * orbRadius;
         for (const e of this.entities) {
           if (!e.alive || e.hp <= 0) continue;
           const rr = e.radius + LANTERN_ORB_HIT_RADIUS_PX;
@@ -1894,7 +1970,19 @@ export class SimBindSource implements SimSource {
           const next = w.orbHits.get(e.uid) ?? 0;
           if (clock < next) continue;
           w.orbHits.set(e.uid, clock + LANTERN_HIT_COOLDOWN_S);
-          this.hitEnemyDirect(e, w, 1, w.orbDamage > 0 ? w.orbDamage : w.damage);
+          // v1 trifft mit `state.orbDamage` UNGERUNDET.
+          this.hitEnemyDirect(e, w, 1, damage, false);
+        }
+        for (let bi = 0; bi < BOSS_COUNT; bi++) {
+          const b = this.bossState[bi];
+          if (!b || !b.alive || b.hp <= 0) continue;
+          const rr = BOSS_HIT_RADIUS_PX + LANTERN_ORB_HIT_RADIUS_PX;
+          if ((b.x - ox) ** 2 + (b.y - oy) ** 2 > rr * rr) continue;
+          const key = BOSS_STORM_HIT_KEY(bi);
+          const next = w.orbHits.get(key) ?? 0;
+          if (clock < next) continue;
+          w.orbHits.set(key, clock + LANTERN_HIT_COOLDOWN_S);
+          this.hitBossDirect(b, w, 1, damage, false);
         }
       }
     }
@@ -1908,8 +1996,13 @@ export class SimBindSource implements SimSource {
    */
   private fireThornFan(w: BindWeapon): number {
     const count = Math.max(1, w.count);
-    const base = Math.atan2(this.lookY, this.lookX);
-    const step = THORN_FAN_SPREAD_RAD / Math.max(1, count - 1);
+    // thorn_storm (Evo) feuert den Kranz 360° (v1 fireThornStorm), die Basis
+    // thorn den Fächer in Blickrichtung.
+    const ring = w.id === "thorn_storm";
+    const base = ring ? 0 : Math.atan2(this.lookY, this.lookX);
+    const step = ring
+      ? (Math.PI * 2) / count
+      : THORN_FAN_SPREAD_RAD / Math.max(1, count - 1);
     let fired = 0;
     const spec = THORN_SPEC;
     for (let i = 0; i < count; i++) {
@@ -1925,11 +2018,12 @@ export class SimBindSource implements SimSource {
     w: BindWeapon,
     damageMul = 1,
     damageOverride?: number,
+    round = true,
   ): void {
     const raw = damageOverride !== undefined ? damageOverride : w.damage * damageMul;
-    // v1 rundet Ketten-Sprungschaden (Math.round(damage * 0.75)); der
-    // Basisschaden bleibt ungerundet wie bisher.
-    const dmg = damageOverride !== undefined || damageMul !== 1 ? Math.round(raw) : raw;
+    // v1 rundet NUR den Ketten-Sprungschaden (Math.round(damage * 0.75));
+    // Basis- und Orbit-Schaden laufen ungerundet (state.orbDamage).
+    const dmg = round && (damageOverride !== undefined || damageMul !== 1) ? Math.round(raw) : raw;
     const d = damageFor(dmg, false, 0, this.combatRng.next());
     e.hp -= d.finalDamage;
     if (e.hp <= 0) e.alive = false;
@@ -1949,6 +2043,29 @@ export class SimBindSource implements SimSource {
       e.slowTimer = Math.max(e.slowTimer, FROST_SLOW_TIME_S);
     }
     if (w.freeze > 0) e.freezeTimer = Math.max(e.freezeTimer, w.freeze);
+  }
+
+  /**
+   * Boss-Treffer des Direkt-Pfads (v1 fuehrt Bosse im Gegner-Pool, deshalb
+   * treffen storm-Ketten und lantern-Orbits sie mit). Schaden ueber
+   * `damageFor` mit Enrage-Alter wie im Projektil-Pfad.
+   */
+  private hitBossDirect(
+    b: BindBoss,
+    w: BindWeapon,
+    damageMul = 1,
+    damageOverride?: number,
+    round = true,
+  ): void {
+    const raw = damageOverride !== undefined ? damageOverride : w.damage * damageMul;
+    const dmg = round && damageMul !== 1 ? Math.round(raw) : raw;
+    const d = damageFor(dmg, true, b.age, this.combatRng.next());
+    b.hp -= d.finalDamage;
+    if (b.hp <= 0) {
+      b.hp = 0;
+      b.alive = false;
+    }
+    this.mirrorBosses();
   }
 
   /**

@@ -233,3 +233,38 @@ Kernzahlen für die Übergabe:
 | Gegner im Bild bei 1:00 | 0,15 | **3,33** | dito (Nahbereich statt Homing) |
 | TTK Tier-0 ab Erstkontakt | 2,317 s | **1,475 s** | dito |
 | Schuss-Optik je Waffe (AD) | – | **1/5 FAIL** | `src/render3d/main.ts:1466` (fremd) |
+
+---
+
+## K6 Review-Fix (Reviewer-FAIL behoben)
+
+Der Reviewer hat einen echten Defekt gefunden: **storm und lantern trafen keine Bosse.** v1 führt
+Bosse im SELBEN Gegner-Pool (`BossSystem` setzt `enemy.boss = true`, `Run.ts` übergibt
+`this.enemies.active`), deshalb treffen `fireStorm` und `updateOrbs` sie dort mit; im Bind-Pfad
+liegen Bosse in eigenen `bossState`-Slots, und die beiden neuen Pfade liefen nur über `entities`.
+Folge wäre gewesen: ein storm-/lantern-Build macht 0 Boss-Schaden (Bosskämpfe ungewinnbar).
+
+Behoben:
+- `fireStorm()` nimmt lebende **Bosse in der v1-Zielbox** in den Zielpool auf und lässt den
+  Kettenblitz auch auf Bosse springen (`hitBossDirect`, eigener Treffer-Schlüssel `-(index+1)`;
+  Gegner-uids bleiben ≥ 0). `stepLanternOrbits()` prüft je Licht zusätzlich alle 6 Boss-Slots
+  (Trefferradius `BOSS_HIT_RADIUS_PX + 9`, derselbe 0,3-s-Cooldown).
+- **Evolutions-Formen** folgen jetzt der v1: `wrath_pendulum` schwingt voll (`π`, ein Schwung),
+  `soul_beacon` kreist 2,6 rad/s auf +14 px, `thorn_storm` feuert den 360°-Kranz statt eines
+  Fächers.
+- **Rundung:** nur der Ketten-Sprungschaden wird gerundet (v1 `Math.round(damage*0.75)`);
+  Laternen-Orbit-Schaden läuft wie v1 `state.orbDamage` ungerundet.
+- Aufräumen: `DIRECT_HIT_WEAPON_BEHAVIORS` enthält nur noch die dort ankommenden Verhalten
+  (flail/frost); storm/lantern/thorn werden vorher geroutet.
+
+Neue Tests (+6, jetzt 21 in `tests/render3d-waffenparitaet-v1.test.ts`): storm trifft Boss in der
+Box, lantern-Orbit trifft Boss, Kettenlimit (Ziel + genau `chain` Sprünge), wrath-Vollbogen,
+thorn_storm-360°-Kranz (Winkelabstand 2π/12), soul_beacon-Orbit 2,6 rad/s / +14 px.
+
+Ergebnis: `npx tsc --noEmit` rc=0, `npm run build` rc=0, **560 Dateien / 6065 Tests grün**,
+Nachher-Probe erneut gelaufen — **11/11 Gates unverändert grün** (Offscreen 3,1 %, view60 3,33,
+TTK 1,475 s), 0 JS-Fehler.
+
+Offen geblieben (dokumentiert, nicht behoben): Dauer-Mods (`effectiveDuration`, Hourglass)
+wirken im Bind-Rebuild nicht auf Freeze/Lantern-Standzeit/thorn-Leben — das ist Build-Mathe
+außerhalb der Waffen-Parität; `playerOrbState` wird nicht aufgeräumt (max. 6 Einträge).

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 33664,
+  "next": 33665,
   "cards": [
     {
       "id": 1,
@@ -54377,6 +54377,16 @@
       ],
       "created": "2026-12-01T20:22:25Z",
       "updated": "2026-12-01T21:10:12Z"
+    },
+    {
+      "id": 33664,
+      "title": "m11-render3d-waffenparitaet-v1 K6 Review-Fix: storm/lantern treffen Bosse, Evo-Deltas, Rundung",
+      "description": "Reviewer-FAIL beheben: (1) fireStorm und stepLanternOrbits muessen Bosse treffen (v1 fuehrt Bosse im selben Gegner-Pool, BossSystem.ts:279-284; Run.ts:828) — sonst ist ein storm-/lantern-Build im Bosskampf ungewinnbar. (2) Evo-Deltas aus v1: wrath_pendulum halfArc PI/count 1, soul_beacon +14 Radius und 2,6 rad/s, thorn_storm 360-Grad-Faecher. (3) Laternen-Schaden ungerundet (v1 state.orbDamage). (4) Tests fuer Boss-Treffer storm/lantern, Kettenlimit, Evo-Formen; DIRECT_HIT_Set auf flail/frost aufraeumen. Abnahme: Tests gruen, tsc/build rc=0, Probe-Gates unveraendert gruen, Commit.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T21:20:09Z",
+      "updated": "2026-12-01T21:20:09Z"
     }
   ]
 }

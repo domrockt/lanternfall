@@ -67,6 +67,8 @@ interface Probe {
   fireLanternOrbs(w: BindWeaponView): number;
   stepLanternOrbits(dt: number): void;
   fireThornFan(w: BindWeaponView): number;
+  debugSpawnBoss(index: number): void;
+  bossState: ({ x: number; y: number; hp: number; alive: boolean; age: number } | null)[];
   spawnAt(id: string, x: number, y: number, elite?: boolean): void;
 }
 
@@ -383,5 +385,123 @@ describe("K3 ember: Homing bleibt, Zielwahl im Bild +10 %", () => {
     const shot = p.projectiles.filter((q) => q.active)[0];
     expect(shot.target).not.toBeNull();
     expect(shot.weaponId).toBe("ember");
+  });
+});
+
+describe("K6 Review-Fix: storm/lantern treffen Bosse (v1 fuehrt sie im Gegner-Pool)", () => {
+  it("storm schlaegt einen Boss in der Zielbox", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.debugSpawnBoss(0);
+    const boss = p.bossState[0]!;
+    expect(boss.alive).toBe(true);
+    const hpBefore = boss.hp;
+    // Boss in die Zielbox ziehen (der Ring-Spawn liegt bei 351 px).
+    boss.x = p.px + 60;
+    boss.y = p.py;
+    const w: BindWeaponView & { chain: number } = {
+      id: "storm", weaponId: "storm", damage: 16, cooldown: 2.2, count: 1,
+      radius: 8, timer: 0, slow: 0, freeze: 0, chain: 0,
+    };
+    expect(p.fireStorm(w)).toBe(1);
+    expect(boss.hp).toBeLessThan(hpBefore);
+  });
+
+  it("lantern-Orbit trifft einen Boss auf dem Ring", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.debugSpawnBoss(0);
+    const boss = p.bossState[0]!;
+    const w: BindWeaponView & { duration: number } = {
+      id: "lantern", weaponId: "lantern", damage: 7, cooldown: 2.6, count: 1,
+      radius: 34, timer: 0, slow: 0, freeze: 0, duration: 2.4,
+    };
+    p.weapons.push(w);
+    p.fireLanternOrbs(w);
+    // Boss auf den Orbit-Ring legen und Uhr auf seinen Winkel stellen.
+    boss.x = p.px + Math.cos(0.4) * 34;
+    boss.y = p.py + Math.sin(0.4) * 34;
+    const dx = boss.x - p.px;
+    const dy = boss.y - p.py;
+    const ringR = Math.hypot(dx, dy);
+    (w as unknown as { orbRadius: number }).orbRadius = ringR;
+    p.tick.value = Math.round(Math.atan2(dy, dx) / (2.1 * (1 / 60)));
+    const hpBefore = boss.hp;
+    p.stepLanternOrbits(1 / 60);
+    expect(boss.hp).toBeLessThan(hpBefore);
+  });
+
+  it("Kettenblitz springt hoechstens `chain` mal (Stufe 4: 2)", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    // Kette in einer Linie: 5 Gegner je 40 px auseinander (alle im 110-px-Sprung).
+    const line = [0, 1, 2, 3, 4].map((i) => placeEnemy(src, 40 + i * 40, 0));
+    const w: BindWeaponView & { chain: number } = {
+      id: "storm", weaponId: "storm", damage: 16, cooldown: 1.7, count: 1,
+      radius: 8, timer: 0, slow: 0, freeze: 0, chain: 2,
+    };
+    const hits = p.fireStorm(w);
+    expect(hits).toBe(3); // Ziel + 2 Spruenge, nicht 5
+    expect(line.filter((e) => e.hp < 100)).toHaveLength(3);
+  });
+});
+
+describe("K6: Evolutions-Formen folgen der v1", () => {
+  it("wrath_pendulum schwingt voll (PI) statt +-PI/2.2 — Gegner hinter dem Spieler", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.lookX = 1;
+    p.lookY = 0;
+    const behind = placeEnemy(src, -40, 0); // 180 Grad: ausserhalb des +-81,8-Grad-Sektors
+    const behind2 = placeEnemy(src, -20, -20);
+    const w: BindWeaponView = {
+      id: "wrath_pendulum", weaponId: "flail", damage: 50, cooldown: 0.7, count: 1,
+      radius: 80, timer: 0, slow: 0, freeze: 0,
+    };
+    expect(p.fireDirectWeapon(w, "flail")).toBe(2);
+    expect(behind.hp).toBeLessThan(100);
+    expect(behind2.hp).toBeLessThan(100);
+  });
+
+  it("thorn_storm feuert den Kranz 360 Grad (auch nach hinten)", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    p.lookX = 1;
+    p.lookY = 0;
+    const behind = placeEnemy(src, -200, 0);
+    const w: BindWeaponView & { speed: number; pierce: number } = {
+      id: "thorn_storm", weaponId: "thorn", damage: 22, cooldown: 0.6, count: 12,
+      radius: 8, timer: 0, slow: 0, freeze: 0, speed: 260, pierce: 999,
+    };
+    expect(p.fireThornFan(w)).toBe(12);
+    const active = p.projectiles.filter((q) => q.active);
+    const backwards = active.filter((q) => q.vx < -1).length;
+    expect(backwards).toBeGreaterThan(0); // Kranz, kein Fächer
+    // volle 360 Grad: Winkelabstand zwischen benachbarten Schüssen = 2pi/12
+    const angles = active.map((q) => Math.atan2(q.vy, q.vx)).sort((a, b) => a - b);
+    const gaps = angles.slice(1).map((a, i) => a - angles[i]);
+    const expected = (Math.PI * 2) / 12;
+    expect(Math.min(...gaps)).toBeGreaterThan(expected * 0.99);
+    expect(Math.max(...gaps)).toBeLessThan(expected * 1.01);
+    expect(behind.hp).toBe(100);
+  });
+
+  it("soul_beacon kreist 2,6 rad/s auf +14 px (v1 fireLantern evolved)", () => {
+    const src = playerSource();
+    const p = probeOf(src);
+    const w: BindWeaponView & { duration: number } = {
+      id: "soul_beacon", weaponId: "lantern", damage: 18, cooldown: 1.8, count: 1,
+      radius: 40, timer: 0, slow: 0, freeze: 0, duration: 4.8,
+    };
+    p.weapons.push(w);
+    p.fireLanternOrbs(w);
+    const orbR = (w as unknown as { orbRadius: number }).orbRadius;
+    expect(orbR).toBe(40); // Basis bleibt, Bonus kommt im Schritt dazu
+    // Gegner auf dem erweiterten Ring (40 + 14) am Winkel clock*2,6.
+    p.tick.value = 10;
+    const a = 10 * (1 / 60) * 2.6;
+    const e = placeEnemy(src, Math.cos(a) * (orbR + 14), Math.sin(a) * (orbR + 14));
+    p.stepLanternOrbits(1 / 60);
+    expect(e.hp).toBeLessThan(100);
   });
 });
