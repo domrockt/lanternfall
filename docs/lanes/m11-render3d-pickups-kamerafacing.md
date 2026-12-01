@@ -182,3 +182,26 @@ läuft also ab dem ersten gezeichneten Frame — vor dem ersten möglichen Drop 
 (im Spiel unkritisch, weil ohne Pickups nichts zu sehen wäre).
 
 Keine Code-Änderung in K2 nötig; Beleg = K1-Messung + Code-Audit oben.
+
+## K3 — Regressionstest `tests/render3d-pickups-kamerafacing.test.ts` (#33907)
+
+8 Tests, alle grün; **Gegenprobe: auf dem Vor-Fix-Stand (Commit 049e1afbd,
+`pickups.ts` zurückgetauscht) schlagen 6/8 fehl** — der Test pinnt den Defekt
+also wirklich, er läuft nicht nur mit:
+
+| Test | Pin |
+|---|---|
+| Normale ∥ Blickrichtung | Gem klein/mittel/groß + Herz + Elite (7 Instanzen), 0°/45°/90°, \|dot\| ≥ 0.999 |
+| Sichtbarkeit 90° | projizierte Quad-Breite bei 90° ≥ 80 % der Frontalbreite und > 0 px (Vor-Fix: ~0) |
+| Erhalt | Position/Skala/Park-Slots bitgleich mit/ohne Kamera; Weltposition = `pxToM(Gem)`; Höhe = `pickupHeightM(cell)` |
+| Determinismus | gleicher Kamera-Zustand + Zeit → bitgleiche `instanceMatrix`; 2 unabhängige Layer identisch; anderer Winkel ⇒ andere Matrix |
+| onBeforeRender-Fallback | `render()` OHNE Kamera-Arg (main.ts:1703) wird kameragerecht |
+| Kosten | 1 InstancedMesh in der Szene, 1 Material, Uniforms `uAtlas/uLantern/uTime` (keine neue Textur), Kapazität 120 |
+| Verhalten bitgleich | 90 Ticks, fixer Seed, DEATH(inkl. Elite)/CHEST/BOSS: Gem-Felder + Herzen identisch mit/ohne Kamera-Rendering |
+| Herz-/Elite-Zelle | Herz-Instanz trägt Kamera-Quaternion und Zellhöhe 0,9 m |
+
+Numerische Schranken kommen aus Float32-Instanzmatrizen (`toBeCloseTo(…, 6)`,
+also < 1e-6 relativ — weit unter jeder sichtbaren Abweichung).
+
+`npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test` **562 Dateien /
+6071 Tests grün** (4 Pickup-Bestandsdateien unverändert grün).
