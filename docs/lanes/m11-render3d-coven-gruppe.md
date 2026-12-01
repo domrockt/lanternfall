@@ -136,34 +136,36 @@ Game-Kamera + Boss-Shader) gemessen und für den Integrations-Job gepinnt.
 
 ## K4 Nachher-Probe + AD-Sichtprüfung
 
-Probe (`--tag nachher`, 2. Lauf nach dem R1-Nachzug): **15/15 Checks PASS**,
-Renderer RPL-S, 0 JS-Fehler. Abnahme-Shots in `shots/abnahme/`
+Probe (`--tag nachher`, R2-Stand): **15/15 Checks PASS**, Renderer RPL-S,
+0 JS-Fehler. Abnahme-Shots in `shots/abnahme/`
 (`m11-coven-gruppe-nachher-game-1280x720.png`,
 `-closeup-1280x720.png`, `m11-coven-gruppe-kontaktbogen.png`).
 
-**AD-Urteil R1: FAIL — 3/5** (Kontrolleur, Karte #28181). Was der AD sieht:
-Bandzahlen stimmen und die Figuren sind trennbar, aber die dunkelroten Roben
-verschwinden bei 1× im Nachtgrün („drei schwebende Masken“), grauer
-Hartschatten quer über die Akolythen-Wangen, orange Flecken unter den Augen,
-treppige Laternenkreise/Hutkanten ohne 1-px-Kontur, Streupixel; die gebackene
-Laterne des linken Akolythen lag in der Lücke zur Priesterin.
+**AD-Urteile:** R1 FAIL 3/5 (Punkte 1–4 Atlas + Punkt 5 Platzierung) → R2
+**FAIL 3/5** (Kontur roh linear = `#460604`, ΔLuma 8–10) → **R2-Nachzug
+PASS 4/5** (Kontur sRGB-encodiert `#8f2a1e`, Luma 74 gegen Boden 17–19,
+ΔLuma ≈ 55; Zitat: „alle drei Silhouetten stehen als geschlossene, rot
+konturierte Formen gegen das Nachtgrün, Lücken 28/47 px — kein Blob, Mitte
+klar dominant"). Abzug auf 4/5 nur wegen der drei gleichen Designs in drei
+Größen und der toten Laternenscheiben (Atlas).
 
 Aufteilung der Must-Fix-Punkte:
 
 | AD-Punkt | Scope | Umsetzung |
 |---|---|---|
-| 5 Gruppentrennung / Laterne in der Lücke | **diese Lane** (Platzierung) | `spreadM` 2,35 → **2,60 m**: Lücken 33/51/231 px (vorher 16/34/199); Closeup-Framing nachgezogen (Akolyth2 lief vorher unten/rechts aus dem Bild) |
-| 1 Körperkontrast (Robe vs. Nachtgrund) | Asset (`public/v2/bosses/coven/*/atlas.png`) | **nicht diese Lane** (kein Re-Forge/keine Rezept-Änderung) → Karte #28548 |
-| 2 Gesichtsschatierung (graues Band, orange Flecken) | Asset (Atlas) | → #28548 |
-| 3 Kontur/Jaggies Laternen + Hutkanten | Asset (Atlas) | → #28548 |
-| 4 Streupixel (Wange/Augenwinkel) | Asset (Atlas) | → #28548 |
+| 5 Gruppentrennung / Laterne in der Lücke | **diese Lane** (Platzierung) | `spreadM` 2,35 → **2,60 m**: Lücken 33/51/231 → **28/47/226 px**; Closeup-Framing nachgezogen |
+| 1 Roben vs. Nachtgrund | **diese Lane** (Renderer, Alternative des AD) | 1-Texel-Kontur `COVEN_OUTLINE` (`#8f2a1e`, sRGB-encodiert): ΔLuma 41/40/38, Anteil ≥10 0,95–0,97 |
+| 3 Außenkanten Hutkanten/Laternenkreise | **diese Lane** (Renderer) | Kontur folgt der Außenkante (glättet sie optisch); Binnen-Jaggies bleiben Atlas |
+| 2 Gesichtsschatierung (graues Band, orange Flecken) | Asset (Atlas) | → #28548, **AD: nicht blockierend** (bei 1× unsichtbar) |
+| 4 Streupixel (Wange/Augenwinkel) | Asset (Atlas) | → #28548, **AD: nicht blockierend** |
 
-Damit bleibt das Lane-Abnahmetor **AD ≥ 4/5 offen**: Punkt 1–4 brauchen einen
-Re-Forge der drei Coven-Sheets (Karte #28548, Owner @asset-smith, Kontrolle
-art-director). K1–K3 (Messung, Platzierung, Pins) sind abgeschlossen und grün;
-K4-Nachher-Beleg und Kontaktbogen liegen vor. `.lane-done` wird bewusst NICHT
-gesetzt — die Lane ist am Asset-Nachzug blockiert (Eskalation an Lead/
-asset-smith, Details unten).
+Damit ist das Lane-Abnahmetor **AD ≥ 4/5 erfüllt** (Gruppen-Komposition). Die
+Atlas-Punkte 2+4 bleiben als Nachzug bei #28548 (@asset-smith); der AD hat sie
+ausdrücklich als nicht blockierend für die Gruppen-Lesbarkeit eingeordnet.
+Zusätzliche Atlas-Notizen des AD für dieselbe Karte: die „Laterne" der
+Akolythen ist eine flache orangebraune Scheibe ohne Flamme/Glutfarbe (kein
+GLOW-Match → rendert tot, liest sich als Censer) und schwebt ~10 px von der
+Hand.
 
 ### R1-Nachzug dieses Laufs
 
@@ -213,34 +215,33 @@ unter den Augen, Streupixel (Punkte 2+4), die gebackene Laterne ohne
 Glutfarbe/Anbindung an die Hand sowie die Binnen-Jaggies der Laternenkreise
 (Punkt 3 innen — die Kontur glättet nur die Außenkante).
 
-## K5 Lane-Stand (ehrlich): K1–K3 abgeschlossen, K4 am Asset-Nachzug blockiert
+## K5 Lane-Stand: alle Karten belegt, Lane abgenommen (AD 4/5)
+
 | Karte | Stand |
 |---|---|
 | K1 #28178 Vorher-Probe | review — Baseline + belegte Mängel, Commit 8b035153 |
-| K2 #28179 Fix bosses.ts | review — 15/15 PASS, Commit 445bc0db (+ R1-Nachzug 64425078) |
-| K3 #28180 Pins | review — 13/13 neu, Suite 5041 grün, Commit b2116b58 |
-| K4 #28181 Nachher + AD | **blocked** — AD R1 FAIL 3/5; Punkt 1–4 sind Atlas/Re-Forge → Karte #28548 |
-| K5 #28182 Doku + .lane-done | Doku hiermit erledigt; **`.lane-done` bewusst NICHT gesetzt** (Lane nicht abgenommen) |
+| K2 #28179 Fix bosses.ts | review — 15/15 PASS, Commit 445bc0db (+ R1-Nachzug 64425078, R2-Kontur 1fb36aa3) |
+| K3 #28180 Pins | review — 15/15 neu (inkl. `COVEN_OUTLINE`/`covenOutlineUv`), Suite 5043 grün, Commit b2116b58 + 1fb36aa3 |
+| K4 #28181 Nachher + AD | **AD PASS 4/5** (R1 3/5 → R2 3/5 → R2-Nachzug 4/5), Commit 1fb36aa3 |
+| K5 #28182 Doku + .lane-done | Doku hiermit erledigt, `.lane-done` gesetzt (dieser Commit) |
 
-Warum kein `.lane-done`: Das Abnahmekriterium „AD ≥ 4/5“ ist nicht erreichbar,
-ohne die drei Coven-Sheets neu zu backen — Re-Forge/Rezept-Änderung ist in
-diesem Briefing ausdrücklich verboten (K2: „nur Gruppen-/Platzierungs-Parameter“).
-Ein Marker jetzt würde dem Scheduler eine fertige Grafik-Lane melden, deren
-Gruppe im Spiel noch nicht 4/5 liest. Das ist genau der Fall aus der
-Ehrlichkeits-Regel: Befund sauber übergeben statt Blind-Tuning am falschen Hebel.
+Abnahme-Tor: „Gruppe liest sich als Priesterin + 2 Akolythen, nicht als ein
+Blob; Lesbarkeit gegen Nachthintergrund" — **erfüllt** (AD 4/5, Kanten-ΔLuma
+38–41, Lücken 28/47/226 px, Höhen 18,3/16,0/15,6 % im Band 2,4–3,0 m).
 
-**Übergabe an den Asset-Job (Karte #28548, @asset-smith, Kontrolle art-director):**
-die vier Atlas-Must-Fix-Punkte des AD mit Dateipfaden, dazu der eingefrorene
-Referenzstand: `spreadM` 2,60 / `depthM` 0,30 / Höhen 3,00·2,75·2,75 m /
-`footPadFrac` 2·4·3 /128 / `facing` 0. Nach dem Re-Forge: `--tag nachher` neu
-fahren (erwartet: 15/15, Lücken ≥ 33 px) und AD auf dem Kontaktbogen wiederholen.
-Erst dann `.lane-done`.
+**Offen als Asset-Nachzug, ausdrücklich NICHT blockierend (AD):** Karte
+#28548 (@asset-smith, Kontrolle art-director) — Atlas-Punkte 2 (grauer
+Hartschatten auf den Wangen, orange Flecken) und 4 (Streupixel), dazu die
+AD-Notizen „Akolyten-Laterne ohne Glutfarbe (kein GLOW-Match, rendert tot)"
+und „Laterne ~10 px von der Hand". Referenzstand für einen späteren Re-Forge
+bleibt eingefroren: `spreadM` 2,60 / `depthM` 0,30 / Höhen 3,00·2,75·2,75 m /
+`footPadFrac` 2·4·3 /128 / `facing` 0 / `COVEN_OUTLINE` 1 Texel `#8f2a1e`.
 
-Eskalation/Übergabe: `.dispatch/requests.md` (Atlas-Dateien, Grund) und
-Teamchat `engine-dev → asset-smith`, Karte #28548, 2026-11-30 23:1xZ.
-Ein `escalation-add.sh` existiert in dieser Umgebung nicht (`~/lf-runs/ops/`
-fehlt) — daher Teamchat + requests.md als Kanal.
-
-Kein Produktions-Risiko durch den Block: der Live-Pfad (`BossBillboardLayer`)
-rendert coven weiterhin über `composition.parts`; dieser Diff ändert nur den
-Probe-/Referenzpfad plus Tests/Doku (Suite + Build grün, tsc rc=0).
+**Ehrlich zum Produktionspfad:** der Live-Boss-Layer (`BossBillboardLayer`)
+rendert coven weiterhin über `composition.parts` (v1-Frame); die drei
+Forge-Billboards + `COVEN_GROUP` + `COVEN_OUTLINE` sind der Gruppen-Pfad, der
+mit dem Integrations-Job (Befund B-C1, `m11-bosses-v2-integrate`) in den
+Live-Pfad gehängt wird. Diese Lane hat keine `main.ts`-Änderung (Briefing).
+Der Diff ändert nur `bosses.ts` (Coven-Gruppen-Layer, Define-gated),
+Tests, Probe-Skript und Doku — BellGolem/MoorQueen/Brücken unberührt
+(Erhalt-Pins + Suite 5043 grün, Build grün, tsc rc=0).
