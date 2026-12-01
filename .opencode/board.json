@@ -49785,7 +49785,7 @@
       "id": 32211,
       "title": "m11-render3d-aussenflaeche-tint Folge: Außenboden-Ringe auf Splat-/Texturpfad",
       "description": "AD-Must-fix 4 (Rest): die Außenboden-Zonen-Ringe (worldfield.ts, OUTER_FLOOR_ZONES-Quadringe) haben nur eine flache Füllfarbe (GULF-Splat). Abnahme: Ringe laufen über den Ground-/Splat-Texturpfad oder 2-3 gehashte Tint-Stufen + 1-2 px Kantenband je Fläche; Beleg = Übersichts-Shot rechte Hälfte, keine flache Einheitsfläche > 5 % der Hälfte.",
-      "column": "doing",
+      "column": "blocked",
       "assignee": "env-artist",
       "notes": [
         {
@@ -49802,16 +49802,21 @@
           "at": "2026-12-01T14:36:25Z",
           "by": "build",
           "text": "review → doing: Versuch 2: AD 2/5 – P0-Hebel Sichtbarkeit (Ridge-Reihen versetzen, Mooskrone 2-3px) wird gebaut"
+        },
+        {
+          "at": "2026-12-01T15:16:33Z",
+          "by": "build",
+          "text": "doing → blocked: AD Runde 4b: 3/5, Must-fix 4 NEIN. Sichtbarkeit geloest (Band 84 px Median, Karten-Gate floorFlatOfHalf 0,0419 <= 0,05, Palette PASS), aber Boden liest als glatter Streifen: keine 4 Luma-Plateaus (Histogramm 12..64 kontinuierlich), floorLocalFlat 0,6985, floorColors 41. Resthebel AD-P1: Licht/Fog auf ROCK_ROLE_OUTER_FLOOR quantisieren (2 Stufen ~0,55/1,0 oder 0,6*light+0,4) + 1-px-Fragment-Dither der Stufenkanten; Ziel floorLocalFlat < 0,55, Pruefzeile y=680 x1156-1249. Eigener Versuch Tint x1,8 verworfen (floorFlatOfHalf 0,0518 > Gate). worldfield.ts:844-856."
         }
       ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T14:36:25Z"
+      "updated": "2026-12-01T15:16:33Z"
     },
     {
       "id": 32212,
       "title": "m11-render3d-aussenflaeche-tint Folge: weiche Naht Wand↔Außenboden (Alpha-Nebelband)",
       "description": "AD-Must-fix 5 (Rest): die Naht Kartenwand/Außenboden ist eine harte gerade Diagonale. Abnahme: Alpha-Nebelband 1-3 m über die Naht (Transparenz-Pfad im Material, Palette-Farbe, keine neue Datei-Claims ohne Disponent), Beleg-Shot + 0 JS-Fehler; Vorher/Nachher im selben Übersichts-Frame.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
@@ -49823,26 +49828,36 @@
           "at": "2026-12-01T14:36:25Z",
           "by": "build",
           "text": "blocked → doing: Versuch 2: Naht im selben Frame sichtbar machen (Bandbreite in Korridor 1-3 m)"
+        },
+        {
+          "at": "2026-12-01T15:16:33Z",
+          "by": "build",
+          "text": "doing → review: AD Runde 4b: Must-fix 5 = JA (Band sichtbar am Wandfuss, Peak-Luma 52; seamEdgeJumpP50 1,07 / P90 3,14 vs 10,4 in R1; Profil 37->52 ueber 2,75 m). Auflage NICHT blockierend: Aussenkante noch 1-px-Sprung (seamEdgeJumpMax 21,2) - Dither gehoert in den Fragment-Shader (Vertex-Alpha kann nicht dithern). Commits b1c1cc9/3665df4b/ec6a0bbf4, Beleg ~/games/.evidence/m11-render3d-aussenboden-ring-nebel/."
         }
       ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T14:36:25Z"
+      "updated": "2026-12-01T15:16:33Z"
     },
     {
       "id": 32213,
       "title": "m11-render3d-aussenflaeche-tint: perf-check Fels-Pfad auf Kämmen",
       "description": "R2 legt die Außenring-Kämme auf den Fels-Pfad (triplanar Wandtextur, 2 zusätzliche Texture-Samples auf großer Fläche, Dreiecke unverändert ~751k). Abnahme: perf-Lauf (flock) + Android-Budget, FPS/p99 gegen den K2-Stand, Renderer-String im Beleg; kein Rückgang > 5 % FPS auf dem 780-Pfad.",
-      "column": "blocked",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T14:34:32Z",
           "by": "build",
           "text": "backlog → blocked: flock npm run perf scheitert: page.waitForFunction Timeout 8000ms in scripts/harness.mjs:115 (waitForScene) -> kein gueltiger FPS-/Renderer-Beleg. Ersatz: Draw-Calls 37-40->38-41 (+1 Naht-Band, Budget +0/+1), terrainFragTexSamples 10 unveraendert. Optik NICHT zurueckgebaut."
+        },
+        {
+          "at": "2026-12-01T15:16:17Z",
+          "by": "build",
+          "text": "blocked → review: Perf-Beleg gültig: flock npm run perf 59,6/60,1 fps (measured 59,2/60,7) gegen K2-Basis 59,9/59,3; Renderer ANGLE Intel RPL-S, rendererValid true, jsErrors []; Draw-Calls +1. Beleg: ~/games/.evidence/m11-render3d-aussenboden-ring-nebel/perf-final.log + perf-k2baseline.log, Doku-Commit df40f08f3 (Abschnitt 'Perf-Beleg final'). passed:false nur wegen minEnemies-Szenario (139/22 vs Ziel 500/300), nicht FPS."
         }
       ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T14:34:32Z"
+      "updated": "2026-12-01T15:16:17Z"
     },
     {
       "id": 32274,
