@@ -51096,25 +51096,36 @@
       "id": 32749,
       "title": "m11-render3d-pilzglow-kappe-dampf K1: Probe + VORHER-Commit",
       "description": "scripts/m11-pilzglow-kappe-dampf-probe.mjs (Muster m11-rim-kappe-probe.mjs, 1280x720, Kappenpunkt ~482,3/234,9) mit VOR der Messung fixierten Gates im Skriptkopf. Lauf erzeugt VORHER-JSON in ~/games/.evidence/m11-render3d-pilzglow-kappe-dampf/ + Kontaktbogen shots/abnahme/m11-pilzglow-kappe-vorher-kontakt.png. Abnahme: JSON vorhanden, 0 JS-Fehler, Renderer nicht SwiftShader, stabilityPx=0, Commit VOR erstem Fix-Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T15:33:56Z",
           "by": "build",
           "text": "todo → doing: Start: Probe aus Vorlage m11-rim-kappe-probe.mjs, 1280x720, Gates im Skriptkopf fixiert."
+        },
+        {
+          "at": "2026-12-01T15:53:23Z",
+          "by": "build",
+          "text": "doing → review: Commit 64bcb81c9: Probe + VORHER reproduziert (56,29 % / 173,9 px / 1,546; stability 0; determinism identisch; 0 JS-Fehler). Gates vor der Messung im Skriptkopf."
         }
       ],
       "created": "2026-12-01T15:33:52Z",
-      "updated": "2026-12-01T15:33:56Z"
+      "updated": "2026-12-01T15:53:23Z"
     },
     {
       "id": 32750,
       "title": "m11-render3d-pilzglow-kappe-dampf K2: FIX lights.ts Nahband-Dämpfung",
       "description": "Nur src/render3d/lights.ts: Scheiben-Opacity + Glow-Größe im Nahband dämpfen (reine Funktion, deterministisch), weicher Falloff ohne harte Textur-Kante, kleiner Glut-Kern bleibt. Keine Änderung an Laterne/Mond/Post, kein globales Abdunkeln, props.ts/post.ts/worldfield.ts/main.ts tabu. Abnahme: tsc rc=0 und Diff ausschliesslich lights.ts.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-01T15:53:23Z",
+          "by": "build",
+          "text": "todo → doing: Fix lights.ts: weicher Falloff + Nahband-Dämpfung."
+        }
+      ],
       "created": "2026-12-01T15:33:52Z",
-      "updated": "2026-12-01T15:33:52Z"
+      "updated": "2026-12-01T15:53:23Z"
     },
     {
       "id": 32751,

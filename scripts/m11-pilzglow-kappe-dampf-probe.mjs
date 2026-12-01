@@ -302,15 +302,20 @@ try {
     const off = m0 !== "on";
     for (const c of list) {
       const m = c.material;
+      // mat.visible schaltet das Rendern hart ab und wird von lights.ts NICHT
+      // je Frame zurueckgesetzt (anders als c.visible und — seit K2 — die
+      // Scheiben-Opacity, die updatePilzGlows jeden Frame neu schreibt).
       if (off) {
         if (typeof m.opacity === "number") m.opacity = 0;
-        m.needsUpdate = true;
+        m.visible = false;
         c.visible = false;
       } else {
         const op = window.__pool.state.get(c);
-        if (typeof op === "number") { m.opacity = op; m.needsUpdate = true; }
+        if (typeof op === "number") { m.opacity = op; }
+        m.visible = true;
         c.visible = true;
       }
+      m.needsUpdate = true;
     }
     return { sprites: window.__pool.sprites.length, planes: window.__pool.planes.length };
   }, mode);

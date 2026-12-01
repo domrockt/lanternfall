@@ -604,21 +604,39 @@ export interface PilzUniforms {
  *  punktlicht.test.ts) bleiben unangetastet — das Zielband führt der Glow. */
 /** Glow-Kern (Glint): Mindest-Weltgröße (m) — nah ab gedeckelt, fern klein. */
 export const PILZ_GLOW_MIN_SIZE_M = 1.4;
+/** Lane m11-render3d-pilzglow-kappe-dampf (K2): Das Nahband der sichtbaren
+ *  Quelle ist der Ort, an dem Glow + Scheibe dem Auge am größten erscheinen
+ *  (Weltgröße/Distanz) und die Kappe zudecken. Bis `PILZ_NEAR_BAND_M` wird die
+ *  QUELLE gedämpft (Glow-Größe ×f, Scheiben-Opacity ×f), dahinter bleibt sie
+ *  unverändert (`f = 1`) — kein globales Abdunkeln, das Bodenlicht der Scheibe
+ *  im Fern-/Mittelband bleibt vollständig. */
+export const PILZ_NEAR_BAND_M = 6;
+/** Dämpfungs-Floor am Cluster selbst (dist 0): 0,55 = 45 % weniger Quelle im
+ *  Nahband, smoothstep bis 1 an `PILZ_NEAR_BAND_M`. */
+export const PILZ_NEAR_DAMP_MIN = 0.55;
 /** Glow-Kern: Wachstum pro Meter Spieler-Distanz (Sweep-Kandidat, korrigierte
  *  Cluster-Koordinaten: viele Pools im Radius → moderat halten, Band [6,12]). */
 export const PILZ_GLOW_DIST_GAIN = 0.18;
-/** Glow-Kern: Deckel (m) — kein Flutlicht-Blob. */
-export const PILZ_GLOW_MAX_SIZE_M = 3.5;
+/** Glow-Kern: Deckel (m) — kein Flutlicht-Blob. (K2-Dämpfung: 3,5 → 3,0 —
+ *  der Fern-Glint bleibt sichtbar, die Fläche des größten Blobs sinkt ~27 %.) */
+export const PILZ_GLOW_MAX_SIZE_M = 3.0;
 /** Bodenscheibe (Basis): Mindest-Weltgröße (m) — ≥ Glow-Kern, sie trägt den
  *  teal-Pool auf dem Boden (ZIELBILD: „türkis schimmert aus dem Boden"). */
 export const PILZ_BASE_MIN_SIZE_M = 1.8;
-/** Bodenscheibe: Wachstum pro Meter Spieler-Distanz. */
-export const PILZ_BASE_DIST_GAIN = 0.2;
-/** Bodenscheibe: Deckel (m). */
-export const PILZ_BASE_MAX_SIZE_M = 4.5;
-/** Additive Deckkraft: Glow-Kern / Bodenscheibe (Lantern-Muster: kein Fullbright). */
+/** Bodenscheibe: Wachstum pro Meter Spieler-Distanz (K2: 0,20 → 0,24, damit
+ *  der breitere Deckel im Mittelband wirklich getragen wird). */
+export const PILZ_BASE_DIST_GAIN = 0.24;
+/** Bodenscheibe: Deckel (m). K2: 4,5 → 5,5 — die Scheibe wird BREITER und
+ *  FAINT (Opacity 0,20): sie bleibt der türkise Bodenpool, liegt aber nicht
+ *  mehr als helle Fläche auf der Kappe („Bodenlicht behalten, Kappe entlasten"). */
+export const PILZ_BASE_MAX_SIZE_M = 5.5;
+/** Additive Deckkraft: Glow-Kern / Bodenscheibe (Lantern-Muster: kein Fullbright).
+ *  K2 (pilzglow-kappe-dampf): Scheibe 0,45 → 0,20 — zusammen mit dem weichen
+ *  Falloff (makePilzBaseTexture) sinkt der flächige additive Saum, während die
+ *  Bodenfläche (breiter exp 1,5-Ramp) als türkiser Pool erhalten bleibt; das
+ *  Bodenlicht tragen ohnehin die 3 echten Pilz-Punktlichter (unverändert). */
 export const PILZ_GLOW_OPACITY = 0.75;
-export const PILZ_BASE_OPACITY = 0.45;
+export const PILZ_BASE_OPACITY = 0.2;
 /** Glow-Reichweite (m): ALLE Cluster im Radius bekommen sichtbare Quelle
  *  (Glow + Basis) — bewusst ENTKOPPELT von der ≤3-Licht-Auswahl (deren Band
  *  [4,14] lässt den Cluster am Spieler unbeleuchtet UND die band-selektierten
@@ -643,47 +661,96 @@ export function pilzBaseScaleAt(distM: number): number {
   return Math.min(PILZ_BASE_MAX_SIZE_M, Math.max(PILZ_BASE_MIN_SIZE_M, d * PILZ_BASE_DIST_GAIN));
 }
 
-/** Radialer Pilz-Glow als DataTexture (Muster makeLanternGlowTexture, 32²,
- *  4 Helligkeitsbänder + Dither NUR im schmalen Saum an den Band-Kanten —
- *  Erhalt-Pin tuerkis-korridor „Kern flächig hell, Dither nur an Übergangs-
- *  kanten"). Farben aus der SSOT: Kern = PROP_PILZ_EMISSIVE (0x59ffe6, Import
- *  via PILZ_LIGHT_COLOR — keine Kopie), heißester Bandkern = SSOT Richtung
- *  paleMist (heller Dunst, kühles Weiß) gemischt — Palette-Ausnahme wie
- *  WISP_LIGHT_COLOR (Lichtfarbe, dokumentiert). (Export nur für den Test-Pin.) */
+/** Rein/testbar (K2/K3): Nahband-Dämpfungsfaktor der sichtbaren Quelle in
+ *  [PILZ_NEAR_DAMP_MIN, 1]. Smoothstep über `PILZ_NEAR_BAND_M`: am Cluster
+ *  (dist 0) der Floor, ab dem Bandende exakt 1 — der Fern-/Mittelbereich und
+ *  damit das Bodenlicht außerhalb des Nahbands bleiben unangetastet.
+ *  Deterministisch, monoton, ohne Zustand (K3 pinnt die drei Eigenschaften). */
+export function pilzNearDampAt(distM: number): number {
+  const d = Math.max(0, distM);
+  if (d >= PILZ_NEAR_BAND_M) return 1;
+  const t = d / PILZ_NEAR_BAND_M;
+  const s = t * t * (3 - 2 * t); // smoothstep 0..1
+  return PILZ_NEAR_DAMP_MIN + (1 - PILZ_NEAR_DAMP_MIN) * s;
+}
+
+/** Anteil des Glow-Kerns am Textur-Radius (0..1): innerhalb dieses Radius
+ *  steht die volle Deckkraft (der „heiße Kern"), danach faellt sie weich auf 0.
+ *  K2: der Kern ist der einzige Bereich, der noch ≥ 200 Luma auf der Kappe
+ *  erzeugt — klein halten ist der Hebel gegen die „pale Scheibe". */
+export const PILZ_GLOW_CORE_R = 0.07;
+/** Weichheit des Glow-Falloffs (Exponent): 4 = Kern bricht schnell weg, der
+ *  Rand geht ohne Stufe/Dither auf 0 (keine harte Textur-Kante mehr). */
+export const PILZ_GLOW_FALLOFF_EXP = 3;
+/** Weichheit des Scheiben-Falloffs (Exponent): 1,5 = breiter, flacher Pool
+ *  (Bodenlicht bleibt), aber ohne Band-Stufen. */
+export const PILZ_BASE_FALLOFF_EXP = 1.5;
+
+/** Radialer Pilz-Glow als DataTexture (Muster makeLanternGlowTexture, 32²).
+ *  K2 (pilzglow-kappe-dampf): statt 4 HARTer Helligkeitsbänder mit Dither-Saum
+ *  (der als Stufen-/Sticker-Kante um die Kappe las) jetzt ein stetiger
+ *  Radial-Falloff: kleiner heißer Kern (PILZ_GLOW_CORE_R, volle Deckkraft) und
+ *  ein weicher, monoton fallender Saum (PILZ_GLOW_FALLOFF_EXP) bis Alpha 0.
+ *  Der Kern bleibt SSOT-Teal Richtung paleMist (Test-Pin: Hue 160–200°,
+ *  Alpha-Mitte = PILZ_GLOW_OPACITY·255) — „Glut" meint hier den dichten,
+ *  gesättigten Kern, NICHT einen warmen Farbton: eine warme Kernfarbe wuerde
+ *  den Teal-SSOT-Pin (tests/render3d-fernglint-basis.test.ts) und den
+ *  türkis-Korridor des ZIELBILDs brechen. (Export nur für den Test-Pin.) */
 export function makePilzGlowTexture(): THREE.DataTexture {
   const S = 32;
   const ssot = PILZ_LIGHT_COLOR; // PROP_PILZ_EMISSIVE — SSOT, kein Duplikat
   const hot = 0x8fa0a6; // paleMist (PAL 9) — kühler Weiß-Kern des Glints
   const data = new Uint8Array(S * S * 4);
   const c = (S - 1) / 2;
-  const BANDS = 4;
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
       const d = Math.hypot(x - c, y - c) / c;
       const i = (y * S + x) * 4;
-      const a = 1 - d;
-      if (a <= 0) {
-        data[i + 3] = 0;
-        continue;
-      }
-      const q = a * BANDS;
-      let band = Math.min(BANDS - 1, Math.floor(q));
-      if (q - band > GLOW_DITHER_SEAM && (x + y) % 2 === 0) band = Math.min(BANDS - 1, band + 1);
-      // Band 3 = heißester Kern (SSOT → paleMist-Mix), Außenbänder reines SSOT-Teal.
-      const t = band === BANDS - 1 ? 0.45 : 0;
-      const r = ((ssot >> 16) & 255) + (((hot >> 16) & 255) - ((ssot >> 16) & 255)) * t;
-      const g = ((ssot >> 8) & 255) + (((hot >> 8) & 255) - ((ssot >> 8) & 255)) * t;
-      const b = (ssot & 255) + ((hot & 255) - (ssot & 255)) * t;
-      const alpha = PILZ_GLOW_OPACITY * ((band + 1) / BANDS);
+      if (d >= 1) { data[i + 3] = 0; continue; }
+      const t = Math.min(1, Math.max(0, (d - PILZ_GLOW_CORE_R) / (1 - PILZ_GLOW_CORE_R)));
+      const fall = Math.pow(1 - t, PILZ_GLOW_FALLOFF_EXP);
+      // Kern: SSOT → paleMist gemischt (heißester Punkt), Saum: reines SSOT-Teal.
+      const mix = fall >= 0.999 ? 0.45 : 0;
+      const r = ((ssot >> 16) & 255) + (((hot >> 16) & 255) - ((ssot >> 16) & 255)) * mix;
+      const g = ((ssot >> 8) & 255) + (((hot >> 8) & 255) - ((ssot >> 8) & 255)) * mix;
+      const b = (ssot & 255) + ((hot & 255) - (ssot & 255)) * mix;
       data[i] = Math.round(r);
       data[i + 1] = Math.round(g);
       data[i + 2] = Math.round(b);
-      data[i + 3] = Math.round(alpha * 255);
+      data[i + 3] = Math.round(PILZ_GLOW_OPACITY * fall * 255);
     }
   }
   const tex = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Bodenscheiben-Textur (K2, neu): SMOOTH-32²-Rampe ohne Bänder/Dither —
+ *  Alpha = Pendel^exp (Peak 1, Rand 0); die Deckkraft steckt im
+ *  Material-Opacity-Knopf (PILZ_BASE_OPACITY, je Frame nahband-gedämpft),
+ *  nicht in der Textur. LinearFilter: der flache Bodenpool soll weich in den
+ *  Untergrund auslaufen (der harte 32²-Nearest-Rand war die „Scheiben-Kante"). */
+export function makePilzBaseTexture(): THREE.DataTexture {
+  const S = 32;
+  const ssot = PILZ_LIGHT_COLOR;
+  const data = new Uint8Array(S * S * 4);
+  const c = (S - 1) / 2;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const d = Math.hypot(x - c, y - c) / c;
+      const i = (y * S + x) * 4;
+      const fall = d >= 1 ? 0 : Math.pow(1 - d, PILZ_BASE_FALLOFF_EXP);
+      data[i] = (ssot >> 16) & 255;
+      data[i + 1] = (ssot >> 8) & 255;
+      data[i + 2] = ssot & 255;
+      data[i + 3] = Math.round(fall * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   return tex;
 }
@@ -873,6 +940,7 @@ export class LightsRig {
   readonly pilzGlows: THREE.Sprite[] = [];
   readonly pilzBases: THREE.Mesh[] = [];
   private readonly pilzGlowTex: THREE.DataTexture;
+  private readonly pilzBaseTex: THREE.DataTexture;
   /** Belege: aktive Pilz-Lichter / gefundene Cluster / gepatchte Materialien. */
   pilzActiveCount = 0;
   pilzClusterCount = 0;
@@ -958,10 +1026,12 @@ export class LightsRig {
       scene.add(l);
       this.pilzLights.push(l);
     }
-    // K2 (fernglint-basis): Textur EINMALIG (SSOT-Teal, Alpha = PILZ_GLOW_OPACITY-
-    // Bänder); Sprites/Scheiben werden lazig beim Cluster-Bind angelegt
-    // (ensurePilzGlowPool) — Build-Zeit-Allokation, 0 im Frame.
+    // K2 (fernglint-basis): Texturen EINMALIG; Sprites/Scheiben werden lazig
+    // beim Cluster-Bind angelegt (ensurePilzGlowPool) — Build-Zeit-Allokation,
+    // 0 im Frame. K2 (pilzglow-kappe-dampf): Glow = weicher Kern-Falloff,
+    // Scheibe = eigene breite Smooth-Rampe (keine Band-/Dither-Kante).
     this.pilzGlowTex = makePilzGlowTexture();
+    this.pilzBaseTex = makePilzBaseTexture();
 
     // K2 (tuerkis-korridor): 4 türkis Punktlichter an den Irrlichtern —
     // Positionen/Intensität kommen deterministisch aus t + Welt-Hash (update),
@@ -1168,7 +1238,8 @@ export class LightsRig {
    * K2 (fernglint-basis): Pool der sichtbaren Pilz-Quellen auf `n` Cluster
    * anlegen (lazy, Build-Zeit nach dem Prop-Bind — deterministisch je Seed).
    * Glow = additiver Sprite (renderOrder wie lanternGlow), Basis = flache
-   * Scheibe mit derselben Textur (Basis unterm Glint, AD #25874). 0 Allokation
+   * Scheibe mit eigener Smooth-Rampe (Basis unterm Glint, AD #25874; K2:
+   * eigene Textur + nahband-gedämpfte Opacity statt Band-Dither). 0 Allokation
    * im Frame: dieser Lauf läuft EINMAL nach dem Binden.
    */
   private ensurePilzGlowPool(n: number): void {
@@ -1187,7 +1258,7 @@ export class LightsRig {
       const base = new THREE.Mesh(
         new THREE.PlaneGeometry(1, 1),
         new THREE.MeshBasicMaterial({
-          map: this.pilzGlowTex,
+          map: this.pilzBaseTex,
           blending: THREE.AdditiveBlending,
           transparent: true,
           depthWrite: false,
@@ -1223,15 +1294,22 @@ export class LightsRig {
       const c = clusters[j];
       const dist = Math.hypot(c.x - px, c.z - pz);
       if (dist > PILZ_GLOW_RADIUS_M) continue;
+      // K2 (pilzglow-kappe-dampf): Nahband-Dämpfung — im Nahband (dist <
+      // PILZ_NEAR_BAND_M) schrumpft der Glow-Kern und die Scheibe wird
+      // transparenter; ab dem Bandende exakt 1 (Fern-/Mittelband unverändert,
+      // Bodenlicht dort vollständig). Kein Zustand, 0 Allokation.
+      const damp = pilzNearDampAt(dist);
       const glow = this.pilzGlows[slot];
       glow.position.set(c.x, c.y + PILZ_LIGHT_HEIGHT + 0.2, c.z);
-      const gs = pilzGlowScaleAt(dist);
+      const gs = pilzGlowScaleAt(dist) * damp;
       glow.scale.set(gs, gs, 1);
       glow.visible = true;
       const base = this.pilzBases[slot];
       base.position.set(c.x, c.y + 0.05, c.z);
       const bs = pilzBaseScaleAt(dist);
       base.scale.set(bs, bs, 1);
+      const bm = base.material as THREE.MeshBasicMaterial;
+      bm.opacity = PILZ_BASE_OPACITY * damp;
       base.visible = true;
       slot++;
     }
