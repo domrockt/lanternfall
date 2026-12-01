@@ -53362,27 +53362,38 @@
       "id": 33436,
       "title": "m11-render3d-entry-spielerinput K3 Determinismus + RNG-Trennung",
       "description": "Gleiche Eingabefolge + gleicher Seed => bitgleiche Spielerposition und bitgleicher Bestand (Gegnerzahl/Typenfolge) nach N Ticks. Wellen-RNG unberuehrt (gleiche pickEnemy-Folge mit/ohne Eingabe). Abnahme: Test mit zwei Quellen, identische Signatur; Bot-Signatur == Baseline.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-01T19:12:51Z",
           "by": "build",
           "text": "todo → doing: Start: Determinismus-Pins (gleiche Eingabefolge+Seed, Wellen-RNG unabhaengig) + Probe-Orientierungscheck."
+        },
+        {
+          "at": "2026-12-01T19:16:38Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig, Commit 9f35bbc28: gleiche Eingabefolge+Seed => bitgleiche Position/Bestand (14/14 Tests), 10 s player-Modus Typstrom identisch zu ungesteuert, anderer Seed divergiert."
         }
       ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T19:12:51Z"
+      "updated": "2026-12-01T19:16:38Z"
     },
     {
       "id": 33437,
       "title": "m11-render3d-entry-spielerinput K4 Erhalt: Bot-Pfad + Suite + Build",
       "description": "Bot-Pfad (combat:false/Mock) bitgleich, bestehende Pins gruen, Bosse/Wellen/Level-up/Truhen unberuehrt, keine neue Draw-Call-Stelle. Abnahme: npx tsc --noEmit rc=0, npm run build rc=0, volle vitest-Suite gruen.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T19:16:38Z",
+          "by": "build",
+          "text": "todo → doing: Start: tsc/build/volle Suite einmal pruefen."
+        }
+      ],
       "created": "2026-12-01T18:55:06Z",
-      "updated": "2026-12-01T18:55:06Z"
+      "updated": "2026-12-01T19:16:38Z"
     },
     {
       "id": 33438,

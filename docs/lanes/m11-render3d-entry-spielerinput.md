@@ -79,3 +79,47 @@ Pins (`tests/render3d-entry-spielerinput.test.ts`, 6/6 grün):
 Deadzone/NaN/Diagonale/Klemme; Tempo = Charakter-Speed (kael 59, mira 62 über
 `setPlayerCharacter`); Loslassen = Bot-Schritt-Zuwachs bitgleich (kein
 Nachlauf); Bot-Modus mit Eingabe == ohne; K0-Pin unverändert.
+
+## K2 — Verdrahtung `main.ts`
+
+- Tasten: `playerAxesFromKeys(Set<string>)` — **Zustand**, keine Flanke
+  (Gedrückthalten bewegt, Key-Repeat egal). WASD + Pfeile, Gegen-Tasten heben
+  sich auf, `isPlayerMoveKey` für preventDefault (Pfeile scrollen nicht).
+- Zeiger: `pointerAxesFromClient(...)` — Drag ab `pointerdown` **auf dem
+  Spielfeld**; Client-Pixel → Low-Res-Content wie beim Panel-Pick, Vektor von
+  der Feldmitte, Radius = 35 % der kurzen Bildseite bis Vollausschlag, ±1
+  geklemmt. `pointerup`/`pointercancel` → sofort `(0,0)` (kein Nachlauf),
+  `blur` räumt Tasten + Drag.
+- **Achsen-Drehung** (aus `hero.ts:63-67`: Kamera steht bei −z, schaut nach +z):
+  oben am Schirm = **+z**, rechts am Schirm = **−x**. Deshalb W→+z, S→−z,
+  A→+x, D→−x; der Drag wird genauso gedreht. Beleg: `projectToScreen`-Hook
+  (Weltpunkt → Content-Pixel) + Probe (K5a prüft die Bildschirmrichtung).
+- Frame (`main.ts`, vor `source.advance`): `levelupPaused` ⇒ `setPlayerInput(0,0)`,
+  sonst `setPlayerInput(Tasten + Drag)`; nur im Spielermodus. Panel-Pick
+  (`m11-render3d-levelup-wahl-echt`) bleibt unberührt: beide Pointer-Handler
+  gaten auf `levelupFeed.open` (Pick) bzw. `!open` (Drag).
+- **Übernahme-Latch** (aus K5b „Loslassen → Position bleibt, keine
+  Bot-Kreisbahn"): Die erste Eingabe ≠ 0 schaltet den Autopiloten für den Lauf
+  dauerhaft ab — `(0,0)` heißt danach stehen. Ohne jemals gesetzte Eingabe
+  bleibt der Bot-Pfad bitgleich (K0-Pin). Damit sind Briefing-K1 („(0,0) =
+  Bot-Pfad") und K5b („kein Nachlauf nach Loslassen") beide erfüllt.
+- Pins: Tasten-/Drag-Mapping (inkl. Spiegelung, Clamp, kaputtes Rechteck),
+  Gate im Frame (Quelltext-Pin), Loslassen = stehen + Idle-Pose.
+
+## K3 — Determinismus
+
+- Gleiche Eingabefolge (rechts → oben → diagonal → loslassen) + gleicher Seed
+  ⇒ bitgleiche Spielerposition UND bitgleicher Gegner-Bestand (uid/Typ/x/y/hp).
+- Anderer Seed ⇒ gleiche Spielerposition (seed-frei), anderer Bestand.
+- Eingabe ist keine RNG-Quelle: 10 s Spielermodus mit/ohne Steuerung spawnen
+  dieselbe Typfolge (pickEnemy-Folge unverändert), nur die Positionen der
+  Spawns verschieben sich mit dem Spieler.
+
+## K4 — Erhalt
+
+- `npx tsc --noEmit` rc=0, `npm run build` rc=0 (17 Prop-GLBs kopiert).
+- Volle Suite: **5967/5967 Tests, 552 Dateien grün** — inkl. der bestehenden
+  Bind-/Bot-/Paritäts-Pins (keine Assertion angefasst).
+- Keine neue Draw-Call-Stelle: die Eingabe endet in `setPlayerInput`/`stepTick`,
+  der Render-Pfad ist unverändert (nur der `projectToScreen`-Beleg-Hook liest
+  die Kamera).
