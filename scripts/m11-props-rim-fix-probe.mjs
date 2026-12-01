@@ -62,7 +62,9 @@ const VH = 720;
 /** Grenzen VOR der Messung fixiert (Lane-Doku K1). */
 const PIN = {
   diff: 9,             // Kanal-Summen-Delta, ab dem ein Pixel als geändert gilt
-  brightLuma: 90,      // „heller Rim-Pixel" (Strich-Klasse)
+  brightLuma: 90,      // „heller Rim-Pixel" (Strich-Klasse, absolute Luma)
+  stripeDelta: 25,     // Strich-Klasse: sichtbarer Rim-Beitrag (Luma an − aus)
+  silRingPx: 6,        // Hintergrund-Ring 2–6 px außerhalb der Silhouette
   nearMaxM: 24,        // Nahband: Objekt-Kameraabstand <= 24 m
   farMinM: 27,         // Fernband: >= 27 m
   minObjArea: 30,      // Objekt-Komponenten darunter ignorieren
@@ -182,105 +184,158 @@ async function analyzeInPage({ refUrl, rimOffUrl, allOffUrl, projByPose, pin }) 
     return out;
   };
 
-  // ---- Prop-Zuordnung per Projektion (projByPose auf Node-Seite berechnet) -
-  const assignDist = (poseName, c) => {
-    const list = projByPose[poseName] ?? [];
-    let best = null, bd = Infinity;
-    for (const p of list) {
-      const d = Math.hypot(p.sx - c.centroid[0], p.sy - c.centroid[1]);
-      if (d < bd) { bd = d; best = p; }
-    }
-    if (!best || bd > pin.assignPx) return { dist: null, name: null, screenDist: +bd.toFixed(1) };
-    return { dist: +best.dist.toFixed(2), name: best.name, screenDist: +bd.toFixed(1) };
-  };
+  // ---- Band-Regionen (deterministisch aus der Kamera-Projektion) ----------
+  // Statt Komponenten-Zuordnung (grainanfällig: kleine Fragmente springen
+  // zwischen Läufen zwischen Komponenten/Grenzen) werden feste Screen-Regionen
+  // um alle Prop-Instanzen des Bandes gelegt: je Instanz 4 Höhenproben
+  // (Sockel..Krone), Scheibe REGION_R. Gleiche Kamera + gleiche Welt ⇒
+  // identische Region in beiden Läufen.
+  const REGION_R = 70;
 
-  const objComps = components(objMask).filter((c) => c.area >= pin.minObjArea);
-
-  const inBand = (c, band) =>
-    c.assign.dist !== null && (band === "near" ? c.assign.dist <= pin.nearMaxM : c.assign.dist >= pin.farMinM);
-
-  const bandStats = (poseName, band) => {
-    for (const c of objComps) c.assign = assignDist(poseName, c);
-    const comps = objComps.filter((c) => inBand(c, band));
-    if (!comps.length) return { comps: 0, objPx: 0, rimPx: 0, rimShare: null, meanWidth: null, contrast: null };
-    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-    for (const c of comps) {
-      x0 = Math.min(x0, c.bbox[0] - pin.padPx); y0 = Math.min(y0, c.bbox[1] - pin.padPx);
-      x1 = Math.max(x1, c.bbox[2] + pin.padPx); y1 = Math.max(y1, c.bbox[3] + pin.padPx);
-    }
-    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w - 1, x1); y1 = Math.min(h - 1, y1);
-
-    // Band-eigene Objekt-Maske: nur Pixel der Band-Komponenten (sonst zählen
-    // Rim-Pixel FERNER Props im selben BBox-Rechteck mit).
-    const bandMask = new Uint8Array(w * h);
-    for (const c of comps) {
-      for (let y = c.bbox[1]; y <= c.bbox[3]; y++) for (let x = c.bbox[0]; x <= c.bbox[2]; x++) {
-        const p = y * w + x;
-        if (objMask.m[p]) bandMask[p] = 1;
+  const regionOf = (poseName, pred) => {
+    const m = new Uint8Array(w * h);
+    for (const p of projByPose[poseName] ?? []) {
+      if (!pred(p.dist)) continue;
+      const cx = Math.round(p.sx), cy = Math.round(p.sy);
+      for (let dy = -REGION_R; dy <= REGION_R; dy++) {
+        const y = cy + dy; if (y < 0 || y >= h) continue;
+        for (let dx = -REGION_R; dx <= REGION_R; dx++) {
+          if (dx * dx + dy * dy > REGION_R * REGION_R) continue;
+          const x = cx + dx; if (x < 0 || x >= w) continue;
+          m[y * w + x] = 1;
+        }
       }
     }
+    return m;
+  };
 
-    // Objekt-Pixel + mittlere Luma im Band
+  /** Flächengewichtete mittlere Breite (area / längste bbox-Kante) der Masken-
+   *  Komponenten (Muster Vorlane: „2–4 px harte Kante"). */
+  const widthOf = (mask, n) => {
+    if (!n) return null;
+    const comps = components({ m: mask, n, bbox: null });
+    let wsum = 0, ww = 0;
+    for (const r of comps) {
+      const len = Math.max(r.bbox[2] - r.bbox[0] + 1, r.bbox[3] - r.bbox[1] + 1);
+      wsum += (r.area / len) * r.area; ww += r.area;
+    }
+    return ww > 0 ? +(wsum / ww).toFixed(2) : null;
+  };
+
+  const bandStats = (poseName, band) => {
+    const inBand = (d) => (band === "near" ? d <= pin.nearMaxM : d >= pin.farMinM);
+    const region = regionOf(poseName, inBand);
+    const bandObj = new Uint8Array(w * h);
+    let x0 = w - 1, y0 = h - 1, x1 = 0, y1 = 0;
     let objPx = 0, sumObj = 0;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const p = y * w + x;
-      if (!bandMask[p]) continue;
-      objPx++; sumObj += luma(R, p);
+    for (let p = 0; p < w * h; p++) {
+      if (!region[p] || !objMask.m[p]) continue;
+      bandObj[p] = 1; objPx++; sumObj += luma(R, p);
+      const x = p % w, y = (p / w) | 0;
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (!objPx) {
+      return { objPx: 0, rimPx: 0, rimShare: null, meanWidth: null, rimFullPx: 0, rimFullWidth: null, contrast: null };
     }
 
-    // Rim-Pixel, die <= rimAdjPx am Objekt liegen (Band-Rand)
-    const brightRim = new Uint8Array(w * h);
-    let rimPx = 0;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    // Rim-Pixel <= rimAdjPx am Band-Objekt; hell = luma >= brightLuma.
+    const brightMask = new Uint8Array(w * h);
+    const fullMask = new Uint8Array(w * h);
+    const stripeMask = new Uint8Array(w * h);
+    let rimPx = 0, rimFullPx = 0, stripePx = 0;
+    const ys = Math.max(0, y0 - pin.rimAdjPx), ye = Math.min(h - 1, y1 + pin.rimAdjPx);
+    const xs = Math.max(0, x0 - pin.rimAdjPx), xe = Math.min(w - 1, x1 + pin.rimAdjPx);
+    for (let y = ys; y <= ye; y++) for (let x = xs; x <= xe; x++) {
       const p = y * w + x;
-      if (!rimMask.m[p] || luma(R, p) < pin.brightLuma) continue;
+      if (!rimMask.m[p]) continue;
       let near = false;
       for (let dy = -pin.rimAdjPx; dy <= pin.rimAdjPx && !near; dy++) for (let dx = -pin.rimAdjPx; dx <= pin.rimAdjPx && !near; dx++) {
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        if (bandMask[ny * w + nx]) near = true;
+        if (bandObj[ny * w + nx]) near = true;
       }
       if (!near) continue;
-      brightRim[p] = 1; rimPx++;
+      fullMask[p] = 1; rimFullPx++;
+      if (luma(R, p) >= pin.brightLuma) { brightMask[p] = 1; rimPx++; }
+      // Strich = sichtbarer Rim-BEITRAG (luma mit Rim − luma ohne Rim), nicht
+      // absolute Luma: eine helle Untergrundfläche darf keinen „Rim" vortäuschen.
+      if (luma(R, p) - luma(O, p) >= pin.stripeDelta) { stripeMask[p] = 1; stripePx++; }
     }
 
-    // Mittlere Breite der hellen Rim-Komponenten (area / bbox-Langkante)
-    const rims = components({ m: brightRim, n: rimPx, bbox: null });
-    let wsum = 0, ww = 0;
-    for (const r of rims) {
-      const len = Math.max(r.bbox[2] - r.bbox[0] + 1, r.bbox[3] - r.bbox[1] + 1);
-      wsum += (r.area / len) * r.area; ww += r.area;
-    }
-    const meanWidth = ww > 0 ? wsum / ww : null;
-
-    // Hintergrund-Ring 1–4 px außerhalb des Objekts (nur Ring-Pixel)
+    // Hintergrund-Ring 1–4 px außerhalb des Band-Objekts (nur Ring-Pixel)
     let ringPx = 0, sumRing = 0;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const p = y * w + x;
-      if (bandMask[p]) continue;
+      if (!region[p] || bandObj[p]) continue;
       let near = false;
       for (let dy = -pin.ringPx; dy <= pin.ringPx && !near; dy++) for (let dx = -pin.ringPx; dx <= pin.ringPx && !near; dx++) {
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        if (bandMask[ny * w + nx]) near = true;
+        if (bandObj[ny * w + nx]) near = true;
       }
       if (!near) continue;
       ringPx++; sumRing += luma(R, p);
     }
 
-    const objMean = objPx ? sumObj / objPx : null;
+    const objMean = sumObj / objPx;
     const ringMean = ringPx ? sumRing / ringPx : null;
+
+    // ---- Silhouetten-Kontrast (AD-Kriterium „Objekt hebt sich ab") --------
+    // Silhouette = Band-Objekt + sichtbarer Rim-Saum (was der Spieler als
+    // Objekt sieht); Hintergrund = 2–6 px außerhalb. Vorher liegt der helle
+    // Saum AUF der Kante und zieht die Silhouette auf Hintergrund-Helligkeit
+    // (Kontrast ~0); nachher steht die dunkle Prop-Kante gegen den Grund.
+    const silMask = new Uint8Array(w * h);
+    for (let p = 0; p < w * h; p++) if (bandObj[p] || fullMask[p]) silMask[p] = 1;
+    let silPx = 0, sumSil = 0, bgPx = 0, sumBg = 0;
+    for (let y = Math.max(0, y0 - pin.silRingPx); y <= Math.min(h - 1, y1 + pin.silRingPx); y++) {
+      for (let x = Math.max(0, x0 - pin.silRingPx); x <= Math.min(w - 1, x1 + pin.silRingPx); x++) {
+        const p = y * w + x;
+        if (silMask[p]) { silPx++; sumSil += luma(R, p); continue; }
+        let near = false;
+        for (let dy = -pin.silRingPx; dy <= pin.silRingPx && !near; dy++) {
+          for (let dx = -pin.silRingPx; dx <= pin.silRingPx && !near; dx++) {
+            if (dx * dx + dy * dy > pin.silRingPx * pin.silRingPx) continue;
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            if (silMask[ny * w + nx]) near = true;
+          }
+        }
+        if (!near) continue;
+        bgPx++; sumBg += luma(R, p);
+      }
+    }
+    const silMean = silPx ? sumSil / silPx : null;
+    const bgMean = bgPx ? sumBg / bgPx : null;
+    const silContrast = silMean !== null && bgMean !== null ? +(silMean - bgMean).toFixed(2) : null;
+
+    // Band-Instanzen (unique Typ+Distanz aus der Projektion).
+    const props = (projByPose[poseName] ?? []).filter((p) => inBand(p.dist));
+    const uniq = new Map();
+    for (const p of props) {
+      const k = `${p.name}|${p.dist.toFixed(1)}`;
+      if (!uniq.has(k)) uniq.set(k, p);
+    }
+    const uniqList = Array.from(uniq.values());
     return {
-      comps: comps.length,
-      rect: [x0, y0, x1, y1],
-      objPx, rimPx,
-      rimShare: objPx ? +(rimPx / objPx).toFixed(5) : null,
-      meanWidth: meanWidth !== null ? +meanWidth.toFixed(2) : null,
-      objLuma: objMean !== null ? +objMean.toFixed(2) : null,
+      props: uniqList.length,
+      objPx, rimPx, rimFullPx, stripePx,
+      rimShare: +(rimPx / objPx).toFixed(5),
+      stripeShare: +(stripePx / objPx).toFixed(5),
+      meanWidth: widthOf(brightMask, rimPx),
+      stripeWidth: widthOf(stripeMask, stripePx),
+      rimFullWidth: widthOf(fullMask, rimFullPx),
+      objLuma: +objMean.toFixed(2),
       ringLuma: ringMean !== null ? +ringMean.toFixed(2) : null,
-      contrast: objMean !== null && ringMean !== null ? +(objMean - ringMean).toFixed(2) : null,
-      dists: comps.map((c) => c.assign.dist).sort((a, b) => a - b).slice(0, 8),
-      types: Array.from(new Set(comps.map((c) => c.assign.name).filter(Boolean))).slice(0, 8),
+      contrast: ringMean !== null ? +(objMean - ringMean).toFixed(2) : null,
+      silLuma: silMean !== null ? +silMean.toFixed(2) : null,
+      bgLuma: bgMean !== null ? +bgMean.toFixed(2) : null,
+      silContrast: silContrast,
+      silContrastAbs: silContrast !== null ? +Math.abs(silContrast).toFixed(2) : null,
+      dists: Array.from(new Set(uniqList.map((p) => +p.dist.toFixed(1)))).sort((a, b) => a - b).slice(0, 10),
+      types: Array.from(new Set(uniqList.map((p) => p.name))).slice(0, 8),
+      rect: [x0, y0, x1, y1],
     };
   };
 
@@ -326,10 +381,7 @@ async function analyzeInPage({ refUrl, rimOffUrl, allOffUrl, projByPose, pin }) 
     rimOff: cropOf(io, rect, pin.cropScale),
   };
   result.rim = { px: rimMask.n, bbox: rimMask.bbox };
-  result.obj = { px: objMask.n, comps: objComps.length };
-  result.topObjComps = objComps.slice(0, 8).map((c) => ({
-    area: c.area, bbox: c.bbox, assign: c.assign,
-  }));
+  result.obj = { px: objMask.n };
   result.brightRimComponents = brightComps.slice(0, 10).map((c) => ({
     area: c.area, bbox: c.bbox, lumaMean: +c.lumaMean.toFixed(1), lumaMax: +c.lumaMax.toFixed(1),
   }));

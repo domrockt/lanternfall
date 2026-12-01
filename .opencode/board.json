@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32214,
+  "next": 32259,
   "cards": [
     {
       "id": 1,
@@ -49804,6 +49804,68 @@
       "notes": [],
       "created": "2026-12-01T07:52:52Z",
       "updated": "2026-12-01T07:52:52Z"
+    },
+    {
+      "id": 32254,
+      "title": "m11-render3d-props-rim-fix K1 VORHER: Probe + Grenzen + Vorher-JSON",
+      "description": "Probe scripts/m11-props-rim-fix-probe.mjs (Nahband-Pose ground 15m + Fernband-Kontrollpose), 1280x720, Rim-an/aus A/B wie Vorlane. Messgrößen: heller Rim-Pixel-Anteil, mittlere Rim-Breite px, Luma-Differenz Objekt/Hintergrund, 0 JS-Fehler. Grenzen VOR der Messung in der Lane-Doku fixiert. Belege nach ~/games/.evidence/m11-render3d-props-rim-fix/vorher.json + PNG, ein Abnahme-PNG in shots/abnahme/. AK: Probe committed, vorher.json vorhanden, Grenzen dokumentiert, Commit VOR jedem Fix-Commit.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T13:49:07Z",
+          "by": "build",
+          "text": "todo → doing: K1 gestartet: Probe aus Vorlane-Muster, Grenzen vor Messung fixieren"
+        }
+      ],
+      "created": "2026-12-01T13:49:06Z",
+      "updated": "2026-12-01T13:49:07Z"
+    },
+    {
+      "id": 32255,
+      "title": "m11-render3d-props-rim-fix K2 Fix: Nahband-Rim-Dämpfung in eliteRim.ts",
+      "description": "Hebel eliteRim.ts moonRimSilStatic (Weg B, distanzbandweise Dämpfung im Sil-Shader): Nahband-Gain <0.25 bis 13 m, Rampe auf 1.0 bis 22 m, Fernband unverändert. props.ts/main.ts/worldfield.ts/post.ts/public/v2 unangetastet. AK: tsc rc=0, gezielte Tests grün, Diff nur eliteRim.ts (+Test/Doku).",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T13:56:08Z",
+          "by": "build",
+          "text": "todo → doing: K2 Weg B: Sil-Shader Nahband-Dämpfung 0,18 bis 24 m, Rampe 24-27 m, Fernband 1,0"
+        }
+      ],
+      "created": "2026-12-01T13:49:06Z",
+      "updated": "2026-12-01T13:56:08Z"
+    },
+    {
+      "id": 32256,
+      "title": "m11-render3d-props-rim-fix K3 Test: Distanzfunktion gepinnt",
+      "description": "tests/render3d-props-rim-fix.test.ts pinnt die reine Distanzfunktion (Nahband-Faktor <=0.25, Fernband-Faktor 1.0, monoton, Grenzen) und dass der Fernband-Rim nicht kleiner wird (Faktor 1.0 bei >=24 m). AK: npx vitest run tests/render3d-props-rim-fix.test.ts grün, keine Assertion ans Ist-Verhalten angepasst.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T13:49:06Z",
+      "updated": "2026-12-01T13:49:06Z"
+    },
+    {
+      "id": 32257,
+      "title": "m11-render3d-props-rim-fix K4 NACHHER: Gates + AD",
+      "description": "Gleiche Probe --tag nachher. Gates: Nahband-Rim-Pixel-Anteil -40%, mittlere Rim-Breite -30%, Fernband-Rim-Pixel ±10%, Luma-Differenz Objekt/Hintergrund +15% (Betrag), 0 JS-Fehler, tsc/build rc=0, Suite grün, art-director >=3.5/5 auf Nahband-Shot (dunkle Kontur, kein hellblauer Saum). AK: alle Gates mit Zahl belegt, AD-Urteil im Commit.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T13:49:06Z",
+      "updated": "2026-12-01T13:49:06Z"
+    },
+    {
+      "id": 32258,
+      "title": "m11-render3d-props-rim-fix K5 Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-props-rim-fix.md mit Vorher/Nachher-Tabelle, Übernahme der Vorlane-K1-Zahlen (100% moonRimSilStatic, 0% Albedo), Grenzen, AD-Urteil, Hebelliste. .lane-done committed. AK: Doku vollständig, Belegpfade, .lane-done vorhanden.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-01T13:49:06Z",
+      "updated": "2026-12-01T13:49:06Z"
     }
   ]
 }
