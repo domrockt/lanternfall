@@ -95,6 +95,54 @@ Rim-Delta 2 Luma). (c)/(d) zeigen sich im Bild: die Deckel-Oberkante ist ein
 `srgb(255,230,150)`; Plankenfugen fehlen, die Eisenbaender sind
 `blueGrey` auf `emberBrown` ohne Hellkante (Kontrast < 15 Luma).
 
+## Hebel (K2 Mechanik, K3 Licht) — nur `src/render3d/chest.ts`
+
+**Warum Pixel-Ebene?** Die Truhe wird als 128-px-Zelle gebacken (Ortho-Front,
+164 px/m ≈ 6 mm/px) und als Billboard gezeichnet. Rim, Fugen und Baender sind
+1–2 px — auf Mesh-Ebene < 1 px und wuerden wegfallen. Der Hebel ist deshalb
+ein deterministischer Detail-Pass `applyChestDetail()` auf der gebackenen
+Zelle (reine Pixelregeln, keine Zeit-/Zufallsabhaengigkeit, node-testbar):
+
+| Hebel | Regel | Ziel |
+|---|---|---|
+| `CHEST_DETAIL.rimRows = 2` + Fase-Zeile | oberste 2 Zeilen der Silhouette `lantern`, 1 px darunter `emberShadow` | Rim 1–2 px, klar abgesetzte Deckel-Oberkante |
+| Kern-Stufen `coreMidFrom 0,55` / `coreTopFrom 0,86` / `coreMidWidth 0,5` / `coreTopWidth 0,14` | alter `lanternWhite`-Block wird zeilenweise verengt: `amber` → `lantern` → `lanternWhite`, Aussenkante 1 px `flame` | gestufte Flamme statt 32×29-Weissblock; nur die Spitze bleibt > 250 |
+| `seamAt [0,70; 0,84]` | 2 Zeilen `emberShadow` quer, nur ueber Holz (Metall/Beschlag ausgespart) | Plankenfugen |
+| Eisenbaender | 1 px `mist` an der linken Kante jedes `blueGrey`-Laufs | Materialkontrast statt schwarzem Streifen |
+| `lidLitMix` (K3) | Deckelflaeche Richtung `flameBright` mischen statt multiplizieren | Deckel = Lichtseite, R clippt nicht (sonst „gluehende Platte“) |
+
+Der zurueckgenommene Strahlbereich wird mit dem **Holzton derselben Zeile**
+hinterlegt (nicht Alpha 0) — der Bake hat dort nur den Strahl gerastert, ein
+Loch in der Silhouette waere die Folge. Ein Unit-Test pinnt genau das
+(`countOpaque` vor/nach gleich).
+
+## K2 — Geometrie (gleiche Probe wie K1, echte GPU, 0 JS-Fehler)
+
+Messung zusaetzlich **im Atlas** (deterministisch, Kamera-unabhaengig — die
+Zelle IST die Truhen-Geometrie): Rim = oberste 2 Zeilen der offenen Zelle,
+Deckelflaeche = 4..14 px darunter, Koerperfront = 72..86 % der Hoehe.
+
+| Metrik (Kern-ROI 168.000 px, closeup) | VORHER | K2 | Gate |
+|---|---|---|---|
+| Kern-ROI > 250 (`post0`) | **7,98 %** | **0,19 %** | ≤ 2,0 % PASS |
+| Kern-BBox closeup | 111×129 px | **10×18 px** | ≤ 20×30 PASS |
+| play-Kern (AD-ROI 2.442 px) | 856 px / **32×29** (35,1 %) | **12 px / 3×4** (0,49 %) | ≤ 48 px PASS |
+| Atlas: Rim-Zeilen Luma | 69,4 (Rand, kein Rim) | **216,4** | — |
+| Atlas: Deckelflaeche Luma | 61,9 | 61,9 | — |
+| Atlas: `rimDelta` | 7,5 | **154,4** | ≥ 30 PASS |
+| Atlas: `lidVsBody` (Licht, K3) | −1,9 | −0,2 | ≥ 5 **FAIL (K3)** |
+
+Belege: `~/games/.evidence/m11-render3d-chest-kern-geometrie/`
+(`chest-kern-geometrie-vorher.json`, `chest-kern-atlas-vorher.png`,
+`chest-kern-geometrie-nachher.json` [K2-Stand], `chest-kern-atlas-nachher.png`),
+Atlas-Sicht: `~/tmp/m11-render3d-chest-kern-geometrie/atlas-k2.png`
+(4×: 2-px-Rim gelb, Fugen, Baender-Hellkante, 3-stufige Flamme).
+
+**Rest-Befund K2 → K3:** die Deckelflaeche ist noch so dunkel wie der
+Koerper (Lichtrichtung invertiert, AD-Befund c) — das ist die Albedo-Aufgabe
+von K3 (`lidLitMix`).
+
 ## Offene Punkte
 
-- K1 committed: Probe + Vorher-Belege stehen, Fix beginnt mit K2.
+- K2 committed; K3 (Licht/Albedo) offen.
+

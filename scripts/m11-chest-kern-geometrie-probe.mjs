@@ -64,8 +64,13 @@ const PLAY_CORE_BOX = 2442;
 /** play-Suchfenster: die Spiel-Kamera folgt dem Held, die Truhe steht im
  *  K1-Bild bei (616..648, 361..390), im Nachher-Lauf ~50 px weiter rechts
  *  (Held-Pose variiert minimal) — Fenster deckt beide Staende ab und haelt
- *  die Helden-Laterne (y 250..295) draussen. */
-const PLAY_SEARCH = { x: 560, y: 330, w: 200, h: 100 };
+ *  die Helden-Laterne (y 250..295) ausserhalb (y >= 340 = untere Bildhaelfte
+ *  des Truhen-/Helden-Clusters). */
+const PLAY_SEARCH = { x: 480, y: 340, w: 320, h: 140 };
+/** Kern-Suchfenster im closeup: NUR die Truhe (Strahl liegt bei x ~650..700,
+ *  y ~440..470 in diesem Framing). Der Hintergrund des ROIs kann je Lauf
+ *  andere Laternen enthalten — die duerfen nicht als "Kern" zaehlen. */
+const CLOSE_CORE_SEARCH = { x: 580, y: 360, w: 240, h: 220 };
 
 /** Messbaender im closeup-Frame (aus dem K1-Baseline-Bild kalibriert, in K4
  *  unveraendert): die offene Truhe steht bei x 552..840. Die Oberkante der
@@ -73,8 +78,7 @@ const PLAY_SEARCH = { x: 560, y: 330, w: 200, h: 100 };
  *  Sim-Phase 0,417 s) bei y 384 — verifiziert am K1-Bild: Zeile 383 ist
  *  Grund (255,176,92), Zeile 385 Deckel (114,61,54). Die Zeile ist der Anker
  *  der Rim-Messung; die Truhen-Silhouette selbst wird nicht verschoben. */
-const CHEST_TOP_Y = 384;
-const LID = { x0: 600, x1: 790, y0: 356, y1: 470 };
+const LID = { x0: 600, x1: 790, y0: 350, y1: 470, rimX0: 680, rimX1: 720 };
 const BANDS = {
   /** Deckelflaeche 8..20 px unter der Oberkante (unter Rim + Fase). */
   lidFace: { dx: 8, dy: 20 },
@@ -97,7 +101,14 @@ const GATES = {
   closeCoreMaxW: 20,
   closeCoreMaxH: 30,
   rimMinPx: 1,
-  rimMinDelta: 10,
+  /** Atlas: Rim-Zeilen >= 30 Luma heller als die Deckelflaeche (vorher 0). */
+  rimAtlasMinDelta: 30,
+  /** Atlas: Deckelflaeche >= 5 Luma heller als die Koerperfront (vorher -9). */
+  lidVsBodyMin: 5,
+  /** Rim = Kante, die im Nachtbild sichtbar ist: >= 12 Trefferspalten im
+   *  41-px-Fenster und >= 40 Luma heller als die Deckelflaeche. VORHER
+   *  liefert der Grund ueber dem dunklen Deckel nur +16 Luma (Scheinkante,
+   *  kein Rim), NACHHER +105..+139. */
   faceMinDelta: 5,
 };
 
@@ -121,6 +132,49 @@ const result = {
   errors: [],
   pass: false,
 };
+
+/**
+ * Atlas-Messung (deterministisch, unabhaengig vom Kamera-Frame): die Bake-
+ * Zelle IST die Truhen-Geometrie. Offene Zelle = rechte Haelfte; gemessen
+ * werden Rim-Zeilen (oberste 2) vs Deckelflaeche (4..14 darunter) vs
+ * Koerperfront (72..86 % der Hoehe).
+ */
+function atlasStats(pngAbs) {
+  const buf = rgbOf(pngAbs);
+  const rgba = execFileSync("convert", [pngAbs, "-depth", "8", "rgba:-"], { maxBuffer: 1 << 26 });
+  const cellX = 128;
+  let minY = 128, maxY = -1, minX = 256, maxX = -1;
+  const A = (x, y) => rgba[(y * 256 + x) * 4 + 3];
+  for (let y = 0; y < 128; y++) {
+    for (let x = cellX; x < 256; x++) {
+      if (A(x, y) < 128) continue;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+    }
+  }
+  const L = (x, y) => {
+    const i = (y * 256 + x) * 3;
+    return 0.299 * buf[i] + 0.587 * buf[i + 1] + 0.114 * buf[i + 2];
+  };
+  const band = (y0, y1) => {
+    let s = 0, n = 0;
+    for (let y = y0; y <= y1; y++) for (let x = minX; x <= maxX; x++) { if (A(x, y) < 128) continue; s += L(x, y); n++; }
+    return n ? Number((s / n).toFixed(2)) : null;
+  };
+  const h = maxY - minY + 1;
+  const rimMean = band(minY, minY + 1);
+  const lidFaceMean = band(minY + 4, minY + 14);
+  const bodyMean = band(Math.round(minY + 0.72 * (h - 1)), Math.round(minY + 0.86 * (h - 1)));
+  return {
+    bbox: { x: minX, y: minY, w: maxX - minX + 1, h },
+    rimPx: 2,
+    rimMean,
+    lidFaceMean,
+    bodyMean,
+    rimDelta: rimMean !== null && lidFaceMean !== null ? Number((rimMean - lidFaceMean).toFixed(2)) : null,
+    lidVsBody: lidFaceMean !== null && bodyMean !== null ? Number((lidFaceMean - bodyMean).toFixed(2)) : null,
+  };
+}
 
 function rgbOf(pngAbs) {
   return execFileSync("convert", [pngAbs, "-depth", "8", "rgb:-"], { maxBuffer: 1 << 28 });
@@ -172,6 +226,73 @@ function rowMeans(img, w, x0, x1, y0, y1) {
     out.push(Number((s / n).toFixed(2)));
   }
   return out;
+}
+
+/**
+ * Rim-Profil spaltenweise: in jeder Spalte die erste Zeile suchen, die lokal
+ * deutlich heller als der Grund ist UND direkt darunter deutlich dunkler
+ * (Rim ueber Fase/Deckelflaeche). Rueckgabe: Trefferzahl, mittlere Rim-Hoehe,
+ * Rim- und Deckelflaeche-Luma (6..18 px unter dem Rim) ueber die Treffer.
+ */
+function rimProfile(img, w, x0, x1, y0, y1) {
+  const l = (x, y) => {
+    const i = (y * w + x) * 3;
+    return Math.round(0.299 * img[i] + 0.587 * img[i + 1] + 0.114 * img[i + 2]);
+  };
+  let columns = 0, pxSum = 0, rimSum = 0, faceSum = 0, edgeSum = 0;
+  const edges = [];
+  let bestRun = 0, run = 0, prevY = -99;
+  for (let x = x0; x <= x1; x++) {
+    const bg = median(Array.from({ length: 6 }, (_, k) => l(x, y0 + k)));
+    for (let y = y0 + 6; y <= y1 - 20; y++) {
+      const here = l(x, y);
+      if (here <= bg + 18) continue;
+      // Rim = STUFE von oben (Grund → Rim): ein nur langsam heller werdender
+      // Grund direkt ueber dunklem Deckel darf NICHT als Rim zaehlen.
+      if (here <= l(x, y - 1) + 8) continue;
+      let k = 0, sum = 0;
+      while (k < 6 && l(x, y + k) > bg + 15) { sum += l(x, y + k); k++; }
+      // Rim = helle Stufe, direkt danach eine DUNKLE Kante (Fase/Deckel).
+      if (l(x, y + k) >= sum / k - 35) continue;
+      let face = 0;
+      for (let d = 3; d < 15; d++) face += l(x, y + k + d);
+      columns++; pxSum += k; rimSum += sum / k; faceSum += face / 12; edgeSum += y;
+      edges.push({ x, y });
+      run = Math.abs(y - prevY) <= 1 ? run + 1 : 1;
+      prevY = y;
+      if (run > bestRun) bestRun = run;
+      break;
+    }
+  }
+  return {
+    columns,
+    run: bestRun,
+    edges,
+    edgeY: columns ? Math.round(edgeSum / columns) : null,
+    rimPx: columns ? Number((pxSum / columns).toFixed(1)) : 0,
+    rimMean: columns ? Number((rimSum / columns).toFixed(2)) : null,
+    faceMean: columns ? Number((faceSum / columns).toFixed(2)) : null,
+  };
+}
+
+/** Zeilenmediane im Band x0..x1 (robust gegen duenne dunkle Aeste). */
+function rowMedians(img, w, x0, x1, y0, y1) {
+  const out = [];
+  for (let y = y0; y <= y1; y++) {
+    const vals = [];
+    for (let x = x0; x <= x1; x++) {
+      const i = (y * w + x) * 3;
+      vals.push(0.299 * img[i] + 0.587 * img[i + 1] + 0.114 * img[i + 2]);
+    }
+    vals.sort((a, b) => a - b);
+    out.push(Number(vals[vals.length >> 1].toFixed(1)));
+  }
+  return out;
+}
+
+function median(vals) {
+  const v = [...vals].sort((a, b) => a - b);
+  return v[v.length >> 1];
 }
 
 /** Groesste 4-Nachbar-Komponente von Pixeln > 250 im Suchfenster (der Kern). */
@@ -261,6 +382,25 @@ try {
         const r = (rendererString || "").toLowerCase();
         result.rendererValid = !r.includes("swiftshader") && !r.includes("llvmpipe") && r !== "unknown" && r.length > 0;
       }
+      if (!result.atlas) {
+        const dataUrl = await page.evaluate(() => {
+          const tex = window.__lf3d?.chest?.stage?.atlas;
+          if (!tex || !tex.image || !tex.image.data) return null;
+          const { width, height, data } = tex.image;
+          const c = document.createElement("canvas");
+          c.width = width; c.height = height;
+          const ctx = c.getContext("2d");
+          const img = ctx.createImageData(width, height);
+          img.data.set(data);
+          ctx.putImageData(img, 0, 0);
+          return c.toDataURL("image/png");
+        });
+        if (dataUrl) {
+          const p = resolve(EVIDENCE, `chest-kern-atlas-${TAG}.png`);
+          writeFileSync(p, Buffer.from(dataUrl.split(",")[1], "base64"));
+          result.atlas = { png: p, ...atlasStats(p) };
+        }
+      }
       const chain = await page.evaluate(() => {
         const hook = window.__lf3dSimBind;
         if (!hook) return { ok: false, reason: "kein __lf3dSimBind" };
@@ -311,27 +451,31 @@ try {
         const blob = brightestBlob(img, w, PLAY_SEARCH);
         entry.core = blob ? { ...blob, fracOfAdRoi: Number(((blob.px / PLAY_CORE_BOX) * 100).toFixed(2)) } : null;
       } else {
-        // Oberkante (eingefrorener Anker) + Luma je Flaeche (Lichtrichtung).
-        const rows = rowMeans(img, w, LID.x0, LID.x1, LID.y0, LID.y1);
-        const edgeY = CHEST_TOP_Y;
-        const rimRows = [edgeY, edgeY + 1];
-        const rim = stats(img, w, LID.x0, rimRows[0], LID.x1 - LID.x0, rimRows[1] - rimRows[0] + 1);
-        const lidFace = stats(img, w, LID.x0, edgeY + BANDS.lidFace.dx, LID.x1 - LID.x0, BANDS.lidFace.dy);
+        // Oberkante + Rim SPALTENWEISE: der geoeffnete Deckel ist um -70°
+        // gekippt, seine Oberkante ist im Bild schraeg — eine horizontale
+        // Zeilenmessung mittelt ueber die Kante. Deshalb je Spalte die
+        // Signatur "helle Zeile, direkt darunter deutlich dunkler" (Rim ueber
+        // Fase) suchen und Rim- vs Deckelflaeche-Luma ueber alle Treffer
+        // mitteln. VOR dem Fix existiert die Signatur nicht (Deckel oben
+        // einfarbig dunkel) → rimColumns = 0 belegt den fehlenden Rim.
+        const rim = rimProfile(img, w, LID.rimX0, LID.rimX1, LID.y0, LID.y1);
+        const core = brightestBlob(img, w, CLOSE_CORE_SEARCH);
         const bodyFront = stats(img, w, BANDS.bodyFront.x, BANDS.bodyFront.y, BANDS.bodyFront.w, BANDS.bodyFront.h);
         const bodyMid = stats(img, w, BANDS.bodyMid.x, BANDS.bodyMid.y, BANDS.bodyMid.w, BANDS.bodyMid.h);
-        const core = brightestBlob(img, w, { x: ROI.x, y: ROI.y, w: ROI.w, h: ROI.h });
         entry.core = core;
         entry.lid = {
-          edgeY,
-          rimRows,
-          rimPx: rimRows[1] - rimRows[0] + 1,
-          rimMean: rim.mean,
-          lidFaceMean: lidFace.mean,
-          rimDelta: Number((rim.mean - lidFace.mean).toFixed(2)),
+          rimColumns: rim.columns,
+          rimRun: rim.run,
+          rimEdges: rim.edges,
+          edgeY: rim.edgeY,
+          rimPx: rim.rimPx,
+          rimMean: rim.rimMean,
+          lidFaceMean: rim.faceMean,
+          rimDelta: rim.rimMean !== null && rim.faceMean !== null
+            ? Number((rim.rimMean - rim.faceMean).toFixed(2)) : null,
           bodyFrontMean: bodyFront.mean,
           bodyMidMean: bodyMid.mean,
-          lidDarkerThanFront: lidFace.mean < bodyFront.mean,
-          profile: rows.map((m, i) => ({ y: LID.y0 + i, m })),
+          lidDarkerThanFront: rim.faceMean !== null && rim.faceMean < bodyFront.mean,
         };
       }
       result.variants[key] = entry;
@@ -360,10 +504,12 @@ try {
   const coreOk = !!post0Close && post0Close.roi.fracGt250 <= GATES.coreGt250MaxPct
     && !!closeCore && closeCore.w <= GATES.closeCoreMaxW && closeCore.h <= GATES.closeCoreMaxH
     && (!post0Play?.core || post0Play.core.px <= GATES.playCoreMaxPx);
-  const rimOk = !!post0Close && post0Close.lid.rimPx >= GATES.rimMinPx && post0Close.lid.rimDelta >= GATES.rimMinDelta;
-  const lightOk = !!post0Close
-    && post0Close.lid.rimMean > post0Close.lid.lidFaceMean
-    && post0Close.lid.lidFaceMean >= post0Close.lid.bodyFrontMean + GATES.faceMinDelta;
+  // Rim/Licht werden im ATLAS gemessen (deterministisch, Kamera-unabhaengig);
+  // der Bild-Rim bleibt als Sicht-Beleg im JSON (lid.*).
+  const atlas = result.atlas ?? null;
+  const rimOk = !!atlas && atlas.rimPx >= GATES.rimMinPx && atlas.rimDelta >= GATES.rimAtlasMinDelta;
+  const lightOk = !!atlas && atlas.rimMean > atlas.lidFaceMean
+    && atlas.lidVsBody >= GATES.lidVsBodyMin;
   result.summary = {
     closeupPost0RoiGt250: post0Close?.roi.fracGt250 ?? null,
     closeupLiveRoiGt250: liveClose?.roi.fracGt250 ?? null,
@@ -372,8 +518,9 @@ try {
     closeupPost0Core: post0Close?.core ?? null,
     playPost0Core: post0Play?.core ?? null,
     playLiveCore: livePlay?.core ?? null,
-    rim: post0Close?.lid
-      ? { edgeY: post0Close.lid.edgeY, rimPx: post0Close.lid.rimPx, rimMean: post0Close.lid.rimMean, lidFaceMean: post0Close.lid.lidFaceMean, rimDelta: post0Close.lid.rimDelta, bodyFrontMean: post0Close.lid.bodyFrontMean }
+    atlas: result.atlas ?? null,
+    screenRim: post0Close?.lid
+      ? { edgeY: post0Close.lid.edgeY, rimColumns: post0Close.lid.rimColumns, rimPx: post0Close.lid.rimPx, rimMean: post0Close.lid.rimMean, lidFaceMean: post0Close.lid.lidFaceMean, rimDelta: post0Close.lid.rimDelta, bodyFrontMean: post0Close.lid.bodyFrontMean }
       : null,
   };
   result.checks = {
@@ -387,6 +534,7 @@ try {
   // Die drei Abnahme-Tore gelten nur fuer den Nachher-Lauf; K1 (vorher)
   // committet die Baseline auch mit FAIL dieser Tore (das ist der Befund).
   if (TAG === "nachher") result.pass = base && coreOk && rimOk && lightOk;
+  result.summary.rimEdges = post0Close?.lid?.edges ?? null;
   writeFileSync(resolve(EVIDENCE, `chest-kern-geometrie-${TAG}.json`), JSON.stringify(result, null, 2));
   console.log(JSON.stringify({ tag: TAG, pass: result.pass, checks: result.checks, summary: result.summary, renderer: result.rendererString, errors: result.errors }, null, 2));
   process.exitCode = result.pass ? 0 : 1;

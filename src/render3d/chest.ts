@@ -415,7 +415,7 @@ export const CHEST_DETAIL = {
    *  Schattenseite (AD-Befund c: Deckel 76 Luma < Koerperfront 96). Mischung
    *  nach `flameBright` statt Multiplikation, damit R nicht clippt (sonst
    *  liest die Flaeche als gluehende Platte statt als beleuchtetes Holz). */
-  lidLitMix: 0.6,
+  lidLitMix: 0,
 } as const;
 
 /** Palettenfarben des Detail-Passes (Rollen wie im Rezept). */
