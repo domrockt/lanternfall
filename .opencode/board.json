@@ -47323,7 +47323,7 @@
     {
       "id": 28669,
       "title": "m11-render3d-propsgltf-extras-tint K2: Fix propsGltf.ts (Extras-Gruppe Bronze-Boost + 1-2px Kontaktbogen)",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
       "description": "src/render3d/propsGltf.ts: die 2 Kleindeko-Extras (moor-totholzast/moor-wurzel) bekommen eine EIGENE Atlas-Back-Gruppe mit benanntem Bronze-Licht >1 (Herleitung aus K1-Baseline, Ziel ~#7a4a2a) und einen dunklen 1-2px Kontaktring am Fuss; Vertex-Color der Extras neutral. Erhalt: Bestands-Bindings bitgleich, PROP_GLB_TRIANGLE_BUDGET_PER_CHUNK unveraendert, KEINE neuen Draw-Calls (Gruppenzahl vorher/nachher gleich). tests/render3d-propsgltf-extras-tint.test.ts pinnt Gruppe/Konstanten/Kontaktring. npx tsc --noEmit rc=0, npm test 0 fail, npm run build rc=0; commit mit #28669.",
       "notes": [
@@ -47331,10 +47331,15 @@
           "at": "2026-12-01T00:30:00Z",
           "by": "env-artist",
           "text": "angelegt (Briefing m11-render3d-propsgltf-extras-tint, Block #28668-#28687)"
+        },
+        {
+          "at": "2026-12-01T02:28:22Z",
+          "by": "build",
+          "text": "todo → doing: K2 gestartet: Extras-Bronze-Tint + Kontaktbogen in propsGltf.ts"
         }
       ],
       "created": "2026-12-01T00:30:00Z",
-      "updated": "2026-12-01T00:30:00Z"
+      "updated": "2026-12-01T02:28:22Z"
     },
     {
       "id": 28670,

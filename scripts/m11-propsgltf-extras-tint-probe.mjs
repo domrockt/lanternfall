@@ -229,8 +229,8 @@ try {
     }), frames);
   }
 
-  async function shot(prefix, file) {
-    const p = resolve(SHOTS, file);
+  async function shot(prefix, file, dir = SHOTS) {
+    const p = resolve(dir, file);
     await page.screenshot({ path: p });
     const dataUrl = `data:image/png;base64,${readFileSync(p).toString("base64")}`;
     const m = await page.evaluate(`(${METRIC_FN})(${JSON.stringify(dataUrl)})`);
@@ -310,7 +310,7 @@ try {
       window.__lf3d.sight.setPose(t.x, t.z - 2);
       return t;
     }, recipe);
-    if (spot) await shot(`nah_${typ}`, `m11-propsgltf-extras-tint-${LABEL}-nah-${typ}.png`);
+    if (spot) await shot(`nah_${typ}`, `m11-propsgltf-extras-tint-${LABEL}-nah-${typ}.png`, OUT);
   }
 
   // (3) Mesh-Attribution: Kinder der Props-Gruppe einzeln ausblenden und die
@@ -324,7 +324,7 @@ try {
       if (t) window.__lf3d.sight.setPose(t.x, t.z - 2);
     }, name);
     await settle();
-    const ref = resolve(SHOTS, `m11-propsgltf-extras-tint-${LABEL}-attr-ref.png`);
+    const ref = resolve(OUT, `m11-propsgltf-extras-tint-${LABEL}-attr-ref.png`);
     await page.screenshot({ path: ref });
     const refData = `data:image/png;base64,${readFileSync(ref).toString("base64")}`;
     const children = await page.evaluate(() =>
