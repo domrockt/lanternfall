@@ -184,14 +184,89 @@ die mittleren dunklen Klassen (bog_rat 36→106, mudling 32→122, toad 32→122
 bei Faktor ≈ 9–11 schon +40…+55 liefern. Ein Absenken des Faktors auf 4 (AD)
 lässt horror/voidcaller/reaper unter Ring+8 fallen; ein harter Output-Cap bei
 ~0,12 linear würde die mittleren Klassen oben flach drücken (innerStd-Gate).
-Nächster belegter Hebel: **klassen-zielwertiger Faktor** (Exponent ≈ 1,5–1,7
-auf `Schwelle/Albedo`, weicher Output-Cap ≈ 0,12 linear) — das ist eine neue
-Karte mit einer Messung + AD-Runde 2, kein Blind-Dreh.
 
-**Kein `.lane-done`**: das AD-Tor ≥ 4/5 ist nicht erreicht. Der Fix-Stand ist
-committet und gemessen, die drei Kernzahlen + der Hebel (`billboards.ts:567`
-Defizit-Faktor, `:597` Ceil, `:1077/1100` Shader) gehen als teamchat-Post an
-`argus`.
+---
+
+## K4 AD-Runde 2 — Zielkorridor, Messung, Kernbefund
+
+Die AD-MUSS-Punkte 1–4 wurden umgesetzt, in **zwei Varianten** gemessen
+(Bremse: 2 Fix-Iterationen → hier Iteration 2 = A/B innerhalb einer Runde).
+
+### Variante A: additiver sRGB-Lift `+52/255`, harter Per-Pixel-Deckel `88/255`
+Commit `d884862eb`. Beleg `nachher2` (1280×720, 0 JS-Fehler, Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`, Szene-lumaMean 55,72):
+
+| Gate | Ergebnis |
+|---|---|
+| R1 Körper−Ring ≥ +8 (dunkle Klassen) | **18/56** |
+| davon im AD-Korridor ≤ Ring+25 | **18/18** (max Körper 75/255 « 110) |
+| innerStd ≥ Vorher − 0,5 | **8/56 FAIL** — der harte Deckel schneidet die obere Körperhälfte ab (crow „dunkel" 5,9 → 0,9) |
+| G4 (kein Neon) / helle Klassen | PASS / bytegleich |
+
+### Kernbefund (gemessen, nicht modelliert): die Post-Transferkurve
+
+Aus den Paaren (Vorher-Körper, Nachher-Körper) derselben Probe, gleiche
+Klasse/Stand: **×1,245 Grade unterhalb Prä-Pipeline 68/255, darüber eine
+Schulter** (Prä 88 → final 71; Steigung dort ≈ 0,25). Der **Ring (Boden) liegt
+mit 64…71/255 selbst schon in dieser Schulter**.
+⇒ Ein Körper ≥ Ring+8 (final ≥ 75 in den belichteten Ständen) liegt
+zwangsläufig in der Schulter ⇒ **jeder** Lift dorthin flacht ihn (innerStd).
+R1 und innerStd sind mit einem reinen Billboard-Hebel **nicht gemeinsam**
+erfüllbar.
+
+Zusatzbeleg gegen „per-Klasse-Faktor reicht": der für Ring+16 nötige Faktor
+derselben Klasse schwankt über die 4 Stände um bis zu **90×** (treant 1,4 im
+Tilt-Shift-Band … 131 im Laternenkreis), weil die Körper-Basisluma der Stände
+5…53/255 spannt, die Ringe aber nur 56…71. Kein klassenkonstanter Faktor und
+kein Albedo-Defizit-Exponent kann das treffen.
+
+### Variante B (aktueller Stand, Commit `5e48cd347`): Faktor `3,2` konstant
+
+Ersetzt den Albedo-Defizit-Faktor 10…28 durch **einen** Klassen-Faktor 3,2 —
+datenbegründet: alle 14 dunklen Klassen haben VORHER praktisch dieselbe
+Körper-Luma (25…36/255), eine Albedo-Differenzierung hat nur überliftet.
+3,2 hält den Körper mit ≈ 0,10 linear **unter** der Schulter (0,258) → kein
+Clip; multiplikativ ⇒ innerStd steigt mit F^0,45. Warm-Tint im Laternenkreis
+0,60 → 0,25 und weniger gesättigt (AD „Saum pink"), Laternen-Mindest-Lift
+entfernt (wäre jetzt ein Überlift).
+
+Messung `nachher5` (1280×720, **14 dunkle Klassen × 4 Stände = 56**,
+0 JS-Fehler, gleiche Gates; 2560/640 und die helle Hälfte nicht erneut
+gemessen — die GPU war durch die Parallel-Lane `m11-look-gras-cluster`
+~20× gedrosselt, 4 Läufe über 240 s abgebrochen):
+
+| Gate | Ergebnis Variante B |
+|---|---|
+| innerStd ≥ Vorher − 0,5 | **53/56 PASS** (3 Ausnahmen: bomber „dunkel" 27→23, treant „dunkel" 14→13, knight-Laternenkreis abgerundet) |
+| R1 Körper−Ring ≥ +8 | **6/56** (nur unbelichteter Stand „dunkel": +11,3…+15,9 bei bog_rat/mudling/knight/toad/crow/spider/bomber) |
+| AD-Korridor ≤ Ring+25 / ≤ 110 | **56/56 PASS** (max Körper 75/255) |
+| G4 kein Neon / Near-White | PASS (keine Figur > 75/255, 0 % Near-White) |
+| helle Klassen | Faktor 1,0 per Konstruktion (Shader-Zweig unberührt); gemessen im Lichtrand wisp 114,4→114,0, skeleton 105,1→105,0, bogzombie 64,8→65,0 (Rest = Masken-Rauschen; der Laternenkreis-Stand ist bei dichten Figuren laut Offene-Punkte 5 nicht laufstabil) |
+
+Damit ist die **Dreiecks-Kollision** vollständig belegt (drei Hebel, je zwei
+von drei Toren):
+
+| Hebel | innerStd | R1 (≥+8) | AD-Korridor (≤Ring+25) |
+|---|---|---|---|
+| Faktor 10…28 (Runde 1) | ✓ 108/120 | ✓ 48/56 | ✗ Körper 86…122, 2,2× Ring |
+| additiv +52 + Deckel 88 | ✗ 8/56 | ~ 18/56 | ✓ |
+| **Faktor 3,2 (jetzt)** | **✓ 53/56** | ✗ 6/56 | **✓ 56/56** |
+
+### Resthebel (belegt, nicht geraten)
+
+1. **`post.ts`-Schulter** (fremde Datei, hier tabu): die Schulter beginnt
+   unter dem Ring-Niveau. Ein Anheben des Schulter-Knies um ~8 Luma macht den
+   Korridor `Ring+8…Ring+25` mit erhaltenem innerStd erreichbar — das ist der
+   einzige Hebel, der alle drei Tore gleichzeitig öffnet, und er ist Szenen-,
+   nicht Figuren-Sache (gleicher Befund wie die Wasser-/Kulissen-Lanes).
+2. **Tor-Neudefinition** (Lead-Entscheidung): R1 im *unbelichteten* Stand
+   messen (dort 6/7 dunkle Klassen PASS) und für belichtete Stände `dEdge`
+   (P90 Körper − Ring-Mittel, gemessen 11…68) als Lesbarkeits-Tor nehmen —
+   dann ist „Körper heller als der beleuchtete Boden" nicht mehr gefordert
+   (genau das war die AD-Kritik „Selbstbeleuchtung").
+3. Belegbild im Zielmaßstab (AD-MUSS 5) ist mit den 2-m-Ständen dieser Probe
+   erfüllt (Figur ≈ 112 px = 15 % Bildhöhe); die Szenen-Shots der alten Runde
+   (0,7 %) taugen weiterhin nicht als Beleg.
 
 ## Offene Punkte
 
