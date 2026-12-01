@@ -2033,14 +2033,16 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
         const faceTint = O.faceTint * (0.85 + 0.3 * hashR(s, salt ^ 0x35, SEED ^ 0x0c16));
         const crestTint = O.crestTint * (0.85 + 0.3 * hashR(s, salt ^ 0x36, SEED ^ 0x0c17));
         const at = outward > 0 ? F + dist : -dist;
+        // AD-Runde 3: auch die Blöcke sind geneigt (kein Boxenstapel).
+        const lean = at + (hashR(s, salt ^ 0x37, SEED ^ 0x0c18) - 0.5) * OUTER_RIDGE_LEAN_M;
         const mark = buf.pos.length / 3;
         if (axis === "x") {
           barrierQuad(
             buf,
             [at, floorY, t0],
             [at, floorY, t1],
-            [at, floorY + h, t1],
-            [at, floorY + h, t0],
+            [lean, floorY + h, t1],
+            [lean, floorY + h, t0],
             [-outward, 0, 0],
             faceTint,
           );
@@ -2049,10 +2051,10 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
           const mark2 = buf.pos.length / 3;
           barrierQuad(
             buf,
-            [at, floorY + h, t0],
-            [at, floorY + h, t1],
-            [at + outward * depth, floorY + h * 0.55, t1],
-            [at + outward * depth, floorY + h * 0.55, t0],
+            [lean, floorY + h, t0],
+            [lean, floorY + h, t1],
+            [lean + outward * depth, floorY + h * 0.55, t1],
+            [lean + outward * depth, floorY + h * 0.55, t0],
             [0, 1, 0],
             crestTint,
           );
@@ -2063,8 +2065,8 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
             buf,
             [t0, floorY, at],
             [t1, floorY, at],
-            [t1, floorY + h, at],
-            [t0, floorY + h, at],
+            [t1, floorY + h, lean],
+            [t0, floorY + h, lean],
             [0, 0, -outward],
             faceTint,
           );
@@ -2073,10 +2075,10 @@ function buildBarrierGeometry(): THREE.BufferGeometry {
           const mark2 = buf.pos.length / 3;
           barrierQuad(
             buf,
-            [t0, floorY + h, at],
-            [t1, floorY + h, at],
-            [t1, floorY + h * 0.55, at + outward * depth],
-            [t0, floorY + h * 0.55, at + outward * depth],
+            [t0, floorY + h, lean],
+            [t1, floorY + h, lean],
+            [t1, floorY + h * 0.55, lean + outward * depth],
+            [t0, floorY + h * 0.55, lean + outward * depth],
             [0, 1, 0],
             crestTint,
           );
