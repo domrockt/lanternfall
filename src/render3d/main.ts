@@ -1423,6 +1423,9 @@ export function createRenderer(options: RendererOptions = {}): void {
           level: res.level, index: res.index, timeout: res.timeout,
           offerId: chosen ? `${chosen.kind}:${chosen.id}:${chosen.level}` : "",
         };
+        // K3: weitere Stufen aus demselben Tick mit dem JETZT aktuellen Build
+        // eröffnen (Panel bleibt dafür offen, Sim bleibt angehalten).
+        levelupFeed.resume(powerupsLayer.build.weapons, powerupsLayer.build.passives);
       }
     }
     const levelupPaused = playerCombat && levelupFeed.open;

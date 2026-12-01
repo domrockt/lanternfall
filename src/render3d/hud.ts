@@ -1118,6 +1118,8 @@ export interface LevelupResolution {
 export class LevelupPanelFeed implements SimEventHandler {
   private pending: { level: number; at: number; offers: Offer[] | null } | null = null;
   private resolution: LevelupResolution | null = null;
+  /** K3: gestaute Level-Ups (mehrere Schwellen in EINEM Tick, z. B. Truhen-XP). */
+  private backlog: number[] = [];
 
   onSimEvent(event: Readonly<SimEvent>): void {
     if (event.kind !== SIM_EVENT.LEVEL_UP) return;
@@ -1128,17 +1130,41 @@ export class LevelupPanelFeed implements SimEventHandler {
    * K2: Level-Up eröffnen und die Angebote SOFORT aus dem Build erzeugen
    * (dieselbe Funktion/Seed wie die Anzeige: generateOffers +
    * levelupOfferSeed(level)). Spielermodus-Pfad; Bot-Pfad nutzt onSimEvent.
+   * K3: Ist schon ein Panel offen (mehrere Stufen in einem Tick), wird die
+   * Stufe GESTAUT und nach der Wahl per `resume()` mit dem dann aktuellen
+   * Build eröffnet — kein Level-Up geht verloren (v1: pendingLevelUps-Kette).
    */
   begin(
     level: number,
     weapons: readonly { id: string; level: number }[],
     passives: readonly { id: string; level: number }[],
   ): void {
+    if (this.pending) {
+      this.backlog.push(level);
+      return;
+    }
     this.pending = {
       level,
       at: -1,
       offers: generateOffers(weapons, passives, new SeededRng(levelupOfferSeed(level))),
     };
+  }
+
+  /**
+   * K3: nächste gestaute Stufe eröffnen (nachdem die vorige Wahl grantet ist —
+   * Angebote deshalb aus dem DANN aktuellen Build). No-op ohne Rückstau.
+   */
+  resume(
+    weapons: readonly { id: string; level: number }[],
+    passives: readonly { id: string; level: number }[],
+  ): void {
+    if (this.pending || this.backlog.length === 0) return;
+    this.begin(this.backlog.shift()!, weapons, passives);
+  }
+
+  /** Anzahl gestauter Level-Ups (Beleg/Tests). */
+  get queued(): number {
+    return this.backlog.length;
   }
 
   /** Panel-Zustand zur Zeit `time` (null = geschlossen). Rein lesend. */
@@ -1201,6 +1227,7 @@ export class LevelupPanelFeed implements SimEventHandler {
   reset(): void {
     this.pending = null;
     this.resolution = null;
+    this.backlog.length = 0;
   }
 
   /** Panel offen (unabhängig vom Timeout-Fenster)? */

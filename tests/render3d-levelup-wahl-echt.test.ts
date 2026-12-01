@@ -216,6 +216,28 @@ describe("(d) Spielermodus: Panel offen ⇒ Sim steht, danach läuft sie weiter"
     expect(res!.index).toBeLessThan(res!.offers.length);
   });
 
+  it("Feed: mehrere Stufen in EINEM Tick (Truhen-XP) gehen nicht verloren", () => {
+    const feed = new LevelupPanelFeed();
+    feed.begin(3, [], []);
+    feed.begin(4, [], []); // zweites LEVEL_UP im selben Frame
+    expect(feed.queued).toBe(1);
+    expect(feed.fields(0, [], [])?.level).toBe(3);
+
+    expect(feed.pick(0)?.level).toBe(3);
+    expect(feed.open).toBe(false);
+    feed.resume([], []);          // Entry ruft das nach dem Grant
+    expect(feed.queued).toBe(0);
+    expect(feed.open).toBe(true); // zweites Panel steht sofort
+    expect(feed.fields(1, [], [])?.level).toBe(4);
+    expect(feed.pick(1)?.level).toBe(4);
+    expect(feed.takeResolution()?.index).toBe(1);
+    feed.resume([], []);          // nichts mehr gestaut
+    expect(feed.open).toBe(false);
+    expect(MAIN_SOURCE).toContain(
+      "levelupFeed.resume(powerupsLayer.build.weapons, powerupsLayer.build.passives);",
+    );
+  });
+
   it("Feed: Bot-Pfad (onSimEvent ohne begin) hält den alten Vertrag", () => {
     const feed = new LevelupPanelFeed();
     feed.onSimEvent({ kind: SIM_EVENT.LEVEL_UP, tick: 7, aux: 2 } as never);
