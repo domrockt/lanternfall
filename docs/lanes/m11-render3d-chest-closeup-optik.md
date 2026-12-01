@@ -179,8 +179,31 @@ nur Palettenfarben". Danach **0 reine (0,0,0)-Pixel** von 32.768 (gemessen am
 PPM), zusätzlich der emittive Kern mitten auf der Planke entfernt (Licht nur in
 Kehle/Schloss).
 
-### Urteil nach Runde 4
-<!-- AD-URTEIL -->
+**Runde 4: 3,5/5 — FAIL.** Blocker (Schwarz) weg, aber die unterste Deckelplanke
+war `emberShadow` — derselbe Ton wie Fuge, Kontur und Innenraum, dadurch
+verschmolz sie mit der Kehle zu einer dunklen Masse (12 % der Truhenhöhe).
+Fix: letzte Planke `emberDark`, Deckelunterseite 2 px `emberShadow` + 1 px
+`lantern`.
+
+**Runde 5: 3,5/5 — FAIL.** Jetzt waren zwei Planken (45/45) ein Ein-Ton-Block
+(48 % der Deckelreihen). Fix (Einzeiler aus dem AD): `lidBands` =
+`flame`/`emberOrange`/`emberBrown`/`emberDark` (L129/97/69/45) — jede der vier
+Planken hat einen eigenen Holzton.
+
+### Urteil (Abnahme)
+
+**Runde 6: 4/5 — PASS** (Zelle 0: 4/5, Zelle 1: 4/5).
+
+Gemessen am Atlas: Deckelplanken 129/97/69/45 (y50–53 / 55–59 / 61–68 / 70–77)
+mit je 1-px-Fuge, Oberkante lantern/flame, Unterkante offen 1 px lantern,
+Kehle mit Licht, Kontur 1 px auf allen Kanten, 0 px `(0,0,0)`, 12
+Palettenwerte, größte ≥240-Fläche 2 px. AD-Kommentar: „jeder Defekt aus Runde
+1–5 abgearbeitet … gegen v1 ist der Unterschied auf einen Blick sichtbar."
+
+Rest = Politur, kein Defekt (AD): die Band-Leiter 97/69/45 des Korpus
+wiederholt sich in den unteren drei Deckelplanken; im Closeup fehlen noch
+Beschlagsdetails (Nagelköpfe, Eckbänder, 1-px-Kantenabrieb) für ein
+auslieferungsreifes Hero-Requisit. → als Bedarf notiert, nicht in dieser Karte.
 
 ## K5 — Offene Punkte / Übergaben
 

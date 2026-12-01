@@ -605,7 +605,7 @@ export const CHEST_FINISH = {
   woodBands: [PAL[C.emberDark], PAL[C.emberBrown], PAL[C.emberOrange]],
   /** Deckel-Holzstufen OBEN → unten (Licht von oben: hell oben, dunkel zur
    *  Unterseite); Index kommt aus `chestBandIndexWeighted` (0 = oberstes Brett). */
-  lidBands: [PAL[C.emberOrange], PAL[C.emberBrown], PAL[C.emberDark], PAL[C.emberDark]],
+  lidBands: [PAL[C.flame], PAL[C.emberOrange], PAL[C.emberBrown], PAL[C.emberDark]],
   /** 1-px-Fuge zwischen den Holzstufen (Planken-Lesbarkeit). */
   seam: PAL[C.emberShadow],
   /** Innenraum hinter dem Licht (kein Alpha-Loch mitten durchs Objekt). */
