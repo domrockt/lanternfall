@@ -62,6 +62,23 @@ Abnahme-PNGs `shots/abnahme/m11-ui-gamepad-menues-vorher-{640x360,1280x720}.png`
 - Tastatur-/Maus-/Touch-Pfade unverändert; `src/ui/menu.ts` bekam nur den
   Re-Export der neuen Kern-Symbole (Adapter-Datei, 8 Zeilen).
 
+## Reviewer-Fix (nach FAIL-Runde 1)
+
+Reviewer-Befunde und Behebung:
+1. **Doppel-Trigger beim Öffnen ohne Pad-A** (Pad-B gehalten + `O`/Mausklick
+   öffnete und schloss sofort): `Title.openOptions()` primed jetzt **immer**
+   den letzten Held-Zustand (`lastHeld`), nicht nur den A-Confirm-Pfad;
+   `OptionsMenu.open(primeHeld)` primed Confirm/Back und Richtungen.
+2. **Pad-Gate konnte blind machen** (Achsen-Drift > Deadzone blockierte
+   `padArmed` dauerhaft): neues `menuPadArmReady(snapshot)` prüft nur
+   Knöpfe/D-Pad (0/1/9/12–15), Achsen zählen nicht; beim Scharfschalten
+   werden gehaltene Richtungen geprimed (`primeMenuPadNav`, kein Sofort-Schritt).
+3. **A-Tap während Richtungs-Repeat ging verloren** (~jeder 6. Tap): die
+   Confirm-Flanke wird in Repeat-Frames nicht mehr verbraucht, sondern im
+   nächsten ruhigen Frame ausgeliefert (weiterhin max. 1 Aktion/Frame).
+Tests decken alle drei Fälle ab (`tests/m11-ui-gamepad-menues.test.ts`,
+jetzt 21/21). Probe nach dem Fix unverändert grün (19/19 Schritte, 0 Doppel).
+
 ## K4 NACHHER — gleiche Probe (`--tag nachher`)
 
 Gleiche Seite/Vorgehen/Seed wie K1, nur neuer Build. Gates vor der Messung

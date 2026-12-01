@@ -19,8 +19,8 @@ import { fitTouchListZone, touchRowIndex } from "./touch-targets";
 import {
   freshMenuPadNav,
   menuPadStep,
+  primeMenuPadNav,
   resetMenuPadNav,
-  syncMenuPadNav,
   type MenuPadNav,
 } from "./menu-core";
 
@@ -166,7 +166,7 @@ export class OptionsMenu {
     this.refresh();
     this.setInputEnabled(true);
     this.container.setVisible(true);
-    if (primeHeld) syncMenuPadNav(this.padNav, primeHeld);
+    if (primeHeld) primeMenuPadNav(this.padNav, primeHeld, performance.now());
     else resetMenuPadNav(this.padNav);
     // M10-options-focus: Zeigerposition beim Öffnen merken — stillstehender
     // Zeiger darf beim Erscheinen des Overlays keine Zeile anwählen.

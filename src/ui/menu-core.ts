@@ -9,7 +9,7 @@
  */
 
 import { C } from "../palette";
-import type { ActionState } from "../input/InputState";
+import type { ActionState, GamepadSnapshot } from "../input/InputState";
 
 /** Anteil, auf den der Knopf-Hintergrund im Pressed-Zustand abdunkelt. */
 export const BUTTON_PRESSED_ALPHA = 0.72;
@@ -145,6 +145,38 @@ export function syncMenuPadNav(nav: MenuPadNav, held: ActionState): void {
   nav.prevBack = held.back === true;
 }
 
+const MENU_PAD_DIRECTIONS = ["up", "down", "left", "right"] as const;
+
+/**
+ * Priming beim "Scharfschalten" einer Szene (padArmed) oder beim Öffnen eines
+ * Overlays: gehaltene Richtungen gelten als bereits gedrueckt (kein sofortiger
+ * Schritt aus einer alten Flanke), Confirm/Back sind als Flanke verbraucht.
+ * Der Repeat-Takt laeuft danach normal weiter (200 ms / 100 ms).
+ */
+export function primeMenuPadNav(nav: MenuPadNav, held: ActionState, nowMs: number): void {
+  resetMenuPadNav(nav);
+  nav.prevConfirm = held.confirm === true;
+  nav.prevBack = held.back === true;
+  for (const dir of MENU_PAD_DIRECTIONS) {
+    if (held[dir] !== true) continue;
+    nav.repeat[dir] = { held: true, fires: 1, lastFireMs: nowMs };
+  }
+}
+
+/**
+ * "Pad wieder scharf"-Gate fuer Menue-Szenen: nur echte Knoepfe/D-Pad
+ * blockieren (A/B/Start sowie 12-15). Analogachsen zaehlen bewusst NICHT:
+ * ein driftender Stick (Bluetooth/Android-TV) darf die Szene nicht dauerhaft
+ * eingabesblind machen. Die Achsen sind im Adapter bereits totzonen-gefiltert
+ * (Gamepad.ts, Engage 0.34), echte Richtungen kommen weiterhin als Aktionen an.
+ */
+export function menuPadArmReady(pad: GamepadSnapshot | null | undefined): boolean {
+  const buttons = pad?.buttons ?? [];
+  const blocked = [0, 1, 9, 12, 13, 14, 15];
+  for (const i of blocked) if (buttons[i] === true) return false;
+  return true;
+}
+
 /**
  * Ein Pad-Frame der Menue-Navigation. Erwartet GEHALTENE Aktionen
  * (`readGamepadMoveActions(snapshot)`), nicht die Flanken aus
@@ -156,8 +188,10 @@ export function syncMenuPadNav(nav: MenuPadNav, held: ActionState): void {
  * - Prioritaet back > up > down > left > right > confirm; pro Frame genau
  *   EINE Aktion (kein Doppel-Event, auch wenn mehrere Achsen/Knoepfe gleich-
  *   zeitig gehalten werden).
- * - Alle vier Repeat-Kanaele und beide Flanken werden JEDEN Frame gepflegt,
- *   auch wenn eine hoeher priorisierte Aktion zurueckgegeben wird.
+ * - Alle vier Repeat-Kanaele werden JEDEN Frame gepflegt. Eine Confirm-Flanke,
+ *   die in einem Frame mit Richtungs-Repeat zuruecksteht, wird NICHT verbraucht
+ *   — sie feuert im naechsten ruhigen Frame (sonst ginge jeder ~6. A-Tap
+ *   waehrend gehaltener Richtung verloren).
  */
 export function menuPadStep(
   nav: MenuPadNav,
@@ -173,12 +207,15 @@ export function menuPadStep(
   const backEdge = held.back === true && !nav.prevBack;
   const confirmEdge = held.confirm === true && !nav.prevConfirm;
   nav.prevBack = held.back === true;
-  nav.prevConfirm = held.confirm === true;
-  if (backEdge) return "back";
+  if (backEdge) {
+    nav.prevConfirm = held.confirm === true;
+    return "back";
+  }
   if (fired.up) return "up";
   if (fired.down) return "down";
   if (fired.left) return "left";
   if (fired.right) return "right";
+  nav.prevConfirm = held.confirm === true;
   if (confirmEdge) return "confirm";
   return null;
 }

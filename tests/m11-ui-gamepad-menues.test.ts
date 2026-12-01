@@ -48,9 +48,11 @@ import {
   MENU_REPEAT_NEXT_MS,
   MenuFocus,
   freshMenuPadNav,
+  menuPadArmReady,
   menuPadFocusDelta,
   menuPadStep,
   menuRepeatTick,
+  primeMenuPadNav,
   resetMenuPadNav,
   syncMenuPadNav,
   type MenuFocusButton,
@@ -78,6 +80,33 @@ const held = (p: Partial<ActionState> = {}): ActionState => ({
 });
 
 const FRAME_MS = 1000 / 60;
+
+/** Minimaler Fake-Scene fuer den OptionsMenu-Konstruktor (Optik irrelevant). */
+function makeOptionsMenu(): { menu: OptionsMenu; closed: () => number } {
+  let closes = 0;
+  const chainable = {
+    setOrigin: () => chainable, setStrokeStyle: () => chainable, setVisible: () => chainable,
+    setInteractive: () => chainable, disableInteractive: () => chainable, on: () => chainable,
+  };
+  const container = {
+    visible: false,
+    list: [] as unknown[],
+    setDepth: () => container,
+    setVisible: (v: boolean) => { container.visible = v; return container; },
+    add: () => container,
+  };
+  const scene = {
+    add: {
+      container: () => container,
+      nineslice: () => ({}),
+      rectangle: () => ({ ...chainable }),
+      zone: () => ({ ...chainable }),
+    },
+    input: { activePointer: { x: 0, y: 0 } },
+  };
+  const menu = new OptionsMenu(scene as never, 10, () => { closes++; });
+  return { menu, closed: () => closes };
+}
 
 describe("menuPadStep – Repeat-Takt (Titel/Optionen)", () => {
   it("Press feuert sofort, dann MENU_REPEAT_FIRST_MS, danach MENU_REPEAT_NEXT_MS", () => {
@@ -232,27 +261,7 @@ describe("Optionen – Zeilen/Werte per Repeat, Prime beim Oeffnen", () => {
 
   it("OptionsMenu.open(primeHeld) + gehaltenes A aendert den Wert nicht (Widget-Ebene)", () => {
     appliedOptions.length = 0;
-    const chainable = {
-      setOrigin: () => chainable, setStrokeStyle: () => chainable, setVisible: () => chainable,
-      setInteractive: () => chainable, disableInteractive: () => chainable, on: () => chainable,
-    };
-    const container = {
-      visible: false,
-      list: [] as unknown[],
-      setDepth: () => container,
-      setVisible: (v: boolean) => { container.visible = v; return container; },
-      add: () => container,
-    };
-    const scene = {
-      add: {
-        container: () => container,
-        nineslice: () => ({}),
-        rectangle: () => ({ ...chainable }),
-        zone: () => ({ ...chainable }),
-      },
-      input: { activePointer: { x: 0, y: 0 } },
-    };
-    const menu = new OptionsMenu(scene as never, 10, () => {});
+    const { menu } = makeOptionsMenu();
     const a = held({ confirm: true });
     menu.open(a);
     for (let t = 0; t <= 1000; t += FRAME_MS) menu.handlePadFrame(a, t);
@@ -261,6 +270,20 @@ describe("Optionen – Zeilen/Werte per Repeat, Prime beim Oeffnen", () => {
     menu.handlePadFrame(held({ down: true }), 1100);
     menu.handlePadFrame(held({ down: true }), 1100 + MENU_REPEAT_FIRST_MS + 10);
     expect(appliedOptions.length).toBe(0); // nur Zeilenwechsel, keine Wertänderung
+  });
+
+  it("open(primeHeld mit gehaltenem B) schliesst nicht sofort (Maus/O bei gehaltenem Pad-B)", () => {
+    appliedOptions.length = 0;
+    const { menu, closed } = makeOptionsMenu();
+    const b = held({ back: true });
+    menu.open(b);
+    for (let t = 0; t <= 500; t += FRAME_MS) menu.handlePadFrame(b, t);
+    expect(closed()).toBe(0);
+    expect(menu.visible).toBe(true);
+    // Nach dem Loslassen schliesst ein neuer B-Press normal.
+    menu.handlePadFrame(held({}), 510);
+    menu.handlePadFrame(b, 520);
+    expect(closed()).toBe(1);
   });
 });
 
@@ -288,6 +311,43 @@ describe("Hysterese – kein Flattern an der Sektorengrenze", () => {
       engaged: true, sector: 0,
     });
     expect(cleaned.state.sector).toBe(1);
+  });
+});
+
+describe("Reviewer-Fix – Pad-Gate (Drift) und Flanken", () => {
+  const pad = (axes: number[], buttons: boolean[]): GamepadSnapshot => ({ axes, buttons });
+  const noButtons = (): boolean[] => Array.from({ length: 17 }, () => false);
+
+  it("menuPadArmReady ignoriert Analogachsen (Drift), blockiert Knoepfe/D-Pad/Start", () => {
+    expect(menuPadArmReady(pad([0.42, -0.3], noButtons()))).toBe(true); // Drift armt nicht blind
+    expect(menuPadArmReady(null)).toBe(true);
+    const a = noButtons(); a[0] = true;
+    expect(menuPadArmReady(pad([0, 0], a))).toBe(false);
+    const b = noButtons(); b[1] = true;
+    expect(menuPadArmReady(pad([0, 0], b))).toBe(false);
+    const start = noButtons(); start[9] = true;
+    expect(menuPadArmReady(pad([0, 0], start))).toBe(false);
+    const dpad = noButtons(); dpad[15] = true;
+    expect(menuPadArmReady(pad([0, 0], dpad))).toBe(false);
+  });
+
+  it("primeMenuPadNav: gehaltene Richtung loest keinen Sofort-Schritt aus, Repeat ab 200 ms", () => {
+    const nav = freshMenuPadNav();
+    primeMenuPadNav(nav, held({ right: true }), 0);
+    expect(menuPadStep(nav, held({ right: true }), 0)).toBeNull();
+    expect(menuPadStep(nav, held({ right: true }), 199)).toBeNull();
+    expect(menuPadStep(nav, held({ right: true }), 200)).toBe("right");
+  });
+
+  it("A-Tap waehrend gehaltener Richtung geht nicht verloren (Flanke bleibt pending)", () => {
+    const nav = freshMenuPadNav();
+    expect(menuPadStep(nav, held({ down: true }), 0)).toBe("down");
+    expect(menuPadStep(nav, held({ down: true }), 200)).toBe("down"); // Erstwiederholung
+    // Repeat-Frame bei 350 ms: Richtung gewinnt ...
+    expect(menuPadStep(nav, held({ down: true, confirm: true }), 350)).toBe("down");
+    // ... die A-Flanke wird nicht verbraucht und feuert im naechsten ruhigen Frame.
+    expect(menuPadStep(nav, held({ down: true, confirm: true }), 360)).toBe("confirm");
+    expect(menuPadStep(nav, held({ down: true, confirm: true }), 370)).toBeNull();
   });
 });
 

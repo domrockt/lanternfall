@@ -2,9 +2,9 @@ import Phaser from "phaser";
 import { C, PAL } from "../palette";
 import { PixelText } from "../gfx/font";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
-import { createMenuButton, MenuFocus, freshMenuPadNav, menuPadStep,
-  resetMenuPadNav, type MenuButton, type MenuPadNav } from "../ui/menu";
-import { allActionsReleased, readGamepadMoveActions } from "../input/InputState";
+import { createMenuButton, MenuFocus, freshMenuPadNav, menuPadArmReady,
+  menuPadStep, primeMenuPadNav, resetMenuPadNav, type MenuButton, type MenuPadNav } from "../ui/menu";
+import { readGamepadMoveActions } from "../input/InputState";
 import { readSceneGamepad } from "../input/Gamepad";
 import { addVignetteBg } from "../gfx/vignette-bg";
 
@@ -99,13 +99,18 @@ export class Credits extends Phaser.Scene {
   }
 
   update(): void {
-    const held = readGamepadMoveActions(readSceneGamepad(this));
+    const snap = readSceneGamepad(this);
+    const held = readGamepadMoveActions(snap);
+    const now = performance.now();
     if (!this.padArmed) {
       resetMenuPadNav(this.nav);
-      if (allActionsReleased(held)) this.padArmed = true;
+      if (menuPadArmReady(snap)) {
+        this.padArmed = true;
+        primeMenuPadNav(this.nav, held, now);
+      }
       return;
     }
-    const action = menuPadStep(this.nav, held, performance.now());
+    const action = menuPadStep(this.nav, held, now);
     if (action === "confirm") this.focus.confirm();
     else if (action === "back") this.back();
   }

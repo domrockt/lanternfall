@@ -4,10 +4,11 @@ import { PixelText, GLYPH_H } from "../gfx/font";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
 import { readMeta, metaLine } from "../logic/meta";
 import { TITLE_FLAME_SPOTS } from "../gfx/gen-title";
-import { createMenuButton, MenuFocus, freshMenuPadNav, menuPadFocusDelta,
-  menuPadStep, resetMenuPadNav, syncMenuPadNav, type MenuButton, type MenuPadNav } from "../ui/menu";
+import { createMenuButton, MenuFocus, freshMenuPadNav, menuPadArmReady, menuPadFocusDelta,
+  menuPadStep, primeMenuPadNav, resetMenuPadNav, syncMenuPadNav,
+  type MenuButton, type MenuPadNav } from "../ui/menu";
 import { OptionsMenu } from "../ui/options-menu";
-import { allActionsReleased, readGamepadMoveActions, type ActionState } from "../input/InputState";
+import { readGamepadMoveActions, type ActionState } from "../input/InputState";
 import { readSceneGamepad } from "../input/Gamepad";
 
 interface TitleData { seed?: number; debug?: boolean }
@@ -556,8 +557,8 @@ export class Title extends Phaser.Scene {
   private nav: MenuPadNav = freshMenuPadNav();
   /** Erst nach einem Loslassen aller Pad-Aktionen wieder Eingaben annehmen. */
   private padArmed = false;
-  /** Gehaltene Aktionen im Confirm-Frame (verhindert Doppel-Trigger beim Öffnen). */
-  private openHeld: ActionState | null = null;
+  /** Gehaltene Aktionen des letzten Frames (Priming beim Öffnen von Optionen). */
+  private lastHeld: ActionState = readGamepadMoveActions(null);
 
   constructor() { super("title"); }
 
@@ -569,6 +570,7 @@ export class Title extends Phaser.Scene {
   create(): void {
     this.started = false;
     resetMenuPadNav(this.nav);
+    this.lastHeld = readGamepadMoveActions(null);
     this.padArmed = false;
     this.buttons = [];
     const W = GAME_WIDTH;
@@ -696,10 +698,17 @@ export class Title extends Phaser.Scene {
     if (this.started) return;
     const snap = readSceneGamepad(this);
     const held = readGamepadMoveActions(snap);
+    this.lastHeld = held;
     const now = performance.now();
     if (!this.padArmed) {
       resetMenuPadNav(this.nav);
-      if (allActionsReleased(held)) this.padArmed = true;
+      // Gate nur ueber Knoepfe/D-Pad: Achsen-Drift darf die Szene nicht blind
+      // machen; eine beim Wechsel gehaltene Richtung wird geprimed (kein
+      // Sofort-Schritt), der Repeat laeuft danach normal.
+      if (menuPadArmReady(snap)) {
+        this.padArmed = true;
+        primeMenuPadNav(this.nav, held, now);
+      }
       return;
     }
     if (this.options.visible) {
@@ -713,10 +722,7 @@ export class Title extends Phaser.Scene {
     if (action === null) return;
     const delta = menuPadFocusDelta(action);
     if (delta !== null) { this.focus.moveFocus(delta); return; }
-    if (action === "confirm") {
-      this.openHeld = held;
-      try { this.focus.confirm(); } finally { this.openHeld = null; }
-    }
+    if (action === "confirm") this.focus.confirm();
     // "back": der Titel hat kein Elternmenü — bewusst no-op (Aktion verbraucht).
   }
 
@@ -737,8 +743,9 @@ export class Title extends Phaser.Scene {
   }
 
   private openOptions(): void {
-    // Beim Öffnen per A ist A noch gehalten → Flanke verbraucht (kein Doppel).
-    this.options.open(this.openHeld ?? undefined);
+    // Immer den aktuellen Held-Zustand primen: auch beim Öffnen per Maus/O darf
+    // ein gehaltenes A/B keine Zeile schalten bzw. das Overlay sofort schließen.
+    this.options.open(this.lastHeld);
   }
 
   private openCredits(): void {
