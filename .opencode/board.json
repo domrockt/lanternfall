@@ -51796,10 +51796,15 @@
           "at": "2026-12-01T16:41:50Z",
           "by": "build",
           "text": "backlog → review: Commit 7ab853fbb: kein Einbau noetig (keine Art fehlt); Guard-Test d92dd685d pinnt Dichte-Tabelle/Abdeckung/Determinismus; Draw-Calls +0 strukturell (ein flaches Instanz-Mesh)."
+        },
+        {
+          "at": "2026-12-01T17:04:17Z",
+          "by": "build",
+          "text": "Reviewer PASS (mit Auflagen, eingearbeitet in b136049be): puddle im Vertrag, Determinismus-Test nicht tautologisch, DetailLayer-Inventur-Aequivalenz; Test 5/5 gruen."
         }
       ],
       "created": "2026-12-01T16:20:08Z",
-      "updated": "2026-12-01T16:41:50Z"
+      "updated": "2026-12-01T17:04:17Z"
     },
     {
       "id": 32917,
@@ -51812,36 +51817,57 @@
           "at": "2026-12-01T16:41:50Z",
           "by": "build",
           "text": "backlog → review: Commits 623fc1189 + ffc05d762: 9->9 Draw-Calls, 77844 Tris, p95 0,30/0,20 ms, 0 JS-Fehler, Mesa Intel, 6/6 PNG sha256-gleich; Attributions-Beleg 1380 px ohne Gras-Schicht."
+        },
+        {
+          "at": "2026-12-01T17:04:17Z",
+          "by": "build",
+          "text": "Reviewer PASS (Nits eingearbeitet in 867313f05): tote p95()-Fn entfernt, Guard bei 0 aufrechten Meshes; Probe-Lauf --label final pass=true."
         }
       ],
       "created": "2026-12-01T16:20:08Z",
-      "updated": "2026-12-01T16:41:50Z"
+      "updated": "2026-12-01T17:04:17Z"
     },
     {
       "id": 32918,
       "title": "m11-render3d-nahband-decals K4: Sicht-Abnahme Nahband (art-director)",
       "description": "4x-Crop Nahband + Spiel-Kamera-Shot, art-director (skill scene-review-vs-target) gegen ZIELBILD-Boden >= 4/5: mehr Struktur im Nahband, keine Sprenkel-Wirkung, keine harten Rechteck-Kanten, Palette aus dem Bestand. AK: AD-Urteil schriftlich + Abnahme-PNGs in shots/abnahme/.",
-      "column": "doing",
+      "column": "blocked",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-01T16:41:26Z",
           "by": "build",
           "text": "backlog → doing: Sicht-Abnahme Nahband: AD gegen ZIELBILD-Boden auf Abnahme-Shots (4x-Crop, game 640/1280, Realszene)."
+        },
+        {
+          "at": "2026-12-01T16:56:26Z",
+          "by": "build",
+          "text": "doing → blocked: Commit 0f6c1bf23: art-director FAIL 2/5 (Struktur 2, Sprenkel 1, Kanten 2, Palette 2). Kein in-Scope-Hebel: DETAIL_FRAG ohne Lichtterm (details.ts:640ff.) + Dichte/Varianten liegen in assets/world/detail-set.ts (fremder Claim). Folgekarte #32920, Bedarf requests.md 16:45Z."
         }
       ],
       "created": "2026-12-01T16:20:08Z",
-      "updated": "2026-12-01T16:41:26Z"
+      "updated": "2026-12-01T16:56:26Z"
     },
     {
       "id": 32919,
       "title": "m11-render3d-nahband-decals K5: Lane-Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-nahband-decals.md: Inventar (K0), eingebaute Arten (K1/K2), Zahlen (K3), AD-Urteil (K4), offene Arten als Resthebel. AK: Doku committed, .lane-done mit 5-10 Zeilen + Messwerten, git status --ignored sauber.",
-      "column": "backlog",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T16:56:26Z",
+          "by": "build",
+          "text": "backlog → review: Commit 6ecb8b237: Lane-Doku komplett (K0-K5, Belege, Resthebel) + .lane-done; tsc/build rc=0, Suite 5718/5718."
+        },
+        {
+          "at": "2026-12-01T17:04:17Z",
+          "by": "build",
+          "text": "Reviewer PASS: Doku auf 5/5-Bildvergleich + p95-Lastabhaengigkeit korrigiert (4533acc67); .lane-done aktuell."
+        }
+      ],
       "created": "2026-12-01T16:20:08Z",
-      "updated": "2026-12-01T16:20:08Z"
+      "updated": "2026-12-01T17:04:17Z"
     },
     {
       "id": 32920,
