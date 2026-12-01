@@ -158,3 +158,26 @@ zwischen zwei Frames) — deshalb ist der Ist-Versatz exakt
   dieser Lane angefasst; Beleg: alle drei K5-Shots.
 - Die x-Achse ist am Schirm gespiegelt (Kamera bei −z, `hero.ts:63`): Tasten
   und Drag sind entsprechend gedreht, damit „rechts" auch rechts heißt.
+
+## Ergebnis
+
+Der Spieler im Bind-Entry (`?sim=bind`, `combatMode "player"`) ist ab jetzt
+steuerbar: WASD/Pfeile (Zustand, kein Flanken-Trigger) und Maus-/Touch-Drag
+ab dem Spielfeld laufen in EINEN Kanal (`setPlayerInput`), Tempo aus der
+Charakter-SSOT, Welt-Clamp wie bisher. Ohne Eingabe ist alles bitgleich zum
+alten Bot-Pfad (K0-Pin: Position nach 600 Ticks exakt, Browser-Beleg Δ 0 px).
+
+- K1 `simSource.ts`: `normalizePlayerInput` (Deadzone 0,2, stetige Magnitude,
+  NaN→0, Klemme 1), `setPlayerInput`, Übernahme-Latch, Tempo =
+  `CHARACTERS[…].speed`; Bot-Zweig unverändert.
+- K2 `main.ts`: `playerAxesFromKeys`, `pointerAxesFromClient`,
+  `isPlayerMoveKey`, Listener (keydown/keyup/blur/pointerdown/move/up/cancel),
+  Frame-Gate (Panel offen ⇒ 0), Beleg-Hook `__lf3d.projectToScreen`.
+- K3 Determinismus: gleiche Eingabefolge + Seed ⇒ bitgleich; Wellen-RNG
+  eingabeunabhängig.
+- K4 Erhalt: tsc/build rc=0, 5967/5967 Tests grün (552 Dateien).
+- K5 Probe: alle 6 Checks PASS (Tabelle oben), 0 JS-Fehler, Mesa RPL-S.
+- K6: dieser Abschnitt + `.lane-done`.
+
+Commit-Kette: `685bd8151` (K0) → `bb1510a16` (K1) → `4ce8818c3` (K2+Latch) →
+`9f35bbc28` (K3) → `267f9bf10` (K4) → `1cb517ef1` (K5).
