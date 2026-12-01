@@ -1,11 +1,14 @@
 # Lane m11-assets-zellframing-hoehe-top6 — Zell-Framing-Nebenwirkung beheben
 
-**Ziel:** Die Figuren der 6 bereits gemergten Typen (banshee, skeleton, scarecrow, cultist,
-bogzombie, golem) sind seit dem Neu-Crop (`m11-assets-zellframing-top6`, 02:52Z) zu klein:
-der Inhalt fuellt nur ~80–86 von 96 Zellenpixeln, das Billboard haengt aber weiter an der vollen
-Zelle → derselbe `worldHeightM` rendert eine ~10–25 % kleinere Figur. Diese Lane stellt die
-Soll-Welthoehe daten-only in `sheet.json` (`worldHeightM`) wieder her. Kein Shader-, kein
-Billboard-Code, keine Atlas-Pixel.
+**Ziel (Briefing-Wortlaut vom Lane-Start):** Die Figuren der 6 bereits gemergten Typen
+(banshee, skeleton, scarecrow, cultist, bogzombie, golem) waren seit dem Neu-Crop
+(`m11-assets-zellframing-top6`, 02:52Z) zu klein, **solange die Zellfuellung nicht
+kompensiert wurde**: der Inhalt fuellt nur ~80–86 von 96 Zellenpixeln, ein an der vollen Zelle
+haengendes Billboard rendert dann eine ~10–25 % kleinere Figur. Diese Lane stellte die
+Soll-Welthoehe zunaechst daten-only in `sheet.json` (`worldHeightM`) wieder her — **das wurde
+zurueckgenommen** (K2), weil der Renderer die Kompensation selbst uebernimmt (gemergt mit
+`7f8ce392`; siehe Korrektur-Abschnitt am Ende). Kein Shader-, kein Billboard-Code, keine
+Atlas-Pixel in dieser Lane.
 
 **Hebel:** `worldHeightM_neu = round3(worldHeightM_alt * 96 / contentH)`, mit
 `contentH` = Median der Alpha-BBox-Hoehen (alpha >= 8) aller 16 Zellen (96 px, 4x4).
@@ -14,6 +17,18 @@ Kein Hochskalieren bei `contentH >= 92` (Zelle praktisch voll).
 **Werkzeug:** `node scripts/m11-zellframing-hoehe.mjs --probe` (Tabelle + JSON-Beleg, schreibt
 nichts) / `--apply` (schreibt nur den Key `worldHeightM` in die 6 `sheet.json`).
 Belege: `~/games/.evidence/m11-assets-zellframing-hoehe-top6/probe.json` bzw. `after.json`.
+
+> **Korrektur 2026-12-01 (Doku gegen den gemergten Stand):** Drei Aussagen dieser Doku
+> waren nach dem Merge der Klassenband-Lane (`7f8ce392`) falsch:
+> (1) „Figuren 15–24 % zu klein“ beschreibt einen **Messstand vor dem Merge**, dessen Pfad
+> (`setInstanceOverride` mit explizitem `h`) die Füllungs-Kompensation umgeht — auf main ist
+> die Kompensation aktiv, die Silhouette ist ~+6 % über der Soll-Welthöhe (gewollt);
+> (2) die Testdatei hat **31** Tests (1 + 6×5), nicht 37;
+> (3) die „Ziel-Quad-Höhen“-Tabellen sind gegen den gemergten Renderer ungültig und würden
+> doppelt kompensieren — sie sind unten gestrichen.
+> Belegstellen je Aussage im Abschnitt **„Korrektur 2026-12-01“** am Ende der Datei.
+> **Weiter gültig:** `sheet.json` ist nicht der Renderpfad (K2), und die PNG-/BBox-Messung per
+> ImageMagick ist als zweite Implementierung unabhängig bestätigt (K1-Gegenprobe).
 
 ## K1 Baseline (2026-12-01)
 
@@ -28,8 +43,9 @@ Gemessen mit `--probe` auf dem Lane-Branch (Atlas 384x384, cellPx 96, 16/16 Zell
 | bogzombie | 80.0 | 77–84 | 1.2000 | 1.05 | 0.875 | 1.05 | 1.260 |
 | golem     | 81.5 | 74–85 | 1.1779 | 1.60 | 1.358 | 1.60 | 1.885 |
 
-„Figur ist“ = `worldHeightM_alt * contentH / cellPx` (Billboard haengt an der vollen Zelle) —
-also der aktuell sichtbare Ist-Zustand; „Figur soll“ = `worldHeightM_alt`, die Welthoehe, die
+„Figur ist“ = `worldHeightM_alt * contentH / cellPx` (Billboard haengt an der vollen Zelle **ohne**
+Füllungs-Kompensation) — also die Rechnung fuer den Stand **vor** dem Merge von `7f8ce392`,
+nicht der heutige Ist-Stand auf main; „Figur soll“ = `worldHeightM_alt`, die Welthoehe, die
 das Sheet vor dem Crop bedeutete.
 
 Gegenprobe (zweite Implementierung, unabhaengig): ImageMagick `convert … -crop 96x96 -alpha
@@ -56,9 +72,12 @@ Roh-Beleg (JSON des Skripts, `--probe`):
 }
 ```
 
-**Befund K1:** Alle 6 Typen liegen mit `contentH` 77–83 deutlich unter der vollen Zelle; die
-sichtbare Figur ist aktuell 12–17 % zu klein (Figur ist 0,875–1,358 m statt 1,05–1,6 m).
-`contentH >= 92` tritt bei keinem Typ auf → alle 6 werden kompensiert. `worldHeightM` wurde in
+**Befund K1:** Alle 6 Typen liegen mit `contentH` 77–83 deutlich unter der vollen Zelle. Wuerde
+das Billboard an der vollen Zelle haengen **und die Fuellung nicht kompensieren** (Stand vor
+`7f8ce392`), waere die Figur 12–17 % zu klein (Figur ist 0,875–1,358 m statt 1,05–1,6 m).
+Der gemergte Renderer kompensiert die Fuellung jedoch selbst (Korrektur-Abschnitt), d. h. die
+Rechnung dieser Spalte ist der **Vorher-Stand**, kein Ist-Stand. `contentH >= 92` tritt bei
+keinem Typ auf → alle 6 werden vom Renderer kompensiert. `worldHeightM` wurde in
 der Git-Historie dieser Sheets noch nie geaendert (je 1 Treffer in `git log -S`), es gibt also
 keine Vorkompensation, die doppelt wirken koennte.
 
@@ -78,10 +97,11 @@ kompensiert) wurde nach Quellenpruefung **wieder zurueckgenommen**. Belege:
    angewendeten Wert schlaegt er fehl (`expected 1.288 to be close to 1.1`), d. h. `worldHeightM`
    ist semantisch die **Soll-Welthoehe der Figur** (= Klassen-heightM), nicht die Hoehe der
    Atlas-Zelle.
-3. **Die Kompensation ist bereits in Arbeit — in der Renderer-Lane**
-   `m11-render3d-gegner-klassenband` (`src/render3d/billboards.ts`, fremder Claim): deren K2
+3. **Die Kompensation ist in der Renderer-Lane
+   `m11-render3d-gegner-klassenband` entstanden und mit `7f8ce392` gemergt**: deren K2
    misst die Alpha-BBox-Fuellung je Atlas-Block (`contentFill`) und skaliert die Quad-Hoehe
-   `enemyBillboardHeightM(classHeightM, contentFill) = classHeightM * Faktor / fill`. Das ist
+   `enemyBillboardHeightM(classHeightM, contentFill) = 1,06 * classHeightM / fill`
+   (`src/render3d/billboards.ts:531`, `:546-551`, Aufrufstelle `:1195`). Das ist
    **genau derselbe Faktor** `96/contentH` wie hier — nur an der richtigen Stelle
    (Billboard-Scale) und mit `classHeightM` als sichtbarer Soll-Hoehe.
 4. **Doppelkompensation:** Beide Aenderungen zusammen ergaeben fuer skeleton
@@ -93,26 +113,26 @@ kompensiert) wurde nach Quellenpruefung **wieder zurueckgenommen**. Belege:
 (K3), der Datenseite, Renderer-Klasse und Zellfuellung zusammenhaelt, damit ein erneuter
 Atlas-Re-Crop nicht unbemerkt wieder eine zu kleine Figur erzeugt.
 
-**Uebergebene Soll-Quad-Hoehen** (= `worldHeightM * 96 / contentH`, fuer die Renderer-Lane):
+**Uebergebene Soll-Quad-Hoehen — GESTRICHEN (2026-12-01).** Hier stand eine Tabelle
+`worldHeightM * 96 / contentH` (1,449 / 1,371 / 1,504 / 1,288 / 1,260 / 1,885 m). Sie ist gegen
+den gemergten Renderer **ungueltig**: der rechnet seit `7f8ce392` selbst
+`Quad = 1,06 * classHeightM / contentFill` (`src/render3d/billboards.ts:531`, `:546-551`,
+`:1195`). Wer die Tabelle zusaetzlich anwendet, kompensiert doppelt (skeleton: 1,371 m Quad
+auf ein bereits kompensiertes 1,454-m-Quad → sichtbar 1,75 m statt ~1,17 m). Verbindlich ist:
+**Quad = 1,06 × Klassenhoehe / Fuellung, sichtbare Silhouette = 1,06 × Klassenhoehe** — der
++6-%-Huellkurven-Faktor ist gewollt (Zielmitte des Klassenbands), kein Fehler
+(`tests/render3d-gegner-klassenband.test.ts:126` pinnt die Kette).
 
-| Typ | Soll-Welthoehe (data) | contentH | benoetigte Quad-Hoehe |
-|---|---|---|---|
-| banshee   | 1.20 | 79.5 | 1.449 |
-| skeleton  | 1.10 | 77.0 | 1.371 |
-| scarecrow | 1.30 | 83.0 | 1.504 |
-| cultist   | 1.10 | 82.0 | 1.288 |
-| bogzombie | 1.05 | 80.0 | 1.260 |
-| golem     | 1.60 | 81.5 | 1.885 |
-
-`node scripts/m11-zellframing-hoehe.mjs --probe` liefert die Tabelle weiterhin; `--apply`
+`node scripts/m11-zellframing-hoehe.mjs --probe` liefert die contentH-Tabelle weiterhin; `--apply`
 bleibt als Notfall-Hebel im Werkzeug (dann darf die Renderer-Seite die Fuellung NICHT
 zusaetzlich kompensieren), ist auf diesem Branch aber **nicht** angewendet. Der Daten-Diff
 dieser Lane ist damit 0 Zeilen.
 
 ## K3 Unit-Test: Guard fuer Daten ↔ Renderer ↔ Zellfuellung (2026-12-01)
 
-`tests/render3d-zellframing-hoehe-top6.test.ts` — 37 Tests, `npx vitest run …` gruen,
-`npx tsc --noEmit` sauber. Der Test pinnt den **Zusammenhang** statt einer Wert-Aenderung:
+`tests/render3d-zellframing-hoehe-top6.test.ts` — **31 Tests** (1 Sammel-Test „deckt genau die
+6 Lane-Typen ab“ + 5 Pruefungen je Typ = 1 + 6×5; `npx vitest run …` → `Tests 31 passed (31)`,
+rc=0), `npx tsc --noEmit` sauber. Der Test pinnt den **Zusammenhang** statt einer Wert-Aenderung:
 
 - Baseline-Kopie im Testfile (`BASELINE`: Soll-Welthoehe + contentH aus der K1-Probe) —
   kein Selbstbezug.
@@ -134,7 +154,20 @@ Das Skript exportiert `messeTyp()` und `cli()`; die CLI laeuft nur bei direktem 
 Nebenwirkungen. **Hinweis:** `--apply` ist nicht idempotent (ein zweiter Lauf wuerde doppelt
 kompensieren) — Eingabe ist immer der unkompensierte Stand.
 
-## K4 In-Game-Beleg (2026-12-01)
+## K4 In-Game-Beleg (2026-12-01) — **Messstand VOR Merge `7f8ce392`, Messpfad umgeht den Kompensationspfad**
+
+> **Wichtig (Korrektur 2026-12-01):** Dieser Abschnitt beschreibt einen Messlauf auf einem
+> dist-Build **vor** dem Merge der Klassenband-Lane. Der Messpfad setzt die Figur mit
+> explizitem `h = Soll` ueber `setInstanceOverride` (`src/render3d/billboards.ts:1019`,
+> angewandt `:1395`); `billboardHeightFor` gibt bei gesetztem `h` sofort zurueck (`:1192`) und
+> **ueberspringt** damit `enemyBillboardHeightM` (`:1195`). Gemessen wurde also ein Quad in
+> Hoehe der Soll-Welthoehe, ohne Fuellungs-Kompensation (Skript: `h` = `worldHeightMAlt`,
+> `scripts/m11-zellframing-hoehe.mjs:254` / `:371`). Die Zahlen −15 … −24 % sind daher der
+> **Vorher-Stand vor dem Merge**, nicht der heutige Ist-Stand von main. Auf main ist die
+> Kompensation aktiv: Quad = `1,06 * classHeightM / contentFill`, sichtbare Silhouette =
+> `1,06 * classHeightM` (also ~+6 % ueber der Soll-Welthoehe, gewollt) — s. Abschnitt
+> „Korrektur 2026-12-01“. Die alten Spalten „Quad Briefing-Formel“ / „Quad kalibriert“ und die
+> daraus gebaute Ziel-Quad-Tabelle sind **gestrichen** (sie wuerden doppelt kompensieren).
 
 `node scripts/m11-zellframing-hoehe.mjs --ingame` — echter Renderpfad (`?res=host&sim=bind`,
 1280x720, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, **0 JS-Fehler**).
@@ -147,45 +180,41 @@ Beleg-JSON: `~/games/.evidence/m11-assets-zellframing-hoehe-top6/ingame.json`,
 Einzel-Shots `ingame-<typ>-{vorher,nachher,nachher-sheet,fein}.png`, Szene-Shots
 `ingame-szene-{vorher,nachher,sim}.png`. Kontaktbogen: `shots/abnahme/m11-zellframing-hoehe-top6-kontaktbogen.png`.
 
-| Typ | Soll | Figur VORHER (Quad=Soll) | Delta | Quad Briefing-Formel | Figur | Delta | Quad kalibriert | Figur NACHHER | Delta |
-|---|---|---|---|---|---|---|---|---|---|
-| banshee | 1.2 | 0.96 | −20.22 % | 1.449 | 1.16 | −3.60 % | 1.531 | 1.23 | +2.12 % |
-| skeleton | 1.1 | 0.87 | −21.03 % | 1.371 | 1.07 | −2.86 % | 1.433 | 1.12 | +1.39 % |
-| scarecrow | 1.3 | 1.09 | −16.08 % | 1.504 | 1.27 | −2.44 % | 1.533 | 1.29 | −0.44 % |
-| cultist | 1.1 | 0.91 | −16.86 % | 1.288 | 1.07 | −2.62 % | 1.330 | 1.10 | −0.36 % |
-| bogzombie | 1.05 | 0.89 | −14.97 % | 1.260 | 1.07 | +2.10 % | 1.233 | 1.05 | +0.30 % |
-| golem | 1.6 | 1.22 | −23.98 % | 1.885 | 1.43 | −10.48 % | 2.073 | 1.58 | −0.97 % |
+Historische Messung (Bypass-Pfad, Quad = Soll, also ohne Fuellungs-Kompensation):
 
-**Befund:** Im heutigen Renderpfad ist die sichtbare Figur **15–24 % zu klein** (0,87 m statt
-1,10 m … 1,22 m statt 1,60 m) — genau die Zellfuellung, die beim Neu-Crop verloren ging.
-Die *gemessene* Fuellung im Render ist 0,760–0,850 (banshee 0,798 / skeleton 0,790 /
-scarecrow 0,839 / cultist 0,831 / bogzombie 0,850 / golem 0,760) und liegt damit systematisch
-etwas unter der Fuellung des Sheet-Atlasses (0,802–0,865): im kombinierten Atlas und im
-Alpha-Test des Shaders geht an den Kanten noch etwas verloren.
-
-**Ziel-Quad-Hoehen fuer die Renderer-Lane** (aus der gemessenen Render-Fuellung, damit die
-Silhouette exakt die Soll-Welthoehe trifft — Toleranz erfuellt: −0,4 … +2,1 %):
-
-| Typ | Soll | Ziel-Quad (kalibriert) | Faktor vs. Soll |
+| Typ | Soll | Figur gemessen (Quad=Soll) | Delta |
 |---|---|---|---|
-| banshee | 1.20 | 1.531 | 1.276 |
-| skeleton | 1.10 | 1.433 | 1.303 |
-| scarecrow | 1.30 | 1.533 | 1.179 |
-| cultist | 1.10 | 1.330 | 1.209 |
-| bogzombie | 1.05 | 1.233 | 1.174 |
-| golem | 1.60 | 2.073 | 1.296 |
+| banshee | 1.2 | 0.96 | −20.22 % |
+| skeleton | 1.1 | 0.87 | −21.03 % |
+| scarecrow | 1.3 | 1.09 | −16.08 % |
+| cultist | 1.1 | 0.91 | −16.86 % |
+| bogzombie | 1.05 | 0.89 | −14.97 % |
+| golem | 1.6 | 1.22 | −23.98 % |
 
-Die Briefing-Formel `Soll * 96/contentH` (Sheet-Median) trifft es bis auf golem (−10,5 %) schon
-gut (−3,6 … +2,1 %); der Unterschied kommt daher, dass `contentH` ein Median ueber alle 16
-Zellen ist, waehrend im Frame nur Zelle (0,0) zu sehen ist und der Atlas/Alpha-Test die Kanten
-zusaetzlich beschneidet. **Empfehlung an `m11-render3d-gegner-klassenband`:** Fuellung am
-*gerenderten* Block messen (nicht am Sheet-Median) und den Faktor pro Klasse kalibrieren; die
-Spalte „Ziel-Quad" ist die direkt verwendbare Zahl.
+**Befund (Stand vor `7f8ce392`):** Mit einem Quad in Hoehe der Soll-Welthoehe und ohne
+Kompensation ist die sichtbare Figur −15 … −24 % zu klein (0,87 m statt 1,10 m … 1,22 m statt
+1,60 m). Genau diesen Verlust behebt die Klassenband-Lane im Renderer:
+`enemyBillboardHeightM(classHeightM, contentFill) = 1,06 * classHeightM / fill`
+(`src/render3d/billboards.ts:546-551`), gepinnt in
+`tests/render3d-gegner-klassenband.test.ts:126` („Sichtbarer Anteil = Quad × Fuellung =
+Huellkurve“). Die im Bypass gemessene Render-Fuellung ist 0,760–0,850 (banshee 0,798 /
+skeleton 0,790 / scarecrow 0,839 / cultist 0,831 / bogzombie 0,850 / golem 0,760) und liegt
+systematisch etwas unter der Fuellung des Sheet-Atlasses (0,802–0,865): im kombinierten Atlas
+und im Alpha-Test des Shaders geht an den Kanten noch etwas verloren — deshalb kompensiert der
+Renderer mit der **gemessenen** `contentFill`, nicht mit dem Sheet-Median.
 
-**Abnahme K4:** Silhouette trifft die Soll-Welthoehe ±5 % (max. Abweichung 2,12 %, 6/6 PASS),
-Vorher-Zustand messbar zu klein (−15 … −24 %), iGPU-Renderer, 0 JS-Fehler, Kontaktbogen
-`shots/abnahme/m11-zellframing-hoehe-top6-kontaktbogen.png` (je Typ links Quad=Soll, rechts
-kalibriert).
+**Ziel-Quad-Hoehen: GESTRICHEN (2026-12-01).** Die frueher hier stehende Tabelle (kalibrierte
+Quads 1,531 / 1,433 / 1,533 / 1,330 / 1,233 / 2,073 m) ist gegen den gemergten Renderer
+**ungueltig**. Verbindlich ist die Formel des Renderers: **`1,06 * classHeightM / fill`,
+sichtbare Huellkurve = `1,06 * classHeightM`** — der +6-%-Faktor
+(`ENEMY_ENVELOPE_TARGET_FACTOR`, `billboards.ts:531`) ist gewollt. Kein Nachkalibrieren, kein
+Daten-Aufschlag.
+
+**Abnahme K4 (Stand vor dem Merge):** im Bypass-Pfad war die Figur −15 … −24 % zu klein belegt,
+iGPU-Renderer, 0 JS-Fehler, Kontaktbogen
+`shots/abnahme/m11-zellframing-hoehe-top6-kontaktbogen.png`. Der Bogen zeigt die
+Groessenwirkung der Kompensation als Bild; er belegt **nicht**, dass main vor dem Merge zu
+kleine Figuren hatte — die Zahlen stammen aus dem Bypass-Pfad.
 
 Hinweis zur Messung: im isolierten Frame bleibt der Held sichtbar (er haengt nicht am
 Billboard-Mesh); die BBox wird deshalb um die projizierte Figur gecroppt, der Held liegt
@@ -194,17 +223,19 @@ kollabierten die Messungen ab dem zweiten Typ (Debug-Hook-Zustand), deshalb der 
 
 ## K5 Bilanz + Uebergabe (2026-12-01)
 
-**Ergebnis in einem Satz:** Die Zell-Framing-Nebenwirkung ist belegt und quantifiziert
-(Figuren 15–24 % zu klein), sie sitzt aber **nicht in den Daten**, sondern im Billboard-Scale —
-die hier gebaute Faktortabelle und der Guard-Test liefern der Renderer-Lane alles, was fuer den
-Fix noetig ist. Ein Daten-Fix wurde bewusst **nicht** angewendet (sonst Doppelkompensation).
+**Ergebnis in einem Satz (korrigiert 2026-12-01):** Die Zell-Framing-Nebenwirkung war real —
+solange die Füllung nicht kompensiert wurde, rendete die Figur 15–24 % zu klein (Messstand vor
+Merge `7f8ce392`, Bypass-Pfad). Sie sitzt **nicht in den Daten**, sondern im Billboard-Scale;
+die dort gemergte Kompensation (`1,06 * classHeightM / contentFill`) behebt sie — d. h. auf
+main ist die sichtbare Hüllkurve absichtlich ~+6 % über der Soll-Welthöhe, **nicht** 15–24 %
+zu klein. Ein Daten-Fix wurde bewusst **nicht** angewendet (sonst Doppelkompensation).
 
 **Was geliefert ist**
 
 | Artefakt | Zweck | Beleg |
 |---|---|---|
 | `scripts/m11-zellframing-hoehe.mjs` | `--probe` (contentH/Faktor je Typ, JSON-Beleg), `--apply` (Notfall-Hebel, ungenutzt), `--ingame` (In-Game-Silhouette vorher/nachher, 1280x720) | `probe.json`, `ingame.json` in `~/games/.evidence/m11-assets-zellframing-hoehe-top6/` |
-| `tests/render3d-zellframing-hoehe-top6.test.ts` | Guard: Daten-Soll-Hoehe == Renderer-Klasse, contentH/Faktor ±0,5 %, Quad ≥ Soll, 13 Keys + Rest-SHA | 37 Tests gruen, `tsc` sauber |
+| `tests/render3d-zellframing-hoehe-top6.test.ts` | Guard: Daten-Soll-Hoehe == Renderer-Klasse, contentH/Faktor ±0,5 %, Quad ≥ Soll, 13 Keys + Rest-SHA | **31 Tests** gruen (1 + 6×5), `tsc` sauber |
 | `shots/abnahme/m11-zellframing-hoehe-top6-kontaktbogen.png` | 6 Typen vorher/kalibriert im echten Render | 3x nearest, Labels mit Messwerten |
 | Lane-Doku (diese Datei) | Befund, Zahlen, Uebergabe | – |
 
@@ -212,53 +243,45 @@ Fix noetig ist. Ein Daten-Fix wurde bewusst **nicht** angewendet (sonst Doppelko
 
 - Kein `worldHeightM`-Diff: `sheet.json` wird zur Laufzeit nicht gelesen; die Werte sind die
   Soll-Welthoehen und bleiben unveraendert (Diff = 0 Zeilen). Details im K2-Abschnitt.
-- Kein Renderer-Fix: `src/render3d/billboards.ts` ist fremd geclaimt
-  (`m11-render3d-gegner-klassenband`, dort laeuft die Fuellungs-Kompensation bereits).
-- **Offener Punkt:** Die Wirkung im Spiel tritt erst mit dem Merge von
-  `m11-render3d-gegner-klassenband` ein. Bis dahin rendert das Spiel die Figuren weiter
-  15–24 % zu klein.
+- Kein Renderer-Fix hier: `src/render3d/billboards.ts` war fremd geclaimt
+  (`m11-render3d-gegner-klassenband`); die Fuellungs-Kompensation ist dort entstanden und mit
+  `7f8ce392` gemergt (`enemyBillboardHeightM`, `billboards.ts:546-551`).
+- **Kein offener Punkt mehr (korrigiert 2026-12-01):** Die Wirkung ist mit `7f8ce392` im Spiel
+  — die Figuren sind auf main **nicht** mehr 15–24 % zu klein.
 
-**Uebergabe an `m11-render3d-gegner-klassenband`** (Ziel-Quad-Hoehen, gemessen, nicht gerechnet):
-
-| Typ | Soll-Welthoehe | Ziel-Quad | Faktor |
-|---|---|---|---|
-| banshee | 1.20 m | 1.531 m | 1.276 |
-| skeleton | 1.10 m | 1.433 m | 1.303 |
-| scarecrow | 1.30 m | 1.533 m | 1.179 |
-| cultist | 1.10 m | 1.330 m | 1.209 |
-| bogzombie | 1.05 m | 1.233 m | 1.174 |
-| golem | 1.60 m | 2.073 m | 1.296 |
-
-Zwei Fallstricke, die dort zu beachten sind:
-1. `contentFill` **am gerenderten Block** kalibrieren, nicht am Sheet-Median (`96/contentH`
-   liegt 3–10 % zu niedrig; golem −10,5 %). Grund: Median ueber 16 Zellen ≠ sichtbare Zelle
-   (0,0), plus Alpha-Test/AA an den Kanten.
-2. Kein zusaetzlicher Daten-Aufschlag: `worldHeightM` muss die **sichtbare** Soll-Hoehe bleiben,
-   sonst verdoppelt sich der Faktor.
+**Uebergabe an `m11-render3d-gegner-klassenband` — erledigt, Tabelle GESTRICHEN (2026-12-01).**
+Die hier gestandene Ziel-Quad-Tabelle (1,531 / 1,433 / 1,533 / 1,330 / 1,233 / 2,073 m) ist
+gegen den gemergten Renderer **ungueltig** — die Lane hat die Kompensation selbst gebaut und
+gemergt, ein Nachziehen dieser Zahlen wuerde doppelt kompensieren. Verbindlich:
+`Quad = 1,06 * classHeightM / contentFill`, sichtbare Huellkurve `= 1,06 * classHeightM`
+(`billboards.ts:531`, `:546-551`, `:1195`; `tests/render3d-gegner-klassenband.test.ts:126`).
 
 **Hinweis fuer die 15 noch offenen Typen** (`m11-assets-zellframing-rest-a/-b`: abom, lich,
 voidcaller, bat, reaper_bat, ghoul, imp, gargoyle, bog_rat, witchling, crow, harpy, knight,
 wraith, spider): nach ihrem Merge dasselbe Vorgehen —
-`node scripts/m11-zellframing-hoehe.mjs --probe` fuer die contentH-Tabelle und
-`--ingame` fuer die kalibrierten Ziel-Quads; `TYPEN` im Skript dafuer erweitern. Diese Lane hat
-die fremden Typen bewusst nicht angefasst (Claim).
+`node scripts/m11-zellframing-hoehe.mjs --probe` fuer die contentH-Tabelle; die Hoehe regelt der
+Renderer selbst (`1,06 * classHeightM / contentFill`), ein Daten-Aufschlag ist **nicht** noetig.
+`--ingame` mit explizitem `h` misst nur den Bypass-Pfad (ohne Kompensation) und taugt nicht als
+Ist-Stand-Beleg. `TYPEN` im Skript dafuer erweitern. Diese Lane hat die fremden Typen bewusst
+nicht angefasst (Claim).
 
 **Abnahme-Checkliste**
 
 | Kriterium | Status | Beleg |
 |---|---|---|
 | `worldHeightM`-Diff nur die 6 Sheets, sonst byte-gleich | erfuellt (Diff = 0 Zeilen, weil Daten nicht die Wirkstelle sind — begruendet) | K2-Abschnitt, `git diff` |
-| Faktor je Typ = 96/contentH (Toleranz 0,5 %) | erfuellt (Test pinnt Faktor je Typ) | 37 Tests gruen |
-| In-Game: Figurhoehe trifft Soll ±5 % | erfuellt **mit kalibriertem Quad** (max. 2,12 %, 6/6) | `ingame.json`, Kontaktbogen |
-| Vorher messbar zu klein, Zahl belegt | erfuellt: −14,97 … −23,98 % | K4-Tabelle |
-| `npx vitest run tests/render3d-zellframing-hoehe-top6.test.ts` gruen, `tsc` sauber | erfuellt | 37/37, rc=0 |
+| Faktor je Typ = 96/contentH (Toleranz 0,5 %) | erfuellt (Test pinnt Faktor je Typ) | **31 Tests** gruen |
+| In-Game: Figurhoehe trifft Soll ±5 % | Zahlen aus dem Bypass-Pfad (h = Soll); fuer den gemergten Renderer **ungueltig**, dort gilt `1,06 * classHeightM` | K4, Korrektur-Abschnitt |
+| Vorher messbar zu klein, Zahl belegt | erfuellt fuer den Stand **vor** `7f8ce392`: −14,97 … −23,98 % | K4-Tabelle |
+| `npx vitest run tests/render3d-zellframing-hoehe-top6.test.ts` gruen, `tsc` sauber | erfuellt | 31/31, rc=0 |
 | `npm test` einmal vor K5 gruen | erfuellt: 503 Dateien / 5150 Tests | `~/tmp/m11-assets-zellframing-hoehe-top6/test.log` |
 | art-director ≥ 4/5 auf dem Kontaktbogen | siehe AD-Abschnitt | AD-Session |
 | Renderer-String + 0 JS-Fehler | erfuellt: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 | `ingame.json` |
 
-**Empfehlung an den Lead:** Die Zielgroesse der Gegner gehoert in die Renderer-Lane (dort laeuft
-sie schon). Diese Lane ist als Mess-/Uebergabe-Lane abgeschlossen; ein erneutes Anwenden der
-Daten-Formel ist schaedlich, solange die Renderer-Lane die Fuellung selbst kompensiert.
+**Empfehlung an den Lead (aktualisiert 2026-12-01):** Die Zielgroesse der Gegner sitzt in der
+Renderer-Lane und ist mit `7f8ce392` gemergt. Diese Lane ist als Mess-/Uebergabe-Lane
+abgeschlossen; ein erneutes Anwenden der Daten-Formel (oder der gestrichenen Ziel-Quad-Tabelle)
+ist schaedlich, weil der Renderer die Fuellung bereits selbst kompensiert.
 
 ## AD-Abnahme (art-director, 2026-12-01)
 
@@ -287,3 +310,82 @@ Asset-/Renderer-Lanes; als Zeile in `~/games/.dispatch/requests.md` gemeldet):
 Fuer diese Lane zaehlt Punkt 1–3/5 nicht als FAIL: das Kontaktbogen-Bild zeigt bewusst nur die
 Groessenfrage (Crops aus dem echten Frame, 3x nearest), die Pixelqualitaet der Sheets ist
 unveraendert und nicht Teil dieses Auftrags.
+
+> **Fussnote zur AD-Abnahme (Doku-Korrektur 2026-12-01):** Die Zahlen im AD-Text
+> („+15–24 %“, „kalibrierte Hoehen 1,05–1,58 m“, Punkt 6 banshee +2,12 % / golem −0,97 %)
+> beziehen sich auf die **Bildpaare des Bypass-Pfads** (Quad = Soll vs. kalibriertes Quad) und
+> sind als Bildurteil gueltig. Sie sind **kein** Ist-Stand von main: dort gilt
+> `Quad = 1,06 * classHeightM / contentFill` (`src/render3d/billboards.ts:531`, `:546-551`).
+> Die AD-Note 4/5 selbst bleibt gueltig (Silhouetten lesbar, Groessenreihenfolge plausibel).
+
+## Korrektur 2026-12-01 — Doku gegen den gemergten Stand
+
+Ausloeser: Korrektur-Meldung 2026-12-01 05:3xZ (Reviewer-FAIL zur gemergten Lane
+#30194-#30198). Drei Aussagen dieser Doku waren nach dem Merge von
+`m11-render3d-gegner-klassenband` (`7f8ce392`) falsch. Jede Ersatzaussage ist unten mit
+Datei:Zeile bzw. Testlauf belegt; alle drei sind im Text oben ersetzt, die alten Tabellen
+sind gestrichen. **Kein Code, kein Test, kein Asset geaendert — nur diese Doku.**
+
+### (1) „Figuren 15–24 % zu klein“ war kein gueltiger Ist-Stand
+
+Der Renderer kompensiert die Zellfuellung bereits:
+
+- `src/render3d/billboards.ts:531` — `export const ENEMY_ENVELOPE_TARGET_FACTOR = 1.06;`
+- `src/render3d/billboards.ts:534-536` — `enemyEnvelopeHeightM(h) = h * 1.06`
+- `src/render3d/billboards.ts:546-551` — `enemyBillboardHeightM(classHeightM, contentFill)
+  = enemyEnvelopeHeightM(classHeightM) / fill` (= `1,06 * classHeightM / fill`)
+- `src/render3d/billboards.ts:1195` — der Produktionspfad ruft genau diese Funktion:
+  `return enemyBillboardHeightM(hClass, this.contentFillForType(type));`
+- `tests/render3d-gegner-klassenband.test.ts:126` — pinnt die Kette
+  („Quad-Hoehe = heightM × 1,06 / Zellfuellung“; „Sichtbarer Anteil = Quad × Fuellung =
+  Huellkurve“), also sichtbare Silhouette = `1,06 × classHeightM`.
+
+Die `--ingame`-Messung lief ueber den Probe-Hook `setInstanceOverride` **mit explizitem
+`h = Soll`** und umging damit genau diesen Pfad:
+
+- `src/render3d/billboards.ts:1019-1020` — `setInstanceOverride` speichert die Liste,
+- `src/render3d/billboards.ts:1395` — `let h = this.billboardHeightFor(type, o.h);`,
+- `src/render3d/billboards.ts:1192` — `if (explicitH !== undefined) return explicitH;`
+  → Rueckgabe **vor** der Kompensation in `:1195`,
+- `scripts/m11-zellframing-hoehe.mjs:254` und `:371` — das Skript uebergibt `h`
+  (aus `worldHeightMAlt`, siehe `:538`) an `setInstanceOverride`.
+
+Ergebnis: Die −15 … −24 % aus K4 sind der **Vorher-Stand vor dem Merge `7f8ce392`** (Quad =
+Soll, ohne Kompensation), nicht der heutige Ist-Stand. Auf main liegt die sichtbare
+Huellkurve bei `1,06 × classHeightM`, also **~+6 %** ueber der Soll-Welthoehe — gewollt
+(Zielmitte des Klassenbands, `billboards.ts:512-530`).
+
+### (2) Testzahl ist 31, nicht 37
+
+`npx vitest run tests/render3d-zellframing-hoehe-top6.test.ts` (2026-12-01, dieser Worktree):
+
+```
+ Test Files  1 passed (1)
+      Tests  31 passed (31)
+   Duration  727ms
+```
+
+Struktur = 1 Sammel-Test „deckt genau die 6 Lane-Typen ab“ + 5 Pruefungen je Typ
+(`tests/render3d-zellframing-hoehe-top6.test.ts:92` und `:97` ff.) → 1 + 6×5 = 31.
+Die „37“ war eine Fehlzaehlung im damaligen Commit-Text; die Testdatei selbst ist unveraendert.
+
+### (3) Die „Ziel-Quad-Hoehen“-Tabelle ist ungueltig
+
+Die Tabellen (1,449/1,371/1,504/1,288/1,260/1,885 m bzw. kalibriert
+1,531/1,433/1,533/1,330/1,233/2,073 m) sind gegen den gemergten Renderer falsch: sie
+unterstellen ein unkompensiertes Quad und wuerden auf dem bereits kompensierten
+`1,06 * classHeightM / fill` **doppelt** kompensieren (skeleton: 1,371 m Daten-Quad ×
+1,454 m Renderer-Quad → sichtbar ~1,75 m statt ~1,17 m). Gueltig ist allein:
+**Quad = 1,06 × Klassenhoehe / Fuellung, sichtbare Huellkurve = 1,06 × Klassenhoehe**
+(`billboards.ts:531`, `:546-551`, `:1195`; `tests/render3d-gegner-klassenband.test.ts:126`).
+Der +6-%-Faktor ist gewollt, kein Fehler.
+
+### Weiter gueltig (nicht korrigiert)
+
+- **`sheet.json` ist nicht der Renderpfad** (`src/render3d/billboards.ts:506-509`:
+  `HEIGHT_BY_CLASS` aus `SHEET_CLASSES`/`REAL_CLASSES`; `loadSheetCanvas()` laedt nur
+  `atlas.png`) — K2 bleibt stehen.
+- **Die PNG-/BBox-Messung per ImageMagick** (Median der Alpha-BBox-Hoehen je Zelle) ist als
+  unabhaengige zweite Implementierung bestaetigt (skeleton 77, golem 81.5, cultist 82 —
+  identisch zur Skript-Probe) — K1-Gegenprobe bleibt stehen.
+- Der `--probe`-Pfad (contentH je Typ) ist unveraendert gueltig; `--apply` bleibt Notfall-Hebel.
