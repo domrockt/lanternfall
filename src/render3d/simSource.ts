@@ -179,6 +179,23 @@ const BOSS_HIT_RADIUS_PX = 16;
 /** v1-Basis-Aufsammelradius (px), × Charm-Mod (siehe pickupRadiusPx). */
 const PICKUP_RADIUS_BASE_PX = 20;
 
+/**
+ * Direkt-Treffer-Waffen (v1-Verhalten, K2 m11-render3d-entry-sicht-dichte):
+ * "flail" = Halbkreis-Schwung in Laufrichtung (Radius um den SPIELER, v1
+ * Kettenflegel 56–94 px), "frost" = Puls um den Spieler, "storm" = Blitzschlag
+ * auf Gegner im Bild (v1: "Blitzschläge auf Gegner im Bild"), "lantern" =
+ * kreisende Lichter um den Spieler (v1-Orbit 34–62 px). Sie erzeugen im
+ * Spielermodus KEIN Projektil — die v1-Definition (src/data/weapons.ts) hat
+ * für alle vier kein `speed`; im alten Bind-Pfad wurde daraus ein Homing-
+ * Geschoss mit 56 px Trefferradius und 440 px Reichweite, das am 380-px-
+ * Spawnring außerhalb des Bildes tötete (Vorher-Probe: 72,7 % Offscreen-Kills).
+ * ember/thorn (v1 mit `speed`) bleiben Projektil. Bot und `combat:false`
+ * bleiben unverändert Projektil (Bitgleich-Pflicht).
+ */
+const DIRECT_HIT_WEAPON_BEHAVIORS: ReadonlySet<string> = new Set([
+  "flail", "frost", "storm", "lantern",
+]);
+
 /** Passive-Mods des Bots (L5) — nur konsumiert (PICKUP/Masse wie v1-Formel). */
 const COMBAT_MODS = {
   cooldownMul: 1 - (PASSIVES.tome.levels[COMBAT_PASSIVE_LEVEL_INDEX].mods.cooldownPct ?? 0) / 100,
@@ -306,8 +323,24 @@ export interface ChestRewardTarget {
   setBuild(build: ProgressionBuild): void;
 }
 
-/** Spawn-Ring um den Spieler (außerhalb des logischen Screens 640×360). */
-const SPAWN_RING_RADIUS_PX = 380;
+/**
+ * Spawn-Ring um den Spieler (K3 m11-render3d-entry-sicht-dichte): Obergrenze
+ * 380 px wie im Bestand, aber nie weiter als die halbe Bilddiagonale minus
+ * Rand — bei 640×360 (Diagonale 734 px) sind das 351 px statt 380 px. Der Ring
+ * liegt damit knapp HINTER dem Bildrand (kein Aufpoppen im Bild), aber die
+ * Gegner sind schnell im Bild statt am Rand der alten 380-px-Marke zu sterben.
+ * Die Sichtfeldgröße kommt live aus `GAME_WIDTH/GAME_HEIGHT` (config.ts,
+ * gesetzt von main.ts über setGameView) — KEIN main.ts-Change nötig.
+ */
+const SPAWN_RING_RADIUS_MAX_PX = 380;
+/** Rand hinter dem Bildrand (px) für die Ringformel. */
+const SPAWN_RING_MARGIN_PX = 16;
+
+/** Spawn-Ring-Radius (px) aus dem LIVE gebundenen Sichtfeld (K3, Test-Hook). */
+export function spawnRingRadiusPx(): number {
+  const halfDiag = Math.hypot(GAME_WIDTH / 2, GAME_HEIGHT / 2);
+  return Math.min(SPAWN_RING_RADIUS_MAX_PX, halfDiag - SPAWN_RING_MARGIN_PX);
+}
 
 /** Spieler-Bot: Basistempo (px/s) und Richtungs-Drall (rad/Tick). */
 const BOT_SPEED_PX = 64;
@@ -524,6 +557,10 @@ export class SimBindSource implements SimSource {
 
   // ── Kampf/Chest/Dawn (K2/K3 m11-render3d-simsource-runsource) ─────────────
 
+  /** Blick-/Laufrichtung (normiert) — Halbkreis-Achse der Nahkampf-Waffen. */
+  private lookX = 0;
+  private lookY = 1;
+
   /** Kampf aktiv? (Mode !== null, siehe `combatMode`; opt-in via `enableBindCombat`) */
   private readonly combatActive: boolean;
   /**
@@ -699,7 +736,7 @@ export class SimBindSource implements SimSource {
         const count = wave.special === "ring"
           ? 6 + Math.floor(wave.minute / 6)
           : 6 + Math.floor(wave.minute / 5);
-        const offsets = ringSpawnOffsets(count, SPAWN_RING_RADIUS_PX);
+        const offsets = ringSpawnOffsets(count, this.ringRadiusPx());
         for (let i = 0; i < offsets.length; i++) {
           const id = pickEnemy(wave.mix, this.rng);
           if (id) this.spawnAt(id, this.px + offsets[i].x, this.py + offsets[i].y);
@@ -879,7 +916,25 @@ export class SimBindSource implements SimSource {
 
   // ── Intern ────────────────────────────────────────────────────────────────
 
+  /**
+   * Spawn-Ring dieses Laufs (K3): Der SPIELERMODUS nutzt den sichtfeld-
+   * gebundenen Ring (`spawnRingRadiusPx`, live aus GAME_WIDTH/GAME_HEIGHT),
+   * Bot und `combat:false` behalten die Bestands-Konstante 380 px — deren
+   * Spawn-Folge und Endpositionen sind gepinnt (ERHALT-Pflicht, u. a.
+   * tests/render3d-simsource-elite.test.ts und der v1-Fullrun-Guard).
+   */
+  private ringRadiusPx(): number {
+    return this.combatMode === "player" ? spawnRingRadiusPx() : SPAWN_RING_RADIUS_MAX_PX;
+  }
+
   private syncPlayer(lookX: number, lookY: number, moveX: number, moveY: number): void {
+    // Halbkreis-Achse (K2): Blickrichtung, Fallback Bewegungsrichtung —
+    // im Stillstand bleibt die letzte Richtung stehen.
+    const lx = lookX !== 0 || lookY !== 0 ? lookX : moveX;
+    const ly = lookX !== 0 || lookY !== 0 ? lookY : moveY;
+    const len = Math.hypot(lx, ly) || 1;
+    this.lookX = lx / len;
+    this.lookY = ly / len;
     this.playerSoa.set(this.px, this.py, 100, facingOctant(lookX, lookY), 0);
     this.view.playerX = pxToM(this.px);
     this.view.playerZ = pxToM(this.py);
@@ -890,7 +945,7 @@ export class SimBindSource implements SimSource {
 
   private spawnOnRing(id: EnemyId, elite = false): void {
     const a = this.rng.next() * Math.PI * 2;
-    const r = SPAWN_RING_RADIUS_PX * (0.9 + this.rng.next() * 0.2);
+    const r = this.ringRadiusPx() * (0.9 + this.rng.next() * 0.2);
     this.spawnAt(id, this.px + Math.cos(a) * r, this.py + Math.sin(a) * r, elite);
   }
 
@@ -964,8 +1019,8 @@ export class SimBindSource implements SimSource {
     // Sim-Grenze (K2): auch der Boss-Spawn klemmt an derselben SSOT-Grenze
     // (v1-Referenz: Spawner.spawnBossAt clampt den Ring ebenfalls).
     const bsp = clampSpawnPoint(
-      this.px + Math.cos(a) * SPAWN_RING_RADIUS_PX,
-      this.py + Math.sin(a) * SPAWN_RING_RADIUS_PX,
+      this.px + Math.cos(a) * this.ringRadiusPx(),
+      this.py + Math.sin(a) * this.ringRadiusPx(),
     );
     this.bossState[index] = {
       x: bsp.x,
@@ -1249,16 +1304,143 @@ export class SimBindSource implements SimSource {
   }
 
   /**
+   * Direkt-Treffer einer v1-Waffe ohne Projektil (K2): alle lebenden Gegner im
+   * Wirkradius um den SPIELER nehmen sofort Schaden.
+   *  - "flail": Halbkreis in Blickrichtung (`count>=2` = beidseitig, v1 L5).
+   *  - "frost": Puls im Kreis, Slow/Freeze aus der v1-Stufe.
+   *  - "lantern": kreisende Lichter = Orbit-Radius der Stufe um den Spieler.
+   *  - "storm": Blitzschlag auf die `count` NÄCHSTEN Gegner im Bild (Reichweite
+   *    = halbe Bilddiagonale des Sichtfelds; Ketten-Sprünge der v1-Daten sind
+   *    im Bind-Interim nicht portiert — Doku).
+   * Bosse im Radius ebenfalls (außer storm). Rückgabe = Trefferzahl (0 → Timer
+   * bleibt 0, Retry-Tick wie beim Projektil-Pfad). Kein RNG-Zug ohne Treffer.
+   */
+  private fireDirectWeapon(w: BindWeapon, behavior: string): number {
+    const halfCircle = behavior === "flail";
+    const storm = behavior === "storm";
+    const r = storm ? Math.hypot(GAME_WIDTH / 2, GAME_HEIGHT / 2) : w.radius;
+    if (!(r > 0)) return 0;
+    const bothSides = halfCircle && w.count >= 2;
+    const fx = this.lookX;
+    const fy = this.lookY;
+    let hits = 0;
+
+    // Sturm: genau die `count` nächsten Gegner im Bild (v1 "count Blitze").
+    let stormLeft = storm ? Math.max(1, w.count) : 0;
+    // Deterministisch: ein Durchlauf je Gegner in Entity-Reihenfolge, aber
+    // Auswahl über Distanz — deshalb erst Kandidaten sammeln (kein Allokat im
+    // Hot-Path: nur bei Sturm, dessen Takt rar ist).
+    const stormTargets: BindEnemy[] = [];
+
+    for (const e of this.entities) {
+      if (!e.alive || e.hp <= 0) continue;
+      const dx = e.x - this.px;
+      const dy = e.y - this.py;
+      const d2 = dx * dx + dy * dy;
+      const reach = r + e.radius;
+      if (d2 > reach * reach) continue;
+      if (halfCircle && !bothSides) {
+        const len = Math.sqrt(d2) || 1;
+        if ((dx / len) * fx + (dy / len) * fy < 0) continue;
+      }
+      if (storm) {
+        stormTargets.push(e);
+        continue;
+      }
+      this.hitEnemyDirect(e, w);
+      hits++;
+    }
+    if (storm && stormTargets.length > 0) {
+      stormTargets.sort(
+        (a, b) =>
+          (a.x - this.px) ** 2 + (a.y - this.py) ** 2
+          - ((b.x - this.px) ** 2 + (b.y - this.py) ** 2),
+      );
+      for (let i = 0; i < stormTargets.length && stormLeft > 0; i++) {
+        this.hitEnemyDirect(stormTargets[i], w);
+        hits++;
+        stormLeft--;
+      }
+    }
+
+    for (let i = 0; i < BOSS_COUNT && !storm; i++) {
+      const b = this.bossState[i];
+      if (!b || !b.alive || b.hp <= 0) continue;
+      const dx = b.x - this.px;
+      const dy = b.y - this.py;
+      const d2 = dx * dx + dy * dy;
+      const reach = r + BOSS_HIT_RADIUS_PX;
+      if (d2 > reach * reach) continue;
+      if (halfCircle && !bothSides) {
+        const len = Math.sqrt(d2) || 1;
+        if ((dx / len) * fx + (dy / len) * fy < 0) continue;
+      }
+      const d = damageFor(w.damage, true, b.age, this.combatRng.next());
+      b.hp -= d.finalDamage;
+      if (b.hp <= 0) {
+        b.hp = 0;
+        b.alive = false;
+      }
+      hits++;
+    }
+    if (hits > 0) this.mirrorBosses();
+    return hits;
+  }
+
+  /** Ein Gegner-Treffer des Direkt-Pfads (Schaden, Knockback, Slow/Freeze). */
+  private hitEnemyDirect(e: BindEnemy, w: BindWeapon): void {
+    const d = damageFor(w.damage, false, 0, this.combatRng.next());
+    e.hp -= d.finalDamage;
+    if (e.hp <= 0) e.alive = false;
+    if (w.knockback > 0) {
+      const kb = projectileKnockback(
+        this.px, this.py, e.x, e.y, w.knockback,
+        ENEMY_LIST[e.defIndex].hp,
+      );
+      e.vx += kb.vx;
+      e.vy += kb.vy;
+    }
+    if (w.slow > 0) {
+      e.slowFactor = Math.max(e.slowFactor, w.slow);
+      e.slowTimer = Math.max(e.slowTimer, 1);
+    }
+    if (w.freeze > 0) e.freezeTimer = Math.max(e.freezeTimer, w.freeze);
+  }
+
+  /**
    * Feuert eine Salve: Ziel = nächster lebender Gegner (linear, deterministisch);
    * Boss-Fokus wie v1 (bossNearbyInRadius, 320 px) für das ERSTE Projektil je
    * Salve. Kein Ziel → 0 (kein RNG-Verbrauch, Timer-Retry nächster Tick).
    * Liefert die Anzahl gespawnter Projektile.
    */
+  /** Liegt der Gegner im Sichtfeld-Anker (logischer Screen um den Spieler)? */
+  private enemyInView(e: BindEnemy): boolean {
+    return (
+      Math.abs(e.x - this.px) <= GAME_WIDTH / 2
+      && Math.abs(e.y - this.py) <= GAME_HEIGHT / 2
+    );
+  }
+
   private fireWeapon(w: BindWeapon): number {
+    // K2 (m11-render3d-entry-sicht-dichte): v1-Nahkampf/Puls-Waffen treffen im
+    // Spielermodus DIREKT um den Spieler — kein Projektil, damit kein Treffer
+    // vor dem Spawnring / außerhalb des Bildes. Bot/aus unverändert.
+    if (this.combatMode === "player") {
+      const def = (WEAPONS as Record<string, WeaponDef | undefined>)[w.weaponId];
+      const behavior = def?.behavior;
+      if (behavior && DIRECT_HIT_WEAPON_BEHAVIORS.has(behavior)) {
+        return this.fireDirectWeapon(w, behavior);
+      }
+    }
+    // K3: im Spielermodus zielt ein Projektil NUR auf Gegner im Bild — keine
+    // Waffe tötet offscreen (der Schuss startet am Spieler, das Ziel liegt im
+    // Sichtfeld-Anker). Bot/aus unverändert (Bitgleich-Pflicht).
+    const viewBound = this.combatMode === "player";
     let target: BindEnemy | null = null;
     let best = Number.POSITIVE_INFINITY;
     for (const e of this.entities) {
       if (!e.alive) continue;
+      if (viewBound && !this.enemyInView(e)) continue;
       const d = (e.x - this.px) ** 2 + (e.y - this.py) ** 2;
       if (d < best) {
         best = d;
@@ -1318,19 +1500,24 @@ export class SimBindSource implements SimSource {
     p.slow = w.slow;
     p.freeze = w.freeze;
     p.weaponId = w.weaponId;
-    p.target = bossFocus === null ? this.nearestEnemy() : null;
+    p.target = bossFocus === null ? this.nearestEnemy(this.combatMode === "player") : null;
     p.hits.length = 0;
     p.hitBoss = bossFocus ?? -1;
     p.active = true;
     return true;
   }
 
-  /** Nächster lebender Gegner (deterministisch, linear — Salven-Takt ist rar). */
-  private nearestEnemy(): BindEnemy | null {
+  /**
+   * Nächster lebender Gegner (deterministisch, linear — Salven-Takt ist rar).
+   * `inViewOnly` (K3): Spielermodus-Anker für das Projektil-Homing — kein
+   * Ziel außerhalb des Sichtfelds.
+   */
+  private nearestEnemy(inViewOnly = false): BindEnemy | null {
     let target: BindEnemy | null = null;
     let best = Number.POSITIVE_INFINITY;
     for (const e of this.entities) {
       if (!e.alive) continue;
+      if (inViewOnly && !this.enemyInView(e)) continue;
       const d = (e.x - this.px) ** 2 + (e.y - this.py) ** 2;
       if (d < best) {
         best = d;
