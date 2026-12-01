@@ -62,7 +62,7 @@ mit `konzept_bild` = obige Datei, Pins = Palette-Hex.
 | toad | W | 1 | 20261201-130352-toad-1600 | done | 89,32 | 12-19/7-13/12-14/7-13 | AD 3/5 FAIL (Profil-Auge ohne Pupille, ein Fuss, Kite-Ruecken) | nein |
 | toad | W | 2 | 20261201-131830-toad-de5c | queue | | | Beschreibung korrigiert (Pupille, zwei Fuesse, Arm-Volumen) + cleanup rebuild | nein |
 | bomber | W | 1 | 20261201-130908-bomber-a192 | failed | – | – | technisch: RuntimeError step 'animated' (Rig, animate exit 1) | – |
-| bomber | W | 2 | 20261201-131830-bomber-a1dd | queue | | | image = Konzept v3 (AD) | nein |
+| bomber | W | 2 | 20261201-131830-bomber-a1dd | failed | – | – | erneut RuntimeError step 'animated' (auch mit image) -> 2x technisch, bleibt Proc; Zeile an Claude 13:26Z | nein |
 | treant | W | 1 | 20261201-131405-treant-0c99 | failed | – | – | technisch: RuntimeError step 'animated' | nein |
 | treant | W | 2 | 20261201-131830-treant-b3c5 | queue | | | image = Konzept v3 (AD) | nein |
 | centipede | W | 1 | 20261201-131754-centipede-2fc8 | done | 1,02 | (K3) | | nein |
