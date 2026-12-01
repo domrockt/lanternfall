@@ -156,6 +156,35 @@ Test Files 1 passed | Tests 5 passed   (davon der 6 000-Tick-Burst-Lauf)
 $ npx tsc --noEmit   → rc 0
 ```
 
+## K4 — Nachher-Drift (10 min, Ende-zu-Ende)
+
+Identischer Messaufbau wie K1 (`--mode drift --minutes 10`, echter
+`?sim=bind`-Entry, Bot, Kampf an, keine Pins/Shims), nach dem K3-Commit.
+**`src/sim/` ist unverändert** (kein Fix, weil kein Repro) — der Lauf belegt
+die Erhalt-/Regressionsseite, nicht einen Vorher/Nachher-Effekt.
+
+| Größe | K1 vorher (`k1-drift-10min.json`) | K4 nachher (`k4-nachher-10min.json`) |
+|---|---|---|
+| Laufzeit | 602 s | 602 s |
+| per Tick geprüfte Sim-Ticks | 32 013 | 24 406 (Host-Last, Frame-Drops) |
+| erster NaN | **keiner** | **keiner** |
+| nicht-finite Guard-Eingaben (`heightNearest`) | 0 / 301 Samples | **0 / 301 Samples** |
+| JS-Fehler | 0 | **0** |
+| Frame-Loop | lebt (+455/1,5 s) | **lebt (+497/1,5 s)** |
+| Sim-Tick Ende | 32 177 | 24 666 |
+| Spieler-Bewegung | x 1247,7–2847,6 px | x 1247,7–2847,6 px, y 2048–3648 px |
+| lebende Gegner (min/max) | 0 / 6 | 0 / 7 |
+| `heightNearest` an Spielerposition | 0,123–0,371 m | 0,123–0,371 m |
+| Renderer | Mesa Intel (RPL-S) | Mesa Intel (RPL-S), kein SwiftShader |
+
+**Guard-Treffer = 0 (begründet):** `finiteAxis` in `worldfield.ts` verzweigt
+ausschließlich auf `Number.isFinite(v)` — eine Ersetzung kann nur bei
+nicht-finiten Eingaben passieren. Die Probe hat über **24 406 Ticks** jede
+Sim-Koordinate (Spieler, Gegner, Bosse) und über 301 Samples die tatsächliche
+`heightNearest`-Eingabe geprüft: **0 nicht-finite Werte**. Damit ist die Zahl
+der `finiteAxis`-Ersetzungen im Lauf strukturell 0; ein Zähler im Guard wäre
+ein src-Edit am fremden Claim und wurde bewusst **nicht** eingebaut.
+
 ## Offene Punkte
 
 - **Bot-Drift-Szene ist kein NaN-Erzeuger** (20-min-Limit, 62 529 Ticks per
