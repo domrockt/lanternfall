@@ -1,0 +1,17 @@
+Lane m11-render3d-hit-evo-atlas — erledigt (3 Commits K2-K5 + WIP dazwischen).
+
+Ziel: 5 eigene Einschlag-Tiles fuer die Evos + lantern (vorher alle Default-Tile 60).
+Ergebnis: Atlas 8x10 (1024x1280), 69/80 Slots, RGBA8 5,0 MiB (+1,0 MiB ≪ +8 MB);
+Tiles 64 lantern, 65 phoenix, 66 wrath_pendulum, 67 eternal_winter, 68 thorn_storm;
+SIM_WEAPON_ID 7-10 neu; Basis 59-63 und Default 60 bitgleich.
+Bake: scripts/m11-fx-hit-evo-atlas-bake.mjs (Palette-SSOT, idempotent, 0 Verstoesse,
+deterministisch, 2 Bakes SHA-gleich). Tint der neuen Tiles neutral (13), weil
+vor-eingefaerbt (keine Doppel-Toenung).
+Belege: vorher.json (alle 5 Tile 60), nachher.json (64-68 + Frame [65,67],
+0 JS-Fehler), Suite 542 Dateien / 5845 Tests gruen, tsc/build rc=0.
+AD: R1 3,0 FAIL -> R2 3,0 FAIL -> R3 3,5/5 PASS (Kernkriterium Feuer vs Eis
+formbasiert; Einzel 4,0/3,5/3,5/3,5/3,5).
+Offen (dokumentiert, nicht blockierend): thunder_seal/soul_beacon ohne Tile,
+Bake-Quelle=Ziel (Original-Artworks nur in Git-Historie), altes Rebake-Skript
+erwartet 83 statt 84 Dateien, kein Live-HIT im ?sim=bind-Pfad, Probe-Gate G3
+rauschabhaengig, AD-Restpunkte (lantern-Naht, wrath-Groesse, thorn-Rhythmus).
