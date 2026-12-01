@@ -47158,11 +47158,17 @@
       "id": 28203,
       "title": "m11-render3d-gegner-klassenband K4: Nachher-Probe + AD-Kontaktbogen",
       "description": "--tag vorher|nachher Probe; Kontaktbogen 'alle Klassen nebeneinander' (Vergleichsleiste) im echten Frame; art-director-Sichtprüfung ≥4/5 (Größenverhältnisse plausibel, keine Riesen-Zwerge-Ausreißer), 0 JS-Fehler, Renderer iGPU (kein SwiftShader). Abnahme: AD-Urteil in Karte + nachher.json.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T00:28:02Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Probe (30/30 im Band, iGPU) + Kontaktboegen vorher/nachher als Abnahme-Bilder + AD-Sichtpruefung."
+        }
+      ],
       "created": "2026-11-30T21:42:56Z",
-      "updated": "2026-11-30T21:42:56Z"
+      "updated": "2026-12-01T00:28:02Z"
     },
     {
       "id": 28204,

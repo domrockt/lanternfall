@@ -544,7 +544,9 @@ export function enemyEnvelopeHeightM(classHeightM: number): number {
  * Klasse → heightM → Hüllkurve → Quad-Höhe → Bildhöhen-Anteil.
  */
 export function enemyBillboardHeightM(classHeightM: number, contentFill: number): number {
-  const fill = Number.isFinite(contentFill) ? Math.max(0.05, contentFill) : 1;
+  // 0/negativ/unendlich = keine Messung (Mock, komprimierte Textur) →
+  // keine Kompensation; sehr flache Zellen bleiben bei ihrer echten Füllung.
+  const fill = Number.isFinite(contentFill) && contentFill > 0 ? Math.max(0.05, contentFill) : 1;
   return enemyEnvelopeHeightM(classHeightM) / fill;
 }
 
