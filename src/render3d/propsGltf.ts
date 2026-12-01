@@ -365,8 +365,12 @@ export const EXTRA_BRONZE_ZIEL = 0x7a4a2a;
  * Emissive-Stärke: kompensiert das Nacht-Exposure-Gate (NIGHT_EXPOSURE 0,85,
  * post.ts) — ohne Kompensation läse der Zielwert als 0,85 × Bronze (≈ -15 %
  * auf jedem Kanal, noch im ±20 %-Korridor, aber am Rand).
+ *
+ * K4: 1,15 → 1,55, weil der neue Modulations-Term (Albedo × Oben-Licht, Mittel
+ * ≈ 0,74) sonst den Bronze-Mittelwert aus dem Korridor drückt (K3-Mittel
+ * #684225, Unterkante R 98 — 1,15/0,74 ≈ 1,55 hält den K3-Mittelwert).
  */
-export const EXTRA_BRONZE_EMISSIVE_INTENSITY = 1.15;
+export const EXTRA_BRONZE_EMISSIVE_INTENSITY = 1.55;
 
 /**
  * Kontaktbogen am Fuß (AD-Vorgabe „lesbarer Kontaktbogen", 1–2 px): der
@@ -378,20 +382,42 @@ export const EXTRA_BRONZE_EMISSIVE_INTENSITY = 1.15;
  *
  * K3-Befund (Nachher-Messung): der erste Wurf las `position.y` — die Backe ist
  * aber WELT-RÄUMLICH (bakePropInstances backt die Instanz-Matrix in die
- * Geometrie, Fuß liegt bei Terrain-Y ≈ 0,2–3 m). `position.y / 0.07` clippte
- * damit auf 1 und der Bogen war ein No-op (Bogen-Verhältnis 1,18/1,72 statt
- * ≤ 0,80, im 8x-Crop kein Saum). Richtig ist die Sockel-Grundlinie aus dem
- * `aBaseY`-Attribut (dieselbe Semantik wie eliteRim.ts `MOON_SIL_VERT`) —
- * `position.y - aBaseY` ist die Höhe über dem eigenen Fuß, auch im Backe-Pfad.
+ * Geometrie, Fuß liegt bei Terrain-Y ≈ 0,2–3 m). Richtig ist die Sockel-
+ * Grundlinie aus dem `aBaseY`-Attribut (dieselbe Semantik wie eliteRim.ts
+ * `MOON_SIL_VERT`): `position.y - aBaseY` ist die Höhe über dem eigenen Fuß.
+ *
+ * K4-AD (FAIL 3/5): 0,07 m reichten am LIEGENDEN totholzast nicht (die
+ * untersten 7 cm liegen auf der von oben unsichtbaren Unterseite) → Band auf
+ * 0,14 m verbreitert, Faktor 0,30. Messziel: Fußband/Mittelband ≤ 0,80.
  */
-export const EXTRA_KONTAKTBOGEN = { heightM: 0.07, factor: 0.35 } as const;
+export const EXTRA_KONTAKTBOGEN = { heightM: 0.14, factor: 0.3 } as const;
 
 /**
- * Shader-Chunks des Kontaktbogens (rein, testbar): `(position.y - aBaseY) /
+ * Material-Zeichnung statt flächigem Glow (K4-AD-Befund: „eine Fläche, null
+ * Schattierungsstufen — selbstleuchtender brauner Aufkleber"). Der Emissive-
+ * Term wird deshalb moduliert:
+ *  - Albedo-Term (`diffuseColor`, also Atlas-Textur × Vertex-Color): dunkle
+ *    Maserung/Kerben bekommen weniger Bronze als helle Stege → die gebackene
+ *    Zeichnung bleibt sichtbar. `albedoRefLinear` ist die mittlere lineare
+ *    Luma der beiden Atlas-4-Kacheln (diag tileMeans ≈ 0,035 nach sRGB-Decode).
+ *  - Oben-Licht-Term (`vLfNormalW.y`): Oberseiten voll, Flanken/Unterseite
+ *    gedämpft — drei lesbare Stufen bei einem sonst konstanten Emissive.
+ * Mittelwert beider Terme ≈ 0,75; die Intensität kompensiert das (1,55/0,75
+ * ≈ 1,15-effektiv wie im K3-Stand), damit der Bronze-Korridor-Mittelwert hält.
+ */
+export const EXTRA_BRONZE_SHADING = {
+  albedoRefLinear: 0.035,
+  albedoFloor: 0.82,
+  formFloor: 0.62,
+} as const;
+
+/**
+ * Shader-Chunks des Bronze-Terms (rein, testbar): `(position.y - aBaseY) /
  * heightM` läuft im Vertex-Shader in `vLfBowH` (0 = Fuß … 1 = oberhalb des
- * Bogens), der Fragment-Shader dämpft damit den Emissive-Term. Getrennt
- * gehalten, damit der Unit-Test den Patch-Inhalt prüfen kann, ohne WebGL zu
- * brauchen.
+ * Bogens), `vLfNormalW` trägt die (gebackene, welt-räumliche) Normale. Der
+ * Fragment-Shader dämpft den Emissive-Term mit Bogen × Albedo × Oben-Licht.
+ * Getrennt gehalten, damit der Unit-Test den Patch-Inhalt prüfen kann, ohne
+ * WebGL zu brauchen.
  */
 export function extrasContactBowChunks(bow: { heightM: number; factor: number }): {
   vertexCommon: string;
@@ -399,15 +425,25 @@ export function extrasContactBowChunks(bow: { heightM: number; factor: number })
   fragmentCommon: string;
   fragmentEmissive: string;
 } {
+  const sh = EXTRA_BRONZE_SHADING;
   return {
-    vertexCommon: "#include <common>\nattribute float aBaseY;\nvarying float vLfBowH;",
+    vertexCommon:
+      "#include <common>\nattribute float aBaseY;\nvarying float vLfBowH;\nvarying vec3 vLfNormalW;",
     vertexBegin:
       `#include <begin_vertex>\n` +
-      `\tvLfBowH = clamp((position.y - aBaseY) / ${bow.heightM.toFixed(3)}, 0.0, 1.0);`,
-    fragmentCommon: "#include <common>\nvarying float vLfBowH;",
+      `\tvLfBowH = clamp((position.y - aBaseY) / ${bow.heightM.toFixed(3)}, 0.0, 1.0);\n` +
+      `\tvLfNormalW = normalize(normal);`,
+    fragmentCommon: "#include <common>\nvarying float vLfBowH;\nvarying vec3 vLfNormalW;",
     fragmentEmissive:
-      `\tvec3 totalEmissiveRadiance = emissive;\n` +
-      `\ttotalEmissiveRadiance *= mix(${bow.factor.toFixed(2)}, 1.0, smoothstep(0.0, 1.0, vLfBowH));`,
+      `#include <emissivemap_fragment>\n` +
+      `\t{\n` +
+      `\t\tfloat lfAlbedoL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));\n` +
+      `\t\tfloat lfAlb = mix(${sh.albedoFloor.toFixed(2)}, 1.0, clamp(lfAlbedoL / ${sh.albedoRefLinear.toFixed(4)}, 0.0, 1.0));\n` +
+      `\t\tfloat lfUp = clamp(normalize(vLfNormalW).y * 0.5 + 0.5, 0.0, 1.0);\n` +
+      `\t\tfloat lfForm = mix(${sh.formFloor.toFixed(2)}, 1.0, lfUp);\n` +
+      `\t\tfloat lfBow = mix(${bow.factor.toFixed(2)}, 1.0, smoothstep(0.0, 1.0, vLfBowH));\n` +
+      `\t\ttotalEmissiveRadiance *= lfAlb * lfForm * lfBow;\n` +
+      `\t}`,
   };
 }
 
@@ -426,9 +462,11 @@ export function applyExtrasContactBow(mat: THREE.Material): void {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", chunks.vertexCommon)
       .replace("#include <begin_vertex>", chunks.vertexBegin);
+    // K4: Modulations-Block NACH map/color (diffuseColor) einsetzen — an der
+    // Emissive-Deklaration gäbe es die Albedo noch nicht.
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", chunks.fragmentCommon)
-      .replace("\tvec3 totalEmissiveRadiance = emissive;", chunks.fragmentEmissive);
+      .replace("#include <emissivemap_fragment>", chunks.fragmentEmissive);
   };
   const prevKey = mat.customProgramCacheKey;
   const prevKeyStr = typeof prevKey === "function" ? prevKey.call(mat) : "";

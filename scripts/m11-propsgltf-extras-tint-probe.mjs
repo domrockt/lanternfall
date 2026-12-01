@@ -277,8 +277,7 @@ try {
   await shot("uebersicht", `m11-propsgltf-extras-tint-${LABEL}-uebersicht.png`);
 
   // (2) Je Extra: closeup + Nah-Shot 2 m davor (fixes Framing beider Labels).
-  for (const { typ, recipe } of EXTRA_SHOTS) {
-    await page.evaluate((name) => {
+  for (const { typ, recipe } of EXTRA_SHOTS) {    await page.evaluate((name) => {
       window.__lf3d.sight.setCamera("closeup");
       window.__lf3d.sight.setLookAt(name);
       window.__lf3d.sight.setHideHero(true);
@@ -311,6 +310,33 @@ try {
       return t;
     }, recipe);
     if (spot) await shot(`nah_${typ}`, `m11-propsgltf-extras-tint-${LABEL}-nah-${typ}.png`, OUT);
+  }
+
+  // (2b) Schatten-Beleg (K4-AD: „die typ-Shots liegen im Laternenpool und
+  // belegen 'lesbar im Schatten' nicht"): je Extra eine Instanz abseits der
+  // Laternen (Koordinaten aus propsReady.instances, Abstand > 20 m zu allen
+  // moor-laternenpfahl-Instanzen), Pose dorthin, setLookAt löst die NÄCHSTE
+  // Instanz auf = das gewählte Exemplar. Gleiche closeup-Kamera wie oben.
+  {
+    const lanterns = result.propsStatus?.instances?.["moor-laternenpfahl"] ?? [];
+    for (const { typ, recipe } of EXTRA_SHOTS) {
+      const cand = result.propsStatus?.instances?.[recipe] ?? [];
+      const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+      let best = null;
+      for (const c of cand) {
+        const d = lanterns.length ? Math.min(...lanterns.map((l) => dist2(c, l))) : 1e9;
+        if (!best || d > best.d) best = { c, d };
+      }
+      if (!best) continue;
+      await page.evaluate(({ name, x, z }) => {
+        window.__lf3d.sight.setCamera("closeup");
+        window.__lf3d.sight.setHideHero(true);
+        window.__lf3d.sight.setPose(x, z);
+        window.__lf3d.sight.setLookAt(name); // nächste Instanz zur Pose = dieses Exemplar
+      }, { name: recipe, x: best.c.x, z: best.c.z });
+      await settle();
+      await shot(`schatten_${typ}`, `m11-propsgltf-extras-tint-${LABEL}-schatten-${typ}.png`);
+    }
   }
 
   // (3) Mesh-Attribution: Kinder der Props-Gruppe einzeln ausblenden und die
@@ -467,8 +493,12 @@ try {
         const omid = op.filter((p) => p[5] >= oMinY + Math.round(oh * 0.4) && p[5] <= oMinY + Math.round(oh * 0.7));
         const om = [0,1,2].map((c) => Math.round(op.reduce((s, p) => s + p[c], 0) / op.length * 10) / 10);
         const ml = (a) => a.length ? Math.round(a.reduce((s, p) => s + luma(p), 0) / a.length * 10) / 10 : null;
+        // K4-AD: Schattierungsstufen messbar machen (p10/p90 der Objekt-Luma).
+        const ls = op.map((p) => luma(p)).sort((a, b) => a - b);
+        const pc = (q) => Math.round(ls[Math.min(ls.length - 1, Math.floor(q * (ls.length - 1)))] * 10) / 10;
         const hex2 = (v) => "#" + v.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
         object = { px: op.length, meanHex: hex2(om), luma: ml(op),
+          p10: pc(0.10), p90: pc(0.90),
           chroma: Math.round(op.reduce((s, p) => s + Math.max(p[0],p[1],p[2]) - Math.min(p[0],p[1],p[2]), 0) / op.length * 10) / 10,
           rMinusB: Math.round((om[0] - om[2]) * 10) / 10,
           bbox: [oMinX, oMinY, oMaxX, oMaxY], heightPx: oh,

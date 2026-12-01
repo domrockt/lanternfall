@@ -60,9 +60,10 @@ describe("Bronze-Tint der 2 Kleindeko-Extras (K2)", () => {
     const b = EXTRA_BRONZE_ZIEL & 0xff;
     expect(r).toBeGreaterThan(g);
     expect(g).toBeGreaterThan(b);
-    // NIGHT_EXPOSURE 0,85 im Post-Gate (post.ts) → 1/0,85 ≈ 1,18.
+    // NIGHT_EXPOSURE 0,85 im Post-Gate (post.ts) → 1/0,85 ≈ 1,18; K4: 1,55
+    // kompensiert zusätzlich den Modulations-Mittelwert (~0,74).
     expect(EXTRA_BRONZE_EMISSIVE_INTENSITY).toBeGreaterThan(1.0);
-    expect(EXTRA_BRONZE_EMISSIVE_INTENSITY).toBeLessThan(1.3);
+    expect(EXTRA_BRONZE_EMISSIVE_INTENSITY).toBeLessThan(1.8);
   });
 
   it("nur die 2 Kleindeko-Extras bekommen den Emissive-Tint", () => {
@@ -94,27 +95,35 @@ describe("Bronze-Tint der 2 Kleindeko-Extras (K2)", () => {
   });
 });
 
-describe("Kontaktbogen am Fuß (K2)", () => {
-  it("Bogen ist ein schmaler, deutlich dunklerer Fuß-Saum", () => {
+describe("Kontaktbogen + Material-Zeichnung am Fuß (K2/K4)", () => {
+  it("Bogen ist ein schmaler, deutlich dunklerer Fuß-Saum (K4: breiter, weil der Ast liegt)", () => {
     expect(EXTRA_KONTAKTBOGEN.heightM).toBeGreaterThan(0.03); // > 1 px in Nahsicht
-    expect(EXTRA_KONTAKTBOGEN.heightM).toBeLessThan(0.15); // nur der Fuß, nicht das halbe Teil
+    expect(EXTRA_KONTAKTBOGEN.heightM).toBeLessThan(0.22); // nur der Fuß, nicht das halbe Teil
     expect(EXTRA_KONTAKTBOGEN.factor).toBeLessThan(0.6); // sichtbar dunkler
     expect(EXTRA_KONTAKTBOGEN.factor).toBeGreaterThan(0.1); // kein schwarzer Balken
+    // AD-Fail 3/5: der K2-Faktor 0,35/0,07 war am liegenden Ast unsichtbar.
+    expect(EXTRA_KONTAKTBOGEN.factor).toBeCloseTo(0.3, 2);
   });
 
-  it("Shader-Chunks: Vertex liefert die Höhe über der Sockel-Grundlinie, Fragment dämpft den Emissive-Term", () => {
+  it("Shader-Chunks: Höhe über aBaseY + Normale, Fragment moduliert Albedo/Form/Bogen", () => {
     const c = extrasContactBowChunks(EXTRA_KONTAKTBOGEN);
     expect(c.vertexCommon).toContain("varying float vLfBowH;");
+    expect(c.vertexCommon).toContain("varying vec3 vLfNormalW;");
     expect(c.vertexBegin).toContain("#include <begin_vertex>");
     // K3-Befund: die Backe ist WELT-RÄUMLICH — der Bogen muss die Sockel-
     // Grundlinie (aBaseY, wie eliteRim.ts) abziehen, sonst clippt der Term auf 1.
     expect(c.vertexCommon).toContain("attribute float aBaseY;");
-    expect(c.vertexBegin).toContain("(position.y - aBaseY) / 0.070");
+    expect(c.vertexBegin).toContain("(position.y - aBaseY) / 0.140");
+    expect(c.vertexBegin).toContain("vLfNormalW = normalize(normal);");
     expect(c.fragmentCommon).toContain("varying float vLfBowH;");
-    // Dämpfung MUSS auf totalEmissiveRadiance liegen (Emissive kennt keine
-    // Vertex-Farbe; ein Vertex-Color-Bogen wäre am Emissive-Term wirkungslos).
-    expect(c.fragmentEmissive).toContain("totalEmissiveRadiance = emissive;");
-    expect(c.fragmentEmissive).toContain("totalEmissiveRadiance *= mix(0.35, 1.0, smoothstep(0.0, 1.0, vLfBowH));");
+    expect(c.fragmentCommon).toContain("varying vec3 vLfNormalW;");
+    // K4-AD: kein flächiger Glow — Albedo-Zeichnung + Oben-Licht-Stufen + Bogen
+    // wirken multiplikativ auf den Emissive-Term (nach map/color = diffuseColor).
+    expect(c.fragmentEmissive).toContain("#include <emissivemap_fragment>");
+    expect(c.fragmentEmissive).toContain("lfAlbedoL / 0.0350");
+    expect(c.fragmentEmissive).toContain("lfUp");
+    expect(c.fragmentEmissive).toContain("totalEmissiveRadiance *= lfAlb * lfForm * lfBow;");
+    expect(c.fragmentEmissive).toContain("smoothstep(0.0, 1.0, vLfBowH)");
   });
 
   it("applyExtrasContactBow kettet den Night-Ambient-Patch und trennt den Cache-Key", () => {
@@ -125,12 +134,13 @@ describe("Kontaktbogen am Fuß (K2)", () => {
     applyExtrasContactBow(mat);
     const shader: any = {
       vertexShader: "void main() {\n#include <common>\n#include <begin_vertex>\n}",
-      fragmentShader: "void main() {\n#include <common>\n\tvec3 totalEmissiveRadiance = emissive;\n}",
+      fragmentShader:
+        "void main() {\n#include <common>\n\tvec3 totalEmissiveRadiance = emissive;\n\t#include <emissivemap_fragment>\n}",
     };
     mat.onBeforeCompile(shader, {} as never);
     expect(calls).toEqual(["night"]); // Vorheriger Patch bleibt aktiv
     expect(shader.vertexShader).toContain("vLfBowH");
-    expect(shader.fragmentShader).toContain("totalEmissiveRadiance *= mix(0.35");
+    expect(shader.fragmentShader).toContain("totalEmissiveRadiance *= lfAlb * lfForm * lfBow;");
     expect(mat.customProgramCacheKey()).toBe("lf-prop-night-ambient+extras-bow");
     // Andere Materialien behalten ihren Key (kein Leak des Programms).
     const other = new THREE.MeshToonMaterial();
