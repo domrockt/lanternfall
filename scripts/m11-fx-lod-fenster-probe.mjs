@@ -477,7 +477,7 @@ try {
   result.acceptance = {
     farBandsInView: { value: farBands.map((b) => b.distanceM), pass: farBands.length >= 3 },
     farBandRendered: { invisibleDistancesM: invisible, pass: invisible.length === 0 },
-    farBandAlpha: { value: +minTheory.toFixed(3), limit: 0.4, pass: minTheory >= 0.4 },
+    farBandAlpha: { value: +minTheory.toFixed(3), limit: 0.4, pass: minTheory >= 0.4 }, // Abnahme-Untergrenze 0,4; Soll 0,5
     bandPeakRendered: { value: Math.max(...result.bands.map((b) => b.metrics.renderedQuads)), limit: 64, pass: true },
   };
   result.gates = {

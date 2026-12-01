@@ -161,10 +161,18 @@ export const FX_RING = {
  */
 export const FX_LOD = {
   nearM: 10,
-  farM: 25,
+  // Der Bildrand ist NICHT die Bildmitte: top-center trifft den Boden bei
+  // 24,84 m (K1-Probe), der sichtbare BODEN-ECKPUNKT (NDC ±1/1) aber erst bei
+  // 28,6 m (16:9) bzw. 29,9 m (780x360, aspect 2,17) — reviewer-Befund K6.
+  // farM 32 haelt den Hartabschnitt (alpha 0,5 -> 0) fuer alle Ziel-Viewports
+  // draussen (Puffer 2,1 m bei 780x360) und deckt auch 21:9.
+  farM: 32,
   bandM: 2,
   maxBands: 64,
-  minAlpha: 0.4,
+  // Alpha-Boden (art-director K6: 0,4 las sich im 24-m-Band als kalt-oliver
+  // Dunst; 0,5 haelt dort einen warmen Lichtpunkt). Untergrenze der Abnahme
+  // bleibt 0,4.
+  minAlpha: 0.5,
 } as const;
 
 /** Standard-Nutzungs-Caps (gerenderte Instanzen; konfigurierbar je Option). */
@@ -1062,7 +1070,10 @@ export class FxLayer implements SimEventHandler {
     this.capRings = Math.max(1, Math.min(FX_RING_CAPACITY, options.capRings ?? FX_CAP_DEFAULT.rings));
     this.lodNearM = Math.max(0, options.lodNearM ?? FX_LOD.nearM);
     this.lodFarM = Math.max(this.lodNearM, options.lodFarM ?? FX_LOD.farM);
-    this.lodMinAlpha = Math.min(1, Math.max(0, options.lodMinAlpha ?? FX_LOD.minAlpha));
+    // NaN-sicher (reviewer K6): Math.max(0, NaN) ist NaN und liefe als NaN ins
+    // Alpha-Attribut — ungueltige Probe-Hebel fallen auf den Default zurueck.
+    const minA = options.lodMinAlpha ?? FX_LOD.minAlpha;
+    this.lodMinAlpha = Number.isFinite(minA) ? Math.min(1, Math.max(0, minA)) : FX_LOD.minAlpha;
     this.multiQuad = options.multiQuad ?? FX_MULTI_QUAD;
     this.bandCount = Math.min(FX_LOD.maxBands, Math.max(1, Math.ceil(this.lodFarM / FX_LOD.bandM)));
     this.bandCounts = new Int32Array(FX_LOD.maxBands);

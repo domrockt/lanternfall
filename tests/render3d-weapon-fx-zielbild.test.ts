@@ -163,8 +163,8 @@ describe("weapon-fx-zielbild: Budget-Tore (K3)", () => {
     // erreichen (Probe K1: borderFarM 24,84 m) — 9..18 blendete das ferne
     // Bilddrittel auf 0 aus (21/24 m renderedQuads 0). Caps bleiben die
     // unveränderte Obergrenze (64/12), der Alpha-Boden hält das Fernband bei
-    // >= 0,4 (K3). Beleg: docs/lanes/m11-render3d-fx-lod-fenster.md.
-    expect(FX_LOD).toEqual({ nearM: 10, farM: 25, bandM: 2, maxBands: 64, minAlpha: 0.4 });
+    // >= 0,4 (K3; art-director K6 hob den Boden auf 0,5). Beleg: docs/lanes/m11-render3d-fx-lod-fenster.md.
+    expect(FX_LOD).toEqual({ nearM: 10, farM: 32, bandM: 2, maxBands: 64, minAlpha: 0.5 });
     expect(FX_HIT_SIZE_GAIN).toEqual({ maxGain: 0.6, perDamage: 1 / 80 });
   });
 

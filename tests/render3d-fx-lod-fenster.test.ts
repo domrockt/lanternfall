@@ -63,6 +63,64 @@ describe("K6 Fenster deckt das sichtbare Bodensband", () => {
     // Fenster muss das sichtbare Band vollstaendig enthalten:
     expect(FX_LOD.farM - FX_LOD.nearM).toBeGreaterThanOrEqual(BORDER_FAR_M - BORDER_NEAR_M);
   });
+
+  /**
+   * Reviewer-Befund K6: 24,84 m ist der Bildrand in der MITTE. Der sichtbare
+   * BODEN-ECKPUNKT (NDC ±1/1) liegt weiter weg, weil die obere Bildkante bei
+   * NDC x ≠ 0 hinter der Mitte liegt. Dieser Test rechnet die Eckdistanz aus
+   * dem echten Kamera-Modell (CAM_SETUP.game) fuer die Ziel-Viewports — die
+   * LOD-Hartkante MUSS dahinter liegen, sonst schneidet sie (mit Alpha-Boden
+   * 0,5) sichtbar in die Bildecken.
+   */
+  it("Fernkante liegt hinter dem Boden-ECKPUNKT des Bildes (16:9 und 780x360)", () => {
+    const corner = (aspect: number): number => {
+      const tilt = (50 * Math.PI) / 180;
+      const dist = 25;
+      const lift = 0.6;
+      const eyeY = Math.sin(tilt) * dist;
+      const eyeZ = -Math.cos(tilt) * dist;
+      const target = [0, lift, 0];
+      const sub = (a: number[], b: number[]): number[] => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+      const norm = (a: number[]): number[] => {
+        const l = Math.hypot(a[0], a[1], a[2]);
+        return [a[0] / l, a[1] / l, a[2] / l];
+      };
+      const fwd = norm(sub(target, [0, eyeY, eyeZ]));
+      const cross = (a: number[], b: number[]): number[] => [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+      ];
+      const right = norm(cross(fwd, [0, 1, 0]));
+      const up = cross(right, fwd);
+      const tanY = Math.tan((25 * Math.PI) / 360);
+      const dot = (a: number[], b: number[]): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      // NDC y=1 (obere Kante) am NDC x=±1 (Bildecke) auf dem BODEN (y=0 —
+      // der Glow-Mittelpunkt liegt 0,7 m hoeher und trifft den Rand 1 m
+      // frueher, das ist die K1-Probe mit 24,84 m). x skaliert mit der Tiefe
+      // (Kamera blickt geradeaus, fwd.x = 0) — deshalb exakt einsetzbar.
+      let prev = 0;
+      for (let dz = 0.5; dz <= 60; dz += 0.02) {
+        const depth = fwd[1] * (0 - eyeY) + fwd[2] * dz;
+        const x = depth * tanY * aspect;
+        const v = [x, 0 - eyeY, dz];
+        const ndcY = dot(v, up) / (depth * tanY);
+        if (prev < 1 && ndcY >= 1) return Math.hypot(x, dz);
+        prev = ndcY;
+      }
+      return Infinity;
+    };
+    const c169 = corner(16 / 9);
+    const c780 = corner(780 / 360);
+    // Referenz-Groessen (Boden-Ecke, reviewer-Befund): 28,6 m / 29,9 m.
+    expect(c169).toBeGreaterThan(28.2);
+    expect(c169).toBeLessThan(29.0);
+    expect(c780).toBeGreaterThan(29.5);
+    expect(c780).toBeLessThan(30.2);
+    // Der Vertrag: die Hartkante liegt HINTER beiden Ecken.
+    expect(FX_LOD.farM).toBeGreaterThan(c169 + 1);
+    expect(FX_LOD.farM).toBeGreaterThan(c780 + 1);
+  });
 });
 
 describe("K6 Sichtbarkeit bis zum Bildrand + Alpha-Boden", () => {
@@ -83,7 +141,7 @@ describe("K6 Sichtbarkeit bis zum Bildrand + Alpha-Boden", () => {
     const nearI = near.fx.quads.find((s) => s.active)!.effIntensity;
 
     const far = makeFx();
-    pushHitAt(far.ring, 24); // raw LOD = 1 - 14/15 = 0,067
+    pushHitAt(far.ring, 24); // raw LOD = 1 - 14/22 = 0,364 -> Boden greift
     far.fx.update(1 / 60, makeCamera(50, 50));
     const farSlot = far.fx.quads.find((s) => s.active)!;
     const ratio = farSlot.effIntensity / nearI;
@@ -93,12 +151,24 @@ describe("K6 Sichtbarkeit bis zum Bildrand + Alpha-Boden", () => {
   });
 
   it("Alpha-Boden ist der Hebel: lodMinAlpha 0 stellt das lineare Ausblenden wieder her", () => {
-    const { fx, ring } = makeFx({ lodMinAlpha: 0 });
-    pushHitAt(ring, 24);
-    fx.update(1 / 60, makeCamera(50, 50));
-    const slot = fx.quads.find((s) => s.active)!;
-    // Ohne Boden bleibt am Bildrand fast nichts uebrig (das war der K1-Befund):
-    expect(slot.effIntensity).toBeLessThan(FX_INTENSITY.hitBase * 0.1);
+    const withFloor = makeFx();
+    pushHitAt(withFloor.ring, 24);
+    withFloor.fx.update(1 / 60, makeCamera(50, 50));
+    const floorI = withFloor.fx.quads.find((s) => s.active)!.effIntensity;
+
+    const linear = makeFx({ lodMinAlpha: 0 });
+    pushHitAt(linear.ring, 24);
+    linear.fx.update(1 / 60, makeCamera(50, 50));
+    const linearI = linear.fx.quads.find((s) => s.active)!.effIntensity;
+
+    // Ohne Boden bleibt am Bildrand nur der lineare Rest (bei 24 m von 10..32:
+    // 14/22 = 0,64 Daempfung, also 36 % Rest); mit Boden ist es > 2x heller.
+    // Zusaetzlich absolut gepinnt: der lineare Rest liegt unter 20 % der
+    // Nahreferenz (bei 0 m: voll) — die alte 10-%-Zusage war an farM 25
+    // gebunden (reviewer K6).
+    expect(linearI).toBeGreaterThan(0);
+    expect(linearI).toBeLessThan(floorI * 0.75);
+    expect(linearI).toBeLessThan(FX_INTENSITY.hitBase * 0.4);
   });
 
   it("Fenster-Mitte blendet weiter ab (Boden erst im Fernband)", () => {
@@ -111,6 +181,42 @@ describe("K6 Sichtbarkeit bis zum Bildrand + Alpha-Boden", () => {
     expect(at(12)).toBeLessThan(at(0));
     expect(at(12)).toBeGreaterThan(at(24));
     expect(at(24)).toBeGreaterThan(0.3 * at(0)); // Boden haelt das Fernband sichtbar
+  });
+});
+
+describe("K6 Grenzfaelle (reviewer K6)", () => {
+  it("lodMinAlpha NaN faellt auf den Default zurueck (kein NaN im Alpha)", () => {
+    const { fx, ring } = makeFx({ lodMinAlpha: Number.NaN });
+    pushHitAt(ring, 24);
+    fx.update(1 / 60, makeCamera(50, 50));
+    const slot = fx.quads.find((s) => s.active)!;
+    expect(Number.isFinite(slot.effIntensity)).toBe(true);
+    expect(slot.effIntensity).toBeGreaterThan(FX_INTENSITY.hitBase * FX_LOD.minAlpha * 0.9);
+    expect(Number.isFinite(fx.quadColArray[3])).toBe(true);
+  });
+
+  it("lodFarM == lodNearM: kein NaN/Infinity, Instanz bleibt auf dem Boden", () => {
+    const { fx, ring } = makeFx({ lodNearM: 20, lodFarM: 20 });
+    pushHitAt(ring, 20);
+    expect(() => fx.update(1 / 60, makeCamera(50, 50))).not.toThrow();
+    const slot = fx.quads.find((s) => s.active)!;
+    expect(Number.isFinite(slot.effIntensity)).toBe(true);
+    expect(slot.effIntensity).toBeGreaterThan(0);
+    expect(fx.metrics.renderedQuads).toBe(1);
+  });
+
+  it("exakt auf farM wird noch gerendert, knapp dahinter nicht (Kante ist >)", () => {
+    const atFar = makeFx();
+    pushHitAt(atFar.ring, FX_LOD.farM);
+    atFar.fx.update(1 / 60, makeCamera(50, 50));
+    expect(atFar.fx.metrics.renderedQuads).toBe(1);
+    expect(atFar.fx.metrics.lodSkippedQuads).toBe(0);
+
+    const beyond = makeFx();
+    pushHitAt(beyond.ring, FX_LOD.farM + 0.5);
+    beyond.fx.update(1 / 60, makeCamera(50, 50));
+    expect(beyond.fx.metrics.renderedQuads).toBe(0);
+    expect(beyond.fx.metrics.lodSkippedQuads).toBe(1);
   });
 });
 
