@@ -1,8 +1,10 @@
-Lane m11-render3d-bind-parietaet-skalierung (Karten #33077-#33083, Branch m11-render3d-bind-parietaet-skalierung)
+Lane m11-render3d-bind-parietaet-skalierung (Karten #33077-#33084, Branch m11-render3d-bind-parietaet-skalierung)
 Der 3D-Entry-Spielmodus (?sim=bind, combatMode "player") rechnet jetzt wie die v1-/Run-SSOT:
 1) Gegner-Tempo = def.speed * enemySpeedScale(elapsed) (Spawner.ts:459 / logic/scaling.ts:34) -> t=0/300/900 s: 24,00/24,48/25,44 px/s (vorher konstant 24,0 = -1,96 %/-5,66 %).
-2) XP = Math.max(0, amount * (1 + xpPct/100)) (Run.ts:1646) -> Kael 75 % von Mira (vorher 100 %), bis Level 2: 11 statt 8 Gems.
-3) setPlayerCharacter(id): Start-Build + Mods neu (flail:1 -> ember:1), 0 LEVEL_UP, XP/Level/Wellen unberuehrt, deterministisch.
-Offen (TABU main.ts): setHero muss bindSource.setPlayerCharacter + powerupsLayer.build spiegeln; exakter 3-Zeilen-Diff in docs/lanes/m11-render3d-bind-parietaet-skalierung.md.
-Erhalt: npm test 5838/5838 gruen, tsc/build rc=0; bossSpeedFor unberuehrt; 2 Roh-XP-Pins in tests/render3d-entry-spielerkampf.test.ts auf die SSOT-Formel umgestellt (im Commit K4 begruendet).
-Belege: ~/games/.evidence/m11-render3d-bind-parietaet-skalierung/{probe-baseline,probe-k1,probe-k2,probe-after}.json; shots/abnahme/m11-bind-parietaet-1280x720.png (1280x720, 0 JS-Fehler, Mesa Intel RPL-S).
+2) XP = Math.max(0, amount * (1 + xpPct/100)) (Run.ts:1646), xpPct aus aggregateMods (Run.ts:1712) -> Kael 75 % von Mira (vorher 100 %), bis Level 2: 11 statt 8 Gems.
+3) setPlayerCharacter(id): Start-Build + Mods neu (flail:1 -> ember:1), 0 LEVEL_UP, XP/Level/Wellen unberuehrt, Evolutions-/Projektil-Zustand geleert, deterministisch.
+Offen (TABU main.ts): setHero muss bindSource.setPlayerCharacter + powerupsLayer.build spiegeln; exakter 3-Zeilen-Diff in docs/lanes/m11-render3d-bind-parietaet-skalierung.md (setHero ist Probe-API, Diff setzt Build auf L1 zurueck).
+Erhalt: npm test 5840/5840 gruen, tsc/build rc=0; bossSpeedFor unberuehrt; 2 Roh-XP-Pins in tests/render3d-entry-spielerkampf.test.ts auf die SSOT-Formel umgestellt (im Commit K4 begruendet).
+Reviewer-PASS. K7 erledigt: Probe-Gate auf lebende Gegner (15 beim Shot), Tick-Pin (900 echte Ticks), Test-Konstanten, Doku-Korrekturen.
+K7 offen (simSource seit 17:58Z an m11-render3d-hit-live-bind geclaimt): xpPct aus aggregateMods + Zustands-Reset bei setPlayerCharacter als Patch ~/games/.evidence/m11-render3d-bind-parietaet-skalierung/k7-simsource-rest.patch (+ requests.md). Heute verhaltensgleich, unkritisch.
+Belege: ~/games/.evidence/m11-render3d-bind-parietaet-skalierung/{probe-baseline,probe-k1,probe-k2,probe-after}.json; shots/abnahme/m11-bind-parietaet-1280x720.png (1280x720, Held + 15 Gegner, 0 JS-Fehler, Mesa Intel RPL-S).

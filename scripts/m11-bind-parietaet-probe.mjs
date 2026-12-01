@@ -73,7 +73,7 @@ const result = {
     xp: { rows: [], ratio: null, pass: false },
     character: { apiPresent: false, before: null, after: null, pass: false },
   },
-  browser: { ran: false, errors: [], rendererString: null, rendererValid: false, shot: null, enemies: null, tick: null },
+  browser: { ran: false, errors: [], rendererString: null, rendererValid: false, shot: null, enemies: null, slots: null, tick: null },
   errors: [],
   pass: false,
 };
@@ -246,15 +246,23 @@ if (!SKIP_BROWSER && result.errors.length === 0) {
         () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("REAL (bound"),
         { timeout: 20000 },
       );
-      // ~25 s Spielzeit: mehrere Gegner sind im Bild, Spielermodus läuft
-      // (Waffe feuert) — ein 8-s-Frame zeigte am Ringrand noch keine Gegner.
+      // ~25 s Spielzeit: Wellen laufen, Spielermodus feuert (Waffe aktiv).
       await page.waitForTimeout(25000);
+      // Abnahme-Frame: 8 Gegner deterministisch NAHE beim Spieler stagen
+      // (Debug-Hook der Bind-Quelle, Mess-Inszenierung, kein Spielverhalten),
+      // damit der Shot Held UND Gegner im Laternenlicht zeigt.
+      await page.evaluate(() => {
+        const hook = window.__lf3dSimBind;
+        if (hook?.debugSpawnEnemyNearPlayer) hook.debugSpawnEnemyNearPlayer("slime", 8, 7);
+      });
+      await page.waitForTimeout(1200); // ein bis zwei Frames Billboards/Mirror
       const snap = await page.evaluate(() => {
         const h = window.__lf3d;
         return {
           rendererString: h.rendererString,
           tick: h.simSource.tick?.() ?? null,
-          enemies: h.simSource.count(),
+          slots: h.simSource.count(), // Mirror-KAPAZITÄT (1024), keine Dichte
+          alive: window.__lf3dSimBind?.source?.enemyCount?.() ?? null, // echte Gegner
           status: document.getElementById("lf3d-status")?.textContent ?? "",
         };
       });
@@ -263,15 +271,22 @@ if (!SKIP_BROWSER && result.errors.length === 0) {
       result.browser.ran = true;
       result.browser.rendererString = snap.rendererString;
       result.browser.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(snap.rendererString));
-      result.browser.enemies = snap.enemies;
+      result.browser.enemies = snap.alive;
+      result.browser.slots = snap.slots;
       result.browser.tick = snap.tick;
       result.browser.status = snap.status;
       result.browser.shot = SHOT;
       if (!result.browser.rendererValid) {
         result.browser.errors.push(`Ungültiger WebGL-Renderer: ${snap.rendererString}`);
       }
-      if (!(snap.enemies > 0)) result.browser.errors.push(`Keine Gegner im Bild nach 8 s (count ${snap.enemies})`);
-      log(`(d) Renderer: ${snap.rendererString} | Gegner ${snap.enemies} | tick ${snap.tick} | JS-Fehler ${result.browser.errors.length}`);
+      // Gate auf die ECHTE Gegnerzahl (nicht die Mirror-Kapazität): nach dem
+      // Staging müssen mindestens die 8 gestagten Slimes leben.
+      if (snap.alive === null) {
+        result.browser.errors.push("Live-Gegnerzahl nicht lesbar (__lf3dSimBind.source.enemyCount fehlt)");
+      } else if (snap.alive < 8) {
+        result.browser.errors.push(`Zu wenige lebende Gegner nach 25 s + Staging: ${snap.alive} < 8`);
+      }
+      log(`(d) Renderer: ${snap.rendererString} | lebende Gegner ${snap.alive} (Slots ${snap.slots}) | tick ${snap.tick} | JS-Fehler ${result.browser.errors.length}`);
     } catch (e) {
       result.browser.errors.push(`browser: ${e?.stack ?? e}`);
     } finally {

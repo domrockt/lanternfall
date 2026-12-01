@@ -30,6 +30,7 @@ TABU, exakter Diff-Vorschlag unten.
 | #33081 K4 | Erhalt + Vertragskorrektur | `a4e77ed46` |
 | #33082 K5 | Probe + Screenshot | `1c3f89ef0` |
 | #33083 K6 | Doku + `.lane-done` | Doku-Abschluss |
+| #33084 K7 | Review-Fixes: Beleg-Gate/Tick-Pin/Tests/Doku erledigt; Aggregat+Reset als Patch offen (Claim simSource) | Patch |
 
 ## K0 — Verify first: Vorher-Beleg (committet VOR dem Fix)
 
@@ -88,9 +89,12 @@ und Elite-Paket mitgeprüft). Probe-Nachher: `probe-k1.json` (speed true).
 ## K2 — XP-Modifikator (Fix)
 
 `grantXp` rechnet im Spielermodus `gain = Math.max(0, amount * (1 + xpPct / 100))`
-— exakt die Run-SSOT `src/scenes/Run.ts:1646`; `xpPct` kommt aus
-`CHARACTERS[this.playerCharacter].mods.xpPct` (SSOT `src/data/characters.ts:32`,
-Kael −25). Bot/`combat=0`: Rohbetrag (bitgleich, keine Charakter-Wahl im Pfad).
+— exakt die Run-SSOT `src/scenes/Run.ts:1646`; `xpPct` kommt aus dem
+Charakter-Mod `CHARACTERS[this.playerCharacter].mods.xpPct`
+(`src/data/characters.ts:32`, Kael −25). Das Aggregat aus Charakter + Passives
+(`Run.ts:1712`) ist der offene K7-Patch (s. u.); heute identisch, weil kein
+Passive `xpPct` trägt. Bot/`combat=0`: Rohbetrag (bitgleich, keine
+Charakter-Wahl im Pfad).
 
 | Fall (`grantXp(4)`, Level 1) | vorher | nachher | Soll |
 |---|---|---|---|
@@ -154,8 +158,13 @@ und `powerupsLayer` sind dort im Scope, main.ts:850/910):
        },
 ```
 
-Nach dem Edit: `npx tsc --noEmit` + ein Probe-Lauf `?sim=bind&hero=mira` mit
-Build-Signatur `ember:1` (Probe-Hook `__lf3d.setHero("mira")` existiert bereits).
+Wichtig zur Einordnung: `setHero` ist heute die **Probe-API** `__lf3d.setHero`
+(main.ts:1946) — ein `?hero=`-Parameter oder eine 3D-CharSelect-Szene existiert
+nicht. Nach dem Diff ist der Wechsel also per Console/Probe erreichbar; die
+echte Anschlussstelle (CharSelect → Entry) bleibt Folgearbeit. Nebenwirkung des
+Vorschlags: `powerupsLayer.build` wird auf den **L1-Startbuild** gesetzt — ein
+Wechsel mitten im Lauf verwirft den erspielten Build (gewollt beim
+Charakterwechsel, aber im Diff-Kommentar zu erwähnen).
 
 ## K5 — Probe + Belege (nach Fix)
 
@@ -169,14 +178,49 @@ Build-Signatur `ember:1` (Probe-Hook `__lf3d.setHero("mira")` existiert bereits)
 | (a) Tempo t=0/300/900 s | 24,0000 / 24,4800 / 25,4400 px/s — Delta 0,000 % (Grenze 0,1 %) |
 | (b) XP je Gem (4) | kael +3, mira +4 → Ratio 0,7500; Gems bis L2: 11 vs. 8 |
 | (c) Start-Build | kael `flail:1` → nach `setPlayerCharacter("mira")` `ember:1`, 0 LEVEL_UP |
-| (d) Browser | Mesa Intel RPL-S (gültig), **0 JS-/Console-Fehler**, 1280x720 |
+| (d) Browser | Mesa Intel RPL-S (gültig), **0 JS-/Console-Fehler**, 1280x720, 15 lebende Gegner beim Shot |
 
 Abnahme-Screenshot: `shots/abnahme/m11-bind-parietaet-1280x720.png`
-(`?sim=bind`, Spielermodus, Held + Gegner im Laternenlicht, Statuszeile
-`sim REAL (bound, seed=90210)`).
+(`?sim=bind`, Spielermodus): Held + Krähen-/Slime-Gegner im Laternenlicht,
+Statuszeile `sim REAL (bound, seed=90210)`. Für den Frame staged die Probe
+8 Slimes über den Debug-Hook `__lf3dSimBind.debugSpawnEnemyNearPlayer`
+(Mess-Inszenierung, kein Spielverhalten) — sonst kann ein 25-s-Frame leer sein.
 
-Hinweis: `__lf3d.simSource.count()` meldet die Mirror-Kapazität (1024 Slots),
-nicht die lebenden Gegner — die Zahl im JSON ist Kapazität, kein Dichte-Beleg.
+Hinweis: `__lf3d.simSource.count()` ist die Mirror-Kapazität (1024 Slots); das
+Browser-Gate der Probe prüft deshalb `__lf3dSimBind.source.enemyCount()`
+(echte lebende Gegner, K7-Fix).
+
+## K7 — Review-Fixes (reviewer-PASS, „sollte“-Punkte)
+
+**Erledigt (ohne `simSource.ts`, committet):**
+
+1. **Beleg-Gate browser**: prüfte `simSource.count()` (= Mirror-Kapazität 1024,
+   immer > 0) → jetzt `__lf3dSimBind.source.enemyCount()` (echte lebende Gegner);
+   Gate: ≥ 8. Der Abnahme-Shot staged 8 Slimes nahe dem Spieler
+   (`debugSpawnEnemyNearPlayer`), Ergebnis: 15 lebende Gegner, 0 JS-Fehler.
+2. **K1-Pin härter**: zusätzlich 900 echte `stepTick()` → 15 s, damit die
+   Tick→elapsed-Abbildung (`SIM_TICK_STEP`) in CI gepinnt ist; die
+   Uhr-Stellung für 0/300/900 s bleibt (Timeout-Schutz unter Volllast).
+3. **Tests lesbarer**: `SPEED_TOLERANCE` und `KAEL_XP_FACTOR` (aus
+   `CHARACTERS.kael.mods.xpPct`) statt `0.001`/`0,75`-Literalen; der irreführende
+   „Mira“-Kommentar im K2-Block ist korrigiert (mod-freie Referenz, echter
+   Mira-Wechsel im K3-Block).
+4. **Doku**: `setHero` ist die Probe-API (kein `?hero=`), der main.ts-Diff setzt
+   den Build auf L1 zurück (Nebenwirkung benannt); `count()`-Hinweis präzisiert.
+
+**Offen — `simSource.ts`-Claim am 01.12. 17:58Z an die Lane
+m11-render3d-hit-live-bind übergegangen** (deren Worktree hat dort schon einen
+K1-Commit). Zwei Review-Fixes sind deshalb nicht in diesem Branch, sondern als
+fertiger Patch abgelegt:
+`~/games/.evidence/m11-render3d-bind-parietaet-skalierung/k7-simsource-rest.patch`
+(+ Zeile in `.dispatch/requests.md`):
+
+- `grantXp` liest `xpPct` aus einem gecachten `playerAgg` (`aggregateMods` =
+  Run.ts:1712 inkl. Caps/Floors) statt aus dem rohen Char-Mod. Heute identisch
+  (kein Passive hat `xpPct`); der Briefing-Vertrag „Mod über
+  `CHARACTERS[id].mods`“ ist mit dem Ist-Stand erfüllt.
+- `setPlayerCharacter` leert `evolutionsAccepted`, `playerSlotTimers` und
+  fliegende `projectiles` (kein Geister-Evo-Fächer nach dem Wechsel).
 
 ## Erhalt / Regression
 
@@ -188,8 +232,9 @@ nicht die lebenden Gegner — die Zahl im JSON ist Kapazität, kein Dichte-Beleg
   hielt an zwei Stellen den **unggewichteten** Roh-XP-Betrag fest (Vertrag von
   Lane m11-render3d-entry-spielerkampf, gesetzt vor der SSOT-Angleichung).
   Neues Soll ist die Run-Formel `src/scenes/Run.ts:1646` (Briefing-K2):
-  `grantXp(xpToNext(1))` → `grantXp((xpToNext(1)+1)/0,75)`, Gem-Erwartung
-  `18` → `18 × 0,75`. Beide Pins bleiben inhaltlich gleich (ein Level-Up, eine
+  `grantXp(xpToNext(1))` → `grantXp((xpToNext(1)+1)/KAEL_XP_FACTOR)`, Gem-Erwartung
+  `18` → `18 × KAEL_XP_FACTOR` (Faktor aus `CHARACTERS.kael.mods.xpPct`,
+  keine 0,75-Literale mehr). Beide Pins bleiben inhaltlich gleich (ein Level-Up, eine
   Gutschrift je Sammlung), nur die Gewichtung ist neu. Im Commit genannt.
 - **Volle Suite**: `npm test` → 542 Dateien / **5838 Tests grün**, rc=0.
 - **Build/Typen**: `npx tsc --noEmit` rc=0, `npm run build` rc=0.

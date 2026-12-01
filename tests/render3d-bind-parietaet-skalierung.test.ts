@@ -23,12 +23,26 @@ import { SIM_EVENT } from "../src/sim/events";
 
 const TICKS_PER_SEC = 60;
 const SLIME = "slime";
+/** 0,1 % (Grenze vorab fixiert, Lane-Doku K0). */
+const SPEED_TOLERANCE = 0.001;
+/** Kael-xpPct als Faktor (SSOT src/data/characters.ts, Run.ts:1646). */
+const KAEL_XP_FACTOR = 1 + (CHARACTERS.kael.mods.xpPct ?? 0) / 100;
 
 describe("K1 Gegner-Tempo: Spawner-SSOT im Spielermodus", () => {
+  it("Tick → elapsed: 900 echte Ticks (15 s) treffen dieselbe Scale", () => {
+    const src = createSimBindSource(SIM_BIND_SEED, { combat: "player" });
+    for (let i = 0; i < 900; i++) src.stepTick();
+    expect(src.tick.value).toBe(900);
+    const actual = src.debugSpawnSpeed(SLIME);
+    const expected = ENEMIES[SLIME].speed * enemySpeedScale(900 / TICKS_PER_SEC);
+    expect(Math.abs(actual - expected)).toBeLessThanOrEqual(expected * SPEED_TOLERANCE);
+  });
+
   it("Spawn-Geschwindigkeit trifft def.speed * enemySpeedScale bei 0/300/900 s auf 0,1 %", () => {
     // spawnAt liest elapsed = tick.value * SIM_TICK_STEP; hier wird die Uhr
     // gestellt (die echte Tick-Kette bei denselben Zeitpunkten belegt die
-    // Probe), damit der Pin unter Volllast nicht ins Timeout läuft.
+    // Probe und der 900-Tick-Pin oben), damit der Pin unter Volllast nicht
+    // ins Timeout läuft.
     const defSpeed = ENEMIES[SLIME].speed;
     for (const t of [0, 300, 900]) {
       const src = createSimBindSource(SIM_BIND_SEED, { combat: "player" });
@@ -36,8 +50,7 @@ describe("K1 Gegner-Tempo: Spawner-SSOT im Spielermodus", () => {
       const actual = src.debugSpawnSpeed(SLIME);
       const expected = defSpeed * enemySpeedScale(t);
       expect(actual).toBeGreaterThan(0);
-      // 0,1 % Toleranz (vorab fixiert, Lane-Doku K0)
-      expect(Math.abs(actual - expected)).toBeLessThanOrEqual(expected * 0.001);
+      expect(Math.abs(actual - expected)).toBeLessThanOrEqual(expected * SPEED_TOLERANCE);
     }
   });
 
@@ -51,9 +64,8 @@ describe("K1 Gegner-Tempo: Spawner-SSOT im Spielermodus", () => {
     const src = createSimBindSource(SIM_BIND_SEED, { combat: "player" });
     src.tick.value = 300 * TICKS_PER_SEC;
     const actual = src.debugSpawnSpeed(SLIME, true);
-    expect(Math.abs(actual - ENEMIES[SLIME].speed * enemySpeedScale(300))).toBeLessThanOrEqual(
-      ENEMIES[SLIME].speed * enemySpeedScale(300) * 0.001,
-    );
+    const expected = ENEMIES[SLIME].speed * enemySpeedScale(300);
+    expect(Math.abs(actual - expected)).toBeLessThanOrEqual(expected * SPEED_TOLERANCE);
   });
 });
 
@@ -66,16 +78,16 @@ describe("K2 XP-Modifikator: grantXp gewichtet mit xpPct (Run.ts:1646)", () => {
     const k0 = kael.xp;
     kael.grantXp(GEM);
     const kaelGain = kael.xp - k0;
-    expect(kaelGain).toBeCloseTo(GEM * 0.75, 12);
+    expect(kaelGain).toBeCloseTo(GEM * KAEL_XP_FACTOR, 12);
 
-    // Mira hat xpPct 0 → Rohbetrag (Kampf-aus-Quelle als mod-freie Referenz;
-    // der echte Wechsel folgt in K3 über setPlayerCharacter).
-    const free = createSimBindSource(SIM_BIND_SEED, {});
-    const f0 = free.xp;
-    free.grantXp(GEM);
-    const miraGain = free.xp - f0;
-    expect(miraGain).toBe(GEM);
-    expect(kaelGain / miraGain).toBeCloseTo(0.75, 12);
+    // Referenz OHNE Charakter-Mod (Kampf aus → Faktor 1). Der echte
+    // Mira-Wechsel (xpPct 0) wird im K3-Block mit setPlayerCharacter gepinnt.
+    const neutral = createSimBindSource(SIM_BIND_SEED, {});
+    const n0 = neutral.xp;
+    neutral.grantXp(GEM);
+    const neutralGain = neutral.xp - n0;
+    expect(neutralGain).toBe(GEM);
+    expect(kaelGain / neutralGain).toBeCloseTo(KAEL_XP_FACTOR, 12);
   });
 
   it("Level-2-Zeitpunkt folgt der Formel: 11 Gems (Kael) statt 8 (xpPct 0)", () => {
@@ -89,7 +101,7 @@ describe("K2 XP-Modifikator: grantXp gewichtet mit xpPct (Run.ts:1646)", () => {
     };
     expect(need(createSimBindSource(SIM_BIND_SEED, {}))).toBe(xpToNext(1)); // 8 × 1 XP
     expect(need(createSimBindSource(SIM_BIND_SEED, { combat: "player" }))).toBe(
-      Math.ceil(xpToNext(1) / 0.75), // 11 × 0,75 XP
+      Math.ceil(xpToNext(1) / KAEL_XP_FACTOR), // 11 × 0,75 XP
     );
   });
 
@@ -147,9 +159,9 @@ describe("K3 setPlayerCharacter: Build/Mods-Wechsel ohne Level-Up/Wellen-Reset",
     const m0 = src.xp;
     src.grantXp(4);
     const miraGain = src.xp - m0;
-    expect(kaelGain).toBeCloseTo(3, 12);
+    expect(kaelGain).toBeCloseTo(4 * KAEL_XP_FACTOR, 12);
     expect(miraGain).toBe(4);
-    expect(kaelGain / miraGain).toBeCloseTo(0.75, 12);
+    expect(kaelGain / miraGain).toBeCloseTo(KAEL_XP_FACTOR, 12);
   });
 
   it("Bot-Pfad: Wechsel setzt keinen Spieler-Build (Erhalt)", () => {

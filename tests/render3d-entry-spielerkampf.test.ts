@@ -41,6 +41,10 @@ import {
   liveEvoSignatureIdsFor,
 } from "../src/render3d/main";
 import { ENEMY_LIST } from "../src/data/enemies";
+import { CHARACTERS } from "../src/data/characters";
+
+/** Kael-xpPct als Faktor (SSOT src/data/characters.ts:32, Run.ts:1646). */
+const KAEL_XP_FACTOR = 1 + (CHARACTERS.kael.mods.xpPct ?? 0) / 100;
 import { BOSSES } from "../src/data/bosses";
 import { waveForMinute } from "../src/data/waves";
 import { enemyHpScale } from "../src/logic/scaling";
@@ -229,7 +233,7 @@ describe("m11-render3d-entry-spielerkampf: Spielermodus der Bind-Quelle", () => 
     expect(playerBuildOf(src)).toEqual(start);
     expect(src.chestRewardTarget).toBeNull();
 
-    src.grantXp((xpToNext(1) + 1) / 0.75);
+    src.grantXp((xpToNext(1) + 1) / KAEL_XP_FACTOR);
     expect(src.level).toBe(2);
     expect(src.events.count).toBe(1); // genau ein LEVEL_UP-Ereignis
     expect(pendingLevelUpsOf(src)).toBe(0); // Quellen-Vertrag bleibt
@@ -326,7 +330,7 @@ describe("m11-render3d-entry-spielerkampf: Spielermodus der Bind-Quelle", () => 
     raw.gems.drop(raw.px, raw.py, "large", { next: () => 0.5 }); // large = 18 XP
     src.stepTick(); // Sammlung im selben Schritt (Sammel-Distanz < 10 px)
     // Kael xpPct −25 → 75 % (SSOT Run.ts:1646, Vertragsänderung K2 dieser Lane).
-    expect(totalXp()).toBe(before + 18 * 0.75);
+    expect(totalXp()).toBe(before + 18 * KAEL_XP_FACTOR);
     expect(src.levelUpsEmitted).toBeGreaterThan(0); // Kette lief (13,5 >= xpToNext(1))
     const afterCollect = totalXp();
     const levelUpsAfterCollect = src.levelUpsEmitted;
