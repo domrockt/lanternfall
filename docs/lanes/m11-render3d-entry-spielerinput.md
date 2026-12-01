@@ -123,3 +123,38 @@ Nachlauf); Bot-Modus mit Eingabe == ohne; K0-Pin unverändert.
 - Keine neue Draw-Call-Stelle: die Eingabe endet in `setPlayerInput`/`stepTick`,
   der Render-Pfad ist unverändert (nur der `projectToScreen`-Beleg-Hook liest
   die Kamera).
+
+## K5 — Probe (Browser, echter Pfad)
+
+`node scripts/m11-entry-spielerinput-probe.mjs` — Beleg:
+`~/games/.evidence/m11-render3d-entry-spielerinput/probe.json`,
+Shots in `shots/abnahme/m11-entry-spielerinput-*.png` (1280x720, 640x360,
+Panel 1280x720). Grenzen **vor** der Messung fixiert (im Skriptkopf):
+Versatz ≤ 2 %, Loslassen-Delta = 0, Bot-Pin ≤ 1e-3 px, Radius 380 ± 5 px,
+Panel ΔPosition = ΔTick = 0, 0 JS-Fehler, kein Software-Renderer.
+
+| Check | Messung | Grenze | Urteil |
+|---|---|---|---|
+| (a) 3 s D + 2 s W | 182 + 121 Eingabe-Ticks; Ist x −5,5927 m / z 3,7182 m == Soll (59 px/s · Ticks) — rel 0,00 % | ≤ 2 % | PASS |
+| (a) Bildschirmrichtung | Startpunkt nach der Bewegung bei px 386/1259 (Mitte 1280/800) ⇒ Figur lief nach rechts+oben am Schirm | Vorzeichen | PASS |
+| (b) Loslassen (2 s) | Drift 0,000000 m, 120 Ticks gelaufen | 0 | PASS |
+| (c) 10 s ohne Eingabe | Tick 600: (2417,3872, 2138,5518) px == unabhängige Bot-Integration, Δ 0,000000 px; Radius 380,32 px | ≤ 1e-3 px / 380±5 | PASS |
+| (d) Panel offen (Level 10) | ΔTick 0, ΔPosition 0 | 0 / 0 | PASS |
+| (e) Fehler/Renderer | 0 JS-Fehler; `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | 0 / kein Software | PASS |
+
+Messmethode (a): rAF-Sampler je Tick (Tick, Position, aktive Achsen); die
+Eingabe-Dauer wird aus den ECHTEN Ticks abgeleitet (Tasten-Events liegen
+zwischen zwei Frames) — deshalb ist der Ist-Versatz exakt
+`speed · ticks / 60`, ohne Zeitpolster.
+
+### Offene Punkte (nicht in dieser Lane)
+
+- **Gamepad**: nicht verkabelt (v1 hat `src/input/Gamepad.ts`; der 3D-Entry
+  nutzt nur Tasten + Zeiger).
+- **Terrain-Slow** (`terrainFactor`) bleibt 1 — Moorwasser bremst im Bind-Pfad
+  weiterhin nicht (Bestand, nicht Eingabe-spezifisch).
+- **HUD-Leiste** (Herzen/XP) erscheint im Bind-Entry nicht in den Shots (nur
+  Level-up-Panel/Boss-Banner) — fremde Datei `src/render3d/hud.ts`, nicht in
+  dieser Lane angefasst; Beleg: alle drei K5-Shots.
+- Die x-Achse ist am Schirm gespiegelt (Kamera bei −z, `hero.ts:63`): Tasten
+  und Drag sind entsprechend gedreht, damit „rechts" auch rechts heißt.
