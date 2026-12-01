@@ -552,9 +552,9 @@ try {
     };
   });
 
-  // (4) Draw-Calls/Dreiecke gesamt.
+  // (4) Draw-Calls/Dreiecke gesamt (__lf3d.info = renderer.info, s. main.ts).
   result.drawCalls = await page.evaluate(() => {
-    const r = window.__lf3d.renderer?.info?.render;
+    const r = window.__lf3d.info?.render;
     return r ? { calls: r.calls, triangles: r.triangles } : null;
   });
   result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);

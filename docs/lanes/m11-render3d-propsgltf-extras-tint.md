@@ -74,3 +74,49 @@ Gemessen auf derselben A/B-Maske, gleiche Kamera (`closeup`, `sight.setLookAt(re
 
 Wiederholungen: höchstens eine Kalibrier-Runde am Boost (Messung → Nachrechnung →
 ein Nachlauf); danach verbindlich auswerten (kein Hand-Tuning-Loop).
+
+## K3 Nachher-Messung (#28670) — unveränderte Probe, gleiche Kamera/Seed
+
+Gleiche Datei `scripts/m11-propsgltf-extras-tint-probe.mjs`, gleicher Entry,
+gleicher Welt-Seed (`sim=bind`, Seed 90210), gleicher Renderer
+(`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`), 0 JS-Fehler,
+`propsReady.ready: true`, 38 Extra-Instanzen (20× totholzast, 18× wurzel).
+Nachher-JSON: `…/extras-tint-nachher.json`, 4x-/8x-Crops in `…/kontakt/`,
+Abnahme-Shots `shots/abnahme/m11-propsgltf-extras-tint-nachher-*.png`.
+
+| Metrik (A/B-Maske) | totholzast vorher → nachher | wurzel vorher → nachher | Grenze |
+|---|---|---|---|
+| Luma (Maske) | 28,4 → **66,4** | 38,1 → **65,7** | ≥ 53 / ≥ 63 ✅ |
+| Chroma | 9,7 → **56,4** | 16,8 → **61,0** | ≥ 20 ✅ |
+| r−b (Wärme) | 1,1 → **50,0** | 7,6 → **53,9** | ≥ 25 ✅ |
+| Zentralfenster Luma | 23,5 → **69,2** | 28,4 → **67,2** | ≥ 48 / ≥ 53 ✅ |
+| meanHex (größte Instanz) | `#121612` → **`#684225`** | `#1e1814` → **`#633c22`** | `#7a4a2a` ±20 % ✅ (R 104/99, G 66/60, B 37/34) |
+| meanHex (alle 38 Instanzen) | `#191e18` → `#583f26` | `#272620` → `#5c3d26` | R 6–10 % unter der Korridor-Unterkante (Fuß-Saum + dunkle Instanzen im Mittel) |
+| Bogen-Verhältnis (größte Instanz) | 4,5 → **1,25** | 2,3 → **0,80** | ≤ 0,80: wurzel ✅, totholzast ✗ (s. u.) |
+
+**Twig-Erhalt (Region außerhalb der Extras-ROI):** ΔLuma übersicht 0,0;
+typ_totholzast +0,8; nah_totholzast +0,5; typ_wurzel −0,5; nah_wurzel +0,6
+— alle ≤ 1,0 ✅. Atlas-4-Tris unverändert 56 960, Mesh-Liste identisch
+(6 `propbake:*`-Gruppen + Registry-Meshes, kein neues Mesh), gesamt
+44 Draw-Calls / 858 454 Tris. `uPilzLights`/Pilz-Pfad unberührt (nur extras-only
+Gruppe bekommt Emissive, `isExtrasOnlyGroup`).
+
+### K3-Befund 1: Kontaktbogen war ein No-op (Ursache + Fix in diesem Commit)
+
+Der K2-Shader las `position.y / heightM`. Die Extras werden aber über
+`bakePropInstances` **welt-räumlich** gebacken (`position.y` = Terrain-Y, nicht
+Fuß-Y) — der Term clippte auf 1, der Saum war unsichtbar (erste Nachher-Messung:
+Bogen 1,18/1,72, kein Saum im 8x-Crop). Fix: `(position.y - aBaseY) / heightM`
+mit dem vorhandenen Sockel-Attribut `aBaseY` (gleiche Semantik wie
+`eliteRim.ts` `MOON_SIL_VERT`). Danach: wurzel-Bogen 0,80 (dunkle Wurzelspitzen
+im 8x-Crop sichtbar), totholzast noch 1,25.
+
+### K3-Befund 2: totholzast-Bogenmetrik misst die eigene Albedo-Lichtkante
+
+Der totholzast ist ein **liegender** Ast: sein Bildfeld-Bodenband (untere 15 %)
+enthält die gebackene helle Albedo-/Mondkante der rechten Flanke (Cream-Pixel,
+Luma ≈ 200) — diese Pixel ziehen das Bodenband auf 1,25, obwohl der untere
+Rand links sichtbar abgedunkelt ist. Die Wurzel (stehende Finger) trifft die
+Metrik sauber (0,80). Bewertung daher per 8x-Crop (AD), die Zahl wird ehrlich
+mit Befund dokumentiert statt die Schwelle nachträglich zu verschieben.
+

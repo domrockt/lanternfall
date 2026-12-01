@@ -102,11 +102,14 @@ describe("Kontaktbogen am Fuß (K2)", () => {
     expect(EXTRA_KONTAKTBOGEN.factor).toBeGreaterThan(0.1); // kein schwarzer Balken
   });
 
-  it("Shader-Chunks: Vertex liefert die Höhe, Fragment dämpft den Emissive-Term", () => {
+  it("Shader-Chunks: Vertex liefert die Höhe über der Sockel-Grundlinie, Fragment dämpft den Emissive-Term", () => {
     const c = extrasContactBowChunks(EXTRA_KONTAKTBOGEN);
     expect(c.vertexCommon).toContain("varying float vLfBowH;");
     expect(c.vertexBegin).toContain("#include <begin_vertex>");
-    expect(c.vertexBegin).toContain("position.y / 0.070");
+    // K3-Befund: die Backe ist WELT-RÄUMLICH — der Bogen muss die Sockel-
+    // Grundlinie (aBaseY, wie eliteRim.ts) abziehen, sonst clippt der Term auf 1.
+    expect(c.vertexCommon).toContain("attribute float aBaseY;");
+    expect(c.vertexBegin).toContain("(position.y - aBaseY) / 0.070");
     expect(c.fragmentCommon).toContain("varying float vLfBowH;");
     // Dämpfung MUSS auf totalEmissiveRadiance liegen (Emissive kennt keine
     // Vertex-Farbe; ein Vertex-Color-Bogen wäre am Emissive-Term wirkungslos).
