@@ -221,10 +221,15 @@ describe("Pickup-Atlas Readback: gleiche Farbmenge wie vorher", () => {
   it("Atlas-Farbsequenz ist eingefroren (Reihenfolge + Pixel-Operationen, nicht nur Menge)", () => {
     const colors = readAtlasColors();
     const seq = colors.map((c) => c.toString(16).padStart(6, "0")).join(",");
-    expect(colors.length).toBe(532);
-    // Eingefrorener Lauf (K4, Stand nach K1/K2): Farbfolge + Pixel-Operationen.
+    // Vertragsänderung (Lane m11-render3d-pickups-herz-optik, K2, #34616):
+    // der Pin war die Farbfolge des ALTEN Herz-Sprites (532 fillRects). Das
+    // Rezept „lantern-heart“ wird laut AD-Befund #34235 bewusst neu gezeichnet
+    // (Lappen/Kerbe/Spitze, Deckel/Bodenband weg, Halo generiert) → 584 Ops.
+    // FarbMENGE bleibt unverändert (Test unten); nur die Sequenz ist neu.
+    expect(colors.length).toBe(584);
+    // Eingefrorener Lauf (m11-render3d-pickups-herz-optik K2, 2026-12-01):
     expect(createHash("sha256").update(seq).digest("hex")).toBe(
-      "93154051dc4dece95a0c38a06d506b7452f9fc28992857a8c701f0ffdf44a16a",
+      "b1d995630894150b92b49ffca79c81458622664d8e52bcf14eaf2e28f1727feb",
     );
   });
 

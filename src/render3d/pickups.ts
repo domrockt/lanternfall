@@ -327,6 +327,25 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   // den Lappen statt als Leiste darüber (AD-Befund 1).
   P(X0 + 5, top + 1, flame);
   P(X0 + 6, top + 1, flame);
+  // Glow-Halo: genau 1 Texel ANLIEGEND an die echte Silhouette. Konkavitäten
+  // (Kerbe) werden nicht gefüllt — dort liegt kein Halo-Pixel zwischen Körper.
+  const halo = new Set<string>();
+  for (const key of bodyPx) {
+    const [fx, fy] = key.split(",").map(Number);
+    for (const [nx, ny] of [[fx + 1, fy], [fx - 1, fy], [fx, fy + 1], [fx, fy - 1]]) {
+      if (nx < 0 || nx > 15 || ny < 0) continue;
+      const nk = `${nx},${ny}`;
+      if (filled.has(nk) || halo.has(nk)) continue;
+      const lo = minX.get(ny);
+      const hi = maxX.get(ny);
+      if (lo !== undefined && hi !== undefined && nx >= lo && nx <= hi) continue; // Kerbe
+      halo.add(nk);
+    }
+  }
+  for (const key of halo) {
+    const [x, y] = key.split(",").map(Number);
+    P(x, y, glow);
+  }
 }
 
 /**
