@@ -1071,6 +1071,11 @@ export class UI extends Phaser.Scene {
       primeMenuPadNav(this.pauseNav, held, now);
       this.pauseNavPrime = false;
     }
+    // Nav JEDEN Frame ticken (auch ohne Aktion): Loslassen setzt die Repeat-
+    // Kanaele zurueck. Ohne diesen Tick bleibt der Kanal "held" mit alter
+    // lastFireMs stehen und holt beim naechsten Press mehrere Schritte nach
+    // (belegt: Probe nachher, Tap nach 1,2-s-Hold = 4 Schritte statt 1).
+    const navAction = overlayOpen ? null : menuPadStep(this.pauseNav, held, now);
     const any = a.up || a.down || a.left || a.right || a.confirm || a.back ||
       held.up || held.down || held.left || held.right;
     if (!any) return;
@@ -1096,11 +1101,10 @@ export class UI extends Phaser.Scene {
       // (menuPadStep): gehaltener Stick wiederholt 200/100 ms, Loslassen setzt
       // zurueck, Flanken feuern sofort; ein Frame = hoechstens EINE Aktion
       // (Prioritaet back > up > down > left > right > confirm).
-      const action = menuPadStep(this.pauseNav, held, now);
-      if (action === null) return;
-      if (action === "back") { this.run.resumeRun(); return; }
-      if (action === "confirm") { this.activatePauseButton(); return; }
-      const delta = menuPadFocusDelta(action);
+      if (navAction === null) return;
+      if (navAction === "back") { this.run.resumeRun(); return; }
+      if (navAction === "confirm") { this.activatePauseButton(); return; }
+      const delta = menuPadFocusDelta(navAction);
       if (delta !== null) this.pauseFocus.moveFocus(delta);
     }
   }
