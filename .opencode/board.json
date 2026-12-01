@@ -49785,7 +49785,7 @@
       "id": 32211,
       "title": "m11-render3d-aussenflaeche-tint Folge: Außenboden-Ringe auf Splat-/Texturpfad",
       "description": "AD-Must-fix 4 (Rest): die Außenboden-Zonen-Ringe (worldfield.ts, OUTER_FLOOR_ZONES-Quadringe) haben nur eine flache Füllfarbe (GULF-Splat). Abnahme: Ringe laufen über den Ground-/Splat-Texturpfad oder 2-3 gehashte Tint-Stufen + 1-2 px Kantenband je Fläche; Beleg = Übersichts-Shot rechte Hälfte, keine flache Einheitsfläche > 5 % der Hälfte.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
@@ -49822,16 +49822,21 @@
           "at": "2026-12-01T16:39:54Z",
           "by": "build",
           "text": "AD-R5d (nach .lane-done): Gate-Zahlen bestaetigt, Struktur 3/5 -> FAIL 3,0; Naht 4/5 PASS. AD-Hebel 1+2 gebaut und mit gleicher Probe gemessen (Quad-Sub-Tint 0,12->0,03 gegen Plattenkanten; formMul -> farbiges formTint Moos/Fels; Korn 0,10->0,06): flatOfHalf 0,0459, P90 2,86, localFlat 0,5531, colors 14, calls 38, 0 JS-Fehler. NICHT committet: worldfield.ts-Claim ging 16:30 an m11-render3d-kartenrand-r3. Handover-Patch: ~/games/.evidence/m11-render3d-aussenboden-ring-nebel/r6b-handover/worldfield-r6b.patch (git apply) + r5e-nachher.json/png, Bedarf in .dispatch/requests.md 16:33Z. Doku-Commit 3ed84b99d."
+        },
+        {
+          "at": "2026-12-01T17:51:33Z",
+          "by": "build",
+          "text": "review → done: lane #32345/#32344/#32343, Merge e53f9f94b, Kontroll-Shots shots/merge-m11-render3d-aussenboden-ring-nebel-check-960.png / -1280.png (0 JS-Fehler, kein Schwarz)"
         }
       ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T16:39:54Z"
+      "updated": "2026-12-01T17:51:33Z"
     },
     {
       "id": 32212,
       "title": "m11-render3d-aussenflaeche-tint Folge: weiche Naht Wand↔Außenboden (Alpha-Nebelband)",
       "description": "AD-Must-fix 5 (Rest): die Naht Kartenwand/Außenboden ist eine harte gerade Diagonale. Abnahme: Alpha-Nebelband 1-3 m über die Naht (Transparenz-Pfad im Material, Palette-Farbe, keine neue Datei-Claims ohne Disponent), Beleg-Shot + 0 JS-Fehler; Vorher/Nachher im selben Übersichts-Frame.",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
@@ -49853,16 +49858,21 @@
           "at": "2026-12-01T16:25:48Z",
           "by": "build",
           "text": "review → review: Naht R5d: 7 Alpha-Stufen im 1,5-m-Band (Briefing-Korridor 1-3 m bleibt), Alpha entlang der Wand hashed moduliert, Aussenkante 5 Splits/3 Alpha-Werte. Ein Frame: seamEdgeJumpP90 2,92 (vorher 4,57, Gate 6,5) -> weicher als der Ausgangsstand; AD R5b Naht 4/5. Commit e247afba8."
+        },
+        {
+          "at": "2026-12-01T17:51:33Z",
+          "by": "build",
+          "text": "review → done: lane #32345/#32344/#32343, Merge e53f9f94b, Kontroll-Shots shots/merge-m11-render3d-aussenboden-ring-nebel-check-960.png / -1280.png (0 JS-Fehler, kein Schwarz)"
         }
       ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T16:25:48Z"
+      "updated": "2026-12-01T17:51:33Z"
     },
     {
       "id": 32213,
       "title": "m11-render3d-aussenflaeche-tint: perf-check Fels-Pfad auf Kämmen",
       "description": "R2 legt die Außenring-Kämme auf den Fels-Pfad (triplanar Wandtextur, 2 zusätzliche Texture-Samples auf großer Fläche, Dreiecke unverändert ~751k). Abnahme: perf-Lauf (flock) + Android-Budget, FPS/p99 gegen den K2-Stand, Renderer-String im Beleg; kein Rückgang > 5 % FPS auf dem 780-Pfad.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -49879,10 +49889,15 @@
           "at": "2026-12-01T16:25:48Z",
           "by": "build",
           "text": "review → review: Perf R5d neu gemessen (Shader-Finalstand): flock npm run perf, Renderer ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2), rendererValid true, jsErrors [] -> burst 59,8 (measured 59,3), Minute 25 60,0 (60,8) gegen K2-Basis 59,9/59,3 = -0,2 %/+1,2 %, Gate kein Rueckgang > 5 % PASS. Draw-Calls 38. passed:false nur minEnemies-Szenario. Beleg perf-r5d.log."
+        },
+        {
+          "at": "2026-12-01T17:51:33Z",
+          "by": "build",
+          "text": "review → done: lane #32345/#32344/#32343, Merge e53f9f94b, Kontroll-Shots shots/merge-m11-render3d-aussenboden-ring-nebel-check-960.png / -1280.png (0 JS-Fehler, kein Schwarz)"
         }
       ],
       "created": "2026-12-01T07:52:52Z",
-      "updated": "2026-12-01T16:25:48Z"
+      "updated": "2026-12-01T17:51:33Z"
     },
     {
       "id": 32274,
@@ -52809,21 +52824,33 @@
       "id": 33307,
       "title": "m11-render3d-aussenboden-ring-nebel K5: Test tests/render3d-aussenboden-ring-nebel.test.ts",
       "description": "Pinnt Ring-Farbvarianz >1 Stufe je Flaeche, Naht-Band 1-3 m, Perf-/Draw-Call-Gate-Konstante, Determinismus (gleicher Seed = gleiche Verteilung). Abnahme: npx vitest run gruen. (lane #32344)",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T17:51:33Z",
+          "by": "build",
+          "text": "review → done: lane #32345/#32344/#32343, Merge e53f9f94b, Kontroll-Shots shots/merge-m11-render3d-aussenboden-ring-nebel-check-960.png / -1280.png (0 JS-Fehler, kein Schwarz)"
+        }
+      ],
       "created": "2026-12-01T17:49:09Z",
-      "updated": "2026-12-01T17:49:09Z"
+      "updated": "2026-12-01T17:51:33Z"
     },
     {
       "id": 33308,
       "title": "m11-render3d-aussenboden-ring-nebel K6: Lane-Doku + .lane-done",
       "description": "Vorher/Nachher-Zahlen, Perf-Beleg mit Renderer-String, AD-Urteil in docs/lanes/m11-render3d-aussenboden-ring-nebel.md + .lane-done. Abnahme: Doku enthaelt alle Gates mit Zahlen. (lane #32345)",
-      "column": "review",
+      "column": "done",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-01T17:51:33Z",
+          "by": "build",
+          "text": "review → done: lane #32345/#32344/#32343, Merge e53f9f94b, Kontroll-Shots shots/merge-m11-render3d-aussenboden-ring-nebel-check-960.png / -1280.png (0 JS-Fehler, kein Schwarz)"
+        }
+      ],
       "created": "2026-12-01T17:49:09Z",
-      "updated": "2026-12-01T17:49:09Z"
+      "updated": "2026-12-01T17:51:33Z"
     }
   ]
 }

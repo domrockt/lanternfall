@@ -523,3 +523,20 @@ Draw-Calls 38): `floorFlatOfHalf` **0,0459** (Gate PASS), `seamEdgeJumpP90`
 **2,86** (PASS), `floorLocalFlat` 0,5531, `floorColors` **14** (Rückgang durch
 den farbigen statt skalaren Tint — beim Übernehmen gegen das AD-Kriterium
 „Flecken farblich benennen" abzuwägen).
+
+## Merge in main (2026-12-01)
+
+- Rebase auf main (`git rebase -X ours main`, 25 Commits): Konflikt nur in
+  `.opencode/board.json` (Board bleibt main, wie bei Merge-Briefs gefordert).
+  Lane-Inhalt nach Rebase bytegleich mit dem Lane-Stand (md5 identisch für
+  `src/render3d/worldfield.ts`, Test, Doku, Probe-Skript).
+- Rebase-Gates: `npx tsc --noEmit` rc=0, `npm run build` rc=0,
+  Voll-Suite 546 Dateien / 5887 Tests grün.
+- Merge `e53f9f94b` (`--no-ff`), danach `.lane-done` entfernt (`bc7d3dbf0`),
+  Board-Karten `#33306`–`#33308` (lane `#32343`–`#32345`), Lane-Review-Karten
+  `#32211`–`#32213`, `#33307`, `#33308` auf `done`.
+- Kontroll-Shots auf main (Pflicht, `--wait 4000`):
+  `shots/merge-m11-render3d-aussenboden-ring-nebel-check-960.png` und
+  `...-check-1280.png` (+ Sidecar-JSON) — Canvas vollständig gerendert,
+  **kein Schwarz im Spielfeld**, `jsErrors: []`.
+- main nach Merge: `npm run build` rc=0, Voll-Suite 546/5887 grün.
