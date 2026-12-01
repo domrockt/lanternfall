@@ -116,6 +116,86 @@ export function snapToPalette(img, palette) {
   };
 }
 
+function luma(rgb) {
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+/**
+ * AD-R1-Nachpass (Import-Ebene, kein Re-Forge):
+ *  1. Speckle-Cleanup: opake Einzelpixel ohne opaken 8-Nachbarn entfernen
+ *     (Lanczos-Reste des 5,3x-Downscales).
+ *  2. 1-px-Kontur: jeder opake Texel mit transparentem 4-Nachbarn bekommt den
+ *     dunkelsten Palettenton -> die Sheet-Kontur ueberlebt den Shader-Rim und
+ *     die Silhouette "frisst" nicht aus (AD-R1: Wolf nur 22 % dunkler Rand).
+ * Zellweise, damit keine Zellkante "verloetet".
+ */
+export function cleanAndContour(img, palette) {
+  const pal = palette.map(hexToRgb);
+  const dark = pal.reduce((a, b) => (luma(b) < luma(a) ? b : a));
+  const w = img.width, h = img.height;
+  const src = img.rgba;
+  const mask = new Uint8Array(w * h);
+  for (let i = 0, p = 0; i < src.length; i += 4, p++) mask[p] = src[i + 3] >= HARD_ALPHA ? 1 : 0;
+  const cleaned = new Uint8Array(mask);
+  let speckles = 0;
+  for (let cy = 0; cy < h; cy += CELL) {
+    for (let cx = 0; cx < w; cx += CELL) {
+      for (let y = cy; y < cy + CELL; y++) {
+        for (let x = cx; x < cx + CELL; x++) {
+          const p = y * w + x;
+          if (!mask[p]) continue;
+          let n = 0;
+          for (let dy = -1; dy <= 1 && !n; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if (!dx && !dy) continue;
+              const xx = x + dx, yy = y + dy;
+              if (xx < cx || xx >= cx + CELL || yy < cy || yy >= cy + CELL) continue;
+              if (mask[yy * w + xx]) { n = 1; break; }
+            }
+          }
+          if (!n) { cleaned[p] = 0; speckles++; }
+        }
+      }
+    }
+  }
+  const out = Buffer.alloc(src.length);
+  let contour = 0, boundary = 0, boundaryDark = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      const o = p * 4;
+      if (!cleaned[p]) continue;
+      const cx = Math.floor(x / CELL) * CELL, cy = Math.floor(y / CELL) * CELL;
+      let edge = false;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < cx || xx >= cx + CELL || yy < cy || yy >= cy + CELL) continue;
+        if (!cleaned[yy * w + xx]) { edge = true; break; }
+      }
+      if (edge) {
+        boundary++;
+        out[o] = dark[0]; out[o + 1] = dark[1]; out[o + 2] = dark[2]; out[o + 3] = 255;
+        contour++;
+        boundaryDark++;
+      } else {
+        out[o] = src[o]; out[o + 1] = src[o + 1]; out[o + 2] = src[o + 2]; out[o + 3] = 255;
+      }
+    }
+  }
+  return {
+    width: w,
+    height: h,
+    rgba: out,
+    stats: {
+      specklesRemoved: speckles,
+      contourPx: contour,
+      boundaryPx: boundary,
+      boundaryDarkPct: boundary ? +(100 * boundaryDark / boundary).toFixed(1) : 0,
+      darkHex: "#" + dark.map((v) => v.toString(16).padStart(2, "0")).join(""),
+    },
+  };
+}
+
 /** Kennzahlen einer Zelle-Tabelle (Naht/Bleed, Fuellung, Farben). */
 export function atlasMetrics(img) {
   const edges = countCellEdges(img, CELL);
@@ -209,7 +289,8 @@ export function buildVariant(v) {
     throw new Error(`${v.id}/${v.tag}: Atlas ${built.width}x${built.height} != 384x384`);
   }
   const snapped = snapToPalette(built, res.palette_out);
-  const metrics = atlasMetrics(snapped);
+  const polished = cleanAndContour(snapped, res.palette_out);
+  const metrics = atlasMetrics(polished);
   return {
     variant: v,
     result: res,
@@ -217,8 +298,9 @@ export function buildVariant(v) {
     srcInfo: info,
     geometry: built.geometry,
     raw: { width: built.width, height: built.height, rgba: built.rgba },
-    snapped: { width: snapped.width, height: snapped.height, rgba: snapped.rgba },
+    snapped: { width: polished.width, height: polished.height, rgba: polished.rgba },
     snapStats: snapped.stats,
+    polishStats: polished.stats,
     metrics,
   };
 }
@@ -240,6 +322,7 @@ function probe() {
       qa: b.result.qa ? { snap: b.result.qa.snap, offpalette_pct: b.result.qa.offpalette_pct } : null,
       window: b.geometry.window,
       snap: b.snapStats,
+      polish: b.polishStats,
       atlas: b.metrics,
       albedoSha16: sha16(b.albedoBuf),
     });
@@ -300,6 +383,13 @@ function sheetJson(b) {
         exactBeforePct: b.snapStats.exactBeforePct,
         snappedPx: b.snapStats.snappedPx,
         hardAlphaByte: HARD_ALPHA,
+      },
+      nachpass: {
+        art: "AD-R1: 1-px-Kontur im dunkelsten Palettenton auf allen Randtexeln + Alpha-Speckle-Cleanup (8-Nachbarn)",
+        darkHex: b.polishStats.darkHex,
+        boundaryDarkPct: b.polishStats.boundaryDarkPct,
+        contourPx: b.polishStats.contourPx,
+        specklesRemoved: b.polishStats.specklesRemoved,
       },
     },
     zellframing: {

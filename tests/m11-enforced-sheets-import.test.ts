@@ -119,6 +119,45 @@ describe("enforced Sheets: Zellqualitaet", () => {
   }
 });
 
+describe("enforced Sheets: AD-R1-Nachpass (Kontur)", () => {
+  for (const id of TYPES) {
+    it(`${id}: jeder Randtexel traegt den dunkelsten Palettenton`, () => {
+      const { img, sheet } = load(id);
+      const darkRgb = hexToRgbLocal(PALETTE[id].reduce((a, b) =>
+        lumaLocal(hexToRgbLocal(b)) < lumaLocal(hexToRgbLocal(a)) ? b : a));
+      let boundary = 0, dark = 0;
+      for (let y = 0; y < img.height; y++) {
+        for (let x = 0; x < img.width; x++) {
+          const o = (y * img.width + x) * 4;
+          if (img.rgba[o + 3] === 0) continue;
+          const cx = Math.floor(x / 96) * 96, cy = Math.floor(y / 96) * 96;
+          let edge = false;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const xx = x + dx, yy = y + dy;
+            if (xx < cx || xx >= cx + 96 || yy < cy || yy >= cy + 96) continue;
+            const p = (yy * img.width + xx) * 4;
+            if (img.rgba[p + 3] === 0) { edge = true; break; }
+          }
+          if (!edge) continue;
+          boundary++;
+          if (img.rgba[o] === darkRgb[0] && img.rgba[o + 1] === darkRgb[1] && img.rgba[o + 2] === darkRgb[2]) dark++;
+        }
+      }
+      expect(boundary).toBeGreaterThan(1000);
+      expect(dark).toBe(boundary);
+      expect(sheet.quelle.nachpass.darkHex.toLowerCase()).toBe(sheet.quelle.paletteReSnap.colors.map((c: string) => c.toLowerCase()).sort((a: string, b: string) => lumaLocal(hexToRgbLocal(a)) - lumaLocal(hexToRgbLocal(b)))[0]);
+    });
+  }
+});
+
+function hexToRgbLocal(hex: string): [number, number, number] {
+  const h = hex.replace("#", "");
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function lumaLocal(rgb: [number, number, number]): number {
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
 describe("enforced Sheets: Hash + Idempotenz", () => {
   for (const id of TYPES) {
     it(`${id}: sheet.json-Hash passt zur Datei und Re-Snap konvergiert`, () => {

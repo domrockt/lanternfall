@@ -24,7 +24,7 @@
     "albedo": "toad_albedo.png",
     "albedoSha256_16": "c96ce31a43582912",
     "bakeId": "toad-de5c",
-    "atlasSha256": "b64738972493b37bf3fa7115a2ffd2d29709815fefaf9bbc062c112300d4ddcb",
+    "atlasSha256": "bec339ae4461d96e301da025f88fbf6bf0c020e958c66d175894479837307031",
     "paletteReSnap": {
       "colors": [
         "#06070c",
@@ -39,6 +39,13 @@
       "exactBeforePct": 26.53,
       "snappedPx": 33748,
       "hardAlphaByte": 128
+    },
+    "nachpass": {
+      "art": "AD-R1: 1-px-Kontur im dunkelsten Palettenton auf allen Randtexeln + Alpha-Speckle-Cleanup (8-Nachbarn)",
+      "darkHex": "#06070c",
+      "boundaryDarkPct": 100,
+      "contourPx": 3801,
+      "specklesRemoved": 0
     }
   },
   "zellframing": {

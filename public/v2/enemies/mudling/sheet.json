@@ -24,7 +24,7 @@
     "albedo": "mudling_albedo.png",
     "albedoSha256_16": "9de392bd1b6eb018",
     "bakeId": "mudling-bd19",
-    "atlasSha256": "b200428ac2e573e50b1136980d8e98eaa8ba07a125388287e270d44d8a062b14",
+    "atlasSha256": "36bf8a80b78d1abbe4e2a6df1355ea56d26657457d29e367495096c34df9099b",
     "paletteReSnap": {
       "colors": [
         "#06070c",
@@ -38,6 +38,13 @@
       "exactBeforePct": 41.5,
       "snappedPx": 43629,
       "hardAlphaByte": 128
+    },
+    "nachpass": {
+      "art": "AD-R1: 1-px-Kontur im dunkelsten Palettenton auf allen Randtexeln + Alpha-Speckle-Cleanup (8-Nachbarn)",
+      "darkHex": "#06070c",
+      "boundaryDarkPct": 100,
+      "contourPx": 3722,
+      "specklesRemoved": 0
     }
   },
   "zellframing": {

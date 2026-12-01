@@ -25,7 +25,7 @@
     "albedo": "horror_albedo.png",
     "albedoSha256_16": "d73642cd3f22a4b9",
     "bakeId": "horror-5390",
-    "atlasSha256": "e53cd6366769e78c912050694066788b231dfe206b992003fb4636c887f58969",
+    "atlasSha256": "53945f5f379c2b9c836ccf8caf26832c536baeb15191bc4dc3f3a02061c6eec2",
     "paletteReSnap": {
       "colors": [
         "#06070c",
@@ -42,6 +42,13 @@
       "exactBeforePct": 52.6,
       "snappedPx": 29401,
       "hardAlphaByte": 128
+    },
+    "nachpass": {
+      "art": "AD-R1: 1-px-Kontur im dunkelsten Palettenton auf allen Randtexeln + Alpha-Speckle-Cleanup (8-Nachbarn)",
+      "darkHex": "#06070c",
+      "boundaryDarkPct": 100,
+      "contourPx": 3517,
+      "specklesRemoved": 0
     }
   },
   "zellframing": {

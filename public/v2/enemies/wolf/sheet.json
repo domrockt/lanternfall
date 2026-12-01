@@ -24,7 +24,7 @@
     "albedo": "wolf_albedo.png",
     "albedoSha256_16": "e2230a3fd135ad29",
     "bakeId": "wolf-a3f4",
-    "atlasSha256": "fe276aad0ca2e81ffb09c471dd194c8e528e0ad8e830094fa3691f4734f9efe0",
+    "atlasSha256": "c4d24aa54de80a482aa73db36060176cec85f94e1a045b66382aa39aa3cfdd8e",
     "paletteReSnap": {
       "colors": [
         "#06070c",
@@ -41,6 +41,13 @@
       "exactBeforePct": 35.64,
       "snappedPx": 27904,
       "hardAlphaByte": 128
+    },
+    "nachpass": {
+      "art": "AD-R1: 1-px-Kontur im dunkelsten Palettenton auf allen Randtexeln + Alpha-Speckle-Cleanup (8-Nachbarn)",
+      "darkHex": "#06070c",
+      "boundaryDarkPct": 100,
+      "contourPx": 3831,
+      "specklesRemoved": 0
     }
   },
   "zellframing": {
