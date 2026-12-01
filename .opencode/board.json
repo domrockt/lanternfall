@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 32413,
+  "next": 32458,
   "cards": [
     {
       "id": 1,
@@ -50407,6 +50407,86 @@
       ],
       "created": "2026-12-01T12:24:33Z",
       "updated": "2026-12-01T13:58:46Z"
+    },
+    {
+      "id": 32453,
+      "title": "m11-render3d-water-rim-kante K1: Vorher-Probe + Baseline",
+      "description": "scripts/m11-water-rim-kante-probe.mjs (fixer Seed + feste Kamera, 6 Punkte O/W/S/N/rng/mp, Saumbreite px, RIM-Konstanten, Renderer-String, jsErrors) + Vorher-Shots. Abnahme: JSON VOR dem Fix belegt, S-Saum ~7 px, 0 JS-Fehler.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T14:19:54Z",
+          "by": "build",
+          "text": "lane #30696: Vorher-Probe 84aebcf1 — S 7 px, N 2, mp 2, W/rng null, Renderer Mesa Intel RPL-S (kein SwiftShader), errors [], deterministisch. Beleg ~/games/.evidence/m11-render3d-water-rim-kante/vorher-rim-kante.json + shots/abnahme/m11-water-rim-kante-vorher-*.png. Rebase auf main: Probe erneut EINMAL (--tag=rebase) = identisch S 3/N 2/mp 1/W null nach Fix, 0 JS-Fehler."
+        }
+      ],
+      "created": "2026-12-01T14:19:46Z",
+      "updated": "2026-12-01T14:19:54Z"
+    },
+    {
+      "id": 32454,
+      "title": "m11-render3d-water-rim-kante K2: Fix edgeDist konstant (0.017 statt 0.02+0.03*macro)",
+      "description": "src/render3d/water.ts: rim-Gate edgeDist <= 0.02 + 0.03*macro -> 0.017 konstant (Sweep 0.015-0.02, einziger Wert mit S 3 px UND mp 1 px). RIM_MIX/RIM_LINE_*/RIM_WET_* unveraendert. Abnahme: nur water.ts 1 Zeile, tsc gruen, Probe im Korridor.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T14:19:54Z",
+          "by": "build",
+          "text": "lane #30697: Fix f9bcede4 — edgeDist konstant 0.017 m (Sweep 0.020/0.018/0.017/0.016/0.015; 0.017 einziger Wert mit S 3 px UND mp 1 px). RIM_MIX 0.85 / RIM_LINE_BASE 0.54 / RIM_LINE_NOTCH 0.04 / RIM_WET_* unveraendert. Merge 429b165c, Probe --tag=rebase: korridorOk true, pass true."
+        }
+      ],
+      "created": "2026-12-01T14:19:46Z",
+      "updated": "2026-12-01T14:19:54Z"
+    },
+    {
+      "id": 32455,
+      "title": "m11-render3d-water-rim-kante K3: tests/render3d-water-rim-kante.test.ts",
+      "description": "Vertrag: rim-Gate exakt edgeDist <= 0.017 (kein 0.03*macro), RIM_MIX/RIM_LINE_*/RIM_WET_*-Pins, Mondpfad-Gate unveraendert, Wasser-Rampe/Schaum bitgleich an dokumentierten Werten. Abnahme: 10/10 gruen, Assertions nicht ans Ist angepasst.",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T14:19:54Z",
+          "by": "build",
+          "text": "lane #30698: tests/render3d-water-rim-kante.test.ts 4580b753 + 91f6557f, 10/10 gruen (auf Rebase-Stand erneut gruen). Vertrag: rim-Gate exakt 0.017, kein 0.03*macro, RIM-MIX/LINE/WET-Pins, Mondpfad-Gate, Rampe/Schaum bitgleich."
+        }
+      ],
+      "created": "2026-12-01T14:19:46Z",
+      "updated": "2026-12-01T14:19:54Z"
+    },
+    {
+      "id": 32456,
+      "title": "m11-render3d-water-rim-kante K4: Nachher-Beleg + art-director (Breiten-Fix abgenommen)",
+      "description": "Probe --tag nachher, A/B-Shots, art-director gegen ZIELBILD. Lead-Entscheidung 2026-12-01 (Option A): Breiten-Fix abgenommen (S 7->3 px, Korridor gruen). AD-Rest 'gezeichneter Strich' = RIM_MIX-Modulation, TABU in dieser Lane -> Folgekarte m11-render3d-water-saum-organisch.",
+      "column": "blocked",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T14:19:55Z",
+          "by": "build",
+          "text": "lane #30699: Breiten-Fix abgenommen (S 7->3 px); AD-Rest 'gezeichneter Strich' = RIM_MIX-Scope, Folgekarte m11-render3d-water-saum-organisch. Beleg: Probe nachher/rebase S 3, N 2, mp 1, W/rng null, korridorOk; AD 3/5 (S+N harter Strich, Hebel RIM_MIX von Brief gepinnt). Runde-2-Taper verworfen (1 px Effekt, Probe 3->16 px, runde2-taper-verworfen.json). Lead-Entscheidung Argus 2026-12-01 Option A."
+        }
+      ],
+      "created": "2026-12-01T14:19:46Z",
+      "updated": "2026-12-01T14:19:55Z"
+    },
+    {
+      "id": 32457,
+      "title": "m11-render3d-water-rim-kante K5: Doku + tsc/build/Suite (ohne .lane-done)",
+      "description": "docs/lanes/m11-render3d-water-rim-kante.md (Vorher/Nachher je Richtung, Hebel, AD-Urteil, Runde-2-Verwurf, offene Punkte), tsc + build + volle Suite gruen. Abnahme: Belege referenziert, keine Datei ausserhalb der Zuteilung.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-01T14:19:55Z",
+          "by": "build",
+          "text": "lane #30700: Doku docs/lanes/m11-render3d-water-rim-kante.md + tsc rc=0 + build rc=0 + Suite 5422/5422 auf Lane-Stand; .lane-done bewusst NICHT gesetzt und NICHT nach main uebernommen (Lane endete ohne Marker). Merge 429b165c."
+        }
+      ],
+      "created": "2026-12-01T14:19:46Z",
+      "updated": "2026-12-01T14:19:55Z"
     }
   ]
 }
