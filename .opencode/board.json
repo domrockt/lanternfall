@@ -60879,16 +60879,21 @@
       "id": 36989,
       "title": "m11-render3d-lichtung-kern-wear K3: AD-Abnahme >= 4,0/5",
       "description": "art-director auf LIVE-Vollbild 640/1280 mit Flaechenanteilen + md5 der Shots + zweite unabhaengige Benotung. Kriterium: Lichtung liest als abgetretener Boden, nicht als orange Platte. Abnahme AD >= 4,0/5; bei FAIL Karte blocked, Kernzahlen + naechster Hebel (Datei:Zeile), kein .lane-done, max. EINE Nachbesserung.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T10:44:15Z",
           "by": "build",
           "text": "todo → doing: K3: LIVE-Shots 640/1280 + md5 + Flaechenanteile, art-director >=4,0."
+        },
+        {
+          "at": "2026-12-02T10:55:06Z",
+          "by": "build",
+          "text": "doing → review: K3 committed 8e91960b1/2155b7ae6; AD PASS 4,0/5 (A+B unabhaengig), LIVE-Shots md5 + Flaechenanteile, Gegenmessung S 39,9->20,8/L 16,9->10,8 im Kernfenster."
         }
       ],
       "created": "2026-12-02T10:27:11Z",
-      "updated": "2026-12-02T10:44:15Z"
+      "updated": "2026-12-02T10:55:06Z"
     },
     {
       "id": 36990,
@@ -60897,7 +60902,7 @@
       "column": "todo",
       "notes": [],
       "created": "2026-12-02T10:27:11Z",
-      "updated": "2026-12-02T10:27:11Z"
+      "updated": "2026-12-02T11:27:49Z"
     },
     {
       "id": 36991,
