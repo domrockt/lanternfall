@@ -59,6 +59,16 @@ import {
   zielMaterialColor,
 } from "./props";
 import { fallbackPropFor, fillMoonRimFromGroup } from "./props";
+import {
+  PROP_LOD_NAH_M,
+  PROP_SHADOW_NAH_M,
+  propLodAnkerSichtbar,
+  propLodHashUnit,
+  propLodSalt,
+  propLodStruktur,
+  propRimSichtbar,
+  propShadowSichtbar,
+} from "./props";
 import { FX_LIGHT_V2 } from "./fxLights";
 import { createMoonRim, createMoonRimSil, type MoonRimLayer, type MoonRimSilLayer } from "./eliteRim";
 
@@ -878,6 +888,10 @@ export interface PropsStatus {
   fallbackInstances: number;
   /** Überslauf-Positionen (Dreiecksbudget, statisch). */
   budgetSkipped: number;
+  /** K1 (Distanz-LOD): Instanzen, die der Anker-LOD beim Build ausgedünnt hat
+   *  (deterministisch aus Weltposition + Seed; glbInstances/fallbackInstances
+   *  zählen weiterhin die BUDGET-Auswahl = unveränderte Trefferquote). */
+  lodSkipped: number;
   /** Je Rezept eine Beispiel-Instanz (für Nahaufnahmen des Shot-Skripts). */
   samples: { name: string; x: number; z: number }[];
   /** K5 Versuch 2: Instanz-Positionen je Rezept (max. 24) — das Shot-Skript
@@ -1209,7 +1223,7 @@ export const PROP_GEROELL_LICHT = FX_LIGHT_V2.geroellLicht;
 
 export class PropFieldGltf {
   readonly group = new THREE.Group();
-  readonly status: PropsStatus = { ready: false, loaded: [], failed: [], failedLoads: 0, fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, samples: [], instances: {} };
+  readonly status: PropsStatus = { ready: false, loaded: [], failed: [], failedLoads: 0, fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, lodSkipped: 0, samples: [], instances: {} };
   readonly ready: Promise<PropsStatus>;
   /**
    * Mond-Rim-Ebene (Lane m11-render3d-mond-rim-bind K1/K7): wird im Build nach
@@ -1247,6 +1261,17 @@ export class PropFieldGltf {
     // m11-render3d-props-nacht-tint). globalThis statt window: Tests laufen im
     // Node-Environment (globalThis existiert dort, window nicht).
     (globalThis as unknown as Record<string, unknown>).__lf3dProps = this;
+  }
+
+  /**
+   * K1 (Lane m11-render3d-propsgltf-distanz-lod): Anker-LOD-Entscheidung einer
+   * Instanz — SSOT-Regel in props.ts (`propLodAnkerSichtbar`: Quote 1,0/0,6/
+   * 0,4/0,25/0 je Distanzband, Struktur-Typen ausgenommen). Deterministisch
+   * aus Weltposition + Typ-Salz + Seed; KEIN Zufall pro Frame, kein Zustand.
+   */
+  private lodKeep(d: number, x: number, z: number, key: string): boolean {
+    if (d <= PROP_LOD_NAH_M) return true;
+    return propLodAnkerSichtbar(d, propLodHashUnit(x, z, propLodSalt(key)), propLodStruktur(key));
   }
 
   private async build(cx: number, cz: number): Promise<PropsStatus> {
@@ -1290,6 +1315,14 @@ export class PropFieldGltf {
       if (resolvePropBinding(typeId).kind === "glb") continue;
       const fb = fallbackPropFor(typeId);
       if (!fb) continue; // unbekannter Typ: Position entfällt (dokumentiert)
+      // K1: Anker-LOD (Instanz-Quote aus Weltposition + Seed, Struktur exempt).
+      const keptFb = list.filter((it) => this.lodKeep(Math.hypot(it.x - cx, it.y - cz), it.x, it.y, typeId));
+      this.status.lodSkipped += list.length - keptFb.length;
+      if (keptFb.length === 0) {
+        this.status.fallback.push(typeId);
+        this.status.fallbackInstances += list.length; // Trefferquote = Budget-Auswahl
+        continue;
+      }
       const mat = new THREE.MeshToonMaterial({
         color: nightTintedColor(fb.color),
         gradientMap: gradient,
@@ -1297,11 +1330,11 @@ export class PropFieldGltf {
         emissiveIntensity: fb.emissive ? PROP_PILZ_EMISSIVE_INTENSITY : 1,
       });
       applyPropsNightAmbient(mat);
-      const mesh = new THREE.InstancedMesh(fb.geo, mat, list.length);
+      const mesh = new THREE.InstancedMesh(fb.geo, mat, keptFb.length);
       mesh.castShadow = false; // Draw-Call-Budget (K3) — siehe Lane-Doku
       mesh.receiveShadow = true;
       mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
-      silLegacy.push({ geo: fb.geo, matrices: this.setInstanceMatrices(mesh, list, 1) });
+      silLegacy.push({ geo: fb.geo, matrices: this.setInstanceMatrices(mesh, keptFb, 1) });
       mesh.instanceMatrix.needsUpdate = true;
       // Probe-Vertrag (m11-render3d-propsgltf-instancing K1): Name für die
       // Per-Typ-Draw-Call-Attribution des Probes — verhaltensneutral.
@@ -1309,7 +1342,7 @@ export class PropFieldGltf {
       this.group.add(mesh);
     this.propMeshes.push(mesh);
       this.status.fallback.push(typeId);
-      this.status.fallbackInstances += list.length;
+      this.status.fallbackInstances += list.length; // Budget-Auswahl (Trefferquote)
     }
 
     // 4) Gebundene Typen: GETEILTE Budget-Auswahl je Chunk, dann GLB laden
@@ -1425,14 +1458,24 @@ export class PropFieldGltf {
         }
         continue;
       }
+      // K1 (diese Lane): Anker-LOD VOR dem Bake — die ausgedünnten Instanzen
+      // fehlen in Registry, Bake-Geometrie, Schatten-Pass UND Sil-Rim
+      // (dreifache Wirkung ohne zusätzlichen Draw-Call).
+      const kept = list.filter((it) => this.lodKeep(Math.hypot(it.x - cx, it.y - cz), it.x, it.y, typeId));
+      this.status.lodSkipped += list.length - kept.length;
+      if (kept.length === 0) {
+        this.status.loaded.push(`${binding.recipe}(${list.length}× LOD-ausgedünnt)`);
+        this.status.glbInstances += list.length;
+        continue;
+      }
       // K1 (w2): Nicht-Pilz-Typ → STATISCH backen. Das sichtbare InstancedMesh
       // wird durch eine UNSICHTBARE Registry-Instanz ersetzt (gleiche Geometrie,
       // gleiche Matrizen — fillMoonRimFromGroup, props.ts fremder Claim, liest
       // sie unverändert; Draws liefert das gebackene Atlas-Mesh).
-      const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), list.length);
+      const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), kept.length);
       mesh.visible = false; // Registry — Draws via Atlas-Mesh (K1)
       mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
-      const bakeMatrices = this.setInstanceMatrices(mesh, list, 1);
+      const bakeMatrices = this.setInstanceMatrices(mesh, kept, 1);
       mesh.instanceMatrix.needsUpdate = true;
       mesh.name = `prop:${typeId}`; // Probe-Vertrag (K1), s. o.
       this.group.add(mesh);
@@ -1443,15 +1486,15 @@ export class PropFieldGltf {
         color: propBakeColorLinear(typ, !!asset.map),
       });
       if (asset.map && !bakeImagesByKey.has(typeId)) bakeImagesByKey.set(typeId, asset.map.image as CanvasImageSource);
-      this.status.glbInstances += list.length;
+      this.status.glbInstances += list.length; // Budget-Auswahl (Trefferquote)
       this.status.loaded.push(`${binding.recipe}(${list.length}×, h=${asset.sizeY.toFixed(2)}→${heightM}m)`);
       const insts = (this.status.instances[binding.recipe] ??= []);
-      for (const inst of list.slice(0, 24)) {
+      for (const inst of kept.slice(0, 24)) {
         const p = bindingOffsetPosition(inst.typeId, inst.x, inst.y);
         insts.push({ x: p.x, z: p.z });
       }
-      if (list[0]) {
-        const p0 = bindingOffsetPosition(list[0].typeId, list[0].x, list[0].y);
+      if (kept[0]) {
+        const p0 = bindingOffsetPosition(kept[0].typeId, kept[0].x, kept[0].y);
         this.status.samples.push({ name: binding.recipe, x: p0.x, z: p0.z });
       }
     }
@@ -1466,9 +1509,18 @@ export class PropFieldGltf {
         // Lane m11-render3d-geroell-wandfuss (K2): wandfuss-Einträge laufen über
         // die echte Wandfuß-Platzierung (placeWallFootSide je Seite), alle
         // anderen über den deterministischen Ring.
-        const spots = extra.wandfuss
+        const spotsAlle = extra.wandfuss
           ? placeWallFootInstances(extra.clusters ?? 2, extra.perCluster ?? 2, extra.seed, extra.rMin, extra.rMax)
           : placeInstances(extra.count, extra.rMin, extra.rMax, extra.seed, cx, cz);
+        // K1: Anker-LOD (gleiche Regel wie Worldgen-Typen, Struktur-Typen exempt).
+        const spots = spotsAlle.filter((sp) =>
+          this.lodKeep(Math.hypot(sp.x - cx, sp.z - cz), sp.x, sp.z, extra.name));
+        this.status.lodSkipped += spotsAlle.length - spots.length;
+        if (spots.length === 0) {
+          this.status.glbInstances += spotsAlle.length;
+          this.status.loaded.push(`${extra.name}(${spotsAlle.length}× LOD-ausgedünnt)`);
+          continue;
+        }
         const geo = asset.geo.clone();
         const s = extra.targetHeight / asset.sizeY;
         geo.scale(s, s, s);
@@ -1514,8 +1566,8 @@ export class PropFieldGltf {
           color: extra.wandfuss ? { r: 1, g: 1, b: 1 } : propBakeColorLinear(typ, !!asset.map),
         });
         if (asset.map && !bakeImagesByKey.has(extra.name)) bakeImagesByKey.set(extra.name, asset.map.image as CanvasImageSource);
-        this.status.glbInstances += spots.length;
-        this.status.loaded.push(`${extra.name}(${spots.length}×, h=${asset.sizeY.toFixed(2)}→${extra.targetHeight}m)`);
+        this.status.glbInstances += spotsAlle.length; // Budget-Auswahl (Trefferquote)
+        this.status.loaded.push(`${extra.name}(${spotsAlle.length}×, h=${asset.sizeY.toFixed(2)}→${extra.targetHeight}m)`);
         const insts = (this.status.instances[extra.name] ??= []);
         // Probe-Fenster: Wandfuß-Typen tragen ALLE Instanzen (bis 64 — die
         // Wandseiten-Attribution der Probe braucht die volle Liste), Ring-
@@ -1541,25 +1593,46 @@ export class PropFieldGltf {
       const bakeRectByKey = new Map<string, AtlasTileRect>();
       bakePlan.forEach((e, i) => bakeRectByKey.set(e.key, atlasTileRect(i)));
       const atlasSizePx = PROP_ATLAS_TILE_PX * PROP_ATLAS_TILES_PER_ROW;
-      const partsByGroup = new Map<string, THREE.BufferGeometry[]>();
+      /** K1/K2: Nahteil (≤ 30 m um den Anker) getrennt vom Fernteil — der
+       *  Nahteil wird ZUERST gemergt, damit der Schatten-Pass ihn als Prefix
+       *  per `setDrawRange` zeichnen kann (kein zusätzlicher Draw-Call). */
+      const partsByGroup = new Map<string, { nah: THREE.BufferGeometry[]; ring: THREE.BufferGeometry[]; fern: THREE.BufferGeometry[] }>();
       const sourcesByAtlas = new Map<number, { rect: AtlasTileRect; image: CanvasImageSource | null }[]>();
       const silParts: THREE.BufferGeometry[] = [];
       let silInstances = 0;
       for (const e of bakeEntries) {
         const rect = bakeRectByKey.get(e.key);
         if (!rect) continue;
-        const geo = bakePropInstances({
-          geo: e.geo, matrices: e.matrices, uvRect: rect, atlasSizePx, color: e.color,
-        });
+        const nah: THREE.Matrix4[] = [];  // ≤ Schatten-Grenze: Schatten-Prefix + Rim
+        const ring: THREE.Matrix4[] = []; // ≤ Rim-Grenze: nur Rim
+        const fern: THREE.Matrix4[] = []; // Rest: solid, ohne Rim/Schatten
+        for (const m of e.matrices) {
+          const d = Math.hypot(m.elements[12] - cx, m.elements[14] - cz);
+          if (propShadowSichtbar(d)) nah.push(m);
+          else if (propRimSichtbar(d)) ring.push(m);
+          else fern.push(m);
+        }
+        const bake = (mats: THREE.Matrix4[]) =>
+          bakePropInstances({ geo: e.geo, matrices: mats, uvRect: rect, atlasSizePx, color: e.color });
         const id = `${rect.atlas}:${e.shadow ? "shadow" : "solid"}`;
-        const list = partsByGroup.get(id);
-        if (list) list.push(geo);
-        else partsByGroup.set(id, [geo]);
+        const slot = partsByGroup.get(id) ?? { nah: [], ring: [], fern: [] };
+        if (nah.length > 0) {
+          const g = bake(nah);
+          slot.nah.push(g);
+          silParts.push(g); // K1: Sil-Rim aus dem Nahband
+          silInstances += nah.length;
+        }
+        if (ring.length > 0) {
+          const g = bake(ring);
+          slot.ring.push(g);
+          silParts.push(g); // K1: Rim reicht bis zur Rim-Grenze (45 m)
+          silInstances += ring.length;
+        }
+        if (fern.length > 0) slot.fern.push(bake(fern)); // Ferne: Solid ja, Rim nein
+        partsByGroup.set(id, slot);
         const imgs = sourcesByAtlas.get(rect.atlas);
         if (imgs) imgs.push({ rect, image: (bakeImagesByKey.get(e.key) as CanvasImageSource | null) ?? null });
         else sourcesByAtlas.set(rect.atlas, [{ rect, image: (bakeImagesByKey.get(e.key) as CanvasImageSource | null) ?? null }]);
-        silParts.push(geo); // K2: dieselben Welt-Geometrien = Sil-Rim-Teile
-        silInstances += e.matrices.length;
       }
       // K2: alte Pfade (Pilz + Fallback) wandern in DENSELBEN statischen Rim —
       // Dummy-Tile hinter dem Plan (uv im Sil-Shader ungenutzt), weißes Vertex-Color.
@@ -1572,14 +1645,18 @@ export class PropFieldGltf {
       }
       const atlasTex = new Map<number, THREE.CanvasTexture>();
       for (const g of propBakeGroups(bakePlan)) {
-        const parts = partsByGroup.get(`${g.atlas}:${g.shadow ? "shadow" : "solid"}`);
-        if (!parts || parts.length === 0) continue;
-        const merged = mergeGeometries(parts, false);
+        const id = `${g.atlas}:${g.shadow ? "shadow" : "solid"}`;
+        const slot = partsByGroup.get(id);
+        if (!slot || slot.nah.length + slot.ring.length + slot.fern.length === 0) continue;
+        // Non-indexiert (bakePropInstances) → count = Vertexzahl; Prefix LÄNGE
+        // = Vertexzahl des Nah-Teils (drawRange-Einheit von three.js).
+        const nahCount = slot.nah.reduce((n, geo) => n + geo.attributes.position.count, 0);
+        const merged = mergeGeometries([...slot.nah, ...slot.ring, ...slot.fern], false);
         if (!merged) {
           // v1-Lektion „Requisiten verschwinden nie": ein Merge-Fehlschlag darf
           // NICHT stumm sein (Review w2, Sollte-Fund 2) — praktisch ausgeschlossen
           // (attribut-konsistente Eigen-Geos), aber laut gemeldet.
-          console.error(`[props-gltf] Bake-Merge fehlgeschlagen (atlas ${g.atlas}, shadow=${g.shadow}) — ${parts.length} Teile verworfen`);
+          console.error(`[props-gltf] Bake-Merge fehlgeschlagen (atlas ${g.atlas}, shadow=${g.shadow}) — ${slot.nah.length + slot.ring.length + slot.fern.length} Teile verworfen`);
           continue;
         }
         let tex = atlasTex.get(g.atlas);
@@ -1615,6 +1692,16 @@ export class PropFieldGltf {
         }
         const mesh = new THREE.Mesh(merged, mat);
         mesh.castShadow = g.shadow; // Shadow-Split: exakt die castenden Extras (K1)
+        if (g.shadow && nahCount > 0) {
+          // K2 (diese Lane): Mond-Schatten NUR aus dem Nahband (≤ 30 m). Der
+          // Nah-Teil liegt als Prefix vorn (Merge-Reihenfolge oben); der
+          // Schatten-Pass zeichnet ihn per drawRange, der Haupt-Pass danach
+          // wieder die volle Geometrie — 0 zusätzliche Draw-Calls.
+          mesh.onBeforeShadow = () => merged.setDrawRange(0, nahCount);
+          mesh.onAfterShadow = () => merged.setDrawRange(0, Infinity);
+        } else if (g.shadow) {
+          mesh.castShadow = false; // kein Nahband-Caster → kein Schatten-Beitrag
+        }
         mesh.receiveShadow = true;
         mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
         mesh.name = `propbake:atlas${g.atlas}:${g.shadow ? "shadow" : "solid"}`;

@@ -937,11 +937,19 @@ export const PROP_LOD_HYST_M = 5;
 /** LOD-Seed (Welt-Hash-Salz; ändert die Auswahl deterministisch, nie pro Frame). */
 export const PROP_LOD_SEED = 0x9e3779b9;
 
+/**
+ * Kamera-Nahband des FRAME-LOD (InstancedMesh-Rest: Pilz + Zaun-Fallback):
+ * 45 m = weit jenseits des Spieler-Rings. Kamera dist 25 + Spieler-Nahband 8
+ * ≤ 33 m — so kann der Frame-LOD nie eine Instanz treffen, die ≤ 8 m um den
+ * SPIELER liegt (Abnahme „Nahband Diff 0"); der Build-LOD (Anker) deckt den Rest.
+ */
+export const PROP_LOD_KAMERA_NAH_M = 45;
+
 /** Rein: Instanzquote eines Distanzbands (0 = nicht zeichnen). */
 export function propLodQuote(distM: number): number {
   if (Number.isNaN(distM)) return PROP_LOD_QUOTE_NAH; // NaN-Schutz: nie doppelt cullen
-  if (distM <= PROP_LOD_NAH_M) return PROP_LOD_QUOTE_NAH;
-  if (distM <= PROP_LOD_MITTE_M) return PROP_LOD_QUOTE_MITTE;
+  if (distM <= PROP_LOD_KAMERA_NAH_M) return PROP_LOD_QUOTE_NAH;
+  if (distM <= PROP_CULL_FERN_BAND_UNTERGRENZE_M) return PROP_LOD_QUOTE_MITTE;
   if (distM <= PROP_CULL_FAR_M) return PROP_LOD_QUOTE_FERN;
   return 0;
 }
@@ -985,6 +993,100 @@ export function propLodAktiv(): boolean {
   return propLodEnabled;
 }
 
+// --- Anker-LOD für die gemergte Atlas-Backe (K1) -----------------------------
+
+/**
+ * Warum ein ANKER-LOD und nicht der Kamera-Cull: `propsGltf.ts` backt die
+ * GLB-Instanzen je (Atlas, castShadow) zu EINEM Mesh (Lane
+ * m11-render3d-propsgltf-instancing-w2 — Draw-Call-Budget). Ein gemergtes Mesh
+ * hat keine Instanzen mehr, auf die ein Frame-Cull zugreifen könnte (belegt
+ * K0: `props.group` 679 548 Tris, davon 548 320 im Haupt-Pass und 131 228 im
+ * Schatten-Pass; nur 2 Meshes sind noch InstancedMesh).
+ *
+ * Deshalb wird die Instanzmenge EINMAL beim Build (deterministisch aus
+ * Weltposition + Seed) budgetiert — exakt der Briefing-Wortlaut „deterministisch
+ * aus Weltposition + Seed, KEIN Zufall pro Frame". Der Anker ist der
+ * Build-Mittelpunkt der Props (`PropFieldGltf(cx, cz)` = Spielerpose beim Build):
+ *   ≤ 30 m  1,00  (Nahband unangetastet → „Nahband ≤ 8 m Diff 0" strukturell)
+ *   30–45 m 0,60
+ *   45–60 m 0,40
+ *   60–90 m 0,25
+ *   > 90 m  0     (Weltrand; deckungsgleich mit dem Kamera-Cull)
+ * Zahlen EINMALIG aus der K0-Anker-Verteilung gerechnet (Analyse-Regel 3):
+ * 30–45 m = 58 013 Tris, 45–60 m = 27 782, 60–90 m = 83 844 (davon 69 624
+ * Geröll-Wandfuß) → diese Quoten bringen ~−38 % Instanz-Tris und wirken
+ * dreifach (Solid-Bake, Schatten-Pass, Sil-Rim) ⇒ Zielband 40–60 % Frame-Tris.
+ *
+ * STRUKTUR-Typen (Zäune, Mauern, Säulen, Treppen, Torbögen …) sind AUSGENOMMEN:
+ * eine gehashte Teilmenge würde Löcher in eine sonst geschlossene Zaunlinie/
+ * Mauerreihe reißen (art-director-Kriterium „keine Löcher im begehbaren Band").
+ */
+export const PROP_LOD_STRUKTUR_KEYS: readonly string[] = [
+  "ruin_fence",
+  "ruin_wall",
+  "ruin_chapel_wall",
+  "ruin_column",
+  "ruin_grave",
+  "ruin_stairs",
+  "ruin_well",
+  "ruin_fallen_arch",
+  "ruin_statue",
+  "ruinen-torbogen",
+  "ruinen-obelisk",
+];
+
+/** Rein: Struktur-Typ? (`prop:ruin_wall`, `propfb:ruin_fence`, `ruinen-obelisk` …) */
+export function propLodStruktur(key: string): boolean {
+  return PROP_LOD_STRUKTUR_KEYS.some((k) => key.includes(k));
+}
+
+/** Salz je Typ (Mesh-Name/TypeId) — trennt Typen an derselben Weltposition. */
+export function propLodSalt(key: string): number {
+  let h = PROP_LOD_SEED >>> 0;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0;
+  return h;
+}
+
+/** Rein: Anker-Quote (1 = voll, 0 = nicht backen). Struktur immer 1. */
+export function propLodAnkerQuote(distM: number, struktur: boolean): number {
+  if (struktur || Number.isNaN(distM)) return 1;
+  if (distM <= PROP_LOD_NAH_M) return 1;
+  if (distM <= PROP_LOD_MITTE_M) return 0.6;
+  if (distM <= PROP_CULL_FERN_BAND_UNTERGRENZE_M) return 0.4;
+  if (distM <= PROP_CULL_FAR_M) return 0.25;
+  return 0;
+}
+
+/** Rein: Build-Zeit-Auswahl einer Instanz (Anker-Distanz + stabiler Hash). */
+export function propLodAnkerSichtbar(distM: number, hashUnit: number, struktur: boolean): boolean {
+  const q = propLodAnkerQuote(distM, struktur);
+  if (q >= 1) return true;
+  if (q <= 0) return false;
+  return hashUnit < q;
+}
+
+/**
+ * Sil-Rim-Grenze (K1): nur Instanzen ≤ 30 m um den Anker legen die additive
+ * Silhouetten-Hülle an. Begründung: der Rim ist als EIN gemergtes Mesh
+ * 283 046 Tris = 36 % der Props-Last (K0), bei Ferne ist er ohnehin
+ * sub-pixel/nebelgedeckt (Mond-Licht-Kante). Die Props selbst bleiben
+ * vollständig — es verschwindet nur die Ferne-Kontur, keine Geometrie.
+ */
+export const PROP_RIM_NAH_M = PROP_LOD_MITTE_M; // 45 m: bis zum Ende des sichtbaren Grunds
+export function propRimSichtbar(distM: number): boolean {
+  return Number.isNaN(distM) ? true : distM <= PROP_RIM_NAH_M;
+}
+
+/**
+ * Mond-Schatten-Grenze (K2 „nur noch Nahband-Props werfen Mond-Schatten"):
+ * im Bake werden Near-Instanzen (≤ 30 m) zuerst gebacken; der Schatten-Pass
+ * zeichnet per `setDrawRange` nur diesen Prefix (0 zusätzliche Draw-Calls).
+ */
+export const PROP_SHADOW_NAH_M = 25; // unmittelbarer Spielring (Kamera dist 25)
+export function propShadowSichtbar(distM: number): boolean {
+  return Number.isNaN(distM) ? true : distM <= PROP_SHADOW_NAH_M;
+}
+
 
 /**
  * Einstieg eines InstancedMesh in den Cull (SSOT-Kennung): applyPropsNight-
@@ -1011,6 +1113,8 @@ interface PropCullMeshEntry {
   lodUnit: Float32Array;
   /** Quoten-LOD aktiv (Produktion: true; reine Distanz-Cull-Tests: false). */
   lod: boolean;
+  /** Struktur-Typ (Zaun/Mauer): Quote 1, nur der >90-m-Cull greift. */
+  struktur: boolean;
 }
 
 const propCullEntries: PropCullMeshEntry[] = [];
@@ -1063,6 +1167,7 @@ export function registerPropCullMesh(
     ),
     lodUnit,
     lod: opts.lod === true,
+    struktur: propLodStruktur(name),
   };
   propCullEntries.push(entry);
   propCullByAttr.set(mesh.instanceMatrix, entry);
@@ -1185,7 +1290,7 @@ export function runPropDistanceCull(cam: { x: number; y: number; z: number }): P
       const dy = orig[o + 13] - cam.y;
       const dz = orig[o + 14] - cam.z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      const sichtbar = e.lod
+      const sichtbar = e.lod && !e.struktur
         ? propLodSichtbar(d, e.lodUnit[i], false)
         : propCullSichtbar(d, false);
       if (!sichtbar) {
@@ -1207,7 +1312,7 @@ export function runPropDistanceCull(cam: { x: number; y: number; z: number }): P
       const dy = orig[o + 13] - cam.y;
       const dz = orig[o + 14] - cam.z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      const zurueck = e.lod
+      const zurueck = e.lod && !e.struktur
         ? propLodSichtbar(d, e.lodUnit[i], true)
         : propCullSichtbar(d, true);
       if (!zurueck) continue; // bleibt gecullt (Hysterese + LOD-Quote)

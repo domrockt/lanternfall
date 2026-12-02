@@ -20,6 +20,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import * as THREE from "three";
 import {
   PROP_CULL_FAR_M,
+  PROP_LOD_KAMERA_NAH_M,
+  PROP_RIM_NAH_M,
+  PROP_SHADOW_NAH_M,
+  propLodAnkerQuote,
+  propLodAnkerSichtbar,
+  propLodSalt,
+  propLodStruktur,
+  propRimSichtbar,
+  propShadowSichtbar,
   PROP_LOD_HYST_M,
   PROP_LOD_MITTE_M,
   PROP_LOD_NAH_M,
@@ -68,12 +77,12 @@ describe("Quoten-LOD: Tabelle (K1 Pin 1)", () => {
     expect(PROP_LOD_QUOTE_FERN).toBe(0.45);
   });
 
-  it("Quote ist monoton fallend und an den Grenzen stetig (links-geschlossen)", () => {
+  it("Frame-Quote ist monoton fallend und an den Grenzen stetig (links-geschlossen)", () => {
     expect(propLodQuote(0)).toBe(1);
-    expect(propLodQuote(30)).toBe(1); // Nahband-Grenze INKLUSIV (≤ 30 m)
-    expect(propLodQuote(30.001)).toBe(0.55);
-    expect(propLodQuote(45)).toBe(0.55);
-    expect(propLodQuote(45.001)).toBe(0.45);
+    expect(propLodQuote(45)).toBe(1); // Kamera-Nahband INKLUSIV (≤ 45 m)
+    expect(propLodQuote(45.001)).toBe(0.55);
+    expect(propLodQuote(60)).toBe(0.55);
+    expect(propLodQuote(60.001)).toBe(0.45);
     expect(propLodQuote(90)).toBe(0.45);
     expect(propLodQuote(90.001)).toBe(0);
     let prev = 2;
@@ -86,13 +95,13 @@ describe("Quoten-LOD: Tabelle (K1 Pin 1)", () => {
 });
 
 describe("Quoten-LOD: Sichtbarkeit (K1 Pin 2 — Nahband-Garantie)", () => {
-  it("≤ 30 m ist NIE gecullt — für jede Hash-Lage (⇒ ≤ 8 m Diff 0 strukturell)", () => {
-    for (let d = 0; d <= PROP_LOD_NAH_M; d += 0.5) {
+  it("≤ 45 m Kamera-Distanz ist NIE gecullt — für jede Hash-Lage (⇒ ≤ 8 m um den Spieler Diff 0)", () => {
+    for (let d = 0; d <= PROP_LOD_KAMERA_NAH_M; d += 0.5) {
       for (const unit of [0, 0.001, 0.25, 0.5, 0.999, 0.9999999]) { // Hash liefert [0,1)
         expect(propLodSichtbar(d, unit, false)).toBe(true);
         // Gecullt (Hysterese): Rückkehr bis NAH − HYST = 25 m garantiert,
         // darüber entscheidet das Mittelband (Quote 0,55) — ≤ 8 m bleibt sicher.
-        if (d <= PROP_LOD_NAH_M - PROP_LOD_HYST_M) {
+        if (d <= PROP_LOD_KAMERA_NAH_M - PROP_LOD_HYST_M) {
           expect(propLodSichtbar(d, unit, true)).toBe(true);
         }
       }
@@ -100,22 +109,22 @@ describe("Quoten-LOD: Sichtbarkeit (K1 Pin 2 — Nahband-Garantie)", () => {
     for (let d = 0; d <= 8; d += 0.25) expect(propLodSichtbar(d, 0.999999, false)).toBe(true);
   });
 
-  it("30–45 m: Quote 0,55 entscheidet über den stabilen Hash", () => {
-    expect(propLodSichtbar(40, 0.2, false)).toBe(true);
-    expect(propLodSichtbar(40, 0.549, false)).toBe(true);
-    expect(propLodSichtbar(40, 0.55, false)).toBe(false);
-    expect(propLodSichtbar(40, 0.9, false)).toBe(false);
+  it("45–60 m: Quote 0,55 entscheidet über den stabilen Hash", () => {
+    expect(propLodSichtbar(50, 0.2, false)).toBe(true);
+    expect(propLodSichtbar(50, 0.549, false)).toBe(true);
+    expect(propLodSichtbar(50, 0.55, false)).toBe(false);
+    expect(propLodSichtbar(50, 0.9, false)).toBe(false);
   });
 
-  it("45–90 m: Quote 0,45; Hysterese hält gecullte länger draußen", () => {
-    expect(propLodSichtbar(60, 0.44, false)).toBe(true);
-    expect(propLodSichtbar(60, 0.46, false)).toBe(false);
+  it("60–90 m: Quote 0,45; Hysterese hält gecullte länger draußen", () => {
+    expect(propLodSichtbar(70, 0.44, false)).toBe(true);
+    expect(propLodSichtbar(70, 0.46, false)).toBe(false);
     // Gecullt bei 60 m: erst unter 45 − 5 = 40 m greift die Mittelband-Quote
     // wieder (d + HYST ≤ 45), vorher bleibt der Fernband-Satz (0,45).
-    expect(propLodSichtbar(60, 0.44, true)).toBe(true); // 65 m → Fernband 0,45 > 0,44
-    expect(propLodSichtbar(60, 0.46, true)).toBe(false); // 65 m → Fernband 0,45 < 0,46
-    expect(propLodSichtbar(41, 0.50, true)).toBe(false); // 46 m → Fernband 0,45
-    expect(propLodSichtbar(39, 0.50, true)).toBe(true); // 44 m → Mittelband 0,55
+    expect(propLodSichtbar(70, 0.44, true)).toBe(true); // 75 m → Fernband 0,45 > 0,44
+    expect(propLodSichtbar(70, 0.46, true)).toBe(false); // 75 m → Fernband 0,45 < 0,46
+    expect(propLodSichtbar(56, 0.50, true)).toBe(false); // 61 m → Fernband 0,45
+    expect(propLodSichtbar(54, 0.50, true)).toBe(true); // 59 m → Mittelband 0,55
     expect(PROP_LOD_HYST_M).toBe(5);
   });
 
@@ -161,6 +170,7 @@ describe("Quoten-LOD: Verdrahtung (K1 Pin 4)", () => {
   it("Nahband vollständig, Mittel-/Fernband exakt nach Hash, Bestand unverändert", () => {
     // 90 Instanzen bei x = 1..90 m, Kamera im Ursprung.
     const positions = Array.from({ length: 90 }, (_, i) => i + 1);
+    const NAH = PROP_LOD_KAMERA_NAH_M;
     const mesh = meshAt(positions);
     const total = mesh.count;
     const build = (mesh.instanceMatrix.array as Float32Array).slice(0, total * 16);
@@ -174,20 +184,20 @@ describe("Quoten-LOD: Verdrahtung (K1 Pin 4)", () => {
     const aktiveX: number[] = [];
     for (let s = 0; s < mesh.count; s++) aktiveX.push(Math.round(arr[s * 16 + 12]));
     // Nahband (≤ 30 m) vollständig
-    for (let x = 1; x <= PROP_LOD_NAH_M; x++) expect(aktiveX).toContain(x);
+    for (let x = 1; x <= NAH; x++) expect(aktiveX).toContain(x);
     // 30–45 m und 45–90 m: genau die Instanzen mit unit < Quote
     const erwartet: number[] = [];
     let salt = 0;
     for (let i = 0; i < mesh.name.length; i++) salt = Math.imul(salt ^ mesh.name.charCodeAt(i), 16777619) >>> 0;
     const { PROP_LOD_SEED } = { PROP_LOD_SEED: 0x9e3779b9 };
     for (const x of positions) {
-      if (x <= PROP_LOD_NAH_M) { erwartet.push(x); continue; }
+      if (x <= NAH) { erwartet.push(x); continue; }
       const unit = propLodHashUnit(x, 0, (salt ^ PROP_LOD_SEED) >>> 0);
       if (unit < propLodQuote(x)) erwartet.push(x);
     }
     expect(aktiveX).toEqual(erwartet);
     expect(mesh.count).toBeLessThan(total);
-    expect(mesh.count).toBeGreaterThan(PROP_LOD_NAH_M); // Nahband + Rest
+    expect(mesh.count).toBeGreaterThan(NAH); // Nahband + Rest
     // Slot-Reihenfolge aufsteigend (Draw-Order-Invariante)
     for (let i = 1; i < aktiveX.length; i++) expect(aktiveX[i]).toBeGreaterThan(aktiveX[i - 1]);
     // Bestand (orig) bitgleich zum Build
@@ -220,5 +230,67 @@ describe("Quoten-LOD: Verdrahtung (K1 Pin 4)", () => {
     const build = (mesh.instanceMatrix.array as Float32Array).slice(0, 3 * 16);
     registerPropCullMesh(mesh, { lod: true });
     expect((mesh.instanceMatrix.array as Float32Array).slice(0, 3 * 16)).toEqual(build);
+  });
+});
+
+describe("Anker-LOD (Build-Zeit, K1 Pin 5 — gemergte Atlas-Backe)", () => {
+  it("Quoten-Bänder 30/45/60/90 m, Struktur-Typen immer 1", () => {
+    expect(propLodAnkerQuote(0, false)).toBe(1);
+    expect(propLodAnkerQuote(30, false)).toBe(1); // Nahband inklusiv
+    expect(propLodAnkerQuote(30.001, false)).toBe(0.6);
+    expect(propLodAnkerQuote(45, false)).toBe(0.6);
+    expect(propLodAnkerQuote(45.001, false)).toBe(0.4);
+    expect(propLodAnkerQuote(60, false)).toBe(0.4);
+    expect(propLodAnkerQuote(60.001, false)).toBe(0.25);
+    expect(propLodAnkerQuote(90, false)).toBe(0.25);
+    expect(propLodAnkerQuote(90.001, false)).toBe(0);
+    // Struktur: Zaun/Mauer bleibt vollständig (keine Löcher in der Linie)
+    for (const d of [0, 30, 55, 89, 120]) expect(propLodAnkerQuote(d, true)).toBe(1);
+  });
+
+  it("Struktur-Erkennung über Typ-Keys (propsGltf-Namen)", () => {
+    expect(propLodStruktur("propfb:ruin_fence")).toBe(true);
+    expect(propLodStruktur("prop:ruin_wall")).toBe(true);
+    expect(propLodStruktur("ruinen-torbogen")).toBe(true);
+    expect(propLodStruktur("ruinen-obelisk")).toBe(true);
+    expect(propLodStruktur("moor_stone")).toBe(false);
+    expect(propLodStruktur("geroell-steine")).toBe(false);
+    expect(propLodStruktur("moor-baum-totholz")).toBe(false);
+    expect(propLodStruktur("moor_mushroom")).toBe(false);
+  });
+
+  it("Nahband ≤ 30 m bleibt vollständig; Ferne wird deterministisch ausgedünnt", () => {
+    // Nahband: jede Hash-Lage bleibt
+    for (let d = 0; d <= 30; d += 0.5) {
+      for (const u of [0, 0.5, 0.9999999]) expect(propLodAnkerSichtbar(d, u, false)).toBe(true);
+    }
+    // 30–45 m: Quote 0,6
+    expect(propLodAnkerSichtbar(40, 0.59, false)).toBe(true);
+    expect(propLodAnkerSichtbar(40, 0.61, false)).toBe(false);
+    // 60–90 m: Quote 0,25 (Geröll-Wandfuß)
+    expect(propLodAnkerSichtbar(75, 0.24, false)).toBe(true);
+    expect(propLodAnkerSichtbar(75, 0.26, false)).toBe(false);
+    // > 90 m: nie
+    expect(propLodAnkerSichtbar(91, 0.0, false)).toBe(false);
+  });
+
+  it("Salz trennt Typen an derselben Position; gleiche Eingabe = gleiche Entscheidung", () => {
+    const a = propLodHashUnit(12.5, 33.25, propLodSalt("moor_stone"));
+    const b = propLodHashUnit(12.5, 33.25, propLodSalt("moor_bush"));
+    expect(a).not.toBe(b);
+    expect(propLodSalt("moor_stone")).toBe(propLodSalt("moor_stone"));
+    expect(propLodSalt("moor_stone")).not.toBe(propLodSalt("moor_bush"));
+    expect(propLodAnkerSichtbar(50, a, false)).toBe(propLodAnkerSichtbar(50, a, false));
+  });
+
+  it("Rim-/Schatten-Grenzen: 45 m Rim, 25 m Mond-Schatten", () => {
+    expect(PROP_RIM_NAH_M).toBe(45);
+    expect(PROP_SHADOW_NAH_M).toBe(25);
+    expect(propRimSichtbar(45)).toBe(true);
+    expect(propRimSichtbar(45.001)).toBe(false);
+    expect(propShadowSichtbar(25)).toBe(true);
+    expect(propShadowSichtbar(25.001)).toBe(false);
+    // Rim-Grenze umschließt die Schatten-Grenze (Prefix-Invariante des Bakes)
+    expect(PROP_SHADOW_NAH_M).toBeLessThan(PROP_RIM_NAH_M);
   });
 });
