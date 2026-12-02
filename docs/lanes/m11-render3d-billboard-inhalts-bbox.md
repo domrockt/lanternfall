@@ -154,3 +154,60 @@ Kontaktbogen `shots/abnahme/m11-billboard-bbox-nachher.png`.
   `docs/lanes/…`, `scripts/m11-billboard-bbox-probe.mjs`,
   `tests/m11-billboard-inhalts-bbox.test.ts`, 2 Abnahme-PNGs.
   **0 Dateien unter `public/v2/**`**, keine Rezepte, keine Fremddateien.
+
+## K4 — Sicht-Abnahme (art-director)
+
+Belege (Pfad + Flags je Zahl, Default-Pfad ausgewiesen):
+
+1. `shots/abnahme/m11-billboard-bbox-ingame.png` — kontrollierter
+   8-Typen-Frame, **1280×720**, Pfad `src/render3d/index.html?mock=1&res=host`
+   (Instance-Override, Zeit-Freeze, Kamera `closeup`), Renderer
+   `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+   8/8 sichtbar, 0 JS-Fehler (`~/games/.evidence/.../ingame.json`).
+2. `shots/abnahme/m11-billboard-bbox-chaos-m25.png` — echter Chaos-Frame
+   Minute 25, **300 Gegner**, fester Seed 90211, Pfad
+   `src/render3d/index.html?zielszene=m25`, Renderer Intel RPL-S,
+   `enemyRenderedCount 300`, `pass true`, 0 Fehler
+   (`~/games/.evidence/.../zielszene/zielszene-m25-bbox.json`).
+   Das ist der **Default-nahe Spielpfad**; der Closeup oben dient nur der
+   Einzeltypen-Lesbarkeit und ist ausdrücklich **kein** Größenbeleg.
+3. `shots/abnahme/m11-billboard-bbox-vorher.png` / `-nachher.png` —
+   Kontaktbogen aller 30 Klassen, 1:1 px, Bandlinien + `feetOffPx`,
+   Messpfad `?sim=bind&res=host&probe=1&noastc=1`, REF 25 m.
+
+**Urteil: PASS, Gesamtnote 4,2 / 5** (Gate ≥ 4,0).
+
+| Teilnote | Note | Beleg |
+|---|---|---|
+| Größe | 4,5 | 5/5 Briefing-Typen + 30/30 im Band (`nachher.json`) |
+| Silhouette | 4,0 | einzeln/Bogen klar; im 300er-Gedränge verschmelzen Köpfe/Bats |
+| Schärfe | 3,5 | 84 Alpha-Stufen in der Zelle = weicher Federrand; Nearest ohne Mips → Fernfeld-Streifen |
+| Bodenkontakt | 4,7 | `feetOffPx` max \|0,5\| px bei Bodenklassen; wisp/horror +4,8/+5,0 px = `hover` gewollt |
+
+Explizite Aussagen des AD:
+- **(a) Zu groß? Nein.** Die 5 Typen liegen im proportionalen Band; der
+  Nahframe „riesig" ist die Closeup-Kamera (abom ≈ 28 % Bildhöhe), kein
+  Größenbeleg. Der Dichte-Eindruck im Ring kommt aus ~50 % Körperüberlappung.
+- **(b) Schwimmt der Bodenkontakt? Nein**, mechanisch nicht: kein Typ
+  negativ (≥ −0,5 px). voidcaller/harpy wirken durch den weichen Alpha-Saum
+  am Kleidersaum „matschig", obwohl `feetOffPx` −0,5/−0,4 px ist.
+- **(c) 5 Typen untereinander stimmig:** Ist-Verhältnisse abom/ghoul 1,401
+  (Soll 1,364), voidcaller/ghoul 1,261 (1,227), knight/ghoul 1,161 (1,136),
+  reaper_bat/ghoul 1,040 (1,045), gleiche Ankermethode, keine Ausreißer.
+- **Beleg-Schwäche (ehrlich, kein Abzug):** `vorher`/`nachher` laufen auf
+  identischem Code (Δ 0,00 pp); sie belegen Reproduzierbarkeit, nicht die
+  Wirkung. Der Wirkungs-Beleg ist der Vertragstest K1 + der bereits
+  gemergte Hebel (`billboards.ts:1013/1949`).
+
+## Offene Punkte (fremd, nicht diese Lane)
+
+1. **Sprite-Alpha entfedern** (Schmiede): 84 Alpha-Stufen/Zelle → weicher
+   Rand, im Gedränge matschige Verdeckung; binäre/1-px-Kontur wäre Schärfe 4+.
+   → `asset-smith`.
+2. **Billboard-Minifikation**: Nearest ohne Mips erzeugt im 300er-Ring
+   Fernfeld-Streifen/Aliasing (sichtbar bei 3×). LOD/Filter je Distanz prüfen.
+   → `engine-dev` (billboards.ts).
+3. **m25-Komposition**: Held unter blauer FX unlesbar, leerer Fokus-Kreis —
+   andere Karte (Sicht/FX), nicht Größen-Lane.
+4. **centipede** `quadPct 18,34 %` bei 2,08 % Silhouette (unsichtbare
+   Transparenzfläche ~132 px hoch) — mobiler Overdraw-Kandidat, nur gemeldet.
