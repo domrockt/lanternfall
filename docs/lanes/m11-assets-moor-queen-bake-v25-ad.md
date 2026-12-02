@@ -171,3 +171,54 @@ Boss über Layer-Mesh lokalisiert, Crop 5× nearest):
 - `live-v31-960x540-t2300-crop5x.png` md5 `a075ca47c8fb4a067f220d81a790e302`
 - Sheet/Zeile/Kopf: `v31-atlas-sheet-2x.png` (`4c71df7e…`), `v31-atlas-d0-3x.png`
   (`668ff49b…`), `v31-head-8x.png` (`1b2413a5…`)
+
+### Prozess-Fehler dieses Laufs (ehrlich)
+
+1. Die ersten drei Messläufe/Shots wurden im **main-Worktree** statt im Lane-Worktree
+   ausgeführt (Shell-`cd` auf `/home/ai/games/lanternfall`). Folge: zwei Doku-/Board-Commits
+   (`d2cdb43e5`, `003f820d8`) landeten auf **main** statt auf dem Lane-Branch. Inhalt ist
+   additiv (Doku + Karten #37064–#37066), aber es ist ein Regelbruch; ab hier läuft alles
+   ausschließlich in `/home/ai/games/lf-lanes/m11-assets-moor-queen-bake-v25-ad`.
+2. Der Claim für die Atlas-/Bake-/Test-Dateien läuft unter Owner `main` (Job-ID
+   `m11-assets-moor-queen-bake-v25-ad`), obwohl der Job im Lane-Worktree läuft. Deshalb
+   blockt `claimcheck.py` Commits im Lane-Worktree für `docs/lanes/m11-assets-moor-queen-bruecke.md`
+   (K4-Nachtrag dort) — Ergebnis-Doku liegt in dieser Datei; Bedarf steht in
+   `/home/ai/games/.dispatch/requests.md`.
+
+### Re-Urteil auf v31 (korrigierte Belege) — **AD 4,0/5 PASS**, zweite Sicht **4,1/5 PASS**
+
+Beide Kontrolleure bekamen dieselben md5-Belege (Live 960/1280, 5×-Crops, Sheet, d0-Zeile,
+Kopf 8×) und urteilten **unabhängig**. Pfad/Flags für beide: Default-3D
+`?r=three&sim=bind&probe=1`, Boss-Slot 0, 2,3 s nach Spawn (Spawn-Intro beendet),
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler.
+
+| Gate | AD (art-director) | zweite Sicht (vfx-check) |
+|---|---|---|
+| G1 1-px-Trennink Krone/Gesicht | **PASS** — y=38 durchgehend `#0a0e16` (x55–71), 0 direkte Krone↔Gesicht-Nachbarschaften in 64 Zellen | **PASS (live)** — im Atlas bestritten, im Live-Bild volle dunkle Zeile bei y=323 |
+| G2 Rumpf-Kontrast live | **PASS** — Robe `#658b3e` (Y'≈119) vs. Boden `#4a3c29` (62) = 1,7–1,9× | **PASS (4,0)** — klar getrennt von Boden/Gras/Spieler; Abzug nur bei Buschrücken |
+| G3 kein 1-px-Rauschen | **PASS** — 27 Speckles, max 3/Zelle | **PASS (5,0)** — 0 innere Einzelpixel, 6 isolierte auf 1024² |
+| G4 64 distinkte Frames | **PASS** — 64/64, min Diff 739 px, Hop 8 px | **PASS (4,5)** — 14 px Bob, 4,7 px Sway, Loop f7→f0 2 px |
+| **Note** | **4,0 / 5 PASS** (knapp) | **4,1 / 5 PASS** |
+
+**Auflösung des Widerspruchs bei G1 (dritte Quelle, Pixel-Dump):** die zweite Sicht behauptet
+„0/64 Zellen mit Ink-Trennzeile". Der Dump des gelieferten Atlas (d0f0, Spalten x=60/64/68)
+zeigt `y=36-37 #ef9130` → **`y=38 #0a0e16`** → `y=39+ #d9ddcd`, also genau die Ink-Zeile; der
+AD hat dasselbe gemessen. Die zweite Sicht hat vermutlich eine andere Zeile/Datei betrachtet
+(ihre Zahlen zu den Augen — 2 px `#FFF8E6` + 1 px `#101724` — passen zum v31-Augenstempel).
+Für die Abnahme zählt der gemessene Dump; das Urteil selbst ist davon nicht abhängig
+(beide ≥ 4,0).
+
+**Nicht blockierende Restpunkte** (im Board als Folge, kein Bake mehr):
+1. Gesicht/Kragen ist die flachste Zone (ein Gesichtston, Kragen fast schwarz als Balken);
+   in der 3/4-Pose kollabieren die Augen auf 1 px.
+2. Detaildichte: 10 Palettenfarben/Zelle gegen 17–26 bei bone_lord/pale_shepherd/hollow_king;
+   keine Arme/Hände, reine Kegel-Robe („bekrönter Umhang").
+3. Live-Größe 74 px @960 / 99 px @1280 = **13,7 % Bildhöhe** (Band 15 % wird knapp
+   unterschritten — das ist der Skalierungs-Korridor 0,893×, nicht der Bake).
+4. Robe im 4×-Crop speckelig (1-px-Braunpunkte + Renderer-Dither), Gras derselben
+   Grün-Familie kann die Silhouette brechen.
+
+**Abnahme-Entscheidung: PASS.** AD-Tor ≥ 4,0 erreicht (4,0 / 4,1), keine Testabschwächung,
+Probe `pass=true`, 0 JS-Fehler, Suite grün. Merge-Empfehlung: Lane-Branch
+`m11-assets-moor-queen-bake-v25-ad` (Tip `60d15bace`) — main hat noch v25
+(Atlas md5 `66ecd6bc`), der Branch bringt v31 (md5 `05ca203d`, sha256 `33e18a93…`).
