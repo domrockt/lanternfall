@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34963,
+  "next": 34988,
   "cards": [
     {
       "id": 1,
@@ -56831,6 +56831,121 @@
       "notes": [],
       "created": "2026-12-02T01:05:05Z",
       "updated": "2026-12-02T01:05:05Z"
+    },
+    {
+      "id": 34983,
+      "title": "m11-look-lut-default-aus K0: Vorher-Beleg main (Default-Frame + ?lut=1, Pixel-Diff)",
+      "description": "Frame 1280x720 Spiel-Kamera Default (LUT heute an) und ?lut=1 auf main-Stand; Pixel-Diff beider in % + palette_pct/luma in docs/lanes/m11-look-lut-default-aus.md. Werkzeug: scripts/m11-look-lut-probe.mjs. Kriterium: Zahlen + Bildpfade in .evidence dokumentiert, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T00:23:15Z",
+          "by": "build",
+          "text": "todo → doing: K0 Messauftrag, Probe scripts/m11-look-lut-probe.mjs, Zeitbox 20 min"
+        },
+        {
+          "at": "2026-12-02T00:52:00Z",
+          "by": "build",
+          "text": "doing → review: K0 fertig: deterministische 900-Frame-Messung, Default == ?lut=1 bitgleich (0,00%), Default vs ?lut=0 99,9986% => LUT im Default an. Commit b0acb8ef0. Belege ~/games/.evidence/m11-look-lut-default-aus/before-*"
+        },
+        {
+          "at": "2026-12-02T01:01:04Z",
+          "by": "build",
+          "text": "review → done: K0 done: Default == ?lut=1 bitgleich 0,00 %, Default vs ?lut=0 99,9986 % (LUT im Default an). Commit b0acb8ef0, Belege ~/games/.evidence/m11-look-lut-default-aus/before-*"
+        }
+      ],
+      "created": "2026-12-02T00:23:11Z",
+      "updated": "2026-12-02T01:01:04Z"
+    },
+    {
+      "id": 34984,
+      "title": "m11-look-lut-default-aus K1: Default-Flip resolveLutEnabled (Default AUS, ?lut=1 opt-in)",
+      "description": "src/render3d/paletteLut.ts: resolveLutEnabled default false, ?lut=1 true, ?lut=0 false, unbekannte Werte false. Kein LUT-Wert/Palette/post.ts-Term geaendert. Kriterium: npx tsc --noEmit gruen, Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T00:52:00Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen: Default-Flip in src/render3d/paletteLut.ts"
+        },
+        {
+          "at": "2026-12-02T00:53:14Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Default AUS, ?lut=1 Opt-in, catch->false; tsc gruen, 12 Tests gruen. Commit 066f9ea8d"
+        },
+        {
+          "at": "2026-12-02T01:01:04Z",
+          "by": "build",
+          "text": "review → done: K1 done: resolveLutEnabled Default AUS, ?lut=1 Opt-in, catch->false, Vertragswechsel begruendet. tsc gruen. Commit 066f9ea8d"
+        }
+      ],
+      "created": "2026-12-02T00:23:11Z",
+      "updated": "2026-12-02T01:01:04Z"
+    },
+    {
+      "id": 34985,
+      "title": "m11-look-lut-default-aus K2: Test pinnt neuen Vertrag",
+      "description": "tests/m11-look-lut-default-aus.test.ts: resolveLutEnabled(\"\")===false, \"?lut=1\"===true, \"?lut=0\"===false, \"?lut=\"===false. Alte Assertions der Merge-Lane auf neuen Vertrag ziehen, Vertragswechsel im Commit begruenden. Kriterium: npx vitest run tests/m11-look-lut-default-aus.test.ts gruen.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T00:53:14Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Test pinnt neuen Vertrag"
+        },
+        {
+          "at": "2026-12-02T00:55:30Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: 7 Tests gruen, Init-Pfad-Guard; npm test 6192 gruen, build gruen. Commit 4d434cd2a"
+        },
+        {
+          "at": "2026-12-02T01:01:04Z",
+          "by": "build",
+          "text": "review → done: K2 done: 7 Tests (Default/?!lut=1/?lut=0/unbekannt/ohne location/Init-Pfad uLutOn). npm test 6192 passed, build rc=0. Commit 4d434cd2a"
+        }
+      ],
+      "created": "2026-12-02T00:23:11Z",
+      "updated": "2026-12-02T01:01:04Z"
+    },
+    {
+      "id": 34986,
+      "title": "m11-look-lut-default-aus K3: Nachher-Beleg (Default==?lut=0 bitgleich, ?lut=1 >5% Diff) + AD-Sicht",
+      "description": "Frame 1280x720: Default vs ?lut=0 Pixel-Diff 0,00 %, Default vs ?lut=1 > 5 %. AD-Sicht: Default-Bild = Stand vor dem Merge. Kriterium: Zahlen + Belege + AD-Urteil in Lane-Doku.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T00:55:31Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Nachher-Beleg (Default==?lut=0 bitgleich, ?lut=1 >5%) + AD-Sicht"
+        },
+        {
+          "at": "2026-12-02T01:01:05Z",
+          "by": "build",
+          "text": "doing → done: K3 done: Default == ?lut=0 bitgleich 0,00 %, Default vs ?lut=1 99,9986 %, luma 55,8/green 5,2/steps 5/flat 0, Draw-Calls 38->38, 0 JS-Fehler. AD-Sicht art-director PASS. Commit c6ac690fa"
+        }
+      ],
+      "created": "2026-12-02T00:23:11Z",
+      "updated": "2026-12-02T01:01:05Z"
+    },
+    {
+      "id": 34987,
+      "title": "m11-look-lut-default-aus K4: Doku + .lane-done",
+      "description": "docs/lanes/m11-look-lut-default-aus.md vollstaendig (Vertrag, Belege, Zahlen, offene Punkte) + .lane-done committen. Kriterium: npm run build + npm test gruen, .lane-done im Worktree-Root.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T01:01:05Z",
+          "by": "build",
+          "text": "todo → done: K4 done: Lane-Doku mit Abnahmetabelle + .lane-done. Commit c5c30b3cc"
+        }
+      ],
+      "created": "2026-12-02T00:23:11Z",
+      "updated": "2026-12-02T01:01:05Z"
     }
   ]
 }
