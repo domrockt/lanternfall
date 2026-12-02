@@ -60247,7 +60247,7 @@
       "id": 36488,
       "title": "m11-render3d-gras-fernband-varianten-8 K0: Baseline Fernband-Wiederholung messen",
       "description": "Zeitbox 20 min, Produktionsdatei tabu. Probe scripts/m11-gras-fernband-probe.mjs (max 2 Edits) auf main-Basis: Hochpass-ACF im mittleren+fernen Band (Periode/Peak), Nachbar-Silhouetten-Wiederholrate im Fernband, Textur-Metriken (spikes, foot_rect_share, Variantenzahl), green_pct/edge_pct/value_steps, Draw-Calls/Tris, fpsMin unter flock. Abnahme: Beleg-JSON unter ~/games/.evidence/... mit Pfad-Flags ?r=three&sim=bind, Ist-Zahlen in docs/lanes/, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
@@ -60259,10 +60259,15 @@
           "at": "2026-12-02T09:33:24Z",
           "by": "build",
           "text": "Supervisor 09:2xZ: Probe nach 2 Edits eingefroren (chmod a-w) — bestätigt, keine weiteren Probe-Edits; K0-Befund ist committed, K3 nutzt dieselbe Probe unverändert."
+        },
+        {
+          "at": "2026-12-02T09:44:51Z",
+          "by": "build",
+          "text": "doing → review: K0: Baseline-Probe + Zahlen committed (2b8ae60f3). near_repeat 30,86 %, acf_rep 0,0577, green 11,8, calls 33,5, tris 410,8k, fpsMin 59/58 (flock, Mesa RPL-S), 0 JS-Fehler."
         }
       ],
       "created": "2026-12-02T09:10:43Z",
-      "updated": "2026-12-02T09:33:24Z"
+      "updated": "2026-12-02T09:44:51Z"
     },
     {
       "id": 36489,
@@ -60310,17 +60315,22 @@
       "id": 36491,
       "title": "m11-render3d-gras-fernband-varianten-8 K3: Nachmessung + AD + Doku",
       "description": "Gleiche Probe/Zahlen wie K0 (kein Skript-Tuning), Spielerblick 1280x720 + 640x360 gleiche Kamera/Posen, art-director AD >= 4,0. Abnahme: Wiederholungs-Kennzahl strikt besser als K0, green_pct 10-14, Draw-Calls +0, Tris +<=2%, Texturspeicher +<=16 KB, fpsMin nicht schlechter, 0 JS-Fehler; Doku mit Vorher/Nachher-Tabelle; .lane-done nur bei allen gruenen Gates.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T09:27:38Z",
           "by": "build",
           "text": "todo → doing: K3: Nachmessung 3x 640x360 + 1280x720, fps unter flock, AD-Abnahme, Doku, Abnahme-Bilder, .lane-done."
+        },
+        {
+          "at": "2026-12-02T09:44:51Z",
+          "by": "build",
+          "text": "doing → review: K3: Nachmessung + AD committed (6ad319152). near_repeat 30,86 -> 6,39 %, acf_rep 0,0577 -> 0,0523, green 11,2 (Tor 10-14), calls 33,5 (+0), tris +0,07 %, Textur +4 KB, fpsMin 60/60, 0 JS-Fehler. AD art-director 4,0/5 PASS (knapp); Befunde als offene Punkte in der Doku."
         }
       ],
       "created": "2026-12-02T09:10:43Z",
-      "updated": "2026-12-02T09:27:38Z"
+      "updated": "2026-12-02T09:44:51Z"
     }
   ]
 }
