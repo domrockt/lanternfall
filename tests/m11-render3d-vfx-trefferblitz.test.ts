@@ -117,7 +117,7 @@ describe("K2 (b) — additiv + Palette-SSOT", () => {
     ];
     // PAL ist das 32-Farben-Paletten-Array des Spiels (SSOT).
     expect(FX_HIT_FLASH_COLOR).toEqual(norm(PAL[12])); // candleWhite
-    expect(FX_HIT_FLASH_CONTOUR).toEqual(norm(PAL[11])); // boneLight
+    expect(FX_HIT_FLASH_CONTOUR).toEqual(norm(PAL[13])); // lanternWhite (Rim)
   });
 
   it("Blitz ist additiv (nur positive Beitraege, kein Dunkelwert)", () => {

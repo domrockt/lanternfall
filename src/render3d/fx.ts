@@ -618,7 +618,7 @@ export const FX_HIT_SPRITE_GAIN = 0.62;
  * Rampe faellt (hellster Frame zuerst), Werte in Shader-Kanal 0..1.
  */
 export const FX_HIT_FLASH_FRAMES = 3;
-export const FX_HIT_FLASH_LEVELS: readonly number[] = [0.30, 0.20, 0.10];
+export const FX_HIT_FLASH_LEVELS: readonly number[] = [0.75, 0.50, 0.28];
 
 /**
  * Flash-Staerke fuer einen Slot mit `remaining` Rest-Frames (0 = aus).
@@ -633,7 +633,7 @@ export function hitFlashLevel(remaining: number, frames = FX_HIT_FLASH_FRAMES): 
 
 /** Blitzfarbe (additiv) + Kontur — Palette-SSOT, keine neuen Farbwerte. */
 export const FX_HIT_FLASH_COLOR = palTriple(12); // candleWhite
-export const FX_HIT_FLASH_CONTOUR = palTriple(11); // boneLight
+export const FX_HIT_FLASH_CONTOUR = palTriple(13); // lanternWhite (Rim)
 
 const DEATH_COLOR = palTriple(17); // emberOrange — verlöschende Glut
 const CHEST_COLOR = palTriple(21); // lantern — warmes Truhen-Glow
@@ -1032,8 +1032,12 @@ void main() {
     // der Silhouette. vFlash ist 0 -> Branch wird nicht betreten, c bleibt
     // BITGLEICH zum alten Stand (harter Abbau nach 3 Render-Frames).
     if (vFlash > 0.0) {
+      // Kern-Maske statt flaechigem tex.a: nur der STRAHLKERN wird
+      // kerzenweiss (Silhouette/Interieur-Tonstufen bleiben an den Raendern
+      // erhalten, kein gleichmaessiger "Nebelkeil").
+      float coreA = smoothstep(0.55, 0.99, tex.a);
       c += vec3(${FX_HIT_FLASH_COLOR[0].toFixed(4)}, ${FX_HIT_FLASH_COLOR[1].toFixed(4)}, ${FX_HIT_FLASH_COLOR[2].toFixed(4)})
-        * (vFlash * tex.a);
+        * (vFlash * coreA);
       float n = 0.0;
       n = max(n, texture2D(uAtlas, uv + vec2(tu, 0.0)).a);
       n = max(n, texture2D(uAtlas, uv - vec2(tu, 0.0)).a);
@@ -1045,7 +1049,7 @@ void main() {
       n = max(n, texture2D(uAtlas, uv - vec2(tu, -tv)).a);
       float edge = (1.0 - step(0.5, tex.a)) * step(0.5, n);
       c += vec3(${FX_HIT_FLASH_CONTOUR[0].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[1].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[2].toFixed(4)})
-        * (vFlash * 0.8 * edge);
+        * (vFlash * 1.0 * edge);
     }
   }
   gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
