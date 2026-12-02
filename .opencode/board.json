@@ -56262,16 +56262,21 @@
       "id": 34746,
       "title": "m11-render3d-waffen-dauer-mods K5: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-waffen-dauer-mods.md mit Vorher/Nachher-Tabelle, offenen Punkten (v1-Slow 1,4 fix vs. Briefing, SSOT-Luecken) und Belegpfaden; .lane-done mit 5-10 Zeilen + Messwerten. Abnahme: git status sauber (nur eigene Dateien), .lane-done committed.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T00:18:26Z",
           "by": "build",
           "text": "backlog → doing: .lane-done + Doku-Abschluss + git status."
+        },
+        {
+          "at": "2026-12-02T00:19:10Z",
+          "by": "build",
+          "text": "doing → review: .lane-done + Doku (Vorher/Nachher, Probe-Aufruf mit Resolve-Hook, offene Punkte) committed 68aa44de4. Lane vollstaendig; Reviewer laeuft."
         }
       ],
       "created": "2026-12-02T00:00:30Z",
-      "updated": "2026-12-02T00:18:26Z"
+      "updated": "2026-12-02T00:19:10Z"
     }
   ]
 }
