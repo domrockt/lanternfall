@@ -109,3 +109,43 @@ Sichtbefund: `?lut=1` übernimmt die Vorbild-Palette (dunkles Moosgrün ringsum,
 blau-graue Requisiten), `?lut=0` bleibt entsättigt/graubraun mit 0 % Palettentreue.
 Die Lichtung ist mit LUT die einzige große Fläche (daher flat_run 14,5); sie ist im Vorbild
 ebenfalls als Rost-Fläche angelegt — Bewertung liegt bei K2 (art-director).
+
+---
+
+## K3 — Technik-Gates (Tablet-Profil, FPS unter der Mess-Sperre)
+
+Messaufbau: `scripts/m11-perf-endgame-burst-probe.mjs` (Werkzeug der Lane
+`m11-perf-endgame-burst-budget`, unverändert bis auf den LUT-Query im Probe-Browser,
+Kopie `~/tmp/m11-look-lut-reaktivierung/perf-burst.mjs`, kein Repo-Werkzeug):
+2560×1600 (Tablet-native), Phasen quiet / m25 / 500-Gegner-Burst, 8 s je Phase,
+`flock /home/ai/games/.lf-perf.lock`. Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler.
+
+| Lauf | quiet fpsMin/avg | m25 fpsMin/avg | burst fpsMin/avg | calls quiet/m25/burst |
+|---|---|---|---|---|
+| `?lut=0` (Lauf 1) | 14,5 / 23,1 | 15,2 / 31,9 | 12,3 / 16,6 | 37 / 41 / 42 |
+| `?lut=1` | 14,8 / 27,2 | **36,5** / 39,1 | **37,4** / 38,3 | 36 / 40,2 / 40,6 |
+| `?lut=0` (Wiederholung) | 4,6 / 32,8 | **37,1** / 39,3 | **35,9** / 38,3 | 36 / 40,1 / 40,4 |
+
+**Einordnung (ehrlich):** Lauf 1 mit `?lut=0` ist ein Ausreißer (m25 15,2 fpsMin bei
+39,3 fpsAvg in der Wiederholung; die quiet-`fpsMin`-Treffer 14,5/14,8/4,6 sind
+Start-Ruckler der ersten Sekunde). Der belastbare Vergleich ist Lauf 3 gegen `?lut=1`:
+m25 **37,1 vs. 36,5** (Δ −0,6), burst **35,9 vs. 37,4** (Δ +1,5 zugunsten LUT).
+Beides innerhalb der Toleranz „höchstens 2 unter `?lut=0`" → **PASS**; ein Effekt des
+LUT ist im Rahmen des Rauschens nicht messbar (der LUT ist EIN zusätzlicher Textur-Lookup
+im bestehenden Composite-Pass, kein zusätzlicher Pass).
+
+**Draw-Calls:** 36/40,1/40,4 (`?lut=0`) vs. 36/40,2/40,6 (`?lut=1`) → **+0** (Δ < 1, Rauschen).
+
+**Build/Tests:**
+- `npm run build` → rc=0 (enthält `tsc --noEmit`), 17 Prop-GLBs kopiert.
+- `npx tsc --noEmit` → rc=0.
+- `npm test` → **584 Dateien / 6 338 Tests grün, 1 skipped**, 78,6 s.
+- 0 JS-Fehler in allen Probe-Läufen (lookmetrics-Probe und Perf-Probe).
+
+**Dither/Gitter:** `LUT_DITHER` bleibt 0,01 (nicht angefasst). 4×-Nearest-Crop einer
+flachen Moos-/Lichtungsfläche (`~/tmp/m11-look-lut-reaktivierung/crop4x.png` aus
+`ab-lut1-world.png`, 160×120 @ 400 %): kein 4×4-Gitter, nur das vorhandene Bildrauschen.
+
+**Rot:** Blut-Band-Pixel im deterministischen Weltbild (ohne sichtbare Gegner)
+**39 px = 0,0042 %** (Palette-Lane: 0,029 % auf ihrem Frame) — Rot bleibt rot,
+Rot-Anteil der lockeren Maske steigt von 0,19 % auf 1,53 % (Gate: ≥ Vorher − 2 pp).
