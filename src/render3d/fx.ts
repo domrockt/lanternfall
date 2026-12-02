@@ -603,6 +603,71 @@ export function fxHitTintForSimWeapon(weaponId: number): [number, number, number
  * Tonstufen (202/225) im Frame getrennt, ohne den Treffer unsichtbar zu machen.
  */
 export const FX_HIT_SPRITE_GAIN = 0.62;
+
+/**
+ * Hit-Blitz-Overlay (Lane m11-render3d-vfx-trefferblitz-rest K2): der
+ * Einschlag-Decalsatz (HIT-Branch, EIN gemeinsamer Pfad fuer alle Waffen)
+ * bekommt in den ersten `FX_HIT_FLASH_FRAMES` RENDER-Frames einen additiven
+ * Weiss-Ramp auf der bestehenden Instanz plus eine 1-Texel-Kontur um die
+ * getroffene Silhouette — KEIN neues Mesh, KEINE neue Textur, KEIN neuer
+ * Draw-Call (Instanz-Attribut `iFlash`).
+ *
+ * Takt ist bewusst RENDER-Frames (nicht Sekunden): im Chaos (300+ Gegner,
+ * schwankende dt) soll der Blitz genau 3 sichtbare Frames stehen und dann
+ * HART auf 0 gehen (bitgleich zum alten Stand, kein Dauer-Flackern).
+ * Rampe faellt (hellster Frame zuerst), Werte in Shader-Kanal 0..1.
+ */
+export const FX_HIT_FLASH_FRAMES = 3;
+export const FX_HIT_FLASH_LEVELS: readonly number[] = [0.75, 0.50, 0.28];
+
+/**
+ * Flash-Staerke fuer einen Slot mit `remaining` Rest-Frames (0 = aus).
+ * Index 0 = erster Render-Frame (Peak), danach fallend. Ausserhalb des
+ * Fensters exakt 0 (kein Restlicht).
+ */
+export function hitFlashLevel(remaining: number, frames = FX_HIT_FLASH_FRAMES): number {
+  if (remaining <= 0) return 0;
+  const idx = frames - Math.min(frames, remaining);
+  return idx >= 0 && idx < FX_HIT_FLASH_LEVELS.length ? FX_HIT_FLASH_LEVELS[idx] : 0;
+}
+
+/**
+ * R7-Kern (Lane m11-render3d-vfx-trefferblitz-r7 K1): der Kern war bis R6
+ * additiv candleWhite und damit auf 216,9-hellen Koerpern (Knochenwand,
+ * Bild-Deckel) unsichtbar — der AD sah nur einen Rand ohne Kern (43/49 % der
+ * dunklen Pixel ohne hellen Kern). Der Kern ist jetzt PREMULTIPLIED:
+ * Farbe = mix(Sprite-Farbe, ink, 0.45), Deckkraft 0,55, rampengebunden
+ * (`0.55 · min(1, vFlash/0.75)`). Ergebnis auf Knochen 216,9: Luma 139…175
+ * (Delta -42…-78); auf dunklem Grund (40) wird derselbe Kern HELLER (~86) —
+ * Kontrast in beiden Richtungen. Zahlen: Doku K1 / Commit c541d9a4d.
+ */
+export const FX_HIT_FLASH_CORE_INK_MIX = 0.45;
+export const FX_HIT_FLASH_CORE_ALPHA = 0.55;
+/** Volle Kern-Deckkraft ab vFlash 0,75 (Frame 0 der Rampe), darunter linear. */
+export const FX_HIT_FLASH_CORE_FULL_LEVEL = 0.75;
+/**
+ * Rand als BILD-PIXEL-Kante (Lane r7 K1): `fwidth(tex.a)` statt 8-Nachbar-
+ * Sampling in Texel-Schritten (1 Texel = 0,43 Bild-px @640 → 1–3 px
+ * schwankende Randdicke). Der Rand liegt damit per Definition 0,4…1,3
+ * Bild-px ausserhalb der 0,5-Alpha-Kante — bei 640 UND 1280 gleich breit.
+ */
+export const FX_HIT_FLASH_RIM_EDGE_LO = 0.4;
+export const FX_HIT_FLASH_RIM_EDGE_HI = 1.3;
+/**
+ * Konturfarbe des Blitzes (Lane premult K2): **ink**, nicht mehr lanternWhite.
+ * Grund (AD-Runde 2, Befund 2): der Blitz-Peak (Luma 216,9) liegt auf dem
+ * Deckel des Bildes, additive Konturen koennen auf einer 216,9-hellen
+ * Knochenwand nichts hinzufuegen — der AD fordert dort eine DUNKLE 1-px-
+ * Kontur. Premultiplied-Blending (K1) macht das ohne zweiten Pass moeglich.
+ */
+export const FX_HIT_FLASH_CONTOUR = palTriple(0); // ink
+/**
+ * Deckkraft des Ink-Rands (premultiplied): Ergebnis auf hellem Koerper =
+ * ink·0,8 + Ziel·0,2 -> Luma ~49 statt 217 (Delta ~-168). Voll deckend (1,0)
+ * wuerde als schwarzer Sticker lesen; 0,8 haelt die Pixelkante weich.
+ */
+export const FX_HIT_FLASH_RIM_ALPHA = 0.8;
+
 const DEATH_COLOR = palTriple(17); // emberOrange — verlöschende Glut
 const CHEST_COLOR = palTriple(21); // lantern — warmes Truhen-Glow
 const BOSS_RING_COLOR = palTriple(25); // crimson — Bossauftritt (Gefahr)
@@ -676,6 +741,13 @@ export interface FxQuadSlot {
    * (alle Waffen-/Evo-Sprites + der Masken-Fallback), HIT = 0,62.
    */
   spriteGain: number;
+  /**
+   * Verbleibende Hit-Blitz-Render-Frames (Lane m11-render3d-vfx-trefferblitz-
+   * rest K2): 0 = aus. Wird beim Spawn eines HIT-Slots gesetzt und im
+   * Frame-Update dekrementiert — RENDER-Frame-Takt, nicht Sekunden. Nur der
+   * Sprite-Pfad liest den Wert (Instanz-Attribut iFlash).
+   */
+  flashFrames: number;
 }
 
 /** Ein Bodenring-Effekt-Slot (Konstruktor-Objekt, wird wiederverwendet). */
@@ -725,6 +797,12 @@ export interface FxLayerOptions {
    * FX_MULTI_QUAD (true). Nur Probe/Test-Hebel — die Spiellogik liest sie nie.
    */
   multiQuad?: boolean;
+  /**
+   * Dauer des Hit-Blitzes in RENDER-Frames (Lane m11-render3d-vfx-trefferblitz-
+   * rest K2). Default FX_HIT_FLASH_FRAMES (3); 0 = Overlay aus (A/B, Test).
+   * Nur Mess-/Test-Hebel — die Spiellogik liest ihn nie.
+   */
+  hitFlashFrames?: number;
 }
 
 /** Zähler/Telemetrie der Ebene (Probe K3 + Test K4). */
@@ -769,6 +847,7 @@ attribute vec4 iPos;   // x, Boden-Y, z, Kantenlaenge (m)
 attribute vec4 iCol;   // r, g, b, Intensitaet
 attribute vec4 iMeta;  // age01, seed, form, variant
 attribute vec4 iSprite; // tile0, frames, reserviert, spriteFlag (0 = Maske)
+attribute float iFlash; // Hit-Blitz-Staerke 0..1 (0 = aus, Lane trefferblitz-rest)
 uniform vec3 uCamRight;
 uniform vec3 uCamUp;
 varying vec2 vP;
@@ -778,6 +857,7 @@ varying float vForm;
 varying float vVariant;
 varying float vAge01;
 varying vec4 vSprite;
+varying float vFlash;
 void main() {
   vP = vec2(position.x, position.y) * 2.0; // -1..1 ueber das Quad
   vCol = iCol;
@@ -786,6 +866,7 @@ void main() {
   vVariant = iMeta.w;
   vAge01 = iMeta.x;
   vSprite = iSprite;
+  vFlash = iFlash;
   vec3 p = iPos.xyz + uCamRight * position.x * iPos.w + uCamUp * position.y * iPos.w;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
@@ -851,6 +932,7 @@ varying float vForm;
 varying float vVariant;
 varying float vAge01;
 varying vec4 vSprite; // tile0, frames, reserviert, spriteFlag
+varying float vFlash; // Hit-Blitz 0..1 (0 = Pfad bitgleich zum alten Stand)
 ${MASK_SSTEP}
 /**
  * Glow-Chroma-Boost (FX_GLOW_CHROMA, Lane m11-render3d-fx-shapes K3): Sättigung
@@ -956,6 +1038,9 @@ void main() {
   // Prozeduraler Pfad (Pin fx-shapes: diese Zeile ist exakt gepinnt und bleibt
   // UNVERÄNDERT — Sim-Events, Satelliten und Fallback rendern sie weiter).
   vec3 c = glowChroma(vCol.rgb) * vCol.a * m * flick;
+  // Ausgabe-Alpha (premultiplied): 0 = rein additiv (alle bisherigen Pfade),
+  // >0 nur der Ink-Rand des Trefferblitzes (K2).
+  float aPremul = 0.0;
   if (vSprite.w > 0.5) {
     // Sprite-Pfad (Lane m11-render3d-fx-sprites-bind K2): gebackenes Effekt-
     // Sprite aus dem Runtime-Atlas ÜBERSCHREIBT den Masken-Beitrag. Flipbook:
@@ -976,9 +1061,54 @@ void main() {
       (col + lo.x) * tu,
       1.0 - (row + 1.0 - lo.y) * tv
     );
-    c = texture2D(uAtlas, uv).rgb * vCol.rgb * vCol.a * flick;
+    vec4 tex = texture2D(uAtlas, uv);
+    c = tex.rgb * vCol.rgb * vCol.a * flick;
+    // Bild-pixel-Breite der Alpha-Kante (Derivative VOR dem Blitz-Branch, weil
+    // Derivatives in nicht-uniformem Kontrollfluss undefiniert sind). CHEBYSHEV-
+    // Gradient max(|dFdx|,|dFdy|) statt fwidth (=|dx|+|dy|): fwidth ueber-
+    // schaetzt diagonale Kanten um Faktor 2 -> dpx 0,25 -> der Rand fiel dort
+    // KOMPLETT weg (Probe r7-kern: 2 statt 46 Randpixel bei 640-storm). max()
+    // ist die Distanz in Bild-pix fuer JEDE Kantenrichtung (bin. Alpha: 1,0).
+    float aa = max(max(abs(dFdx(tex.a)), abs(dFdy(tex.a))), 1e-4);
+    // Hit-Blitz (Lane m11-render3d-vfx-trefferblitz-rest K2, r7 K1): premulti-
+    // plied Kern + Bild-px-Rand auf der BESTEHENDEN Decal-Instanz. vFlash ist 0
+    // -> Branch wird nicht betreten, c/a bleibt BITGLEICH zum alten Stand
+    // (harter Abbau nach 3 Render-Frames).
+    if (vFlash > 0.0) {
+      vec3 ink = vec3(${FX_HIT_FLASH_CONTOUR[0].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[1].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[2].toFixed(4)});
+      // Kern-Maske statt flaechigem tex.a: nur der STRAHLKERN wird dunkel
+      // (Silhouette/Interieur-Tonstufen bleiben an den Raendern erhalten).
+      float coreMask = smoothstep(0.55, 0.99, tex.a);
+      // Rampen-gebunden: Frame 0 (vFlash 0,75) = volle Deckkraft, danach
+      // linear mit der Rampe (0,50 -> 0,37 | 0,28 -> 0,21).
+      float coreT = coreMask * min(1.0, vFlash / ${FX_HIT_FLASH_CORE_FULL_LEVEL.toFixed(2)});
+      float aCore = ${FX_HIT_FLASH_CORE_ALPHA.toFixed(2)} * coreT;
+      // Kernfarbe = Waffen-/Sprite-Tint mit 45 % ink: auf hellem Koerper
+      // dunkler Kern (Delta -42..-78), auf dunklem Grund heller (mix gegen
+      // Ziel) — der Rand kann damit nicht mehr ohne Kern dastehen.
+      vec3 coreCol = mix(tex.rgb, ink, ${FX_HIT_FLASH_CORE_INK_MIX.toFixed(2)});
+      // Der additive Sprite-Beitrag faellt im Kern weg (sonst waescht er den
+      // dunklen Kern wieder aus); premultiplied: coreCol·a + Ziel·(1-a).
+      c = c * (1.0 - coreT) + coreCol * aCore;
+      // Rand: 1 Bild-px AUSSERHALB der 0,5-Alpha-Kante (fwidth). Kein
+      // 8-Nachbar-Sampling mehr: die Kante ist aufloesungsunabhaengig 1 px
+      // breit (640 und 1280 gleich) und beruehrt immer den Kern.
+      float dpx = (0.5 - tex.a) / aa;
+      float edge = step(0.0, dpx) * (1.0 - smoothstep(${FX_HIT_FLASH_RIM_EDGE_LO.toFixed(2)}, ${FX_HIT_FLASH_RIM_EDGE_HI.toFixed(2)}, dpx));
+      // rimA haelt die ersten zwei Frames voll (0,8) und faellt im dritten mit
+      // (min(1, vFlash*2) -> 0,8 / 0,8 / 0,45); Frame 3 hat vFlash = 0 und
+      // betritt den Branch nicht (harter Abbau, a bleibt 0).
+      float rimA = ${FX_HIT_FLASH_RIM_ALPHA.toFixed(2)} * min(1.0, vFlash * 2.0);
+      // Auf Randpixeln ersetzt der Rand den additiven Beitrag (kein heller
+      // Saum uebrig), Farbe ist bereits mit alpha vorverrechnet (premultiplied).
+      c = mix(c, ink * rimA, edge);
+      aPremul = max(aCore, edge * rimA);
+    }
   }
-  gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
+  // Premultiplied-Blending (Lane premult K1): Beitrag = c·1 + Ziel·(1-a).
+  // a = 0 -> exakt der alte additive Beitrag (c + Ziel), bitgleich; nur der
+  // Ink-Rand (K2) setzt a > 0 und kann damit ABDUNKELN (Additiv kann das nie).
+  gl_FragColor = vec4(c, aPremul);
 }
 `;
 
@@ -1141,6 +1271,7 @@ function buildQuadMesh(capacity: number): {
   col: THREE.InstancedBufferAttribute;
   meta: THREE.InstancedBufferAttribute;
   sprite: THREE.InstancedBufferAttribute;
+  flash: THREE.InstancedBufferAttribute;
   geo: THREE.InstancedBufferGeometry;
   uniforms: Record<string, THREE.IUniform>;
 } {
@@ -1153,10 +1284,13 @@ function buildQuadMesh(capacity: number): {
   const col = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const meta = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const sprite = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  // Hit-Blitz: ein Float je Instanz (kein neuer Draw-Call; 0 = alter Stand).
+  const flash = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
   geo.setAttribute("iPos", pos);
   geo.setAttribute("iCol", col);
   geo.setAttribute("iMeta", meta);
   geo.setAttribute("iSprite", sprite);
+  geo.setAttribute("iFlash", flash);
   geo.instanceCount = 0;
   // Achtung (reviewer Sollte 1): index/position/uv sind DIESELBEN Attribute wie
   // in `base` — `base.dispose()` löscht deren GL-Buffer, aber three legt sie
@@ -1176,13 +1310,26 @@ function buildQuadMesh(capacity: number): {
     fragmentShader: QUAD_FRAG,
     uniforms,
     transparent: true,
-    blending: THREE.AdditiveBlending,
+    // Premultiplied-Blending (Lane premult K1): Beitrag = src·1 + Ziel·(1-a).
+    // Der Shader gibt fuer ALLE bisherigen Pfade a = 0 aus -> identisch zum
+    // alten AdditiveBlending (src·1 + Ziel). Nur der Ink-Rand (K2) nutzt a>0
+    // und dunkelt damit helle Koerper ab, ohne zweiten Pass/Draw-Call.
+    // KEIN AdditiveBlending mehr: das kann per Definition nicht abdunkeln.
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     depthWrite: false,
+    // Rand-Breite in Bild-pix (Lane r7 K1) braucht fwidth im Fragment-Shader:
+    // three 0.15x rendert WebGL2 -> fwidth ist Kern-GLSL (kein Extension-Flag,
+    // das `extensions`-Objekt kennt nur clipCullDistance/multiDraw).
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 10; // nach der Welt zeichnen (additive Glows)
-  return { mesh, pos, col, meta, sprite, geo, uniforms };
+  return { mesh, pos, col, meta, sprite, flash, geo, uniforms };
 }
 
 /** Bodenring-Gruppe bauen (Konstruktor — alles vorallokiert). */
@@ -1284,6 +1431,8 @@ export class FxLayer implements SimEventHandler {
   private readonly lodFarM: number;
   private readonly lodMinAlpha: number;
   private readonly multiQuad: boolean;
+  /** Hit-Blitz-Dauer in Render-Frames (K2; 0 = aus). */
+  private readonly hitFlashFrames: number;
   private readonly bandCount: number;
   /** Distanzbaender (Konstruktor-Vorallokation — kein Alloc im Hot Path). */
   private readonly bandCounts: Int32Array;
@@ -1319,6 +1468,8 @@ export class FxLayer implements SimEventHandler {
     const minA = options.lodMinAlpha ?? FX_LOD.minAlpha;
     this.lodMinAlpha = Number.isFinite(minA) ? Math.min(1, Math.max(0, minA)) : FX_LOD.minAlpha;
     this.multiQuad = options.multiQuad ?? FX_MULTI_QUAD;
+    const flash = options.hitFlashFrames ?? FX_HIT_FLASH_FRAMES;
+    this.hitFlashFrames = Number.isFinite(flash) ? Math.max(0, Math.min(16, Math.floor(flash))) : FX_HIT_FLASH_FRAMES;
     this.bandCount = Math.min(FX_LOD.maxBands, Math.max(1, Math.ceil(this.lodFarM / FX_LOD.bandM)));
     this.bandCounts = new Int32Array(FX_LOD.maxBands);
     this.quadMesh = buildQuadMesh(FX_QUAD_CAPACITY);
@@ -1333,6 +1484,7 @@ export class FxLayer implements SimEventHandler {
         size: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0, effIntensity: 0, seed: 0,
         form: 0, variant: 0, dist2: 0, tintR: 0, tintG: 0, tintB: 0,
         spriteTile: -1, spriteFrames: 0, spriteModR: 0, spriteModG: 0, spriteModB: 0, spriteGain: 1,
+        flashFrames: 0,
       };
     }
     this.quads = quads;
@@ -1387,6 +1539,9 @@ export class FxLayer implements SimEventHandler {
       // Sprite-Pfad gedaempft (AD-Muss 1): der additive Peak darf die oberen
       // Tonstufen des 8-Ton-Tiles nicht zu einer Platte zuklaten.
       slot.spriteGain = FX_HIT_SPRITE_GAIN;
+      // Hit-Blitz (K2 dieser Lane): 3 Render-Frames additiv aufhellen. Gilt
+      // fuer JEDEN HIT-Slot — alle 6 Basiswaffen laufen durch diesen Zweig.
+      slot.flashFrames = this.hitFlashFrames;
       return;
     }
     if (event.kind === SIM_EVENT.DEATH) {
@@ -1602,6 +1757,7 @@ export class FxLayer implements SimEventHandler {
     slot.spriteTile = spriteTile;
     slot.spriteFrames = spriteFrames;
     slot.spriteGain = 1; // Sprite-Pfad ungedaempft; HIT-Zweig setzt den Wert danach
+    slot.flashFrames = 0; // Hit-Blitz nur im HIT-Zweig (Reuse ohne Restlicht)
     // Kern-Tint (Lane m11-render3d-fx-kern-sat K2): Spawn-Zeit, nicht Frame-
     // Zeit. Identität (tintSat 1 / hueDeg 0) schreibt das Triple BITGLEICH
     // (Sim-Events + ember); nur die Zielsignaturen von WEAPON_VFX_CORE_TINT
@@ -1651,6 +1807,13 @@ export class FxLayer implements SimEventHandler {
   /** Sprite-Instanz-Array (Lane m11-render3d-fx-sprites-bind K2, Test/Probe). */
   get quadSpriteArray(): Float32Array {
     return this.quadMesh.sprite.array as Float32Array;
+  }
+  /**
+   * Hit-Blitz-Instanz-Array (Lane m11-render3d-vfx-trefferblitz-rest K2,
+   * Test/Probe): ein Float je gerendertem Quad, 0 = kein Blitz.
+   */
+  get quadFlashArray(): Float32Array {
+    return this.quadMesh.flash.array as Float32Array;
   }
   get ringPosArray(): Float32Array {
     return this.ringMesh.pos.array as Float32Array;
@@ -1719,11 +1882,12 @@ export class FxLayer implements SimEventHandler {
    * `renderedQuads` zählt die tatsächlich geschriebenen Instanzen.
    */
   private updateQuads(dt: number): void {
-    const { pos, col, meta, sprite, geo } = this.quadMesh;
+    const { pos, col, meta, sprite, flash, geo } = this.quadMesh;
     const posArr = pos.array as Float32Array;
     const colArr = col.array as Float32Array;
     const metaArr = meta.array as Float32Array;
     const spriteArr = sprite.array as Float32Array;
+    const flashArr = flash.array as Float32Array;
     const spriteReady = this.spriteReady;
     const hasCam = this.hasCam;
     const nearM = this.lodNearM;
@@ -1843,6 +2007,11 @@ export class FxLayer implements SimEventHandler {
       spriteArr[live * 4 + 1] = s.spriteFrames;
       spriteArr[live * 4 + 2] = 0; // reserviert
       spriteArr[live * 4 + 3] = spriteReady && s.spriteTile >= 0 && s.spriteFrames > 0 ? 1 : 0;
+      // Hit-Blitz (K2): Render-Frame-Takt. Der Zaehler sinkt NUR, wenn der
+      // Slot wirklich geschrieben (gerendert) wird — LOD/Cap-Skip verbraucht
+      // keinen Blitz-Frame. Ab 0 exakt 0.0 -> Shader-Branch aus (bitgleich).
+      flashArr[live] = s.flashFrames > 0 ? hitFlashLevel(s.flashFrames, this.hitFlashFrames) : 0;
+      if (s.flashFrames > 0) s.flashFrames--;
       live++;
     }
     geo.instanceCount = live;
@@ -1852,6 +2021,7 @@ export class FxLayer implements SimEventHandler {
       col.needsUpdate = true;
       meta.needsUpdate = true;
       sprite.needsUpdate = true;
+      flash.needsUpdate = true;
     }
     this.metrics.liveQuads = activeCount;
     this.metrics.renderedQuads = live;
