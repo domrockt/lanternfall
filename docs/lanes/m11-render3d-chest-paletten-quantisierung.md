@@ -161,6 +161,11 @@ Idempotenz des Pixel-Passes, Budget 144/120 ≤ 224, Paletten-Texturen, Kern-/
 Strahl-Vertrag (Alpha-Flag, keine Umfaerbung), bytegenaue Inversion des
 Post-Encodes fuer alle PAL-Kanaele.
 
+Lauf: `npx vitest run tests/m11-chest-paletten-quantisierung.test.ts` →
+**8/8 gruen**; das bestehende Chest-Umfeld (stage, kern-geometrie,
+closeup-optik, live-optik) bleibt mit **64/64 gruen** (der Pixel-Pass laeuft
+nur in der GPU-Bake, die puren Teile sind unveraendert).
+
 ## Offene Punkte
 
 1. **Endbild-Exaktheit** braucht den Paletten-LUT im Post-Pass (`?lut=1`,
