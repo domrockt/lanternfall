@@ -1,0 +1,12 @@
+Lane m11-assets-moor-queen-bake-v25-ad — PASS (AD-Tor erreicht)
+Basis: main + Rest-Merge d1aee86f4 (Rebase-Kette c9eefa2c9/a1da5370f/200cf89fb/402104aed
+= Vor-Rebase-SHAs 3f7bc6ec3/caab4ae01/b831d0342/47e883780). Rebase war ein No-op.
+Bake v31 (genau EINE AD-Iteration): 1-px-Trennink Krone/Gesicht (y=38 #0a0e16) +
+Augenreihe 0,135*bh. Atlas sha256 33e18a93…/md5 05ca203d, main hatte v25 (d209dffe/66ecd6bc).
+AD: 4,0/5 PASS (art-director), zweite unabhängige Sicht 4,1/5 PASS; alle 4 Gates PASS
+(Trennink, Rumpf-Kontrast 1,7-1,9x, 27 Speckles/max 3, 64/64 Frames).
+Probe pass=true: 0,893x @720p / 1,983x @1600p (Soll 0,893/1,982), 0 JS-Fehler, Intel RPL-S.
+Bake-Gates: Spread 3 px, Kopffreiheit 14 px, min Frame-Diff 739 px, Hop-Luft 8 px.
+Build rc=0, Suite 605 Dateien / 6556 Tests gruen (1 skipped); 49/49 Vertragstests.
+Belege: ~/games/.evidence/m11-assets-moor-queen-bake-v25-ad/ + shots/abnahme/m11-moor-queen-bake-v25-v31-*.
+Restpunkte (kein Bake): Gesicht/Kragen-Zone, Detaildichte/Arme, Live-Groesse 13,7 %, Robe-Speckle.

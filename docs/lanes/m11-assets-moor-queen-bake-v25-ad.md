@@ -222,3 +222,25 @@ Für die Abnahme zählt der gemessene Dump; das Urteil selbst ist davon nicht ab
 Probe `pass=true`, 0 JS-Fehler, Suite grün. Merge-Empfehlung: Lane-Branch
 `m11-assets-moor-queen-bake-v25-ad` (Tip `60d15bace`) — main hat noch v25
 (Atlas md5 `66ecd6bc`), der Branch bringt v31 (md5 `05ca203d`, sha256 `33e18a93…`).
+
+## K4 — Doku + Abschluss (Karte #37068)
+
+- **Bake-Stände vollständig dokumentiert:** v20 (`3f7bc6ec3`), v21 (`caab4ae01`), v25
+  (`b831d0342`), Vertrag `47e883780`/`402104aed` — plus **v31** (dieser Job) mit Hebel,
+  Gates und Belegen. Der Nachtrag im Brücke-Doku-File
+  (`docs/lanes/m11-assets-moor-queen-bruecke.md`) war durch den Claim (Owner `main`)
+  blockiert; Inhalt steht hier und muss beim Merge übernommen werden.
+- **Board:** #37064 (K0 Ist-Stand), #37065 (K1 Rebase/Vertrag), #37066 (K2 Probe),
+  #37067 (K3 AD-Abnahme), #37068 (K4 Doku/Abschluss).
+- **Folgekarten-Empfehlung (kein Bake):** Gesicht/Kragen-Zone (zweiter Ton, Kragen
+  auflockern), Detaildichte/Arme gegen die Geschwister-Bosse, Live-Größe 13,7 %
+  (Skalierung/Band, nicht Bake), Robe-Speckle im Renderer-Dither.
+- **Offen/fremd:** main hat noch v25; der Merge dieses Branches bringt v31.
+
+## Ergebnis
+
+Der Nach-Budget-Stand war **nicht** verloren: v20/v21/v25 + `LINEAR_ALBEDO_BOSSES` standen
+nach dem Rest-Merge `d1aee86f4` bereits auf main (Rebase-Pendants `c9eefa2c9`, `a1da5370f`,
+`200cf89fb`, `402104aed`). Ein Rebase war nicht nötig; gebraucht wurde das fehlende
+AD-Urteil. Auf dem Weg fiel ein echter Bake-Defekt auf (Krone/Gesicht ohne Trennink,
+Augen auf dem Hals) — mit genau einer Iteration behoben (v31), danach **AD 4,0/5 PASS**.
