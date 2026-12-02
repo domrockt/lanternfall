@@ -263,7 +263,8 @@ window.__bake = async (glbUrl) => {
     // Körper-Rampe eine Stufe heller (AD-Bake-5: meanLuma 93 vs 131-170 der PASS-Bosse;
     // im Nacht-Shader stirbt mossNight/mossDark). Nur oberhalb der Zellmitte, nicht im
     // Sockelband und nicht in der Kronen-Zone.
-    if(!lower && !crown && (pi===28 || pi===29)) pi+=1;
+    if(!lower && !crown && (pi===28 || pi===29)) pi+=2; // Moos 2 Stufen heller (Nacht-Shader pow 2.2)
+    else if(!lower && !crown && pi===30) pi=31;
     const p=PAL[pi];
     A[i]=p[0];A[i+1]=p[1];A[i+2]=p[2];A[i+3]=255;
     if(GLOW.has(pi)){ E[i]=p[0];E[i+1]=p[1];E[i+2]=p[2];E[i+3]=255; }
