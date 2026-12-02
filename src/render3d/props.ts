@@ -896,6 +896,96 @@ export function propCullSichtbar(distM: number, culled: boolean): boolean {
     : distM <= PROP_CULL_FAR_M;
 }
 
+// --- Instanz-Quoten-LOD (K1, Lane m11-render3d-propsgltf-distanz-lod) ---
+
+/**
+ * Quelle: Briefing K1 „Instanzen jenseits einer dokumentierten Distanz auf
+ * Budget-Basis (Tri-Budget/Instanzquote) reduzieren bzw. cullen —
+ * deterministisch aus Weltposition + Seed, kein Zufall pro Frame".
+ *
+ * Der Distanz-Cull allein (FAR 90 m) spart im Spiel-Fenster nur das Band
+ * > 60 m (Vorher-Messung dieser Lane, ~/games/.evidence/
+ * m11-render3d-propsgltf-distanz-lod/propsgltf-lod-vorher.json):
+ * props.group = 282 962 Tris, davon 25–45 m 104 591 / 45–60 m 38 551 /
+ * 60–90 m 101 069 / > 90 m 7 750 — der Rest liegt IM Cull-Fenster.
+ *
+ * Quoten-Tabelle (EINMALIG aus dieser Verteilung gerechnet, Analyse-Regel 3 —
+ * kein Hand-Loop):
+ *   ≤ 30 m  → 1,00  (Spielbereich um den Spieler: Kamera dist 25, tilt 50°,
+ *                    fov 25° → dieser Ring ist die untere Bildhälfte; NIE
+ *                    reduziert ⇒ Erhalt-Anker „Nahband ≤ 8 m Diff 0" ist
+ *                    strukturell garantiert)
+ *   30–45 m → 0,55  (oberes Bilddrittel, sichtbarer Grund endet ~45 m)
+ *   45–90 m → 0,45  (Nebel-/Kulissenband; der Fernband-Bedarf der Lane
+ *                    m11-render3d-props-cull-fernband bleibt erfüllt: der Ring
+ *                    ist NICHT leer, sondern dünner besetzt)
+ *   > 90 m  → 0     (bestehender Distanz-Cull)
+ * Erwartung aus der Verteilung: ≈ 123 000 Tris = −43 % (Zielband 40–60 %).
+ *
+ * Determinismus: je Instanz EIN Hash aus (Weltposition, Mesh-Salz, Seed) —
+ * stabil über Frames und Läufe (kein Math.random, keine Kameraposition in
+ * der Auswahl). Die Quote hängt nur vom Distanzband ab; an den Bandgrenzen
+ * sorgt PROP_LOD_HYST_M für späte Rückkehr (kein Flattern).
+ */
+export const PROP_LOD_NAH_M = 30;
+export const PROP_LOD_MITTE_M = 45;
+export const PROP_LOD_QUOTE_NAH = 1;
+export const PROP_LOD_QUOTE_MITTE = 0.55;
+export const PROP_LOD_QUOTE_FERN = 0.45;
+/** Hysterese der Bandgrenzen (m): gecullte kommen erst unter Grenze − HYST zurück. */
+export const PROP_LOD_HYST_M = 5;
+/** LOD-Seed (Welt-Hash-Salz; ändert die Auswahl deterministisch, nie pro Frame). */
+export const PROP_LOD_SEED = 0x9e3779b9;
+
+/** Rein: Instanzquote eines Distanzbands (0 = nicht zeichnen). */
+export function propLodQuote(distM: number): number {
+  if (Number.isNaN(distM)) return PROP_LOD_QUOTE_NAH; // NaN-Schutz: nie doppelt cullen
+  if (distM <= PROP_LOD_NAH_M) return PROP_LOD_QUOTE_NAH;
+  if (distM <= PROP_LOD_MITTE_M) return PROP_LOD_QUOTE_MITTE;
+  if (distM <= PROP_CULL_FAR_M) return PROP_LOD_QUOTE_FERN;
+  return 0;
+}
+
+/**
+ * Rein: stabiler Hash einer Weltposition in [0, 1). Deterministisch über
+ * Plattformen (Math.imul = exakte 32-bit-Multiplikation), quantisierte
+ * Position (mm) → zwei FNV-Runden + Avalanche. `salt` trennt Mesh-Typen
+ * (propsGltf.ts setzt mesh.name je Rezept).
+ */
+export function propLodHashUnit(x: number, z: number, salt: number): number {
+  let h = (2166136261 ^ salt) >>> 0;
+  h = Math.imul(h ^ (Math.round(x * 1000) | 0), 16777619) >>> 0;
+  h = Math.imul(h ^ (Math.round(z * 1000) | 0), 16777619) >>> 0;
+  h ^= h >>> 15;
+  h = Math.imul(h, 2246822507) >>> 0;
+  h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
+/**
+ * Rein: Sichtbarkeit einer Instanz unter Distanz-Cull + Quoten-LOD.
+ * `culled` = aktueller Zustand; gecullte Instanzen werden mit d + HYST geprüft
+ * (Rückkehr erst tiefer im Band → kein Flattern an der Grenze).
+ */
+export function propLodSichtbar(distM: number, hashUnit: number, culled: boolean): boolean {
+  if (Number.isNaN(distM)) return true; // kaputte Matrix: nicht doppelt cullen
+  const d = culled ? distM + PROP_LOD_HYST_M : distM;
+  if (d > PROP_CULL_FAR_M) return false;
+  return hashUnit < propLodQuote(d);
+}
+
+/** LOD-Schalter (Probe/Abnahme: `__lf3dPropLod.setEnabled(false)` = Build-Stand). */
+let propLodEnabled = true;
+export function propLodSetEnabled(v: boolean): void {
+  propLodEnabled = v;
+  if (!v) propCullRestoreAlles();
+  else propCullLastCamKey = null; // nächster Cull-Frame rechnet voll
+}
+export function propLodAktiv(): boolean {
+  return propLodEnabled;
+}
+
+
 /**
  * Einstieg eines InstancedMesh in den Cull (SSOT-Kennung): applyPropsNight-
  * Ambient (diese Datei) setzt `userData.lfPropsNightAmbient` — JEDES Prop-
@@ -917,6 +1007,10 @@ interface PropCullMeshEntry {
   slotOfInst: Int32Array;
   active: number;
   geoTris: number;
+  /** LOD-Hash je Instanz in [0,1) (K1: Quoten-LOD; stabil aus Weltposition). */
+  lodUnit: Float32Array;
+  /** Quoten-LOD aktiv (Produktion: true; reine Distanz-Cull-Tests: false). */
+  lod: boolean;
 }
 
 const propCullEntries: PropCullMeshEntry[] = [];
@@ -929,13 +1023,18 @@ const propCullByAttr = new Map<THREE.BufferAttribute, PropCullMeshEntry>();
  *  Cull-Durchlaufs — nicht erst beim eigenen Draw des Zwillings. */
 const propCullTwins = new Set<{ mesh: THREE.InstancedMesh; entry: PropCullMeshEntry }>();
 let propCullLastCamKey: string | null = null;
+/** Letzte Cull-Kameraposition (Probe-Hook `__lf3dPropsLodProbe.sample`, K3). */
+let propCullLastCamPos: { x: number; y: number; z: number } | null = null;
 
 /**
  * Registriert ein Prop-InstancedMesh für den Distanz-Cull (idempotent über
  * `userData.lfPropCullRegistered`). Kopiert die Build-Matrizen als
  * Wiederherstellungs-Quelle. Zurückgegeben wird der Eintrag (Tests).
  */
-export function registerPropCullMesh(mesh: THREE.InstancedMesh): PropCullMeshEntry {
+export function registerPropCullMesh(
+  mesh: THREE.InstancedMesh,
+  opts: { lod?: boolean } = {},
+): PropCullMeshEntry {
   const ud = mesh.userData as Record<string, unknown>;
   if (ud.lfPropCullRegistered) {
     return propCullEntries.find((e) => e.mesh === mesh) as PropCullMeshEntry;
@@ -944,6 +1043,15 @@ export function registerPropCullMesh(mesh: THREE.InstancedMesh): PropCullMeshEnt
   const n = mesh.count;
   const orig = new Float32Array(n * 16);
   orig.set(mesh.instanceMatrix.array.subarray(0, n * 16));
+  // Mesh-Salz aus dem Namen (propsGltf.ts setzt `prop:…`/`propextra:…`/`propfb:…`)
+  // → Instanzen verschiedener Typen an derselben Stelle fallen unabhängig.
+  let salt = 0;
+  const name = mesh.name ?? "";
+  for (let i = 0; i < name.length; i++) salt = Math.imul(salt ^ name.charCodeAt(i), 16777619) >>> 0;
+  const lodUnit = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    lodUnit[i] = propLodHashUnit(orig[i * 16 + 12], orig[i * 16 + 14], (salt ^ PROP_LOD_SEED) >>> 0);
+  }
   const entry: PropCullMeshEntry = {
     mesh,
     orig,
@@ -953,6 +1061,8 @@ export function registerPropCullMesh(mesh: THREE.InstancedMesh): PropCullMeshEnt
     geoTris: Math.round(
       (mesh.geometry.index ? mesh.geometry.index.count : mesh.geometry.attributes.position.count) / 3,
     ),
+    lodUnit,
+    lod: opts.lod === true,
   };
   propCullEntries.push(entry);
   propCullByAttr.set(mesh.instanceMatrix, entry);
@@ -1049,6 +1159,12 @@ export interface PropCullFrameStats {
  * für den additiven Rim-Zwilling.
  */
 export function runPropDistanceCull(cam: { x: number; y: number; z: number }): PropCullFrameStats {
+  if (!propLodEnabled) {
+    // Abnahme-Schalter (K3 A/B): LOD AUS ⇒ exakt der Build-Stand.
+    propCullRestoreAlles();
+    return { farM: PROP_CULL_FAR_M, hystM: PROP_CULL_HYST_M, cam, changes: 0, fernTris: -1, meshes: propCullEntries.map(propCullEntryStats) };
+  }
+  propCullLastCamPos = { x: cam.x, y: cam.y, z: cam.z };
   const camKey = `${cam.x},${cam.y},${cam.z}`;
   if (camKey === propCullLastCamKey) {
     return { farM: PROP_CULL_FAR_M, hystM: PROP_CULL_HYST_M, cam, changes: 0, fernTris: -1, meshes: propCullEntries.map(propCullEntryStats) };
@@ -1069,7 +1185,10 @@ export function runPropDistanceCull(cam: { x: number; y: number; z: number }): P
       const dy = orig[o + 13] - cam.y;
       const dz = orig[o + 14] - cam.z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (!propCullSichtbar(d, false)) {
+      const sichtbar = e.lod
+        ? propLodSichtbar(d, e.lodUnit[i], false)
+        : propCullSichtbar(d, false);
+      if (!sichtbar) {
         propCullDeactivate(e, i);
         changed = true;
         changes++;
@@ -1088,7 +1207,10 @@ export function runPropDistanceCull(cam: { x: number; y: number; z: number }): P
       const dy = orig[o + 13] - cam.y;
       const dz = orig[o + 14] - cam.z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (!propCullSichtbar(d, true)) continue; // bleibt gecullt (Hysterese)
+      const zurueck = e.lod
+        ? propLodSichtbar(d, e.lodUnit[i], true)
+        : propCullSichtbar(d, true);
+      if (!zurueck) continue; // bleibt gecullt (Hysterese + LOD-Quote)
       if (d > PROP_CULL_FERN_BAND_UNTERGRENZE_M) {
         if (fernTris + e.geoTris > PROP_CULL_FERN_TRIS_DECKEL) continue; // Deckel
         fernTris += e.geoTris;
@@ -1183,7 +1305,7 @@ const lfPropCullOnBeforeRender: PropCullOnBeforeRender = function (this, _render
   }
   if (!lfIsPropCullMaterial(material)) return;
   const ud = this.userData as Record<string, unknown>;
-  if (!ud.lfPropCullRegistered) registerPropCullMesh(this);
+  if (!ud.lfPropCullRegistered) registerPropCullMesh(this, { lod: true });
   runPropDistanceCull(p);
 };
 
@@ -1205,3 +1327,57 @@ const lfPropCullProto = THREE.InstancedMesh.prototype as unknown as {
 if (lfPropCullProto.onBeforeRender !== lfPropCullOnBeforeRender) {
   lfPropCullProto.onBeforeRender = lfPropCullOnBeforeRender;
 }
+
+// --- Probe-/Abnahme-Hooks (K1/K3, Lane m11-render3d-propsgltf-distanz-lod) ---
+// Mess-Hooks, kein Spielverhalten: LOD-Schalter für das A/B (LOD AN vs. AUS am
+// selben Frame) und eine Stichprobe der AKTIVEN Instanzen relativ zur Kamera
+// (Nahband ≤ 8 m) für die Kamerafahrt-Prüfung K3.
+(globalThis as unknown as Record<string, unknown>).__lf3dPropLod = {
+  setEnabled: (v: boolean) => {
+    propLodSetEnabled(v);
+    return propLodEnabled;
+  },
+  enabled: () => propLodEnabled,
+  quote: (d: number) => propLodQuote(d),
+  stufen: { nahM: PROP_LOD_NAH_M, mitteM: PROP_LOD_MITTE_M, fernM: PROP_CULL_FAR_M },
+};
+
+(globalThis as unknown as Record<string, unknown>).__lf3dPropsLodProbe = {
+  /** Aktive Instanzen je Mesh + Nahband (≤ 8 m zur letzten Cull-Kamera, stabiler Hash). */
+  sample: () => {
+    const cam = propCullLastCamPos;
+    let active = 0;
+    let nah8 = 0;
+    const nahMatrices: number[][] = [];
+    const perMesh: { name: string; active: number; total: number }[] = [];
+    for (const e of propCullEntries) {
+      const arr = e.mesh.instanceMatrix.array as Float32Array;
+      for (let s = 0; s < e.active; s++) {
+        active++;
+        if (!cam) continue;
+        const o = s * 16;
+        const d = Math.hypot(arr[o + 12] - cam.x, arr[o + 13] - cam.y, arr[o + 14] - cam.z);
+        if (d <= 8) {
+          nah8++;
+          nahMatrices.push(Array.from(arr.slice(o, o + 16)));
+        }
+      }
+      perMesh.push({ name: e.mesh.name, active: e.active, total: e.orig.length / 16 });
+    }
+    nahMatrices.sort((a, b) => {
+      for (let i = 0; i < 16; i++) if (a[i] !== b[i]) return a[i] - b[i];
+      return 0;
+    });
+    let h = 0xcbf29ce484222325n;
+    for (const m of nahMatrices) {
+      for (const v of m) {
+        const u = new Uint8Array(new Float32Array([v]).buffer);
+        for (let i = 0; i < 4; i++) {
+          h ^= BigInt(u[i]);
+          h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
+        }
+      }
+    }
+    return { active, nah8: { count: nah8, hash: h.toString(16) }, lod: propLodEnabled, cam, perMesh };
+  },
+};
