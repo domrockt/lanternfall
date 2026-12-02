@@ -1,17 +1,12 @@
 {
   "id": "moor_queen",
-  "source": "v1-sprite",
-  "cellPx": 112,
-  "cols": 3,
-  "rows": 1,
-  "framesPerDir": 1,
-  "worldHeightM": 1.75,
-  "hasNormal": false,
-  "hasEmissive": false,
-  "bridge": {
-    "source": "v1-sprite",
-    "reason": "B1",
-    "replaceWith": "asset-forge",
-    "note": "B1: Kröte = breiter Vierbeiner, kein Biped-Rig. Neuschmieden sobald Tier-Rig in der Schmiede verfügbar — Austausch nur hier + Atlas-Datei."
-  }
+  "source": "forge",
+  "cellPx": 128,
+  "cols": 8,
+  "rows": 8,
+  "framesPerDir": 8,
+  "worldHeightM": 2.5,
+  "hasNormal": true,
+  "hasEmissive": true,
+  "job": "20261130-115630-moor-queen-85e3"
 }
