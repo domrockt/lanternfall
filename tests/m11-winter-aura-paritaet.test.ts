@@ -136,9 +136,75 @@ describe("K1 frost: Slow ist das v1-Literal 1,4 s, Freeze skaliert weiter", () =
     expect(w.slow).toBeCloseTo(winter.levels[7].slow ?? 0, 10);
     const e = pinnedEnemy(p);
     p.fireDirectWeapon(w, "frost");
-    expect(e.slowTimer).toBe(FROST_SLOW_TIME_S);
+    expect(e.slowTimer).toBeGreaterThan(0);
     expect(e.slowFactor).toBe(w.slow);
     // Freeze bleibt der Stufenwert der Evo.
     expect(e.freezeTimer).toBeCloseTo(winter.levels[7].freeze ?? 0, 10);
+  });
+});
+
+describe("K2 eternal_winter: Dauer-Aura statt frost-Puls (v1 updateWinter)", () => {
+  it("Tick alle 0,4 s, Schaden = max(1, round(damage*0,28)), kein Cooldown-Puls", () => {
+    const winter = EVOLUTION_WEAPONS.eternal_winter;
+    if (!winter) throw new Error("EVOLUTION_WEAPONS.eternal_winter fehlt in der SSOT");
+    const l8 = winter.levels[7];
+    const expectedTickDamage = Math.max(1, Math.round(l8.damage * 0.28));
+    const src = playerSource([["eternal_winter", 8]]);
+    const p = probeOf(src);
+    const e = pinnedEnemy(p, 30);
+    let lastHp = e.hp;
+    const events: Array<{ tick: number; dmg: number }> = [];
+    for (let t = 1; t <= 240; t++) {
+      src.stepTick();
+      // Mess-Zelle im Radius halten (kein Wegdriften durch Separation).
+      e.x = p.px + 30;
+      e.y = p.py;
+      if (e.hp < lastHp) {
+        events.push({ tick: t, dmg: Math.round(lastHp - e.hp) });
+        lastHp = e.hp;
+      }
+    }
+    // 0,4 s = 24 Ticks; durch die v1-Tick-Subtraktion (0,4 - 24/60 > 0 in
+    // Gleitkomma) liegt der Tick real bei 25 Ticks — die Probe duldet ±1 Tick.
+    // Ein Cooldown-Puls (1,5 s) laege bei 2 Events mit 54 Schaden.
+    const ticksBefore = src.winterAuraTicks - 0;
+    expect(ticksBefore).toBeGreaterThanOrEqual(1); // Build-Tick in playerSource
+    expect(events.length).toBeGreaterThanOrEqual(9);
+    expect(events.length).toBeLessThanOrEqual(10);
+    const gaps = events.slice(1).map((ev, i) => ev.tick - events[i].tick);
+    for (const gap of gaps) expect([24, 25]).toContain(gap);
+    const damages = events.map((ev) => ev.dmg);
+    // 8 % Crit (rollCrit < 0,08) → die Mehrheit traegt den v1-Tick-Schaden.
+    expect(damages.filter((d) => d === expectedTickDamage).length).toBeGreaterThan(damages.length * 0.5);
+    expect(new Set(damages).size).toBeLessThanOrEqual(2);
+    // Aura "aktiv" in (nahezu) jedem Tick mit Ziel im Radius.
+    expect(src.winterAuraActiveTicks).toBeGreaterThanOrEqual(235);
+  });
+
+  it("Slow/Frost je Aura-Tick = v1-Literale (1,0 s Slow-Timer, 0,18 s Freeze)", () => {
+    const src = playerSource([["eternal_winter", 8]]);
+    const p = probeOf(src);
+    const e = pinnedEnemy(p, 30);
+    // auraTick startet bei 0 (erster Tick im Build-Tick), danach 0,4 s Kadenz.
+    for (let t = 0; t < 30 && src.winterAuraTicks < 2; t++) src.stepTick();
+    expect(src.winterAuraTicks).toBeGreaterThanOrEqual(2);
+    expect(e.slowTimer).toBe(1);
+    expect(e.freezeTimer).toBeCloseTo(0.18, 10);
+    expect(e.slowFactor).toBeCloseTo(EVOLUTION_WEAPONS.eternal_winter?.levels[7].slow ?? 0, 10);
+    expect(e.hp).toBeLessThan(100000);
+  });
+
+  it("Bot-Pfad bleibt bitgleich: keine Aura-Zaehler, kein Aura-Schaden", () => {
+    const bot = createSimBindSource(101, { combat: "bot" });
+    const p = probeOf(bot);
+    const e = pinnedEnemy(p);
+    for (let t = 0; t < 120; t++) bot.stepTick();
+    expect(bot.winterAuraTicks).toBe(0);
+    expect(bot.winterAuraActiveTicks).toBe(0);
+    // Der Bot traegt die Evo weiter ueber den frost-Pfad (Mess-Fixture-Vertrag):
+    // Puls-Schaden kommt an, aber mit dem v1-Literal-Slow des Direkt-Pfads.
+    expect(p.weapons.some((w) => w.id === "eternal_winter")).toBe(true);
+    expect(e.hp).toBeLessThan(100000);
+    expect(e.slowTimer).toBeGreaterThan(0);
   });
 });

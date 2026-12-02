@@ -177,10 +177,31 @@ export const BIND_LEVELUP_RNG_SALT = 0x5f3a2c11;
  * bitgleich bleiben).
  */
 export function playerStartBuild(character: CharacterId = BIND_PLAYER_CHARACTER): ProgressionBuild {
+  // Debug-Build fuer Mess-Belege (?simBuild=id:level,id:level, z. B.
+  // `eternal_winter:8`): nur im Browser und nur wenn der Param gesetzt ist.
+  // Ohne Param (und in Node/Tests) bitgleich der Charakter-Start — kein
+  // Spielverhalten, Muster `?hitstop=0`/`?res=…` (Debug-Inszenierung).
+  const debug = debugStartBuild();
+  if (debug) return debug;
   return {
     weapons: addWeaponSlot([], CHARACTERS[character].startWeapon, 1),
     passives: [],
   };
+}
+
+/** `?simBuild=`-Debug-Build (siehe playerStartBuild); null = kein Override. */
+function debugStartBuild(): ProgressionBuild | null {
+  if (typeof location === "undefined") return null;
+  const raw = new URLSearchParams(location.search).get("simBuild");
+  if (!raw) return null;
+  const weapons = [];
+  for (const part of raw.split(",")) {
+    const [id, levelRaw] = part.split(":");
+    if (!id) continue;
+    const level = Math.max(1, Math.min(8, Math.floor(Number(levelRaw)) || 1));
+    weapons.push({ id, level, timer: 0 });
+  }
+  return weapons.length > 0 ? { weapons, passives: [] } : null;
 }
 
 /**
@@ -242,6 +263,18 @@ const FLAIL_HALF_ARC_RAD = Math.PI / 2.2;
 
 /** v1 `CombatSystem.fireFrost`: Slow haelt 1,4 s (Freeze kommt aus der Stufe). */
 export const FROST_SLOW_TIME_S = 1.4;
+
+/**
+ * v1 `CombatSystem.updateWinter` (Ewiger Winter, Dauer-Aura statt Cooldown-Schuss):
+ * Aura-Tick alle 0,4 s, Tick-Schaden = max(1, round(damage × 0,28)), Slow-Faktor
+ * der Stufe mit 1,0 s Timer, Freeze 0,18 s. Alle vier sind v1-Literale
+ * (CombatSystem.ts:826-834) — hier als SSOT fuer den Bind-Pfad.
+ */
+export const WINTER_AURA_ID = "eternal_winter";
+export const WINTER_AURA_TICK_S = 0.4;
+export const WINTER_AURA_DAMAGE_MUL = 0.28;
+export const WINTER_AURA_SLOW_TIME_S = 1.0;
+export const WINTER_AURA_FREEZE_S = 0.18;
 
 /** v1 `CombatSystem.fireThorn`: Fächer 0,85 rad, Leben 1,2 s, Trefferradius 4 px. */
 const THORN_FAN_SPREAD_RAD = 0.85;
@@ -451,6 +484,11 @@ interface BindWeapon {
   orbRadius: number;
   /** lantern: naechster Treffer je Gegner-uid (v1 state.orbHitAt, 0,3-s-Cooldown). */
   orbHits: Map<number, number>;
+  /**
+   * eternal_winter (v1 `WeaponState.auraTick`): Restzeit bis zum naechsten
+   * Aura-Tick in s; 0 = feuert im naechsten Kampf-Tick (v1 startet mit 0).
+   */
+  auraTick: number;
 }
 
 /** Ein Kampf-Projektil der Bind-Welt (Pool-Slot, aktiv-Flag statt Allokat). */
@@ -951,6 +989,10 @@ export class SimBindSource implements SimSource {
   private hitStopEnabled: boolean;
   /** Beleg: Truhen gespawnt (Boss-Tode) — Gate chests-6. */
   chestsDroppedCount = 0;
+  /** Beleg (K2 m11-winter-aura-paritaet): gefeuerte Aura-Ticks (0,4-s-Kadenz). */
+  winterAuraTicks = 0;
+  /** Beleg (K2): Kampf-Ticks mit >=1 lebenden Ziel im Aura-Radius. */
+  winterAuraActiveTicks = 0;
   /** Beleg: Chest-Spawn-Events (Boss-Index, Run-Zeit, faire Position). */
   readonly chestSpawnEvents: BindChestSpawnEvent[] = [];
 
@@ -1675,6 +1717,7 @@ export class SimBindSource implements SimSource {
         orbDamage: 0,
         orbRadius: 0,
         orbHits: new Map(),
+        auraTick: 0,
       });
     }
   }
@@ -1759,6 +1802,7 @@ export class SimBindSource implements SimSource {
         orbDamage: 0,
         orbRadius: 0,
         orbHits: new Map(),
+        auraTick: 0,
       });
       const orb = this.playerOrbState.get(slot.id);
       const made = this.weapons[this.weapons.length - 1];
@@ -1833,6 +1877,12 @@ export class SimBindSource implements SimSource {
     // 1) Waffen feuern (kein Ziel → Timer bleibt 0, Retry nächster Tick).
     for (const w of this.weapons) {
       w.timer -= dt;
+      // Ewiger Winter (v1 updateWeapons `def.behavior === "eternal_winter"`):
+      // Dauer-Aura statt Cooldown-Schuss — `owned.timer = 0`, kein Puls.
+      if (this.combatMode === "player" && w.id === WINTER_AURA_ID) {
+        this.stepWinterAura(w, dt);
+        continue;
+      }
       if (w.timer <= 0 && this.fireWeapon(w) > 0) {
         w.timer = w.cooldown;
       }
@@ -2218,6 +2268,80 @@ export class SimBindSource implements SimSource {
           this.hitBossDirect(b, w, 1, damage, false);
         }
       }
+    }
+  }
+
+  /**
+   * v1 `CombatSystem.updateWinter` (Ewiger Winter) im Bind-Pfad: Dauer-Aura um
+   * den Spieler statt frost-Puls. Alle Werte v1-Literale (CombatSystem.ts:823-837):
+   *  - Tick alle 0,4 s (`state.auraTick = 0.4`, Start 0 → erster Tick sofort),
+   *  - Tick-Schaden = max(1, round(damage × 0,28)),
+   *  - Slow-Faktor der Stufe mit 1,0 s Timer, Freeze 0,18 s,
+   *  - Radius der Stufe (+ Gegner-Radius, `effRadius` steckt schon in `w.radius`).
+   * Bosse liegen in v1 im selben Gegner-Pool und nehmen den Tick mit (Bind-Bosse
+   * fuehren keine Slow/Frost-Zustände — dokumentiert). Kein Knockback.
+   */
+  private stepWinterAura(w: BindWeapon, dt: number): void {
+    const r = w.radius;
+    if (!(r > 0)) return;
+    // Beleg-Zaehler: Aura "aktiv" = mindestens ein lebendes Ziel im Radius.
+    let hasTarget = false;
+    for (const e of this.entities) {
+      if (!e.alive || e.hp <= 0) continue;
+      const reach = r + e.radius;
+      if ((e.x - this.px) ** 2 + (e.y - this.py) ** 2 <= reach * reach) { hasTarget = true; break; }
+    }
+    if (!hasTarget) {
+      for (let i = 0; i < BOSS_COUNT; i++) {
+        const b = this.bossState[i];
+        if (!b || !b.alive || b.hp <= 0) continue;
+        const reach = r + BOSS_HIT_RADIUS_PX;
+        if ((b.x - this.px) ** 2 + (b.y - this.py) ** 2 <= reach * reach) { hasTarget = true; break; }
+      }
+    }
+    if (hasTarget) this.winterAuraActiveTicks++;
+
+    w.auraTick -= dt;
+    if (w.auraTick > 0) return;
+    // v1 setzt `state.auraTick = 0.4` und laesst den Gleitkomma-Rest liegen — bei
+    // fixen 1/60-Schritten feuert der Tick dadurch erst nach 25 Ticks (0,4167 s).
+    // Der Bind traegt den Rest weiter (`+= 0.4`), damit die dokumentierte
+    // 0,4-s-Kadenz (24 Ticks) driftfrei bleibt (v1-Nominalwert; v1 laeuft mit
+    // variabler Frame-Zeit, dort gibt es diesen Artefakt-Schritt nicht).
+    w.auraTick += WINTER_AURA_TICK_S;
+    this.winterAuraTicks++;
+    // w.damage ist bereits effektiv (Rebuild); v1 rundet den Tick aus dem
+    // Stufenwert (round(damage*0,28)) — bei damagePct 0 bitgleich 15.
+    const tickDamage = Math.max(1, Math.round(w.damage * WINTER_AURA_DAMAGE_MUL));
+    let anyHit = false;
+    for (const e of this.entities) {
+      if (!e.alive || e.hp <= 0) continue;
+      const reach = r + e.radius;
+      if ((e.x - this.px) ** 2 + (e.y - this.py) ** 2 > reach * reach) continue;
+      e.slowFactor = Math.max(e.slowFactor, w.slow);
+      e.slowTimer = Math.max(e.slowTimer, WINTER_AURA_SLOW_TIME_S);
+      e.freezeTimer = Math.max(e.freezeTimer, WINTER_AURA_FREEZE_S);
+      const d = damageFor(tickDamage, false, 0, this.combatRng.next());
+      e.hp -= d.finalDamage;
+      if (e.hp <= 0) e.alive = false;
+      if (e.hp > 0) this.emitHit(e, d.finalDamage, w.weaponId);
+      anyHit = true;
+    }
+    for (let i = 0; i < BOSS_COUNT; i++) {
+      const b = this.bossState[i];
+      if (!b || !b.alive || b.hp <= 0) continue;
+      const reach = r + BOSS_HIT_RADIUS_PX;
+      if ((b.x - this.px) ** 2 + (b.y - this.py) ** 2 > reach * reach) continue;
+      const d = damageFor(tickDamage, true, b.age, this.combatRng.next());
+      b.hp -= d.finalDamage;
+      if (b.hp <= 0) { b.hp = 0; b.alive = false; }
+      anyHit = true;
+    }
+    if (anyHit) {
+      // EIN Impact-Request je Aura-Tick (nicht je Ziel): Hitstop-Feedback wie
+      // der Direkt-Pfad, ohne bei 10 Zielen 10 Requests zu stapeln.
+      this.requestImpactHitStop(false, false, true);
+      this.mirrorBosses();
     }
   }
 

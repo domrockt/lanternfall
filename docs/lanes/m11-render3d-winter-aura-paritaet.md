@@ -79,3 +79,42 @@ Freeze = Stufenwert × Faktor (L0/L1/L5); Evo-Slow 0,65 ändert die **Dauer** ni
 |---|---|---|---|
 | frost L8 | 1,40 s → **1,40 s** | 100 % → **100 %** | 1,10 → 1,10 s |
 | frost L8 + Sanduhr L5 | 2,10 s → **1,40 s** | 0 % → **100 %** (448 Treffer) | 1,65 → **1,65 s** (unverändert) |
+
+---
+
+## K2 `eternal_winter` als Dauer-Aura (v1 `updateWinter`)
+
+**Ursache:** der Bind routete den Evo-Slot über `weaponId = "frost"` in den
+Direkt-Puls (`fireDirectWeapon`) und feuerte ihn im Cooldown-Takt (1,5 s) mit
+vollem Stufen-Schaden (54). v1 `CombatSystem.updateWeapons` erkennt
+`def.behavior === "eternal_winter"` und fährt `updateWinter` als Dauer-Aura
+(`owned.timer = 0`, kein Cooldown-Schuss).
+
+**Fix (`src/render3d/simSource.ts`, Spielerpfad):**
+- neuer Dispatch in `stepCombat`: `w.id === WINTER_AURA_ID` → `stepWinterAura`, kein Puls.
+- `stepWinterAura` = v1-Literale als exportierte SSOT: Tick 0,4 s
+  (`WINTER_AURA_TICK_S`), Schaden `max(1, round(damage × 0,28))`
+  (`WINTER_AURA_DAMAGE_MUL`), Slow-Faktor der Stufe mit 1,0 s Timer
+  (`WINTER_AURA_SLOW_TIME_S`), Freeze 0,18 s (`WINTER_AURA_FREEZE_S`), Radius der
+  Stufe (+ Gegner-/Boss-Radius), kein Knockback, Bosse im Radius nehmen den Tick mit.
+- Beleg-Zähler `winterAuraTicks` / `winterAuraActiveTicks` (nur Mess-Hook).
+- Kadenz-Detail: v1 setzt `auraTick = 0.4` und lässt den IEEE-754-Rest liegen —
+  bei fixen 1/60-Schritten feuert der Tick dann erst nach 25 Ticks (0,4167 s).
+  Der Bind trägt den Rest weiter (`+= 0.4`), damit die dokumentierte 0,4-s-Kadenz
+  (24 Ticks) driftfrei bleibt; v1 läuft mit variabler Frame-Zeit, dort existiert
+  der Artefakt-Schritt nicht.
+- **Bot/`combat:false` unverändert bitgleich** (Mess-Fixture-Vertrag): die Aura
+  hängt am Spielerpfad; der Bot trägt die Evo weiter über den frost-Pfad.
+
+**Nachmessung (Probe `--skip-browser`, Beleg `~/games/.evidence/…/k2check.json`):**
+
+| Messgröße | K0 | K2 | v1-Soll |
+|---|---|---|---|
+| Schadens-Events / 180 s | 119 | **450** (2,5/s) | 2,5/s (0,4 s) |
+| Schaden je Tick (Median) | 54 | **15** | `round(54·0,28)` = 15 |
+| Tick-Kadenz | 1,5167 s | **0,4000 s** | 0,4 s |
+| Aura aktiv (Ticks mit Ziel) | 0 % | **100,0 %** | ≥ 90 % |
+
+**Tests (`tests/m11-winter-aura-paritaet.test.ts`, +3):** Kadenz + Tick-Schaden +
+Aktiv-Zähler; Slow 1,0 s/Freeze 0,18 s/Faktor 0,65 je Aura-Tick; Bot bitgleich
+(keine Aura-Zähler, weiter Puls).
