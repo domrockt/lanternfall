@@ -60541,10 +60541,15 @@
           "at": "2026-12-02T09:59:51Z",
           "by": "build",
           "text": "doing → done: lane #36577, Commit 636e8e84e: Doku + AD PASS 4,2/5 (Gate 4,0). Optional (kein Muss): 2:1-Alternation äußerer Saum, 1–2 Spray-Pixel rechts bei 640. .lane-done im Worktree."
+        },
+        {
+          "at": "2026-12-02T10:04:05Z",
+          "by": "build",
+          "text": "Versuch 3 (02.12. 10:03Z): Gates aus den Roh-Summary-JSONs unabhaengig neu gelesen (median 1 px 1280/640, share_ge4 2,8->1,1 / 4,7->1,6 / 2,5->1,5 / 7,3->0,8 %, value_steps 5-6, warm 6,4-11,2 im Korridor 4-12, Draw-Calls 33,5 +0, 0 JS-Fehler, rendererValid Intel RPL-S). Tests 8/8 (Doku-Angabe 13 auf 8 korrigiert), tsc rc=0, build rc=0. commit 89439eb08. .lane-done jetzt GETRACKT (Versuch 2 hatte es per .git/info/exclude untracked, nach Worktree-Reset weg -> Versuch-3-Neustart)."
         }
       ],
       "created": "2026-12-02T09:35:12Z",
-      "updated": "2026-12-02T09:59:51Z"
+      "updated": "2026-12-02T10:04:05Z"
     }
   ]
 }
