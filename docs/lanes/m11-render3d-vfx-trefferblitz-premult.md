@@ -229,3 +229,13 @@ pinnte `blending === AdditiveBlending` für BEIDE Billboard-Meshes. Das
 Quad-Mesh ist per Kartenvertrag jetzt premultiplied; der Pin wurde auf
 `CustomBlending`/`ONE`/`ONE_MINUS_SRC_ALPHA` umgestellt (Ring-Pin bleibt
 additiv). Zeile in `.dispatch/requests.md`.
+
+**Ganz-Frame-6x-Beleg (warum es ihn zusätzlich gibt):** die Probe-Crops
+(56×56/112×112 um den projizierten Bodenpunkt) schneiden den Blitz oben an
+(der Sprite sitzt über dem projizierten Punkt). Deshalb zusätzlich
+`~/tmp/.../hitframe.mjs`: gleicher Aufbau wie die Probe (40 Skelette, 40
+Ticks, dann einfrieren, EIN HIT), aber Ganz-Frame-Snapshots f0/f3 aus
+DERSELBEN Szene, 120×120-Ausschnitt um den Einschlag, 5× nearest
+(`shots/abnahme/m11-vfx-trefferblitz-premult-fullframe-6x.png`). Dort ist
+der Ink-Rand als dunkle Kontur um Kern und Strahlen zu sehen (f3 = dieselbe
+Stelle ohne Blitz).
