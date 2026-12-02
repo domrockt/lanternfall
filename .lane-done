@@ -1,0 +1,17 @@
+Lane m11-tests-guard-branch-lokal — Branch-Guard im dauerhaften Test entfernt (02.12.2026)
+
+Ziel: tests/m11-decal-lichtterm.test.ts pinnte `git diff --name-only $(git merge-base main HEAD) HEAD`
+und machte jede Lane rot, die worldfield.ts/terrain.ts legitim besitzt (Beleg requests.md 20:50Z:
+6056/6057). Ersetzt durch ortsunabhaengigen Quell-Grep; Sweep + Meta-Test verhindern Rueckkehr.
+
+Vorher/Nachher (gleicher Wegwerf-Commit 6ad918654, nur Branch-Name anders):
+- Branch wg-guard-probe:        14/14 gruen, rc=0
+- Branch m11-decal-lichtterm-probe: 1 failed / 13 passed, rc=1 (AssertionError worldfield.ts)
+- nach Fix, gleicher Probe-Commit:  14/14 gruen, rc=0; Gegenprobe mit Marke: 2 failed/12 passed
+
+Abnahme: Sweep 592 Testdateien -> 1 legitim (v1-baseline:35 --is-ancestor), 0 unbewertet, rc=0.
+Volle Suite 592 Dateien / 6404 passed / 1 skipped, rc=0; tsc rc=0; build rc=0.
+Produktcode-Diff `src/`: 0 Dateien. Datei-Test: tests/m11-decal-lichtterm.test.ts (14 Tests,
+1 Case git-diff durch Quell-Grep ersetzt) + neuer Meta-Test tests/m11-tests-guard-branch-lokal.test.ts.
+AD-Urteil: n/a (keine Optik/Assets/Produktdateien beruehrt).
+Belege: ~/games/.evidence/m11-tests-guard-branch-lokal/ (k1-*, k2-*, k3-*, k4-*).

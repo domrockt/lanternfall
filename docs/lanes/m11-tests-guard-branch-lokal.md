@@ -101,4 +101,35 @@ Vorrat). Die Suchmuster sind aus Teilen gebaut, damit der Meta-Test sich nicht s
 | Wegwerf-Branch + temporaere `tests/zz-verbot-probe.test.ts` mit `git diff --name-only ${base} HEAD` | **1 failed \| 1 passed** — Fund `zz-verbot-probe.test.ts:4` | 1 | `~/games/.evidence/m11-tests-guard-branch-lokal/k4-meta-gegenprobe.log` |
 | Wegwerf-Branch nach Entfernen der Probe-Datei | **2/2 gruen** | 0 | `~/games/.evidence/m11-tests-guard-branch-lokal/k4-meta-nachher-branch.log` |
 
-## K5 — Abnahme (offen)
+## K5 — Abnahme
+
+Basis: main `a24c8248c` bei Lane-Start (main ist waehrend der Lane auf `5c9284183`
+weitergelaufen — Merge-Job prueft den neuen Stand; die Lane hat nichts davon gebraucht).
+Der Testfile-Claim war frei (kein laufender Merge-Job), Randfall aus dem Briefing trat nicht ein.
+
+| Kriterium | Beleg | Ergebnis |
+|---|---|---|
+| (a) K0-FAIL und Nachher-PASS auf demselben Wegwerf-Branch | K1/K2, `k1-branch-decal-lichtterm-probe.log` (1 failed / 13 passed) vs. `k2-nachher-probe-branch.log` (14/14) bei gleichem Commit `6ad918654` | **PASS** |
+| (b) Sweep: 0 unbewertete branch-lokale Guards | `node scripts/m11-guard-sweep.mjs` → 592 Testdateien, 1 legitim, 0 unbewertet, rc=0 (`k3-sweep-final.json`) | **PASS** |
+| (c) Gesamtsuite + tsc + build gruen | `npx vitest run`: **592 Dateien, 6404 passed, 1 skipped (6405), rc=0**; `npx tsc --noEmit` rc=0; `npm run build` rc=0 | **PASS** |
+| (d) kein Produktcode im Diff | `git diff --name-only main...HEAD -- src/` = **0 Dateien**; Diff = nur Testdateien, Sweep-Skript, Lane-Doku, board.json | **PASS** |
+| (e) `.lane-done` mit Vorher/Nachher-Beleg | siehe Datei im Worktree-Root | **PASS** |
+
+**Aufraeumen:** Wegwerf-`git worktree` `~/tmp/m11-tests-guard-branch-lokal/probe` entfernt,
+Branch `m11-decal-lichtterm-probe` geloescht; Sweep-Gegenprobe-Ordner entfernt. `git status`
+sauber (nur board.json fuer den Abschluss-Commit), keine Hilfsordner im Worktree.
+
+**AD-Urteil:** n/a — die Lane aendert keine Optik/Assets/Produktdateien, nur Test- und
+Doku-Code. Kein art-director-Gate anwendbar.
+
+## Offene Punkte
+
+1. **main ist waehrend der Lane weitergelaufen** (`a24c8248c` → `5c9284183`). Die Lane wurde
+   nicht rebased (Merge-Job uebernimmt); falls eine neue Lane dort erneut einen `git diff`
+   gegen HEAD pinnt, faengt der K4-Meta-Test sie ab.
+2. **`LANTERN_TERM_*` existiert im Repo nicht** (grep = 0). Der reale Lane-Marker ist der
+   Kommentar-Tag `decal-lichtterm`; K2 prueft beide plus `DECAL_MOON_` als Konstanten-Leak.
+3. Der Sweep erkennt nur die im Briefing genannten Formen (`git diff --name-only`,
+   `git merge-base`). Andere branch-lokale Quellen (z. B. `git rev-parse --abbrev-ref HEAD`)
+   waeren ein eigener Suchbegriff — bei Bedarf `NEEDLES` im Sweep und im Meta-Test ergaenzen.
+4. Keine Fremddatei geaendert, kein Dispatch-Request noetig.

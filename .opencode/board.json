@@ -59277,27 +59277,38 @@
       "id": 35682,
       "title": "m11-tests-guard-branch-lokal K4: Meta-Test gegen neue Branch-Guards",
       "description": "Lane m11-tests-guard-branch-lokal, tests/m11-tests-guard-branch-lokal.test.ts verbietet Guards der Form git diff --name-only <base> HEAD in Testdateien, Allowlist mit Begruendung.\n\nAbnahme: Meta-Test gruen; Negativprobe (temporaere verbotene Zeile) macht ihn rot und wird belegt; kein Produktcode geaendert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T05:05:45Z",
           "by": "build",
           "text": "todo → doing: Meta-Test tests/m11-tests-guard-branch-lokal.test.ts, Allowlist mit Grund + Negativprobe."
+        },
+        {
+          "at": "2026-12-02T05:07:20Z",
+          "by": "build",
+          "text": "doing → review: K4 PASS: Meta-Test 2/2 gruen, Gegenprobe mit zz-verbot-probe.test.ts 1 failed/1 passed (Fund :4) rc=1, nachher 2/2 rc=0; tsc rc=0. Commit cf413446a."
         }
       ],
       "created": "2026-12-02T04:57:41Z",
-      "updated": "2026-12-02T05:05:45Z"
+      "updated": "2026-12-02T05:07:20Z"
     },
     {
       "id": 35683,
       "title": "m11-tests-guard-branch-lokal K5: Abnahme, Doku, .lane-done",
       "description": "Lane m11-tests-guard-branch-lokal, docs/lanes/m11-tests-guard-branch-lokal.md mit Vorher/Nachher-Tabelle, Sweep-Zahl, offenen Punkten; .lane-done.\n\nAbnahme: npx tsc --noEmit rc=0, npm run build rc=0, volle vitest-Suite gruen mit Zahl; git diff main -- src/ leer; .lane-done committet.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T05:07:20Z",
+          "by": "build",
+          "text": "todo → doing: Abnahme: build, volle Suite, Diff-Check, Doku, .lane-done."
+        }
+      ],
       "created": "2026-12-02T04:57:41Z",
-      "updated": "2026-12-02T04:57:41Z"
+      "updated": "2026-12-02T05:07:20Z"
     }
   ]
 }
