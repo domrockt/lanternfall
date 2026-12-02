@@ -57860,27 +57860,38 @@
       "id": 35280,
       "title": "m11-render3d-chest-paletten-quantisierung K0: Baseline-Probe (paletteExactPct/distinctColors/maxNearestDelta)",
       "description": "Probe scripts/m11-chest-palette-probe.mjs EINMAL bauen (max 2 Edits): Truhe closed/open, 640x360 + 1280x720, closeup+play, gleiche Pose/Sekunde wie Vorlane; Truhen-Crop, je Pixel paletteExactPct (RGB exakt in PAL), distinctColors, maxNearestDelta. Abnahme: before.json in ~/games/.evidence/m11-render3d-chest-paletten-quantisierung/ geschrieben, Ist-Werte in Lane-Doku, renderer != SwiftShader, 0 JS-Fehler. Produktionscode in K0 tabu.",
-      "column": "doing",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T02:43:17Z",
           "by": "build",
           "text": "todo → doing: K0 Baseline-Probe startet (Probe-Skript EINMAL, max 2 Edits)"
+        },
+        {
+          "at": "2026-12-02T03:31:41Z",
+          "by": "build",
+          "text": "doing → done: K0 committed 74ce27170: Baseline (Atlas 85,23/91,16 % exakt, delta 26, 10/11 Farben) + 3 Werkzeug-Defekte dokumentiert; Bild-Kennwert nicht belastbar (Freeze)"
         }
       ],
       "created": "2026-12-02T02:43:13Z",
-      "updated": "2026-12-02T02:43:17Z"
+      "updated": "2026-12-02T03:31:41Z"
     },
     {
       "id": 35281,
       "title": "m11-render3d-chest-paletten-quantisierung K1: Klassen-Rampe im Korpus/Deckel (chest.ts)",
       "description": "Toon-beleuchtete Zellpixel (Korpus/Deckel/Eisenband) durch Klassen-Rampe aus 2-3 benachbarten PAL-Toenen ersetzen, Auswahl ueber denselben Lambert-Term (Bake-Lichtantwort), keine Interpolation; Truhen-Shader gibt exakte PAL-Farben aus. Verboten: neue Farben, post.ts, Geometrie/Tri-Aenderung, Kern/Strahl-Farben. Gate: paletteExactPct >= 90% im Crop (640+1280, post0), distinctColors <= 24, maxNearestDelta <= 6, Tri-Budget 144/120, Draw-Calls +-0.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T03:31:41Z",
+          "by": "build",
+          "text": "todo → doing: K1 Klassen-Rampe gebaut (chest.ts), Abnahme laeuft"
+        }
+      ],
       "created": "2026-12-02T02:43:13Z",
-      "updated": "2026-12-02T02:43:13Z"
+      "updated": "2026-12-02T03:31:41Z"
     },
     {
       "id": 35282,
