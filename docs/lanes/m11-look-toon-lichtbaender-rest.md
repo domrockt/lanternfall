@@ -86,3 +86,29 @@ Renderer Mesa Intel RPL-S (gültig) · 640x360 ebenfalls 0 Fehler, warm 10,7/8,4
 
 Belege: `~/games/.evidence/m11-look-toon-lichtbaender-rest/looktone-rest-{vorher,r1,r2,r2-640}.json`
 + PNGs, A/B-Crop `r2-ab-2x.png` (dort), Kontaktbogen `shots/abnahme/m11-look-toon-lichtbaender-rest-vergleich.png`.
+
+---
+
+## K2 — Vorher/Nachher-Belege 1280 + 640 (#35112)
+
+**Shots (Spielerperspektive, `src/render3d/index.html?mock=1`, Spiel-Kamera, Seed fest):**
+- 1280x720: 3 Posen je Stand (`vorher`, `r1`, `r2`) + A/B `?bloommask=0` (`maskoff`) + `?post=0` + `?dbg=albedo`.
+- 640x360: 3 Posen `r2-640` (logische Ziel-Auflösung des Tablets).
+- 0 JS-Fehler in allen Läufen, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))` (gültig).
+- Draw-Calls/Frame (60-Frame-Mittel): 37–38 in allen Ständen → **+0**.
+
+**640x360 (Nachher):** warm_pct 10,7 / 8,4 / 8,5 · luma_mean 36,8 / 35,6 / 36,8 ·
+focal_ratio 1,29 / 1,25 / 1,20 · value_steps 6 · edge_pct 10,4 / 10,1 / 9,7 ·
+palette_pct 1,8 (LUT im Default aus, Karte #34916) · 0 JS-Fehler · Calls 38.
+
+**Kontaktbogen (Abnahme-Bild in git):** `shots/abnahme/m11-look-toon-lichtbaender-rest-vergleich.png`
+Zeile 1: VORHER | NACHHER | Zielbild Stufe 2 (je 1280x720 → 640x360, Nearest);
+Zeile 2: dieselben drei als 1,5x-Crop auf den Pool.
+
+**Belege (JSON/PNG, ausserhalb von git):** `~/games/.evidence/m11-look-toon-lichtbaender-rest/`
+`looktone-rest-{vorher,r1,r2,r2-640}.json`, `looktoon-rest-*.png`, `r2-ab-2x.png`.
+
+**player-view-check (ehrlich):** gemessen ist der echte v2-Renderpfad
+(`src/render3d/index.html`, Spiel-Kamera) — genau die Sicht, die nach dem M11-gate der
+Default ist. Der APK-Default bleibt bis M11-gate der Phaser-v1-Pfad (v2 hinter `?r=three`);
+ein APK-Beleg würde den Default umstellen (fremde Entscheidung), siehe Vorgänger-Doku K3.

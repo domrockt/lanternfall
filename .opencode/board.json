@@ -57127,11 +57127,17 @@
       "id": 35112,
       "title": "m11-look-toon-lichtbaender-rest K2: Vorher/Nachher-Belege 1280+640 + lookmetrics + Doku",
       "description": "Abnahme: Shots 1280x720 und 640x360 aus Spielerperspektive, lookmetrics-JSON in ~/games/.evidence/m11-look-toon-lichtbaender-rest/, Kantenbreite/Pool-Farbe/warm_pct/luma/focal_ratio/drawCalls als Zahlen in docs/lanes/m11-look-toon-lichtbaender-rest.md; 0 JS-Fehler belegt.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T02:23:41Z",
+          "by": "build",
+          "text": "todo → doing: Shots 1280+640 + lookmetrics + Kontaktbogen erzeugt, Doku-Zahlen werden eingetragen"
+        }
+      ],
       "created": "2026-12-02T02:06:32Z",
-      "updated": "2026-12-02T02:06:32Z"
+      "updated": "2026-12-02T02:23:41Z"
     },
     {
       "id": 35113,
