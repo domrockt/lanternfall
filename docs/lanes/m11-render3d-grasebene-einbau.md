@@ -46,10 +46,10 @@ Vorher-Nachher-Delta dokumentiert, nicht hochgezogen.
 
 | Was | Stelle |
 |---|---|
-| Konstruktion | nach `scene.add(props.group)` (Z. ~1332-1336) — `props.status.samples` ist vorher leer (GLB-Ladepfad `propsGltf.ts` push ~Z. 1424-1524). Array per Referenz übergeben, wächst weiter. |
-| Szene-Ebene | `grass.group.name = "grass"; scene.add(grass.group)` (Muster DetailLayer Z. 948-951) |
-| Debug-Flag | `?dbg=nograss` → `grass.group.visible = false` (im selben `dbg`-Block dokumentiert, angewandt am Aufbau) |
-| Frame-Update | neben `details.update(...)` (~Z. 1891): `grass.update(camera.position, tSec, grassLamp)`; `grassLamp` EINMAL alloziert (`const grassLamp: GrassLantern`), pro Frame aus `lights.lantern.position` mutiert (kein Literal je Frame). |
+| Konstruktion | nach `scene.add(props.group)` (Z. 1349-1364) — `props.status.samples` ist vorher leer (GLB-Ladepfad `propsGltf.ts` push ~Z. 1424-1524). Array per Referenz übergeben; `grass.update()` leert den Chunk-Cache, sobald die Ankerzahl wächst (late Prop-Ringe). |
+| Szene-Ebene | `scene.add(grass.group)` (Muster DetailLayer Z. 948-951); `group.name` setzt `grass.ts` selbst |
+| Debug-Flag | `?dbg=nograss` → `grass.group.visible = false` (Z. 1359; wirkt einmal beim Aufbau, Laufzeit-Umschalten nur über `__lf3d.grass.setVisible`) |
+| Frame-Update | neben `details.update(...)` (Z. 1936): `grass.update(camera.position, tSec, grassLamp)`; `grassLamp` EINMAL alloziert (`const grassLamp: GrassLantern`, Startwerte = echte Laternenposition), pro Frame mutiert (kein Literal je Frame). |
 
 `grass.ts` unberührt. Test: `tests/m11-grasebene-einbau.test.ts` (4 Tests:
 Reihenfolge Props→Gras, Szene-Ebene + nograss, Frame-Update mit vorab
@@ -128,6 +128,9 @@ Kampf schwanken mit der Szene (Bosse/FX); der isolierte Zuwachs der Ebene ist
 Erster Lauf hatte im ersten Fenster einen 1033-ms-Stall (Warmlauf/GC, einmalig,
 nicht reproduziert im zweiten Lauf: 16,8 ms schlechtestes Frame) — dokumentiert,
 nicht dem Gras zugeordnet (Gras-AUS-Fenster im selben Lauf 33,2 ms).
+Lauf 1 (mit Stall): Gras AN 17,5/60/60, AUS 59,0 — die beiden späteren Fenster
+und Lauf 2 zeigen die stabile Lage; „unverändert" ist innerhalb des
+Frame-Rauschens belegt, nicht als exakte Nullkosten.
 Belege: `~/games/.evidence/m11-render3d-grasebene-einbau/grasebene-perf.json`.
 0 JS-Fehler in beiden Läufen, Messung unter `flock /home/ai/games/.lf-perf.lock`.
 
@@ -161,6 +164,52 @@ Platzierung. **Nicht blockierend (Folgekarte):** Gras-Tonwert (Rampe
 Lichtantwort im Pool, Aussparungsradius an den ~7 m breiten Lichtkern.
 `grass.ts`-Tuning war in dieser Lane ausdrücklich tabu (nur Verdrahtung) →
 Backlog-Karte #34792.
+
+---
+
+## K5 — Bilanz (#34791)
+
+| Tor (Briefing) | Soll | Ist | Urteil |
+|---|---|---|---|
+| green_pct Anker | ≥ Vorher + 3 pp | 1,5 → **12,5** (+11,0) | **PASS** |
+| green_pct Mittel (3 Posen) | ≥ 6 % | **12,47 %** | **PASS** |
+| edge_pct | ≥ 4,5 % | **6,2–7,9 %** (vorher 1,9–2,5) | **PASS** |
+| luma_mean | 30–48 | 55,9–56,9 (vorher 55,8–56,8) | **FAIL, vorbestehend** |
+| value_steps | ≥ 4 | 6–7 | **PASS** |
+| `?dbg=nograss` = Vorher | Pixel ≤ 0,5 % | cross-run nicht messbar (Rauschen 11–16 %); Ersatz: Calls/Tris/Metriken = Vorher | **PASS (Ersatzbeleg)** |
+| Draw-Calls/Frame | +1 | **+1** (34,2→35,3; +22,2 k Tris) | **PASS** |
+| fpsMin 640×360 | ≤ 2 unter Vorher | **60,0** vs 59,4 ohne Gras | **PASS** |
+| JS-Fehler | 0 | 0 (alle Läufe) | **PASS** |
+| build / tsc / Tests | grün | build rc=0, tsc rc=0, **6178/6178** | **PASS** |
+| AD Gras-Ebene | ≥ 3,5/5 | **3,5/5 PASS** | **PASS** |
+
+**Ergebnis:** Die Gras-Ebene ist im Default-Pfad eingebaut (vorher 0 Referenzen
+in `main.ts`, im APK/Render3d-Entry unsichtbar). Sichtbarer Hebel: green_pct
+1,5–3,2 % → 12,2–12,7 %, edge_pct 2,5 → 7,9 %; +1 Draw-Call, keine FPS-Kosten.
+
+**Offene Punkte / Rest:**
+1. **A/B-Freeze der Probe defekt:** `frame(now)` bekommt die Zeit als
+   rAF-Argument, der Freeze setzt `performance.now()` → dt läuft weiter. Probe
+   ist nach der 2-Edit-Regel schreibgeschützt (`r--r--r--`); Freigabe beim Lead
+   angefragt. Ersatzbelege in K2 stehen unabhängig davon.
+2. **luma_mean 56 statt Band 30–48** — schon vor dem Einbau (Vorlane 55,9–56,9),
+   nicht durch diese Lane verursacht.
+3. **Gras-Optik** (Tonwert/Höhe/Lichtantwort) → #34792 (AD-Empfehlung, nicht
+   blockierend).
+4. **1-px-Ink-Kontur um jeden Halm** (`post.ts`, fremd) → #34688.
+5. **Perf-Skript** `scripts/m11-grasebene-einbau-perf.mjs` ist neu und (noch)
+   nicht in `.dispatch/claims.json`; kein Konflikt (nur diese Lane nutzt es).
+   Disponent: Claim-Liste erweitern oder Tool später in die Probe mergen.
+
+**Review (reviewer, PASS):** Befunde eingearbeitet —
+(1) Prop-Anker wuchsen erst nach dem ersten Chunk-Bau → `grass.ts` leert
+Chunk-Cache bei geänderter Ankerzahl (+ Verhaltenstest), (2) Test pinnt jetzt
+den Vertrag (samples.push → Rebuild) statt Text, (3) `grassLamp` startet mit
+der echten Laternenposition (1,7 m statt Magic 1,1), (4) redundantes
+`group.name` entfernt, (5) Perf-Skript prüft `Mesa Intel` statt nur
+„nicht SwiftShader", (6) Doku-Zeilennummern korrigiert.
+
+
 
 ---
 

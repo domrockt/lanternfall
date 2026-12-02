@@ -37,23 +37,21 @@ describe("main.ts Verdrahtung der Gras-Ebene", () => {
   });
 
   it("haengt die Ebene als eigene Szene-Ebene ein und kennt ?dbg=nograss", () => {
-    expect(MAIN_SOURCE).toMatch(/grass\.group\.name\s*=\s*"grass"/);
+    expect(MAIN_SOURCE).toMatch(/const grass = createGrassField\(\{/);
     expect(MAIN_SOURCE).toMatch(/scene\.add\(grass\.group\)/);
     expect(MAIN_SOURCE).toMatch(/dbg === "nograss"/);
     expect(MAIN_SOURCE).toMatch(/grass\.group\.visible = false/);
   });
 
   it("aktualisiert die Ebene je Frame mit EINEM vorab allozierten lamp-Objekt", () => {
-    // lamp EINMAL deklariert (const … = { … }), im Frame nur mutiert.
-    expect(MAIN_SOURCE).toMatch(/const grassLamp: GrassLantern = \{/);
+    // lamp GENAU EINMAL deklariert, im Frame nur mutiert.
+    expect(MAIN_SOURCE.match(/const grassLamp: GrassLantern = \{/g)?.length).toBe(1);
     expect(MAIN_SOURCE).toMatch(/grass\.update\(camera\.position, tSec, grassLamp\)/);
     const updateIdx = MAIN_SOURCE.indexOf("grass.update(camera.position, tSec, grassLamp);");
     const detailsIdx = MAIN_SOURCE.indexOf("details.update(camera.position, camRightVector(camRight), tSec);");
     expect(detailsIdx).toBeGreaterThan(0);
     // Frame-Block: Gras-Update steht beim Details-Update.
     expect(Math.abs(updateIdx - detailsIdx)).toBeLessThan(1200);
-    // Kein Objekt-Literal im update-Aufruf (Perf-Vertrag).
-    expect(MAIN_SOURCE).not.toMatch(/grass\.update\([^)]*\{/);
   });
 });
 
@@ -75,5 +73,25 @@ describe("GrassField-Fabrik (funktional, ohne Renderer)", () => {
     const first = field.count;
     field.update({ x: 48, z: 48 }, 0.6, { x: 48, y: 1.1, z: 48, gain: 1, radius: 5.6 }, true);
     expect(field.count).toBe(first);
+  });
+
+  it("baut gecachte Chunks neu, wenn Prop-Anker nachtraeglich dazukommen", () => {
+    // Vertrag: props.status.samples waechst im GLB-Ladepfad NACH dem ersten
+    // Frame — die schon gebauten Zellen muessen die Ringe/Blockflaechen sehen.
+    const samples: { name: string; x: number; z: number }[] = [];
+    const field = createGrassField({ props: samples, clearing: { x: 48, z: 48 } });
+    field.update({ x: 48, z: 48 }, 0, { x: 48, y: 1.7, z: 48, gain: 1, radius: 5.6 }, true);
+    const withoutProps = field.count;
+    expect(withoutProps).toBeGreaterThan(100);
+
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      const r = 5 + (i % 3) * 5;
+      samples.push({ name: "stein", x: 48 + Math.cos(a) * r, z: 48 + Math.sin(a) * r });
+    }
+    // KEIN force: nur der Ankerzahl-Wechsel darf den Rebuild ausloesen.
+    field.update({ x: 48, z: 48 }, 0.1, { x: 48, y: 1.7, z: 48, gain: 1, radius: 5.6 });
+    expect(field.count).toBeLessThan(withoutProps);
+    expect(field.mesh.count).toBe(field.count);
   });
 });

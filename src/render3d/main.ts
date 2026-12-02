@@ -1343,8 +1343,8 @@ export function createRenderer(options: RendererOptions = {}): void {
   // (Muster DetailLayer). Konstruktion NACH scene.add(props.group): die
   // Prop-Ring-Anker kommen aus props.status.samples, das erst im GLB-Ladepfad
   // gefuellt wird (propsGltf.ts push, ~Z.1424-1524). Das Array wird per
-  // Referenz uebergeben und waechst weiter — Chunks, die spaeter gebaut
-  // werden, sehen die Anker; bereits gebaute Zellen bleiben bewusst stabil.
+  // Referenz uebergeben; grass.update() baut die Chunks neu, sobald die
+  // Ankerzahl waechst (late Prop-Ringe, Reviewer-Befund K5).
   // Lichtung = Spieler-Start (wie der PropField-Mittelpunkt).
   const grass = createGrassField({
     props: props.status.samples,
@@ -1353,12 +1353,19 @@ export function createRenderer(options: RendererOptions = {}): void {
       z: injected !== null && !isMockSource ? sim.playerZ : anchor.z,
     },
   });
-  grass.group.name = "grass";
   scene.add(grass.group);
+  // ?dbg=nograss wirkt einmal beim Aufbau (Draw-Call-Gegenprobe); Umschalten
+  // zur Laufzeit nur ueber den Mess-Hook __lf3d.grass.setVisible.
   if (dbg === "nograss") grass.group.visible = false;
   // EINMAL alloziert, pro Frame mutiert (kein Objekt-Literal im Frame-Block;
-  // Muster attachGrassProbe in grass.ts).
-  const grassLamp: GrassLantern = { x: 0, y: 1.1, z: 0, gain: 1, radius: 5.6 };
+  // Muster attachGrassProbe in grass.ts). Startwerte = echte Laternenposition.
+  const grassLamp: GrassLantern = {
+    x: lights.lantern.position.x,
+    y: lights.lantern.position.y,
+    z: lights.lantern.position.z,
+    gain: 1,
+    radius: 5.6,
+  };
 
   // K1 (m11-render3d-sight-lookat-hook): Look-at-Ziel der Sight-Kamera —
   // Rezept-Name aus ?sightLookAt=<rezept> (Auflösung nach dem Prop-Feld-Laden)

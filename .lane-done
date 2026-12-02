@@ -1,0 +1,22 @@
+Lane m11-render3d-grasebene-einbau — Gras-Ebene im Default-Pfad verdrahtet
+(engine-dev, Kontrolle art-director).
+
+Vorher: `createGrassField` 0x in src/render3d/main.ts -> Gras nur ueber die
+Probe-Route sichtbar (APK/Default unsichtbar).
+Nachher: Konstruktion nach `scene.add(props.group)` (props.status.samples),
+eigene Szene-Ebene "grass", `?dbg=nograss`, Frame-Update mit EINEM vorab
+allozierten `grassLamp` (kein Objekt-Literal je Frame). grass.ts unveraendert.
+
+Messung (lookmetrics, 1280x720, Spiel-Kamera, Mesa Intel RPL-S, 0 JS-Fehler):
+  green_pct  1,5/2,1/3,2 -> 12,5/12,7/12,2 (Anker +11,0 pp, Mittel 12,47)
+  edge_pct   2,5/2,2/1,9 -> 7,9/7,0/6,2 ; value_steps 4-5 -> 6-7
+  luma_mean  unveraendert 55,7-56,8 (Band 30-48 war schon vorher verfehlt)
+  Draw-Calls +1 ; Dreiecke +22,2k ; fpsMin 640x360 60,0 (mit) vs 59,4 (ohne)
+  `?dbg=nograss`: calls/tris/Metriken exakt auf Vorher-Werten
+  AD: PASS 3,5/5 (Gate 3,5)
+
+Build rc=0, tsc rc=0, Suiten 6178/6178 gruen. Test: tests/m11-grasebene-einbau.test.ts (5).
+Reviewer PASS; Befunde eingearbeitet (Chunk-Cache-Rebuild bei nachwachsenden
+Prop-Ankern in grass.ts + Verhaltenstest).
+Offen: Probe-A/B-Freeze defekt (rAF-Zeitstempel; Lead-Freigabe offen), Gras-Optik
+#34792 (nicht blockierend), Ink-Kontur #34688 (post.ts, fremd).

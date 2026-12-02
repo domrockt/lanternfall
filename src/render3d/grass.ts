@@ -491,6 +491,11 @@ export class GrassField {
   private readonly variantAttr: THREE.InstancedBufferAttribute;
   private lastClearX = Number.NaN;
   private lastClearZ = Number.NaN;
+  /** Anzahl der Prop-Anker beim letzten Fenster-Bau — das Array waechst im
+   *  Ladepfad nach (props.status.samples.push): Aendert es sich, muessen die
+   *  gecachten Chunks neu gebaut werden, sonst fehlen die Prop-Ringe in genau
+   *  den Zellen, die schon im ersten Frame gebaut wurden (Reviewer-Befund). */
+  private lastPropCount = -1;
   /** Anzahl aktuell instanzierter Büschel (≤ maxInstances). */
   count = 0;
 
@@ -613,8 +618,16 @@ export class GrassField {
     // Helden/Sockel — 8-m-Zellen allein ließen Büschel in den Pool wandern).
     const moved = !Number.isFinite(this.lastClearX)
       || Math.hypot(cameraPos.x - this.lastClearX, cameraPos.z - this.lastClearZ) >= 1;
+    // Prop-Anker kommen asynchron (GLB-Ladepfad): waechst das Array, sind die
+    // bereits gecachten Chunks ohne Ring/Blockflaeche gebaut — Cache leeren
+    // und neu aufbauen.
+    const propsChanged = this.props.length !== this.lastPropCount;
+    if (propsChanged) {
+      this.lastPropCount = this.props.length;
+      this.chunks.clear();
+    }
     const key = `${ccx}:${ccy}`;
-    if (!force && !moved && key === this.lastCellKey) return;
+    if (!force && !moved && !propsChanged && key === this.lastCellKey) return;
     this.lastCellKey = key;
     this.lastClearX = cameraPos.x;
     this.lastClearZ = cameraPos.z;

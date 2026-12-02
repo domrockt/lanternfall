@@ -106,8 +106,10 @@ try {
   await page.goto(`${BASE}/src/render3d/index.html?sim=bind`, { waitUntil: "load" });
   await page.waitForFunction(() => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"), { timeout: 30000 });
   result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
-  result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
-  if (!result.rendererValid) result.errors.push(`Ungueltiger WebGL-Renderer: ${result.rendererString}`);
+  // Tor der Lane: echte iGPU (Doku fordert Mesa Intel; SwiftShader/llvmpipe
+  // sind ungueltig, "unknown" ebenfalls).
+  result.rendererValid = /Mesa Intel/i.test(String(result.rendererString));
+  if (!result.rendererValid) result.errors.push(`Ungueltiger WebGL-Renderer (Mesa Intel erwartet): ${result.rendererString}`);
   await page.waitForTimeout(2500); // Warmlauf
 
   const run = async (label, visible) => {
