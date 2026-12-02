@@ -40,7 +40,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const LANE = "m11-render3d-h5-warm-saum-treant";
+const LANE = "m11-render3d-h5-warm-saum-r2";
 const EVID = join(homedir(), "games/.evidence", LANE);
 const arg = (name, def) => {
   const i = process.argv.indexOf(`--${name}`);
