@@ -1,0 +1,18 @@
+Lane m11-render3d-helligkeit-h5-rim-gerichtet — fertig, AD PASS 4,1/5, ein Teilpunkt blockiert.
+
+Was: Gegner-Saum gerichtet (Lichtseite warm #c8875a, Schatten Steel #93a0ad entsättigt,
+Warm-Anteil klingt 2,45-3,65 m aus) + witchling-Klassengrenze 1,02x statt 1,12x.
+Helligkeit/Klassen-Lift NICHT angefasst (Faktor 3,2 unverändert, Test pinnt).
+
+Messung (Probe h5, 1280x720 + 2560x1600, je eigener Prozess, 0 JS-Fehler):
+- AD-Korridor dunkle Klassen bodyMed <= ringMed+25 und <=110: 112/112 PASS (max 76,9).
+- R1 NEU (dEdge>=8 belichtet / dMed>=8 unbelichtet, >=80%): 75/112 = 67,0% FAIL
+  (Vorher 69,6%) -> BLOCKED #34967. Saum ist Kanten-, R1 ist Körper-Hebel.
+- innerStd/helle-bytegleich nicht entscheidbar: Stand-Messung lauf-bistabil belegt
+  (gleicher Code: |bodyMed| Median 0,79 / Max 21,6; Frames vorher/nachher nicht identisch).
+- Beleg: 12 dunkle Gegner im Laternenkreis, 10 im 6-8%-Band, Held 8,46%; skeleton vor/nach.
+- build rc=0, tsc rc=0, vitest 6240 passed / 1 skipped. Draw strukturell +0.
+
+Offen: R1-NEU (post.ts-Schulter-Knie oder Tor-Neudefinition, fremde Datei/Lead);
+Warm-Saum-Stärke + Treant-Richtung als #34969 (AD 3,5/5-Nachbesserung).
+Doku: docs/lanes/m11-render3d-helligkeit-h5-rim-gerichtet.md

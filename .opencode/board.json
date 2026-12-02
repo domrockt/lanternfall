@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34969,
+  "next": 34970,
   "cards": [
     {
       "id": 1,
@@ -56917,10 +56917,15 @@
           "at": "2026-12-02T01:45:44Z",
           "by": "build",
           "text": "todo → doing: K4: voller NACHHER-Lauf 1280x720+2560x1600 (ein Prozess, timeout 240) + Gates + AD"
+        },
+        {
+          "at": "2026-12-02T01:59:24Z",
+          "by": "build",
+          "text": "Messung komplett: 1280+2560, 0 JS-Fehler, Szene 56,79/56,47. R1-NEU 75/112=67,0% (<80%) = BLOCKED (Vorher 69,6%, Saum aendert Koerper nicht). AD-Korridor dunkel 112/112 PASS. innerStd/helle-Gate wegen belegter Lauf-Bistabilitaet nicht entscheidbar (nachher2 gleicher Code: |bodyMed| Median 0,79/Max 21,6). Probe-Gates-Feld Werkzeugfehler (albedo undefined), Gates aus JSON nachgerechnet. Kein billboards.ts-Edit mehr."
         }
       ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:45:44Z"
+      "updated": "2026-12-02T01:59:24Z"
     },
     {
       "id": 34968,
@@ -56931,6 +56936,16 @@
       "notes": [],
       "created": "2026-12-02T01:18:24Z",
       "updated": "2026-12-02T01:18:24Z"
+    },
+    {
+      "id": 34969,
+      "title": "m11-render3d-helligkeit-h5-rim Folge: Warm-Saum staerker + Treant-Richtung (AD 3,5/5)",
+      "description": "AD-Nachbesserung aus Lane h5-rim (PASS 4,1): BILLBOARD_RIM_WARM_COLOR auf ~[0,78/0,33/0,13] bzw. Warm-Anteil der Dark-Edge-Strength 0,09->0,11 (Ziel Warm/Steel-Luma >=1,8x, heute 1,3x); bei flachen Kappen |n.y|<0,25 Warm-Anteil ueber lfLightY statt n.xy (Treant). Abnahme: 4-6x-Crop zeigt warme Lichtseite bei 43-58 px Figuren, Treant mit Richtung, R1/AD-Korridor unveraendert. Datei: src/render3d/billboards.ts.",
+      "column": "backlog",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-02T02:24:30Z",
+      "updated": "2026-12-02T02:24:30Z"
     }
   ]
 }
