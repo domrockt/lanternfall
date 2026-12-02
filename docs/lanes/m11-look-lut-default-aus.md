@@ -110,3 +110,46 @@ Pixel-Diff (1280×720, alle 921 600 Pixel):
 - Abnahme-Bilder in git: `shots/abnahme/m11-look-lut-default-aus-{vorher-lut-an,default,lut1}.png`
   (Welt ohne HUD). Vollbelege: `~/games/.evidence/m11-look-lut-default-aus/after-*.png|after.json`,
   Diff-Rohzeilen im Lane-Log.
+
+### AD-Sicht (art-director, K3) — **PASS**
+
+- Bild „default" = LUT-freier Stand: dunkelbrauner Torf/Moorboden, warmer Laternenkreis,
+  kühler Türkis-Schein oben rechts, Requisiten als eigene Formen, 4–5 Luma-Stufen,
+  **kein Grünstich, kein Posterize**. Genau **nicht** das flache/grüne LUT-Bild.
+- Bild „?lut=1" = weiterhin das LUT-Bild (flächiges Dunkelgrün, 3 harte Stufen,
+  Ringel-Halos, Gitter-Dither) — der Opt-in ist erreichbar; laut AD byte-identisch
+  mit dem heutigen main-Default.
+- Kein schalterbedingter Mangel (ein entfernter Post-Grade kann kein Artefakt hinzufügen).
+  Offen und **nicht** Teil dieser Karte: Boden fast relief-frei, Requisiten flach,
+  leuchtende Akzente 1,7 % vs. Ziel 9,3 % → Folge-Lane `m11-look-konturen-atmosphaere`
+  (Szenen-Note bleibt ~2,5 gegen ZIELBILD, unabhängig vom Schalter).
+
+---
+
+## Abnahme gegen das Briefing
+
+| Kriterium | Beleg | Urteil |
+|---|---|---|
+| `resolveLutEnabled()` Default **false** | `tests/m11-look-lut-default-aus.test.ts` (7 Tests) | PASS |
+| `?lut=1` **true** | dito + `after.json` (`lutOn` = 1) | PASS |
+| Default vs. `?lut=0`: Diff **0,00 %** | 0 / 921 600 Pixel, `after.json` + `lut-diff.py` | PASS |
+| Default vs. `?lut=1`: Diff **> 5 %** | 99,9986 % | PASS |
+| Alt-Test der Merge-Lane auf neuen Vertrag, Vertragswechsel begründet | Commit `066f9ea8d` + K1-Abschnitt | PASS |
+| Draw-Calls/Frame +0 | 38 → 38 | PASS |
+| 0 JS-Fehler | `after.json` `errors: []` in 4/4 Läufen | PASS |
+| `npm run build`, `npx tsc --noEmit`, `npm test` | build rc=0, tsc rc=0, 6192 passed / 1 skipped | PASS |
+| Kein FPS-Tor | reine Schalter-Änderung, keine perf-Messung nötig | – |
+| `post.ts` unangetastet | nur `paletteLut.ts` geändert (Init-Pfad las den Wert schon) | PASS |
+
+## Offene Punkte / Folgebedarf
+
+1. **Basis-Helligkeit (Hebel 1/2)** bleibt der eigentliche AD-Bremser: Der
+   LUT-freie Default ist ein sauberer Stand (stepped 5, flat_run 0), aber
+   luma 55,8 / focal 1,18 / edge 1,4 sind noch nicht die Zielszene
+   (Lookdev Stufe 6: luma 38,9, focal 1,23, edge 6,9). Auftrag der Folge-Lane
+   `m11-look-konturen-atmosphaere` — **nicht** dieser Lane.
+2. Der LUT ist erst bei Basis-Luma ~39 sinnvoll (Doku der Vorgänger-Lane) —
+   Opt-in `?lut=1` bleibt für diesen späteren A/B-Beleg erhalten.
+3. `?lut` mit anderen Werten als `0`/`1` (z. B. `?lut=true`) ist jetzt AUS;
+   bewusst (Opt-in muss explizit `1` sein), im Test gepinnt.
+

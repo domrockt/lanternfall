@@ -1,0 +1,19 @@
+Lane m11-look-lut-default-aus — Paletten-LUT im Default AUS (?lut=1 = Opt-in), fertig.
+
+Anlass: Fast-Path-Merge der Lane m11-look-paletten-lut (main 2b19e2800) hat die
+Merge-Bedingung "Default ?lut=0" nicht ausgefuehrt -> Default-Build fuhr die LUT
+(AD 2,0/2,5, Luma 52,4 statt 55,8, green 78,4 % statt 5,2 %, flat_run 45,4 %).
+
+Hebel (1 Datei): src/render3d/paletteLut.ts:193 resolveLutEnabled() -> Default AUS,
+?lut=1 Opt-in, ?lut=0 explizit AUS, catch -> false. post.ts/LUT-Werte unberuehrt.
+
+Belege (1280x720, Spiel-Kamera, Welt ohne HUD, 900 synthetische Frames, Seed 90210,
+Renderer ANGLE Intel RPL-S, 0 JS-Fehler, Draw-Calls 38 -> 38):
+- Vorher (main): Default == ?lut=1 bitgleich 0,00 %; Default vs ?lut=0 99,9986 %
+  (palette 100 / luma 52,4 / green 78,4 / steps 3 / flat 45,4).
+- Nachher: Default == ?lut=0 bitgleich 0,00 %; Default vs ?lut=1 99,9986 %
+  (palette 0 / luma 55,8 / green 5,2 / steps 5 / flat 0,0).
+- Tests: tests/m11-look-lut-default-aus.test.ts (7) + Alt-Test auf neuen Vertrag;
+  tsc rc=0, build rc=0, vitest 6192 passed / 1 skipped.
+Doku: docs/lanes/m11-look-lut-default-aus.md. Belege: ~/games/.evidence/m11-look-lut-default-aus/,
+Abnahme-Bilder shots/abnahme/m11-look-lut-default-aus-*.png.
