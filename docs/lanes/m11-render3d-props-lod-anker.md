@@ -123,6 +123,44 @@ alle ~16 m — innerhalb der Gates (fpsMin unverändert, weil gemessen nach dem 
 als **offener Punkt** notiert: inkrementeller/in-Band-Bake wäre der nächste Hebel (nicht in
 dieser Lane).
 
-## K3 — Doku + AD
+## K3 — Abnahme: Zahlen-Gates + Sichtprüfung
 
-_folgt_
+**Sichtbelege (in git, `shots/abnahme/`):**
+- `m11-props-lod-anker-game-m240-1280.png` — Spielansicht 1280×720 nach 240 m (Follow AN, Gras an).
+- `m11-props-lod-anker-fern-vorher-1280.png` / `…-fern-follow-1280.png` — Requisiten-only
+  (Gras aus) an derselben 240-m-Pose, Vorher (Anker = Spawn) vs. Nachher (Follow).
+- `m11-props-lod-anker-ab-2x.png` (VORHER | NACHHER, 2× nearest) und
+  `…-ab-4x.png` (4× Detail um den Spieler).
+- `m11-props-lod-anker-nah-follow-1280.png` — Nahband am Start (Gras aus).
+
+Sichtprüfung (eigene, vor dem AD): beide Stände sind lochfrei, keine schwebenden
+Requisiten, keine Pop-Kanten; im Nachher stehen relativ zum Spieler mehr kleine
+Steine/Pilze/Hölzer als im Vorher (das Vorher-Bild verliert die Requisiten im
+Spieler-Umfeld, weil der Anker am Spawn steht). Die Gras-Ebene ist LOD-unabhängig und
+dominiert die Spielansicht — der Unterschied ist im Spielbild dezent, in den
+Requisiten-only-Bildern klar.
+
+| Gate | Soll | Ist | Verdict |
+|---|---|---|---|
+| Ring-Quote 45–60 m um den Spieler | ≥ Start − 0,05 | Stationen 0,176 / 0,500 / 0,444 / 0,400 (Start 0,176) | **PASS** (Gate nicht diskriminierend, s. K2) |
+| Nahband ≤ 8 m Diff | 0 | 0/0/0/0 (Nachher); Vorher an der Feldecke 2/3 | **PASS** |
+| Draw-Calls | +0 | 36/33/33/33 = Vorher | **PASS** |
+| Tris | nicht höher | ab 120 m −37…−42 %, Start gleich (Messrauschen Sway) | **PASS** |
+| fpsMin | nicht schlechter | 59,52 → 59,52 | **PASS** |
+| Renderer | kein SwiftShader | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))` | **PASS** |
+| JS-Fehler | 0 | 0 | **PASS** |
+| Tests | grün (inkl. altem distanz-cull) | `npm test` 6477 grün, 1 skipped; neuer Test 8/8 | **PASS** |
+| art-director | ≥ 4,0/5 | _wird ergänzt_ | _offen_ |
+
+**Offene Punkte (ehrlich, nicht blockierend):**
+1. **Rebuild-Hitch:** 110–126 ms je 16-m-Zelle (1 Rebuild, busy-Guard). Innerhalb der Gates,
+   aber sichtbar; nächster Hebel wäre ein inkrementeller Bake (nur geänderte Bänder neu
+   backen) — nicht in dieser Lane.
+2. **Ring-Quote-Metrik:** der 45–60-m-Ring ist am Start von Struktur-Zäunen (LOD-exempt)
+   dominiert und klein (n ≈ 10–18); die Quote kann steigen, wenn ein Teil des Rings näher am
+   Anker liegt. Deshalb ist die **Nahband-Quote 0–25 m** die Abnahme-Zahl (1,000 in 16/16).
+3. **Werkzeug:** die eingefrorene Vorgänger-Probe kann den Spieler unter `?sim=bind` nicht
+   bewegen; die K2/K3-Belege kommen aus der Lane-Probe + Build-SSOT (`status.lodCandidates`).
+4. **Wiring:** der Follow-Anker hängt an `updateMoonRim(camera)`, das `main.ts` bereits jeden
+   Frame aufruft — keine fremde Datei geändert. Die Spielerposition kommt aus dem bestehenden
+   Beleg-Hook `__lf3d.sight.player()` (alle 8 Frames, 1 kleines Objekt je Abtastung).
