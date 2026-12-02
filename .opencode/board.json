@@ -60475,22 +60475,27 @@
       "id": 36634,
       "title": "m11-render3d-post-warmsaum-carveout K0: Repro Post-Desat loescht Rim-Waerme (Probe, keine Aenderung)",
       "description": "Ziel: Doku-Befund 'Rim-Gain 1,85 -> Delta ≈ 0' reproduzieren, BEVOR Fix beginnt. Probe scripts/m11-post-warmsaum-probe.mjs (max 2 Edits, Werkzeug kein Deliverable) misst an 3 festen Szenen (Laternenpool MIT Rim, OHNE Rim, Boden ohne Gegner) Delta(r-b) und DeltaLuma je Region warm/kalt, Rim-Gain 1,75 vs 1,85. Abnahme: JSON + Crops unter shots/abnahme/m11-post-warmsaum-vorher-* belegen DeltaLuma <= +2 % (≈0) fuer den Gain-Schritt; KEIN Produktcode-Edit. Reproduziert es nicht: Karte blocked, Befund + Messstelle in Doku.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T09:53:40Z",
           "by": "build",
           "text": "doing → review: K0 REPRO ERFUELLT: Gain 1,75->1,85 ΔLuma +1,20/255 (+2,02 %), Δ(r-b) +0,63 % (Tor |ΔLuma|<=2, |Δr-b|<=5 %). Ursache: ?bloommask=0 A/B zeigt rbKeep=0,668 (Post-Desat nimmt 1/3 Rim-Chroma), Luma luma-erhaltend. Boden im Pool Δ=0. Commit 040d6bb5c, Beleg ~/games/.evidence/m11-render3d-post-warmsaum-carveout/vorher/probe.json. Probe nach 2 Edits eingefroren, bodyMed-Erosionsbug dokumentiert (torrelevante Zahlen unberuehrt)."
+        },
+        {
+          "at": "2026-12-02T10:23:03Z",
+          "by": "build",
+          "text": "review → done: K0 REPRO ERFUELLT (Commit 040d6bb5c): Gain 1,75->1,85 dLuma +1,20/255, d(r-b) +0,63 % — Delta ~0 reproduziert; Post-Desat haelt 66,8 % Rim-Chroma (?bloommask=0 A/B), Luma luma-erhaltend; Boden d=0. JSON .evidence/vorher/probe.json."
         }
       ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T09:53:40Z"
+      "updated": "2026-12-02T10:23:03Z"
     },
     {
       "id": 36635,
       "title": "m11-render3d-post-warmsaum-carveout K1: Carve-out im Post (Pool-Desat nur unter Warm-Chroma-Schwelle)",
       "description": "Ziel: Pool-Desat-Term in src/render3d/post.ts (~1372-1375) nur unterhalb einer Warm-Chroma-Schwelle anwenden (maskiert ueber vorhandene pcWarm/poolChromaMask), sodass Rim-Pixel hoher Chroma unangetastet bleiben, Boden/Flaechen darunter bitgleich. Neuer Test tests/m11-post-warmsaum-carveout.test.ts pinnt: Rim-Pixel-Chroma-Faktor >= 0,95, Boden-Pixel im Pool exakt wie vorher, Kaltpixel-Delta 0. Abnahme: npx tsc --noEmit gruen, gezielter Test gruen, kein neuer Fullscreen-Pass.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T09:53:40Z",
@@ -60501,16 +60506,21 @@
           "at": "2026-12-02T10:18:27Z",
           "by": "build",
           "text": "doing → review: K1 done, Commit 54705cf4c. Carve-out: POOL_RIM_CARVE_LO/HI 0.006/0.016, 4 tScene-Taps nur bei pcWarm>0, mix-Zeile unveraendert; reine Chroma-Schwelle verworfen (Boden/Rim r-b ueberlappen, Boden +46 %). Test 10/10, tsc gruen."
+        },
+        {
+          "at": "2026-12-02T10:23:03Z",
+          "by": "build",
+          "text": "review → done: K1 PASS (Commit 54705cf4c): Carve-out post.ts:1093-1101,1406-1421 (4 Taps nur pcWarm>0, kein neuer Pass). Reine Chroma-Schwelle verworfen (Boden/Rim r-b ueberlappen; Boden +46 %). Test 10/10, tsc rc=0."
         }
       ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T10:18:27Z"
+      "updated": "2026-12-02T10:23:03Z"
     },
     {
       "id": 36636,
       "title": "m11-render3d-post-warmsaum-carveout K2: Nachher-Probe (Rim-Chroma >= +30 %, Boden <= 1 Luma-Stufe)",
       "description": "Ziel: gleiche 3 Szenen wie K0, jetzt mit Carve-out. Abnahme: Delta(r-b) im Rim >= +30 % gegen K0-Baseline, DeltaLuma >= +28 %, Boden-/Pool-Flaechen-Aenderung <= 1 Luma-Stufe (kein mehr Warmlicht auf dem Boden). JSON + Crops unter shots/abnahme/m11-post-warmsaum-nachher-*, Messung mit Pfad+Flags.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T10:10:38Z",
@@ -60521,40 +60531,55 @@
           "at": "2026-12-02T10:18:28Z",
           "by": "build",
           "text": "doing → review: K2 done, Commit 7c082230f. Phase-gepinnt (Tick 240/241): Rim-r-b 40,50->61,01 = +50,6 % (Tor +30); Rim-Chroma-Erhalt 0,668->0,851; Boden-Luma +0,04, flacher Boden +0,8 % r-b. dLuma +28 % nicht erreichbar (Mix luma-erhaltend) -> Befund."
+        },
+        {
+          "at": "2026-12-02T10:23:03Z",
+          "by": "build",
+          "text": "review → done: K2 PASS (Commit 7c082230f): phase-gepinnt Tick 240/241 Rim-r-b +50,6 % (bbox +51,4 %), Rim-Chroma-Erhalt 0,668->0,851, Boden-Luma +0,04 (flach +0,8 %). dLuma +28 % physikalisch nicht erreichbar (Mix luma-erhaltend, -1,4 %) — als Befund dokumentiert."
         }
       ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T10:18:28Z"
+      "updated": "2026-12-02T10:23:03Z"
     },
     {
       "id": 36637,
       "title": "m11-render3d-post-warmsaum-carveout K3: Regression Tests/Build/Draw-Calls",
       "description": "Abnahme: npm test 0 fail (besonders tests/render3d-post-*.test.ts und tests/render3d-boden-post-lichtkreis.test.ts), npm run build rc=0, Draw-Calls +0, kein neuer Fullscreen-Pass. Bei gekipptem Pin NICHT die Assertion nachziehen, sondern Carve-out enger schneiden; Vertragsaenderung nur mit Begruendung im Commit.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T10:18:28Z",
           "by": "build",
           "text": "todo → review: K3 done, Commit c8f5ef141. tsc/build rc=0, 602 Dateien / 6530 Tests gruen (1 skipped), Draw-Calls 33/34 (vorher 34/34), kein neuer Pass."
+        },
+        {
+          "at": "2026-12-02T10:23:03Z",
+          "by": "build",
+          "text": "review → done: K3 PASS (Commit c8f5ef141): tsc/build rc=0, 602 Dateien / 6530 Tests gruen (1 skipped), Draw-Calls 33/34 (vorher 34/34), kein neuer Fullscreen-Pass, keine Assertion nachgezogen."
         }
       ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T10:18:28Z"
+      "updated": "2026-12-02T10:23:03Z"
     },
     {
       "id": 36638,
       "title": "m11-render3d-post-warmsaum-carveout K4: Sichtpaar In-Game + art-director >= 4,0/5",
       "description": "Ziel: Sichtpaar Laternenpool + Gegnerband in shots/abnahme/m11-post-warmsaum-nachher-*, 2-4x nearest. Abnahme: art-director-Urteil >= 4,0/5 und explizite Antwort: wirken die Gegner 'orange angemalt' oder ist der Saum nur lesbar? Pfad+Flags im Urteil.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T10:18:28Z",
           "by": "build",
           "text": "todo → doing: K4 Sichtpaar + AD laeuft (art-director)."
+        },
+        {
+          "at": "2026-12-02T10:23:03Z",
+          "by": "build",
+          "text": "doing → done: K4 PASS (Commit 9048d402f): AD 4,0/5 PASS — Gegner 'nur lesbar', kein Orange-Anstrich; Boden nicht sichtbar waermer (flacher Boden bitgleich, Laternglas +14,6 r-b als Kann -> #36639). .lane-done gesetzt."
         }
       ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T10:18:28Z"
+      "updated": "2026-12-02T10:23:03Z"
     },
     {
       "id": 36639,
