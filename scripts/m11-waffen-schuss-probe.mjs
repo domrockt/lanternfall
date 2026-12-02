@@ -190,6 +190,7 @@ async function main() {
         return {
           frames: st.frames, inert: st.inert, real: st.real, errors: st.errors,
           spawns: window.__lf3d.weaponVfx.spawns() - (st.spawns0 || 0),
+          spawnsByWeapon: window.__lf3d.weaponVfx.spawnsByWeapon(),
         };
       });
       result.measure = {
@@ -199,6 +200,7 @@ async function main() {
         inert: m.inert,
         real: m.real,
         spawns: m.spawns,
+        spawnsByWeapon: m.spawnsByWeapon,
         errors: m.errors,
       };
       log(`Messseite: ${JSON.stringify(m.inert)} inert / ${JSON.stringify(m.real)} real / ${m.spawns} Renderer-Spawns`);
@@ -236,6 +238,7 @@ async function main() {
         return {
           inert: st.inert, real: st.real, errors: st.errors, frames: st.frames,
           spawns: window.__lf3d.weaponVfx.spawns() - (st.spawns0 || 0),
+          spawnsByWeapon: window.__lf3d.weaponVfx.spawnsByWeapon(),
         };
       });
       const shotsForWeapon = (m.inert[id] || 0) + (m.real[id] || 0);
@@ -245,6 +248,7 @@ async function main() {
         real: m.real[id] || 0,
         shots: shotsForWeapon,
         spawns: m.spawns,
+        spawnsForWeapon: m.spawnsByWeapon[id] || 0,
         image: shot,
         errors: m.errors,
       };
@@ -276,14 +280,16 @@ async function main() {
 
   // ── Urteil (Grenzen oben, keine Nachjustierung) ────────────────────────
   for (const id of WEAPON_IDS) {
-    const inert = result.measure.inert[id] || 0;
-    const real = result.measure.real[id] || 0;
-    result.perWeaponPass[id] = inert + real >= result.thresholds.minShotsPerWeapon;
+    // G1 zaehlt die RENDERER-Spawns je Waffe (exakt, spawnsByWeapon). Die
+    // Sampler-Summe (inert+real) wird als Pipeline-Kreuzprobe mitgeschrieben.
+    const spawned = result.measure.spawnsByWeapon?.[id] || 0;
+    result.perWeaponPass[id] = spawned >= result.thresholds.minShotsPerWeapon;
   }
   const shotsOk = result.shots.ran && WEAPON_IDS.every((id) => (result.shots.perWeapon[id]?.shots ?? 0) >= 1 && result.shots.perWeapon[id]?.image);
   const spawnsConsistent = result.shots.ran && WEAPON_IDS.every((id) => {
     const w = result.shots.perWeapon[id];
-    return w && w.spawns >= w.shots && w.spawns <= w.shots + result.thresholds.maxSpawnOverShots;
+    // Page mit NUR dieser Waffe: Spawns sind ihr direkt zuordenbar.
+    return w && w.spawnsForWeapon >= w.shots && w.spawnsForWeapon <= w.shots + result.thresholds.maxSpawnOverShots;
   });
   const clean = result.browser.jsErrors.length === 0
     && (result.measure.errors?.length ?? 0) === 0

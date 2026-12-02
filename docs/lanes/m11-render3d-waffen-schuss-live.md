@@ -59,5 +59,38 @@ Luecke ist ausschliesslich der fehlende Schuss **ohne Treffer**.
 - Fire-Event der Direkt-Waffen auch ohne Treffer emittieren (tick-gestempelt) und in
   `feedLiveWeaponVfx()` drainen → `fx.spawnWeaponFx(weaponVfxPlan(id), …)` (gleiche Signatur);
   auf der Treffer-Seite bleibt der bestehende Sicht-Schuss-Pfad (kein Doppel-Sprite).
-- Timer bei flail/frost wie v1 timer-gebunden zuruecksetzen (kein Retry je Tick), damit genau EIN
-  Schuss je Cooldown entsteht. Kein Balance-Wert, keine RNG-Aenderung, keine neuen Assets.
+- Genau EIN Sicht-Schuss je Cooldown-Fenster (auch im Retry-Fenster zwischen Fehlschuss und
+  Treffer). **Gameplay bleibt unangetastet** (Timer/Treffer/RNG unveraendert — kein Balance-Touch).
+
+---
+
+## K1 FIX — Fire-Event ohne Treffer (Gameplay unveraendert)
+
+Hebel (jeweils `Datei:Zeile` im Commit-Stand):
+
+1. **`src/render3d/simSource.ts`** — neues `BindFireEvent` (`tick`, `weaponId`, `dirX/dirY`) und
+   `readonly fireEvents: BindFireEvent[]` (FIFO, Deckel `FIRE_EVENT_CAP = 64`, damit headless
+   ohne Consumer nichts waechst). `fireWeapon()` im Direkt-Zweig (flail/frost) ruft
+   `emitDirectShotVisual(w, n > 0)`: Treffer → bestehender `spawnShotVisual(w)`
+   (Projektil-Pool), Fehlschuss → `pushMissedShotEvent(w)` (setzt zugleich den Live-Radius fuer
+   das Boden-Decal). Ein `lastShotVisualTick`-Fenster (`weaponId` → Sim-Tick) teilen sich beide
+   Pfade: im selben Cooldown entsteht KEIN zweites Sprite (Retry-Fenster Fehlschuss → Treffer).
+2. **`src/render3d/main.ts`** — `feedLiveWeaponVfx()` drainiert `bindSource.fireEvents` je Frame
+   (gleiche Muendungs-Formel wie der Projektil-Pfad, `LIVE_SHOT_MUZZLE_OFFSET_M`, Seed-Salt aus
+   dem Tick) und ruft `fx.spawnWeaponFx(weaponVfxPlan(id), …)`. Neuer Beleg-Hook
+   `__lf3d.weaponVfx.spawnsByWeapon()` (exakte Renderer-Spawns je Waffe; `spawns()` bleibt die
+   Summe, `resetCounters()` nullt beides).
+3. **Kein Timer-/Treffer-Touch:** `stepCombat()` bleibt bitgleich (`fireWeapon(...) > 0` setzt den
+   Cooldown). Verworfener Zwischenstand: Cooldown auch bei Fehlschuss setzen (v1-nah) — das
+   aendert die Treffer-Latenz und liess `tests/render3d-hit-live-bind.test.ts` (fremder Vertrag)
+   rot werden; fuer eine rein visuelle Lane nicht gerechtfertigt.
+
+Verhaltens-Grenzen: kein Schaden, kein RNG-Zug, kein neues Asset, keine Balance-Zahl. Der
+Treffer-Pfad ist bitgleich (gleiche `spawnShotVisual`-Aufrufe wie vorher bei `n > 0`).
+
+Tests: `tests/render3d-waffen-schuss-live.test.ts` (4) — flail/frost ohne Ziel = 1 Event je
+Cooldown (4–5 in 5 s, nicht 300), Tick/Id/Einheitsrichtung gepinnt; mit Treffer = 1 Sicht-Schuss
+und 0 Events; Wechsel-Test 10 s: Summe = Schüsse, nie beide Pfade im selben Tick, nie Retry je
+Tick. Bestehende Vertraege gruen (u. a. `render3d-waffenparitaet-v1` K7: „ohne Treffer kein
+Sicht-Schuss" bleibt wahr — der Miss-Pfad nutzt das Fire-Event, nicht den Pool).
+

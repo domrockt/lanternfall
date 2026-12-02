@@ -1575,6 +1575,8 @@ export function createRenderer(options: RendererOptions = {}): void {
     : null;
   let weaponVfxSpawns = 0;
   let weaponVfxSkipped = 0;
+  /** K1: Renderer-Spawns je Waffe (Beleg; `spawns()` bleibt die Summe). */
+  const weaponVfxSpawnsByWeapon: Record<string, number> = {};
 
   // Evo-Signaturen (K4c/R2): NUR EINE gleichzeitig lesbare Signatur (AD-Befund:
   // alle 6 im 2,6-m-Fächer stapelten sich zu einer Wasch-Schliere). Ein
@@ -1615,7 +1617,30 @@ export function createRenderer(options: RendererOptions = {}): void {
         // Seed-Salt deterministisch aus dem Projektilslot (Muster zielszene i+1).
         fx.spawnWeaponFx(plan, mx, mz, s.slot + 1);
         weaponVfxSpawns++;
+        weaponVfxSpawnsByWeapon[s.weaponId] = (weaponVfxSpawnsByWeapon[s.weaponId] ?? 0) + 1;
       }
+    }
+    // K1 (Lane m11-render3d-waffen-schuss-live): Direkt-Schüsse OHNE Treffer
+    // (flail/frost) tragen keinen Sicht-Schuss im Pool — die Bind-Quelle legt
+    // dafür ein tick-gestempeltes Fire-Event ab (simSource.pushMissedShotEvent).
+    // EIN Drain je Frame, gleiche Mündungs-Formel wie oben, gleiche Signatur.
+    if (bindSource) {
+      const events = bindSource.fireEvents;
+      for (let i = 0; i < events.length; i++) {
+        const ev = events[i];
+        const plan = weaponVfxPlan(ev.weaponId);
+        if (!plan) {
+          weaponVfxSkipped++;
+          continue;
+        }
+        const mx = sim.playerX + ev.dirX * LIVE_SHOT_MUZZLE_OFFSET_M;
+        const mz = sim.playerZ + ev.dirY * LIVE_SHOT_MUZZLE_OFFSET_M;
+        fx.spawnWeaponFx(plan, mx, mz, (ev.tick % 97) + 1);
+        weaponVfxSpawns++;
+        weaponVfxSpawnsByWeapon[ev.weaponId] = (weaponVfxSpawnsByWeapon[ev.weaponId] ?? 0) + 1;
+      }
+      // Drain: die Events sind je Frame frisch (Sim pusht im Tick-Pfad).
+      events.length = 0;
     }
     // Evo-Signaturen: der Bot-Build führt die 6 Evolutionswaffen (K1/AD-Befund);
     // Fächer rechts des Spielers wie die m25-Referenz. R2: genau EINE Signatur
@@ -2450,6 +2475,8 @@ export function createRenderer(options: RendererOptions = {}): void {
     weaponVfx: {
       enabled: () => fxWeaponEnabled,
       spawns: () => weaponVfxSpawns,
+      /** K1: Renderer-Spawns je Waffe (Beleg K2, exakt statt Frame-Sampler). */
+      spawnsByWeapon: () => ({ ...weaponVfxSpawnsByWeapon }),
       skipped: () => weaponVfxSkipped,
       evoSpawns: () => liveEvoSpawns,
       evoIds: () => [...LIVE_EVO_SIGNATURE_IDS],
@@ -2467,6 +2494,7 @@ export function createRenderer(options: RendererOptions = {}): void {
         weaponVfxSpawns = 0;
         weaponVfxSkipped = 0;
         liveEvoSpawns = 0;
+        for (const id of Object.keys(weaponVfxSpawnsByWeapon)) delete weaponVfxSpawnsByWeapon[id];
       },
     },
   };
