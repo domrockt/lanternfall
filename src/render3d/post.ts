@@ -1069,6 +1069,37 @@ export function poolChromaMix(distY: number, warm = 1, on = true): number {
   return POOL_CHROMA_DESAT * warm * poolChromaMask(distY, on);
 }
 
+/** Warm-Saum-Carve-out (Lane m11-render3d-post-warmsaum-carveout K1): der
+ * Pool-Desat nimmt auch der additiven Rim-Chroma am Gegner-Billboard die
+ * Waerme (K0-Beleg: er haelt nur 66,8 % der Rim-r-b gegen `?bloommask=0`,
+ * Deckungsgleich mit 1 − POOL_CHROMA_DESAT = 0,65; Luma bleibt, weil der Mix
+ * luma-erhaltend ist).
+ *
+ * Warum NICHT eine reine Warm-Chroma-Schwelle (Briefing-Vorschlag): im
+ * gemessenen Bild ueberlappt der Boden-Pool mit dem Rim — pre-desat r−b
+ * (sRGB) Boden p50 0,211 / p90 0,314 gegen Rim p50 0,259 / p10 0,163. Eine
+ * Schwelle, die den Rim rettet, entwaehrt > 40 % der Bodenpixel dem Desat
+ * (Trockenlauf an den K0-Frames, simcarve.mjs: +46 % Boden-r-b). Deshalb
+ * nutzt der Carve das einzige Merkmal, das Rim und Boden trennt: der Rim ist
+ * eine duenne warme Kante VOR dunklem Koerper, der Boden ist flaechig warm.
+ *
+ * Maske = Luma-Differenz zum dunkelsten Nachbarn (±2 Texel, lineare Szene):
+ * Rim-Median 0,032 / p10 0,017, Boden-Median 0,0015 / p90 0,028 (nur
+ * randnahe Gras-/Prop-Kanten). smoothstep 0,008…0,020 ⇒ 85 % der Rim-Pixel
+ * behalten die volle Chroma, ~7 % des Boden-r-b bleiben un-desaturiert
+ * (Luma-Aenderung exakt 0, Mix ist luma-erhaltend). Werte EINMAL aus dem
+ * K0-Frame gewaehlt, kein Suchlauf; 4 zusaetzliche Taps NUR im warmen Pool,
+ * kein neuer Pass. */
+export const POOL_RIM_CARVE_LO = 0.006;
+export const POOL_RIM_CARVE_HI = 0.016;
+
+/** TS-Spiegel: 1 = Rim-Kante (Desat aussetzen), 0 = Flaeche (Desat wie bisher).
+ * `centerLuma`/`neighborMinLuma` sind lineare Lumas der Szene (vor Encode). */
+export function poolRimCarve(centerLuma: number, neighborMinLuma: number): number {
+  const t = Math.min(1, Math.max(0, (centerLuma - neighborMinLuma - POOL_RIM_CARVE_LO) / (POOL_RIM_CARVE_HI - POOL_RIM_CARVE_LO)));
+  return t * t * (3 - 2 * t);
+}
+
 const FULLSCREEN_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -1372,6 +1403,22 @@ ${ENCODE_GLSL}
   float pcMask = (1.0 - smoothstep(${POOL_CHROMA_R_IN.toFixed(5)}, ${POOL_CHROMA_R.toFixed(5)}, poolD)) * uBloomMaskOn;
   float pcWarm = smoothstep(0.02, 0.10, color.r - color.b) * pcMask;
   float pcLuma = dot(color, vec3(0.299, 0.587, 0.114));
+  // Warm-Saum-Carve-out (K1, Kommentar bei POOL_RIM_CARVE_LO): duenne warme
+  // Kante vor dunklem Koerper (Gegner-Rim) behaelt ihre Chroma; flaechig
+  // warmer Boden sowie kalte Pixel laufen unveraendert durch den Desat.
+  // Nur im warmen Pool 4 Nachbar-Taps (lineare Szene, ±2 Texel).
+  if (pcWarm > 0.0) {
+    vec3 pcNL = texture2D(tScene, vUv + vec2( 2.0 * uTexel.x, 0.0)).rgb;
+    vec3 pcNR = texture2D(tScene, vUv + vec2(-2.0 * uTexel.x, 0.0)).rgb;
+    vec3 pcNU = texture2D(tScene, vUv + vec2(0.0,  2.0 * uTexel.y)).rgb;
+    vec3 pcND = texture2D(tScene, vUv + vec2(0.0, -2.0 * uTexel.y)).rgb;
+    float pcNMin = min(
+      min(dot(pcNL, vec3(0.299, 0.587, 0.114)), dot(pcNR, vec3(0.299, 0.587, 0.114))),
+      min(dot(pcNU, vec3(0.299, 0.587, 0.114)), dot(pcND, vec3(0.299, 0.587, 0.114))));
+    float pcRim = smoothstep(${POOL_RIM_CARVE_LO.toFixed(3)}, ${POOL_RIM_CARVE_HI.toFixed(3)},
+      dot(scene, vec3(0.299, 0.587, 0.114)) - pcNMin);
+    pcWarm *= 1.0 - pcRim;
+  }
   color = mix(color, vec3(pcLuma), ${POOL_CHROMA_DESAT.toFixed(2)} * pcWarm);
   float luma = dot(color, vec3(0.299, 0.587, 0.114));
   float g = (hash12(vUv * vec2(640.0, 360.0) + fract(uTime * 0.731) * 61.7) - 0.5) * uGrain;
