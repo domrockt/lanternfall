@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35039,
+  "next": 35044,
   "cards": [
     {
       "id": 1,
@@ -57046,6 +57046,56 @@
       ],
       "created": "2026-12-01T23:31:25Z",
       "updated": "2026-12-01T23:31:25Z"
+    },
+    {
+      "id": 34885,
+      "title": "m11-look-lichtung-komposition-r2 K0: Rebase da1432739 auf main",
+      "description": "Rebase (zuletzt auf c6bcb2544), board.json auf main-Stand, fremde Reverts zurueckgenommen. tsc/build rc=0, Lane-Test 13/13, Diff nur area.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T01:44:09Z",
+      "updated": "2026-12-02T01:44:09Z"
+    },
+    {
+      "id": 34886,
+      "title": "m11-look-lichtung-komposition-r2 K1: Hebel-Nachweis Probe",
+      "description": "Probe 1280x720 3 Posen, Mesa, 0 JS-Fehler. Wie-for-wie A/B: lookmetrics sieht den Hebel nicht (Spawn-Vignette + Farbgrade); strukturell Feld 25x, realisiert 1,52x, Relief 0,180 m. Belege in ~/games/.evidence/m11-look-lichtung-r2/.",
+      "column": "review",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T01:44:09Z",
+      "updated": "2026-12-02T01:44:09Z"
+    },
+    {
+      "id": 34887,
+      "title": "m11-look-lichtung-komposition-r2 K2: 16 rote Pins begruendet gruen",
+      "description": "15 rote Pins in 11 Dateien abgearbeitet; Produktionsfix Landmark je Typ 1x; kompletter Lauf gruen (6264/1 skipped).",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T01:44:09Z",
+      "updated": "2026-12-02T01:44:09Z"
+    },
+    {
+      "id": 34888,
+      "title": "m11-look-lichtung-komposition-r2 K3: AD je Hebel (3 Shots)",
+      "description": "AD 3/5 >= Gate: 'Hebel wirkt' (Wegnahme ja, Formgebung nein). Korrektur 1 = Boden-Decals (nicht Props) -> wirksamer Pfad fremder Claim, Bedarf gemeldet statt Fremd-Edit.",
+      "column": "done",
+      "assignee": "art-director",
+      "notes": [],
+      "created": "2026-12-02T01:44:09Z",
+      "updated": "2026-12-02T01:44:09Z"
+    },
+    {
+      "id": 34889,
+      "title": "m11-look-lichtung-komposition-r2 K4: Lane-Doku + .lane-done",
+      "description": "Lane-Doku (Rebase, Pin-Tabelle, AD-Zitat, offene Punkte, Belegpfade), .lane-done, Diff nur area.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T01:44:09Z",
+      "updated": "2026-12-02T01:44:09Z"
     }
   ]
 }
