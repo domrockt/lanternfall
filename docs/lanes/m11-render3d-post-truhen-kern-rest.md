@@ -96,8 +96,21 @@ Build mit 0,78/0,84/×1,25):
 | Anteil > 250 Ganzbild | 0,000 % | **0,52 %** (Serie 0,26–0,52 %) | Ziel 1,0 % NICHT erreicht — s. u. |
 | Anteil > 250 Truhen-ROI | 0,000 % | **1,05–1,17 %** | Weisskern sichtbar |
 | Referenz `?post=0` gleicher Lauf | 253,6 | 255,0 (Ganzbild > 250: 0,305 %) | Referenz voll |
-| Mittel-Luma live | 86,24 | 86,83 (phasengleich), Δ **+0,59** | PASS ≤ 3 |
+| Mittel-Luma live | 86,24 | 86,83 im Zwischen-Build (Δ **+0,59**), finaler Lauf 83,03 (Δ −3,21) | s. Messgrenze unten |
 | JS-Fehler / Renderer | 0 / Mesa Intel RPL-S | 0 / Mesa Intel RPL-S | gültig |
+
+**Messgrenze (wichtig, ehrlich):** Vorher- und Nachher-Lauf sind NICHT derselbe Frame — die
+`?sim=bind`-Welt streut zwischen Läufen (Live-Mittel 67–91 je Variante, Slot/Phase/Pflanzen
+anders). Deshalb ist das Probe-JSON des finalen Laufs selbst **`pass = false`**:
+`fracGt250` 0,519 % < Gate 1,0 % (Ganzbild) und `meanStable` false (Δ −3,21 = Welt-/Phasen-
+Streuung, nicht der Hebel). Der +0,59 stammt vom Zwischen-Build (×1,22) mit einem näheren
+Truhen-Frame. Der *deterministische* Beleg gegen globales Aufhellen ist der TS-Spiegel-Test
+(Mittel-Delta ≤ 2/255 auf der gemessenen Verteilung) plus Gate = 0 unterhalb 0,78 Luma; der
+*visuelle* Beleg ist der AD (eigene Messung am Nachher-Bild: Weissfläche 3.013 px / 135x42 px,
+Kern-Max 251,7 gegen 230,6 vorher, kein Kanal bei 255 im ROI, Deckelband 207/162/137 vs.
+209/173/144 = unverändert). Eine Vorher/Nachher-Aufnahme im SELBEN Lauf/Slot/Phase verlangt
+einen Laufzeit-Schalter im eingefrorenen Probe-Skript und ist mit dem aktuellen Werkzeug nicht
+erzeugbar — als offener Punkt notiert.
 
 **Ehrliche Abweichung vom 1,0-%-Ganzbild-Tor:** Der Live-Frame lässt jetzt *mindestens so viel*
 Weiss durch wie die Referenz im selben Lauf (0,52 % vs. 0,305 %), und der Truhen-ROI liegt bei
@@ -107,7 +120,7 @@ hellere Szene), dieser Frame hat 0,305 % — Faktor 13 weniger weisse Fläche. E
 ×1,22/0,86 erreichte 1,595 % Ganzbild (weil der gewählte Truhen-Frame näher/grösser war), der
 finale Build liegt bei 0,52 %. Kein Gate wurde abgeschwächt: der Wert steht so im Probe-JSON.
 
-Commit `81a614918` (Hebel, ×1,22-Zwischenstand) → finaler Stand in K4-Commit.
+Commits `81a614918` (Hebel, ×1,22-Zwischenstand) und `0f542b810` (final 0,78/0,84/×1,25).
 Shots: `shots/abnahme/m11-post-truhen-kern-{vorher,nachher}-truhe-1280x720.png`,
 `shots/abnahme/m11-post-truhen-kern-kontaktbogen.png`.
 
@@ -130,3 +143,25 @@ Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
 mit der eingefrorenen Probe (Schreibschutz nach 5 Bearbeitungen, Supervisor 04:0xZ) nicht
 erzeugbar. Der Kontaktbogen liefert dafür 2x-Nearest-Crops (effektiv 2560-Detail) — kein
 hochskaliertes Full-Frame als „2560-Beleg".
+
+## K3 (#35327) — Sicht-Abnahme (art-director) → PASS 4/5
+
+Beurteilt: `shots/abnahme/m11-post-truhen-kern-kontaktbogen.png` (row 1 volle Frames
+Referenz/Vorher/Nachher, row 2 ausgerichtete 2x-Crops), `…-nachher-truhe-1280x720.png`,
+`…-vorher-truhe-1280x720.png`.
+
+**Urteil: PASS, Note 4/5** (Schwelle 4/5; kein Hebel nötig). Beobachtungen des AD:
+1. Weisskern sichtbar: grösste zusammenhängende >250-Fläche 135x42 px (3.013 px), Kern-Max
+   251,7 (Ganzbild 254,2) gegen 230,6 vorher. Im Truhen-ROI kein Kanal bei 255 — der einzige
+   255-Cluster im Frame ist der hellblaue Gegner-Umriss (nicht die Truhe).
+2. Deckel/Korpus-Struktur erhalten: Deckelband 207/162/137 vs. 209/173/144 vorher,
+   Plankenfugen/Eisenband/Schloss lesbar; die Verstärkung trifft die helle Frontfläche.
+3. Kein flächiges Clipping: Hotspot läuft weich aus (Rand std 3,3, Max 251, kein 255-Plateau),
+   Kante/Fugen gegen den Boden ablesbar.
+4. Kein Farbstich: Hotspot warmweiss (251/250/220), kanalgleich verstärkt; Deckel-Hue identisch.
+5. Note 4 statt 4,5: die große, detailarme Weissfläche bleibt (vorbestehend, nicht vom Hebel).
+   Empfehlung für 4,5+: emissiv-maskierter Durchlass statt globalem Luma-Band — eigene Karte.
+
+Offen (AD-Hinweis, übernommen): Vorher/Nachher stammen aus verschiedenen Läufen
+(Slot/Phase/Welt streuen); ein Same-Run-A/B braucht einen Laufzeit-Schalter in der Probe.
+Native 2560-Shots fehlen (Probe eingefroren) — 2x-Crops statt Hochskalierung.
