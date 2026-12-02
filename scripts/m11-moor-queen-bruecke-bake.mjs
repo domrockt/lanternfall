@@ -196,8 +196,8 @@ window.__bake = async (glbUrl) => {
       root.position.y=lift;
       root.scale.set(s*sxz, s*sy, s*sxz);
       renderer.render(scene,cam);
-      actx.drawImage(renderer.domElement,d*CELL,f*CELL);
-      const img=actx.getImageData(d*CELL,f*CELL,CELL,CELL);
+      actx.drawImage(renderer.domElement,f*CELL,d*CELL);
+      const img=actx.getImageData(f*CELL,d*CELL,CELL,CELL);
       let minX=CELL,minY=CELL,maxX=-1,maxY=-1;
       for(let y=0;y<CELL;y++)for(let x=0;x<CELL;x++){
         if(img.data[(y*CELL+x)*4+3]>127){
@@ -246,7 +246,7 @@ window.__bake = async (glbUrl) => {
       root.position.y=lift;
       root.scale.set(s*sxz, s*sy, s*sxz);
       renderer.render(scene,cam);
-      nctx.drawImage(renderer.domElement,d*CELL,f*CELL);
+      nctx.drawImage(renderer.domElement,f*CELL,d*CELL);
     }
   }
   const nSmall=document.createElement("canvas");
