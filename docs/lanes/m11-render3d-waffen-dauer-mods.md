@@ -52,3 +52,101 @@ Die Sanduhr skaliert in v1 also Freeze, thorn-Leben und die Laternen-Standzeit; 
 ist dort ein Literal. Das Briefing (#34741) verlangt für den Test ausdrücklich
 „frost 1,4 s → 1,4 · (1 + durationPct/100 je Stufe)" — dieser Punkt wird in K1 umgesetzt und als
 bewusste Abweichung von v1 (zugunsten des Briefings) hier festgehalten.
+
+---
+
+## K1/K2 Fix — `playerAgg` + `effectiveDuration` an den drei v1-Dauerstellen
+
+**Ursache:** `rebuildPlayerWeapons()` rechnet das Aggregat (`CHARACTERS[char].mods` + Passiv-Mods) bereits
+aus und nutzt es für Schaden/Abklingzeit/Radius — für **Dauern** wurde es weggeworfen. Deshalb lagen
+Freeze, Slow, Orbit-Standzeit und thorn-Leben auf den Basiswerten fest.
+
+**Fix (nur `src/render3d/simSource.ts`, `src/logic/stats.ts`):**
+- neues Feld `playerAgg: AggregateStats | null`, gesetzt in `rebuildPlayerWeapons()`; in Bot/`combat:false`
+  bleibt es `null` → `effectiveDuration` liefert Faktor 1,0 (bitgleich, dort gibt es keinen Spieler-Build).
+- **frost:** `e.slowTimer = max(…, effectiveDuration(FROST_SLOW_TIME_S, playerAgg))` (v1 1,4 s);
+  `freeze` ist eine Dauer und wird schon beim Rebuild effektiv gesetzt (`effectiveDuration(l.freeze, agg)`).
+- **thorn/thorn_storm:** `p.life = spec ? effectiveDuration(spec.life, playerAgg) : PROJECTILE_LIFE_S`
+  (die beiden Spec-Objekte sind jetzt exportiert, damit der Test keine Zahl kopiert).
+- **lantern:** `w.orbTimeLeft = effectiveDuration(w.duration, playerAgg)` (v1 `fireLantern`).
+  Der `playerOrbState`-Rebuild-Vertrag der Vorlane bleibt: die **Rest**-Standzeit überlebt einen Rebuild
+  (Test pinnt „kein Reset, kein Erlöschen").
+- `effectiveDuration` in `src/logic/stats.ts` akzeptiert jetzt ein fehlendes Aggregat (`agg?: … | null`) —
+  das ist die dokumentierte „kein Aggregat = Faktor 1,0"-Semantik, keine Formelkopie im Bind-Pfad.
+
+**Nachher-Messung (dieselbe Probe, `--tag nachher`)** — Beleg `~/games/.evidence/m11-render3d-waffen-dauer-mods/nachher.json`:
+
+| Waffe | Messgröße | ohne Sanduhr | L1 (+10 %) | L5 (+50 %) | Soll |
+|---|---|---|---|---|---|
+| frost | `slowTimer` | 1,4 s | 1,54 s | 2,10 s | 1,4·1,1 / 1,4·1,5 ✔ |
+| frost | `freezeTimer` (L8 1,1) | 1,1 s | 1,21 s | 1,65 s | 1,1·1,1 / 1,1·1,5 ✔ |
+| lantern | `orbTimeLeft` (L8 5,2) | 5,2 s | 5,72 s | 7,80 s | 5,2·1,1 / 5,2·1,5 ✔ |
+| thorn | Projektil-`life` (1,2 ± 1 Tick) | 1,1833 s | 1,3033 s | 1,7833 s | 1,2·1,1 / 1,2·1,5 ✔ |
+| thorn_storm | Projektil-`life` (1,5 ± 1 Tick) | 1,4833 s | 1,6333 s | 2,2333 s | 1,5·1,1 / 1,5·1,5 ✔ |
+
+**Bewusste Abweichung von v1 (im Briefing so verlangt):** v1 skaliert nur den Freeze
+(`CombatSystem.ts:599`), der Slow-Timer ist dort ein Literal 1,4 (`:606`). Das Briefing legt für den Test
+„frost 1,4 s → 1,4 · (1 + durationPct/100 je Stufe)" fest — der Bind-Pfad folgt dem Briefing. Wer die
+v1-Symmetrie zurück will, dreht genau eine Zeile (`hitEnemyDirect`).
+
+**Tests (`tests/m11-waffen-dauer-mods.test.ts`, 10):** frost Slow + Freeze, thorn + thorn_storm,
+lantern inkl. Rebuild-Erhalt, Bot-Bitgleichheit (slow 1,4 s und life 1,2 s **exakt**), Evo-Kurve.
+Alle Erwartungswerte sind `Basis × (1 + PASSIVES.hourglass.levels[n].mods.durationPct / 100)`.
+
+---
+
+## K3 Evo-Level-Kurve — `EVOLUTION_WEAPONS` statt Basis-Level
+
+Die v1-Evolutionstabelle liegt in `src/data/evolution-weapons.ts` (`EVOLUTION_WEAPONS`, je Evo 8 Stufen).
+Der Bind-Rebuild löste einen Evo-Slot bisher über `EVOLUTIONS.baseWeapon` auf und nahm damit die
+**Basis**-Stufenwerte. Jetzt gilt: `def = EVOLUTION_WEAPONS[slot.id] ?? WEAPONS[weaponId]`.
+
+`weaponId` bleibt bewusst die **Basis-Id** — daran hängen `fireWeapon`-Behavior-Dispatch
+(`WEAPONS[w.weaponId].behavior`, z. B. thorn_storm → „thorn"-Kranz, soul_beacon → „lantern"-Orbit,
+phoenix → „ember"-Homing) und der Turn-Rate-Vertrag der Vorlane. Der Test pinnt beides
+(`w.id = "thorn_storm"`, `w.weaponId = "thorn"`).
+
+Live-Werte (Stufe 8, weil `applyEvolution` `level = def.maxLevel` setzt):
+
+| Evo | damage | count | radius | duration | Besonderheit |
+|---|---|---|---|---|---|
+| thorn_storm | 52 (Basis-thorn 28) | 18 (7) | – (Spec 5 px) | – | pierce 999, speed 290, kb 26 |
+| soul_beacon | 58 | 5 | 64 | 6,6 s | Orbit 2,6 rad/s, +14 px (Vertrag der Vorlane) |
+| wrath_pendulum | 66 | 1 | 96 | – | weaponId „flail" |
+
+**Offener Punkt (SSOT-Lücke, gepinnt statt erfunden):** die `thorn_storm`-Zeilen führen **kein `radius`**;
+der Trefferradius kommt ausschließlich aus `THORN_STORM_SPEC` (5 px, Projektil). Der Test hält das
+ausdrücklich fest (`expect(...radius).toBeUndefined()`) — es ist kein 0-Wert.
+Stufen 1–7 sind in v1 Tot-Daten (Evolutionen starten auf 8); der Test pinnt sie trotzdem gegen die
+Tabelle, damit ein späterer Umbau nicht unbemerkt davonläuft.
+
+---
+
+## K4 Nachher — Paritaets-Probe der Vorlane unverändert
+
+`node scripts/m11-waffenparitaet-probe.mjs --tag nachher --out …/paritaet-nachher.json`
+(Beleg: `~/games/.evidence/m11-render3d-waffen-dauer-mods/paritaet-nachher.json`).
+
+| Gate | Soll | Ist (nachher) | Vorlane K6 |
+|---|---|---|---|
+| G1 Kills außerhalb des Bildes | ≤ 30 % | **3,125 %** | 3,1 % |
+| G2 Gegner im Bild bei 1:00 | ≥ 3 | **3,33** | 3,33 |
+| G3 TTK Tier-0 ab Erstkontakt | 1,27–2,11 s | **1,475 s** | 1,475 s |
+| G4 Pfad-Paritaet | flail/frost/storm/lantern 0 Projektile, thorn >0 ohne Homing, ember Homing >0 | **0/0/0/0, 912/0, 259** | gleich |
+| G5 Trefferband | flail ≤ 110 px, frost ≤ 84 px | **67,5 / 49,0 px** | gleich |
+| G6 JS-Fehler | 0 | **0** | 0 |
+
+Zusatzlauf 1280×720: Offscreen 0,0 %, Gegner im Bild 6,33, TTK 1,5 s — ebenfalls grün.
+
+**Draw-Calls/Frame:** die Änderung liegt komplett im Sim-Pfad; kein Renderer-File im Diff
+(`git diff --stat`), und Projektile erzeugen keine Draw-Calls (main.ts liest den Pool nur für den
+Shot-Tracker → instanzierte FX-Geometrie). Live-Gegenprobe am Bind-Einstieg
+(`?sim=bind&res=host`, 1280×720, 15 s): `__lf3d.info.render.calls` **32–40, Mittel 35,4** (zwei Läufe,
+identisch), Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` = gültig, 0 JS-Fehler.
+Frame-Zeit: p50/p95 **16,7 / 16,8 ms** (= 60 FPS); je Lauf genau eine Start-Spitze (850 bzw. 1433 ms,
+On-Demand-Transform der Dev-Quelle) — der `fpsMin`-Wert ist dadurch nicht aussagekräftig, deshalb wird
+p95 berichtet. Der gemessene Startbuild (kael/flail, keine Sanduhr, keine Evo) ist vor/nach dem Fix
+bitgleich, die Zahlen gelten also als Vorher **und** Nachher.
+
+**Grün:** `npx tsc --noEmit` rc=0, `npm run build` rc=0, `npx vitest run` **571 Dateien / 6183 Tests grün**
+(keine Fremd-Fails).
