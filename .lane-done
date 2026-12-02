@@ -1,9 +1,0 @@
-Lane m11-render3d-props-band-ab-zertifizierung — Prop-Band-Dither zertifiziert: VERWORFEN.
-Basis: Branch m11-render3d-props-band-dither (80eeec207) auf main rebased (c5bf90475, Board-Konflikt gemergt, Code unveraendert), tsc/build/Suite gruen.
-K1 Same-Frame-A/B (neue Probe scripts/m11-props-band-ab-probe.mjs; ?res=host&mock=1, Seed 1337, dt=0, Dither an/aus im selben Frame):
-  Bandkanten-Plateaus 1280: median 1/1, p90 3/3, share_ge4 3,2/3,2 %; 640: 1/1, 2/2, 0/0 % — Delta 0 (Rauschband +-0,6 pp).
-  Sichtbar: 1272 px = 0,14 % des Frames (RMSE 0,0088 %); ganzer Bandterm aus: 987 px.
-  Werkzeug-Defekt (Zeitphase) dokumentiert + 1 Fix (performance.now/Date.now im Freeze fixiert).
-K2 Entscheidung mit Zahl: kein Plateau-Gewinn -> Dither zurueckgebaut; materials.ts = main-Stand, Testvertrag auf Endstand (6/6).
-K3 Verifikation: npx tsc --noEmit rc=0, npm run build rc=0, npm test 606 Dateien / 6562 passed / 1 skipped, 0 JS-Fehler, Renderer Mesa Intel RPL-S ANGLE.
-Belege: docs/lanes/m11-render3d-props-band-dither.md K0-K3; ~/games/.evidence/m11-render3d-props-band-ab-zertifizierung/; shots/abnahme/m11-props-band-ab-{1280x720,640x360}-crop4x.png.
