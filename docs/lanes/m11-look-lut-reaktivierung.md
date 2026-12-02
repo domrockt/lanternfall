@@ -60,3 +60,52 @@ entsteht erst durch den LUT (K1) bzw. den Laternenpool; kein Defekt der Basis.
 
 ---
 
+## K1 — A/B `?lut=0` vs `?lut=1` auf derselben Basis
+
+### Deterministischer Frame (Pixel-Diff)
+
+Werkzeug: `~/tmp/lut-ab.mjs` (Wegwerf-Messung der Lane `m11-look-lut-default-aus`, nicht im Repo;
+synthetische rAF-/`performance.now`-Uhr, **900 Frames** je Ladung → identische Sim-Kette).
+`scripts/m11-look-lut-probe.mjs` reicht für den Diff **nicht**: zwei Echtzeit-Ladungen treffen
+verschiedene Sim-Zustände (12,85 % Diff bei identischer Optik, Messung der Vor-Lane).
+
+| Paar | diffuse Pixel | Anteil | max Kanal-Diff |
+|---|---|---|---|
+| default vs. default (Determinismus-Kontrolle) | 0 / 921 600 | **0,00 %** | 0 |
+| default (ohne Query) vs. `?lut=0` | 0 / 921 600 | **0,00 %** | 0 |
+| **`?lut=0` vs. `?lut=1`** | 921 587 / 921 600 | **99,9986 %** | 183 |
+
+Alle vier Ladungen: `animTime` 15,00 s, `enemyCount` 1024, `drawCalls` **37**, 0 JS-Fehler,
+`rendererValid` true. `__lf3dPost.lutOn` = 0/0/0/1. **Default ist `?lut=0` (bitgleich), `?lut=1` ist der Opt-in.**
+
+### lookmetrics (3 Seeds, Welt ohne HUD, 1280×720)
+
+| Metrik | `?lut=0` (3 Seeds) | `?lut=1` (3 Seeds) | Lookdev Stufe 3 | Gate | Urteil |
+|---|---|---|---|---|---|
+| `palette_pct` | 0,0 | **100,0** | 100,0 | 100 | **PASS** |
+| `luma_mean` | 33,0–33,4 | **34,2–34,3** | 32,5 | 30–48 | **PASS** |
+| `value_steps` | 5 | **5** | 3 | ≥ 4 | **PASS** |
+| `warm_pct` | 2,5–2,7 | **6,4–6,5** | 7,7 | 4–12 | **PASS** |
+| `flat_run_pct` | 0,0 | **14,2–14,8** | 3,2 | ≤ 15 | **PASS** (Rest = Matsch-Lichtung) |
+| `edge_pct` | 7,7–8,1 | **9,1–9,2** | 4,2 | — | mehr Kanten (Hebel 1) |
+| `green_pct` | 12,6–13,7 | **45,0–45,4** | 38,5 | — | Moosfläche liest grün |
+| `focal_ratio` | 1,41–1,49 | **1,20–1,21** | 1,21 | — | trifft das Vorbild exakt |
+| Rot-Anteil (lockere Maske) | 0,19 % | **1,53 %** | — | ≥ Vorher − 2 pp | **PASS** (LUT macht Rot erst rot) |
+| Draw-Calls | 37 | **37** | — | +0 | **PASS** |
+| JS-Fehler | 0 | **0** | — | 0 | **PASS** |
+
+Dither bleibt 0,01 (`LUT_DITHER`, unverändert) → kein 4×4-Gitter (AD-Befund R1 der Palette-Lane war 0,03);
+im deterministischen Frame visuell geprüft, keine Rasterstruktur.
+
+**Befund K1:** Auf der neuen Basis liefert derselbe LUT-Bau **alle** Zahlen-Gates des Briefings
+(palette 100, Luma 34, value_steps 5, warm 6,5, flat_run 14,5 ≤ 15) — genau wie die K4-Übergabe
+der Palette-Lane es vorhergesagt hat. Die Luma-Kluft von 52,5 → 34,2 kommt allein aus Hebel 1/2.
+
+### Kontaktbogen (VORHER | NACHHER | Vorbild)
+
+`shots/abnahme/m11-look-lut-reaktivierung-ab.png` — `?lut=0` (luma 33,4 / flat 0,0),
+`?lut=1` (34,2 / 15,1), Vorbild Lookdev Stufe 3 (32,5 / 3,2), je 640×360 aus dem 1280×720-Beleg.
+Sichtbefund: `?lut=1` übernimmt die Vorbild-Palette (dunkles Moosgrün ringsum, Rost-Lichtung,
+blau-graue Requisiten), `?lut=0` bleibt entsättigt/graubraun mit 0 % Palettentreue.
+Die Lichtung ist mit LUT die einzige große Fläche (daher flat_run 14,5); sie ist im Vorbild
+ebenfalls als Rost-Fläche angelegt — Bewertung liegt bei K2 (art-director).
