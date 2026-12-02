@@ -44,3 +44,60 @@ nicht die Band-Schwelle. Die absoluten Plateau-Level (7–13 Luma Abstand) liege
 Vorgänger-Abnahme, weil die Det-Szene **ohne Post-Grade** rendert (die AD-Zahlen 95/70/50/26 stammen aus
 dem geposteten Spielbild). Die Stufenreihenfolge und -zahl (4 Level = 3 Band-Kanten + Außenring) ist
 reproduziert.
+
+---
+
+## K1 — Ursache isolieren (#35473): **die Bänder liegen nicht (mehr) in `worldfield.ts`**
+
+**Befund 1 (Code):** `worldfield.ts` enthält keine Band-Schwelle. Die Bänder entstehen im GLSL-Patch
+`patchTerrainBandsSource` in **`src/render3d/lights.ts`** (Z. 915-969), der `TERRAIN_FRAG`-Anker
+ersetzt; Schwelle/Radialterm stehen in `lfToonPool`, **Z. 930-943**, der Warp in **Z. 937-939**:
+
+```glsl
+float warp = (lfToonNoise(world.xz * 0.4) - 0.5) * 0.95          // 2,5-m-Loben (organisch, gewollt)
+           + (lfToonHash(floor(world.xz * 3.0)) - 0.5) * 0.3;    // 0,33-m-ZELL-JITTER (Treppen)
+dh = max(0.0, dh + warp);
+```
+
+Ein Fix „direkt in `worldfield.ts`" ist damit **baulich nicht möglich**: entweder er ändert die vier
+Anker (dann patcht `lights.ts` bewusst NICHTS mehr → Boden-Pool aus) oder er beeinflusst nur `n`/`world`,
+und der `floor()`-Diskontinuität im Jitter ist von aussen nicht beizukommen (jede stetige
+Verschiebung erhält die Zellkanten).
+
+**Befund 2 (Probe-A/B, 3 Posen):** `--variant warpoff` (Warp = 0) und `--variant hashoff` (nur
+0,33-m-Jitter weg) ändern die Bildmetrik **nicht** — sie ist korn-dominiert und blind für die Schwelle:
+
+| Variante | band_break_share p0/p1/p2 | Mittel |
+|---|---|---|
+| base (main) | 21,8 / 21,2 / 22,2 | **21,1 %** |
+| hashoff | 21,7 / 21,1 / 21,8 | 21,5 % |
+| warpoff | 23,7 / 23,3 / 23,9 | 23,6 % |
+
+**Befund 3 (Formel-Beleg, kein Rendering):** `~/games/.evidence/…/k1-formel.mjs` + `k1-formel-beleg.json`
+rechnet exakt dieselbe GLSL-Schwelle auf einem 3-cm-Gitter (±6,2 m um die Laterne) nach:
+
+| Variante | Band-Grenzpaare (Umfang) | Doppelsprünge (2 Stufen/3 cm) | Level-Anteile 0 / 0,32 / 0,62 / 1 |
+|---|---|---|---|
+| base | **2 934** | **0** | 68,2 / 17,7 / 8,0 / 6,2 % |
+| hashoff | 2 222 (**−24,3 %**) | 0 | 68,3 / 17,4 / 8,2 / 6,0 % |
+| warpoff | 2 188 (−25,4 %) | 0 | 68,4 / 17,5 / 8,8 / 5,3 % |
+
+(5-cm-Gitter: 1 696 / 1 332 / 1 308; 10-cm-Gitter: 776 / 662 / 660 — gleiche Reihenfolge.)
+
+Damit ist die Ursache eindeutig: **die Band-Schwelle selbst ist intakt** (0 Doppelsprünge, gleiche
+Flächenanteile je Stufe). Der „Bruch" ist die **Treppenform der Isophoten an den 0,33-m-Zellkanten**:
+der Jitter verlängert die Isophoten-Linie um **+24 %** gegenüber derselben Schwelle ohne Zellkanten.
+Belegbild `~/games/.evidence/…/k1-isophoten.png` (1-cm-Raster, links `base` = Treppen/Absätze,
+rechts `hashoff` = durchlaufende, organisch gewellte Isophoten bei identischen 4 Stufen).
+
+**Hebel (belegt, 1 Zeile):** in `lights.ts` `lfToonPool` den Zell-Jitter durch eine **stetige** zweite
+Oktave ersetzen, Amplitude gleich:
+`float warp = (lfToonNoise(world.xz * 0.4) - 0.5) * 0.95 + (lfToonNoise(world.xz * 1.7 + 13.7) - 0.5) * 0.30;`
+→ Isophoten laufen am Ring durch (−24 % Umfang im Formel-Beleg), die drei harten Stufen bleiben
+(`lfToonBand3` und die Schwellen 0,05/0,20/0,42 unangetastet).
+
+**Nicht gebaut:** `lights.ts` ist nicht in den Disponent-Files dieser Lane (in `claims.json`
+**von keinem Job belegt**). Soll-Diff + Begründung: `/home/ai/games/.dispatch/requests.md`,
+Eintrag `2026-12-02T04:31Z — env-artist`; Teamchat an argus `ac882a`. Nach der Briefing-Klausel
+„fremder Claim → Lane mit Messbeleg schliessen, Befund + Soll-Hebel eintragen" bleibt Produktcode
+hier unangetastet.

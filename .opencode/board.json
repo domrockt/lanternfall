@@ -58498,17 +58498,22 @@
       "id": 35472,
       "title": "m11-render3d-bodenband-bruch-r2 K0",
       "description": "m11-render3d-bodenband-bruch-r2 K0 Vorher messen. Probe scripts/m11-bodenband-bruch-probe.mjs (deterministischer Einzelframe, WorldField+LightsRig, 3 Azimut-Posen p0/120/240). Abnahme: band_break_share fuer 3 Posen + Plateau-Level + Crop gemessen, Baseline-JSON nach ~/games/.evidence/m11-render3d-bodenband-bruch-r2 committet (Skript+JSON), Zahl in der Lane-Doku. Keine Produktdatei geaendert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T04:10:54Z",
           "by": "build",
           "text": "todo → doing: K0 Messauftrag: Probe bauen, Baseline 3 Posen messen, committen."
+        },
+        {
+          "at": "2026-12-02T04:38:54Z",
+          "by": "build",
+          "text": "doing → review: Commit 3979dd0b1: Probe + Baseline (band_break_share 21,8/21,2/22,2 %, Level 4 Stufen). Messgrenze belegt: Metrik kachelkorn-dominiert."
         }
       ],
       "created": "2026-12-02T04:10:52Z",
-      "updated": "2026-12-02T04:10:54Z"
+      "updated": "2026-12-02T04:38:54Z"
     },
     {
       "id": 35473,
