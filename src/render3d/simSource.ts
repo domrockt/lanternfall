@@ -2015,6 +2015,9 @@ export class SimBindSource implements SimSource {
       if (halfCircle && !wrath && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
       const d = damageFor(w.damage, true, b.age, this.combatRng.next());
       b.hp -= d.finalDamage;
+      // K1 (hitstop-lokal): Direkt-Waffen-Bosszweig trifft Bosse HIER (nicht
+      // ueber hitBossDirect) — der Impact-Hook gehoert an jeden Boss-Treffer.
+      this.requestImpactHitStop(true, false, this.isEvolutionWeapon(w));
       if (b.hp <= 0) {
         b.hp = 0;
         b.alive = false;
