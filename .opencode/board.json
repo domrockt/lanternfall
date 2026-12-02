@@ -59525,37 +59525,54 @@
       "id": 36036,
       "title": "m11-render3d-lichtband-warp-stetig K2: Nachweis Grenz-Paare -20% + Stetigkeits-Test",
       "description": "Probe erneut: Grenz-Paare <= 2347 (-20% gegen 2934) und max. Sprung je Gitterschritt unter Hash-Amplitude; zweite Differenz unter gepinntem Grenzwert. Neuer Test tests/m11-render3d-lichtband-warp.test.ts: (a) kein lfToonHash(floor(...)) im Warp, (b) Stetigkeitsschranke, (c) Band-Stufen/Gain unveraendert. Abnahme: Probe-JSON vorher/nachher + Test gruen, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T05:27:24Z",
           "by": "build",
           "text": "todo → doing: K2 Nachweis Probe + Stetigkeits-Test."
+        },
+        {
+          "at": "2026-12-02T05:28:32Z",
+          "by": "build",
+          "text": "doing → review: Commit 711576b. Grenz-Paare 2928->2258 (-22,9%), max Sprung 0,283->0,030, 2. Diff 0,274->0,004, Level-Anteile Delta<=0,5pp. Neuer Test 6 Pins, 29/29 gruen. Beleg k2-after.json."
         }
       ],
       "created": "2026-12-02T05:21:48Z",
-      "updated": "2026-12-02T05:27:24Z"
+      "updated": "2026-12-02T05:28:32Z"
     },
     {
       "id": 36037,
       "title": "m11-render3d-lichtband-warp-stetig K3: Sicht-Abnahme Ring-Crop vorher/nachher + art-director >=4/5",
       "description": "Entry-Screenshot Ring-Bereich vorher/nachher, gleiche Kamera/Seed, shots/abnahme/m11-lichtband-warp-*, 4x-Nearest-Crop am Band-Ring, art-director-Urteil >=4/5 'Bogen laeuft ohne Knick' im Doku-Block, Renderer + 0 JS-Fehler nennen. Abnahme: AD-Urteil + Belegpfade im Doku-Block, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T05:28:32Z",
+          "by": "build",
+          "text": "todo → doing: K3 Sicht-Abnahme Ring-Crop + AD."
+        }
+      ],
       "created": "2026-12-02T05:21:48Z",
-      "updated": "2026-12-02T05:21:48Z"
+      "updated": "2026-12-02T05:28:32Z"
     },
     {
       "id": 36038,
       "title": "m11-render3d-lichtband-warp-stetig K4: Suite + Doku + .lane-done",
       "description": "npx vitest run tests/m11-look-toon-lichtbaender.test.ts tests/m11-render3d-lichtband-warp.test.ts + Gesamtsuite (Zahl), tsc rc=0, build rc=0. docs/lanes/m11-render3d-lichtband-warp-stetig.md mit Vorher/Nachher-Zahlen, .lane-done mit Kernzahlen. Abnahme: alles gruen + Diff nur area + Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T05:42:19Z",
+          "by": "build",
+          "text": "todo → doing: K4 Suite/Doku/.lane-done."
+        }
+      ],
       "created": "2026-12-02T05:21:48Z",
-      "updated": "2026-12-02T05:21:48Z"
+      "updated": "2026-12-02T05:42:19Z"
     }
   ]
 }

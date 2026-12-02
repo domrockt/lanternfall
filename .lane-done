@@ -1,0 +1,18 @@
+Lane m11-render3d-lichtband-warp-stetig — Boden-Lichtbänder am Ring: Hash-Zelljitter -> stetige Oktave.
+
+Hebel: src/render3d/lights.ts:940-941 (lfToonPool, float warp) — lfToonHash(floor(world.xz*3.0))*0.3
+(0,33-m-Zellkanten) ersetzt durch lfToonNoise(world.xz*1.7+13.7)*0.30 (gleiche Gesamtamplitude).
+lfToonBand3 (0,05/0,20/0,42), Gain 2,45, Tint-Gain 1,25 und Farben bytegleich; lfToonHash bleibt
+fuer lfToonNoise erhalten (kein toter Code).
+
+Formel-Nachweis (scripts/m11-lichtband-warp-probe.mjs, 3-cm-Gitter, Belege
+~/games/.evidence/m11-render3d-lichtband-warp-stetig/):
+  Band-Grenz-Paare 2928 -> 2258 (-22,9 %, Gate >= 20 %; Vorgaenger-Ist 2934)
+  max |dwarp| je Gitterschritt 0,2833 -> 0,0303 (-89 %); max |d2warp| 0,2738 -> 0,0042 (-98 %)
+  Level-Anteile 68,2/17,7/8,0/6,2 % -> 68,3/17,2/8,5/6,0 % (Delta <= 0,5 pp)
+Sicht: echter Entry (?res=host&sim=bind), gleiche Kamera/Seed, 4x-Nearest-Crops
+shots/abnahme/m11-lichtband-warp-*; art-director PASS 4,5/5 ("Bogen laeuft ohne Knick",
+Terrasse weg, Band-Pegel identisch, 0 JS-Fehler, Intel-iGPU Renderer).
+Gates: neuer Test tests/m11-render3d-lichtband-warp.test.ts (6 Pins) + bestehender 23 -> 29/29 gruen;
+Gesamtsuite 6415 passed + 1 skipped; tsc rc=0; build rc=0; Diff nur Lane-Dateien.
+Karten: #36034 K0, #36035 K1, #36036 K2, #36037 K3, #36038 K4. Doku docs/lanes/m11-render3d-lichtband-warp-stetig.md.

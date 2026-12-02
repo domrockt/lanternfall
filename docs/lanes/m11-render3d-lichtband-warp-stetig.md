@@ -107,3 +107,72 @@ gepatchten GLSL, damit er nicht gegen eine Kopie prüft):
 → **29/29 grün** (23 bestehende + 6 neue).
 
 Status: K2 erledigt.
+
+---
+
+## K3 — Sicht-Abnahme Ring-Crop (#36037)
+
+**Aufbau (Vorbild `scripts/m11-boden-licht-probe.mjs`):** echter Game-Entry
+`render3d/index.html?res=host&sim=bind`, 1280×720 nativ, Game-Kamera am Sim-Anker
+(`__lf3d.sight.setCamera("game")` + `setPose(anchor)`), gleicher Seed/Kamera in beiden Läufen.
+Vorher-Lauf mit dem ALTEN Code (`git show 5a2381d69^:src/render3d/lights.ts`, Hash-Jitter),
+Nachher-Lauf mit dem Fix — jeweils frischer `npm run build` (rc=0) + Preview-Server.
+
+| Beleg | Pfad |
+|---|---|
+| Vorher-Frame | `shots/abnahme/m11-lichtband-warp-before-game.png` |
+| Nachher-Frame | `shots/abnahme/m11-lichtband-warp-after-game.png` |
+| 4×-Nearest-Crop vorher | `shots/abnahme/m11-lichtband-warp-crop4-before.png` |
+| 4×-Nearest-Crop nachher | `shots/abnahme/m11-lichtband-warp-crop4-after.png` |
+| Direktvergleich (links vorher, rechts nachher) | `shots/abnahme/m11-lichtband-warp-crop4-vergleich.png` |
+
+Crop: 340×260 px um die linke/obere Bandkante des Pools, ganzzahlig 4× nearest
+(`-filter point -resize 400%`), keine Verzerrung. JSON `boden-licht-before/after.json`
+in `~/games/.evidence/m11-render3d-lichtband-warp-stetig/`.
+
+**Renderer:** `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — gültig (kein SwiftShader).
+**JS-Fehler:** 0 in beiden Läufen (`errors: []` in beiden JSONs).
+
+**AD-Urteil: PASS, Note 4,5 / 5** (Kriterium „Bogen läuft ohne Knick", Mindestnote 4/5).
+Art-director beschreibt: links (VORHER) läuft die Außen-Isophote an der linken Flanke in zwei waagerechten
+Absätzen mit rechtwinkligem Knick nach unten, rechts (NACHHER) ist dieselbe Kante ein monotoner
+Diagonalzug mit 1-px-Stufen. Belege für „nur Kanten, keine Flächen": mittlere Crop-Differenz 1,48/255,
+nur 2,5 % der Crop-Pixel über 7 % geändert; Luma-Profil y=430 liefert in beiden exakt dieselben
+Stufenwerte 24 / 43 / 61 / 31 / 73 mit 1-px-Übergängen.
+- (a) 3 harte Band-Stufen bleiben lesbar: **JA** (Pegel unverändert, Übergänge 1 px; nur die x-Lage
+  der ersten Kante wandert um ~8 px).
+- (b) neues Artefakt: **NEIN** (kein hochfrequentes Wobble, Ring rundum geschlossen, kein Ausfransen;
+  die 1-px-Unterbrechungen durch Grashalme sind Altbestand).
+- Muss-neu: — · Nachbessern (nicht blockierend): 1-px-Rasterschale an stark diagonalen Kanten = reine
+  Renderauflösung; Gras/Kanten-Überlappung Altbestand (eigene Karte, falls gewünscht).
+
+Fundstellen im 340×260-Crop (4×-Datei = ×4): linke Flanke (30–58, 105–130) = gemeldete Terrasse;
+Mittelband-Kante (195–235, 125–150) = Kerbe/Zunge vorher, gerundet nachher; zweite Terrasse
+(40–70, 108–126) geglättet.
+
+Status: K3 erledigt.
+
+
+---
+
+## K4 — Suite, Gates, Abschluss (#36038)
+
+| Gate | Ergebnis |
+|---|---|
+| `npx vitest run tests/m11-look-toon-lichtbaender.test.ts tests/m11-render3d-lichtband-warp.test.ts` | **29/29 grün** |
+| `npx vitest run` (Gesamtsuite) | **6415 passed + 1 skipped (6416), 593 Dateien, rc=0** |
+| `npx tsc --noEmit` | rc=0 |
+| `npm run build` (vorher- und nachher-Lauf der Sicht-Abnahme) | je rc=0 |
+| Diff-Umfang gegen main | `src/render3d/lights.ts` (+9/−4, nur Warp-Zeile + Kommentar), `tests/m11-render3d-lichtband-warp.test.ts` (neu), `scripts/m11-lichtband-warp-probe.mjs` (neu), diese Doku, `shots/abnahme/m11-lichtband-warp-*`, Board — **keine Fremddatei** |
+| Band-Stufen/Gain/Farben | bytegleich (K1-Diff + Test (c)) |
+
+**Offene Punkte / Randnotizen:**
+1. Die Bild-Metrik der Vorgänger-Probe bleibt korn-dominiert und ist hier bewusst KEIN Gate (nur Sicht-Beleg).
+2. 10-cm-Gitter zeigt nur −14 % Grenz-Paare: das grobe Gitter tastet die 0,33-m-Zellkanten (11 Samples pro Zelle)
+   schlechter ab; das Gate der Vorgänger-Lane steht auf 3 cm (= 1 px @ 32 Texel/m) und ist mit −22,9 % erfüllt.
+3. `lfToonHash` bleibt als Baustein von `lfToonNoise` im Shader (kein toter Code, Grep-Beleg K1).
+
+Status: K4 erledigt — Lane fertig (`.lane-done`).
+
+
+
