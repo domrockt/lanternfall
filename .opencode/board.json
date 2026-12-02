@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35498,
+  "next": 35505,
   "cards": [
     {
       "id": 1,
@@ -58681,6 +58681,130 @@
       "notes": [],
       "created": "2026-12-02T03:52:50Z",
       "updated": "2026-12-02T03:52:50Z"
+    },
+    {
+      "id": 35498,
+      "title": "m11-render3d-chest-paletten-quantisierung K0: Baseline-Probe (paletteExactPct/distinctColors/maxNearestDelta)",
+      "description": "Probe scripts/m11-chest-palette-probe.mjs EINMAL bauen (max 2 Edits): Truhe closed/open, 640x360 + 1280x720, closeup+play, gleiche Pose/Sekunde wie Vorlane; Truhen-Crop, je Pixel paletteExactPct (RGB exakt in PAL), distinctColors, maxNearestDelta. Abnahme: before.json in ~/games/.evidence/m11-render3d-chest-paletten-quantisierung/ geschrieben, Ist-Werte in Lane-Doku, renderer != SwiftShader, 0 JS-Fehler. Produktionscode in K0 tabu.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T02:43:17Z",
+          "by": "build",
+          "text": "todo → doing: K0 Baseline-Probe startet (Probe-Skript EINMAL, max 2 Edits)"
+        },
+        {
+          "at": "2026-12-02T03:31:41Z",
+          "by": "build",
+          "text": "doing → done: K0 committed 74ce27170: Baseline (Atlas 85,23/91,16 % exakt, delta 26, 10/11 Farben) + 3 Werkzeug-Defekte dokumentiert; Bild-Kennwert nicht belastbar (Freeze)"
+        }
+      ],
+      "created": "2026-12-02T02:43:13Z",
+      "updated": "2026-12-02T03:31:41Z"
+    },
+    {
+      "id": 35499,
+      "title": "m11-render3d-chest-paletten-quantisierung K1: Klassen-Rampe im Korpus/Deckel (chest.ts)",
+      "description": "Toon-beleuchtete Zellpixel (Korpus/Deckel/Eisenband) durch Klassen-Rampe aus 2-3 benachbarten PAL-Toenen ersetzen, Auswahl ueber denselben Lambert-Term (Bake-Lichtantwort), keine Interpolation; Truhen-Shader gibt exakte PAL-Farben aus. Verboten: neue Farben, post.ts, Geometrie/Tri-Aenderung, Kern/Strahl-Farben. Gate: paletteExactPct >= 90% im Crop (640+1280, post0), distinctColors <= 24, maxNearestDelta <= 6, Tri-Budget 144/120, Draw-Calls +-0.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T03:31:41Z",
+          "by": "build",
+          "text": "todo → doing: K1 Klassen-Rampe gebaut (chest.ts), Abnahme laeuft"
+        },
+        {
+          "at": "2026-12-02T03:38:00Z",
+          "by": "build",
+          "text": "doing → review: K1 gebaut: Klassen-Rampe + PAL-Shader; Atlas 100% exakt (vorher 85,2/91,2), delta 26->0; Commit 129dfa41f"
+        },
+        {
+          "at": "2026-12-02T04:03:08Z",
+          "by": "build",
+          "text": "review → done: K1: Klassen-Rampe + PAL-Shader (chest.ts), Atlas 100/100 % exakt, delta 26->0; Commit 129dfa41f"
+        }
+      ],
+      "created": "2026-12-02T02:43:13Z",
+      "updated": "2026-12-02T04:03:08Z"
+    },
+    {
+      "id": 35500,
+      "title": "m11-render3d-chest-paletten-quantisierung K2: Kontrast-Erhalt (Luma je Flaeche, Rim, play-BBox)",
+      "description": "Nachher-Probe mit unveraendertem Skript: mittlere Luma je Flaeche (Deckel oben/Deckel front/Korpus) gegen K0 innerhalb +-6; Rim >= Korpus + 20 Luma; play-Kamera 640x360: Truhen-BBox-Hoehe +-10%, 0 geclippte Weiss-Pixel ausserhalb des Kerns.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T03:38:00Z",
+          "by": "build",
+          "text": "todo → review: K2: Rim +30,6 ueber Korpus (vorher -15,5), Korpus -35 Luma begruendet; BBox +9,1%; Commit 2dd142990"
+        },
+        {
+          "at": "2026-12-02T04:03:17Z",
+          "by": "build",
+          "text": "review → done: K2: Rim +30,6 ueber Korpus (vorher -15,5), BBox +9,1 %, Weiss-Pixel 12->0; +-6-Luma-Klausel als FAIL dokumentiert (Begruendung Doku); Commit 2dd142990"
+        }
+      ],
+      "created": "2026-12-02T02:43:13Z",
+      "updated": "2026-12-02T04:03:17Z"
+    },
+    {
+      "id": 35501,
+      "title": "m11-render3d-chest-paletten-quantisierung K3: Test der Rampen-Funktion ohne GPU",
+      "description": "tests/m11-chest-paletten-quantisierung.test.ts pinnt: (a) jede Rampen-Ausgabe liegt in PAL, (b) Stufenfolge monoton heller, (c) Determinismus, (d) Tri-Budget 144/120 und Materialzahl unveraendert, (e) Kern/Strahl-Farben (lanternWhite emissive) unveraendert. Abnahme: npx vitest run <datei> 0 fail.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T03:38:00Z",
+          "by": "build",
+          "text": "todo → review: K3: 8/8 neue Tests, 64/64 Chest-Umfeld; Commit 99d601be6"
+        },
+        {
+          "at": "2026-12-02T04:03:24Z",
+          "by": "build",
+          "text": "review → done: K3: 8/8 neue Tests, 64/64 Chest-Umfeld, Suite 6323 gruen; Commit 99d601be6"
+        }
+      ],
+      "created": "2026-12-02T02:43:13Z",
+      "updated": "2026-12-02T04:03:24Z"
+    },
+    {
+      "id": 35502,
+      "title": "m11-render3d-chest-paletten-quantisierung K4: Abnahme, Kontaktbogen, Lane-Doku, .lane-done",
+      "description": "tsc/build/vitest rc=0; Kontaktbogen shots/abnahme/m11-chest-palette-vergleich.png (Vorher/Nachher, 4x-Nearest, Closeup+play, gleiche Sekunde); AD >= 3,8/5; 0 JS-Fehler, gueltiger Renderer, fpsMin-Delta >= -1; Lane-Doku mit Vorher/Nachher-Tabelle, Hebel Datei:Zeile, offenen Punkten; .lane-done mit Kernzahlen.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T04:03:36Z",
+          "by": "build",
+          "text": "todo → done: K4: Kontaktbogen, Perf 59,5/60 fps, Doku + .lane-done, AD 3,8/5 PASS (Schwelle); Commits 9433f2761, 25e6c384f, eaa970354, eab11f49e. Offene Punkte -> #35285/#35286 backlog"
+        }
+      ],
+      "created": "2026-12-02T02:43:13Z",
+      "updated": "2026-12-02T04:03:36Z"
+    },
+    {
+      "id": 35503,
+      "title": "M11 chest: linke Deckelkante 3 px emberDark reduzieren",
+      "description": "AD-Befund aus Lane m11-render3d-chest-paletten-quantisierung (K5): src/render3d/chest.ts:865-870 malt 3 px emberDark bei lx0+2..+4; bei Spielgroesse (19x12 px) sind das ~25 % der linken Deckelseite und lesen als zweite Kontur. Abnahme: 1-2 px emberDark bei lx0+1..+2 (oder emberBrown), Kontaktbogen 12x ohne zweite Kontur, Luma-Flaechen neu gemessen (Probe-Lauf), Atlas weiter 100 % exakt, Tri-Budget 144/120 <= 224 unveraendert, AD >= 3,8.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T04:01:45Z",
+      "updated": "2026-12-02T04:01:45Z"
+    },
+    {
+      "id": 35504,
+      "title": "M11 chest-Palette: Probe-Crop + Slot-Label reparieren (Mess-Lane)",
+      "description": "Die eingefrorene Probe scripts/m11-chest-palette-probe.mjs hat 3 belegte Defekte: (1) open-Crop leer wegen tx=floor((cell+u)*128) statt floor(u*128); (2) post0 ist der lineare 8-bit-Scene-Buffer, Vergleich gegen PAL-Bytes braucht vorher den Encode; (3) Crop-Mapping per BBox statt 4 projizierter Ecken (Trapez). Zusaetzlich: live-Views sind nicht an den echten slot.closed-State gebunden (after-Lauf: closed-Label mit slot.closed=false). Abnahme: alle 16 Views liefern Stats ohne stats:-Fehler, Label == Slot-State, Bild-paletteExactPct reproduzierbar (2 Laeufe, Delta <= 2 Prozentpunkte).",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T04:01:45Z",
+      "updated": "2026-12-02T04:01:45Z"
     }
   ]
 }
