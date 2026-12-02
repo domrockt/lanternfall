@@ -47,6 +47,10 @@ import { HeroLayer } from "./hero";
 import type { HeroId } from "./hero";
 import { WorldField, cellAt, findWalkableAnchor, heightNearest } from "./worldfield";
 import { DetailLayer, wispRuinAnchors } from "./details";
+// K1 (Lane m11-render3d-grasebene-einbau): Gras-Ebene im Default-Pfad —
+// Set-Dressing-Hebel 5 der Lookdev-Leiter (Mesh/Shader/Placement unveraendert
+// aus grass.ts, hier nur Verdrahtung wie DetailLayer).
+import { createGrassField, type GrassLantern } from "./grass";
 import { PropFieldGltf, PROP_BASE_URL, PROP_GLB_BINDINGS, PROP_GLB_EXTRAS, type PropsStatus } from "./propsGltf";
 import { BOSS_IDS, BossBillboardLayer, WORLD_HEIGHT_M, BOSS_SPAWN_ANCHOR_FRONT_M, BOSS_SPAWN_ANCHOR_SIDE_M, bootBellGolemPropProbe, bootMoorQueenPropProbe, loadBossTextures } from "./bosses";
 import {
@@ -931,7 +935,9 @@ export function createRenderer(options: RendererOptions = {}): void {
   const lights = new LightsRig(scene);
   const post = new PostPipeline(renderer, LOW_RES_W, LOW_RES_H);
 
-  // Debug (Probe): ?dbg=nowater|noterrain|nodetails blendet Ebenen aus.
+  // Debug (Probe): ?dbg=nowater|noterrain|nodetails|nograss blendet Ebenen aus.
+  // nograss greift am Gras-Aufbau unten (Ebene entsteht erst nach dem Props-
+  // Aufbau — props.status.samples ist vorher leer, belegt main.ts:1328-1334).
   const dbg = q.get("dbg");
 
   // Weltfeld + Details + Requisiten (K1): Weltraum [0,96)², Anker auf begehbarem Boden.
@@ -1332,6 +1338,34 @@ export function createRenderer(options: RendererOptions = {}): void {
   scene.add(props.group);
   // K1 (Attribution): Layer-Name (Fix-Empfehlung 3, endurance-guard).
   props.group.name = "props";
+
+  // K1 (Lane m11-render3d-grasebene-einbau): Gras-Ebene als eigene Szene-Ebene
+  // (Muster DetailLayer). Konstruktion NACH scene.add(props.group): die
+  // Prop-Ring-Anker kommen aus props.status.samples, das erst im GLB-Ladepfad
+  // gefuellt wird (propsGltf.ts push, ~Z.1424-1524). Das Array wird per
+  // Referenz uebergeben; grass.update() baut die Chunks neu, sobald die
+  // Ankerzahl waechst (late Prop-Ringe, Reviewer-Befund K5).
+  // Lichtung = Spieler-Start (wie der PropField-Mittelpunkt).
+  const grass = createGrassField({
+    props: props.status.samples,
+    clearing: {
+      x: injected !== null && !isMockSource ? sim.playerX : anchor.x,
+      z: injected !== null && !isMockSource ? sim.playerZ : anchor.z,
+    },
+  });
+  scene.add(grass.group);
+  // ?dbg=nograss wirkt einmal beim Aufbau (Draw-Call-Gegenprobe); Umschalten
+  // zur Laufzeit nur ueber den Mess-Hook __lf3d.grass.setVisible.
+  if (dbg === "nograss") grass.group.visible = false;
+  // EINMAL alloziert, pro Frame mutiert (kein Objekt-Literal im Frame-Block;
+  // Muster attachGrassProbe in grass.ts). Startwerte = echte Laternenposition.
+  const grassLamp: GrassLantern = {
+    x: lights.lantern.position.x,
+    y: lights.lantern.position.y,
+    z: lights.lantern.position.z,
+    gain: 1,
+    radius: 5.6,
+  };
 
   // K1 (m11-render3d-sight-lookat-hook): Look-at-Ziel der Sight-Kamera —
   // Rezept-Name aus ?sightLookAt=<rezept> (Auflösung nach dem Prop-Feld-Laden)
@@ -1893,6 +1927,14 @@ export function createRenderer(options: RendererOptions = {}): void {
     detailsMsAvg = detailsMsAvg * 0.95 + detailsJs * 0.05;
     if (detailsJs > detailsMsMax) detailsMsMax = detailsJs;
 
+    // K1 (Lane m11-render3d-grasebene-einbau): Gras-Ebene je Frame — Fenster/
+    // Wind/Laterne. lamp wird mutiert, nicht neu alloziert.
+    const lp = lights.lantern.position;
+    grassLamp.x = lp.x;
+    grassLamp.y = lp.y;
+    grassLamp.z = lp.z;
+    grass.update(camera.position, tSec, grassLamp);
+
     // K3 (post.render-tSec, Lane m11-render3d-main-bossmirror-live): tSec des
     // Frames + Dauer des Post-Passes je Frame erfassen (Messwert, KEIN
     // Verhalten-Change — die Pipeline rendert unverändert). Die eigentliche
@@ -2009,6 +2051,19 @@ export function createRenderer(options: RendererOptions = {}): void {
     })(),
     info: renderer.info,
     lowRes,
+    // K2-Beleg (Lane m11-render3d-grasebene-einbau): A/B der Gras-Ebene am
+    // SELBEN Frame (Cross-Run-Vergleich ist wegen Sim-Animationsrauschen
+    // ungueltig, belegt: 2 identische Laeufe 11-16 % AE bei fuzz 5 %).
+    // Nur Mess-Hook, kein Spielverhalten (Default sichtbar).
+    grass: {
+      setVisible: (v: boolean) => {
+        grass.group.visible = v;
+        return grass.group.visible;
+      },
+      visible: () => grass.group.visible,
+      count: () => grass.count,
+      meshName: grass.mesh.name,
+    },
     resStage: RES_STAGE,
     /**
      * K5-Beleg (m11-render3d-entry-spielerinput): Weltpunkt (m) → Pixel in der
