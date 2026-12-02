@@ -59256,27 +59256,38 @@
       "id": 35681,
       "title": "m11-tests-guard-branch-lokal K3: Sweep ueber alle Test-Guards",
       "description": "Lane m11-tests-guard-branch-lokal, scripts/m11-guard-sweep.mjs zaehlt in tests/** und src/**/*.test.ts alle Stellen mit git diff --name-only / git merge-base main HEAD.\n\nAbnahme: Skript laeuft rc=0 und meldet 0 unbewertete Funde; jeder Fund in Doku bewertet (branch-lokal gefixt oder legitim mit Grund); tests/v1-baseline.test.ts:35 als legitim begruendet.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T05:03:39Z",
           "by": "build",
           "text": "todo → doing: Sweep-Skript scripts/m11-guard-sweep.mjs, Funde bewerten (Allowlist mit Grund)."
+        },
+        {
+          "at": "2026-12-02T05:05:45Z",
+          "by": "build",
+          "text": "doing → review: K3 PASS: Sweep 591 Testdateien, 1 legitimer Fund (v1-baseline:35 --is-ancestor), 0 unbewertet rc=0; Vorher-Stand 2 unbewertet rc=1; Gegenprobe rc=1. Commit 275ca7025."
         }
       ],
       "created": "2026-12-02T04:57:41Z",
-      "updated": "2026-12-02T05:03:39Z"
+      "updated": "2026-12-02T05:05:45Z"
     },
     {
       "id": 35682,
       "title": "m11-tests-guard-branch-lokal K4: Meta-Test gegen neue Branch-Guards",
       "description": "Lane m11-tests-guard-branch-lokal, tests/m11-tests-guard-branch-lokal.test.ts verbietet Guards der Form git diff --name-only <base> HEAD in Testdateien, Allowlist mit Begruendung.\n\nAbnahme: Meta-Test gruen; Negativprobe (temporaere verbotene Zeile) macht ihn rot und wird belegt; kein Produktcode geaendert.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T05:05:45Z",
+          "by": "build",
+          "text": "todo → doing: Meta-Test tests/m11-tests-guard-branch-lokal.test.ts, Allowlist mit Grund + Negativprobe."
+        }
+      ],
       "created": "2026-12-02T04:57:41Z",
-      "updated": "2026-12-02T04:57:41Z"
+      "updated": "2026-12-02T05:05:45Z"
     },
     {
       "id": 35683,

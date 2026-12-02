@@ -86,6 +86,19 @@ Vorher/nachher: K1/K2 hatten die einzige branch-lokale Stelle (`tests/m11-decal-
 Sweep vor dem Fix haette dort 2 Funde gemeldet (git-merge-base + git-diff-name-only); der
 Nachher-Lauf zaehlt nur noch die begruendete Baseline-Pruefung.
 
-## K4 — Meta-Test (offen)
+## K4 — Meta-Test gegen neue Branch-Guards
+
+`tests/m11-tests-guard-branch-lokal.test.ts` (neu): scannt `tests/**.test.ts` + `src/**.test.ts`
+(kommentarfrei) und verbietet `git diff --name-only` sowie `git merge-base` ohne Allowlist-Eintrag.
+Die Allowlist enthaelt genau die begruendete Ausnahme `tests/v1-baseline.test.ts`
+(`merge-base --is-ancestor`, fester Baseline-Commit). Zusatzpruefung: jeder Allowlist-Eintrag muss
+eine Begruendung (> 20 Zeichen) haben **und** tatsaechlich gebraucht werden (kein Freibrief auf
+Vorrat). Die Suchmuster sind aus Teilen gebaut, damit der Meta-Test sich nicht selbst findet.
+
+| Lauf | Ergebnis | rc | Beleg |
+|---|---|---|---|
+| Lane-Branch | **2/2 gruen**, Scan > 400 Testdateien | 0 | `npx vitest run tests/m11-tests-guard-branch-lokal.test.ts` |
+| Wegwerf-Branch + temporaere `tests/zz-verbot-probe.test.ts` mit `git diff --name-only ${base} HEAD` | **1 failed \| 1 passed** — Fund `zz-verbot-probe.test.ts:4` | 1 | `~/games/.evidence/m11-tests-guard-branch-lokal/k4-meta-gegenprobe.log` |
+| Wegwerf-Branch nach Entfernen der Probe-Datei | **2/2 gruen** | 0 | `~/games/.evidence/m11-tests-guard-branch-lokal/k4-meta-nachher-branch.log` |
 
 ## K5 — Abnahme (offen)
