@@ -469,3 +469,35 @@ Urteil art-director (R7, auf den committed Kontaktbögen
      thorn-Ring 2 px/gefüllt, storm-Blitz gezackt statt X; erwartet Form
      4,0 → 4,4.
   Beide sind **nicht** Teil dieser Lane (eigene Karten, `fx.ts`-Claim).
+
+## K4 — Abschluss
+
+**Gates (Endstand):** `npx tsc --noEmit` rc=0 · `npm run build` rc=0 ·
+`npx vitest run` **598 Dateien / 6492 Tests grün**, 1 skipped, 0 fail.
+AD **3,9/5 PASS** (Tor 3,8).
+
+**Belege (ausserhalb git, `~/games/.evidence/m11-render3d-vfx-trefferblitz/`):**
+- `m11-vfx-trefferblitz-r7-basis.json` (K0-Baseline, 12 Zeilen, Parität)
+- `m11-vfx-trefferblitz-r7-kern.json`, `…-r7-kern2.json` (K1-Varianten)
+- `crop-r7-basis-*`, `crop-r7-kern-*`, `crop-r7-kern2-*` (Probe-Crops)
+- `frames-r7/640x360/`, `frames-r7/1280x720/` (Ganz-Frame f0/f3 + frames.json)
+- `regression-r7/normalquad-ab-r7.json` + `tod-truhe-{a,b,c}.png`
+
+**Abnahme-Bilder in git:** `shots/abnahme/m11-vfx-trefferblitz-r7-probe-6x.png`
+(6 Waffen × f0/f3, 640 + 1280), `…-r7-fullframe-1280-6x.png`,
+`…-r7-fullframe-640-6x.png`, `…-r7-regression-tod-truhe.png`.
+
+**Offene Punkte (ehrlich, nicht Teil dieser Lane):**
+1. Probe-Crop-Zentrierung: Crops um den Bodenpunkt, Sprite 40–50 px darüber →
+   angeschnitten; f3 = „kein Sprite" (TTL 0,12 s), kein blitzfreier
+   Kontrollframe. Ein sauberes A/B bräuchte einen `hitFlashFrames`-Hook im
+   Entry (`main.ts`, fremd geclaimt) oder einen längeren HIT-TTL-Hebel.
+2. Der Blitz liegt nur im **Sprite-Pfad** (Atlas bereit). Fehlt der Atlas
+   (erste Sekunden, Node-Test), bleibt der Einschlag ohne Blitz — unverändert
+   zum R6-Vertrag, im Test gepinnt.
+3. Formfamilie der 6 Einschlag-Sprites (thorn/storm bei 640 schwach) und
+   Mindestgröße des Einschlags: AD-Resthebel `fx.ts:1519`
+   (`FX_HIT_SIZE_GAIN`) und `fx.ts:1631` (`spriteTile`) — eigene Karten.
+4. `FX_HIT_FLASH_CONTOUR`/`…_RIM_ALPHA` sind mit dieser Lane unverändert
+   geblieben; der Kern ist die einzige Vertragsänderung (Test angepasst,
+   begründet im Commit).
