@@ -250,3 +250,23 @@ Ein Parallel-Lauf hatte am 02.12. 09:36 einen Bake-v9-Hebel im Skript
 committete Stand reproduzierbar bleibt (Skript == gepinnter Atlas v8, sha256
 `627e1a5…`). Für die Folgelane: der Hebel ist im Diff dokumentiert; Reihenfolge
 Bake v9 → Probe → AD-Urteil, dann Pin ziehen.
+
+## Merge in main (2026-12-02T10:19Z, Budget-Close)
+
+- Geshnitten wurde **nur der Close-Stand**: Branch `m11-moor-queen-close` (Pin `7d53bb38c`,
+  auf main rebased → Kette `15e1f1246`), Merge-Commit `66f7da54f` (`--no-ff`).
+  Der Live-Branch `m11-assets-moor-queen-bruecke` (Bake v9/v20/v21/v25 + Ghost-Run)
+  wurde **nicht** bewegt und ist nicht Teil des Merges.
+- Merge-Commit benennt ausdrücklich **AD 3,0/5 FAIL — Budget-Close, keine Abnahme**.
+- Rote Tests vor dem Merge behoben: `FORGE_JOBS`-Zeile `moor_queen` in `src/render3d/bosses.ts`
+  (main `eeee5fee0`, 1 additive Zeile, keine Test-/Assertion-Änderung; 49/49 Boss-Vertragstests).
+- `.lane-done` nach dem Merge entfernt (`347ce7fca`) — Fertig-Signal bleibt Lane-Sache.
+- Kontroll-Screenshots (Pflicht, `--wait 4000`, 0 JS-Fehler, keine schwarzen Streifen):
+  `shots/merge-m11-assets-moor-queen-bruecke-check-960.png` und
+  `shots/merge-m11-assets-moor-queen-bruecke-check-1280.png` (+ `.json`-Sidecars).
+- Board: Lane-Karten neu angelegt mit `lane #<alt>`-Notiz —
+  #36298→#36960, #36299→#36961, #36300→#36962, #36301→#36963, #36423→#36964, #36424→#36965
+  (36 960er Block, um kollidierende Reservierungen laufender Jobs zu meiden).
+- Ghost-v9-Arbeitsstand vor dem Rebase gesichert: `stash@{0}` („ghost-v9 vor moor-merge“,
+  atlas `dbb32f15…`, bake.mjs +48/−8); Snapshot zusätzlich
+  `~/games/.evidence/m11-assets-moor-queen-bruecke/snapshot-20261202-0948/`.

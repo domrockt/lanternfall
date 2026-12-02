@@ -60728,21 +60728,33 @@
       "id": 36960,
       "title": "m11-assets-moor-queen-bruecke K0: Ist-Beleg x2-v1-Bruecke (moor_queen, 720p/1600p)",
       "description": "lane #36298 — Probe scripts/m11-moor-queen-bruecke-probe.mjs --label before: moor_queen im bridge-Default messen — Screenshot 1280x720 (res=host) + 2560x1600 (res=native), Quad-Pixelhoehe, Faktor vs. Zell- und Quelltexel, 0 JS-Fehler, rendererString (kein SwiftShader). Ergebnis before.json + Kontaktbogen nach ~/games/.evidence/m11-assets-moor-queen-bruecke/. Abnahme: before.json existiert mit allen Feldern, 2 Shots, Zahlen in Lane-Doku.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T10:20:25Z",
+          "by": "build",
+          "text": "review → done: lane #36298, Merge 66f7da54f; K0-Beleg x2-Bruecke 2,04x/4,53x vorher"
+        }
+      ],
       "created": "2026-12-02T10:20:05Z",
-      "updated": "2026-12-02T10:20:05Z"
+      "updated": "2026-12-02T10:20:25Z"
     },
     {
       "id": 36961,
       "title": "m11-assets-moor-queen-bruecke K1: Forge-Render moor_queen (hop, 8x8x128, <=1024^2)",
       "description": "lane #36299 — Rezept assets/recipes/bosses/moor_queen.json auf px 512 + move hop umstellen, Job via assetforge.py; Build-Schritt albedo/normal -> 8x8 Zellen 128 px, Atlas 1024^2, atlas_normal 512^2, atlas_emissive, Paletten-Snap + postprocessBoss(moor_queen). Abnahme: 64 Zellen im Atlas, nur Palettenfarben, Silhouette in 8 Richtungen lesbar, Beleg-Kontaktbogen + result.json in ~/games/.evidence/m11-assets-moor-queen-bruecke/. Ist-Stand: Forge-Worker offline, Atlas aus GLB 20261130-115630-moor-queen-85e3 gebacken (v8, 627e1a5).",
-      "column": "review",
+      "column": "done",
       "assignee": "asset-smith",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T10:20:25Z",
+          "by": "build",
+          "text": "review → done: lane #36299, Merge 66f7da54f; Atlas v8 8x8x128 (627e1a5) aus GLB 85e3, Frame-Gate min 1172 px"
+        }
+      ],
       "created": "2026-12-02T10:20:05Z",
-      "updated": "2026-12-02T10:20:05Z"
+      "updated": "2026-12-02T10:20:25Z"
     },
     {
       "id": 36962,
@@ -60790,11 +60802,17 @@
       "id": 36965,
       "title": "m11-render3d-boss-kopf-r2 Folge: FORGE_JOBS-Zeile moor_queen (1 Zeile, Tests gruen)",
       "description": "lane #36424 — In src/render3d/bosses.ts FORGE_JOBS ergaenzen: moor_queen: \"20261130-115630-moor-queen-85e3\". Abnahme: npx vitest run tests/bosses-v2-integrate.test.ts tests/render3d-boss-atlas-cell.test.ts -> 0 FAIL. Umgesetzt in main eeeee5fee0 (1 additive Zeile, keine Test-/Assertion-Aenderung), 49/49 Boss-Vertragstests gruen.",
-      "column": "backlog",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T10:20:25Z",
+          "by": "build",
+          "text": "backlog → done: lane #36424, umgesetzt in main eeeee5fee0 (1 additive FORGE_JOBS-Zeile), vor Merge 66f7da54f"
+        }
+      ],
       "created": "2026-12-02T10:20:05Z",
-      "updated": "2026-12-02T10:20:05Z"
+      "updated": "2026-12-02T10:20:25Z"
     }
   ]
 }
