@@ -63,6 +63,51 @@ Belege: `~/games/.evidence/m11-assets-boss-gesichter/vorher-atlas.json`,
 `vorher-bake-<boss>-d<0..7>-4x.png`, `vorher-bake-<boss>-kontakt-4x.png`,
 `anchors.json`. Sichtprüfung: 8-Facing-Kontaktbögen + 16×-Crops der Augenstempel.
 
+## K1 — Atlanten backen (#35526)
+
+`node scripts/m11-boss-gesichter-bake.mjs paint --write --tag k1` schreibt
+`public/v2/bosses/pale_shepherd/atlas.png` (932 px geändert) und
+`public/v2/bosses/coven/coven_priesterin/atlas.png` (1035 px geändert).
+
+Nachher (`k1-paint.json`, Stempel = exaktes Augen-Rechteck):
+
+| Boss | dir | view | Augen (Zell-px) | Stempel Peak/Glut-px | gemalt px | Silhouette px |
+|---|---|---|---|---|---|---|
+| pale | d0 | front | 52/40 68/40 | 248/1 · 248/1 | 293 | 4715 |
+| pale | d1 | threequarter | 60/39 67/40 | 248/1 · 248/1 | 43 | 4475 |
+| pale | d2 | profile | 73/35 | 248/1 | 126 | 4034 |
+| pale | d3–d5 | back | – | – | 0 | 3926/4474/4377 |
+| pale | d6 | profile | 48/37 | 248/1 | 215 | 3939 |
+| pale | d7 | threequarter | 48/41 57/41 | 248/1 · 248/1 | 206 | 4054 |
+| coven | d0 | front | 57/38 73/38 | 248/1 · 248/1 | 329 | 4920 |
+| coven | d1 | threequarter | 50/40 65/39 | 248/1 · 248/1 | 204 | 4613 |
+| coven | d2 | profile | 72/38 | 248/1 | 47 | 4118 |
+| coven | d3–d5 | back | – | – | 0 | 4075/4560/4156 |
+| coven | d6 | profile | 52/40 | 248/1 | 161 | 3979 |
+| coven | d7 | threequarter | 52/37 64/40 | 248/1 · 248/1 | 243 | 4381 |
+
+Tore:
+
+- **Augen-Peak 248** in **5/5 Gesichts-Richtungen** je Boss (d0/d1/d2/d6/d7). d3/d4/d5
+  sind Rückansichten ohne Gesicht (Forge-Quelle: Kopf von hinten) — dort ist per
+  Konstruktion kein Auge, weder vorher noch nachher. Das Briefing-Ziel „6/8" ist mit
+  diesem Asset nicht erreichbar; 8/8 wäre ein Rückseiten-Gesicht, also falsch.
+- **Silhouette ±0 %**: opake Pixelzahl je Richtung identisch zu K0 (Tabelle oben), Alpha
+  aller 1024²-Pixel unverändert (`Alpha-Aenderungen 0`).
+- **Nur Palettenfarben**: 0 Nicht-Palette-Pixel in den geänderten Pixeln.
+- Änderungen liegen ausschließlich in den Gesichts-Richtungen (`je dir {0,1,2,6,7}`),
+  Rückansichten und alle anderen Bosse bytegleich.
+
+Belege: `~/games/.evidence/m11-assets-boss-gesichter/k1-paint.json`,
+`nachher-bake-<boss>-d<0..7>-4x.png`, `nachher-bake-<boss>-kontakt-4x.png`,
+16×-Crops der Augenstempel (`ec-p.png`, `ec-c.png`).
+
+Sichtprüfung (4×/16×): Die Augen lesen als dunkel gefasste Glutpunkte mit hellem Kern;
+bei `coven_priesterin` sitzt der Stempel in den dunklen Augenhöhlen des Forge-Renders
+(dunkle Fassung geht dort in die vorhandene Augenhöhle über), bei `pale_shepherd` auf der
+hellen Wollfläche (dunkle Fassung gibt den nötigen Kontrast). Gesicht bleibt in beiden
+Fällen eine Fläche mit 3 Wertstufen (Töne 12–22 statt vorher 9–24).
+
 ### Werkzeug-Befund (fremde Probe, nicht repariert)
 
 `m11-boss-gesichter-probe.mjs render` ist im eingefrorenen Stand nicht lauffähig
