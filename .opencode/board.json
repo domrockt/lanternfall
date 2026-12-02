@@ -57689,11 +57689,17 @@
       "id": 35198,
       "title": "m11-assets-gegner-kontur-speckle K5: Doku + Test-Guard + .lane-done",
       "description": "tests/m11-gegner-kontur-speckle.test.ts (Kontur-Chroma<0,25, Islands-Grenzen, Alpha bitgleich, Idempotenz) + docs/lanes/m11-assets-gegner-kontur-speckle.md mit Vorher/Nachher-Tabelle + AD>=3,5/5 + .lane-done. Abnahme: npx tsc --noEmit, npm test, npm run build gruen; ein Commit je Karte.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T03:19:35Z",
+          "by": "build",
+          "text": "todo → doing: Start: Test-Guard + Doku + .lane-done, AD-Abnahme laeuft."
+        }
+      ],
       "created": "2026-12-02T02:31:17Z",
-      "updated": "2026-12-02T02:31:17Z"
+      "updated": "2026-12-02T03:19:35Z"
     }
   ]
 }

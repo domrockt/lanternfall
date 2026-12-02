@@ -61,19 +61,26 @@ const FILL_NACHHER: Record<string, number> = { harpy: 79 / 96, imp: 80 / 96 };
  * Aendert eine andere Lane einen hier gepinnten Typ bewusst, wird der Hash in
  * deren Commit mit Begruendung nachgezogen (Muster wie in dieser Lane).
  */
+// Hinweis Lane m11-assets-gegner-kontur-speckle (2026-12-02): die 6 Hashes
+// banshee/bogzombie/cultist/golem/scarecrow/skeleton wurden nachgezogen —
+// diese Lane ist Eigentuemerin der Kontur/Ton-Aenderung (neutraler Lichtton
+// + Aussenkante + Speckle, s. docs/lanes/m11-assets-gegner-kontur-speckle.md).
+// Das Guard-Ziel "andere Lane fasst fremde Sheets nicht an" bleibt: ausser
+// diesen 6 und den 5 eigenen (skeleton/banshee/cultist/harpy/golem) wurde
+// nichts angefasst; harpy/imp sind hier ohnehin die eigenen Typen.
 const ANDERE_SHEETS: Record<string, string> = {
   abom: "6931ef59fad1131d",
-  banshee: "b90bf7273cbb9710",
-  bogzombie: "7cf8a521b9921597",
-  cultist: "5efb402a02e89184",
+  banshee: "00646aaa695294aa",
+  bogzombie: "1359f6cf547adf4e",
+  cultist: "ad84d36ab5cba663",
   gargoyle: "bb7cbb1a160b7465",
   ghoul: "3834ec77cfc15675",
-  golem: "533cba9f02d3d27d",
+  golem: "ccb04b8011f8ec09",
   knight: "15b30eea02892c27",
   lich: "34ef82afca1ed964",
   "moor-queen": "0a72b25489790f8c",
-  scarecrow: "e170f46c8b5d1ff8",
-  skeleton: "52e563536668627c",
+  scarecrow: "2ed79b16275053da",
+  skeleton: "93d0c8995d520a4d",
   voidcaller: "a78f3c0910b29272",
   wisp: "8baa257fd9860e6b",
   witchling: "bfcde4c19770d165",

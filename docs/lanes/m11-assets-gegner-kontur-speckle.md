@@ -184,4 +184,64 @@ Belege in git (`shots/abnahme/`):
 
 ## K5 — Doku/Test/.lane-done (#35198)
 
-_offen_
+**Test-Guard** `tests/m11-gegner-kontur-speckle.test.ts` (10 Tests, gruen):
+* Lichtkante je Klasse = hellster Ton mit Chroma < 0,25 (`neutralLightTone`),
+  Golem-Halo 0 Randtexel mit hellem NICHT-neutralem Ton.
+* isolierte Farbinseln Zelle (0,0) <= 12/8/6/5/0, isolierte Lichtkanten <= 2 %.
+* Alpha-BBox und Pixelzahl je Frame bitgleich, Alpha-Kanal identisch.
+* Innen-Albedo-Median +-2 gegen gepinnte Werte, <= 8 Toene.
+* deterministisch + idempotent (Sheet ist Fixpunkt von `hardenSheet`).
+* Manifest: Sheet-Hashes == Einzelatlanten, Sheets-Zahl == Verzeichnisse mit
+  `atlas.png`, Geometrie 2304²/6 Bloecke, vkFormat 158 (ASTC 4x4).
+
+**Fremddatei nachgezogen:** `tests/m11-gegner-harpy-imp-groesse.test.ts` pinnte
+sha16 der "fremden" Sheets als Cross-Lane-Guard. Diese Lane ist Eigentuemerin
+der 6 geaenderten Hashes (banshee, bogzombie, cultist, golem, scarecrow,
+skeleton) -> Pins + Begruendungskommentar nachgezogen (Guard-Ziel unveraendert).
+Vermerkt in `/home/ai/games/.dispatch/requests.md`.
+
+**Technik:** `npx tsc --noEmit` rc=0 · `npm run build` rc=0 ·
+`npm test` **583 Dateien / 6312 Tests gruen, 1 skipped** (6313 gesamt).
+
+**AD-Abnahme (art-director, unabhängig nachgemessen): SCORE 4/5 = PASS**
+(Grenze 3,5). Belege: `shots/abnahme/m11-gegner-kontur-paar-4x.png`,
+`...facings-8.png`, `...ingame-klassen-1280x720.png` (+ `-4x.png`).
+
+| Kriterium | Befund vor -> nach |
+|---|---|
+| Kontrastspanne p5–p95 | 223/193/163/165/131 unverändert (Golem-Zelle 0,0 131→92 durch Moos, Blatt-P95 192) |
+| dunkle Randtexte | 45,9/37,6/54,5/48,5/50,1 → 42,1/34,0/53,2/44,1/**38,8 %** |
+| isolierte Farbinseln | Zelle 0,0: 67/32/21/11/1 → **5/0/1/2/0**; alle 16 Zellen 562/257/152/57/25 → **66/2/5/7/0** |
+| isolierte Lichtkanten | 6,9/8,5/7,8/8,0/6,0 % → **0,5/0,5/0,5/1,2/0,0 %** |
+| Golem-Halo | `haloEdgeTexels` 1562 → **0**; Randton `#b2d481` 1655 → 93 (Rest = Moos, das die Silhouette berührt) |
+| Banshee-Arm-Innenkante | weiße Innenlinie an Schulter/Ellbogen weg, Armoberseite = Außenkante |
+| Lichtkanten zusammenhängend | Treppen-/Eck-Rim 348 → 639 (Skel), 388 → 664 (Banshee) |
+| Wert-/Farbidentität | 8 Töne/Typ, binäres Alpha, **0 Alpha-Flips** über 16 Zellen, Mittel-Luma ±1,0 |
+
+AD-Restpunkte (nicht blockierend, als Folgekarte/backlog notiert):
+1. Golem-Moos vs. Rim: 338 Rim-Texel `#b69279` grenzen an `#b2d481`; Moos-Kappen
+   bekommen eine braune Kante. Regel: Randtexel mit Innennachbar-Chroma > 0,30
+   nicht neutral überschreiben.
+2. Golem-Rim-Wert: `#b69279` (Luma 154) nur +25 über Körperlicht `#9b7968`;
+   eigener Golem-Rim-Ton (~`#c9a68a`) für obere/linke Außenkante, Schattenseite
+   `#443b3b`.
+3. **Beleg-Lücke geschlossen:** `m11-gegner-kontur-ingame-klassen-1280x720.png`
+   zeigt alle fünf Klassen in EINER Reihe gleicher Kameratiefe in der echten
+   `?sim=bind`-Szene (gepinnte Instanzen über den dokumentierten Debug-Hook
+   `__lf3dBillboards.setInstanceOverride`, 3,6 m vor dem Spieler, ~63 px
+   Bildhöhe); `-4x.png` ist der 4x-nearest-Crop je Klasse. 0 JS-Fehler,
+   Beleg `ingame-klassen.json`. (Der `--ingame`-Lauf des Werkzeugs schreibt in
+   die Evidence der VORlane und pinnt dort `imp` auf eine ältere Füllung — nach
+   Gegenprobe ist `imp` Alpha-bitgleich zu beiden Vorständen; Evidence und
+   `m11-sheet-hardalpha-renderer-8typen.png` nach dem Lauf aus dem Backup
+   wiederhergestellt, nichts aus dieser Lane dort geändert.)
+
+## Offene Punkte
+
+1. `scarecrow`/`bogzombie`/`imp` haben denselben neuen Kontur-Pass bekommen
+   (Test-Vertrag "Sheet = Tool-Fixpunkt"), aber keine eigene Messung/AD-Pruefung
+   — bei Bedarf Folgekarte.
+2. `atlas-combined.json` `bakedAt` aendert sich je Bake; `payloadSha256` ist der
+   deterministische Pin (zwei Laeufe identisch).
+3. Der Golem-Lichtton ist der hellste neutrale Ton `#b69279` (Chroma 0,239) —
+   bewusst kein 9. Ton; der gruene Mooston bleibt als Materialfarbe im Koerper.

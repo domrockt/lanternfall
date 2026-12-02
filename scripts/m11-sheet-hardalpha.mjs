@@ -685,7 +685,7 @@ function contourPass(px, cell, palette) {
  * Nachbarn ALLE > 90 Manhattan-Farbabstand haben (= die AD-Metrik "isolierte
  * Farbinsel") UND das in einem voll-opaken Innen-2x2-Block mit 3:1-Mehrheit
  * liegt. Dann bekommt es den Mehrheitston. Alpha wird nie veraendert, kein
- * neuer Ton; Passes bis zum Fixpunkt (max. 64) -> deterministisch/idempotent.
+ * neuer Ton; Passes bis zum Fixpunkt (max. 256) -> deterministisch/idempotent.
  */
 function specklePass(px, cell) {
   const opaque = (x, y) => x >= 0 && y >= 0 && x < cell && y < cell && px[(y * cell + x) * 4 + 3] === 255;

@@ -1,0 +1,12 @@
+Lane m11-assets-gegner-kontur-speckle (Board #35193-#35198, aus #32309)
+Kontur-Ton = hellster neutraler Ton (Chroma<0,25), Lichtkante nur Aussenkante
+oben/links (UL/DR-Quadrant), Halo-Reste neutralisiert, 2x2-Mehrheits-Speckle
+nur fuer echte AD-Farbinseln im Flaecheninneren.
+Messung (AD-Zelle 0,0, isolierte Farbinseln): skeleton 67->5, banshee 32->0,
+cultist 21->1, harpy 11->2 (Grenzen 12/8/6/5), Golem-Halo 1562->0,
+isolierte Lichtkanten 6-8,5% -> 0,5-1,2%.
+Kontur-Chroma 0,004/0/0,031/0,196/0,239 (<0,25). Alpha-BBox+Pixel je Frame
+bitgleich, Innen-Albedo-Median 0 Delta, Mittel +0,24..+1,66, 8 Toene.
+Rebake: atlas-combined 4x4 ASTC 7.078.048 B statt 28.311.552 B RGBA8+Mips,
+FNV-Guard gueltig, 27 Sheet-Hashes 0 Abweichung, ASTC live, 0 404/0 JS-Fehler.
+Tests: tsc rc=0, build rc=0, npm test 583 Dateien/6312 gruen. AD: siehe Doku.
