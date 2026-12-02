@@ -209,3 +209,23 @@ Kontaktbogen (6 Waffen × R5/R6/F3), same-scene-Paare, Near-White-6x-Crop,
 6x-Horden-Crop und Regressionsbild liegen als `shots/abnahme/
 m11-vfx-trefferblitz-premult-*.png`; das Urteil steht in
 `~/games/.evidence/m11-render3d-vfx-trefferblitz/ad-urteil-r6.md`.
+
+### Gates (K3-Stand)
+
+| Gate | Wert | Status |
+|---|---|---|
+| `npx tsc --noEmit` | rc=0 | PASS |
+| `npm run build` | rc=0 (dist/render3d/index.html neu) | PASS |
+| `npx vitest run` (voll) | 591 Dateien / **6416 Tests grün**, 1 skip, 0 fail | PASS |
+| Draw-Calls Blitz an/aus (gleiche Szene) | 36/34 … 37/35 (`±2` = Rauschen ohne Blitz) | PASS (+0) |
+| Neue Draw-Calls/Texturen/Meshes | 0 (gleiche InstancedBufferGeometry, 4 Meshes) | PASS |
+| JS-Fehler (Probe + A/B) | `errors: []` in allen Läufen | PASS |
+| Normaler Quad-Pfad unverändert | 0,000 % dunkle Pixel über die ganze Frame-Fläche; Bild additiv | PASS |
+| Near-White-Abdunklung | 0,11–4,72 % der Crop-Pixel, min Δ -113 (Basis 0,00 %) | PASS |
+| AD ≥ 4,0/5 | siehe `ad-urteil-r6.md` | offen |
+
+**Fremddatei (1 Pin, begründet):** `tests/render3d-fx-sprite-filter.test.ts`
+pinnte `blending === AdditiveBlending` für BEIDE Billboard-Meshes. Das
+Quad-Mesh ist per Kartenvertrag jetzt premultiplied; der Pin wurde auf
+`CustomBlending`/`ONE`/`ONE_MINUS_SRC_ALPHA` umgestellt (Ring-Pin bleibt
+additiv). Zeile in `.dispatch/requests.md`.
