@@ -239,3 +239,68 @@ DERSELBEN Szene, 120×120-Ausschnitt um den Einschlag, 5× nearest
 (`shots/abnahme/m11-vfx-trefferblitz-premult-fullframe-6x.png`). Dort ist
 der Ink-Rand als dunkle Kontur um Kern und Strahlen zu sehen (f3 = dieselbe
 Stelle ohne Blitz).
+
+## AD-Abnahme R6 — 3,7/5 FAIL (Grenze 4,0)
+
+Urteil: `~/games/.evidence/m11-render3d-vfx-trefferblitz/ad-urteil-r6.md`
+(R1 3,1 · R2 3,4 · **R6 3,7**). Noten: Lesbarkeit 3,5 · Form 3,0 ·
+Palette 4,5 · harter Abbau 4,5 · storm/lantern auf hellen Körpern 3,0.
+
+**Was der AD bestätigt (mechanisch korrekt):** der strukturelle Defekt ist
+behoben (Rand dunkelt: 0,00 % → 1,4–4,7 % dunkle Pixel, mean Δ -50…-67),
+Palette-SSOT, harter Abbau, +0 Draw-Calls, Tod/Truhe-Regression 0,000 %.
+
+**Was noch fehlt (AD-Befunde):**
+1. **Kern bringt auf Knochen null Information:** maxLuma f0 = f3 = 216,9
+   (Deckel) — der additive candleWhite-Kern ist dort unsichtbar.
+2. **Rand ohne Kern:** 43 % der dunklen Pixel (storm@640) bzw. 49 %
+   (lantern@1280) haben keinen hellen Kern im 3-px-Umfeld → dort liest der
+   Blitz als dunkler Ring ohne Blitz.
+3. **Randbreite subpixelig/schwankend:** 1,0-m-Quad ≈ 55 Bild-px @640,
+   128-px-Tile → 0,43 Bild-px pro Texel; gemessene Randdicke 1–3 px je Waffe.
+
+### R7-Hebel (vom AD benannt, hier mit Zahlen vorbereitet)
+
+AD: „Kern von additivem candleWhite auf premultiplied Waffen-Tint a ≈ 0,5".
+**Wichtig (eigener Befund, vom AD nicht geprüft):** der Waffen-Tint allein
+reicht für genau die Problemfälle NICHT — `storm` = PAL[11] boneLight
+(Luma 218), `lantern` = PAL[13] lanternWhite (Luma 248), also selbst
+near-white; `a=0,5` ergäbe auf Knochen (216,9) nur Δ +1…+15.
+
+**Rezept, das die AD-Gates rechnerisch erfüllt** (Kernfarbe = `mix(tint, ink,
+0,45)`, Kern-Alpha 0,55, rampen-gebunden `0,55·min(1, vFlash/0,75)`):
+
+| Waffe | Kernfarbe-Luma | Ergebnis auf Knochen 216,9 | Δ |
+|---|---|---|---|
+| flail | 92 | 148 | **-69** |
+| ember | 74 | 138 | **-79** |
+| frost | 89 | 146 | **-71** |
+| thorn | 77 | 139 | **-78** |
+| **storm** | 123 | 165 | **-52** |
+| **lantern** | 140 | 175 | **-42** |
+
+Auf dunklem Grund (Luma 40) wird derselbe Kern HELLER (storm 86 → +46):
+der Kern erzeugt damit in beiden Richtungen Kontrast (AD-Gate b: |Δ| ≥ 40
+auf Knochen).
+
+**Rand (Gate a + c):** statt 8-Nachbar-Sampling in Texel-Schritten
+(1 Texel = 0,43 Bild-px) auf eine **Bild-px-Kante** umstellen:
+`aa = fwidth(tex.a)` (Derivative VOR dem vFlash-Branch berechnen,
+`material.extensions.derivatives = true`), `dpx = (0.5 - tex.a)/aa`,
+`rim = step(0, dpx) · (1 - smoothstep(0.4, 1.3, dpx))`. Damit liegt der Rand
+per Definition 1,0–1,3 Bild-px außerhalb der 0,5-Alpha-Kante — bei 640 UND
+1280 gleich breit, und er berührt immer einen Kern (Gate a: „Rand ohne Kern"
+→ ~0 % statt 43/49 %). Der 8er-Nachbar-Block (8 Textur-Samples) entfällt.
+
+**Nicht umgesetzt in diesem Lauf:** Zeitbudget (Run endet ~06:40Z; das
+Rezept braucht Shader-Umbau + neue Probe-Messung + AD-Runde R7 ≈ 50 min).
+Der Branch bleibt auf dem voll belegten R6-Stand (3,7/5), damit die
+Folgelane direkt auf K1/K2 aufsetzen kann — kein ungeprüfter Zwischenstand.
+
+### Karten-Status
+
+- #35625 K0, #35626 K1, #35627 K2: review, Belege vollständig.
+- #35628 K3: **blocked** — AD 3,7/5 (< 4,0), Regressions-A/B und Gates grün.
+- #35629 K4 (Doku + `.lane-done`): **blocked** — `.lane-done` nur bei AD ≥ 4,0.
+- Kein `.lane-done` in diesem Lauf (Briefing-Regel). Branch:
+  `m11-render3d-vfx-trefferblitz-premult`, letzter Commit siehe `git log`.
