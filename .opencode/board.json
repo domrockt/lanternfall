@@ -56162,25 +56162,36 @@
       "id": 34741,
       "title": "m11-render3d-waffen-dauer-mods K0: Probe Dauer-Mods (Vorher-Messung)",
       "description": "scripts/m11-waffen-dauer-probe.mjs: Bind-Pfad 3 Dauern (frost slow/freeze, lantern orbTimeLeft, thorn life) mit/ohne Hourglass L1/L5 messen; Ist-Werte als Tabelle in Lane-Doku, JSON nach ~/games/.evidence. Abnahme: 3 Zeilen Ist-Wert + Datei:Zeile, Probe <=2 Edits, Zeitbox 20 min, keine Produktionsdatei gepatcht.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T00:00:43Z",
           "by": "build",
           "text": "backlog → doing: Probe bauen, Ist-Werte der 3 Dauern aufnehmen (Zeitbox 20 min)."
+        },
+        {
+          "at": "2026-12-02T00:09:18Z",
+          "by": "build",
+          "text": "doing → review: Probe scripts/m11-waffen-dauer-probe.mjs laeuft (Node-Sim-Ticks, ohne flock): alle 3 Dauern ueber Sanduhr L0/L1/L5 bitgleich = Befund bestaetigt. Ist-Tabelle in docs/lanes/m11-render3d-waffen-dauer-mods.md, JSON ~/games/.evidence/m11-render3d-waffen-dauer-mods/vorher.json. Commit a7cb7cfda. Hinweis Supervisor: Skript war nicht Tuning, sondern lief nicht (Node-ESM + extensionslose TS-Imports) — geloest per Resolve-Loader in ~/tmp (NODE_OPTIONS), keine Repo-Aenderung noetig, Datei blieb eingefroren."
         }
       ],
       "created": "2026-12-02T00:00:30Z",
-      "updated": "2026-12-02T00:00:43Z"
+      "updated": "2026-12-02T00:09:18Z"
     },
     {
       "id": 34742,
       "title": "m11-render3d-waffen-dauer-mods K1: frost-Freeze + thorn-Leben via effectiveDuration",
       "description": "simSource.ts: frost slow/freeze und thorn-Projektil-Leben ueber effectiveDuration(base, agg) statt fester Zahlen; Import des Helfers, keine Formelkopie. Bot/combat:false bitgleich (Faktor 1,0). Test tests/m11-waffen-dauer-mods.test.ts pinnt Basis + Hourglass L1/L5 aus PASSIVES.hourglass. Abnahme: tsc + gezielter Test gruen, Bot-Pin bitgleich.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T00:09:18Z",
+          "by": "build",
+          "text": "backlog → doing: Fix frost slow/freeze + thorn life via effectiveDuration."
+        }
+      ],
       "created": "2026-12-02T00:00:30Z",
-      "updated": "2026-12-02T00:00:30Z"
+      "updated": "2026-12-02T00:09:18Z"
     },
     {
       "id": 34743,

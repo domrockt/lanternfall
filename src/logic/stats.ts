@@ -119,8 +119,15 @@ export function effectiveRadius(base: number, agg: AggregateStats): number {
   return safeBase(base, 0) * (1 + bonus / 100);
 }
 
-export function effectiveDuration(base: number, agg: AggregateStats): number {
-  const bonus = pctClamped(agg?.durationPct, STAT_CAPS.durationPct);
+/**
+ * Effektdauer mit Sanduhr-Bonus (`durationPct`).
+ *
+ * `agg` darf fehlen (Bot-/Render-Pfade ohne Spieler-Build): dann gilt Faktor
+ * 1,0, also exakt der Basiswert — dieselbe Semantik, die der Bind-Rebuild fuer
+ * `mode:"bot"`/`combat:false` bitgleich braucht (Lane m11-render3d-waffen-dauer-mods).
+ */
+export function effectiveDuration(base: number, agg?: AggregateStats | null): number {
+  const bonus = pctClamped(agg?.durationPct ?? 0, STAT_CAPS.durationPct);
   return safeBase(base, 0) * (1 + bonus / 100);
 }
 

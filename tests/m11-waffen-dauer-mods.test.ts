@@ -1,0 +1,159 @@
+/**
+ * m11-render3d-waffen-dauer-mods — Dauer-Mods (`effectiveDuration`) im Bind-Pfad.
+ *
+ * Vertrag (Board #34612, Folge der Lane m11-render3d-waffenparitaet-v1):
+ * Sanduhr/Hourglass (`durationPct`) wirkt im Bind-Rebuild auf die drei
+ * v1-Dauerstellen — frost-Slow/-Freeze, lantern-Orbit-Standzeit, thorn-Leben.
+ * Die Zahlen kommen AUSSCHLIESSLICH aus der SSOT:
+ *   - `PASSIVES.hourglass` (perLevel durationPct 10/Stufe),
+ *   - `WEAPONS.frost` (Freeze der Stufe),
+ *   - `THORN_SPEC` / `THORN_STORM_SPEC` (exportierte v1-Projektil-Spec des Bind-Pfads),
+ *   - `EVOLUTION_WEAPONS` (Evo-Tabelle, K3).
+ * Keine Magic-Number: der Erwartungswert ist immer `Basis × (1 + durationPct/100)`.
+ *
+ * Bot-/`combat:false`-Pfade tragen kein Aggregat (`playerAgg = null`) und bleiben
+ * deshalb bitgleich auf dem v1-Basiswert (Faktor genau 1,0).
+ */
+import { describe, expect, it } from "vitest";
+import {
+  createSimBindSource,
+  THORN_SPEC,
+  THORN_STORM_SPEC,
+  type SimBindSource,
+} from "../src/render3d/simSource";
+import { setGameView } from "../src/config";
+import { PASSIVES } from "../src/data/passives";
+import { WEAPONS } from "../src/data/weapons";
+import { EVOLUTION_WEAPONS } from "../src/data/evolution-weapons";
+
+interface BindWeapon {
+  id: string;
+  weaponId: string;
+  damage: number;
+  cooldown: number;
+  count: number;
+  radius: number;
+  duration: number;
+  freeze: number;
+  slow: number;
+  orbTimeLeft: number;
+}
+
+interface BindEnemy {
+  hp: number;
+  slowTimer: number;
+  freezeTimer: number;
+}
+
+interface BindProjectile {
+  active: boolean;
+  visual?: boolean;
+  life: number;
+}
+
+interface Probe {
+  px: number;
+  py: number;
+  entities: BindEnemy[];
+  weapons: BindWeapon[];
+  projectiles: BindProjectile[];
+  spawnAt(id: string, x: number, y: number): void;
+  fireDirectWeapon(w: BindWeapon, behavior: string): number;
+  fireLanternOrbs(w: BindWeapon): number;
+  fireThornFan(w: BindWeapon): number;
+}
+
+const probeOf = (src: SimBindSource): Probe => src as unknown as Probe;
+
+/** Sanduhr-Bonus der SSOT (`durationPct` je Stufe). */
+const hourglassPct = (level: number): number =>
+  PASSIVES.hourglass.levels[level - 1]?.mods.durationPct ?? 0;
+/** Erwarteter Dauer-Faktor ohne Sanduhr / Stufe n. */
+const durationFactor = (level = 0): number => 1 + hourglassPct(level) / 100;
+
+/** Bind-Quelle im Spielermodus mit genau einer Waffe (Stufe 8) + Sanduhr. */
+function playerSource(weaponId: string, hourglassLevel = 0): SimBindSource {
+  setGameView(640, 360, 1);
+  const src = createSimBindSource(101, { combat: "player" });
+  let build = {
+    weapons: [{ id: weaponId, level: 8, timer: 0 }],
+    passives: hourglassLevel > 0 ? [{ id: "hourglass", level: hourglassLevel }] : [],
+  };
+  src.chestRewardTarget = { getBuild: () => build, setBuild: (b) => { build = b; } };
+  src.stepTick(); // Build-Referenz neu → rebuildPlayerWeapons im Kampf-Schritt
+  probeOf(src).entities.length = 0; // Wellen-Gegner raus
+  return src;
+}
+
+function weaponOf(p: Probe, id: string): BindWeapon {
+  const w = p.weapons.find((x) => x.id === id);
+  if (!w) throw new Error(`Waffe ${id} fehlt`);
+  return w;
+}
+
+function frostTimers(hourglassLevel: number): { slow: number; freeze: number } {
+  const p = probeOf(playerSource("frost", hourglassLevel));
+  const w = weaponOf(p, "frost");
+  p.spawnAt("bogzombie", p.px + 20, p.py);
+  const e = p.entities[p.entities.length - 1];
+  e.hp = 1000;
+  p.fireDirectWeapon(w, "frost");
+  return { slow: e.slowTimer, freeze: e.freezeTimer };
+}
+
+function thornLife(id: string, hourglassLevel: number): number {
+  const p = probeOf(playerSource(id, hourglassLevel));
+  for (const q of p.projectiles) q.active = false; // Auto-Schuss des Ticks verwerfen
+  p.fireThornFan(weaponOf(p, id));
+  const shot = p.projectiles.find((q) => q.active && !q.visual);
+  if (!shot) throw new Error(`${id}: kein Projektil`);
+  return shot.life;
+}
+
+describe("K1 frost: Slow + Freeze tragen die Sanduhr (v1 fireFrost)", () => {
+  it("Slow 1,4 s × (1 + durationPct/100), ohne Sanduhr exakt der v1-Wert", () => {
+    const FROST_SLOW_S = 1.4; // v1 fireFrost: e.slowTimer = max(..., 1.4)
+    expect(frostTimers(0).slow).toBe(FROST_SLOW_S);
+    expect(frostTimers(1).slow).toBeCloseTo(FROST_SLOW_S * durationFactor(1), 10);
+    expect(frostTimers(5).slow).toBeCloseTo(FROST_SLOW_S * durationFactor(5), 10);
+  });
+
+  it("Freeze der Stufe (L8 aus WEAPONS.frost) skaliert mit der Sanduhr", () => {
+    const baseFreeze = WEAPONS.frost.levels[7].freeze ?? 0;
+    expect(baseFreeze).toBeGreaterThan(0);
+    expect(frostTimers(0).freeze).toBeCloseTo(baseFreeze, 10);
+    expect(frostTimers(1).freeze).toBeCloseTo(baseFreeze * durationFactor(1), 10);
+    expect(frostTimers(5).freeze).toBeCloseTo(baseFreeze * durationFactor(5), 10);
+  });
+});
+
+describe("K1 thorn: Projektil-Leben traegt die Sanduhr (v1 life: effectiveDuration)", () => {
+  it("thorn 1,2 s × Faktor; thorn_storm 1,5 s × Faktor", () => {
+    expect(thornLife("thorn", 0)).toBeCloseTo(THORN_SPEC.life, 10);
+    expect(thornLife("thorn", 1)).toBeCloseTo(THORN_SPEC.life * durationFactor(1), 10);
+    expect(thornLife("thorn", 5)).toBeCloseTo(THORN_SPEC.life * durationFactor(5), 10);
+    expect(thornLife("thorn_storm", 5)).toBeCloseTo(
+      THORN_STORM_SPEC.life * durationFactor(5),
+      10,
+    );
+  });
+});
+
+describe("K1 Bot/aus bitgleich: ohne Aggregat bleibt Faktor 1,0", () => {
+  it("Bot-frost slowTimer = 1,4 s exakt, Bot-thorn life = 1,2 s exakt", () => {
+    const bot = createSimBindSource(101, { combat: "bot" });
+    const p = probeOf(bot);
+    const frost = weaponOf(p, "eternal_winter"); // Bot baut die 6 Evos
+    p.spawnAt("bogzombie", p.px + 20, p.py);
+    const e = p.entities[p.entities.length - 1];
+    e.hp = 1000;
+    p.fireDirectWeapon(frost, "frost");
+    expect(e.slowTimer).toBe(1.4);
+    expect(e.freezeTimer).toBe(frost.freeze);
+
+    for (const q of p.projectiles) q.active = false;
+    p.fireThornFan(weaponOf(p, "thorn_storm"));
+    const shot = p.projectiles.find((q) => q.active && !q.visual);
+    expect(shot?.life).toBe(THORN_STORM_SPEC.life);
+  });
+});
