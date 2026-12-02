@@ -59504,27 +59504,38 @@
       "id": 36035,
       "title": "m11-render3d-lichtband-warp-stetig K1: Fix in lights.ts lfToonPool (zweite stetige Oktave statt Hash-Jitter)",
       "description": "In src/render3d/lights.ts lfToonPool den lfToonHash(floor(world.xz*3.0))-Jitter durch lfToonNoise(world.xz*1.7+13.7)*0.30 ersetzen; lfToonNoise/lfToonHash bleiben fuer andere Nutzer. Band-Stufen lfToonBand3, Gain, Farben bytegleich. Abnahme: Diff nur Warp-Zeile, tsc rc=0, Grep-Beleg keine tote Funktion, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T05:25:12Z",
           "by": "build",
           "text": "todo → doing: K1 Fix in lfToonPool: zweite stetige Oktave."
+        },
+        {
+          "at": "2026-12-02T05:27:33Z",
+          "by": "build",
+          "text": "doing → review: Commit 5a2381d. Diff nur Warp-Zeile + Kommentar (lights.ts:935-941), lfToonBand3/Gain/Farben bytegleich, lfToonHash bleibt fuer lfToonNoise (4 Treffer), tsc rc=0."
         }
       ],
       "created": "2026-12-02T05:21:48Z",
-      "updated": "2026-12-02T05:25:12Z"
+      "updated": "2026-12-02T05:27:33Z"
     },
     {
       "id": 36036,
       "title": "m11-render3d-lichtband-warp-stetig K2: Nachweis Grenz-Paare -20% + Stetigkeits-Test",
       "description": "Probe erneut: Grenz-Paare <= 2347 (-20% gegen 2934) und max. Sprung je Gitterschritt unter Hash-Amplitude; zweite Differenz unter gepinntem Grenzwert. Neuer Test tests/m11-render3d-lichtband-warp.test.ts: (a) kein lfToonHash(floor(...)) im Warp, (b) Stetigkeitsschranke, (c) Band-Stufen/Gain unveraendert. Abnahme: Probe-JSON vorher/nachher + Test gruen, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T05:27:24Z",
+          "by": "build",
+          "text": "todo → doing: K2 Nachweis Probe + Stetigkeits-Test."
+        }
+      ],
       "created": "2026-12-02T05:21:48Z",
-      "updated": "2026-12-02T05:21:48Z"
+      "updated": "2026-12-02T05:27:24Z"
     },
     {
       "id": 36037,
