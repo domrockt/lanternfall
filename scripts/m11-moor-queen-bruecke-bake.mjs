@@ -352,7 +352,8 @@ window.__bake = async (glbUrl) => {
   }
   lumaBody.sort((a,b)=>a-b);
   const q=(f)=>lumaBody.length? lumaBody[Math.min(lumaBody.length-1, Math.floor(f*lumaBody.length))] : 0;
-  const tLo=q(0.35), tHi=q(0.80);
+  // Robe-Verteilung 20/50/30 (AD-Bake-7: heller Ton muss Moos sein, kein Slate).
+  const tLo=q(0.20), tHi=q(0.70);
   const bboxOf=(d,f)=>bboxes[f*DIRS+d].bbox; // push-Reihenfolge: for f { for d }
   for(let d=0; d<DIRS; d++)for(let f=0; f<FRAMES; f++){
     const b=bboxOf(d,f); if(!b) continue;
@@ -363,19 +364,64 @@ window.__bake = async (glbUrl) => {
       const rel=(y-by)/bh;      // 0 = Krone, 1 = Füsse
       const dark=SL[i]<tLo;
       let pi;
-      // Der Boss-Shader rechnet pow(c,2.2)*light — nur helle Palette-Töne überleben.
-      // Deshalb ist die Robe MONDHELL (Palette 11/10) mit Moos (31/30) nur im
-      // Schatten; sonst ist in-game alles schwarz (v18: Körper-Luma 24 bei Grund 37).
+      // AD-Bake-7, Hebel 1: die Robe ist MOOS (29/30/31 im Verhaeltnis ~20:50:30),
+      // Mondlicht (10/11) bleibt ausschliesslich dem Gesicht — der kalte Slate-
+      // Streifen war vorher 36 % der Körperpixel und las sich als weisser Umhang.
       if(rel<0.075)      pi = 20;              // Kronenzacken: Glut-Gold (emissiv)
       else if(rel<0.105) pi = dark?18:19;      // Kronenband: dunkleres Gold
-      else if(rel<0.235) pi = dark?10:11;      // Gesicht: Mondlicht hell
+      else if(rel<0.235) pi = 11;              // Gesicht: einziger Mondlicht-Ton
       else if(rel<0.31)  pi = dark?2:3;        // Kragen/Hals
-      else if(rel<0.90){                       // Robe: 3 Stufen im Modell-Shading
-        pi = SL[i]<tLo ? 30 : (SL[i]<tHi ? 31 : 10);
+      else if(rel<0.90){                       // Robe: 3 Moos-Stufen (20/50/30)
+        pi = SL[i]<tLo ? 29 : (SL[i]<tHi ? 30 : 31);
       }
       else               pi = SL[i]<tLo?28:29; // Füsse/Saum: dunkel
       IDX2[i]=pi;
     }
+  }
+
+  // Gesicht: 2 Augen (1x2 px Ink) + 1 px Lichtkante darueber -> Blickfang
+  // (AD-Bake-7: "Gesicht ohne Augen = kein Fokus").
+  let eyesSet=0;
+  for(let d=0; d<DIRS; d++)for(let f=0; f<FRAMES; f++){
+    const b=bboxOf(d,f); if(!b) continue;
+    const [bx,by,bw,bh]=b;
+    // Augenreihe: 20 % der Inhaltshoehe; X aus der echten Gesichtsbreite in dieser
+    // Zeile (nicht aus der BBox-Mitte — der Kopf ist schmaler als der Umhang).
+    const ey=by+Math.round(0.165*bh);
+    if(ey>=CELL) continue;
+    let lx=CELL, rx=-1;
+    for(let x=bx; x<bx+bw; x++){ const i=(d*CELL+ey)*W+(f*CELL+x); if(IDX2[i]>=0){ if(x<lx) lx=x; if(x>rx) rx=x; } }
+    if(rx-lx < 4) continue;
+    const span=rx-lx;
+
+    for(const fx of [0.30, 0.68]){
+      const ex=lx+Math.round(fx*span);
+      for(let h=0;h<2;h++){
+        const i=(d*CELL+ey+h)*W+(f*CELL+ex);
+        if(i>=0 && i<totalPx && IDX2[i]>=0){ IDX2[i]=2; eyesSet++; }
+      }
+      const iUp=(d*CELL+(ey-1))*W+(f*CELL+ex);
+      if(iUp>=0 && iUp<totalPx && IDX2[iUp]>=0) IDX2[iUp]=13;
+    }
+  }
+
+  // Speckfilter (AD-Bake-7: "keine 1-px-Komponenten < 3 px, keine Sockel-Leiste"):
+  // opake Pixel mit weniger als 2 opaken 8-Nachbarn fallen weg (2 Durchlaeufe).
+  for(let pass=0; pass<2; pass++){
+    const drop=[];
+    for(let i=0;i<totalPx;i++){
+      if(IDX2[i]<0) continue;
+      const x=i%W, y=Math.floor(i/W);
+      let n=0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        if(!dx&&!dy) continue;
+        const X=x+dx, Y=y+dy;
+        if(X<0||Y<0||X>=W||Y>=albedo.height) continue;
+        if(IDX2[Y*W+X]>=0) n++;
+      }
+      if(n<2) drop.push(i);
+    }
+    for(const i of drop) IDX2[i]=-1;
   }
 
   // 1-px-Ink-Kontur: nur Innenkante der Silhouette, jede Zelle separat.
@@ -395,7 +441,11 @@ window.__bake = async (glbUrl) => {
         }
       }
     }
-    if(border) IDX2[i]=edge;
+    if(border){
+      // 1-px-Rimlight innen an der Rockkante (AD-Bake-7) — nur Robe-Zone, damit
+      // Kopf/Kragen nicht aufgehellt werden.
+      IDX2[i]=edge;
+    }
   }
 
   // Zurückschreiben
@@ -499,7 +549,7 @@ window.__bake = async (glbUrl) => {
     albedo: albedo.toDataURL("image/png"),
     normal: nSmall.toDataURL("image/png"),
     emissive: eSmall.toDataURL("image/png"),
-    bboxes, boxByDir, boxGateOk, frameDiffs, shadeSplit: [tLo,tHi], bodyPx: lumaBody.length, fit, size2: size2.toArray(),
+    bboxes, boxByDir, boxGateOk, frameDiffs, shadeSplit: [tLo,tHi], eyesSet, bodyPx: lumaBody.length, fit, size2: size2.toArray(),
   };
 };
 </script></body></html>`;
@@ -579,6 +629,8 @@ try {
     bodyFill: BODY_FILL,
     baseBand: BASE_BAND,
     frameDiffs: out.frameDiffs,
+    eyesSet: out.eyesSet,
+    shadeSplit: out.shadeSplit,
     modelSizeM: out.size2,
     noise: null,
     bytes,
