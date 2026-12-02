@@ -174,3 +174,14 @@ nicht mehr entsaettigt: Boden-Pool r−b +12,1 % bei **Luma +0,04**. Helligkeit
 also unveraendert (Tor), Chroma der Kanten waermer. Die K4-AD beurteilt, ob
 das als „Boden waermer" stoert.
 
+## K3 — Regression (#36637)
+
+| Pruefung | Ergebnis |
+|---|---|
+| `npx tsc --noEmit` | rc=0 |
+| `npm run build` | rc=0 |
+| `npx vitest run` (volle Suite) | **602 Dateien / 6530 Tests gruen**, 1 skipped |
+| `tests/m11-post-warmsaum-carveout.test.ts` | 10/10 |
+| `tests/render3d-post-*.test.ts` + `m11-look-toon-lichtbaender` + `render3d-boden-post-lichtkreis` | gruen, keine Assertion angepasst |
+| Draw-Calls | 33/34 (vorher 34/34) → **+0** |
+| neuer Fullscreen-Pass | **nein** (Test pinnt genau ein `gl_FragColor`) |
