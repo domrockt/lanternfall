@@ -227,3 +227,20 @@ und `-kante-{640,1280}-4x.png`).
 Keile/Knicks mehr, 1140 px Bild-Diff im Korridor“ und „Schilf-Rim: erledigt … Schattenseite 0,
 Licht/Schatten ≥3×, im 2×-Shot eine erkennbare Mondlicht-Krone ohne Ausreißer nach Weiß“.
 Kontaktbogen 640/1280/4× konsistent, keine Regression in Wasser/Ufer.
+
+### Wiederabnahme im Fortsetzungslauf (2. Quelle, unabhängig von der Probe)
+
+Karten K0/K1/K2/K4 standen nach dem AD-Urteil auf `review`; im Fortsetzungslauf wurden die
+Gates mit einer zweiten Quelle nachgeprüft, bevor sie auf `done` gingen:
+
+- **Tests/Build:** `npm test` 6521 grün (601 Dateien, 1 skipped), `npm run build` rc=0,
+  `npx tsc --noEmit` rc=0 — auf dem committeten Stand (Worktree clean).
+- **K1-Zahlen:** `after-ad4-probe.json` reproduziert die Doku-Werte (`regularFrac` 0,6154/0,6466
+  @640, 0,6323/0,6660 @1280; `devP95` 1,344/1,807 px @640), `determinism2x: true`.
+- **K2-Bild-Diff selbst nachgerechnet** (ImageMagick, `baseline-shore-640` vs `after-ad4-shore-640`,
+  Fenster x142–160/y190–215, max je Zeile): y190 **+37**, y191–194 **+36/35/33/31**,
+  y195–199 **+29/25/22/19/15**, y200–204 **+12/9/6/3/1**, **ab y205 exakt 0**
+  (Fenster x238–256: y196–199 +4/+2/+1/+1, danach exakt 0). Damit ist die Mondseite deutlich
+  ≥ +8 Luma und die Schattenseite 0 (±2) — unabhängig von der Probe bestätigt.
+- **Sicht:** Kontaktbogen zeigt die Dash-Kette VORHER gerade (`||`), NACHHER gebogen/gewachsen;
+  Schilf-10×-Beleg mit heller Krone auf der Mondseite.

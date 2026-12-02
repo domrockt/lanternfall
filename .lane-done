@@ -1,0 +1,16 @@
+Lane m11-render3d-water-pfadkanten-organisch — fertig (K0/K1/K2/K4 done, K3 optional nicht gebaut).
+
+Ziel: organische Mondpfad-Kante + Schilf-Rim mondzugewandt (beide AD-Befunde aus mondpfad/mondpfad-spiegel).
+K1: src/render3d/water.ts MOON_PATH_WOBBLE_* + moonPathEdgeWobbleAt (JS-Spiegel = Shader, kein Zeit-Term):
+    regularFrac 0,717/0,841 -> 0,615/0,647 @640x360; 0,714/0,843 -> 0,632/0,666 @1280x720 (Gate <=0,70).
+    devP95 1,34/1,81 px @640 (Gate <=2 px); Breite -0,78 px, Mitte -0,10 px (Gate +-1). Bild-Diff am sichtbaren
+    Dash: 0 -> 1275 px >2 Luma (AD: "keine Keile/Knicks, 1140 px im Korridor").
+K2: REED_FRAG-Rim aus uLightDir auf Billboard-Achsen, Oben-Gate 0,70-0,94, Gain 0,20, candleWhite, kein neues Mesh.
+    Bild-Diff 640 (Fenster x142-160/y190-215, max/Zeile): oben +37/+36/+35/+33/+31/+29/+25/+22/+19/+15/+12/+9/+6,
+    ab y205 exakt 0 -> Mondseite >= +8 Luma, Schattenseite 0 (+-2). Probe-Saummetrik bleibt verrauscht (dokumentiert).
+Gates: Draw-Calls +0 (reedCount 206 wie Baseline, nur Uniforms), 0 JS-Fehler, 2x bitgleich, Renderer Mesa Intel RPL-S;
+    Tests 6521 gruen (601 Dateien), tsc rc=0, build rc=0, bestehende Wasser-Pins (ufer-w2 10/10, mondpfad 6/6) gruen.
+AD: PASS 4/5 (Runde 4; Fortsetzungslauf-Wiederabnahme: K2-Diff aus Shots selbst nachgerechnet, s. Doku).
+K3 Dash-Jitter: optional, als Resthebel dokumentiert (Commit #36558), kein Blocker.
+Belege: ~/games/.evidence/m11-render3d-water-pfadkanten-organisch/ (baseline/after-k1e/after-k2c/after-ad4 + Shots),
+    shots/abnahme/m11-water-pfadkanten-{kontaktbogen,schilf-10x,schilf-6x,schilf-vergleich-10x}.png.
