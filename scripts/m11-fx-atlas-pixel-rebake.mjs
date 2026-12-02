@@ -953,6 +953,19 @@ export const FX_SOURCE_DIR = join(REPO, "public/v2/fx");
  * (Zweit-/Satelliten-Art; `SIM_EVENT.HIT` und Satelliten rendern prozedural).
  */
 export const FX_NON_ATLAS_SOURCES = Object.freeze({
+  // Lane m11-render3d-vfx-bind-frost-flegel K1/K2: die alten Sticker von
+  // frost/flail bleiben als Dateien liegen (Auftrag), sind aber fuer diese
+  // Waffen durch die gebackenen Rezept-Frames ersetzt (frost-nova/flail-swing,
+  // im Atlas gebunden). Grund der Ablage: Deckungsgleich mit dem Auftrag
+  // "Die Dateien bleiben liegen".
+  "frost-nova-ring-f0": "abgeloester Frost-Sticker (ersetzt durch frost-nova-f0 im Atlas)",
+  "frost-nova-ring-f1": "abgeloester Frost-Sticker (ersetzt durch frost-nova-f1 im Atlas)",
+  "frost-nova-ring-f2": "abgeloester Frost-Sticker (ersetzt durch frost-nova-f2 im Atlas)",
+  "frost-nova-ring-f3": "abgeloester Frost-Sticker (ersetzt durch frost-nova-f3 im Atlas)",
+  "frost-nova-ring-f4": "abgeloester Frost-Sticker (ersetzt durch frost-nova-f4 im Atlas)",
+  "frost-nova-ring-f5": "abgeloester Frost-Sticker (ersetzt durch frost-nova-f5 im Atlas)",
+  "frost-nova-ring-f6": "abgeloester Frost-Sticker (ersetzt durch frost-nova-f6 im Atlas)",
+  "frost-nova-ring-f7": "abgeloester Frost-Sticker (kein Nachfolger: neues Set hat 7 Frames)",
   "flail-schwung-f0": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",
   "flail-schwung-f1": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",
   "flail-schwung-f2": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",

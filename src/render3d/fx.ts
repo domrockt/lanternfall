@@ -64,6 +64,7 @@ import { pxToM } from "../sim/units";
 import { SIM_EVENT, SIM_WEAPON_ID, SIM_WEAPON_ID_BY_ID, type SimEvent, type SimEventHandler, type SimEventRing } from "../sim/events";
 import { chestGlowPhase } from "../sim/systems-chest";
 import { heightNearest } from "./worldfield";
+import { GroundFxLayer, GROUND_FX_ANCHOR_MAX_M, GROUND_FX_BACKSWING_DELAY_S, groundFxHalfExtentM } from "./groundFx";
 import type { WeaponVfxPlan } from "./weaponsVfx";
 import {
   WEAPON_FX_KIND,
@@ -71,6 +72,7 @@ import {
   coreTintTriple,
   weaponVfxCoreTint,
   kuehlChromaTriple,
+  weaponVfxGroundLookup,
   weaponVfxKuehlChroma,
   weaponVfxSpriteModColor,
 } from "./weaponsVfx";
@@ -733,6 +735,18 @@ export interface FxMetrics {
   /** Instanzen, die im letzten `update` wegen des Nutzungs-Caps entfielen. */
   capSkippedQuads: number;
   capSkippedRings: number;
+  /**
+   * Boden-Decals (Lane m11-render3d-vfx-bind-frost-flegel K1): live/dropped,
+   * zuletzt gespawntes Set (1 = frost-nova, 2 = flail-swing), sichtbarer
+   * Radius in px (Gate gegen den Hitbox-SSOT) und Frame-Index.
+   */
+  groundLive: number;
+  groundDropped: number;
+  groundKind: number;
+  groundRadiusPx: number;
+  groundFrame: number;
+  /** Abstand Spawn-Punkt → Decal-Zentrum (m; >0 = Spieleranker gegriffen). */
+  groundCentreDist: number;
 }
 
 /* --- Shader: Billboard-Glows (eine Attribut-Gruppe = ein Draw-Call) --- */
@@ -1213,11 +1227,27 @@ export class FxLayer implements SimEventHandler {
     lodSkippedQuads: 0,
     capSkippedQuads: 0,
     capSkippedRings: 0,
+    groundLive: 0,
+    groundDropped: 0,
+    groundKind: 0,
+    groundRadiusPx: 0,
+    groundFrame: 0,
+    groundCentreDist: 0,
   };
 
   /** Feste Slot-Objekte (Inspektion für Probe/Test — nie neu angelegt). */
   readonly quads: readonly FxQuadSlot[];
   readonly rings: readonly FxRingSlot[];
+  /**
+   * Boden-Decals der Waffen (K1): eigene Gruppe UNTER den Billboards, eigener
+   * Draw-Call (+1 — Gateregel „Draw-Calls/Frame höchstens +2"). Die Textur ist
+   * der bestehende FX-Sprite-Atlas (kein zweiter Upload).
+   */
+  readonly ground = new GroundFxLayer({
+    tileOf: (name) => FX_SPRITE_TILE_BY_NAME.get(name) ?? -1,
+    cols: FX_SPRITE_ATLAS_TILES,
+    rows: FX_SPRITE_ATLAS_ROWS,
+  });
 
   private readonly ring: SimEventRing;
   private readonly levelUpAnchor: { x: number; z: number } | null;
@@ -1269,7 +1299,7 @@ export class FxLayer implements SimEventHandler {
     this.quadMesh = buildQuadMesh(FX_QUAD_CAPACITY);
     this.ringMesh = buildRingMesh(FX_RING_CAPACITY);
     this.spriteAtlas = loadFxSpriteAtlas();
-    this.group.add(this.quadMesh.mesh, this.ringMesh.mesh);
+    this.group.add(this.quadMesh.mesh, this.ringMesh.mesh, this.ground.group);
     scene.add(this.group);
     const quads: FxQuadSlot[] = new Array(FX_QUAD_CAPACITY);
     for (let i = 0; i < FX_QUAD_CAPACITY; i++) {
@@ -1389,7 +1419,16 @@ export class FxLayer implements SimEventHandler {
    * wie in onSimEvent — kein RNG, fixer Salt → bitgleiches Arrangement.
    * Allokationsfrei (Scratch-Triple, Slot-Objekte aus dem Konstruktor).
    */
-  spawnWeaponFx(plan: WeaponVfxPlan, xMeters: number, zMeters: number, seedSalt = 0): void {
+  spawnWeaponFx(plan: WeaponVfxPlan, xMeters: number, zMeters: number, seedSalt = 0, weaponRadiusPx = 0): void {
+    // Boden-Decal-Zweig (Lane m11-render3d-vfx-bind-frost-flegel K1): Frostnova
+    // und Kettenflegel liegen laut Styleguide §5 auf Ebene 2 (Boden-Decals) —
+    // NICHT als additiver Billboard an der Mündung. Der Stufen-Radius kommt
+    // vom Aufrufer (SSOT `BindWeapon.radius`); fehlt er, gilt L8.
+    const groundSpec = plan.ground;
+    if (groundSpec) {
+      this.spawnGroundWeaponFx(plan, xMeters, zMeters, weaponRadiusPx);
+      return;
+    }
     this.weaponColor[0] = plan.r;
     this.weaponColor[1] = plan.g;
     this.weaponColor[2] = plan.b;
@@ -1442,6 +1481,53 @@ export class FxLayer implements SimEventHandler {
       plan.form, plan.variant, tint.sat, tint.hueDeg, kuehlChroma,
       spriteTile, spriteSet?.frames ?? 0, plan.id,
     );
+  }
+
+  /**
+   * Boden-Decal eines Waffen-Plans spawnen (K1/K2). Zentrum ist der
+   * Spieleranker (`levelUpAnchor`, in main.ts je Frame auf `sim.playerX/Z`
+   * gehalten) — der Aufrufer übergibt die Mündung (1 m in Blickrichtung), aus
+   * der hier Blickwinkel UND Zentrum abgeleitet werden. Ohne Anker (Tests,
+   * Zielszene) liegt das Decal am übergebenen Punkt mit Rotation 0.
+   *
+   * `weaponRadiusPx` = Hitbox-Radius der Stufe (SSOT `BindWeapon.radius`);
+   * ohne Wert gilt L8. Der L5-Rückschwung (gespiegelt, 100 ms versetzt) folgt
+   * aus dem SSOT-Stufenbild (count ≥ 2) — kein zweiter Simulationszustand.
+   */
+  private spawnGroundWeaponFx(
+    plan: WeaponVfxPlan, xMeters: number, zMeters: number, weaponRadiusPx: number,
+  ): void {
+    const spec = plan.ground;
+    if (!spec) return;
+    const look = weaponVfxGroundLookup(plan.id, weaponRadiusPx);
+    const half = groundFxHalfExtentM(spec.set.worldRadiusPx, look.radiusPx);
+    let cx = xMeters;
+    let cz = zMeters;
+    let rot = 0;
+    let dist = 0;
+    const a = this.levelUpAnchor;
+    if (a) {
+      const dx = xMeters - a.x;
+      const dz = zMeters - a.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 1e-3 && d <= GROUND_FX_ANCHOR_MAX_M) {
+        cx = a.x;
+        cz = a.z;
+        rot = Math.atan2(dz, dx);
+        dist = d;
+      }
+    }
+    this.metrics.groundCentreDist = dist;
+    this.ground.spawn({
+      x: cx, z: cz, halfExtentM: half, rotationRad: rot, set: spec.set, kick: spec.kick,
+    });
+    // L5-Rückschwung: gleiche Sichel, gespiegelt, 100 ms versetzt (Briefing).
+    if (look.backswing) {
+      this.ground.spawn({
+        x: cx, z: cz, halfExtentM: half, rotationRad: rot, set: spec.set,
+        mirror: true, delayS: GROUND_FX_BACKSWING_DELAY_S,
+      });
+    }
   }
 
   /** Quad-Slot befüllen (Hilfsmethode, auch nur aus onSimEvent). */
@@ -1561,10 +1647,19 @@ export class FxLayer implements SimEventHandler {
     if (!this.spriteReady && this.spriteAtlas?.ready && this.spriteAtlas.texture) {
       this.quadMesh.uniforms.uAtlas.value = this.spriteAtlas.texture;
       this.spriteReady = true;
+      // Boden-Decals hängen am selben Atlas (K1): erst jetzt rendern.
+      this.ground.setAtlasTexture(this.spriteAtlas.texture);
     }
 
     this.updateQuads(dt);
     this.updateRings(dt);
+    // Boden-Decals (K1): eigener Draw-Call, eigene Zeitachse (hold-Ticks).
+    this.ground.update(dt);
+    this.metrics.groundLive = this.ground.metrics.live;
+    this.metrics.groundDropped = this.ground.metrics.dropped;
+    this.metrics.groundKind = this.ground.metrics.kind;
+    this.metrics.groundRadiusPx = this.ground.metrics.radiusPx;
+    this.metrics.groundFrame = this.ground.metrics.frame;
   }
 
   /**

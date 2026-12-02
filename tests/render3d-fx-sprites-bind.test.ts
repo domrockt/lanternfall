@@ -243,7 +243,11 @@ describe("K4.4 — Bindung sitzt auf dem Haupt-Quad, Fallback prozedural", () =>
     // Intensität — Pin hier als Vertrag gegen spätere Rampe-Änderung.
     const ring = new SimEventRing();
     const fx = new FxLayer(new THREE.Scene(), ring);
-    const plan = weaponVfxPlan("frost")!;
+    // Vertragsänderung 2026-12-02 (#34635): frost rendert seit dem VFX-Bind als
+    // Boden-Decal (groundFx.ts) und hat keinen Sprite-Quad mehr — die Rampe des
+    // Sprite-Pfads wird deshalb an der nächsten gebundenen Waffe gepinnt
+    // (ember, 4 Frames); die Assertions sind id-unabhängig (TTL/Rampe/Größe).
+    const plan = weaponVfxPlan("ember")!;
     fx.spawnWeaponFx(plan, 0, 0, 0);
     const dt = 1 / 240;
     fx.update(dt);
