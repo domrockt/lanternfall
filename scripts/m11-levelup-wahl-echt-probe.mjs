@@ -93,6 +93,9 @@ const SNAPSHOT_FN = `() => {
   const rect = overlay.getBoundingClientRect();
   const sx = rect.width / overlay.width;
   const sy = rect.height / overlay.height;
+  // K3c: Panel-Rechtecke sind CONTENT-Pixel (k-fach hochgerastert) — die
+  // Kartenmitte muss mit k in Backing- und dann in Client-Pixel.
+  const k = Math.max(1, Math.min(Math.floor(overlay.width / 1280), Math.floor(overlay.height / 720)));
   return {
     open: lf.levelup.open(),
     tick: lf.simSource.tick ? lf.simSource.tick() : null,
@@ -104,10 +107,10 @@ const SNAPSHOT_FN = `() => {
       name: c.name.text,
       levelText: c.level.text,
       // Kartenmitte in Content-Pixeln -> Client-Koordinaten der Overlay-Canvas
-      cx: rect.left + (c.card.x + c.card.w / 2) * sx,
-      cy: rect.top + (c.card.y + c.card.h / 2) * sy,
+      cx: rect.left + (c.card.x + c.card.w / 2) * k * sx,
+      cy: rect.top + (c.card.y + c.card.h / 2) * k * sy,
     })) : null,
-    scale: { sx, sy },
+    scale: { sx, sy, k },
     frame: vm ? vm.frame : null,
   };
 }`;
@@ -320,6 +323,40 @@ async function main() {
     buildAfter: sig(after640.build),
   };
 
+  // K3c (Reviewer-Befund): Geraete-Standard ?res=native (2560x1600) => k=2.
+  // Ohne /k traf der Klick daneben — hier mit der korrigierten Umrechnung.
+  await page.evaluate(() => window.__lf3d.setResolution(2560, 1600));
+  await sleep(250);
+  const raisedNative = await raiseOneLevel(page);
+  await waitPanelOpen(page);
+  const atNative = await snapshot(page);
+  const cardNative = (atNative.cards ?? [])[1];
+  let closedNative = false;
+  if (cardNative) {
+    await page.mouse.click(cardNative.cx, cardNative.cy);
+    try {
+      await page.waitForFunction(() => window.__lf3d?.levelup?.open() === false, {
+        timeout: WAIT_OPEN_MS, polling: 50,
+      });
+      closedNative = true;
+    } catch { closedNative = false; }
+  }
+  await sleep(250);
+  const afterNative = await snapshot(page);
+  const chosenNative = (atNative.offers ?? [])[1] ?? null;
+  const beforeNative = new Set(sig(atNative.build).split("|").filter(Boolean));
+  const addedNative = sig(afterNative.build).split("|").filter(Boolean).filter((e) => !beforeNative.has(e));
+  result.levelNative = {
+    raised: raisedNative,
+    viewport: { w: atNative.viewport ?? null, scale: atNative.scale, cards: (atNative.cards ?? []).map((c) => ({ i: c.index, name: c.name })) },
+    chosenIndex: 1,
+    chosen: chosenNative,
+    panelClosedAfterInput: closedNative,
+    added: addedNative,
+    appliedMatch: chosenNative ? addedNative.some((e) => e.endsWith(`:${chosenNative.id}:${chosenNative.level}`)) : addedNative.length === 0,
+    buildAfter: sig(afterNative.build),
+  };
+
   const levels = result.levels;
   const distinctPicks = new Set(levels.map((l) => `${l.chosen && l.chosen.id}:${l.chosenIndex}`));
   result.gates = {
@@ -329,7 +366,10 @@ async function main() {
     threeDistinctPicks: distinctPicks.size === 3,
     picksApplied: levels.every((l) => l.build.appliedMatch === true),
     mousePick: levels.some((l) => l.input?.kind === "mouse" && l.panelClosedAfterInput === true)
-      && result.level640.panelClosedAfterInput === true,
+      && result.level640.panelClosedAfterInput === true
+      && result.level640.appliedMatch === true
+      && result.levelNative.panelClosedAfterInput === true
+      && result.levelNative.appliedMatch === true,
     keyboardPick: levels.some((l) => l.input?.kind === "keyboard" && l.panelClosedAfterInput === true),
     worldPausedWhileOpen: levels.every((l) => l.panel.tickDeltaOpen === 0),
     tickResumesAfterPick: levels.every((l) => (l.tickDeltaResume ?? 0) > 0),

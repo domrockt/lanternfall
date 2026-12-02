@@ -64,6 +64,7 @@ keyboardPick            true*   (*dito: schliesst, ohne Grant)
 | K4 | `cefbbd059` | `tests/render3d-levelup-wahl-echt.test.ts` | 19 Pins (a)–(e) siehe unten (+ 1 Pin für gestaute Level-Ups in K3b → 20). |
 | K5 | `ded966ea7` | `scripts/m11-levelup-wahl-echt-probe.mjs` | Probe + Abnahme-Shots. |
 | K3b | `a7857d4a8` | `hud.ts`/`main.ts`/Test | Nachzug: mehrere Stufen in EINEM Tick (Truhen-/Boss-XP) wurden sonst auf ein Panel reduziert — `begin()` staut jetzt (`backlog`), `resume()` eröffnet die nächste Stufe mit dem **dann** aktuellen Build (v1 `pendingLevelUps`-Kette). |
+| K3c | `71c5ee522` | `hud.ts`/`main.ts`/Test | **Reviewer-FAIL behoben**: `levelupCardIndexAtClient(clientX, clientY, rect, canvasW, canvasH)` rechnet Client → Backing → **Content** (`/k`). Vorher wurden Backing-Pixel gegen Content-Rechtecke geprüft: bei `?res=native` (2560×1600, k=2) traf der Klick daneben, die Dim-Fläche links lieferte 0/1 — also falsches Angebot im Build. Zusätzlich: `begin()` öffnet bei leeren Angeboten (alles gemaxt + alle Evolutionen angenommen) **kein** Panel (vorher 20 s Weltstillstand ohne Wahl), ViewModel-Guard für >3 Angebote, `pointerdown` nur Primärtaste/erster Finger. |
 
 **Vertragsänderung (begründet):** zwei Rohtext-Pins erwarteten
 `levelupFeed.fields(sim.time, …)` (`tests/render3d-hud-levelup-panel.test.ts`,
@@ -86,9 +87,18 @@ hud-levelup-panel-Semantik, anschluss-Fan-out) blieben unverändert grün.
 | L3 | Taste `2` | Index 1 `flail 3` | `flail 2` → `flail 3` | ja | 0 | 42 / 0,7 s |
 | L4 | **Maus** Kartenmitte (818, 383) | Index 2 `heart 1` | `+ p:heart:1` | ja | 0 | 42 / 0,7 s |
 | L5 | **Maus** 640×360 Karte 2 | Index 1 `ember 1` (NEU) | `+ w:ember:1` | ja | — | — |
+| L6 | **Maus** native 2560×1600 (**k=2**) Karte 2 | Index 1 `whetstone 1` (NEU) | `+ p:whetstone:1` | ja | — | — |
 
 `gewaehlt == angewendet` in allen Fällen; `noGrantBeforeChoice` = wahr
 (Build bei offenem Panel unverändert — der Grant wartet auf die Wahl).
+
+**K3c-Korrektur (Reviewer):** Der erste k=2-Lauf war ein Fehlalarm — Probe und
+Handler rechneten beide um Faktor k daneben und stimmten deshalb überein. Nach dem
+Fix (`/k` in `levelupCardIndexAtClient`) misst die Probe den **echten** Gerätestandard
+`?res=native`: Klick auf die sichtbare Kartenmitte (Content 640×423 → Client) wählt
+Index 1 `whetstone`, Panel schließt, Build `+ p:whetstone:1`. Die Probe rechnet die
+Kartenmitte jetzt als `content × k × css-Skala`; 4 Unit-Fälle pinnen die Umrechnung
+(CSS == Backing, halbiertes CSS, versetzter Rahmen, k=1).
 
 **Timeout-Fallback live** (`~/games/.evidence/…/timeout-fallback.json`): ohne
 Eingabe schließt das Panel nach 21,7 s Wanduhr, `resolution {index: 0,
@@ -115,8 +125,8 @@ pick 0 `flail 1→2` → **Panel L3** (3 Angebote, Build zeigt schon flail 2) �
 
 ## Tests / Build
 
-- `npx vitest run tests/render3d-levelup-wahl-echt.test.ts` → 20/20 grün
-- `npm test` → 541 Dateien / 5834 Tests grün
+- `npx vitest run tests/render3d-levelup-wahl-echt.test.ts` → 25/25 grün
+- `npm test` → 541 Dateien / 5839 Tests grün
 - `npm run build` (tsc --noEmit + vite build) → rc=0
 - `npx tsc --noEmit` → rc=0
 
@@ -124,8 +134,9 @@ pick 0 `flail 1→2` → **Panel L3** (3 Angebote, Build zeigt schon flail 2) �
 
 1. **Touch auf dem Gerät** ist über `pointerdown` mitgedeckt (Playwright-Maus
    erzeugt denselben Pointer-Pfad), aber nicht auf dem Redmi Pad gemessen —
-   Gerätebeleg (`device-bridge`) steht aus; die Koordinatenrechnung ist
-   auflösungsunabhängig über `hudContentScaleStep`.
+   Gerätebeleg (`device-bridge`) steht aus. Die Koordinatenrechnung ist seit K3c
+   auflösungsunabhängig **belegt** (k=1 und k=2 in Unit-Tests + Live-Probe), nicht
+   nur behauptet.
 2. **Panel-Uhr vs. Sim-Zeit:** `elapsed_s` im Panel zählt jetzt Render-Zeit
    (vorher Sim-Zeit). Im laufenden Spiel sind beide ~gleich; nur bei stehender
    Sim (Panel offen) ist das der gewollte Unterschied. Kein Pin auf den Zahlenwert.
@@ -133,6 +144,13 @@ pick 0 `flail 1→2` → **Panel L3** (3 Angebote, Build zeigt schon flail 2) �
    (Sofort-Grant ist dort gelaufen) — bewusst unverändert (Bitgleich-Pflicht).
    Sollte der Bot optisch „wählen", wäre das eine eigene Karte (Panel im
    Bot-Modus ausblenden oder auf die Grant-Offers umstellen).
-4. `scripts/m11-levelup-wahl-echt-probe.mjs` brauchte drei kleine Stand-Fixes
-   (PIL → ImageMagick, Klick-Timing-Instrumentierung); danach eingefroren.
+4. `scripts/m11-levelup-wahl-echt-probe.mjs` brauchte mehrere kleine Stand-Fixes
+   (PIL → ImageMagick, Klick-Timing, k-korrekte Kartenmitte); danach eingefroren.
+5. `LevelupPanelFeed.reset()` wird im Entry nicht aufgerufen — dieser Spike hat
+   keinen Restart-/Szenenwechsel-Pfad (nur Reload). Ein künftiger Run-Neustart im
+   selben Renderer MUSS `levelupFeed.reset()` rufen, sonst bliebe ein offenes
+   Panel (und damit die Pause) stehen. Pause hält ohnehin höchstens 20 s
+   (Timeout → Angebot 0), ein dauerhafter Stillstand ist ausgeschlossen.
+6. Trefferfläche = Kartenrechteck; die oberste Pixelzeile des Icon-Slots liegt
+   1 px über der Kartenoberkante und ist nicht klickbar (kosmetisch, 1 px).
 
