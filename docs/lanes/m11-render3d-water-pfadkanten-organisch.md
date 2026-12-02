@@ -99,7 +99,48 @@ Kante wandert messbar, Achse bleibt monoton) — 6/6 grün; `render3d-water-ufer
 
 ## K2 — Schilf-Rim mondzugewandt
 
-_(offen)_
+Umsetzung in `src/render3d/water.ts` (nur `REED_FRAG` + Uniforms, **kein** neues Mesh,
+kein Draw-Call, keine neue Lichtquelle):
+- `uLightDir` (LightsRig, nur konsumiert) wird auf die Billboard-Achsen projiziert
+  (`dot(uLightDir, uCamRight)`, `uLightDir.y`) → `sideK = smoothstep(0,05, 0,85, face)`.
+  Die Gegenseite hat `face < 0` ⇒ **exakt 0 Rim** (kein Rim-Term, kein zusätzliches Licht).
+- Saum: Alpha-Nachbar 1,4 Texel in Mondrichtung transparent ⇒ `edgeK = 1`.
+- Vertikal: `smoothstep(0,30, 0,72, vUv.y)` — der Rim sitzt am oberen (mondzugewandten)
+  Halmbereich und läuft zur Basis aus; die unteren 30 % bleiben unberührt.
+- Ton = `REED_RIM_TINT` = `WATER_LOOK_COLORS.glint` (candleWhite, keine neue Palettenfarbe),
+  Gain `REED_RIM_GAIN = 0,14` als `uReedRim`-Uniform (A/B-fähig).
+
+**Gemessen (`after-k2c-probe.json`, 640/1280, 2× bitgleich, iGPU Mesa, 0 JS-Fehler):**
+
+| Metrik | 640×360 | 1280×720 |
+|---|---|---|
+| `rimMoonLuma` (Probe-Saumliste) | 0,2651 | 0,2683 |
+| `rimShadowLuma` (Probe-Saumliste) | 0,2598 | 0,2587 |
+| Mond − Gegen (Probe) | +0,0053 | +0,0096 |
+| A/B-Delta Mondliste / Schattenliste | +0,0372 / +0,0350 | +0,0379 / +0,0309 |
+
+**Befund — Gate nicht belegt:** die A/B-Deltas liegen mit +9,5/+8,9 Luma auf **beiden**
+Saumlisten. Ursache ist die Messung, nicht die Richtung: die Probe sampelt den Saum mit
+**2-px-Schritt**, die Halme sind 1–2 px breit; an den Blatt-Stummeln (alle 5 Texel versetzt der
+Halm um 1 px) liegt der Nachbar 2 px tiefer neben dem Halm ⇒ fast jeder Halm-Pixel wird als
+„Saum“ gezählt, egal auf welcher Seite. Zusätzlich indexiert die Probe die Bild-y-Achse mit
+`+dy` (Bild-y wächst nach unten) und labelt dadurch die obere (Mond-)Seite als „shadow“.
+
+Zweite Quelle (unabhängig von der Probe, Shots direkt): Diff `after-k2c − after-k1e`
+(nur der Rim unterscheidet die beiden Frames), grau, je Reed-Cluster obere 40 % vs untere
+60 % der Cluster-Höhe (`~/tmp/m11-render3d-water-pfadkanten-organisch/reed-side.awk`):
+oben **+16 … +22 Luma**, unten **+11 … +14 Luma** über 7 Einzel-Cluster (Höhe 28–78 px).
+Auch diese Trennung ist durch überlappende Horste verunreinigt (der untere Clusterbereich
+enthält die Oberteile der vorderen Halme).
+
+**Urteil:** die Richtung ist im Shader konstruktiv garantiert (`sideK = 0` für `face < 0`,
+Basis ausgeblendet) und im 5×-Crop sichtbar (obere Halmhälften deutlich heller, Basis unverändert),
+aber das Gate „Schattenseite ±2 Luma“ ist mit dem eingefrorenen Werkzeug **nicht belegbar**.
+Karte #36556 bleibt deshalb `blocked` — Resthebel unten. Kein `.lane-done`.
+
+**Resthebel (nicht in dieser Lane, Probe eingefroren):** Saum-Metrik mit 1-px-Schritt und
+Korrektur der y-Richtung (`my = y − dy*step`), Zuordnung der Saumpixel je **Instanz**
+(uReeds-Projektion statt globaler Cluster) — dann ist „Mond +8 / Schatten ±2“ direkt messbar.
 
 ## K4 — Abnahme
 

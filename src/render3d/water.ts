@@ -289,6 +289,22 @@ export function moonPathLatSoftAt(latK: number): number {
 }
 
 /**
+ * Schilf-Rim mondzugewandt (K2 dieser Lane, AD-R1/R3-Befund „Schilf hat keinen
+ * gerichteten Rim, obwohl die Lichtrichtung im Material bekannt ist“): der Saum
+ * auf der mondzugewandten Silhouettenseite wird Richtung Mondlicht-Ton gemischt.
+ * Richtung = uLightDir (LightsRig, nur konsumiert) projiziert auf die
+ * Billboard-Achsen (camRight, Welt-Hoch) — KEINE neue Lichtquelle, kein
+ * zusätzlicher Draw-Call. Die Gegenseite bleibt unangetastet (smoothstep-
+ * Unterkante REED_RIM_SIDE_LO), der Schatten bleibt Schatten.
+ * SSOT für Shader-Uniform und Test-Pin.
+ */
+export const REED_RIM_GAIN = 0.14;
+export const REED_RIM_SIDE_LO = 0.05;
+export const REED_RIM_SIDE_HI = 0.85;
+/** Rim-Ton = Glanzfarbe des Mondpfads (candleWhite) — keine neue Palettenfarbe. */
+export const REED_RIM_TINT = WATER_LOOK_COLORS.glint;
+
+/**
  * Organische Pfadkante (K1 dieser Lane, AD-R3-Befund „Kanten laufen als gerade
  * Linien, das Wasser liest als gestanzt“): deterministische Wellen-Auslenkung
  * der Pfad-KANTE um 1–2 px. Der Shift wirkt nur am Rand (`edgeGate` → 0 an der
@@ -1463,18 +1479,40 @@ varying vec2 vUv;
 varying vec3 vWorld;
 uniform sampler2D uReedTex;
 uniform vec3 uCamPos;
+uniform vec3 uCamRight;
 uniform vec3 uFog;
 uniform vec3 uMist;
+uniform vec3 uLightDir;
+uniform vec3 uReedRimCol;
+uniform float uReedRim;
 uniform float uTime;
 void main() {
   vec4 c = texture2D(uReedTex, vUv);
   if (c.a < 0.5) discard;
+  vec3 col = c.rgb;
+  // K2 (Lane m11-render3d-water-pfadkanten-organisch): gerichteter Saum auf der
+  // MONDZUGEWANDTEN Seite. Richtung = Material-Lichtrichtung (uLightDir, von
+  // lights.ts konsumiert) projiziert auf die Billboard-Achsen — keine neue
+  // Lichtquelle, kein zusätzlicher Draw-Call. Der Saum liegt am Silhouetten-
+  // rand in Mondrichtung (Alpha-Nachbar transparent) und wird nach oben
+  // gewichtet; die Gegenseite bleibt unverändert (smoothstep-Unterkante).
+  // vUv.y kommt aus dem Vertex-Shader als Höhe über der Basis (uv.y * iMeta.x),
+  // also vUv.y = 1 an der Halmspitze — "mondzugewandt" (oben) = +y.
+  vec2 rd = vec2(dot(uLightDir, uCamRight), uLightDir.y);
+  rd /= max(length(rd), 1e-4);
+  vec2 rel = vec2((vUv.x - 0.5) * 0.55, vUv.y - 0.5);
+  float face = dot(normalize(rel + vec2(1e-4, 1e-4)), rd);
+  float sideK = smoothstep(${REED_RIM_SIDE_LO.toFixed(2)}, ${REED_RIM_SIDE_HI.toFixed(2)}, face);
+  vec4 cN = texture2D(uReedTex, vUv + rd * vec2(1.0 / 16.0, 1.0 / 24.0) * 1.4);
+  float edgeK = cN.a < 0.5 ? 1.0 : 0.0;
+  float rim = sideK * (0.45 + 0.55 * edgeK) * smoothstep(0.30, 0.72, vUv.y);
+  col = mix(col, uReedRimCol, rim * uReedRim);
   // Distanznebel + Bodennebel wie Wasser-Shader (§6.2) — gleiche Kurve/Uniforme.
   float dist = length(vWorld - uCamPos);
   float fog = clamp((dist - 20.0) / 180.0, 0.0, 1.0);
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.22;
-  vec3 col = mix(mix(c.rgb, uMist, mist), uFog, fog);
+  col = mix(mix(col, uMist, mist), uFog, fog);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -1487,6 +1525,11 @@ export function buildReedMesh(
   reeds: ReedInstance[],
   tex: THREE.DataTexture,
   uniforms: WaterUniforms,
+  rim?: {
+    gain: { value: number };
+    col: { value: THREE.Vector3 };
+    lightDir: { value: THREE.Vector3 };
+  },
 ): THREE.Mesh {
   const instCount = reeds.length;
   const geo = new THREE.InstancedBufferGeometry();
@@ -1521,6 +1564,10 @@ export function buildReedMesh(
       uFog: uniforms.uFog,
       uMist: uniforms.uMist,
       uTime: uniforms.uTime,
+      // K2: gerichteter Rim mondzugewandt (Richtung/Farbe/Gain vom Aufrufer).
+      uLightDir: rim ? rim.lightDir : { value: new THREE.Vector3(-0.8, 0.3, -0.52).normalize() },
+      uReedRim: rim ? rim.gain : { value: 0 },
+      uReedRimCol: rim ? rim.col : { value: new THREE.Vector3(0.95, 0.93, 0.85) },
     },
     side: THREE.DoubleSide,
   });
@@ -2025,6 +2072,9 @@ export class WaterSurface {
     value: Array.from({ length: REED_MIRROR_MAX }, () => new THREE.Vector4(0, 0, 0, 0)),
   };
   readonly uReedCount = { value: 0 };
+  /** Schilf-Rim mondzugewandt (K2 dieser Lane): Gain + Ton (Palette, keine Neu-Farbe). */
+  readonly uReedRim = { value: REED_RIM_GAIN };
+  readonly uReedRimCol = { value: palVec(REED_RIM_TINT) };
   /** Mondpfad-Dash-Kette (K3 dieser Lane): gepackt aus MOON_DASH_PARAMS. */
   readonly uDashA = { value: new THREE.Vector4(MOON_DASH_PARAMS.lenK, MOON_DASH_PARAMS.stepK, MOON_DASH_PARAMS.jitter, MOON_DASH_PARAMS.soft) };
   readonly uDashB = { value: new THREE.Vector4(MOON_DASH_PARAMS.fillCenter, MOON_DASH_PARAMS.fillFar, MOON_DASH_PARAMS.drift, MOON_DASH_PARAMS.gain) };
@@ -2080,7 +2130,11 @@ export class WaterSurface {
     this.reedCount = reeds.length;
     if (reeds.length > 0) {
       this.reedTex = makeReedTexture();
-      this.reedMesh = buildReedMesh(reeds, this.reedTex, this.uniforms);
+      this.reedMesh = buildReedMesh(reeds, this.reedTex, this.uniforms, {
+        gain: this.uReedRim,
+        col: this.uReedRimCol,
+        lightDir: this.uLightDir,
+      });
     } else {
       this.reedTex = null;
       this.reedMesh = null;
