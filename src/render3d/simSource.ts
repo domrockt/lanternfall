@@ -46,6 +46,7 @@ import {
 import { advanceSpawnBudget, elitePackCount, pickEnemy, ringSpawnOffsets } from "../sim/systems-waves";
 import { dawnFinished, enemyHpScale, enemySpeedScale, maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
 import { EVOLUTIONS } from "../data/evolutions";
+import { EVOLUTION_WEAPONS } from "../data/evolution-weapons";
 import { PASSIVES } from "../data/passives";
 import { WEAPONS } from "../data/weapons";
 import { CHARACTERS } from "../data/characters";
@@ -53,9 +54,11 @@ import {
   aggregateMods,
   effectiveCooldown,
   effectiveDamage,
+  effectiveDuration,
   effectivePickupRadius,
   effectiveRadius,
   weaponLevel,
+  type AggregateStats,
 } from "../logic/stats";
 import {
   BOSS_FOCUS_RADIUS_PX,
@@ -251,7 +254,7 @@ const THORN_PROJECTILE_RADIUS_PX = 4;
 const EMBER_VIEW_MARGIN = 1.1;
 
 /** thorn-Projektil-Spezifikation aus der v1 (kein Homing, Leben 1,2 s, r 4 px). */
-const THORN_SPEC = Object.freeze({
+export const THORN_SPEC = Object.freeze({
   homing: false,
   life: THORN_PROJECTILE_LIFE_S,
   radius: THORN_PROJECTILE_RADIUS_PX,
@@ -261,7 +264,7 @@ const THORN_SPEC = Object.freeze({
  * thorn_storm (Evo) aus v1 `CombatSystem.fireThornStorm`: Leben 1,5 s,
  * Trefferradius 5 px, Pierce 999 (Dornenkranz durchschlaegt alles).
  */
-const THORN_STORM_SPEC = Object.freeze({
+export const THORN_STORM_SPEC = Object.freeze({
   homing: false,
   life: 1.5,
   radius: 5,
@@ -808,6 +811,13 @@ export class SimBindSource implements SimSource {
   private playerBuild: ProgressionBuild | null = null;
   /** Zuletzt abgeleitete Build-Referenz (Builds sind immutable → Ref-Vergleich). */
   private lastPlayerBuildRef: ProgressionBuild | null = null;
+  /**
+   * Aggregat des Spieler-Builds (CHARAKTER.mods + Passiv-Mods), wie es
+   * `rebuildPlayerWeapons` ableitet — Quelle fuer die DAUER-Mods
+   * (`effectiveDuration`: Sanduhr/Hourglass). Bot/aus: null → Faktor 1,0
+   * (bitgleich, dort gibt es keinen Spieler-Build).
+   */
+  private playerAgg: AggregateStats | null = null;
   /** Feuertimer je Slot-Id — ein Rebuild darf keinen Sofortschuss auslösen. */
   private readonly playerSlotTimers = new Map<string, number>();
   /** lantern-Orbit je Slot-Id (Standzeit/Schaden/Radius/Treffer-Cooldowns). */
@@ -1523,6 +1533,7 @@ export class SimBindSource implements SimSource {
       (p) => PASSIVES[p.id as PassiveId]?.levels[p.level - 1]?.mods ?? {},
     );
     const agg = aggregateMods([charMods, ...passiveMods]);
+    this.playerAgg = agg;
     for (const w of this.weapons) {
       this.playerSlotTimers.set(w.id, w.timer);
       // lantern: laufende Lichter ueber den Rebuild retten (v1 behaelt den
@@ -1545,12 +1556,18 @@ export class SimBindSource implements SimSource {
     for (const slot of build.weapons) {
       const evo = EVOLUTIONS.find((e) => e.id === slot.id);
       const weaponId = evo?.baseWeapon ?? slot.id;
-      const def = (WEAPONS as Record<string, WeaponDef | undefined>)[weaponId];
+      // v1-Evo-Tabelle (src/data/evolution-weapons.ts): eine Evolution fuehrt
+      // EIGENE Stufenwerte (z. B. thorn_storm L8 damage 52/count 18), nicht die
+      // Basiswaffe auf L8. `weaponId` bleibt bewusst die BASIS — daran haengen
+      // Behavior-Dispatch (fireWeapon) und der Projektil-Turn-Rate-Vertrag.
+      const def =
+        (EVOLUTION_WEAPONS as Record<string, WeaponDef | undefined>)[slot.id]
+        ?? (WEAPONS as Record<string, WeaponDef | undefined>)[weaponId];
       if (!def) continue; // unbekannte Id: kein erfundener Slot
       const l = weaponLevel(def, slot.level);
       this.weapons.push({
         id: slot.id,
-        weaponId: def.id,
+        weaponId, // BASIS-Id (Behavior-Dispatch/Turn-Rate), nie die Evo-Id
         damage: effectiveDamage(l.damage, agg),
         cooldown: effectiveCooldown(l.cooldown, agg),
         count: l.count ?? 1,
@@ -1559,7 +1576,9 @@ export class SimBindSource implements SimSource {
         pierce: l.pierce ?? 0,
         knockback: l.knockback ?? 0,
         slow: l.slow ?? 0,
-        freeze: l.freeze ?? 0,
+        // Freeze ist eine DAUER (v1 fireFrost: effectiveDuration(stats.freeze, agg)),
+        // kein Faktor — deshalb hier skaliert, nicht in hitEnemyDirect.
+        freeze: effectiveDuration(l.freeze ?? 0, agg),
         chain: l.chain ?? 0,
         duration: l.duration ?? 0,
         timer: this.playerSlotTimers.get(slot.id) ?? 0,
@@ -1962,7 +1981,9 @@ export class SimBindSource implements SimSource {
    */
   private fireLanternOrbs(w: BindWeapon): number {
     if (!w.orbHits) w.orbHits = new Map();
-    w.orbTimeLeft = w.duration > 0 ? w.duration : 0;
+    // v1 fireLantern: `state.orbTimeLeft = effectiveDuration(stats.duration, ctx.agg)`
+    // — Standzeit traegt die Sanduhr. Ohne Aggregat (Bot/aus) Faktor 1,0 = Basis.
+    w.orbTimeLeft = effectiveDuration(w.duration, this.playerAgg);
     w.orbDamage = w.damage;
     w.orbRadius = w.radius;
     return 1;
@@ -2072,7 +2093,9 @@ export class SimBindSource implements SimSource {
     }
     if (w.slow > 0) {
       e.slowFactor = Math.max(e.slowFactor, w.slow);
-      e.slowTimer = Math.max(e.slowTimer, FROST_SLOW_TIME_S);
+      // Dauer-Mod (Sanduhr) auf die v1-Slow-Zeit: 1,4 s × (1 + durationPct/100).
+      // Kein Aggregat (Bot/aus) → Faktor 1,0 = der v1-Wert bitgleich.
+      e.slowTimer = Math.max(e.slowTimer, effectiveDuration(FROST_SLOW_TIME_S, this.playerAgg));
     }
     if (w.freeze > 0) e.freezeTimer = Math.max(e.freezeTimer, w.freeze);
   }
@@ -2204,7 +2227,9 @@ export class SimBindSource implements SimSource {
     p.y = this.py;
     p.vx = Math.cos(angle) * w.speed;
     p.vy = Math.sin(angle) * w.speed;
-    p.life = spec ? spec.life : PROJECTILE_LIFE_S;
+    // thorn/thorn_storm: Leben ist eine DAUER (v1 life: effectiveDuration(1.2, agg));
+    // ember hat keine Spec → fester Projektil-Lebenswert, unveraendert.
+    p.life = spec ? effectiveDuration(spec.life, this.playerAgg) : PROJECTILE_LIFE_S;
     p.radius = spec ? spec.radius : w.radius;
     p.damage = w.damage;
     p.pierce = w.pierce;

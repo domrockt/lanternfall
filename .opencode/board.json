@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34766,
+  "next": 34832,
   "cards": [
     {
       "id": 1,
@@ -56245,6 +56245,156 @@
       "notes": [],
       "created": "2026-12-01T21:18:19Z",
       "updated": "2026-12-01T21:18:19Z"
+    },
+    {
+      "id": 34826,
+      "title": "m11-render3d-waffen-dauer-mods K0: Probe Dauer-Mods (Vorher-Messung)",
+      "description": "scripts/m11-waffen-dauer-probe.mjs: Bind-Pfad 3 Dauern (frost slow/freeze, lantern orbTimeLeft, thorn life) mit/ohne Hourglass L1/L5 messen; Ist-Werte als Tabelle in Lane-Doku, JSON nach ~/games/.evidence. Abnahme: 3 Zeilen Ist-Wert + Datei:Zeile, Probe <=2 Edits, Zeitbox 20 min, keine Produktionsdatei gepatcht.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T00:00:43Z",
+          "by": "build",
+          "text": "backlog → doing: Probe bauen, Ist-Werte der 3 Dauern aufnehmen (Zeitbox 20 min)."
+        },
+        {
+          "at": "2026-12-02T00:09:18Z",
+          "by": "build",
+          "text": "doing → review: Probe scripts/m11-waffen-dauer-probe.mjs laeuft (Node-Sim-Ticks, ohne flock): alle 3 Dauern ueber Sanduhr L0/L1/L5 bitgleich = Befund bestaetigt. Ist-Tabelle in docs/lanes/m11-render3d-waffen-dauer-mods.md, JSON ~/games/.evidence/m11-render3d-waffen-dauer-mods/vorher.json. Commit a7cb7cfda. Hinweis Supervisor: Skript war nicht Tuning, sondern lief nicht (Node-ESM + extensionslose TS-Imports) — geloest per Resolve-Loader in ~/tmp (NODE_OPTIONS), keine Repo-Aenderung noetig, Datei blieb eingefroren."
+        },
+        {
+          "at": "2026-12-02T00:20:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34741, Merge branch m11-render3d-waffen-dauer-mods"
+        }
+      ],
+      "created": "2026-12-02T00:00:30Z",
+      "updated": "2026-12-02T00:09:18Z"
+    },
+    {
+      "id": 34827,
+      "title": "m11-render3d-waffen-dauer-mods K1: frost-Freeze + thorn-Leben via effectiveDuration",
+      "description": "simSource.ts: frost slow/freeze und thorn-Projektil-Leben ueber effectiveDuration(base, agg) statt fester Zahlen; Import des Helfers, keine Formelkopie. Bot/combat:false bitgleich (Faktor 1,0). Test tests/m11-waffen-dauer-mods.test.ts pinnt Basis + Hourglass L1/L5 aus PASSIVES.hourglass. Abnahme: tsc + gezielter Test gruen, Bot-Pin bitgleich.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T00:09:18Z",
+          "by": "build",
+          "text": "backlog → doing: Fix frost slow/freeze + thorn life via effectiveDuration."
+        },
+        {
+          "at": "2026-12-02T00:11:16Z",
+          "by": "build",
+          "text": "doing → review: Fix in simSource.ts: playerAgg-Feld (Aggregat aus rebuildPlayerWeapons), frost slow via effectiveDuration(FROST_SLOW_TIME_S, playerAgg), frost freeze beim Rebuild effektiv, thorn/thorn_storm Projektil-leben via effectiveDuration(spec.life, playerAgg). stats.ts: effectiveDuration akzeptiert fehlendes Aggregat (Faktor 1,0). Tests 4 gruen (L0/L1/L5, Bot bitgleich), Paritaets-Test 25/25 gruen. Commit 6eaf6face."
+        },
+        {
+          "at": "2026-12-02T00:20:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34742, Merge branch m11-render3d-waffen-dauer-mods"
+        }
+      ],
+      "created": "2026-12-02T00:00:30Z",
+      "updated": "2026-12-02T00:11:16Z"
+    },
+    {
+      "id": 34828,
+      "title": "m11-render3d-waffen-dauer-mods K2: lantern-Orbit-Standzeit via effectiveDuration",
+      "description": "simSource.ts fireLanternOrbs: orbTimeLeft = effectiveDuration(duration, agg); Orbit-Zustand ueberlebt Build-Rebuild (playerOrbState-Vertrag der Vorlane). Test pinnt duration ohne/mit Hourglass und Rebuild-Erhalt. Abnahme: tsc + Tests gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T00:11:16Z",
+          "by": "build",
+          "text": "backlog → doing: lantern orbTimeLeft via effectiveDuration, Rebuild-Erhalt pinnen."
+        },
+        {
+          "at": "2026-12-02T00:11:49Z",
+          "by": "build",
+          "text": "doing → review: fireLanternOrbs: orbTimeLeft = effectiveDuration(w.duration, playerAgg). Tests 6 gruen, inkl. Rebuild-Erhalt (Rest-Standzeit ueberlebt Rebuild, kein Reset/Erloeschen). Commit d3bd2d677."
+        },
+        {
+          "at": "2026-12-02T00:20:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34743, Merge branch m11-render3d-waffen-dauer-mods"
+        }
+      ],
+      "created": "2026-12-02T00:00:30Z",
+      "updated": "2026-12-02T00:11:49Z"
+    },
+    {
+      "id": 34829,
+      "title": "m11-render3d-waffen-dauer-mods K3: Evo-Level-Kurve (EVOLUTION_WEAPONS) + Test-Pins",
+      "description": "Bind-Rebuild nutzt fuer Evo-Slot-Ids die eigene v1-Tabelle src/data/evolution-weapons.ts (EVOLUTION_WEAPONS[slot.id], Stufe aus Slot) statt Basiswaffe; weaponId bleibt Basis (Turn-Rate/Behavior-Vertrag). Test pinnt damage/count/radius je Stufe fuer thorn_storm, dazu soul/wrath L8. Luecken in der SSOT: offener Punkt in Doku, nicht als 0 pinnen. Abnahme: tsc + Tests gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T00:11:49Z",
+          "by": "build",
+          "text": "backlog → doing: Evo-Slots auf EVOLUTION_WEAPONS-Tabelle umstellen + Test-Pins."
+        },
+        {
+          "at": "2026-12-02T00:12:51Z",
+          "by": "build",
+          "text": "doing → review: rebuildPlayerWeapons liest fuer Evo-Slot-Ids EVOLUTION_WEAPONS[slot.id] (eigene v1-Stufenwerte), weaponId bleibt Basis (Behavior/Turn-Rate). Tests: thorn_storm Stufe 1-8 damage/count = Tabelle, L8 != Basis-thorn, soul_beacon (inkl. duration 6.6) + wrath_pendulum L8. Offener Punkt gepinnt: thorn_storm-Zeilen fuehren kein radius (Projektil-Radius aus THORN_STORM_SPEC 5 px). 73 Tests in 5 Nachbardateien gruen. Commit b9b39ada8."
+        },
+        {
+          "at": "2026-12-02T00:20:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34744, Merge branch m11-render3d-waffen-dauer-mods"
+        }
+      ],
+      "created": "2026-12-02T00:00:30Z",
+      "updated": "2026-12-02T00:12:51Z"
+    },
+    {
+      "id": 34830,
+      "title": "m11-render3d-waffen-dauer-mods K4: Nachher-Messung + Paritaets-Probe unveraendert",
+      "description": "Probe erneut (nachher.json) + node scripts/m11-waffenparitaet-probe.mjs: Gates G1-G6 unveraendert (Offscreen<=30%, >=3 Gegner, TTK-Band, Pfad-Paritaet, Trefferband, 0 JS-Fehler). Draw-Calls +0, fpsMin <=2 unter Vorher. npm run build + volle Suite. Abnahme: Belegzahlen in Doku.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T00:12:51Z",
+          "by": "build",
+          "text": "backlog → doing: Nachher-Probe + Paritaets-Probe + build/test."
+        },
+        {
+          "at": "2026-12-02T00:18:26Z",
+          "by": "build",
+          "text": "doing → review: Probe nachher: alle 3 Dauern skalieren (frost slow 1,4/1,54/2,10; freeze 1,1/1,21/1,65; lantern 5,2/5,72/7,80; thorn 1,2/1,32/1,8; thorn_storm 1,5/1,65/2,25). Paritaets-Probe: 11/11 Gates PASS, Zahlen bitgleich zur Vorlane (offscreen 3,125%, view60 3,33, TTK 1,475, 0 JS-Fehler). Draw-Calls live 32-40 (Mittel 35,4), p50/p95 16,7/16,8 ms, Renderer RPL-S gueltig. tsc/build/vitest 571 Dateien 6183 Tests gruen. Commit 0bb9b74b1."
+        },
+        {
+          "at": "2026-12-02T00:20:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34745, Merge branch m11-render3d-waffen-dauer-mods"
+        }
+      ],
+      "created": "2026-12-02T00:00:30Z",
+      "updated": "2026-12-02T00:18:26Z"
+    },
+    {
+      "id": 34831,
+      "title": "m11-render3d-waffen-dauer-mods K5: Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-waffen-dauer-mods.md mit Vorher/Nachher-Tabelle, offenen Punkten (v1-Slow 1,4 fix vs. Briefing, SSOT-Luecken) und Belegpfaden; .lane-done mit 5-10 Zeilen + Messwerten. Abnahme: git status sauber (nur eigene Dateien), .lane-done committed.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T00:18:26Z",
+          "by": "build",
+          "text": "backlog → doing: .lane-done + Doku-Abschluss + git status."
+        },
+        {
+          "at": "2026-12-02T00:19:10Z",
+          "by": "build",
+          "text": "doing → review: .lane-done + Doku (Vorher/Nachher, Probe-Aufruf mit Resolve-Hook, offene Punkte) committed 68aa44de4. Lane vollstaendig; Reviewer laeuft."
+        },
+        {
+          "at": "2026-12-02T00:20:53+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34746, Merge branch m11-render3d-waffen-dauer-mods"
+        }
+      ],
+      "created": "2026-12-02T00:00:30Z",
+      "updated": "2026-12-02T00:19:10Z"
     }
   ]
 }
