@@ -440,5 +440,9 @@ void main() {
       this.alphaData[s] = this.textureReady ? slot.gain : 0;
     }
     this.metrics.live = live;
+    // Leere Ebene kostet keinen Draw-Call (Gateregel K0: Draw-Calls/Frame
+    // höchstens +2; das additive Lichtband lebt nur 300 ms je Schwung, das
+    // Frost-Decal 350 ms je Salve — dazwischen wäre der Call reine Leerarbeit).
+    this.mesh.visible = live > 0;
   }
 }
