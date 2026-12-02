@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36079,
+  "next": 36104,
   "cards": [
     {
       "id": 1,
@@ -59582,6 +59582,136 @@
       "notes": [],
       "created": "2026-12-02T05:32:12Z",
       "updated": "2026-12-02T05:32:12Z"
+    },
+    {
+      "id": 36099,
+      "title": "m11-render3d-lichtband-warp-stetig K0: Vorher-Beleg reproduzieren (Warp-Probe, Grenz-Paare + max Sprung)",
+      "description": "Probe scripts/m11-lichtband-warp-probe.mjs NEU: wertet Warp-Funktion auf 3-cm-Gitter aus, zaehlt Band-Grenz-Paare (Ziel 2934 +/- dokumentierte Toleranz) und max. Sprung je Gitterschritt. JSON nach ~/games/.evidence/m11-render3d-lichtband-warp-stetig/. vitest tests/m11-look-toon-lichtbaender.test.ts als Ist-Stand. Abnahme: JSON mit Ist-Zahlen + Testlauf-Ergebnis in Lane-Doku, Commit.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T05:21:57Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start, K0 Probe bauen (Warp-Formel, 3-cm-Gitter)."
+        },
+        {
+          "at": "2026-12-02T05:25:12Z",
+          "by": "build",
+          "text": "doing → review: Commit eb65eba. Probe reproducert 2928 Grenz-Paare (Vorgaenger 2934, -0,2%), max Warp-Sprung 0,2833 an 0,33-m-Kante, Level-Anteile identisch, 23/23 Test gruen. Beleg ~/games/.evidence/m11-render3d-lichtband-warp-stetig/k0-base.json"
+        },
+        {
+          "at": "2026-12-02T05:45:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36034, Merge branch m11-render3d-lichtband-warp-stetig"
+        }
+      ],
+      "created": "2026-12-02T05:21:48Z",
+      "updated": "2026-12-02T05:25:12Z"
+    },
+    {
+      "id": 36100,
+      "title": "m11-render3d-lichtband-warp-stetig K1: Fix in lights.ts lfToonPool (zweite stetige Oktave statt Hash-Jitter)",
+      "description": "In src/render3d/lights.ts lfToonPool den lfToonHash(floor(world.xz*3.0))-Jitter durch lfToonNoise(world.xz*1.7+13.7)*0.30 ersetzen; lfToonNoise/lfToonHash bleiben fuer andere Nutzer. Band-Stufen lfToonBand3, Gain, Farben bytegleich. Abnahme: Diff nur Warp-Zeile, tsc rc=0, Grep-Beleg keine tote Funktion, Commit.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T05:25:12Z",
+          "by": "build",
+          "text": "todo → doing: K1 Fix in lfToonPool: zweite stetige Oktave."
+        },
+        {
+          "at": "2026-12-02T05:27:33Z",
+          "by": "build",
+          "text": "doing → review: Commit 5a2381d. Diff nur Warp-Zeile + Kommentar (lights.ts:935-941), lfToonBand3/Gain/Farben bytegleich, lfToonHash bleibt fuer lfToonNoise (4 Treffer), tsc rc=0."
+        },
+        {
+          "at": "2026-12-02T05:45:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36035, Merge branch m11-render3d-lichtband-warp-stetig"
+        }
+      ],
+      "created": "2026-12-02T05:21:48Z",
+      "updated": "2026-12-02T05:27:33Z"
+    },
+    {
+      "id": 36101,
+      "title": "m11-render3d-lichtband-warp-stetig K2: Nachweis Grenz-Paare -20% + Stetigkeits-Test",
+      "description": "Probe erneut: Grenz-Paare <= 2347 (-20% gegen 2934) und max. Sprung je Gitterschritt unter Hash-Amplitude; zweite Differenz unter gepinntem Grenzwert. Neuer Test tests/m11-render3d-lichtband-warp.test.ts: (a) kein lfToonHash(floor(...)) im Warp, (b) Stetigkeitsschranke, (c) Band-Stufen/Gain unveraendert. Abnahme: Probe-JSON vorher/nachher + Test gruen, Commit.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T05:27:24Z",
+          "by": "build",
+          "text": "todo → doing: K2 Nachweis Probe + Stetigkeits-Test."
+        },
+        {
+          "at": "2026-12-02T05:28:32Z",
+          "by": "build",
+          "text": "doing → review: Commit 711576b. Grenz-Paare 2928->2258 (-22,9%), max Sprung 0,283->0,030, 2. Diff 0,274->0,004, Level-Anteile Delta<=0,5pp. Neuer Test 6 Pins, 29/29 gruen. Beleg k2-after.json."
+        },
+        {
+          "at": "2026-12-02T05:45:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36036, Merge branch m11-render3d-lichtband-warp-stetig"
+        }
+      ],
+      "created": "2026-12-02T05:21:48Z",
+      "updated": "2026-12-02T05:28:32Z"
+    },
+    {
+      "id": 36102,
+      "title": "m11-render3d-lichtband-warp-stetig K3: Sicht-Abnahme Ring-Crop vorher/nachher + art-director >=4/5",
+      "description": "Entry-Screenshot Ring-Bereich vorher/nachher, gleiche Kamera/Seed, shots/abnahme/m11-lichtband-warp-*, 4x-Nearest-Crop am Band-Ring, art-director-Urteil >=4/5 'Bogen laeuft ohne Knick' im Doku-Block, Renderer + 0 JS-Fehler nennen. Abnahme: AD-Urteil + Belegpfade im Doku-Block, Commit.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T05:28:32Z",
+          "by": "build",
+          "text": "todo → doing: K3 Sicht-Abnahme Ring-Crop + AD."
+        },
+        {
+          "at": "2026-12-02T05:43:34Z",
+          "by": "build",
+          "text": "doing → review: Commit 517cbc4 (AD-Urteil nachgetragen in 67f436c). AD PASS 4,5/5, Crops shots/abnahme/m11-lichtband-warp-*."
+        },
+        {
+          "at": "2026-12-02T05:45:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36037, Merge branch m11-render3d-lichtband-warp-stetig"
+        }
+      ],
+      "created": "2026-12-02T05:21:48Z",
+      "updated": "2026-12-02T05:43:34Z"
+    },
+    {
+      "id": 36103,
+      "title": "m11-render3d-lichtband-warp-stetig K4: Suite + Doku + .lane-done",
+      "description": "npx vitest run tests/m11-look-toon-lichtbaender.test.ts tests/m11-render3d-lichtband-warp.test.ts + Gesamtsuite (Zahl), tsc rc=0, build rc=0. docs/lanes/m11-render3d-lichtband-warp-stetig.md mit Vorher/Nachher-Zahlen, .lane-done mit Kernzahlen. Abnahme: alles gruen + Diff nur area + Commit.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T05:42:19Z",
+          "by": "build",
+          "text": "todo → doing: K4 Suite/Doku/.lane-done."
+        },
+        {
+          "at": "2026-12-02T05:43:34Z",
+          "by": "build",
+          "text": "doing → review: Commit 67f436c. Fokustests 29/29, Gesamtsuite 6415 passed +1 skipped, tsc rc=0, build rc=0, Diff nur Lane-Dateien, .lane-done."
+        },
+        {
+          "at": "2026-12-02T05:45:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36038, Merge branch m11-render3d-lichtband-warp-stetig"
+        }
+      ],
+      "created": "2026-12-02T05:21:48Z",
+      "updated": "2026-12-02T05:43:34Z"
     }
   ]
 }
