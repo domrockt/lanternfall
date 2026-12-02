@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36639,
+  "next": 36640,
   "cards": [
     {
       "id": 1,
@@ -60490,49 +60490,80 @@
       "id": 36635,
       "title": "m11-render3d-post-warmsaum-carveout K1: Carve-out im Post (Pool-Desat nur unter Warm-Chroma-Schwelle)",
       "description": "Ziel: Pool-Desat-Term in src/render3d/post.ts (~1372-1375) nur unterhalb einer Warm-Chroma-Schwelle anwenden (maskiert ueber vorhandene pcWarm/poolChromaMask), sodass Rim-Pixel hoher Chroma unangetastet bleiben, Boden/Flaechen darunter bitgleich. Neuer Test tests/m11-post-warmsaum-carveout.test.ts pinnt: Rim-Pixel-Chroma-Faktor >= 0,95, Boden-Pixel im Pool exakt wie vorher, Kaltpixel-Delta 0. Abnahme: npx tsc --noEmit gruen, gezielter Test gruen, kein neuer Fullscreen-Pass.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T09:53:40Z",
           "by": "build",
           "text": "todo → doing: Start K1: Carve-out in post.ts."
+        },
+        {
+          "at": "2026-12-02T10:18:27Z",
+          "by": "build",
+          "text": "doing → review: K1 done, Commit 54705cf4c. Carve-out: POOL_RIM_CARVE_LO/HI 0.006/0.016, 4 tScene-Taps nur bei pcWarm>0, mix-Zeile unveraendert; reine Chroma-Schwelle verworfen (Boden/Rim r-b ueberlappen, Boden +46 %). Test 10/10, tsc gruen."
         }
       ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T09:53:40Z"
+      "updated": "2026-12-02T10:18:27Z"
     },
     {
       "id": 36636,
       "title": "m11-render3d-post-warmsaum-carveout K2: Nachher-Probe (Rim-Chroma >= +30 %, Boden <= 1 Luma-Stufe)",
       "description": "Ziel: gleiche 3 Szenen wie K0, jetzt mit Carve-out. Abnahme: Delta(r-b) im Rim >= +30 % gegen K0-Baseline, DeltaLuma >= +28 %, Boden-/Pool-Flaechen-Aenderung <= 1 Luma-Stufe (kein mehr Warmlicht auf dem Boden). JSON + Crops unter shots/abnahme/m11-post-warmsaum-nachher-*, Messung mit Pfad+Flags.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T10:10:38Z",
           "by": "build",
           "text": "todo → doing: K2 Messung nachher."
+        },
+        {
+          "at": "2026-12-02T10:18:28Z",
+          "by": "build",
+          "text": "doing → review: K2 done, Commit 7c082230f. Phase-gepinnt (Tick 240/241): Rim-r-b 40,50->61,01 = +50,6 % (Tor +30); Rim-Chroma-Erhalt 0,668->0,851; Boden-Luma +0,04, flacher Boden +0,8 % r-b. dLuma +28 % nicht erreichbar (Mix luma-erhaltend) -> Befund."
         }
       ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T10:10:38Z"
+      "updated": "2026-12-02T10:18:28Z"
     },
     {
       "id": 36637,
       "title": "m11-render3d-post-warmsaum-carveout K3: Regression Tests/Build/Draw-Calls",
       "description": "Abnahme: npm test 0 fail (besonders tests/render3d-post-*.test.ts und tests/render3d-boden-post-lichtkreis.test.ts), npm run build rc=0, Draw-Calls +0, kein neuer Fullscreen-Pass. Bei gekipptem Pin NICHT die Assertion nachziehen, sondern Carve-out enger schneiden; Vertragsaenderung nur mit Begruendung im Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T10:18:28Z",
+          "by": "build",
+          "text": "todo → review: K3 done, Commit c8f5ef141. tsc/build rc=0, 602 Dateien / 6530 Tests gruen (1 skipped), Draw-Calls 33/34 (vorher 34/34), kein neuer Pass."
+        }
+      ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T09:46:37Z"
+      "updated": "2026-12-02T10:18:28Z"
     },
     {
       "id": 36638,
       "title": "m11-render3d-post-warmsaum-carveout K4: Sichtpaar In-Game + art-director >= 4,0/5",
       "description": "Ziel: Sichtpaar Laternenpool + Gegnerband in shots/abnahme/m11-post-warmsaum-nachher-*, 2-4x nearest. Abnahme: art-director-Urteil >= 4,0/5 und explizite Antwort: wirken die Gegner 'orange angemalt' oder ist der Saum nur lesbar? Pfad+Flags im Urteil.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T10:18:28Z",
+          "by": "build",
+          "text": "todo → doing: K4 Sichtpaar + AD laeuft (art-director)."
+        }
+      ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T09:46:37Z"
+      "updated": "2026-12-02T10:18:28Z"
+    },
+    {
+      "id": 36639,
+      "title": "m11-render3d-post-warmsaum-carveout Folge: Carve-Radius groessenabhaengig + Emissiv-Billboards ausnehmen",
+      "description": "AD-Kann aus #36638 (AD 4,0/5 PASS). 1) Carve-Radius in src/render3d/post.ts nicht fix 4 Texel, sondern sprite-groessenabhaengig (2 Texel bzw. <=15 % der Billboard-Hoehe): bei <32-px-Gegnern deckt der Ring fast den ganzen Kopf (borkige Kreatur Box r-b +8,9). 2) Emittierende/lampenhelle Billboards (Laternglas +14,6 r-b, Fackeln, Boss-Glows) vom Carve ausnehmen oder bewusst absegnen. Abnahme: kleiner Gegner (<32 px) Rim-Retention >=0,95 ohne Koerper-Warming <=2 r-b, Laternglas r-b-Delta <=2, Rim-r-b >=+30 % bleibt, Tests/build gruen.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T10:22:28Z",
+      "updated": "2026-12-02T10:22:28Z"
     }
   ]
 }

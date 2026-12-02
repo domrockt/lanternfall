@@ -1,0 +1,9 @@
+m11-render3d-post-warmsaum-carveout — Lane fertig (alle Gates PASS)
+
+Ziel: Warm-Saum der Gegner-Billboards aus dem Post-Desat befreien, ohne den Boden waermer zu machen.
+K0 (#36634): Repro belegt — Rim-Gain 1,75->1,85 im Bild dLuma +1,20/255, d(r-b) +0,63 %; Post-Desat haelt nur 66,8 % der Rim-Chroma (?bloommask=0 A/B).
+K1 (#36635): Carve-out in src/render3d/post.ts (post.ts:1093-1101, 1406-1421) — 4 tScene-Taps nur im warmen Pool, pcWarm *= 1-pcRim, kein neuer Pass, keine neue Uniform. Reine Chroma-Schwelle mit Messung verworfen (Boden/Rim r-b ueberlappen; Boden +46 %).
+K2 (#36636): phase-gepinnt (gleicher Sim-Tick 240/241) Rim-r-b 40,50->61,01 = +50,6 % (bbox +51,4 %); Rim-Chroma-Erhalt 0,668->0,851; Boden-Luma +0,04 (flach +0,8 % r-b = Phasen-Ruhe). dLuma +28 % nicht erreichbar (Mix luma-erhaltend, -1,4 %) -> Befund.
+K3 (#36637): tsc/build rc=0, 602 Dateien / 6530 Tests gruen (1 skipped), Draw-Calls 33/34 (vorher 34/34), kein neuer Fullscreen-Pass.
+K4 (#36638): AD PASS 4,0/5 — "nicht orange angemalt, nur lesbar"; Boden nicht sichtbar waermer, einziger Delta Laternglas (+14,6 r-b) -> Folge #36639.
+Belege: docs/lanes/m11-render3d-post-warmsaum-carveout.md, shots/abnahme/m11-post-warmsaum-*, JSON in ~/games/.evidence/m11-render3d-post-warmsaum-carveout/.

@@ -1,0 +1,1115 @@
+{
+  "lane": "m11-render3d-post-warmsaum-carveout",
+  "tag": "nachher",
+  "erzeugtAm": "2026-12-02T10:07:33.688Z",
+  "methode": "dist/, ?sim=bind, Kamera game, Frame eingefroren, treant 1,9 m neben der Laterne; S1 Rim-Gain 1,75/1,85, S2 Rim-Gain 0, S3 Boden ohne Figur; Rim-Maske=|S1(1,75)-S2|>=2/255; Luma=Rec.709 8-bit; warm=Pool r<=0,30h, kalt=r>=0,42h; zweite Seite ?bloommask=0 = Post-Desat/Bloom aus (A/B).",
+  "gains": [
+    0,
+    1.75,
+    1.85
+  ],
+  "facings": [
+    2,
+    4
+  ],
+  "klasse": "treant",
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "jsErrors": [],
+  "resos": {
+    "640x360": {
+      "klasse": "treant",
+      "type": 22,
+      "block": 7,
+      "quadM": 2.514,
+      "resolution": "640x360",
+      "default": {
+        "entry": "http://127.0.0.1:8934/render3d/index.html?sim=bind",
+        "drawCalls": 33,
+        "perFacing": {
+          "2": {
+            "size": {
+              "w": 640,
+              "h": 360
+            },
+            "rimPixels": 189,
+            "rimInsidePoolShare": 1,
+            "bodyPixels": 1919,
+            "bodyMed": {
+              "luma": null,
+              "rb": null,
+              "chroma": null
+            },
+            "rim": {
+              "g0": {
+                "luma": 23.885,
+                "rb": 31.698,
+                "chroma": 35.508
+              },
+              "g175": {
+                "luma": 52.921,
+                "rb": 58.032,
+                "chroma": 58.265
+              },
+              "g185": {
+                "luma": 53.895,
+                "rb": 58.487,
+                "chroma": 58.709
+              }
+            },
+            "deltas": {
+              "dLumaVsBody_175": 52.921,
+              "dLumaVsBody_185": 53.895,
+              "dRBVsBody_175": 58.032,
+              "dRBVsBody_185": 58.487,
+              "gainLuma_0_175": 29.036,
+              "gainRB_0_175": 26.333,
+              "gainLuma_0_185": 30.01,
+              "gainRB_0_185": 26.788,
+              "stepLuma_175_185": 0.975,
+              "stepLumaPct": 1.84,
+              "stepRB_175_185": 0.455,
+              "stepRBPct": 0.78,
+              "chromaVsOff": null
+            },
+            "groundWarm": {
+              "n": 34592,
+              "g0": {
+                "luma": 53.3,
+                "rb": 33.855,
+                "chroma": 39.261
+              },
+              "g175": {
+                "luma": 53.3,
+                "rb": 33.855,
+                "chroma": 39.26
+              },
+              "g185": {
+                "luma": 53.3,
+                "rb": 33.856,
+                "chroma": 39.261
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "groundCold": {
+              "n": 158579,
+              "g0": {
+                "luma": 30.816,
+                "rb": 2.334,
+                "chroma": 10.208
+              },
+              "g175": {
+                "luma": 30.816,
+                "rb": 2.334,
+                "chroma": 10.208
+              },
+              "g185": {
+                "luma": 30.816,
+                "rb": 2.334,
+                "chroma": 10.208
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "heightPx": 56.59
+          },
+          "4": {
+            "size": {
+              "w": 640,
+              "h": 360
+            },
+            "rimPixels": 189,
+            "rimInsidePoolShare": 1,
+            "bodyPixels": 1910,
+            "bodyMed": {
+              "luma": null,
+              "rb": null,
+              "chroma": null
+            },
+            "rim": {
+              "g0": {
+                "luma": 26.79,
+                "rb": 36.55,
+                "chroma": 41.312
+              },
+              "g175": {
+                "luma": 54.358,
+                "rb": 60.492,
+                "chroma": 60.762
+              },
+              "g185": {
+                "luma": 55.162,
+                "rb": 60.667,
+                "chroma": 60.931
+              }
+            },
+            "deltas": {
+              "dLumaVsBody_175": 54.358,
+              "dLumaVsBody_185": 55.162,
+              "dRBVsBody_175": 60.492,
+              "dRBVsBody_185": 60.667,
+              "gainLuma_0_175": 27.568,
+              "gainRB_0_175": 23.942,
+              "gainLuma_0_185": 28.373,
+              "gainRB_0_185": 24.116,
+              "stepLuma_175_185": 0.804,
+              "stepLumaPct": 1.48,
+              "stepRB_175_185": 0.175,
+              "stepRBPct": 0.29,
+              "chromaVsOff": null
+            },
+            "groundWarm": {
+              "n": 34605,
+              "g0": {
+                "luma": 53.292,
+                "rb": 33.848,
+                "chroma": 39.255
+              },
+              "g175": {
+                "luma": 53.292,
+                "rb": 33.848,
+                "chroma": 39.255
+              },
+              "g185": {
+                "luma": 53.292,
+                "rb": 33.848,
+                "chroma": 39.255
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "groundCold": {
+              "n": 158579,
+              "g0": {
+                "luma": 30.816,
+                "rb": 2.334,
+                "chroma": 10.208
+              },
+              "g175": {
+                "luma": 30.816,
+                "rb": 2.334,
+                "chroma": 10.208
+              },
+              "g185": {
+                "luma": 30.816,
+                "rb": 2.334,
+                "chroma": 10.208
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "heightPx": 56.59
+          }
+        },
+        "pooled": {
+          "rimPixels": 378,
+          "rimInsidePoolShare": 1,
+          "bodyMedLuma": 0,
+          "rim": {
+            "g0": {
+              "luma": 25.338,
+              "rb": 34.124,
+              "chroma": 38.41
+            },
+            "g175": {
+              "luma": 53.639,
+              "rb": 59.262,
+              "chroma": 59.514
+            },
+            "g185": {
+              "luma": 54.529,
+              "rb": 59.577,
+              "chroma": 59.82
+            }
+          },
+          "deltas": {
+            "dLumaVsBody_175": 53.639,
+            "dLumaVsBody_185": 54.529,
+            "dRBVsBody_175": 59.262,
+            "dRBVsBody_185": 59.577,
+            "gainLuma_0_175": 28.301,
+            "gainRB_0_175": 25.138,
+            "gainLuma_0_185": 29.191,
+            "gainRB_0_185": 25.453,
+            "stepLuma_175_185": 0.89,
+            "stepLumaPct": 1.66,
+            "stepRB_175_185": 0.315,
+            "stepRBPct": 0.53,
+            "chromaVsOff": {
+              "rbDefault": 59.262,
+              "rbOff": 70.701,
+              "rbKeep": 0.838,
+              "chromaDefault": 59.514,
+              "chromaOff": 71.059,
+              "chromaKeep": 0.838,
+              "lumaDefault": 53.639,
+              "lumaOff": 58.841
+            }
+          },
+          "groundWarm": {
+            "g0": {
+              "luma": 53.296,
+              "rb": 33.851,
+              "chroma": 39.258
+            },
+            "g175": {
+              "luma": 53.296,
+              "rb": 33.851,
+              "chroma": 39.258
+            },
+            "g185": {
+              "luma": 53.296,
+              "rb": 33.852,
+              "chroma": 39.258
+            },
+            "n": null,
+            "dLuma_gain175": 0,
+            "dRB_gain175": 0
+          },
+          "groundCold": {
+            "g0": {
+              "luma": 30.816,
+              "rb": 2.334,
+              "chroma": 10.208
+            },
+            "g175": {
+              "luma": 30.816,
+              "rb": 2.334,
+              "chroma": 10.208
+            },
+            "g185": {
+              "luma": 30.816,
+              "rb": 2.334,
+              "chroma": 10.208
+            },
+            "n": null,
+            "dLuma_gain175": 0,
+            "dRB_gain175": 0
+          }
+        }
+      },
+      "desatOff": {
+        "entry": "http://127.0.0.1:8934/render3d/index.html?sim=bind&bloommask=0",
+        "drawCalls": 34,
+        "perFacing": {
+          "2": {
+            "size": {
+              "w": 640,
+              "h": 360
+            },
+            "rimPixels": 127,
+            "rimInsidePoolShare": 1,
+            "bodyPixels": 1691,
+            "bodyMed": {
+              "luma": null,
+              "rb": null,
+              "chroma": null
+            },
+            "rim": {
+              "g0": {
+                "luma": 17.266,
+                "rb": 36.567,
+                "chroma": 41.598
+              },
+              "g175": {
+                "luma": 57.74,
+                "rb": 69.528,
+                "chroma": 69.843
+              },
+              "g185": {
+                "luma": 59.055,
+                "rb": 70.079,
+                "chroma": 70.409
+              }
+            },
+            "deltas": {
+              "dLumaVsBody_175": 57.74,
+              "dLumaVsBody_185": 59.055,
+              "dRBVsBody_175": 69.528,
+              "dRBVsBody_185": 70.079,
+              "gainLuma_0_175": 40.474,
+              "gainRB_0_175": 32.961,
+              "gainLuma_0_185": 41.79,
+              "gainRB_0_185": 33.512,
+              "stepLuma_175_185": 1.315,
+              "stepLumaPct": 2.28,
+              "stepRB_175_185": 0.551,
+              "stepRBPct": 0.79,
+              "chromaVsOff": null
+            },
+            "groundWarm": {
+              "n": 34844,
+              "g0": {
+                "luma": 53.263,
+                "rb": 43.436,
+                "chroma": 48.916
+              },
+              "g175": {
+                "luma": 53.263,
+                "rb": 43.436,
+                "chroma": 48.916
+              },
+              "g185": {
+                "luma": 53.263,
+                "rb": 43.436,
+                "chroma": 48.916
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "groundCold": {
+              "n": 158579,
+              "g0": {
+                "luma": 30.82,
+                "rb": 2.345,
+                "chroma": 10.204
+              },
+              "g175": {
+                "luma": 30.82,
+                "rb": 2.345,
+                "chroma": 10.204
+              },
+              "g185": {
+                "luma": 30.82,
+                "rb": 2.345,
+                "chroma": 10.204
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "heightPx": 56.59
+          },
+          "4": {
+            "size": {
+              "w": 640,
+              "h": 360
+            },
+            "rimPixels": 127,
+            "rimInsidePoolShare": 1,
+            "bodyPixels": 1686,
+            "bodyMed": {
+              "luma": null,
+              "rb": null,
+              "chroma": null
+            },
+            "rim": {
+              "g0": {
+                "luma": 21.804,
+                "rb": 42.087,
+                "chroma": 49.047
+              },
+              "g175": {
+                "luma": 59.941,
+                "rb": 71.874,
+                "chroma": 72.276
+              },
+              "g185": {
+                "luma": 60.999,
+                "rb": 72.173,
+                "chroma": 72.567
+              }
+            },
+            "deltas": {
+              "dLumaVsBody_175": 59.941,
+              "dLumaVsBody_185": 60.999,
+              "dRBVsBody_175": 71.874,
+              "dRBVsBody_185": 72.173,
+              "gainLuma_0_175": 38.137,
+              "gainRB_0_175": 29.787,
+              "gainLuma_0_185": 39.195,
+              "gainRB_0_185": 30.087,
+              "stepLuma_175_185": 1.058,
+              "stepLumaPct": 1.77,
+              "stepRB_175_185": 0.299,
+              "stepRBPct": 0.42,
+              "chromaVsOff": null
+            },
+            "groundWarm": {
+              "n": 34853,
+              "g0": {
+                "luma": 53.252,
+                "rb": 43.42,
+                "chroma": 48.905
+              },
+              "g175": {
+                "luma": 53.252,
+                "rb": 43.42,
+                "chroma": 48.905
+              },
+              "g185": {
+                "luma": 53.252,
+                "rb": 43.42,
+                "chroma": 48.905
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "groundCold": {
+              "n": 158579,
+              "g0": {
+                "luma": 30.82,
+                "rb": 2.345,
+                "chroma": 10.204
+              },
+              "g175": {
+                "luma": 30.82,
+                "rb": 2.345,
+                "chroma": 10.204
+              },
+              "g185": {
+                "luma": 30.82,
+                "rb": 2.345,
+                "chroma": 10.204
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "heightPx": 56.59
+          }
+        },
+        "pooled": {
+          "rimPixels": 254,
+          "rimInsidePoolShare": 1,
+          "bodyMedLuma": 0,
+          "rim": {
+            "g0": {
+              "luma": 19.535,
+              "rb": 39.327,
+              "chroma": 45.323
+            },
+            "g175": {
+              "luma": 58.841,
+              "rb": 70.701,
+              "chroma": 71.059
+            },
+            "g185": {
+              "luma": 60.027,
+              "rb": 71.126,
+              "chroma": 71.488
+            }
+          },
+          "deltas": {
+            "dLumaVsBody_175": 58.841,
+            "dLumaVsBody_185": 60.027,
+            "dRBVsBody_175": 70.701,
+            "dRBVsBody_185": 71.126,
+            "gainLuma_0_175": 39.306,
+            "gainRB_0_175": 31.374,
+            "gainLuma_0_185": 40.492,
+            "gainRB_0_185": 31.799,
+            "stepLuma_175_185": 1.186,
+            "stepLumaPct": 2.02,
+            "stepRB_175_185": 0.425,
+            "stepRBPct": 0.6
+          },
+          "groundWarm": {
+            "g0": {
+              "luma": 53.257,
+              "rb": 43.428,
+              "chroma": 48.91
+            },
+            "g175": {
+              "luma": 53.257,
+              "rb": 43.428,
+              "chroma": 48.91
+            },
+            "g185": {
+              "luma": 53.257,
+              "rb": 43.428,
+              "chroma": 48.91
+            },
+            "n": null,
+            "dLuma_gain175": 0,
+            "dRB_gain175": 0
+          },
+          "groundCold": {
+            "g0": {
+              "luma": 30.82,
+              "rb": 2.345,
+              "chroma": 10.204
+            },
+            "g175": {
+              "luma": 30.82,
+              "rb": 2.345,
+              "chroma": 10.204
+            },
+            "g185": {
+              "luma": 30.82,
+              "rb": 2.345,
+              "chroma": 10.204
+            },
+            "n": null,
+            "dLuma_gain175": 0,
+            "dRB_gain175": 0
+          }
+        }
+      }
+    },
+    "1280x720": {
+      "klasse": "treant",
+      "type": 22,
+      "block": 7,
+      "quadM": 2.514,
+      "resolution": "1280x720",
+      "default": {
+        "entry": "http://127.0.0.1:8934/render3d/index.html?res=host&sim=bind",
+        "drawCalls": 33,
+        "perFacing": {
+          "2": {
+            "size": {
+              "w": 1280,
+              "h": 720
+            },
+            "rimPixels": 741,
+            "rimInsidePoolShare": 0.999,
+            "bodyPixels": 7085,
+            "bodyMed": {
+              "luma": null,
+              "rb": null,
+              "chroma": null
+            },
+            "rim": {
+              "g0": {
+                "luma": 25.884,
+                "rb": 31.534,
+                "chroma": 35.688
+              },
+              "g175": {
+                "luma": 54.843,
+                "rb": 58.767,
+                "chroma": 59.007
+              },
+              "g185": {
+                "luma": 55.797,
+                "rb": 59.243,
+                "chroma": 59.48
+              }
+            },
+            "deltas": {
+              "dLumaVsBody_175": 54.843,
+              "dLumaVsBody_185": 55.797,
+              "dRBVsBody_175": 58.767,
+              "dRBVsBody_185": 59.243,
+              "gainLuma_0_175": 28.959,
+              "gainRB_0_175": 27.232,
+              "gainLuma_0_185": 29.913,
+              "gainRB_0_185": 27.709,
+              "stepLuma_175_185": 0.954,
+              "stepLumaPct": 1.74,
+              "stepRB_175_185": 0.476,
+              "stepRBPct": 0.81,
+              "chromaVsOff": null
+            },
+            "groundWarm": {
+              "n": 139182,
+              "g0": {
+                "luma": 53.98,
+                "rb": 32.639,
+                "chroma": 37.988
+              },
+              "g175": {
+                "luma": 53.98,
+                "rb": 32.639,
+                "chroma": 37.988
+              },
+              "g185": {
+                "luma": 53.98,
+                "rb": 32.639,
+                "chroma": 37.988
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "groundCold": {
+              "n": 634266,
+              "g0": {
+                "luma": 30.303,
+                "rb": 2.624,
+                "chroma": 10.018
+              },
+              "g175": {
+                "luma": 30.303,
+                "rb": 2.624,
+                "chroma": 10.018
+              },
+              "g185": {
+                "luma": 30.303,
+                "rb": 2.624,
+                "chroma": 10.018
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "heightPx": 113.18
+          },
+          "4": {
+            "size": {
+              "w": 1280,
+              "h": 720
+            },
+            "rimPixels": 710,
+            "rimInsidePoolShare": 1,
+            "bodyPixels": 7035,
+            "bodyMed": {
+              "luma": null,
+              "rb": null,
+              "chroma": null
+            },
+            "rim": {
+              "g0": {
+                "luma": 28.691,
+                "rb": 35.127,
+                "chroma": 40.544
+              },
+              "g175": {
+                "luma": 57.352,
+                "rb": 61.541,
+                "chroma": 61.811
+              },
+              "g185": {
+                "luma": 58.132,
+                "rb": 61.762,
+                "chroma": 62.021
+              }
+            },
+            "deltas": {
+              "dLumaVsBody_175": 57.352,
+              "dLumaVsBody_185": 58.132,
+              "dRBVsBody_175": 61.541,
+              "dRBVsBody_185": 61.762,
+              "gainLuma_0_175": 28.662,
+              "gainRB_0_175": 26.414,
+              "gainLuma_0_185": 29.441,
+              "gainRB_0_185": 26.635,
+              "stepLuma_175_185": 0.779,
+              "stepLumaPct": 1.36,
+              "stepRB_175_185": 0.221,
+              "stepRBPct": 0.36,
+              "chromaVsOff": null
+            },
+            "groundWarm": {
+              "n": 139228,
+              "g0": {
+                "luma": 53.971,
+                "rb": 32.63,
+                "chroma": 37.982
+              },
+              "g175": {
+                "luma": 53.971,
+                "rb": 32.63,
+                "chroma": 37.982
+              },
+              "g185": {
+                "luma": 53.971,
+                "rb": 32.63,
+                "chroma": 37.982
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "groundCold": {
+              "n": 634275,
+              "g0": {
+                "luma": 30.303,
+                "rb": 2.624,
+                "chroma": 10.018
+              },
+              "g175": {
+                "luma": 30.303,
+                "rb": 2.624,
+                "chroma": 10.018
+              },
+              "g185": {
+                "luma": 30.303,
+                "rb": 2.624,
+                "chroma": 10.018
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "heightPx": 113.18
+          }
+        },
+        "pooled": {
+          "rimPixels": 1451,
+          "rimInsidePoolShare": 0.999,
+          "bodyMedLuma": 0,
+          "rim": {
+            "g0": {
+              "luma": 27.258,
+              "rb": 33.292,
+              "chroma": 38.064
+            },
+            "g175": {
+              "luma": 56.071,
+              "rb": 60.124,
+              "chroma": 60.379
+            },
+            "g185": {
+              "luma": 56.94,
+              "rb": 60.476,
+              "chroma": 60.723
+            }
+          },
+          "deltas": {
+            "dLumaVsBody_175": 56.071,
+            "dLumaVsBody_185": 56.94,
+            "dRBVsBody_175": 60.124,
+            "dRBVsBody_185": 60.476,
+            "gainLuma_0_175": 28.813,
+            "gainRB_0_175": 26.832,
+            "gainLuma_0_185": 29.682,
+            "gainRB_0_185": 27.184,
+            "stepLuma_175_185": 0.869,
+            "stepLumaPct": 1.55,
+            "stepRB_175_185": 0.352,
+            "stepRBPct": 0.59,
+            "chromaVsOff": {
+              "rbDefault": 60.124,
+              "rbOff": 70.649,
+              "rbKeep": 0.851,
+              "chromaDefault": 60.379,
+              "chromaOff": 70.953,
+              "chromaKeep": 0.851,
+              "lumaDefault": 56.071,
+              "lumaOff": 58.773
+            }
+          },
+          "groundWarm": {
+            "g0": {
+              "luma": 53.976,
+              "rb": 32.635,
+              "chroma": 37.985
+            },
+            "g175": {
+              "luma": 53.976,
+              "rb": 32.635,
+              "chroma": 37.985
+            },
+            "g185": {
+              "luma": 53.976,
+              "rb": 32.635,
+              "chroma": 37.985
+            },
+            "n": null,
+            "dLuma_gain175": 0,
+            "dRB_gain175": 0
+          },
+          "groundCold": {
+            "g0": {
+              "luma": 30.303,
+              "rb": 2.624,
+              "chroma": 10.018
+            },
+            "g175": {
+              "luma": 30.303,
+              "rb": 2.624,
+              "chroma": 10.018
+            },
+            "g185": {
+              "luma": 30.303,
+              "rb": 2.624,
+              "chroma": 10.018
+            },
+            "n": null,
+            "dLuma_gain175": 0,
+            "dRB_gain175": 0
+          }
+        }
+      },
+      "desatOff": {
+        "entry": "http://127.0.0.1:8934/render3d/index.html?res=host&sim=bind&bloommask=0",
+        "drawCalls": 34,
+        "perFacing": {
+          "2": {
+            "size": {
+              "w": 1280,
+              "h": 720
+            },
+            "rimPixels": 514,
+            "rimInsidePoolShare": 0.992,
+            "bodyPixels": 6723,
+            "bodyMed": {
+              "luma": null,
+              "rb": null,
+              "chroma": null
+            },
+            "rim": {
+              "g0": {
+                "luma": 17.807,
+                "rb": 36.123,
+                "chroma": 41.776
+              },
+              "g175": {
+                "luma": 57.699,
+                "rb": 69.144,
+                "chroma": 69.477
+              },
+              "g185": {
+                "luma": 58.992,
+                "rb": 69.794,
+                "chroma": 70.119
+              }
+            },
+            "deltas": {
+              "dLumaVsBody_175": 57.699,
+              "dLumaVsBody_185": 58.992,
+              "dRBVsBody_175": 69.144,
+              "dRBVsBody_185": 69.794,
+              "gainLuma_0_175": 39.893,
+              "gainRB_0_175": 33.021,
+              "gainLuma_0_185": 41.185,
+              "gainRB_0_185": 33.671,
+              "stepLuma_175_185": 1.292,
+              "stepLumaPct": 2.24,
+              "stepRB_175_185": 0.65,
+              "stepRBPct": 0.94,
+              "chromaVsOff": null
+            },
+            "groundWarm": {
+              "n": 139607,
+              "g0": {
+                "luma": 53.971,
+                "rb": 44.508,
+                "chroma": 49.858
+              },
+              "g175": {
+                "luma": 53.971,
+                "rb": 44.508,
+                "chroma": 49.858
+              },
+              "g185": {
+                "luma": 53.971,
+                "rb": 44.508,
+                "chroma": 49.858
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "groundCold": {
+              "n": 634245,
+              "g0": {
+                "luma": 30.342,
+                "rb": 2.571,
+                "chroma": 10.059
+              },
+              "g175": {
+                "luma": 30.342,
+                "rb": 2.571,
+                "chroma": 10.059
+              },
+              "g185": {
+                "luma": 30.342,
+                "rb": 2.571,
+                "chroma": 10.059
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "heightPx": 113.18
+          },
+          "4": {
+            "size": {
+              "w": 1280,
+              "h": 720
+            },
+            "rimPixels": 509,
+            "rimInsidePoolShare": 1,
+            "bodyPixels": 6695,
+            "bodyMed": {
+              "luma": null,
+              "rb": null,
+              "chroma": null
+            },
+            "rim": {
+              "g0": {
+                "luma": 21.712,
+                "rb": 41.821,
+                "chroma": 48.809
+              },
+              "g175": {
+                "luma": 59.857,
+                "rb": 72.169,
+                "chroma": 72.444
+              },
+              "g185": {
+                "luma": 60.845,
+                "rb": 72.452,
+                "chroma": 72.713
+              }
+            },
+            "deltas": {
+              "dLumaVsBody_175": 59.857,
+              "dLumaVsBody_185": 60.845,
+              "dRBVsBody_175": 72.169,
+              "dRBVsBody_185": 72.452,
+              "gainLuma_0_175": 38.145,
+              "gainRB_0_175": 30.348,
+              "gainLuma_0_185": 39.133,
+              "gainRB_0_185": 30.631,
+              "stepLuma_175_185": 0.988,
+              "stepLumaPct": 1.65,
+              "stepRB_175_185": 0.283,
+              "stepRBPct": 0.39,
+              "chromaVsOff": null
+            },
+            "groundWarm": {
+              "n": 139635,
+              "g0": {
+                "luma": 53.963,
+                "rb": 44.498,
+                "chroma": 49.851
+              },
+              "g175": {
+                "luma": 53.963,
+                "rb": 44.498,
+                "chroma": 49.851
+              },
+              "g185": {
+                "luma": 53.963,
+                "rb": 44.498,
+                "chroma": 49.851
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "groundCold": {
+              "n": 634275,
+              "g0": {
+                "luma": 30.343,
+                "rb": 2.571,
+                "chroma": 10.06
+              },
+              "g175": {
+                "luma": 30.343,
+                "rb": 2.571,
+                "chroma": 10.06
+              },
+              "g185": {
+                "luma": 30.343,
+                "rb": 2.571,
+                "chroma": 10.06
+              },
+              "dLuma_gain175": 0,
+              "dRB_gain175": 0
+            },
+            "heightPx": 113.18
+          }
+        },
+        "pooled": {
+          "rimPixels": 1023,
+          "rimInsidePoolShare": 0.996,
+          "bodyMedLuma": 0,
+          "rim": {
+            "g0": {
+              "luma": 19.75,
+              "rb": 38.958,
+              "chroma": 45.275
+            },
+            "g175": {
+              "luma": 58.773,
+              "rb": 70.649,
+              "chroma": 70.953
+            },
+            "g185": {
+              "luma": 59.914,
+              "rb": 71.117,
+              "chroma": 71.41
+            }
+          },
+          "deltas": {
+            "dLumaVsBody_175": 58.773,
+            "dLumaVsBody_185": 59.914,
+            "dRBVsBody_175": 70.649,
+            "dRBVsBody_185": 71.117,
+            "gainLuma_0_175": 39.023,
+            "gainRB_0_175": 31.691,
+            "gainLuma_0_185": 40.164,
+            "gainRB_0_185": 32.159,
+            "stepLuma_175_185": 1.141,
+            "stepLumaPct": 1.94,
+            "stepRB_175_185": 0.468,
+            "stepRBPct": 0.66
+          },
+          "groundWarm": {
+            "g0": {
+              "luma": 53.967,
+              "rb": 44.503,
+              "chroma": 49.855
+            },
+            "g175": {
+              "luma": 53.967,
+              "rb": 44.503,
+              "chroma": 49.855
+            },
+            "g185": {
+              "luma": 53.967,
+              "rb": 44.503,
+              "chroma": 49.855
+            },
+            "n": null,
+            "dLuma_gain175": 0,
+            "dRB_gain175": 0
+          },
+          "groundCold": {
+            "g0": {
+              "luma": 30.342,
+              "rb": 2.571,
+              "chroma": 10.059
+            },
+            "g175": {
+              "luma": 30.342,
+              "rb": 2.571,
+              "chroma": 10.059
+            },
+            "g185": {
+              "luma": 30.342,
+              "rb": 2.571,
+              "chroma": 10.059
+            },
+            "n": null,
+            "dLuma_gain175": 0,
+            "dRB_gain175": 0
+          }
+        }
+      }
+    }
+  },
+  "gates": [
+    {
+      "gate": "K0 Repro: Rim-Gain 1,75->1,85 ΔLuma <= 2/255 UND Δ(r-b) <= 5 %",
+      "ist1280": {
+        "stepLuma": 0.869,
+        "stepRBPct": 0.59
+      },
+      "ist640": {
+        "stepLuma": 0.89,
+        "stepRBPct": 0.53
+      },
+      "pass": true
+    },
+    {
+      "gate": "Ursache: stepRBPct ohne Pool-Desat > mit (Rim-Chroma wird vom Post-Term gedrueckt)",
+      "mit": 0.59,
+      "ohne": 0.66,
+      "rbKeepGain175": 0.851,
+      "pass": true
+    },
+    {
+      "gate": "Boden im Pool: Rim-Gain aendert Boden nicht (ΔLuma = 0)",
+      "ist": 0,
+      "pass": true
+    },
+    {
+      "gate": "Renderer Intel-Mesa (kein SwiftShader)",
+      "ist": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "pass": true
+    },
+    {
+      "gate": "0 JS-Fehler",
+      "ist": 0,
+      "pass": true
+    }
+  ]
+}

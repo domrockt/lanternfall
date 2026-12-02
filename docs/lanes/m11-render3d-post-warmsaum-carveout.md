@@ -112,8 +112,8 @@ warmen Kanten auf 0 gezogen:
 
 | Baustein | Umsetzung | Datei:Zeile |
 |---|---|---|
-| Kante statt Chroma-Schwelle | 4 `tScene`-Taps ±2 Texel, Luma-Minimum; `pcRim = smoothstep(0.006, 0.016, luma(center) − lumaMin)`; `pcWarm *= 1 − pcRim` | `post.ts:1072-1101, 1404-1421` |
-| Nur im warmen Pool | die Taps stehen in `if (pcWarm > 0.0)` (pcWarm enthaelt `pcMask` + warm-Gate) | `post.ts:1404` |
+| Kante statt Chroma-Schwelle | 4 `tScene`-Taps ±2 Texel, Luma-Minimum; `pcRim = smoothstep(0.006, 0.016, luma(center) − lumaMin)`; `pcWarm *= 1 − pcRim` | `post.ts:1093-1101, 1406-1421` |
+| Nur im warmen Pool | die Taps stehen in `if (pcWarm > 0.0)` (pcWarm enthaelt `pcMask` + warm-Gate) | `post.ts:1410` |
 | Reine Referenz | `poolRimCarve(centerLuma, neighborMinLuma)` + `POOL_RIM_CARVE_LO/HI`, Test `tests/m11-post-warmsaum-carveout.test.ts` | `post.ts:1087-1101` |
 
 **Warum keine reine Warm-Chroma-Schwelle (Briefing-Vorschlag, mit Messung
@@ -185,3 +185,53 @@ das als „Boden waermer" stoert.
 | `tests/render3d-post-*.test.ts` + `m11-look-toon-lichtbaender` + `render3d-boden-post-lichtkreis` | gruen, keine Assertion angepasst |
 | Draw-Calls | 33/34 (vorher 34/34) → **+0** |
 | neuer Fullscreen-Pass | **nein** (Test pinnt genau ein `gl_FragColor`) |
+
+## K4 — Sichtpaar In-Game + AD (#36638)
+
+**Belege:** `shots/abnahme/m11-post-warmsaum-vergleich-band-2x.png` (Gegnerband
+im Laternenpool, LINKS vorher / RECHTS nachher, 2x nearest),
+`…-vergleich-rim-6x.png` (Treant + Laterne, 6x, gleicher Tick),
+`…-nachher-band.png` / `…-vorher-band.png` (1280 weite Sicht),
+`…-nachher-1280-*` (Probe-Crops nachher), `…-{vorher,nachher}-probe.json`
+(Roh-JSON, Kopie aus `~/games/.evidence/…`). Pfad der Belege:
+`?sim=bind&res=host`, Kamera `game`, 1280x720, Post-Pool-Desat an, `?lut=0`.
+
+**AD-Urteil: PASS, 4,0 / 5** (Tor ≥ 4,0, knapp erreicht; gilt nur fuer den
+Carve-out, der Szenen-Look selbst bleibt Sache der Mood-/Props-Karten).
+
+| AD-Frage | Antwort |
+|---|---|
+| „orange angemalt" oder nur lesbar? | **nur lesbar.** Kraeen bleiben blaugrau, duenner beiger Saum auf der Lichtseite (r−b 3,4→5,0 / 17,5→19,6). Kein Neon, kein Warmlicht-Ueberzug. |
+| Boden/Pool sichtbar waermer? | **nein.** Leere Pool-Stelle 0,17 % Pixel geaendert (r−b 14,4→15,1), ausserhalb des Pools bitidentisch. Die +12,1-%Zahl sitzt an Kantenpixeln (Gras, Felskante, Gegner), nicht am flachen Boden. |
+| Einziger sichtbarer Delta | **Laternglas** r−b 53,5→68,1 (+14,6) — warme Prop-/Emissiv-Kanten werden mit-gecarvt (ausserhalb des Karten-Ziels, kein neues Licht). |
+
+**AD-Kann (nicht blockierend), als Folge #36639 (backlog):**
+1. Carve-Radius sprite-groessenabhaengig (4 fixe Texel decken bei < 32-px-
+   Gegnern fast den ganzen Kopf; borkige Kreatur +8,9 r−b in der Box).
+2. Emissive/lampenhelle Billboards (Laternglas, Fackeln, Boss-Glows) ausnehmen
+   oder bewusst absegnen.
+
+**Korrektur am Beleg (vom AD gefunden, behoben):** der erste 4x-Crop war nicht
+auf den Gegner zentriert; ersetzt durch `…-vergleich-rim-6x.png`
+(Koerper-Bbox 446..587 / 270..409, 6x). Die Messzahlen sind davon unberuehrt
+(Saum-Maske auf dem Vollbild; auf die Koerper-Bbox eingeschraenkt n = 363 von
+385 Pixeln, Rim-r-b **+51,4 %** statt +50,6 %).
+
+## Abschluss
+
+| Gate | Ergebnis |
+|---|---|
+| K0-Repro | **PASS** (ΔLuma +1,20/255, Δ(r−b) +0,63 %; rbKeep 0,668) |
+| Rim-Chroma (Vertragstest) | **PASS** (Retention 1,0 ≥ 0,95; gemessen 0,851 gegen Desat-aus) |
+| Bodenpool Luma | **PASS** (+0,04 ≪ 1 Stufe; flacher Boden +0,8 % r−b = Phasen-Ruhe) |
+| Δ(r−b) Rim ≥ +30 % | **PASS** (+50,6 % / bbox +51,4 %) |
+| `npm test` / Build / Draw-Calls / kein neuer Pass | **PASS** (6530 Tests, rc=0, 33/34, nein) |
+| AD ≥ 4,0 | **PASS 4,0/5** |
+
+**Offen/ehrlich:** (a) ΔLuma-„+28 %" aus der K2-Karte ist mit einem
+luma-erhaltenden Desat-Mix physikalisch nicht erreichbar (gemessen −1,4 %);
+die Encode-Saettigung bleibt als eigene Ursache. (b) Der Carve trifft auch
+warme Prop-Kanten (Laternglas +14,6 r−b), sichtbar nur im Direktvergleich →
+#36639. (c) Die Probe friert zu unterschiedlichen Sim-Ticks ein; verbindlich
+ist das phase-gepinnte Paar (Tick 240/241), die Probe-Zahlen stehen als
+Kontinuitaets-Metrik daneben.
