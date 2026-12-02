@@ -1500,7 +1500,7 @@ void main() {
   // 1-2 px breit, ein Saum je Halm ist nicht auflösbar (AD-R1: "nur heller,
   // kein gerichteter Rand"). Lichtseite = Bildschirmseite des uLightDir,
   // Schattenseite exakt 0 (smoothstep-Unterkante -0,15) — kein Oben-Gate.
-  float sideK = smoothstep(-0.15, 0.75, face);
+  float sideK = smoothstep(0.25, 0.95, face);
   col = mix(col, uReedRimCol, sideK * uReedRim);
   // Distanznebel + Bodennebel wie Wasser-Shader (§6.2) — gleiche Kurve/Uniforme.
   float dist = length(vWorld - uCamPos);
