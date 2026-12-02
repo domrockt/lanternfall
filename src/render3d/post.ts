@@ -641,16 +641,17 @@ export const REWARD_BAND = {
 // Hebel: EINZIG die Kanal-Verstaerkung im obersten Luma-Band (Schulter). Das
 // Gate startet bei lo (Truhen-Deckel/Flaeche liegt bei 0,6-0,78 und bleibt
 // damit bitgleich, Gate = 0) und ist ab hi voll; die Verstaerkung nimmt die
-// Exposure-Kompression dort zurueck (1/0,82 ≈ 1,22) und klemmt kanalweise auf
+// Exposure-Kompression dort zurueck (1 / 0,85 = 1,176 plus Reserve fuer warme
+// Kerne, deren Luma unter dem Kanal-Max liegt) und klemmt kanalweise auf
 // 1,0 = Weisspunkt. Mitten/Schatten: Term = 0 ⇒ bitgleich. Kein neues
 // Render-Target, keine Bloom-/DoF-/Grade-Aenderung.
 //
 // Werte EINMAL hergeleitet (kein Werteloop, K0-Zahlen): Kern live 0,841 Luma
-// (214,5) → mit Gate lo 0,78 / hi 0,86 ist w(0,841) = 0,86 ⇒ ×1,19 ⇒ 1,0
-// (Weisspunkt); 0,80 (204) → ×1,03 (bleibt); 0,72 (184, Truhen-Korpus) →
-// Gate 0 ⇒ unveraendert. Die fruehere Reward-Band-Loesung hob mit Pivot-Gain
-// die GANZE Truhenflaeche (AD-R1: „weich/flaechig"); diese Schulter trifft
-// nur das oberste Band.
+// (214,5) → Gate lo 0,78 / hi 0,84 ist bei 0,841 voll (w ≈ 1) ⇒ ×1,25 ⇒ 1,0
+// (Weisspunkt); 0,80 (204) → w ≈ 0,26 ⇒ ×1,07 (bleibt); 0,72 (184,
+// Truhen-Korpus) → Gate 0 ⇒ unveraendert. Die fruehere Reward-Band-Loesung hob
+// mit Pivot-Gain die GANZE Truhenflaeche (AD-R1: „weich/flaechig"); diese
+// Schulter trifft nur das oberste Band.
 export const HIGHLIGHT_WHITE = {
   /** Gate-Start (Luma, post-Split-Toning): darunter bitgleich. */
   lo: 0.78,
