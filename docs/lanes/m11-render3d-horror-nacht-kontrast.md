@@ -37,3 +37,27 @@ Damit ist der AD-Befund reproduziert: der Körper liegt bei ~12–35 Luma in
 2–3 Flächen, die Augen sind mit 3–7 % nur ein kleiner Anteil — bei 640 px ist
 das von einer Wasser-/Bodenfläche nicht sicher zu trennen.
 
+## K1 — Fix (SSOT-Tabelle + Luma-Knie + G4-Deckel)
+
+`src/render3d/billboards.ts`, alles über die bestehende Uniform-Kette, **kein
+zusätzlicher Draw-Call**:
+
+- `BILLBOARD_NIGHT_CLASS_LIFT = { horror: 1.9 }` (SSOT),
+  `BILLBOARD_NIGHT_CLASS_LIFT_DEFAULT = 1`.
+  Faktor aus der Palette hergeleitet, nicht gedreht: nächste Stufe über dem
+  hellsten Pond-Ton `#1e2a3a` ist `#2a3547`; durch die Post-Kette
+  (`GRADE_CONTRAST 1,25` um 0,5 in `post.ts`) ergibt das linear 0,0574 / 0,0297 ≈ 1,93 → 1,9.
+- `BILLBOARD_NIGHT_CLASS_KNEE_LO/HI = 0.06/0.14`: multiplikativer Lift nur auf
+  dunklen Körper-Pixeln (`lfBaseLuma`); Augen/Akzente (≥ 0,14 linear) bleiben
+  unangetastet — der Körper steigt, der Akzent bleibt eigene Tonstufe.
+- Uniform `uNightClassLift[BILLBOARD_CLASS_LUMA_MAX]` je Atlas-Block, CPU-Werte
+  aus der SSOT (`computeNightLift()`, nach Atlas-Rebuild in `bindSheets()` erneut).
+  Für jede Klasse ohne Eintrag ist der Block-Wert **exakt 1.0** →
+  `mix(1.0, 1.0, knee) = 1.0` → bytegleich.
+- G4-Deckel (dieser Commit): `lfNightLift = min(lfNightLift, (140/255 linear) /
+  (lfBaseLuma·lfDarkLift))` — derselbe Deckel wie beim Klassen-Darklift; der
+  Nacht-Lift kann den Körper nicht ins Neon heben. Reine Spiegel-Funktion
+  `billboardNightClassBodyLift(baseLuma, classLift, ceilingLuma?)`.
+- Debug-/Probe-Hooks `nightLiftForType/Block` für Messung und Test.
+- Test-Pin: `tests/m11-horror-nacht-kontrast.test.ts` (SSOT-Schlüssel, Default
+  1.0, Knie-Monotonie, G4-Deckel, Unsinn-Eingaben) — 9 Tests grün.

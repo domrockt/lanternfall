@@ -627,12 +627,21 @@ export function billboardNightClassLift(classId: string | null | undefined): num
  * Fuer lift = 1 exakt 1 (jede Klasse ausser horror bytegleich), fuer luma ≥ HI
  * exakt 1 (helle Pixel/Akzente unveraendert).
  */
-export function billboardNightClassBodyLift(baseLuma: number, classLift: number): number {
+export function billboardNightClassBodyLift(
+  baseLuma: number,
+  classLift: number,
+  ceilingLuma = Number.POSITIVE_INFINITY,
+): number {
   if (!(classLift > 1) || !Number.isFinite(baseLuma)) return 1;
   const t = Math.min(1, Math.max(0,
     (baseLuma - BILLBOARD_NIGHT_CLASS_KNEE_LO) / (BILLBOARD_NIGHT_CLASS_KNEE_HI - BILLBOARD_NIGHT_CLASS_KNEE_LO)));
   const knee = 1 - t * t * (3 - 2 * t);
-  return 1 + (classLift - 1) * knee;
+  const f = 1 + (classLift - 1) * knee;
+  // G4-Sicherung — identisch zum Klassen-Darklift (BILLBOARD_CLASS_LIFT_CEIL_LUMA,
+  // 140/255 linear): der Nacht-Lift darf einen Pixel nie ueber die Decke heben.
+  // Ohne Angabe (Unendlich) bleibt das reine Knie-Ergebnis (Test-Vertrag).
+  if (!Number.isFinite(ceilingLuma) || ceilingLuma <= 0) return f;
+  return Math.min(f, Math.max(1, ceilingLuma / Math.max(baseLuma, 1e-4)));
 }
 
 /**
@@ -1142,6 +1151,10 @@ void main() {
   // ~0,009) voll, Akzente (>= 0.14) gar nicht, dazwischen weich.
   float lfNightLift = uNightClassLift[int(clamp(block + 0.5, 0.0, ${(BILLBOARD_CLASS_LUMA_MAX - 1).toFixed(1)}))];
   float lfNightKnee = 1.0 - smoothstep(${BILLBOARD_NIGHT_CLASS_KNEE_LO.toFixed(2)}, ${BILLBOARD_NIGHT_CLASS_KNEE_HI.toFixed(2)}, lfBaseLuma);
+  // G4-Sicherung wie beim Klassen-Darklift: Restkopffreiheit bis 140/255 linear
+  // (col ist bereits mit lfDarkLift skaliert) — horror faellt damit nie ins Neon.
+  float lfNightHead = ${BILLBOARD_CLASS_LIFT_CEIL_LUMA.toFixed(4)} / max(lfBaseLuma * lfDarkLift, 0.0001);
+  lfNightLift = min(lfNightLift, max(1.0, lfNightHead));
   col *= mix(1.0, lfNightLift, lfNightKnee);
   // AD-Runde 2 (K4): der fruehere Laternen-MINDEST-Lift (Ziel 0,05 linear,
   // also sRGB 61) ist durch den Klassen-Lift (Ziel 77…88) abgeloest — er wuerde

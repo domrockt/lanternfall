@@ -11,6 +11,7 @@
 //  - Fuer lift = 1 ist der Faktor fuer JEDE luma exakt 1 (Bytegleich-Vertrag).
 import { describe, expect, it } from "vitest";
 import {
+  BILLBOARD_CLASS_LIFT_CEIL_LUMA,
   BILLBOARD_NIGHT_CLASS_KNEE_HI,
   BILLBOARD_NIGHT_CLASS_KNEE_LO,
   BILLBOARD_NIGHT_CLASS_LIFT,
@@ -80,5 +81,24 @@ describe("billboardNightClassBodyLift (Shader-Spiegel)", () => {
     expect(billboardNightClassBodyLift(Number.NaN, lift)).toBe(1);
     expect(billboardNightClassBodyLift(0.001, 0.5)).toBe(1);
     expect(billboardNightClassBodyLift(0.001, Number.NaN)).toBe(1);
+  });
+
+  // G4: kein Pixel ueber die Decke 140/255 linear — derselbe Deckel wie beim
+  // Klassen-Darklift. Im Messbild ist der Lift ein No-op (bodyMax 116/255),
+  // der Guard greift nur bei sehr dunklem Koerper + hellem Licht.
+  it("G4-Deckel: hebelt nie ueber BILLBOARD_CLASS_LIFT_CEIL_LUMA", () => {
+    const ceil = BILLBOARD_CLASS_LIFT_CEIL_LUMA;
+    for (const base of [0.001, 0.01, 0.03, 0.06, 0.1]) {
+      const f = billboardNightClassBodyLift(base, lift, ceil);
+      expect(base * f).toBeLessThanOrEqual(ceil + 1e-12);
+      expect(f).toBeGreaterThanOrEqual(1);
+    }
+    // Kleiner Restkopfraum => Deckel wirkt (nicht mehr der volle Tabellenwert).
+    expect(billboardNightClassBodyLift(0.02, lift, 0.03)).toBeCloseTo(1.5, 6);
+    // Ohne Decke (Default) bleibt der Tabellenwert unveraendert.
+    expect(billboardNightClassBodyLift(0.001, lift)).toBe(lift);
+    // Deckel hebt nie an (Faktor 1 bleibt 1) und akzeptiert Unendlich/0.
+    expect(billboardNightClassBodyLift(0.001, 1, ceil)).toBe(1);
+    expect(billboardNightClassBodyLift(0.001, lift, 0)).toBe(lift);
   });
 });
