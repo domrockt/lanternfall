@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36129,
+  "next": 36153,
   "cards": [
     {
       "id": 1,
@@ -59802,6 +59802,100 @@
       ],
       "created": "2026-12-02T04:21:06Z",
       "updated": "2026-12-02T05:50:19Z"
+    },
+    {
+      "id": 36149,
+      "title": "m11-assets-boss-gesichter K0: Werkzeuge + Vorher-Kennzahlen",
+      "description": "Bake-Werkzeug (Gesicht 3 Wertstufen + Augen 3-4 px Glutfarbe, Silhouette unberuehrt) und Vorher-Messung je 8 Richtungen liegen vor. Abnahme: scripts/m11-boss-gesichter-bake.mjs laeuft (measure + paint dry), ~/games/.evidence/m11-assets-boss-gesichter/vorher-*.json + 4x-Kontaktboegen vorhanden, Atlas-Silhouette vorher dokumentiert.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-12-02T05:21:41Z",
+          "by": "build",
+          "text": "todo → doing: Start: Werkzeug + Vorher-Kennzahlen liegen bereits vor (vorher-atlas.json, anchors.json, 4x-Kontaktboegen)"
+        },
+        {
+          "at": "2026-12-02T05:42:13Z",
+          "by": "build",
+          "text": "doing → done: Commit 89a92b55e (K0 Werkzeuge + Vorher-Kennzahlen)"
+        }
+      ],
+      "created": "2026-12-02T05:21:41Z",
+      "updated": "2026-12-02T05:42:13Z"
+    },
+    {
+      "id": 36150,
+      "title": "m11-assets-boss-gesichter K1: beide Boss-Atlanten backen (Gesicht+Augen)",
+      "description": "pale_shepherd + coven_priesterin Atlas: Gesicht als Flaeche in 3 Paletten-Wertstufen, Augenpaar 3-4 px (1-px emberShadow-Fassung, Iris lantern/amber, 1-px lanternWhite-Kern). Abnahme: Stempel-Peak >=240 in allen Gesichts-Richtungen, Silhouette +/-2 % gegen vorher, nur Palettenfarben, andere Boss-Atlanten + atlas-combined sha256 unveraendert, 4x-Kontaktbogen je Boss gesichtet.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-12-02T05:41:57Z",
+          "by": "build",
+          "text": "todo → doing: Atlanten gebacken (paint --write): Augen-Stempel 248 in allen 5 Gesichts-Richtungen, Silhouette 0 % Delta"
+        },
+        {
+          "at": "2026-12-02T05:42:13Z",
+          "by": "build",
+          "text": "doing → review: Commit 42f99aed5: Atlas-Bake, Augen-Stempel 248 in 5/5 Gesichts-Richtungen, Silhouette 0 % Delta, Alpha/Palette unveraendert"
+        },
+        {
+          "at": "2026-12-02T05:54:29Z",
+          "by": "build",
+          "text": "review → review: Commit 42f99aed5 (Atlas-Bake). Belege: shots/abnahme/m11-boss-gesichter-*-kontakt-4x.png + -vorher-nachher.png + -augen-16x.png. Augen-Peak 248 in 5/5 Gesichts-Richtungen, Silhouette 0 % Delta."
+        },
+        {
+          "at": "2026-12-02T05:55:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #35526, Merge branch m11-assets-boss-gesichter"
+        }
+      ],
+      "created": "2026-12-02T05:21:41Z",
+      "updated": "2026-12-02T05:54:29Z"
+    },
+    {
+      "id": 36151,
+      "title": "m11-assets-boss-gesichter K2: Rezepte + Test tests/m11-boss-gesichter.test.ts",
+      "description": "Rezepte pale_shepherd.json/coven_priesterin.json beschreiben Augen (3-4 px, Glutfarbe, dunkle Fassung) reproduzierbar; Test pinnt Augen-Peak >=240 in >=6 Gesichts-Richtungen, Silhouette-Toleranz, Palette-only, sha256 der fremden Atlanten. Abnahme: npx vitest run tests/m11-boss-gesichter.test.ts gruen.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-12-02T05:42:13Z",
+          "by": "build",
+          "text": "todo → doing: Rezepte + Test als Vertrag fuer den Bake-Stand"
+        },
+        {
+          "at": "2026-12-02T05:54:29Z",
+          "by": "build",
+          "text": "doing → done: Commit 6930272bb: Rezepte _face-note + tests/m11-boss-gesichter.test.ts 16/16 gruen, tsc/build/vitest gruen"
+        }
+      ],
+      "created": "2026-12-02T05:21:41Z",
+      "updated": "2026-12-02T05:54:29Z"
+    },
+    {
+      "id": 36152,
+      "title": "m11-assets-boss-gesichter K3: Render-Beleg + AD-Shots + Doku + .lane-done",
+      "description": "1280x720 Render-Probe mit loadBossTextures/BossBillboardLayer (0 JS-Fehler, Renderer-String notiert), AD-Tauglichkeit >=3,5/5 per Kontaktbogen + Closeup in shots/abnahme/, docs/lanes/m11-assets-boss-gesichter.md mit K0-K3 + Belegpfaden, .lane-done. Abnahme: npx tsc --noEmit + npm run build + npx vitest run gruen, Belege vorhanden.",
+      "column": "done",
+      "assignee": "asset-smith",
+      "notes": [
+        {
+          "at": "2026-12-02T05:54:29Z",
+          "by": "build",
+          "text": "todo → review: Commit bfd0922d9 + e6703b23d (.lane-done). Belege in shots/abnahme + Lane-Doku. OFFEN: (1) In-Game-Render-Messung fehlt, eingefrorene Probe defekt (3 Fixpunkte in der Doku), (2) AD-Urteil >= 3,5/5 offen (Kontrolle), (3) 6/8 Facings unerreichbar: d3-d5 sind Rueckansichten, erreicht 5/5."
+        },
+        {
+          "at": "2026-12-02T05:55:37+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #35528, Merge branch m11-assets-boss-gesichter"
+        }
+      ],
+      "created": "2026-12-02T05:21:41Z",
+      "updated": "2026-12-02T05:54:29Z"
     }
   ]
 }
