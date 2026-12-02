@@ -234,7 +234,7 @@ describe("Pickup-Atlas Readback: gleiche Farbmenge wie vorher", () => {
     expect(colors.length).toBe(577);
     // Eingefrorener Lauf (m11-render3d-pickups-herz-feinschliff K1, 2026-12-02):
     expect(createHash("sha256").update(seq).digest("hex")).toBe(
-      "38b8d9fe4a7e6a0372dece1f659092fcd737a83faf5ed394b2efad2cd42b0f00",
+      "d1d76442601e0f369853191c6a7cf99335df5b9d113304a03e852158a73b9171",
     );
   });
 
@@ -244,11 +244,14 @@ describe("Pickup-Atlas Readback: gleiche Farbmenge wie vorher", () => {
     expect(a).toEqual(b); // deterministisch (kein Zufall im Atlas)
     const set = [...new Set(a)].sort((x, y) => x - y);
     // Erwartete Menge = exakt die Palette-Ints der 5 Atlas-Zellen (K0-Stand).
+    // K2 dieser Lane (#34939): der Halo-Schattenrand des Herzens ist von
+    // `flame` auf `emberShadow` umgestellt (warme Kante auf der Schattenseite)
+    // → exakt EIN Ton mehr. `flame` bleibt enthalten (Medium-Gem-Schatten).
     const expected = [
       PAL[C.bone], PAL[C.boneLight], PAL[C.fogBlue], PAL[C.candleWhite],
       PAL[C.amber], PAL[C.lantern], PAL[C.flame], PAL[C.lanternWhite],
       PAL[C.crimson], PAL[C.hotRed], PAL[C.blood], PAL[C.glow],
-      PAL[C.flameBright], PAL[C.emberOrange],
+      PAL[C.flameBright], PAL[C.emberOrange], PAL[C.emberShadow],
     ];
     expect(set).toEqual([...new Set(expected)].sort((x, y) => x - y));
   });

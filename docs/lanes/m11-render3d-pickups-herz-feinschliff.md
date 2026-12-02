@@ -110,3 +110,37 @@ unverändert.
 `3d-after.json`, `3d-after-kontaktbogen.png`; Repo:
 `shots/abnahme/m11-pickups-herz-feinschliff-after-*`.
 
+## K2 — Halo-Schattenrand: `flame` → `emberShadow`
+
+Der Rim-Glint auf der Schattenseite (y `top+9..top+12`, x ≥ `X0+7`) war
+`C.flame` (#CF6B26) — im Shader (emissiv + pow 2,2) ein **warmes** Rot
+`#F73204` auf der Schattenseite, also genau die Lichtrichtung falsch herum.
+Jetzt `C.emberShadow` (#2B1410): dunkle Naht ohne Eigenleuchten, auf der
+Lichtseite bleibt der `glow`-Ring.
+
+| Größe | K1 | K2 | Gate |
+|---|---|---|---|
+| `flame`-Pixel im Schattenhalb des Halos | 4 (y14..17) | **0** | ✓ |
+| `flame`-Pixel im ganzen Herz | 1 (Kerbe) | **1** (Kerbe) | ✓ |
+| Halo (FX = `glow`) | 38 FX, 0 frei, Abstand 1 | **34 FX**, 0 frei, Abstand 1 | ✓ |
+| Körper-BBox / Silhouette | 12 × 14 / 14 × 16 | **unverändert** | ✓ |
+| 3D Herz | 75 × 65 px | **75 × 65 px** | ✓ |
+| Atlas-Sequenz | 577 Ops, sha `38b8d9fe…` | **577 Ops**, sha `d1d76442…` | Pin aktualisiert |
+
+Warum `emberShadow` und nicht `blood`: `blood` zählt in jeder Messung als
+**Körper** (BODY-Set) — die 4 Schattenrand-Pixel würden die Körper-BBox von
+12 auf 13 Texel aufblähen und den G4-Vertrag (12 Texel) brechen. `emberShadow`
+ist eine Palettenfarbe, aber weder Körper noch FX: die Naht verschwindet
+korrekt aus der Halo-Messung (34 statt 38 FX-Pixel), ohne die Silhouette zu
+verändern.
+
+**Farbmengen-Vertrag:** `tests/fx-light-pickups-chest.test.ts` prüft weiter
+exakt „Atlas-Farbmenge == erwartete Palette-Menge“ — die Menge wächst um
+**genau einen** Ton (`emberShadow`), `flame` bleibt (Medium-Gem-Schatten).
+Die Assertion ist nicht abgeschwächt, nur um die faktisch neue Rolle ergänzt.
+
+### Belege K2
+
+`profile-after.{json,png}`, `3d-after.json` (Renderer gültig, 0 Fehler),
+Repo: `shots/abnahme/m11-pickups-herz-feinschliff-after-*`.
+

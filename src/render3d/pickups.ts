@@ -353,10 +353,12 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   for (const key of halo) {
     const [x, y] = key.split(",").map(Number);
     // Rim gerichtet (AD-R1): Schattenseite unten rechts zwei Palettenschritte
-    // tiefer (Flamme statt Creme) — der Ring ist sonst rundum gleich hell und
-    // die Lichtrichtung geht an der Kontur verloren.
+    // tiefer — der Ring ist sonst rundum gleich hell und die Lichtrichtung geht
+    // an der Kontur verloren. K2 (#34939): NICHT mehr `flame` (warme Kante auf
+    // der Schattenseite, im Render #F73204); die Schattenseite bekommt
+    // `emberShadow` (dunkle Naht, kein Eigenleuchten).
     const shadeSide = y >= top + 9 && y <= top + 12 && x >= X0 + 7;
-    P(x, y, shadeSide ? C.flame : glow);
+    P(x, y, shadeSide ? C.emberShadow : glow);
   }
 }
 
