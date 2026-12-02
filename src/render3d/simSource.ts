@@ -2341,6 +2341,11 @@ export class SimBindSource implements SimSource {
     // variabler Frame-Zeit, dort gibt es diesen Artefakt-Schritt nicht).
     w.auraTick += WINTER_AURA_TICK_S;
     this.winterAuraTicks++;
+    // Sicht-Anschluss wie bei den Direkt-Waffen: EIN inerter SICHT-Schuss je
+    // Aura-Tick, damit der 3D-VFX-Pfad (main.ts-Tracker → weaponsVfx "cloud")
+    // die ewige Winter-Aura zeigt. `visual = true`: keine Kollision, kein
+    // Schaden, kein RNG — reine Render-Anzeige (v1 spawnt je Tick ring_frost).
+    this.spawnShotVisual(w);
     // w.damage ist bereits effektiv (Rebuild); v1 rundet den Tick aus dem
     // Stufenwert (round(damage*0,28)) — bei damagePct 0 bitgleich 15.
     const tickDamage = Math.max(1, Math.round(w.damage * WINTER_AURA_DAMAGE_MUL));
