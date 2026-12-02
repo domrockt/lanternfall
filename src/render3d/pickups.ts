@@ -322,6 +322,12 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
         // Lichtkante oben links, mit 1-Texel-Stufe in die Schulterzeile y3
         // hinein (K3/AD-Befund 3: hotRed-Bereich 1–2 Texel größer).
         if ((y <= 2 && x <= rowStart + 2) || (y === 3 && x <= rowStart + 1)) c = hot;
+        // Schattenkante INNERHALB des Körpers (K2 + AD-Restpunkt 1): das letzte
+        // Körper-Texel der unteren Schattenzeilen wird `emberShadow`, der
+        // Halo-Ring bleibt rundum `glow`. Vorher lag `emberShadow` im Ring und
+        // renderte mit #080101 dunkler als der Hintergrund (#0A0E16) — an der
+        // breitesten rechten Stelle war die Kontur weg ("Biss in den Ring").
+        if (y >= 9 && y <= 13 && x === rowEnd) c = C.emberShadow;
         P(X0 + x, top + y, c);
         filled.add(`${X0 + x},${top + y}`);
         bodyPx.add(`${X0 + x},${top + y}`);
@@ -358,13 +364,12 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   }
   for (const key of halo) {
     const [x, y] = key.split(",").map(Number);
-    // Rim gerichtet (AD-R1): Schattenseite unten rechts zwei Palettenschritte
-    // tiefer — der Ring ist sonst rundum gleich hell und die Lichtrichtung geht
-    // an der Kontur verloren. K2 (#34939): NICHT mehr `flame` (warme Kante auf
-    // der Schattenseite, im Render #F73204); die Schattenseite bekommt
-    // `emberShadow` (dunkle Naht, kein Eigenleuchten).
-    const shadeSide = y >= top + 9 && y <= top + 12 && x >= X0 + 7;
-    P(x, y, shadeSide ? C.emberShadow : glow);
+    // K2 (#34939): der Ring ist rundum `glow`; die Schattenseite wird über die
+    // Körperkante (emberShadow, s.o.) dunkel — der frühere `flame`-Ring war
+    // eine warme Kante auf der Schattenseite (#F73204). AD-Restpunkt 1 der
+    // Abnahme: `emberShadow` im RING verschluckte die Kontur (dunkler als der
+    // Hintergrund), deshalb sitzt die dunkle Naht jetzt im Körper.
+    P(x, y, glow);
   }
 }
 

@@ -115,24 +115,28 @@ unverändert.
 Der Rim-Glint auf der Schattenseite (y `top+9..top+12`, x ≥ `X0+7`) war
 `C.flame` (#CF6B26) — im Shader (emissiv + pow 2,2) ein **warmes** Rot
 `#F73204` auf der Schattenseite, also genau die Lichtrichtung falsch herum.
-Jetzt `C.emberShadow` (#2B1410): dunkle Naht ohne Eigenleuchten, auf der
-Lichtseite bleibt der `glow`-Ring.
 
-| Größe | K1 | K2 | Gate |
+**Endstand nach der AD-Abnahme** (Restpunkt 1, s. u.): die dunkle Naht sitzt
+**im Körper** — das letzte Körper-Texel der Schattenzeilen y9..y13 wird
+`C.emberShadow` (#2B1410), der Halo-Ring bleibt rundum `C.glow`. Zwischenstand
+K2 (Naht im Ring) hatte den Ring an der breitesten rechten Stelle auf
+#080101 — dunkler als der Hintergrund #0A0E16 — gesetzt, d. h. die Kontur war
+dort weg; der AD hat das als Hauptdefekt benannt und diesen Fix vorgeschlagen.
+
+| Größe | K1 | K2 (Endstand) | Gate |
 |---|---|---|---|
 | `flame`-Pixel im Schattenhalb des Halos | 4 (y14..17) | **0** | ✓ |
 | `flame`-Pixel im ganzen Herz | 1 (Kerbe) | **1** (Kerbe) | ✓ |
-| Halo (FX = `glow`) | 38 FX, 0 frei, Abstand 1 | **34 FX**, 0 frei, Abstand 1 | ✓ |
+| Halo (FX = `glow`) | 38 FX, 0 frei, Abstand 1 | **38 FX (Ring geschlossen)**, 0 frei, Abstand 1 | ✓ |
+| Schattenseite | warmer `flame`-Ring | **`emberShadow`-Kante im Körper** (1 Texel, y9..y13) | ✓ |
 | Körper-BBox / Silhouette | 12 × 14 / 14 × 16 | **unverändert** | ✓ |
 | 3D Herz | 75 × 65 px | **75 × 65 px** | ✓ |
-| Atlas-Sequenz | 577 Ops, sha `38b8d9fe…` | **577 Ops**, sha `d1d76442…` | Pin aktualisiert |
+| Atlas-Sequenz | 577 Ops, sha `38b8d9fe…` | **577 Ops**, sha `37402b28…` | Pin aktualisiert |
 
 Warum `emberShadow` und nicht `blood`: `blood` zählt in jeder Messung als
-**Körper** (BODY-Set) — die 4 Schattenrand-Pixel würden die Körper-BBox von
+**Körper** (BODY-Set) — die Schattenrand-Pixel würden die Körper-BBox von
 12 auf 13 Texel aufblähen und den G4-Vertrag (12 Texel) brechen. `emberShadow`
-ist eine Palettenfarbe, aber weder Körper noch FX: die Naht verschwindet
-korrekt aus der Halo-Messung (34 statt 38 FX-Pixel), ohne die Silhouette zu
-verändern.
+ist eine Palettenfarbe, aber weder Körper noch FX.
 
 **Farbmengen-Vertrag:** `tests/fx-light-pickups-chest.test.ts` prüft weiter
 exakt „Atlas-Farbmenge == erwartete Palette-Menge“ — die Menge wächst um
@@ -164,7 +168,7 @@ Zwei Hebel in der Körper-Schleife:
 | Silhouette (mit Halo) | 14 × 16 | **14 × 16** | unverändert ✓ |
 | Toon-Stufen im 3D-Crop | 4 (hot/crimson/blood/emberOrange) | **4** (+ Flamme) | ≥ 3 ✓ |
 | 3D Herz | 75 × 65 px | **75 × 65 px** | ✓ |
-| Atlas-Sequenz | 577 Ops, sha `d1d76442…` | **577 Ops**, sha `4a31e26d…` | Pin aktualisiert |
+| Atlas-Sequenz | 577 Ops, sha `d1d76442…` | **577 Ops**, sha `4a31e26d…` → nach AD-Restpunkt 1 `37402b28…` | Pin aktualisiert |
 
 Distinkte Farben im 4×-Crop (`convert -format %c -colors 16`): **9**
 (Körper: `#4D0306`, `#BF090D`, `#FF2014`, `#9C1603`; Flamme `#FF6207`;
@@ -228,3 +232,40 @@ Zähler ist bitgleich, damit ist auch die Heilungsmenge identisch.
    einen Ton (`emberShadow`, K2) — Assertion bleibt scharf.
 
 
+
+## AD-Abnahme (art-director, 2026-12-02): **3,8 / 5 PASS** (Tor ≥ 3,8)
+
+Geprüft: `vorher-nachher.png`, `3d-after-heart-{0,45,90}.png`,
+`3d-after-kontaktbogen.png`, `3d-before-kontaktbogen.png`, `3d-after-gem-0.png`
+(4×-Crops zusätzlich 3× und im Spielmaßstab angesehen). `compare -metric AE`:
+0 zwischen den drei Azimuten — Beleg für Invarianz, keine drei Ansichten.
+
+| Kriterium | Note | Kern der Begründung |
+|---|---|---|
+| Silhouette | **4,0** | Kerbe 3 Zeilen tief, Flamme 1 Texel am Grund — Apfelstiel-Vorwurf erledigt, liest sofort als Herz |
+| Toon/Licht | **3,9** | 3 Stufen + warme Mittelkante, Licht klar oben links; Minus: obere Schattenplatte noch 2 Texel |
+| Halo/Kontur | **3,0** | Defekt: `emberShadow` im Ring an der breitesten rechten Stelle = #080101 (dunkler als Hintergrund) → Kontur weg |
+| Lesbarkeit | **4,3** | bei 75 px sofort als Herz, klar vom Gem trennbar |
+| Palette | **4,0** | durchgehend `src/palette.ts`, keine Fremdfarbe |
+| **Gesamt** | **3,8** | (4,0+3,9+3,0+4,3+4,0)/5 = 3,84 |
+
+Urteil: **PASS**, alle drei Hebel im Bild belegbar (Flamme `#FF6207` 40→25
+Render-px; Halo `#F73204`→dunkel; hotRed 176→221 Render-px, Schattenband 2→1).
+Die 3,0 bei der Kontur — nicht die Silhouette — verhindert die 4,0.
+
+### Restpunkt 1 nach AD-Vorschlag umgesetzt (vor dem Abschluss)
+
+`emberShadow` sitzt jetzt **im Körper** (letztes Körper-Texel y9..y13), der
+Ring bleibt rundum `glow` → Kontur an der breitesten rechten Stelle wieder
+geschlossen (Halo 38 FX-Pixel, Körper 118, 0 freie Blöcke). Neue Belege:
+`3d-after.json` (Renderer gültig, 0 Fehler), `shots/abnahme/…-after-*`,
+Atlas sha `37402b28…`. Keine zweite AD-Runde (weiches Kriterium wird einmal
+entschieden); der AD hat diesen Fix selbst als Soll benannt.
+
+### Offen (nicht blockierend, Folgekarte)
+
+1. Halo-Ring an 45°-Stufen schließen (Diagonale aufnehmen) — Unterkante wirkt
+   punktiert; ändert die Silhouetten-BBox (14 → 15/16), also eigener Vertrag.
+2. Weiß-Glint (`lanternWhite`, rendert #FFFFD9) auf `lantern`/`flameBright`
+   dimmen — hellster Punkt im Sprite ist aktuell der Glint.
+3. Die 2→1-Stufe des Schattenbands um eine Zeile versetzen (kein „roter Zahn").
