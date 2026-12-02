@@ -59965,7 +59965,7 @@
       "id": 36236,
       "title": "m11-render3d-h5-warm-saum-r2 K3: Messdefinition + AD-Gate >= 4,0",
       "description": "640x360-Tor ehrlich stellen (isolierte Messung A vs uRimClassGain=0 ODER groessere Belegfigur), 45-px-Rohfigur als Werkzeug-Grenze dokumentieren. art-director >= 4,0/5 auf 8 Facings + 6x-Zoom gegen ZIELBILD, Reviewer-Punkte 1-7 sichtbar adressiert. AK: AD-Urteil >=4,0 im Commit/Board; nach 2 Varianten <4,0 -> blocked mit Zahlen + Datei:Zeile, kein .lane-done.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -59977,20 +59977,41 @@
           "at": "2026-12-02T08:53:58Z",
           "by": "build",
           "text": "Fortsetzung V1 (08:53Z): K0-K2 gruen im Vertrag (51/51), tsc OK. K3-Doku + Reviewer-Tabelle 1-7 stehen; AD-Abnahme laeuft (8 Facings + 6x-Zoom + Kappe gegen ZIELBILD)."
+        },
+        {
+          "at": "2026-12-02T09:13:36Z",
+          "by": "build",
+          "text": "doing → review: Commit a39b0cc0e: K3 = Messdefinition (iso statt Roh-Tor), Reviewer-Punkte 1-7 mit Datei:Zeile beantwortet, AD-Urteil 4,1/5 PASS (a 4,0/b 4,5/c 4,3/d 4,0/e 4,0)."
+        },
+        {
+          "at": "2026-12-02T09:13:44Z",
+          "by": "build",
+          "text": "review → review: Commit a39b0cc0e: K3 Messdefinition, Reviewer-Antwort 1-7 (Datei:Zeile), AD-Urteil 4,1/5 PASS. Belege: 8f-3x, 6x, 8x-Kappe, 640."
         }
       ],
       "created": "2026-12-02T06:13:18Z",
-      "updated": "2026-12-02T08:53:58Z"
+      "updated": "2026-12-02T09:13:44Z"
     },
     {
       "id": 36237,
       "title": "m11-render3d-h5-warm-saum-r2 K4: Abschluss (Suite, Belege, Doku, .lane-done)",
       "description": "Volle vitest-Suite + tsc + build gruen; Belege unter shots/abnahme/m11-h5-warm-saum-r2-*; Doku mit Vorher/Nachher-Tabelle und Reviewer-Antwort 1-7; .lane-done committen. AK: npm test/build gruen, AD>=4,0 belegt, Doku-Tabelle vollstaendig, .lane-done vorhanden und committet.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T09:13:36Z",
+          "by": "build",
+          "text": "todo → review: Commit 7416de040: K4 build rc=0, volle Suite 6480/6480 gruen, Belege + Doku-Endstand, .lane-done committed. Offen (nicht blockierend): AD-Kann-Politur #36238, Reviewer-Lauf beim Abschluss ohne Urteil."
+        },
+        {
+          "at": "2026-12-02T09:13:45Z",
+          "by": "build",
+          "text": "review → review: Commit 7416de040: build rc=0, volle Suite 598/6480 gruen, .lane-done (iso Schatten 1,75 %, Kappe r-b +22,8, AD 4,1/5)."
+        }
+      ],
       "created": "2026-12-02T06:13:18Z",
-      "updated": "2026-12-02T06:13:18Z"
+      "updated": "2026-12-02T09:13:45Z"
     },
     {
       "id": 36238,
