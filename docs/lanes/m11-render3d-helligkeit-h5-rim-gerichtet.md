@@ -162,3 +162,74 @@ der Vorlane — nicht der Saum.
   unberührt; fpsMin nicht gemessen (kein Perf-Lauf in dieser Karte; Draw +0).
 - Bilder: `shots/abnahme/m11-helligkeit-h5-nachher-szene-{1280x720,2560x1600}.png`,
   `m11-helligkeit-h5-nachher-kontaktbogen.png`, Belege siehe K3.
+
+## K4 — AD-Abnahme: **PASS 4,1/5** (art-director, 2026-12-02, Skill `scene-review-vs-target`)
+
+Geprüft: Beleg im Zielmaßstab (12 Gegner im Laternenkreis, Held 8,46 %),
+Laternen-Crop 2×, Kontaktbogen (30 Klassen × 4 Stände), Szenen 1280/2560,
+Skeleton/Wisp vor/nach, Einzel-Chips in 4–6×, ZIELBILD
+`coding-brain/Wissen/zielbild/ZIELBILD.png`.
+
+| Kriterium | Note | Kernbefund des AD |
+|---|---|---|
+| dunkle Gegner abheben, Saum = Kantenlicht, **gerichtet** | **3,5** | Abhebung ok (Kanten-Luma 98 Bat / 102 Treant / 75 Crow gegen Ring 55), 1-px-Kante folgt der Silhouette, kein Aufkleber. Richtung bei 6× sichtbar (warm oben-links, steel unten-rechts), **bei 1:1 nicht bewusst lesbar**; im Laternenkreis verschwindet der warme Saum fast im warmen Poolboden. Treant in allen 4 Ständen rundum Steel (flache Kappen-Normale → keine Richtung). Warm-Anteil ~35 % luma-schwächer als der alte paleMist-Saum. |
+| helle Klassen nicht flach | **4,5** | Skeleton mit Rippen-/Schädelstufen, kein Weiß-Auslauf; Kanten banshee 137→78, scarecrow 121→61, wraith 108→74; nearWhite 0. |
+| kein Neon / kein Farbkippen, Lila/Rosa behoben | **4,5** | Bat Lavendel-Ring → Steel; gesättigt-warme Randpixel 392→185, Violett (b−r>15) 81→41 (Stand 2), 352→134 / 62→41 (Stand 4); Treant blau-grau statt rosa. Rest: **helle** Klassen (witchling/wisp) tragen weiter den alten paleMist-Nachtsaum (nicht diese Lane). |
+| Stimmung/Szene unverändert, Zielbild-Nähe | **4,0** | Helligkeit/Klassen-Lift messbar unverändert (22,1 % Beleg-Shot, Szene 56,8, warm 2,9 %, bright 0,7 %), kein Washout/Tag-Look. Zielbild-Nähe weiter schwach (Teal 0 % vs 9,3 %, kein Pilzglühen), aber kein Rückschritt. Michelson 0,795→0,707 und p02 12→18 **nicht interpretierbar** (Frames nicht identisch). |
+
+**Gesamt 4,1 → PASS.** „Der Hebel ist echt und sauber: kein Neon mehr, helle
+Klassen ruhiger, Helligkeit unangetastet. Der einzige Abzug ist die
+Kernbehauptung ‚gerichtet': technisch wahr, bei 1:1 nicht ablesbar, Treant ohne
+Richtung."
+
+### AD-Nachbesserungen (nicht blockierend, Folgekarte)
+
+1. Warmen Saum heller: `BILLBOARD_RIM_WARM_COLOR` → ca. [0,78/0,33/0,13]
+   (≈#e09a5c) bzw. Warm-Anteil der `BILLBOARD_DARK_EDGE_STRENGTH` 0,09 → 0,11;
+   Ziel Warm/Steel-Luma-Verhältnis ≥ 1,8× (heute ~1,3×), damit die Lichtseite
+   auch bei 43–58 px als hellere Kante liest. **Nicht in dieser Lane umgesetzt**
+   (Supervisor-Bremse: kein weiterer Shader-Edit ohne neue Messung; R1 trägt
+   das Tor ohnehin nicht).
+2. Treant-Kappen: bei |n.y| < 0,25 den Warm-Anteil über `lfLightY` statt `n.xy`
+   gewichten (flache Bevel-Normale liefert sonst überall Steel).
+3. A/B aus **identischem Frame** rendern (Seed/Frame einfrieren) — heute steht
+   der Laternenpfosten vorher links, nachher rechts vom Helden.
+
+### Beleg-Defekte (ehrlich benannt)
+
+- `m11-helligkeit-h5-vorher-kontaktbogen.png` enthielt nur **3 Klassen**
+  (mudling/crow/bat), weil der Beleg-Nachlauf (`--merge`, 3 Klassen) den Bogen
+  des vollen Vorher-Laufs überschrieben hat. Datei umbenannt in
+  `…-vorher-kontaktbogen-beleg3.png`; der vollständige Vorher-Bestand sind die
+  30×4 Einzel-PNGs + `vorher/probe.json` in
+  `~/games/.evidence/m11-helligkeit-h5-rim-gerichtet/vorher/`.
+- Probe-`gates`-Feld: `{"fehler":"ReferenceError: albedo is not defined"}` —
+  Gates aus denselben JSONs mit `~/tmp/m11-h5-gates.mjs` nachgerechnet
+  (`nachher/gates.json`). Probe-Budget 2/2 erschöpft, kein dritter Edit.
+
+## Abnahme-Bilanz
+
+| Kriterium | Ergebnis |
+|---|---|
+| AD >= 4/5 | **PASS 4,1** |
+| `bodyMed <= ringMed+25` und `<= 110`, dunkle Klassen | **PASS 112/112** (Vorher 112/112; max Körper 76,9/255) |
+| `innerStd >= Vorher − 0,5` (>=90 %) | **nicht entscheidbar** — Lauf-Bistabilitaet belegt (gleicher Code: Median 0,58, Max 5,81) |
+| neue R1 (dEdge belichtet / dMed unbelichtet, >=80 %) | **FAIL 67,0 %** (Vorher 69,6 %) — Körper-Lift-Hebel, nicht der Saum; blockiert als Teilpunkt |
+| helle Klassen bytegleich ±0,5 | **nicht entscheidbar** — Frames vorher/nachher nicht identisch (Skeleton 3 Läufe: 97,7/97,8 stabil, Vorher 105,8 = Frame-Differenz); Code: Gate 0 / Faktor 1,0 |
+| beide Auflösungen gemessen | **PASS** 1280×720 + 2560×1600 (2560 nach `page.goto`-Timeout als eigener Prozess) |
+| 0 JS-Fehler | **PASS** in allen Läufen |
+| build / tsc / Tests | **PASS** `npm run build` rc=0, `npx tsc --noEmit` rc=0, `npx vitest run` **6240 passed / 1 skipped** (577 Dateien) |
+| Draw-Calls +0, fpsMin | Draw strukturell **+0** (nur Fragment-Arithmetik im bestehenden Material, keine Meshes/Texturen/Passes). fpsMin nicht separat gemessen (kein render3d-Perf-Harness in diesem Worktree); keine perf-relevante Änderung. |
+
+## Offene Punkte
+
+1. **R1-NEU** (67,0 % < 80 %) bleibt offen. Der Saum ist eine Kanten-Änderung;
+   R1 hängt am Körper-Lift. Hebel unverändert aus der Vorlane: `post.ts`-
+   Schulter-Knie (+8 Luma, fremde Datei) oder Tor-Neudefinition. Kein Lift in
+   dieser Lane (Lead-Verbot).
+2. Warm-Saum-Stärke/Treant-Richtung (AD-Punkt 1–2) als Folgekarte.
+3. Stand-Messung braucht einen identischen Frame je A/B **und** einen
+   Laternen-/Spieler-Pin, sonst sind Ring-/Körper-Mediane zwischen Läufen
+   bistabil (belegt in K4).
+4. Probe-Gate-Block (`albedo`-ReferenceError) und der 3-Klassen-Vorher-Bogen
+   sind Werkzeugschulden der nächsten Probe-Generation.
