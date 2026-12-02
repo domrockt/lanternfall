@@ -58498,7 +58498,7 @@
       "id": 35432,
       "title": "m11-render3d-gras-optik-r3 K1: Probe + VORHER-Messung (R2-Baseline + single_px_spikes/foot_rect_share)",
       "description": "Neue Probe scripts/m11-gras-optik-r3-probe.mjs auf Basis der R2-Probe; zusaetzlich single_px_spikes (1-px-Halmspitzen ohne 4-Nachbar-Bindung, aus der echten DataTexture der laufenden Szene) und foot_rect_share (Anteil der 4 Textur-Varianten mit gerader Unterkante). Abnahme: 1 Lauf p0 (3x) + 3 Azimut, JSON/PNG in ~/games/.evidence + shots/abnahme, Zahlen in docs/lanes/m11-render3d-gras-optik-r3.md, Renderer genannt, 0 JS-Fehler, commit. Produktionsdateien in K1 tabu.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T04:01:06Z",
@@ -58509,16 +58509,21 @@
           "at": "2026-12-02T04:09:31Z",
           "by": "build",
           "text": "doing → review: K1 fertig: Probe + Baseline (single_px_spikes 14, foot_rect_share 1,0, green 13,0-13,3 p0), Commit 2e718583c. Belege shots/abnahme + ~/games/.evidence/m11-render3d-gras-optik-r3/."
+        },
+        {
+          "at": "2026-12-02T05:34:05Z",
+          "by": "build",
+          "text": "review → done: K1 done (Commit 2e718583c): R3-Probe + Baseline single_px_spikes 14, foot_rect_share 1,0, green 13,0-13,3 (R2-Code)."
         }
       ],
       "created": "2026-12-02T04:01:02Z",
-      "updated": "2026-12-02T04:09:31Z"
+      "updated": "2026-12-02T05:34:05Z"
     },
     {
       "id": 35433,
       "title": "m11-render3d-gras-optik-r3 K2: Fuss-Trapez + Tussock-Hoehe",
       "description": "AD-Must-fix 1+2 in src/render3d/grass.ts: Fuss trapezfoermig tapern (unterste Zeile Eckpixel weg, keine harte Unterkante) und hohen Tussock auf max 1-2 Fusszeilen / 2 px mit ueberhaengendem Faecher kuerzen. Abnahme: foot_rect_share sinkt messbar (Zahl in Doku), green_pct 10-14, edge>=5,5, steps>=5, Instanzen 3752+-15%, Calls<=36, Tris +<=2%; tsc/build/Tests gruen; 1 Commit.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T04:09:31Z",
@@ -58529,16 +58534,21 @@
           "at": "2026-12-02T04:29:07Z",
           "by": "build",
           "text": "doing → review: K2 fertig: Fuss-Trapez je Familie + Tussock-Fuss 2 px/2 Zeilen, foot_rect 1,0->0,0, Spitzen 14->13, green 12,9. Commit 859bf3886."
+        },
+        {
+          "at": "2026-12-02T05:34:05Z",
+          "by": "build",
+          "text": "review → done: K2 done (Commit 859bf3886): Fuss-Trapez je Familie + Tussock-Fuss 2 px/2 Zeilen; foot_rect 1,0->0,0, Spitzen 14->13, green 12,9."
         }
       ],
       "created": "2026-12-02T04:01:02Z",
-      "updated": "2026-12-02T04:29:07Z"
+      "updated": "2026-12-02T05:34:05Z"
     },
     {
       "id": 35434,
       "title": "m11-render3d-gras-optik-r3 K3: Kontur-Archetypen + Spitzen/Tuft-Culling",
       "description": "AD-Must-fix 3+4+5: Archetyp-KONTUR statt -Skalierung (breit = waagerecht/gewoelbt, hoch = schmal/faserig, mittel = rund), Halmspitzen >=2 px und mit dem Koerper verbunden, Sub-2-px-Tufts cullen. Abnahme: single_px_spikes sinkt messbar, R2-Regressions-Gates gruen, Tests gruen, 1 Commit.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T04:28:53Z",
@@ -58549,25 +58559,35 @@
           "at": "2026-12-02T04:55:49Z",
           "by": "build",
           "text": "doing → review: K3 fertig: Kontur-Archetypen + 2-px-Spitzen + Cull; single_px_spikes 14->0, green 13,1 (p0) / 13,1-14,1 (Azimut), foot_rect 0. Commit c5f4bae85."
+        },
+        {
+          "at": "2026-12-02T05:34:05Z",
+          "by": "build",
+          "text": "review → done: K3 done (Commit c5f4bae85): Kontur-Archetypen + 2-px-Spitzen + connectGrassTips + Sub-2-px-Cull; single_px_spikes 14->0, green 13,1."
         }
       ],
       "created": "2026-12-02T04:01:02Z",
-      "updated": "2026-12-02T04:55:49Z"
+      "updated": "2026-12-02T05:34:05Z"
     },
     {
       "id": 35435,
       "title": "m11-render3d-gras-optik-r3 K4: Abnahme (3 Azimut, AD >= 4,0, Tests, .lane-done)",
       "description": "Probe 3 Laeufe p0 + 2 Azimut; AD-Bewertung von 3 Azimut-Crops + 1 Nahband-Crop gegen die 5 Must-fix-Punkte, Note >= 4,0/5. Test tests/m11-gras-optik-r3.test.ts pinnt Fuss-Trapez, Tussock-Hoehe, Archetyp-Kontur, Spitzen-Bindung. Regressions-Gates (green/edge/steps/Instanzen/Calls/Tris/fpsMin>=58, 0 JS-Fehler) belegen; tsc/build/Suite gruen; .lane-done mit Abnahmetabelle.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T04:55:49Z",
           "by": "build",
           "text": "todo → doing: K4 angenommen: Test-Pins + finale Probe (p0 3 + Azimut 3) + fpsMin (flock) + AD-Abnahme + .lane-done."
+        },
+        {
+          "at": "2026-12-02T05:34:05Z",
+          "by": "build",
+          "text": "doing → done: K4 done (Commit e7a69b841): Abnahme ehrlich FAIL — AD 3,7/5 (p0 3,7/p1 3,6/p2 3,8/Nahband 3,4), Tor 4,0 verfehlt; 5 Must-fix einzeln dokumentiert, R3-Metriken erreicht (14->0 Spitzen, foot_rect 0), Folgekarte #35436 (Kronen-Zackenkamm/brechen, Fuss-Monotonie). .lane-done."
         }
       ],
       "created": "2026-12-02T04:01:02Z",
-      "updated": "2026-12-02T04:55:49Z"
+      "updated": "2026-12-02T05:34:05Z"
     },
     {
       "id": 35436,
