@@ -379,15 +379,32 @@ window.__bake = async (glbUrl) => {
     }
   }
 
+  // 1-px-Trennink Krone/Gesicht (AD-Bake-8, Zonen-Block): die Zonengrenze
+  // 0,105 -> 0,235 war ein reiner Farbwechsel (Gold 18/19 -> Mondlicht 11). In-game
+  // (Boss-Shader pow(c,2.2)*light) verschmolzen Krone und Gesicht dadurch zu EINER
+  // hellen Masse. Erste Gesichtszeile unter einer Kronenzeile = Ink (Index 1).
+  for(let d=0; d<DIRS; d++)for(let f=0; f<FRAMES; f++){
+    const b=bboxOf(d,f); if(!b) continue;
+    const [bx,by,bw,bh]=b;
+    const ySep=by+Math.round(0.105*bh);
+    for(let x=bx; x<bx+bw; x++){
+      const i=(d*CELL+ySep)*W+(f*CELL+x);
+      if(IDX2[i]<0) continue;
+      const j=i-W; // Zeile darueber (gleiche Zelle, ySep >= by >= 1)
+      if(j>=0 && (IDX2[j]===18 || IDX2[j]===19 || IDX2[j]===20)) IDX2[i]=1;
+    }
+  }
+
   // Gesicht: 2 Augen (1x2 px Ink) + 1 px Lichtkante darueber -> Blickfang
-  // (AD-Bake-7: "Gesicht ohne Augen = kein Fokus").
+  // (AD-Bake-7/8: "Gesicht ohne Augen = kein Fokus"; die 0,165-Reihe traf den
+  // 3-px-Hals statt der breiten Kappe -> Augen sassen unsichtbar am Hals).
   let eyesSet=0;
   for(let d=0; d<DIRS; d++)for(let f=0; f<FRAMES; f++){
     const b=bboxOf(d,f); if(!b) continue;
     const [bx,by,bw,bh]=b;
-    // Augenreihe: 20 % der Inhaltshoehe; X aus der echten Gesichtsbreite in dieser
-    // Zeile (nicht aus der BBox-Mitte — der Kopf ist schmaler als der Umhang).
-    const ey=by+Math.round(0.165*bh);
+    // Augenreihe: 13,5 % der Inhaltshoehe = Mitte der Kappenflaeche; X aus der
+    // echten Gesichtsbreite in dieser Zeile (der Kopf ist schmaler als der Umhang).
+    const ey=by+Math.round(0.135*bh);
     if(ey>=CELL) continue;
     let lx=CELL, rx=-1;
     for(let x=bx; x<bx+bw; x++){ const i=(d*CELL+ey)*W+(f*CELL+x); if(IDX2[i]>=0){ if(x<lx) lx=x; if(x>rx) rx=x; } }

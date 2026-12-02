@@ -108,3 +108,66 @@ die mitwandernde Clipping-Ebene legte eine 1-px-Mooszeile frei). v21 schneidet *
 `FORGE_JOBS`-Zeile `moor_queen` **plus** `LINEAR_ALBEDO_BOSSES` (nur moor_queen); Test-Hash
 auf den gelieferten Atlas, 49/49 Vertragstests grün. Der Atlas ist palettentreu; der
 Boss-Shader dekodiert selbst (kein sRGB-Doppel-Decode).
+
+## K3 — AD-Abnahme (Karte #37067)
+
+### Beleg-Fehler zuerst (wichtig für jede Folge-Lane)
+
+Die ersten Live-Crops dieser Lane zeigten **den Spieler, nicht den Boss**
+(blau-graue Kapuzenfigur mit Laternenkugel bei ~(630,340) @1280). Ursache:
+`__lf3d.kamera.figures()` liefert für den Boss eine NDC-Projektion **außerhalb**
+des Bilds (`ndcX −1,11`, d. h. x = −67 px), obwohl der Boss sichtbar im Frame stand —
+die daraus gebauten Crops trafen also irgendeine andere Stelle. Verlässlich ist die
+Position aus dem **Boss-Layer-Mesh**: `__lf3d.bosses.layer().entries.find(e=>e.boss==="moor_queen").mesh`
+→ `matrixWorld` → `__lf3d.projectToScreen(x, z, y)`. Damit lag der Boss bei
+(455, 261–360) @1280 und die Crops treffen ihn exakt.
+Zusatz: `__lf3d.bosses.layer()` ist erst nach `await __lf3d.bosses.ready()` gesetzt;
+ein `spawn()` davor erzeugt keinen Billboard (nur Sim-Boss, HP-Leiste).
+**Lehre:** Boss-Live-Belege nie über `figures()` croppen — Layer-Mesh + `projectToScreen`,
+und ein Crop ohne sichtbaren Boss ist kein Beleg.
+
+### Erstes AD-Urteil (v25, art-director) — **FAIL 2,5/5**
+
+Urteil auf den (teilweise falschen) Crops + Sheet; Gate-Befund G1 **FAIL** (Krone/Gesicht
+ohne Trennkante) war **korrekt und am Atlas nachgemessen**: in d0f0 lag `#ef9130` (Gold)
+direkt neben `#d9ddcd` (Gesicht), 16 direkt benachbarte Paare ohne Ink, über alle 64 Zellen
+22–36 Paare/Zelle; die 1-px-Kontur existierte nur an der Silhouetten-Außenkante.
+Zweiter Befund: die Augenreihe `0,165·bh` traf den 3-px-Hals (Kappenbreite 16 px) →
+Gesicht ohne sichtbare Augen. Beides mit Datei:Zeile benannt
+(`scripts/m11-moor-queen-bruecke-bake.mjs`, Zonen-Block + Augenreihe) → **eine** erlaubte
+Bake-Iteration.
+
+Zweite unabhängige Sicht (vfx-check, gleiche falsche Crops): **FAIL 3,2/5**
+(stärkste Punkte: echte Animationsschleife, sauberes Sheet; Schwächen: Live-Lesbarkeit).
+
+### Bake v31 — genau EIN Hebel (Trennink + Augenlage)
+
+`scripts/m11-moor-queen-bruecke-bake.mjs` (kein Test-/Schwellen-Eingriff):
+
+1. **1-px-Trennink Krone/Gesicht:** erste Gesichtszeile (`rel = 0,105·bh`) unter einer
+   Kronenzeile (Gold 18/19/20) wird Ink (Index 1). Nachher d0f0: y=36-37 `#ef9130`,
+   **y=38 `#0a0e16`**, y=39+ `#d9ddcd` — die Kante sitzt.
+2. **Augenreihe 0,165·bh → 0,135·bh** (Mitte der Kappenfläche statt Hals); X weiter aus
+   der echten Gesichtsbreite der Zeile.
+
+Bake-Lauf (deterministisch, `~/tmp/m11-assets-moor-queen-bake-v25-ad/bake-v31.log`):
+Geometrie-Gate **Spread 3 px / Kopffreiheit 14 px** OK, Frame-Gate **min 739 px** (≥ 400) OK,
+Inhalt medH 99 px. Atlas **sha256 `33e18a93…fa8aaf`** (md5 `05ca203d…`), Emissive 7 481 B,
+Normal 140 216 B unverändert.
+Nachgemessen am neuen Atlas: **64/64 distinkte Zellen**, Speckle 27 gesamt / max 3 pro Zelle,
+Top-Gap 14 px, Frame-4-Bodenluft 8 px.
+
+Probe (`v31-probe.json`, ein Lauf mit Timeout, Log `probe-v31.log`):
+**0,892× @720p / 1,984× @1600p** (Δ 0,001 / 0,002 gegen Soll), `pass=true`,
+Renderer Intel RPL-S, **0 JS-Fehler**.
+Vertragstests: `m11-boss-gesichter` + `bosses-v2-integrate` + `boss-bridge` +
+`render3d-boss-atlas-cell` **49/49 grün** (nur der Atlas-sha256-Pin nachgezogen).
+
+Neue Live-Belege (Pfad `?r=three&sim=bind&probe=1`, Boss-Slot 0, 2,3 s nach Spawn,
+Boss über Layer-Mesh lokalisiert, Crop 5× nearest):
+- `live-v31-1280x720-t2300.png` md5 `1be627b4754d1ecef7d531e46aed2eda`
+- `live-v31-1280x720-t2300-crop5x.png` md5 `84c92f0cf61fc303e1ef1de6eedb799b`
+- `live-v31-960x540-t2300.png` md5 `043809eb49474e40b8057cf10a07955c`
+- `live-v31-960x540-t2300-crop5x.png` md5 `a075ca47c8fb4a067f220d81a790e302`
+- Sheet/Zeile/Kopf: `v31-atlas-sheet-2x.png` (`4c71df7e…`), `v31-atlas-d0-3x.png`
+  (`668ff49b…`), `v31-head-8x.png` (`1b2413a5…`)
