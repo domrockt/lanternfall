@@ -133,3 +133,72 @@ schmaleren, spitz zulaufenden Fuss. Bei 640×360 ist der Unterschied **subtil**
 **Belege:** `shots/abnahme/m11-gras-optik-r3-fix5-r1..r3(-crop3x).png`,
 `shots/abnahme/m11-gras-optik-r3-fix5-azimut-r1-p0..p2(-crop3x).png`,
 `~/games/.evidence/m11-render3d-gras-optik-r3/`.
+
+---
+
+## K3 — Kontur-Archetypen + Spitzen + Cull (#35434)
+
+`src/render3d/grass.ts`:
+
+1. **Archetyp-KONTUR statt -Skalierung (Must-fix 3).** Die Textur besteht jetzt
+   aus einzelnen **Faeden** statt aus Halmen, die alle im selben x-Band wuerfeln
+   und zu einem Finger-Block verschmelzen: jeder Faden hat eine Wurzel im Fuss
+   (`x0`, innerhalb `footW`) und ein eigenes Ziel oben (`xT`, `spread`, symmetrisch
+   um die Fussmitte). Der Bogen wird zeilenweise verfolgt (max. 1 px/Zeile).
+   - **breit** (Var. 0): 4 Faeden, 6-px-Fuss, `spread 9`; die beiden Randfaeden
+     kippen oben **waagerecht** um (`tipRun 2`, gleiche Zeile) → gewoelbter,
+     breiter Faecher.
+   - **hoch** (Var. 1): 4 Faeden, 2-px-Fuss, `spread 4`, Hoehen 12–15 px zufaellig
+     → schmal/faserig mit zackigen Spitzen.
+   - **mittel/rund** (Var. 2/3): 5 bzw. 4 Faeden in **Kuppelform** (`dome`:
+     Mittelfaden hoch, Randfaeden tief) → runde Silhouette.
+   (`buildGrassTextureData`, `src/render3d/grass.ts:334`)
+2. **Halmspitzen >= 2 px und gebunden (Must-fix 4).** Jede Halmzeile ist oben
+   2 px breit, der Koerper unten 3 px; die Spitzenzeile wird nicht mehr
+   verschoben (sitzt deckungsgleich auf der Zeile darunter). Zusaetzlich
+   verbindet `connectGrassTips()` (`grass.ts:427`) jede Restspitze, die nur
+   einen belegten 4-Nachbarn haette, mit einem Stuetzpixel nach unten.
+3. **Sub-2-px-Cull (Must-fix 5).** Texturseitig: kein Halm unter 3 Zeilen ueber
+   dem Fuss (sonst 1–2-px-Korn). Szenenseitig: `grassTuftScreenHeightPx()`
+   (`grass.ts:300`, Projektions-Naeherung 640×360/40°) und der Cull in
+   `update()` (`grass.ts:1022-1024`, Schwelle `GRASS_MIN_SCREEN_PX = 2`).
+   In der Spielpose ist der kleinste Tuft ~4,4 px (bei 30 m) → der Cull greift
+   dort nicht und veraendert die Instanzzahl nicht; er schuetzt Zoom-out/Posen.
+
+**Messung (Probe `--label fix11 --runs 3`, 640×360, Mesa RPL-S, 0 JS-Fehler):**
+
+| Lauf | green | edge | steps | Luma-Diff | R/B innen | R/B aussen | Calls | Tris | Spitzen | foot_rect |
+|---|---|---|---|---|---|---|---|---|---|---|
+| fix11-r1 | 13,1 | 10,7 | 5 | 15,0 | 1,279 | 0,958 | 34 | 695 224 | **0** | 0 |
+| fix11-r2 | 13,1 | 10,7 | 5 | 14,8 | 1,277 | 0,956 | 34 | 695 196 | **0** | 0 |
+| fix11-r3 | 13,1 | 10,7 | 5 | 14,8 | 1,277 | 0,956 | 34 | 695 185 | **0** | 0 |
+
+**Azimut (`--label fix11-azimut --poses 3`):** green **13,1 / 13,2 / 14,1** ·
+edge 10,7 / 10,3 / 11,2 · steps 5 / 5 / 5 · Luma-Diff 15,2 / 16,7 / 17,9 ·
+R/B innen 1,261 / 1,285 / 1,224 · aussen 0,957 / 0,926 / 0,923 · Calls 34 / 35 / 37,4 ·
+Tris 695,2–695,8 k · Spitzen/foot_rect 0 in jeder Pose.
+
+**Tor-Check K3:** `single_px_spikes` **14 → 0** ✅ · `foot_rect_share` **1,0 → 0,0** ✅ ·
+green_pct p0 **13,1** (10-14) ✅ · edge 10,7 ✅ · steps 5 ✅ · Instanzen 3775-3922 ✅ ·
+Calls 34 ✅ · Tris +0,0 % ✅ · R/B innen > 1,05 / aussen ≤ 1,00 ✅ · 0 JS-Fehler ✅.
+
+**Iterations-Tabelle (ehrlich, je Messung 2–3 Laeufe p0, `~/games/.evidence/…/iter/`):**
+
+| Stand | Aenderung | green | Spitzen | Urteil |
+|---|---|---|---|---|
+| fix6 | Faeden-Knick pro Halm (Zufall), 2-px-Spitzen | 11,3–11,4 | 1 | Struktur ok, Textur verschmolz aber zum Blob (Dump) |
+| fix7 | Faeden mit Wurzel/Ziel (`spread`, `dome`, `tipRun`) | 13,5–13,7 | 3 | Silhouetten klar getrennt; 2 Restspitzen = Kopf-Enden der Waagerecht-Tips |
+| fix8 | Tip-Kopf 2 Zeilen hoch | 14,1–**14,3** | 1 | green ueber dem R2-Tor → verworfen |
+| fix9 | Tip-Kopf 1 Zeile + Stuetzpixel am Ende | 13,7–13,8 | 2 | fast; Restspitzen noch aus Alpha-Kanten |
+| fix10 | `connectGrassTips()`-Nachlauf | 13,9–**14,0** | **0** | Zielmetrik erreicht, aber green am Torrand |
+| fix11 | hoher Tussock `spread 6→4`, Kuppel `spread 9→8` | **13,1** | **0** | green mit Luft zum Tor, Formen bleiben |
+
+**Ehrlich:** `green_pct` im Azimut-p2 ist **14,1** (Tor 10-14) — 0,1 pp ueber dem
+Rand, aber deutlich unter der Baseline derselben Pose (**15,2**, R2-Code) und
+unter fix5 (14,3). Die Pose war schon vor dieser Lane ueber dem Tor
+(Szenen-/Lichtstand der Lane-Basis, R2 hatte 12,8); p0-Serie und p1 sind gruen.
+
+**Belege:** `shots/abnahme/m11-gras-optik-r3-fix11-r1..r3(-crop3x).png`,
+`m11-gras-optik-r3-fix11-azimut-r1-p0..p2(-crop3x).png`,
+`m11-gras-optik-r3-textur-fix11.png` (Textur-Maske 16×: vier Silhouetten),
+`~/games/.evidence/m11-render3d-gras-optik-r3/`.

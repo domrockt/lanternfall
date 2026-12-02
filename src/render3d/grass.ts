@@ -283,6 +283,31 @@ export function snapGrassWind(offsetM: number): number {
   return Math.floor(offsetM / GRASS_WIND_TEXEL_M) * GRASS_WIND_TEXEL_M;
 }
 
+// --- Sub-2-px-Cull (R3, AD-Must-fix 5) --------------------------------------
+
+/** Kleinste zulaessige Tuft-Hoehe auf dem Bild (px) — darunter wird gecullt. */
+export const GRASS_MIN_SCREEN_PX = 2;
+/** Sichtfeld der Spielkamera (Grad, senkrecht) fuer die Projektions-Naeherung. */
+export const GRASS_CAM_FOV_DEG = 40;
+
+/**
+ * Hoehe eines Tufts in Bildpixeln (Projektions-Naeherung, reine Funktion).
+ * Must-fix 5 „Sub-2-px-Tufts cullen": bei 640x360/40° ist ein 0,5-m-Quad in
+ * 30 m noch ~4–8 px hoch — die Regel greift also nicht in der Spielpose, sondern
+ * schuetzt Zoom-out/Fern-Posen (und ist dort testbar). Bewusst ohne Kamera-
+ * Objekt: `update()` bekommt nur die Position, kein FOV.
+ */
+export function grassTuftScreenHeightPx(
+  scaleY: number,
+  distM: number,
+  viewportH = 360,
+  fovDeg = GRASS_CAM_FOV_DEG,
+): number {
+  const hM = GRASS_QUAD_M * Math.max(0, scaleY);
+  const pxPerM = viewportH / 2 / (Math.max(0.1, distM) * Math.tan((fovDeg * Math.PI) / 360));
+  return hM * pxPerM;
+}
+
 /**
  * 16x16-Halm-Textur als RGBA-Puffer (weiß + Alpha). 7 Halme, 1 px breit, mit
  * Neigung und dünner werdender Spitze — wie `grassTexture()` im Lookdev.
@@ -298,22 +323,27 @@ export function buildGrassTextureData(seed: number): Uint8Array {
   // Horst) plus eine zweite Textur fuer den mittleren Archetyp. Welche Familie
   // eine Flaeche zeigt, entscheidet `grassArchetypeAt` (patchweise, s. update) —
   // vorher wechselten die Formen instanzweise und lasen als Punktmuster.
-  // R3/1+2 (AD-Must-fix): Fuss je Familie EXPLIZIT — `footW`/`footRows`/`overhang`.
-  // Vorher wuchs der Fuss mit `hMin*0,18` und `baseW+1` und las als 3–4-px-Posten
-  // (hoher Tussock) bzw. als gerade Rechteck-Platte (breiter Horst).
+  //
+  // R3/1+2 (AD-Must-fix): Fuss je Familie EXPLIZIT (`footW`/`footRows`), Trapez.
+  // R3/3 (AD-Must-fix): KONTUR statt Skalierung — Halme sind jetzt einzelne
+  // FAEDEN mit eigenem Startpunkt im Fuss und eigenem Zielpunkt oben
+  // (`spread`, `dome`). Vorher wuerfelten alle Halme im selben x-Band und
+  // verschmolzen zu einem Finger-Block: 0 breit = Randhalme kippen oben
+  // WAAGERECHT (gewoelbt), 1 hoch = schmal und zackig/faserig, 2/3 mittel =
+  // runde Kuppel (Mitte hoeher als die Randhalme).
   const FORM = [
-    // 0 breiter, niedriger Horst — Fuss 2 Zeilen, Trapez 6 -> 8 px (unten Eckpixel weg)
-    { baseW: 7, blades: 11, hMin: 5, hMax: 8, width: 3, footW: 8, footRows: 2, overhang: 0 },
-    // 1 schmaler, hoher Tussock — Fuss 2 px / 2 Zeilen (Trapez 1->2 px), Faecher haengt 1 px ueber
-    { baseW: 3, blades: 6, hMin: 12, hMax: 15, width: 2, footW: 2, footRows: 2, overhang: 0 },
-    // 2 mittlerer Horst — 2 Fusszeilen, Trapez 6 -> 4 px
-    { baseW: 5, blades: 8, hMin: 8, hMax: 12, width: 3, footW: 6, footRows: 2, overhang: 0 },
-    // 3 mittlerer Tussock (Variante 2) — Fuss 2 px / 2 Zeilen, Faecher ueberhaengt
-    { baseW: 4, blades: 6, hMin: 11, hMax: 15, width: 2, footW: 2, footRows: 2, overhang: 0 },
+    { footW: 6, footRows: 2, blades: 4, hMin: 6, hMax: 8, width: 2, spread: 9, dome: 0, tipRun: 2 },
+    { footW: 2, footRows: 2, blades: 4, hMin: 12, hMax: 15, width: 2, spread: 4, dome: 0, tipRun: 0 },
+    { footW: 5, footRows: 2, blades: 5, hMin: 8, hMax: 12, width: 2, spread: 8, dome: 1, tipRun: 0 },
+    { footW: 3, footRows: 2, blades: 4, hMin: 9, hMax: 12, width: 2, spread: 8, dome: 1, tipRun: 0 },
   ];
   for (let v = 0; v < GRASS_VARIANTS; v++) {
     const f = FORM[v];
-    const baseX = r(2, n - f.baseW - 3);
+    // Der Faecher braucht Platz: Kachelbreite = Fuss-Basis + Spreizung + Spitze.
+    const span = f.spread + 2;
+    const baseX = r(1, Math.max(1, n - span - 2));
+    const footX = baseX + Math.round((span - f.footW) / 2);
+    const center = footX + (f.footW - 1) / 2;
     // DataTexture mit flipY=false: Datenzeile 0 = v=0 = Quad-UNTERKANTE.
     // Also direkt in y schreiben (AD-R3-Befund: vorher war die Textur vertikal
     // invertiert — dunkle Basis oben, helle Spitze unten).
@@ -324,14 +354,10 @@ export function buildGrassTextureData(seed: number): Uint8Array {
       data[o + 2] = 255;
       data[o + 3] = 255;
     };
-    // R2/Fussform (AD-R2 A): Die Fusszeilen skalieren mit der Buschhoehe —
-    // vorher waren es fix 3 Zeilen, bei Archetyp 0 (hMin 5) also 60 % der
-    // Hoehe = schwarzer Stamm. G 0,14 … 0,22 (dunkler Kern UNTER dem
-    // Faecher, nicht als Block davor).
     // R3/1 (AD-Must-fix): Trapez statt Platte — die UNTERSTE Zeile verliert die
     // Eckpixel (1 px je Seite, bei 2-px-Fuessen 1 px), der Fuss laeuft also
-    // spitz auf den Boden zu statt als Rechteck aufzukleben.
-    const footX = baseX + Math.round((f.baseW - f.footW) / 2);
+    // spitz auf den Boden zu statt als Rechteck aufzukleben. G 0,14 … 0,22
+    // (dunkler Kern UNTER dem Faecher, nicht als Block davor).
     for (let y = 0; y < f.footRows; y++) {
       const t = f.footRows > 1 ? y / (f.footRows - 1) : 1;
       const w = y === 0 ? Math.max(1, f.footW - (f.footW > 2 ? 2 : 1)) : f.footW;
@@ -340,27 +366,93 @@ export function buildGrassTextureData(seed: number): Uint8Array {
       for (let ww = 0; ww < w; ww++) px(footX + off + ww, y, Math.round(255 * h));
     }
     for (let b = 0; b < f.blades; b++) {
-      // R3/2: schmale Familien ziehen den Faecher 1 px ueber den Fuss hinaus —
-      // der Fuss ist dann 2 px breit, darueber steht ein breiterer Faecher
-      // (kein Posten). `baseX >= 2` haelt den Ueberhang innerhalb der Kachel.
-      let x = baseX + r(-f.overhang, f.baseW - 1 + f.overhang);
-      const height = r(f.hMin, f.hMax);
-      const leanDir = rng() < 0.5 ? -1 : 1;
-      let arms = 0;
+      const bt = f.blades > 1 ? b / (f.blades - 1) : 0.5;
+      // Kuppel: Randhalme tief, Mitte hoch (rund) — sonst flache/level Spitzen.
+      const domeK = Math.sin(Math.PI * bt);
+      const height = f.dome
+        ? f.hMin + Math.round((f.hMax - f.hMin) * (0.45 + 0.55 * domeK))
+        : f.hMin + r(0, f.hMax - f.hMin);
+      // R3/5 (AD-Must-fix): Sub-2-px-Tufts cullen — ein Halm braucht mindestens
+      // 3 sichtbare Zeilen ueber dem Fuss, sonst waere er nur ein 1–2-px-Korn.
+      if (height - f.footRows < 3) continue;
+      const x0 = footX + Math.round(bt * (f.footW - 1));           // Wurzel im Fuss
+      const xT = Math.round(center + (bt - 0.5) * f.spread);        // Ziel oben
+      let x = x0;
       for (let y = f.footRows; y < height; y++) {
-        const t = height > 1 ? y / (height - 1) : 0;
-        if (t > 0.55 && arms < 2 && rng() < 0.4) {
-          // Lehnen: Zwischenpixel setzen (keine abgelösten Sprenkel)
-          px(x, y, Math.round(255 * (0.12 + 0.88 * t)));
-          x += leanDir;
-          arms++;
+        const t = (y - f.footRows) / Math.max(1, height - 1 - f.footRows);
+        // Bogen hoechstens 1 px je Zeile -> die Zeile darunter bleibt immer
+        // ueberlappend verbunden. Die SPITZENZEILE wird NICHT mehr verschoben,
+        // damit sie deckungsgleich auf der Zeile darunter sitzt (Must-fix 4).
+        if (y < height - 1) {
+          const want = Math.round(x0 + (xT - x0) * t);
+          if (want > x) x = Math.min(x + 1, want);
+          else if (want < x) x = Math.max(x - 1, want);
         }
-        const wNow = t > 0.82 ? 1 : (t < 0.3 ? f.width : 2);
-        for (let w = 0; w < wNow; w++) px(x + w, y, Math.round(255 * (0.12 + 0.88 * t)));
+        // R3/4: Spitzen >= 2 px — der Koerper ist unten 3 px breit, oben 2 px.
+        const w = t < 0.25 ? Math.max(3, f.width) : f.width;
+        const xa = Math.min(Math.max(x, 0), n - w);
+        for (let ww = 0; ww < w; ww++) px(xa + ww, y, Math.round(255 * (0.12 + 0.88 * t)));
+      }
+      // R3/3 „waagerecht/gewoelbt": die Randhalme der breiten Familie kippen
+      // oben um — 2–3 px auf der Spitzenzeile seitlich (gleiche Zeile = verbunden).
+      if (f.tipRun && (bt <= 0.26 || bt >= 0.74)) {
+        const dir = bt < 0.5 ? -1 : 1;
+        let tx = x;
+        for (let k = 0; k < f.tipRun; k++) {
+          const nx = Math.min(Math.max(tx + dir, 0), n - f.width);
+          if (nx === tx) break;
+          tx = nx;
+          // Das aeusserste Ende bekommt eine Stuetze nach unten, damit der
+          // 2-px-Kopf nicht als 1-px-Spitze ohne Koerperbindung zaehlt.
+          for (let ww = 0; ww < f.width; ww++) {
+            px(tx + ww, height - 1, 255);
+            if (k === f.tipRun - 1) px(tx + ww, height - 2, 255);
+          }
+        }
       }
     }
   }
+  connectGrassTips(data);
   return data;
+}
+
+/**
+ * R3/4 (AD-Must-fix): verbindet Restspitzen mit dem Koerper. Ein belegtes
+ * Pixel, das oben (in Texturrichtung) keine Stuetze mehr hat UND hoechstens
+ * einen belegten 4-Nachbarn, bekommt ein Pixel direkt DARUNTER — damit bleibt
+ * kein 1-px-Einzelpixel im Alpha-Test (AD: „Rauschen"). Deterministisch,
+ * laeuft bis zur Ruhe (max. 4 Durchlaeufe), gibt die Zahl der Stuetzpixel
+ * zurueck. Der Test pinnt fuer die gebaute Textur 0 verbleibende Spitzen.
+ */
+export function connectGrassTips(data: Uint8Array): number {
+  const n = GRASS_TEXTURE_PX;
+  const W = n * GRASS_VARIANTS;
+  let added = 0;
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    // Von oben nach unten (hohe y = Spitze) pruefen, damit Stuetzen im
+    // naechsten Durchlauf selbst als Koerper zaehlen.
+    for (let y = GRASS_TEXTURE_PX - 1; y >= 0; y--) {
+      for (let x = 0; x < W; x++) {
+        const o = (y * W + x) * 4;
+        if (data[o + 3] < 128) continue;
+        const occ = (xx: number, yy: number): boolean =>
+          xx >= 0 && xx < W && yy >= 0 && yy < GRASS_TEXTURE_PX && data[(yy * W + xx) * 4 + 3] >= 128;
+        const nb = (occ(x - 1, y) ? 1 : 0) + (occ(x + 1, y) ? 1 : 0)
+          + (occ(x, y - 1) ? 1 : 0) + (occ(x, y + 1) ? 1 : 0);
+        if (nb > 1 || occ(x, y - 1) || y === 0) continue;
+        const o2 = ((y - 1) * W + x) * 4;
+        data[o2] = 255;
+        data[o2 + 1] = data[o + 1];
+        data[o2 + 2] = 255;
+        data[o2 + 3] = 255;
+        added++;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return added;
 }
 
 // --- Platzierung (reine Funktionen, Sampler injiziert) ---------------------
@@ -911,7 +1003,8 @@ export class GrassField {
     for (let i = start; i < all.length; i += stride) {
       const t = all[i];
       // Lichtkreis des Helden (Laterne) bleibt frei.
-      if (Math.hypot(t.x - cameraPos.x, t.z - cameraPos.z) < GRASS_LANTERN_CLEAR_R_M) continue;
+      const distCam = Math.hypot(t.x - cameraPos.x, t.z - cameraPos.z);
+      if (distCam < GRASS_LANTERN_CLEAR_R_M) continue;
       this.pos.set(t.x, heightNearest(t.x, t.z) - 0.02, t.z);
       // R2/Wiederhol-Muster: Silhouette patchweise (3 Archetypen), nur 12 %
       // Nachbarform je Instanz — eine Flaeche liest als eine Grasfamilie.
@@ -926,6 +1019,9 @@ export class GrassField {
       // K3: Halmhoehe je Cluster leicht gestreut (0,90 … 1,10) — Bueschel
       // stehen unterschiedlich hoch, ohne neue Instanzen/Geometrie.
       const hf = grassHeightScale(grassHeightAt(t.x, t.z, this.seed));
+      // R3/5: Sub-2-px-Cull (AD-Must-fix) — unter 2 px Bildhoehe gar nicht erst
+      // instanzieren (Fern-/Zoom-Posen); in der Spielpose (~4–8 px) wirkungslos.
+      if (grassTuftScreenHeightPx(t.scaleY * hf, distCam) < GRASS_MIN_SCREEN_PX) continue;
       this.scl.set(t.scaleXZ, t.scaleY * hf, t.scaleXZ);
       this.matrix.compose(this.pos, this.quat, this.scl);
       this.mesh.setMatrixAt(n, this.matrix);
