@@ -59901,39 +59901,49 @@
       "id": 36213,
       "title": "m11-render3d-vfx-trefferblitz-r7 K0: Branch-Recovery + Baseline (Probe r7-basis)",
       "description": "Rebase 081b2db0e auf main, Konflikt nur board.json (main-Stand). Abnahme: tsc rc=0, 23 gezielte Tests gruen, build rc=0, Probe --tag r7-basis reproduziert R6-Band (f0/f3, 6 Waffen, 640/1280), Draw-Calls +-2-Rauschen, errors: []; before.json + Doku-Abschnitt committet VOR fx.ts-Aenderung. Zeitbox 15 min.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T06:52:24Z",
           "by": "build",
           "text": "doing → review: K0 committet 018bc94c7: Rebase 081b2db0e auf main, tsc/build/23 Tests gruen, Probe r7-basis reproduziert (rimNoCore 100 %, rimPx 1,0-2,65, Calls 33-36, AD-R6 3,7/5)."
+        },
+        {
+          "at": "2026-12-02T07:12:36Z",
+          "by": "build",
+          "text": "review → done: K0 done, Commit 018bc94c7: Rebase 081b2db0e auf main, tsc/build/23 Tests gruen, Probe r7-basis reproduziert R6 (rimNoCore 100 %, rimPx 1,0-2,65, Calls 33-36, AD-R6 3,7/5)."
         }
       ],
       "created": "2026-12-02T06:07:08Z",
-      "updated": "2026-12-02T06:52:24Z"
+      "updated": "2026-12-02T07:12:36Z"
     },
     {
       "id": 36214,
       "title": "m11-render3d-vfx-trefferblitz-r7 K1: R7-Rezept — premult Kern mix(tint,ink,0.45) a=0,55 + fwidth-Rand 1 Bild-px",
       "description": "Nur fx.ts Shader: Kern premultiplied mix(tint,ink,0.45) a=0.55 rampengebunden (0.55*min(1,vFlash/0.75)), Rand via fwidth(tex.a): dpx=(0.5-tex.a)/aa, rim=step(0,dpx)*(1-smoothstep(0.4,1.3,dpx)). Abnahme: dunkler Kern auf Knochen (Delta <= -40), Randbreite 0,8-1,2 Bild-px @640+1280, 43/49% Rand-ohne-Kern -> ~0%, kein neues Mesh/Draw-Call/Textur. 1 Probe-Lauf + Crop je Variante, max 2 Iterationen.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T06:46:27Z",
           "by": "build",
           "text": "todo → review: K1 committet 935484323: Kern premult mix(tint,ink,0.45) a=0.55, Rand Chebyshev-Bild-px (1.00 px 11/12, vorher 1.00-2.65), Calls +0, tsc/25 Tests gruen. Ganz-Frame-Kern 133-143 statt 216."
+        },
+        {
+          "at": "2026-12-02T07:12:36Z",
+          "by": "build",
+          "text": "review → done: K1 done, Commit 935484323: Kern premult mix(tint,ink,0.45) a=0.55 + Bild-px-Rand (Chebyshev-Gradient); rimPx 1.00 (11/12, vorher 1,0-2,65), Kern-Ganz-Frame 133-143 statt 216, Calls +0."
         }
       ],
       "created": "2026-12-02T06:07:08Z",
-      "updated": "2026-12-02T06:46:27Z"
+      "updated": "2026-12-02T07:12:36Z"
     },
     {
       "id": 36215,
       "title": "m11-render3d-vfx-trefferblitz-r7 K2: Regressions-A/B + Vertraege vor AD",
       "description": "Abnahme: Tod/Truhe/Waffen-VFX ohne Blitz dunkle Pixel 0,000% (nur additiv), Draw-Calls +0, Texturen +0, 0 JS-Fehler; render3d-fx-sprite-filter.test.ts (Ring additiv) gruen; Sim-Paritaet 600 Ticks ohne/mit FxLayer identisch.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
@@ -59945,16 +59955,21 @@
           "at": "2026-12-02T06:52:15Z",
           "by": "build",
           "text": "doing → review: K2 committet 95d353659: Tod/Truhe dunkler 0,000 % (heller 0,248 %, max +79) in beiden Richtungen, Calls +0 (33-36 wie Basis), Texturen/Meshes/Attribute +0, 0 JS-Fehler, 25/25 Tests (Ring additiv), Sim-Paritaet gruen."
+        },
+        {
+          "at": "2026-12-02T07:12:36Z",
+          "by": "build",
+          "text": "review → done: K2 done, Commit 95d353659: Tod/Truhe dunkler 0,000 % (heller 0,248 %), Calls/Texturen/Meshes +0, 0 JS-Fehler, 25/25 Vertragstests, Sim-Paritaet gruen."
         }
       ],
       "created": "2026-12-02T06:07:08Z",
-      "updated": "2026-12-02T06:52:15Z"
+      "updated": "2026-12-02T07:12:36Z"
     },
     {
       "id": 36216,
       "title": "m11-render3d-vfx-trefferblitz-r7 K3: AD-Gate >= 3,8/5 auf 6x-Kontaktbogen",
       "description": "art-director >= 3,8/5 (Ziel 4,0) auf 6-Waffen-Kontaktbogen f0/f3 640+1280. Kernsatz + Zahlen in Doku. Nach 2 R7-Varianten < 3,8: Stopp, Karte blocked, kein .lane-done.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
@@ -59966,26 +59981,36 @@
           "at": "2026-12-02T07:10:50Z",
           "by": "build",
           "text": "doing → review: AD R7 = 3,9/5 PASS (Tor 3,8) committet 62125f0a2. Unteraspekte Lesbarkeit 3,9 / Form 4,0 / Palette 4,5 / Abbau 4,5 / storm-lantern 3,8. Resthebel: fx.ts:1519 FX_HIT_SIZE_GAIN, fx.ts:1631 spriteTile (eigene Karten)."
+        },
+        {
+          "at": "2026-12-02T07:12:36Z",
+          "by": "build",
+          "text": "review → done: K3 done, Commit 62125f0a2: AD R7 3,9/5 PASS gegen Tor 3,8 (Kern auf Knochen -101..-145, Rand 1 px geschlossen bei 640+1280). Resthebel fx.ts:1519/1631 als eigene Karten."
         }
       ],
       "created": "2026-12-02T06:07:08Z",
-      "updated": "2026-12-02T07:10:50Z"
+      "updated": "2026-12-02T07:12:36Z"
     },
     {
       "id": 36217,
       "title": "m11-render3d-vfx-trefferblitz-r7 K4: Abschluss — Suite, Belege, Doku, .lane-done",
       "description": "Volle Suite + tsc + build gruen; Probe-Belege + Kontaktbogen unter shots/abnahme/m11-vfx-trefferblitz-*; Doku mit Vorher/Nachher-Tabelle + AD-Note + offenen Punkten; .lane-done committen (nur bei AD-PASS).",
-      "column": "doing",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T07:10:50Z",
           "by": "build",
           "text": "todo → doing: Abschluss: Suite/tsc/build, Belege, Doku, .lane-done"
+        },
+        {
+          "at": "2026-12-02T07:12:36Z",
+          "by": "build",
+          "text": "doing → done: K4 done, Commits db6945923 + 96743e442: Suite 598/6492 gruen, tsc/build rc=0, Belegliste + offene Punkte in der Doku, .lane-done committet."
         }
       ],
       "created": "2026-12-02T06:07:08Z",
-      "updated": "2026-12-02T07:10:50Z"
+      "updated": "2026-12-02T07:12:36Z"
     }
   ]
 }
