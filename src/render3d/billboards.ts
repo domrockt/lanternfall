@@ -217,8 +217,11 @@ export const BILLBOARD_RIM_COLOR: Readonly<[number, number, number]> = [0.55, 0.
 // Alpha-Bevel-Normale n.xy der Kante verglichen. Lichtseite warm ~#c8875a,
 // Schattenseite kalter Steel-Saum. Der Warm-Anteil klingt ausserhalb des
 // Laternenkreises aus (kein Warm-Saum im Mondlicht).
-/** Warmer Saum auf der Lichtseite: #c8875a (200/135/90 sRGB) → linear. */
-export const BILLBOARD_RIM_WARM_COLOR: Readonly<[number, number, number]> = [0.586, 0.247, 0.101];
+/** Warmer Saum auf der Lichtseite: AD-Nachbesserung 1 dieser Lane —
+ *  #c8875a linear [0,586/0,247/0,101] war bei 1:1 luma-schwächer als der
+ *  Steel-Saum; jetzt ~#e09a5c-Aequivalent [0,78/0,33/0,13] (Luma 0,411 vs
+ *  0,309, +33 %) → der Saum liest auf der Lichtseite als Licht. */
+export const BILLBOARD_RIM_WARM_COLOR: Readonly<[number, number, number]> = [0.78, 0.33, 0.13];
 /** Kalter Steel-Saum der Schattenseite: #93a0ad, entsättigt ins Neutralgrau
  *  (K2: behebt den Lila/Rosa-Saum bei treant/bat — Chroma 0,13 statt 0,39
  *  der alten paleMist-Farbe [0,55/0,68/1,0]). */
@@ -264,44 +267,11 @@ export function billboardRimWarmWeight(
 export const BILLBOARD_RIM_CLASS_GAIN: Readonly<Record<string, number>> = { treant: 1.45 };
 /** Default-Gain — MUSS 1,0 bleiben (Bytegleich-Vertrag für Kontrollklassen). */
 export const BILLBOARD_RIM_CLASS_GAIN_DEFAULT = 1;
-/** Richtungsmaske: unter LO kein Saum (Schattenseite), ab HI voller Saum. */
-export const BILLBOARD_RIM_SIDE_LO = 0.50;
-export const BILLBOARD_RIM_SIDE_HI = 0.56;
-/** Kappen-Fenster: |n.y| über LO = (fast) senkrechte Bevel-Normale (Kappen-
- *  Ober-/Unterkante) → Bevel-Normale richtet; darunter richtet die Sprite-x-Lage. */
-export const BILLBOARD_RIM_CAP_LO = 0.85;
-export const BILLBOARD_RIM_CAP_HI = 0.98;
-
 /** Rein (Test K1): Gain-Lookup — unbekannte Klasse/kein Eintrag ⇒ 1,0. */
 export function billboardRimClassGain(classId: string | null | undefined): number {
   if (!classId) return BILLBOARD_RIM_CLASS_GAIN_DEFAULT;
   const v = BILLBOARD_RIM_CLASS_GAIN[classId];
   return Number.isFinite(v) && (v as number) > 0 ? (v as number) : BILLBOARD_RIM_CLASS_GAIN_DEFAULT;
-}
-
-/**
- * Rein (Test K2): Richtungsmaske des Körper-Saums 0..1.
- * `nx/ny` = Bevel-Normale der Alpha-Kante, `lightX/lightY` = Laternenrichtung
- * in Sprite-Achsen (wie billboardRimWarmWeight), `spriteX` = vUv.x (0..1,
- * links→rechts im Sprite).
- * 1 = Saum zeichnen (Lichtseite), 0 = frei (Schattenseite/Innenkante).
- * Gilt für ALLE Rim-Terme (Basis, Nachtkontur, Mond-Key, Körper-Saum), sonst
- * bliebe der alte rundum-gleiche Cool-Saum auf der Schattenseite stehen.
- */
-export function billboardRimSideMask(
-  nx: number, ny: number, lightX: number, lightY: number, spriteX: number,
-): number {
-  const len = Math.hypot(lightX, lightY);
-  if (!(len > 1e-6)) return 1; // ohne Lichtrichtung bleibt der Bestand
-  const lx = lightX / len;
-  const ly = lightY / len;
-  const sideNormal = Math.min(1, Math.max(0, (nx * lx + ny * ly) * 0.5 + 0.5));
-  // Kappen/runde Bevel-Normale: die Sprite-x-Lage gegen die horizontale
-  // Laternenrichtung entscheidet (0,5 ± halbe Spritebreite → 0..1).
-  const cap = 1 - smoothstep01(BILLBOARD_RIM_CAP_LO, BILLBOARD_RIM_CAP_HI, Math.abs(ny));
-  const sideCap = Math.min(1, Math.max(0, (spriteX - 0.5) * lx * 6 + 0.5));
-  const side = sideNormal + (sideCap - sideNormal) * cap;
-  return smoothstep01(BILLBOARD_RIM_SIDE_LO, BILLBOARD_RIM_SIDE_HI, side);
 }
 
 /** Toon-Stufen (§6.2, hart gepinnt — Test-K3). */
@@ -1310,15 +1280,11 @@ void main() {
   float lfLightX = dot(lfDirH, lfCamRight.xz);
   float lfLightY = clamp(d.y / max(length(d), 1e-3), -0.5, 0.5);
   float lfSide = clamp(dot(n.xy, normalize(vec2(lfLightX, lfLightY) + vec2(1e-5))) * 0.5 + 0.5, 0.0, 1.0);
-  float lfRimCap = 1.0 - smoothstep(${BILLBOARD_RIM_CAP_LO.toFixed(2)}, ${BILLBOARD_RIM_CAP_HI.toFixed(2)}, abs(n.y));
-  float lfRimSideCap = clamp((vUv.x - 0.5) * lfLightX * 6.0 + 0.5, 0.0, 1.0);
-  float lfRimSide = mix(lfSide, lfRimSideCap, lfRimCap);
-  float lfRimMask = smoothstep(${BILLBOARD_RIM_SIDE_LO.toFixed(2)}, ${BILLBOARD_RIM_SIDE_HI.toFixed(2)}, lfRimSide);
-  col += rimF * edgeDraw * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_RIM_STRENGTH} * lfRimMask;
+  col += rimF * edgeDraw * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_RIM_STRENGTH};
   // Nacht-Kontur-Rim (Vorgänger-Lane K2): Zusatz zur Basis-Rim-Stärke — trägt die
   // Abhebung, während der Floor die Körper anhebt (rimF = 0 im Laternenkreis
   // → dort bytegleich, Erhalt-Pflicht Licht-Lane). Im Randband ebenfalls 2 px.
-  col += rimF * edgeDraw * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_NIGHT_RIM_STRENGTH} * lfRimMask;
+  col += rimF * edgeDraw * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_NIGHT_RIM_STRENGTH};
   // AD-Korrektur 1 (diese Lane K3): 1-px-Mond-Key-Rand NUR auf der
   // mondzugewandten Alpha-Kante (Bevel-Normale, ndl > 0,5), ∝ rimF => im
   // Laternenkreis exakt 0. Kein Koerper-Grundlicht mehr (H1 ersetzt).
@@ -1327,7 +1293,7 @@ void main() {
   float lfKeyDark = lfClassDark;
   // Vertrag nachtsilhouette-dof-rand: Rim-Terme zeichnen edgeDraw (1 px im
   // Fokus-Band, 2 px im DOF-Band), nicht isEdge — sonst Test-FAIL.
-  col += rimF * edgeDraw * lfKeySide * lfKeyDark * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_MOON_KEY_STRENGTH.toFixed(2)} * lfRimMask;
+  col += rimF * edgeDraw * lfKeySide * lfKeyDark * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_MOON_KEY_STRENGTH.toFixed(2)};
   // Nacht-Mindest-Luma-Floor (diese Lane K2): liftet nur fast schwarze Körper
   // (∝ rimF, nur außerhalb des Laternenkreises; helle Pixel bytegleich).
   col += rimF * max(0.0, ${BILLBOARD_NIGHT_FLOOR_LUMA.toFixed(4)} - lfBaseLuma)
@@ -1351,7 +1317,7 @@ void main() {
   float lfRimGain = uRimClassGain[int(clamp(block + 0.5, 0.0, ${(BILLBOARD_CLASS_LUMA_MAX - 1).toFixed(1)}))];
   float lfDarkEdge = 1.0 - smoothstep(${BILLBOARD_DARK_EDGE_LUMA_LO.toFixed(3)}, ${BILLBOARD_DARK_EDGE_LUMA_HI.toFixed(3)}, lfBaseLuma);
   col += lfDarkEdge * max(isEdge, ${BILLBOARD_DARK_EDGE_RING2.toFixed(2)} * isEdge2)
-    * lfRimCol * ${BILLBOARD_DARK_EDGE_STRENGTH.toFixed(3)} * lfRimGain * lfRimMask;
+    * lfRimCol * ${BILLBOARD_DARK_EDGE_STRENGTH.toFixed(3)} * lfRimGain;
 
   // Türkis Licht-Pools (diese Lane K2): dieselben Pool-Uniforms wie der
   // Terrain-Pool (lights.ts WISP_GLSL/PILZ_GLSL — referenzgeteilt über
