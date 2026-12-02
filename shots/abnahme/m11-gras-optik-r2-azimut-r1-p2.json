@@ -1,0 +1,95 @@
+{
+  "run": 1,
+  "pose": "p2",
+  "offset": {
+    "dx": 0,
+    "dz": 2.6
+  },
+  "file": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r2/shots/abnahme/m11-gras-optik-r2-azimut-r1-p2.png",
+  "cropFile": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r2/shots/abnahme/m11-gras-optik-r2-azimut-r1-p2-crop3x.png",
+  "perf": {
+    "calls": 37,
+    "triangles": 695793.4
+  },
+  "full": {
+    "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r2/shots/abnahme/m11-gras-optik-r2-azimut-r1-p2.png",
+    "palette_pct": 1.9,
+    "luma_mean": 53.6,
+    "focal_ratio": 1.31,
+    "warm_pct": 5.1,
+    "green_pct": 12.1,
+    "value_steps": 6,
+    "edge_pct": 8.7,
+    "flat_run_pct": 0,
+    "lantern": {
+      "pool_x": 359.4,
+      "pool_y": 173.3,
+      "grass_in_n": 9378,
+      "grass_out_n": 8855,
+      "luma_in": 64.5,
+      "luma_out": 52,
+      "luma_diff": 12.5,
+      "rb_in": 1.284,
+      "rb_out": 1.023,
+      "r_in": 46.1,
+      "b_in": 35.9,
+      "r_out": 37,
+      "b_out": 36.2,
+      "rb_diff": 0.261
+    },
+    "grass_spread": {
+      "n": 27920,
+      "p10": 24.7,
+      "p50": 58.1,
+      "p90": 87.5,
+      "mean": 59.2,
+      "std": 25.7,
+      "dark_pct": 21.3
+    }
+  },
+  "cropMetrics": {
+    "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r2/shots/abnahme/m11-gras-optik-r2-azimut-r1-p2-crop3x.png",
+    "palette_pct": 0,
+    "luma_mean": 63.2,
+    "focal_ratio": 1.44,
+    "warm_pct": 16.5,
+    "green_pct": 13.7,
+    "value_steps": 8,
+    "edge_pct": 4.5,
+    "flat_run_pct": 0,
+    "lantern": {
+      "pool_x": 480.2,
+      "pool_y": 305.4,
+      "grass_in_n": 19747,
+      "grass_out_n": 18145,
+      "luma_in": 71,
+      "luma_out": 63.3,
+      "luma_diff": 7.6,
+      "rb_in": 1.802,
+      "rb_out": 1.119,
+      "r_in": 54.8,
+      "b_in": 30.4,
+      "r_out": 43.4,
+      "b_out": 38.8,
+      "rb_diff": 0.683
+    },
+    "grass_spread": {
+      "n": 71118,
+      "p10": 20.6,
+      "p50": 70.6,
+      "p90": 119.8,
+      "mean": 69,
+      "std": 34.4,
+      "dark_pct": 23.9
+    }
+  },
+  "cropSpread": {
+    "n": 71118,
+    "p10": 20.6,
+    "p50": 70.6,
+    "p90": 119.8,
+    "mean": 69,
+    "std": 34.4,
+    "dark_pct": 23.9
+  }
+}
