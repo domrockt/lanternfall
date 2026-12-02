@@ -56242,25 +56242,36 @@
       "id": 34745,
       "title": "m11-render3d-waffen-dauer-mods K4: Nachher-Messung + Paritaets-Probe unveraendert",
       "description": "Probe erneut (nachher.json) + node scripts/m11-waffenparitaet-probe.mjs: Gates G1-G6 unveraendert (Offscreen<=30%, >=3 Gegner, TTK-Band, Pfad-Paritaet, Trefferband, 0 JS-Fehler). Draw-Calls +0, fpsMin <=2 unter Vorher. npm run build + volle Suite. Abnahme: Belegzahlen in Doku.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T00:12:51Z",
           "by": "build",
           "text": "backlog → doing: Nachher-Probe + Paritaets-Probe + build/test."
+        },
+        {
+          "at": "2026-12-02T00:18:26Z",
+          "by": "build",
+          "text": "doing → review: Probe nachher: alle 3 Dauern skalieren (frost slow 1,4/1,54/2,10; freeze 1,1/1,21/1,65; lantern 5,2/5,72/7,80; thorn 1,2/1,32/1,8; thorn_storm 1,5/1,65/2,25). Paritaets-Probe: 11/11 Gates PASS, Zahlen bitgleich zur Vorlane (offscreen 3,125%, view60 3,33, TTK 1,475, 0 JS-Fehler). Draw-Calls live 32-40 (Mittel 35,4), p50/p95 16,7/16,8 ms, Renderer RPL-S gueltig. tsc/build/vitest 571 Dateien 6183 Tests gruen. Commit 0bb9b74b1."
         }
       ],
       "created": "2026-12-02T00:00:30Z",
-      "updated": "2026-12-02T00:12:51Z"
+      "updated": "2026-12-02T00:18:26Z"
     },
     {
       "id": 34746,
       "title": "m11-render3d-waffen-dauer-mods K5: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-waffen-dauer-mods.md mit Vorher/Nachher-Tabelle, offenen Punkten (v1-Slow 1,4 fix vs. Briefing, SSOT-Luecken) und Belegpfaden; .lane-done mit 5-10 Zeilen + Messwerten. Abnahme: git status sauber (nur eigene Dateien), .lane-done committed.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T00:18:26Z",
+          "by": "build",
+          "text": "backlog → doing: .lane-done + Doku-Abschluss + git status."
+        }
+      ],
       "created": "2026-12-02T00:00:30Z",
-      "updated": "2026-12-02T00:00:30Z"
+      "updated": "2026-12-02T00:18:26Z"
     }
   ]
 }

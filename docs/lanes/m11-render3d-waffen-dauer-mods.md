@@ -150,3 +150,45 @@ bitgleich, die Zahlen gelten also als Vorher **und** Nachher.
 
 **Grün:** `npx tsc --noEmit` rc=0, `npm run build` rc=0, `npx vitest run` **571 Dateien / 6183 Tests grün**
 (keine Fremd-Fails).
+
+---
+
+## Ausführung der Probe (Werkzeug-Detail, wichtig für Nachläufer)
+
+`node scripts/m11-waffen-dauer-probe.mjs` allein scheitert: der Quellbaum importiert extensionslos
+(`../data/passives`), was Vite auflöst, Node/ESM aber nicht — und `simSource.ts` nutzt eine
+TypeScript-Parameter-Property, die `--experimental-strip-types` ablehnt. Der Lauf braucht deshalb:
+
+```
+NODE_OPTIONS="--import=<resolve-hook.mjs> --experimental-transform-types --no-warnings" \
+  node scripts/m11-waffen-dauer-probe.mjs --tag nachher
+```
+
+Der Resolve-Hook (hängt bei relativen Imports `.ts`/`.tsx`/`/index.ts` an) liegt bewusst außerhalb
+des Repos in `~/tmp/m11-dauer/ts-resolve.mjs`. Das Skript selbst ist unverändert das committete.
+Kein flock nötig (reine Sim-Ticks, kein WebGL/Frame-Timing). Die Probe wurde vom Supervisor nach
+3 Schreibzugriffen eingefroren (`chmod a-w`); sie ist lauffähig, es fehlt nichts.
+
+`node scripts/m11-waffenparitaet-probe.mjs` (Vorlane) braucht dagegen `dist/` → vorher `npm run build`.
+
+---
+
+## Ergebnis
+
+- **Dauer-Mods wirken** an allen drei v1-Stellen: frost Slow/Freeze, lantern-Orbit, thorn/thorn_storm-Leben.
+  Faktor ohne Sanduhr 1,0 (Bot bitgleich), L1 1,1, L5 1,5 — Zahlen ausschließlich aus `PASSIVES.hourglass`.
+- **Evo-Level-Kurve** kommt aus `src/data/evolution-weapons.ts`; `weaponId` bleibt die Basis-Id.
+- **Parität der Vorlane unverändert:** 11/11 Gates PASS, dieselben Zahlen wie K6 (3,125 % / 3,33 / 1,475 s).
+- **Renderer unberührt:** keine Datei aus `src/render3d/` außer `simSource.ts` im Diff; Draw-Calls 32–40.
+
+## Offene Punkte (bewusst, nicht behoben)
+
+1. **Frost-Slow vs. v1:** v1 hält den Slow-Timer auf Literal 1,4 s (`CombatSystem.ts:606`) und skaliert nur
+   den Freeze. Der Bind-Pfad skaliert beides, weil das Briefing (#34741) den Test genau so verlangt.
+   Rückbau wäre eine Zeile in `hitEnemyDirect`.
+2. **SSOT-Lücke `thorn_storm.radius`:** die Evo-Tabelle führt keinen Trefferradius; er kommt aus
+   `THORN_STORM_SPEC` (5 px). Test pinnt die Lücke explizit statt einer erfundenen 0.
+3. **`playerOrbState` wird nicht aufgeräumt** (max. 6 Einträge, Befund der Vorlane) — unverändert offen,
+   gehört nicht zu dieser Karte.
+4. **`eternal_winter` läuft im Bind als frost-Puls**, nicht als v1-Dauer-Aura (`updateWinter`). Die neuen
+   Evo-Werte (slow 0,65 / freeze 1,2) greifen jetzt, die Aura-Semantik bleibt eine eigene Karte.

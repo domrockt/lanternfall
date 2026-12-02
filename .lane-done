@@ -1,0 +1,11 @@
+Lane m11-render3d-waffen-dauer-mods (Board #34612): Dauer-Mods (effectiveDuration) + Evo-Level-Kurve im Bind-Pfad.
+Karten: #34741 K0 Probe, #34742 K1 frost+thorn, #34743 K2 lantern, #34744 K3 Evo-Kurve, #34745 K4 Nachher, #34746 K5 Doku.
+Fix: src/render3d/simSource.ts (playerAgg aus rebuildPlayerWeapons; frost slow/freeze, lantern orbTimeLeft,
+thorn/thorn_storm life ueber effectiveDuration; Evo-Slots lesen src/data/evolution-weapons.ts) + src/logic/stats.ts
+(effectiveDuration akzeptiert fehlendes Aggregat = Faktor 1,0).
+Messung (scripts/m11-waffen-dauer-probe.mjs, Sanduhr L0/L1/L5): frost slow 1,4/1,54/2,10 s, freeze 1,1/1,21/1,65 s,
+lantern 5,2/5,72/7,80 s, thorn 1,2/1,32/1,80 s, thorn_storm 1,5/1,65/2,25 s (vorher ueberall Faktor 1,0).
+Paritaets-Probe der Vorlane unveraendert: 11/11 Gates PASS (offscreen 3,125 %, view60 3,33, TTK 1,475 s, 0 JS-Fehler).
+Draw-Calls 32-40 (Mittel 35,4), p50/p95 16,7/16,8 ms, Renderer Mesa Intel RPL-S gueltig.
+Gruen: npx tsc --noEmit, npm run build, npx vitest run (571 Dateien / 6183 Tests).
+Offen: v1 skaliert nur den Freeze (Slow ist dort Literal 1,4); thorn_storm.radius fehlt in der SSOT (Spec 5 px).
