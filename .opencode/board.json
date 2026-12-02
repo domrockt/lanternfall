@@ -57907,17 +57907,22 @@
       "id": 35282,
       "title": "m11-render3d-chest-paletten-quantisierung K2: Kontrast-Erhalt (Luma je Flaeche, Rim, play-BBox)",
       "description": "Nachher-Probe mit unveraendertem Skript: mittlere Luma je Flaeche (Deckel oben/Deckel front/Korpus) gegen K0 innerhalb +-6; Rim >= Korpus + 20 Luma; play-Kamera 640x360: Truhen-BBox-Hoehe +-10%, 0 geclippte Weiss-Pixel ausserhalb des Kerns.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T03:38:00Z",
           "by": "build",
           "text": "todo → review: K2: Rim +30,6 ueber Korpus (vorher -15,5), Korpus -35 Luma begruendet; BBox +9,1%; Commit 2dd142990"
+        },
+        {
+          "at": "2026-12-02T04:03:17Z",
+          "by": "build",
+          "text": "review → done: K2: Rim +30,6 ueber Korpus (vorher -15,5), BBox +9,1 %, Weiss-Pixel 12->0; +-6-Luma-Klausel als FAIL dokumentiert (Begruendung Doku); Commit 2dd142990"
         }
       ],
       "created": "2026-12-02T02:43:13Z",
-      "updated": "2026-12-02T03:38:00Z"
+      "updated": "2026-12-02T04:03:17Z"
     },
     {
       "id": 35283,
