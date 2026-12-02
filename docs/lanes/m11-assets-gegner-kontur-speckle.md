@@ -99,7 +99,28 @@ macht die 3 sonst rot. Optisch im 4x-Vergleich unveraendert (Imp-Kontur
 
 ## K2 — Speckle-Cleanup (#35195)
 
-_offen_
+`--refine --write` mit `specklePass` (2x2-Mehrheitsfilter im Flaecheninneren).
+Erste Fassung (unbeschraenkter 2x2-Filter fuer jeden 3:1-Block) wurde
+**verworfen**: sie glaettete die Mikro-Schattierung weg (Skeleton-Albedo-Median
+216 -> **255**, ~5 000 Texel je Sheet), also genau der verbotene Wert-Drift.
+Der Filter greift jetzt nur bei einem Texel, dessen 8 Nachbarn **alle** > 90
+Manhattan-Farbabstand haben (= AD-Metrik "isolierte Farbinsel") und das in
+einem voll-opaken Innen-2x2 mit 3:1-Mehrheit liegt; hat es keinen 3:1-Block,
+entscheidet die Mehrheit (>= 3) der **opaken** 8 Nachbarn. Nur echte Inseln
+erreichen den Zweig, Schattierung/Textur bleibt unberuehrt. Alpha unberuehrt,
+kein neuer Ton, Passes bis Fixpunkt (max. 256) — deterministisch + idempotent.
+
+| Typ | Inseln Zelle (0,0) AD-R2 | K1 | **K2** | Grenze |
+|---|---|---|---|---|
+| skeleton | 67 | 69 | **5** | <= 12 |
+| banshee | 32 | 33 | **0** | <= 8 |
+| cultist | 21 | 21 | **1** | <= 6 |
+| harpy | 11 | 11 | **2** | <= 5 |
+| golem | 1 | 0 | **0** | 0 |
+
+Alpha-BBox/Pixelzahl bitgleich, Toene 8 -> 8, Innen-Median 0 Delta, Mittel
++0,24..+1,65 (`refine-write.json`, `k2.json`). Sichtvergleich K1|K2 in 4x:
+Speckle in Gesicht/Rock weg, Silhouette und Schattierung unveraendert.
 
 ## K3 — Rebake (#35196)
 

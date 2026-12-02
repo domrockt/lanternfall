@@ -676,6 +676,90 @@ function contourPass(px, cell, palette) {
 }
 
 /**
+ * Speckle-Cleanup (K2, AD-R2 Punkt c): 2x2-Mehrheitsfilter NUR im
+ * Flaecheninneren und NUR fuer echte Speckle-Texel.
+ *
+ * Erste Fassung (unbeschraenkter 2x2-Mehrheitsfilter) hat die Mikro-
+ * Schattierung weggeglaettet: Skeleton-Albedo-Median 216 -> 255 (gemessen,
+ * verworfen). Deshalb greift der Filter nur bei einem Texel, dessen 8
+ * Nachbarn ALLE > 90 Manhattan-Farbabstand haben (= die AD-Metrik "isolierte
+ * Farbinsel") UND das in einem voll-opaken Innen-2x2-Block mit 3:1-Mehrheit
+ * liegt. Dann bekommt es den Mehrheitston. Alpha wird nie veraendert, kein
+ * neuer Ton; Passes bis zum Fixpunkt (max. 64) -> deterministisch/idempotent.
+ */
+function specklePass(px, cell) {
+  const opaque = (x, y) => x >= 0 && y >= 0 && x < cell && y < cell && px[(y * cell + x) * 4 + 3] === 255;
+  const interior = (x, y) => opaque(x, y) && opaque(x - 1, y) && opaque(x + 1, y) && opaque(x, y - 1) && opaque(x, y + 1);
+  const inner = new Uint8Array(cell * cell);
+  for (let y = 0; y < cell; y++) {
+    for (let x = 0; x < cell; x++) inner[y * cell + x] = interior(x, y) ? 1 : 0;
+  }
+  const BLOCKS = [[0, 0], [-1, 0], [0, -1], [-1, -1]];
+  for (let pass = 0; pass < 256; pass++) {
+    const src = Buffer.from(px);
+    const key = (p) => (src[p] << 16) | (src[p + 1] << 8) | src[p + 2];
+    let changed = 0;
+    for (let y = 1; y < cell - 1; y++) {
+      for (let x = 1; x < cell - 1; x++) {
+        if (!inner[y * cell + x]) continue;
+        const p = (y * cell + x) * 4;
+        const own = key(p);
+        const r0 = src[p], g0 = src[p + 1], b0 = src[p + 2];
+        let island = true;
+        for (let dy = -1; dy <= 1 && island; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const q = ((y + dy) * cell + x + dx) * 4;
+            const d = Math.abs(r0 - src[q]) + Math.abs(g0 - src[q + 1]) + Math.abs(b0 - src[q + 2]);
+            if (d <= 90) { island = false; break; }
+          }
+        }
+        if (!island) continue;
+        // 2x2-Mehrheit (3:1) in einem voll-opaken Innenblock um (x,y).
+        let maj = -1;
+        for (const [bx, by] of BLOCKS) {
+          const ox = x + bx, oy = y + by;
+          if (ox < 0 || oy < 0 || ox >= cell - 1 || oy >= cell - 1) continue;
+          if (!inner[oy * cell + ox] || !inner[oy * cell + ox + 1]
+            || !inner[(oy + 1) * cell + ox] || !inner[(oy + 1) * cell + ox + 1]) continue;
+          const ks = [
+            key((oy * cell + ox) * 4), key((oy * cell + ox + 1) * 4),
+            key(((oy + 1) * cell + ox) * 4), key(((oy + 1) * cell + ox + 1) * 4),
+          ];
+          const counts = new Map();
+          for (const k of ks) counts.set(k, (counts.get(k) ?? 0) + 1);
+          for (const [k, n] of counts) if (n >= 3 && k !== own) { maj = k; break; }
+          if (maj >= 0) break;
+        }
+        if (maj < 0) {
+          // Fallback fuer Inseln ohne 3:1-2x2: Mehrheit unter den 8 Nachbarn
+          // (>= 3 gleiche). Nur echte Inseln (alle 8 > 90) erreichen diesen
+          // Zweig, Schattierung/Textur bleibt unberuehrt.
+          const counts = new Map();
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if (!dx && !dy) continue;
+              const q = ((y + dy) * cell + x + dx) * 4;
+              if (src[q + 3] !== 255) continue; // nur opake Nachbarn zaehlen
+              const k = key(q);
+              counts.set(k, (counts.get(k) ?? 0) + 1);
+            }
+          }
+          let mc = 0;
+          for (const [k, n] of counts) if (n > mc && k !== own) { maj = k; mc = n; }
+          if (mc < 3) maj = -1;
+        }
+        if (maj < 0) continue;
+        px[p] = (maj >> 16) & 255; px[p + 1] = (maj >> 8) & 255; px[p + 2] = maj & 255;
+        changed++;
+      }
+    }
+    if (changed === 0) return pass;
+  }
+  return 256;
+}
+
+/**
  * Eine Zelle umrechnen (mit der Palette des TYPS).
  *  1. Farbe: bei a = 255 roh. Bei Teil-Alpha normalerweise Ent-Premultiply
  *     (rgb * 255/a, geklemmt) — ABER nur, wenn die rohe Farbe nicht deutlich
@@ -711,6 +795,7 @@ export function hardenCell(rgba, width, ox, oy, cell, palette) {
     }
   }
   contourPass(out, cell, palette);
+  specklePass(out, cell);
   return { pixels: out, palette, opaquePx: opaqueCount };
 }
 

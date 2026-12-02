@@ -57584,23 +57584,28 @@
       "id": 35193,
       "title": "m11-assets-gegner-kontur-speckle K0: Probe + VORHER-Messung",
       "description": "scripts/m11-gegner-kontur-probe.mjs (ein Aufruf, eine Messung, max 2 Edits): je Klasse (skeleton,banshee,cultist,harpy,golem) isolierte Lichtkanten-Texel (AD-Metrik Farbinseln Zelle 0,0 + Treppen-Metrik), Chroma der Kontur (hellster Ton), Speckle-Inseln, Alpha-BBox/Pixelzahl je Frame, Albedo-Median. VORHER-JSON nach ~/games/.evidence/m11-assets-gegner-kontur-speckle/vorher.json committen. Abnahme: Probe laeuft <10 s, JSON nennt skeleton 67 / banshee 32 / cultist 21 / harpy 11 (AD-R2 reproduziert), 0 Produktionsdateien geaendert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T02:34:52Z",
           "by": "build",
           "text": "VORHER-Messung: scripts/m11-gegner-kontur-probe.mjs reproduziert AD-R2 exakt (Inseln Zelle 0,0: skeleton 67 / banshee 32 / cultist 21 / harpy 11; golem Halo 1562 Randtexel mit chroma 0,325). Beleg ~/games/.evidence/m11-assets-gegner-kontur-speckle/vorher.json. 0 Produktionsdateien geaendert."
+        },
+        {
+          "at": "2026-12-02T02:46:16Z",
+          "by": "build",
+          "text": "doing → review: K0 Beleg vorher.json, Commit 8917df60b."
         }
       ],
       "created": "2026-12-02T02:31:17Z",
-      "updated": "2026-12-02T02:34:52Z"
+      "updated": "2026-12-02T02:46:16Z"
     },
     {
       "id": 35194,
       "title": "m11-assets-gegner-kontur-speckle K1: Kontur-Ton neutral + Aussenkante",
       "description": "scripts/m11-sheet-hardalpha.mjs: Lichtkante = hellster Ton mit Chroma<0,25; Richtung ueber UL-vs-DR-Leerquadrant (Aussenkante), Innenkanten keine; Treppen durchziehen. Neue Refine-Funktion auf bereits gehaerteten Sheets, Spiegel-Vertrag Zeile3=Spiegel(Zeile1) bleibt. Abnahme: Kontur-Chroma <0,25 in allen 5 Klassen (skeleton,banshee,cultist,harpy,golem), helle Randtexel -Inseln (Treppen) sinken, 0 Alpha-Aenderung, deterministisch + idempotent.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
@@ -57612,20 +57617,31 @@
           "at": "2026-12-02T02:45:06Z",
           "by": "build",
           "text": "K1: Lichtton=hellster neutraler (Golem #b2d481 0,325 -> #b69279 0,239), Richtung per UL/DR-Quadrant, Halo-Rest-Fix; isolierte Lichtkanten 6-8,5% -> 0,5-1,2%, Golem-Halo 1562->0; Alpha bitgleich, idem/det. Beleg refine-write.json + k1.json. 3 Nachbaratlanten (scarecrow/bogzombie/imp) fuer den Tool-Fixpunkt-Test nachgezogen."
+        },
+        {
+          "at": "2026-12-02T02:46:16Z",
+          "by": "build",
+          "text": "doing → review: K1 Beleg refine-write.json/k1.json, Commit 909c8c2de."
         }
       ],
       "created": "2026-12-02T02:31:17Z",
-      "updated": "2026-12-02T02:45:06Z"
+      "updated": "2026-12-02T02:46:16Z"
     },
     {
       "id": 35195,
       "title": "m11-assets-gegner-kontur-speckle K2: Speckle-Cleanup 2x2 innen",
       "description": "2x2-Mehrheitsfilter nur fuer voll-opake 2x2-Bloecke im Flaecheninneren (kein Randtexel, Alpha unberuehrt, kein neuer Ton). Abnahme: AD-Farbinseln Zelle 0,0 skeleton 67-><=12, banshee 32-><=8, cultist 21-><=6, harpy 11-><=5; Alpha-BBox und Pixelzahl je Frame bitgleich; Palettenzahl <=8; idempotent.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T02:46:16Z",
+          "by": "build",
+          "text": "todo → doing: Start: 2x2-Mehrheitsfilter nur Flaecheninneres."
+        }
+      ],
       "created": "2026-12-02T02:31:17Z",
-      "updated": "2026-12-02T02:31:17Z"
+      "updated": "2026-12-02T02:46:16Z"
     },
     {
       "id": 35196,
