@@ -9,20 +9,22 @@
  * NICHT geraten) + atlas.png und misst je Richtung (dir 0..7, Frame 0) und je
  * Zelle (8x8) die Kennzahlen der Karten-Abnahme:
  *   - Silhouette: BBox + opake Pixelzahl (Identitaets-Tor +/-2 % gegen K0)
- *   - Gesichtsanker: groesster dunkler Cluster (Nase/Mund) im Kopfdrittel,
- *     ohne die 1-px-Kontur (Randberuehrung) — Bezugspunkt fuer das Augenband
- *   - Gesichtsflaeche: opake Pixel im Gesichtsband (Anker ±14 x, 2..16 px darueber),
- *     Mittel/Peak-Luma, Anzahl unterscheidbarer Paletten-Toene (Wertstufen),
- *     Warmton-Anteil (r-b >= 18), Augenzahl + Augen-Peak-Luma (Glut-Detektor:
- *     hell (>=200) + warm + Cluster <= 12 px + dunkle Fassung im 1-px-Ring)
+ *   - Augenzone/Gesichtszone: aus dem Forge-Sheet (280-px-Zellquelle, dort ist
+ *     das Augenpaar eindeutig) detektiert und in Atlas-Zellkoordinaten gemappt
+ *     -> anchors.json. Damit messen Vorher und Nachher DIESELBE Zone.
+ *   - Gesichtsflaeche: opake Pixel in der Gesichtszone, Mittel/Peak-Luma,
+ *     Paletten-Toene (Wertstufen), Warmton-Anteil (r-b >= 18)
+ *   - Augen: Glut-Detektor (hell+warm, Cluster <= 12 px, dunkle Fassung im
+ *     1-px-Ring >= 25 %) in der Augenzone -> Augenzahl + Augen-Peak-Luma
  * Belege: ~/games/.evidence/m11-assets-boss-gesichter/<tag>-atlas.json + Crops.
  *
- * RENDER: bootet einen Probe-Page mit dem ECHTEN Boss-Pfad (loadBossTextures +
+ * RENDER: Probe-Page mit dem ECHTEN Boss-Pfad (loadBossTextures +
  * BossBillboardLayer + BOSS_VERT/BOSS_FRAG, Nearest/Alpha-Test, uLanternPos)
- * auf 1280x720, stellt je Richtung dir 0..7 (Frame 0) und eine Ganzkoerper-
- * Ansicht, misst dieselben Augen-Kennzahlen im gerenderten Frame (Grund =
- * flache Nachtfarbe, Segmentierung exakt) und schreibt Renderer-String +
- * JS-Fehler. Kein main.ts-/bosses.ts-Edit. Keine FPS-Messung -> kein flock.
+ * auf 1280x720; je Richtung dir 0..7 (Frame 0) + Ganzkoerper-Ansicht. Die
+ * Augenzone wird aus der Atlas-Zelle exakt auf die Bildebene projiziert und
+ * im Frame gemessen (Grund = flache Nachtfarbe, Segmentierung exakt).
+ * Schreibt Renderer-String + JS-Fehler mit. Kein main.ts-/bosses.ts-Edit,
+ * keine FPS-Messung -> kein flock.
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -38,26 +40,50 @@ const TAG = (() => {
   return i >= 0 ? process.argv[i + 1] : "vorher";
 })();
 const EVIDENCE = join(homedir(), "games/.evidence/m11-assets-boss-gesichter");
+const FORGE_DONE = join(homedir(), "games/.assetforge/done");
 const PORT = 5392 + Math.floor(Math.random() * 40);
 const log = (m) => console.log(`[m11-boss-gesichter:${MODE}] ${m}`);
 
-/** Boss-Quellen: Verzeichnis im Manifest-Baum + Anzeigename. */
+/** Boss-Quellen: Verzeichnis im Manifest-Baum, Anzeigename, Forge-Sheet. */
 const BOSSES = [
-  { id: "pale_shepherd", dir: "pale_shepherd" },
-  { id: "coven_priesterin", dir: "coven/coven_priesterin" },
+  { id: "pale_shepherd", dir: "pale_shepherd", job: "20261129-162557-boss-pale-shepherd-417e", file: "boss-pale-shepherd" },
+  {
+    id: "coven_priesterin",
+    dir: "coven/coven_priesterin",
+    job: "20261129-153819-boss-coven-priesterin-26b0",
+    file: "boss-coven-priesterin",
+  },
 ];
 const DIRS = [0, 1, 2, 3, 4, 5, 6, 7];
+const BG = [0x0a, 0x0e, 0x16]; // nightDeep — Probe-Grund (exakte Segmentierung)
 
-// --- Palette (src/palette.ts, Kopie: Probe soll ohne vite laufen) ------------
+// --- Palette (src/palette.ts, Kopie: Atlas-Modus laeuft ohne vite) -----------
 const PAL = [
   0x06070c, 0x0a0e16, 0x101724, 0x17202e, 0x1e2a3a, 0x2a3547, 0x3a4a5c, 0x4e5f6e,
   0x6b7c86, 0x8fa0a6, 0xb8c4c2, 0xd9ddcd, 0xf2edd8, 0xfff8e6, 0x2b1410, 0x4d2214,
   0x7a331a, 0xa84a21, 0xcf6b26, 0xef9130, 0xffb84d, 0xffd77a, 0xffeeb0, 0x3d1220,
   0x7a1f2e, 0xb8303f, 0xe4574d, 0xff8a6b, 0x16261e, 0x22382a, 0x3d5a38, 0x6f9b58,
 ];
-
+const PAL_IDX = (r, g, b) => {
+  let best = 0;
+  let bd = 1e9;
+  for (let k = 0; k < 32; k++) {
+    const c = PAL[k];
+    const d = (r - ((c >> 16) & 255)) ** 2 + (g - ((c >> 8) & 255)) ** 2 + (b - (c & 255)) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = k;
+    }
+  }
+  return best;
+};
 const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
 const warm = (r, g, b) => r - b >= 18 && r >= g;
+const median = (arr) => {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)];
+};
 
 // --- PNG-Codec (deterministisch, gleiche Klasse wie die Vorlanen) ------------
 function pngChunks(type, data) {
@@ -77,7 +103,6 @@ function encodePNG(img) {
   ihdr[9] = 6;
   const raw = Buffer.alloc((img.w * 4 + 1) * img.h);
   for (let y = 0; y < img.h; y++) {
-    raw[y * (img.w * 4 + 1)] = 0;
     img.data.copy(raw, y * (img.w * 4 + 1) + 1, y * img.w * 4, (y + 1) * img.w * 4);
   }
   return Buffer.concat([
@@ -151,18 +176,6 @@ function decodePNG(buf) {
   return img;
 }
 
-function crop(img, x0, y0, w, h) {
-  const out = { w, h, data: Buffer.alloc(w * h * 4) };
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const si = ((y0 + y) * img.w + x0 + x) * 4;
-      const di = (y * w + x) * 4;
-      for (let k = 0; k < 4; k++) out.data[di + k] = img.data[si + k];
-    }
-  }
-  return out;
-}
-
 function paste(dst, src, ox, oy) {
   for (let y = 0; y < src.h; y++) {
     for (let x = 0; x < src.w; x++) {
@@ -173,15 +186,26 @@ function paste(dst, src, ox, oy) {
   }
 }
 
-function scaleN(img, f, transparent = false) {
+function cellOf(img, x0, y0, cell) {
+  const out = { w: cell, h: cell, data: Buffer.alloc(cell * cell * 4) };
+  for (let y = 0; y < cell; y++) {
+    for (let x = 0; x < cell; x++) {
+      const si = ((y0 + y) * img.w + x0 + x) * 4;
+      const di = (y * cell + x) * 4;
+      for (let k = 0; k < 4; k++) out.data[di + k] = img.data[si + k];
+    }
+  }
+  return out;
+}
+
+function scaleN(img, f) {
   const out = { w: img.w * f, h: img.h * f, data: Buffer.alloc(img.w * img.h * f * f * 4) };
   for (let y = 0; y < out.h; y++) {
     for (let x = 0; x < out.w; x++) {
       const si = (Math.floor(y / f) * img.w + Math.floor(x / f)) * 4;
       const di = (y * out.w + x) * 4;
       for (let k = 0; k < 4; k++) out.data[di + k] = img.data[si + k];
-      // dunkler Beleg-Grund statt Weiss fuer 4x-Crops (Kontur bleibt lesbar)
-      if (transparent && out.data[di + 3] < 128) {
+      if (out.data[di + 3] < 128) {
         out.data[di] = 0x17;
         out.data[di + 1] = 0x20;
         out.data[di + 2] = 0x2e;
@@ -192,8 +216,7 @@ function scaleN(img, f, transparent = false) {
   return out;
 }
 
-// --- Cluster-Helfer ---------------------------------------------------------
-/** 4-Nachbarschafts-Cluster ueber `pred(x,y)` im Rechteck; liefert BBox/Groesse/Schwerpunkt. */
+// --- Cluster ---------------------------------------------------------------
 function clusters(x0, y0, x1, y1, pred) {
   const W = x1 - x0 + 1;
   const H = y1 - y0 + 1;
@@ -238,25 +261,169 @@ function clusters(x0, y0, x1, y1, pred) {
   return out;
 }
 
+// --- Anker aus dem Forge-Sheet (280 px) ------------------------------------
 /**
- * Kennzahlen eines Bildes (Atlas-Zelle ODER Render-Frame).
- * `opaque(x,y)` trennt Figur von Grund; `img` liefert Farbe je Pixel.
+ * Detektiert Gesicht + Augenpaar in der Forge-Zellquelle (dort ist das Auge
+ * eindeutig: dunkel+2-warm, von heller Haut umschlossen) und mappt sie in
+ * Atlas-Zellkoordinaten. Ergebnis je Richtung:
+ *   { face:[x0,y0,x1,y1], eyes:[[cx,cy],...], eyeBox:[x0,y0,x1,y1] }
  */
-function metrics(img, opaque) {
-  const W = img.w;
-  const H = img.h;
+function deriveAnchors(b) {
+  const src = join(FORGE_DONE, b.job, `${b.file}_albedo.png`);
+  if (!existsSync(src)) throw new Error(`Forge-Sheet fehlt: ${src}`);
+  const img = decodePNG(readFileSync(src));
+  const srcCell = img.w / 8;
+  const man = JSON.parse(readFileSync(join(REPO, "public/v2/bosses", b.dir, "boss.json"), "utf8"));
+  const scale = man.cellPx / srcCell;
   const at = (x, y) => {
-    const i = (y * W + x) * 4;
+    const i = (y * img.w + x) * 4;
     return [img.data[i], img.data[i + 1], img.data[i + 2], img.data[i + 3]];
   };
+  const keep = (x, y) => at(x, y)[3] > 90;
+  const out = {};
+  for (const d of DIRS) {
+    const ox = 0;
+    const oy = d * srcCell;
+    let bx0 = 1e9;
+    let bx1 = -1;
+    let by0 = 1e9;
+    let by1 = -1;
+    for (let y = 0; y < srcCell; y++) {
+      for (let x = 0; x < srcCell; x++) {
+        if (!keep(ox + x, oy + y)) continue;
+        bx0 = Math.min(bx0, x);
+        bx1 = Math.max(bx1, x);
+        by0 = Math.min(by0, y);
+        by1 = Math.max(by1, y);
+      }
+    }
+    const headB = Math.min(srcCell - 1, by0 + Math.round((by1 - by0 + 1) * 0.55));
+    const darkWarm = (x, y) => {
+      if (!keep(ox + x, oy + y)) return false;
+      const [r, g, bl] = at(ox + x, oy + y);
+      return lum(r, g, bl) < 135 && r - bl >= 18 && r >= g;
+    };
+    const cand = clusters(bx0, by0, bx1, headB, darkWarm)
+      .filter((c) => c.n >= 30)
+      .filter((c) => c.bb[0] > bx0 + 1 && c.bb[2] < bx1 - 1 && c.bb[1] > by0 + 1)
+      .map((c) => {
+        // Ring (2 px Dilatation) muss Gesicht sein (hell), nicht Robe/Hut
+        const ring = [];
+        for (let y = c.bb[1] - 2; y <= c.bb[3] + 2; y++) {
+          for (let x = c.bb[0] - 2; x <= c.bb[2] + 2; x++) {
+            if (x >= c.bb[0] && x <= c.bb[2] && y >= c.bb[1] && y <= c.bb[3]) continue;
+            if (x < 0 || y < 0 || x >= srcCell || y >= srcCell) continue;
+            const p = at(ox + x, oy + y);
+            if (p[3] > 90) ring.push(lum(p[0], p[1], p[2]));
+          }
+        }
+        return { ...c, ringMedian: median(ring) };
+      })
+      .filter((c) => c.ringMedian >= 150);
+    // Nase = tiefster Anker, Augen = Anker darueber (max 2), Rest (Braue) ignorieren
+    const sorted = [...cand].sort((a, b2) => a.c[1] - b2.c[1]);
+    const nose = sorted.length ? sorted[sorted.length - 1] : null;
+    const eyes = sorted
+      .filter((c) => !nose || c.c[1] < nose.c[1] - 4)
+      .sort((a, b2) => b2.n - a.n)
+      .slice(0, 2);
+    const boxes = [...eyes, ...(nose ? [nose] : [])];
+    if (!boxes.length) {
+      out[d] = null;
+      continue;
+    }
+    const ux0 = Math.min(...boxes.map((c) => c.bb[0])) - 8;
+    const ux1 = Math.max(...boxes.map((c) => c.bb[2])) + 8;
+    const uy0 = Math.min(...boxes.map((c) => c.bb[1])) - 8;
+    const uy1 = Math.max(...boxes.map((c) => c.bb[3])) + 6;
+    const map = (v, lim) => Math.max(1, Math.min(lim - 2, Math.round(v * scale)));
+    out[d] = {
+      face: [map(ux0, man.cellPx), map(uy0, man.cellPx), map(ux1, man.cellPx), map(uy1, man.cellPx)],
+      eyes: eyes.map((c) => [map(c.c[0], man.cellPx), map(c.c[1], man.cellPx)]),
+      eyeBox: [
+        map(Math.min(...eyes.map((c) => c.bb[0])), man.cellPx),
+        map(Math.min(...eyes.map((c) => c.bb[1])), man.cellPx),
+        map(Math.max(...eyes.map((c) => c.bb[2])), man.cellPx),
+        map(Math.max(...eyes.map((c) => c.bb[3])), man.cellPx),
+      ],
+      srcEyes: eyes.map((c) => ({ n: c.n, c: c.c.map((v) => Math.round(v)), bb: c.bb })),
+      srcNose: nose ? { n: nose.n, bb: nose.bb } : null,
+    };
+  }
+  return out;
+}
+
+// --- Kennzahlen in einer Zone ---------------------------------------------
+/** Zonen-Kennzahlen: px, Luma, Paletten-Toene, Warmanteil, Glut-Augen. */
+function zoneMetrics(img, opaque, face, eyeBox) {
+  const at = (x, y) => {
+    const i = (y * img.w + x) * 4;
+    return [img.data[i], img.data[i + 1], img.data[i + 2], img.data[i + 3]];
+  };
+  const res = { facePx: 0, meanLuma: 0, peakLuma: 0, tones: 0, warmPct: 0, eyes: [], eyeCount: 0, eyePeakLuma: 0 };
+  if (!face) return res;
+  const [fx0, fy0, fx1, fy1] = face;
+  let sum = 0;
+  let warmN = 0;
+  let peak = 0;
+  const tones = new Set();
+  for (let y = fy0; y <= fy1; y++) {
+    for (let x = fx0; x <= fx1; x++) {
+      if (x < 0 || y < 0 || x >= img.w || y >= img.h) continue;
+      if (!opaque(x, y)) continue;
+      const [r, g, bb] = at(x, y);
+      const l = lum(r, g, bb);
+      res.facePx++;
+      sum += l;
+      peak = Math.max(peak, l);
+      if (warm(r, g, bb)) warmN++;
+      tones.add(PAL_IDX(r, g, bb));
+    }
+  }
+  res.meanLuma = res.facePx ? +(sum / res.facePx).toFixed(1) : 0;
+  res.peakLuma = +peak.toFixed(1);
+  res.tones = tones.size;
+  res.warmPct = res.facePx ? +((100 * warmN) / res.facePx).toFixed(1) : 0;
+  if (!eyeBox) return res;
+  const [ex0, ey0, ex1, ey1] = eyeBox;
+  const bright = (x, y) => {
+    if (!opaque(x, y)) return false;
+    const [r, g, b] = at(x, y);
+    return lum(r, g, b) >= 200 && warm(r, g, b);
+  };
+  res.eyes = clusters(Math.max(0, ex0), Math.max(0, ey0), Math.min(img.w - 1, ex1), Math.min(img.h - 1, ey1), bright)
+    .filter((c) => c.n <= 12)
+    .map((c) => {
+      let ring = 0;
+      let dark = 0;
+      for (let y = c.bb[1] - 1; y <= c.bb[3] + 1; y++) {
+        for (let x = c.bb[0] - 1; x <= c.bb[2] + 1; x++) {
+          if (x < 0 || y < 0 || x >= img.w || y >= img.h) continue;
+          if (x >= c.bb[0] && x <= c.bb[2] && y >= c.bb[1] && y <= c.bb[3]) continue;
+          ring++;
+          const p = at(x, y);
+          if (p[3] > 127 && lum(p[0], p[1], p[2]) < 95) dark++;
+        }
+      }
+      let pk = 0;
+      for (const [x, y] of c.px) pk = Math.max(pk, lum(...at(x, y).slice(0, 3)));
+      return { n: c.n, c: c.c.map((v) => +v.toFixed(1)), peak: Math.round(pk), darkPct: +(ring ? (100 * dark) / ring : 0).toFixed(0) };
+    })
+    .filter((e) => e.darkPct >= 25);
+  res.eyeCount = res.eyes.length;
+  res.eyePeakLuma = res.eyes.length ? Math.max(...res.eyes.map((e) => e.peak)) : 0;
+  return res;
+}
+
+function silhouette(img, opacityOf) {
   let bx0 = 1e9;
   let bx1 = -1;
   let by0 = 1e9;
   let by1 = -1;
   let px = 0;
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      if (!opaque(x, y)) continue;
+  for (let y = 0; y < img.h; y++) {
+    for (let x = 0; x < img.w; x++) {
+      if (!opacityOf(x, y)) continue;
       px++;
       bx0 = Math.min(bx0, x);
       bx1 = Math.max(bx1, x);
@@ -264,167 +431,74 @@ function metrics(img, opaque) {
       by1 = Math.max(by1, y);
     }
   }
-  const res = { bbox: [bx0, by0, bx1, by1], px, dir: null };
-  if (px === 0) return res;
-  const headH = Math.round((by1 - by0 + 1) * 0.5);
-  const headB = Math.min(by1, by0 + headH);
-  // Gesichtsanker: dunkelster interner Cluster im Kopfdrittel (Nase/Mund).
-  const dark = (x, y) => opaque(x, y) && lum(...at(x, y).slice(0, 3)) < 95;
-  const darkClusters = clusters(bx0, by0, bx1, headB, dark)
-    .filter((c) => c.n >= 3 && c.n <= 90)
-    .filter((c) => c.bb[0] > bx0 + 1 && c.bb[2] < bx1 - 1 && c.bb[1] > by0 + 1) // Kontur ausschliessen
-    .sort((a, b) => b.c[1] - a.c[1]); // tiefster zuerst
-  const nose = darkClusters[0] ?? null;
-  const face = { anchor: nose ? { c: nose.c.map((v) => +v.toFixed(1)), n: nose.n } : null };
-  if (nose) {
-    const fx0 = Math.max(bx0, Math.round(nose.c[0]) - 14);
-    const fx1 = Math.min(bx1, Math.round(nose.c[0]) + 14);
-    const fy0 = Math.max(by0, Math.round(nose.c[1]) - 16);
-    const fy1 = Math.max(by0, Math.round(nose.c[1]) - 2);
-    let fpx = 0;
-    let sum = 0;
-    let peak = 0;
-    let warmN = 0;
-    const tones = new Set();
-    for (let y = fy0; y <= fy1; y++) {
-      for (let x = fx0; x <= fx1; x++) {
-        if (!opaque(x, y)) continue;
-        const [r, g, b] = at(x, y);
-        const l = lum(r, g, b);
-        fpx++;
-        sum += l;
-        peak = Math.max(peak, l);
-        if (warm(r, g, b)) warmN++;
-        let best = 0;
-        let bd = 1e9;
-        for (let k = 0; k < 32; k++) {
-          const c = PAL[k];
-          const d = (r - ((c >> 16) & 255)) ** 2 + (g - ((c >> 8) & 255)) ** 2 + (b - (c & 255)) ** 2;
-          if (d < bd) {
-            bd = d;
-            best = k;
-          }
-        }
-        tones.add(best);
-      }
-    }
-    face.zone = [fx0, fy0, fx1, fy1];
-    face.px = fpx;
-    face.meanLuma = fpx ? +(sum / fpx).toFixed(1) : 0;
-    face.peakLuma = peak;
-    face.tones = tones.size;
-    face.warmPct = fpx ? +((100 * warmN) / fpx).toFixed(1) : 0;
-  }
-  // Glut-Augen: hell + warm + kleiner Cluster + dunkle Fassung im 1-px-Ring.
-  const bright = (x, y) => {
-    if (!opaque(x, y)) return false;
-    const [r, g, b] = at(x, y);
-    return lum(r, g, b) >= 200 && warm(r, g, b);
-  };
-  const eyes = clusters(bx0, by0, bx1, by1, bright)
-    .filter((c) => c.n <= 12)
-    .map((c) => {
-      let ring = 0;
-      let ringDark = 0;
-      for (let y = c.bb[1] - 1; y <= c.bb[3] + 1; y++) {
-        for (let x = c.bb[0] - 1; x <= c.bb[2] + 1; x++) {
-          if (x < 0 || y < 0 || x >= W || y >= H) continue;
-          if (x >= c.bb[0] && x <= c.bb[2] && y >= c.bb[1] && y <= c.bb[3]) continue;
-          ring++;
-          const p = at(x, y);
-          if (p[3] > 127 && lum(p[0], p[1], p[2]) < 95) ringDark++;
-        }
-      }
-      let peak = 0;
-      for (const [x, y] of c.px) peak = Math.max(peak, lum(...at(x, y).slice(0, 3)));
-      return { n: c.n, c: c.c.map((v) => +v.toFixed(1)), peak: Math.round(peak), darkRingPct: +(ring ? (100 * ringDark) / ring : 0).toFixed(0) };
-    })
-    .filter((e) => e.darkRingPct >= 20);
-  res.face = face;
-  res.eyes = eyes;
-  res.eyeCount = eyes.length;
-  res.eyePeakLuma = eyes.length ? Math.max(...eyes.map((e) => e.peak)) : 0;
-  return res;
+  return { bbox: [bx0, by0, bx1, by1], px, cx: (bx0 + bx1) / 2, cy: (by0 + by1) / 2 };
 }
 
 // --- ATLAS -----------------------------------------------------------------
 function runAtlas() {
   mkdirSync(EVIDENCE, { recursive: true });
+  const anchors = {};
   const out = {
     script: "scripts/m11-boss-gesichter-probe.mjs",
     mode: "atlas",
     tag: TAG,
     at: new Date().toISOString(),
     metric: {
-      eye: "hell(warm, L>=200) + Cluster <=12 px + dunkle Fassung >=20 % im 1-px-Ring",
-      faceZone: "Anker(Nase/Mund) +-14 x, 2..16 px darueber",
-      silhouette: "opake Pixel + BBox je Zelle",
+      anchors: "aus Forge-Sheet (280-px-Zellquelle): dunkel+warme Cluster, von heller Haut umschlossen; Nase = tiefster, Augen = Anker darueber; in Atlas-Zellkoordinaten gemappt",
+      eye: "in der Augenzone: hell+warm (L>=200), Cluster <= 12 px, dunkle Fassung >= 25 % im 1-px-Ring",
+      face: "Gesichtszone: opake px, Luma-Mittel/Peak, Anzahl Paletten-Toene, warm(r-b>=18)-Anteil",
     },
     bosses: {},
-    pass: {},
   };
   for (const b of BOSSES) {
     const dirBase = join(REPO, "public/v2/bosses", b.dir);
     const manifest = JSON.parse(readFileSync(join(dirBase, "boss.json"), "utf8"));
     const cell = manifest.cellPx;
     const atlas = decodePNG(readFileSync(join(dirBase, "atlas.png")));
-    const alpha = (x, y) => atlas.data[(y * atlas.w + x) * 4 + 3] > 127;
+    const an = (anchors[b.id] = deriveAnchors(b));
     const faces = {};
-    const allCells = [];
+    const cells = [];
     for (let d = 0; d < manifest.rows; d++) {
       for (let f = 0; f < manifest.cols; f++) {
-        const x0 = f * cell;
-        const y0 = d * cell;
-        const sub = { w: cell, h: cell, data: Buffer.alloc(cell * cell * 4) };
-        for (let y = 0; y < cell; y++) {
-          for (let x = 0; x < cell; x++) {
-            const si = ((y0 + y) * atlas.w + x0 + x) * 4;
-            const di = (y * cell + x) * 4;
-            for (let k = 0; k < 4; k++) sub.data[di + k] = atlas.data[si + k];
-          }
+        const sub = cellOf(atlas, f * cell, d * cell, cell);
+        const op = (x, y) => sub.data[(y * cell + x) * 4 + 3] > 127;
+        const sil = silhouette(sub, op);
+        cells.push({ dir: d, frame: f, px: sil.px, bbox: sil.bbox });
+        if (f === 0) {
+          const z = an[d] ? zoneMetrics(sub, op, an[d].face, an[d].eyeBox) : null;
+          faces[d] = { sil, zone: z, anchor: an[d] ? { face: an[d].face, eyes: an[d].eyes } : null };
         }
-        const m = metrics(sub, (x, y) => sub.data[(y * cell + x) * 4 + 3] > 127);
-        allCells.push({ dir: d, frame: f, px: m.px, bbox: m.bbox });
-        if (f === 0) faces[d] = m;
       }
     }
-    // Crops: 4x je Facing-Zelle + Kontaktbogen (4x2, 4x nearest, dunkler Grund)
+    // Crops: 4x je Facing-Zelle + Kontaktbogen (4 Spalten x 2 Reihen, 4x nearest)
     const sheet = { w: cell * 4 * 4, h: cell * 4 * 2, data: Buffer.alloc(cell * 4 * 4 * cell * 4 * 2 * 4) };
     for (const d of DIRS) {
-      const sub = { w: cell, h: cell, data: Buffer.alloc(cell * cell * 4) };
-      for (let y = 0; y < cell; y++) {
-        for (let x = 0; x < cell; x++) {
-          const si = ((d * cell + y) * atlas.w + x) * 4;
-          const di = (y * cell + x) * 4;
-          for (let k = 0; k < 4; k++) sub.data[di + k] = atlas.data[si + k];
-        }
-      }
-      const big = scaleN(sub, 4, true);
+      const sub = cellOf(atlas, 0, d * cell, cell);
+      const big = scaleN(sub, 4);
       writeFileSync(join(EVIDENCE, `${TAG}-atlas-${b.id}-d${d}-4x.png`), encodePNG(big));
       paste(sheet, big, (d % 4) * cell * 4, Math.floor(d / 4) * cell * 4);
     }
     writeFileSync(join(EVIDENCE, `${TAG}-atlas-${b.id}-kontakt-4x.png`), encodePNG(sheet));
-    const sha = createHash("sha256").update(readFileSync(join(dirBase, "atlas.png"))).digest("hex");
-    const facingOk = DIRS.filter((d) => faces[d].eyeCount >= 1).length;
-    out.bosses[b.id] = { atlas: `public/v2/bosses/${b.dir}/atlas.png`, sha256: sha, cell, faces, cells: allCells };
-    out.pass[b.id] = {
-      eyeFacings: facingOk,
-      eyeFacingsOk: facingOk >= 6,
-      eyePeakMin: Math.min(...DIRS.map((d) => faces[d].eyePeakLuma)),
-      peak240: DIRS.filter((d) => faces[d].eyePeakLuma >= 240).length,
+    out.bosses[b.id] = {
+      atlas: `public/v2/bosses/${b.dir}/atlas.png`,
+      sha256: createHash("sha256").update(readFileSync(join(dirBase, "atlas.png"))).digest("hex"),
+      cellPx: cell,
+      faces,
+      cells,
     };
-    log(`${b.id}: Zellen ${manifest.cols}x${manifest.rows} @ ${cell}px, sha ${sha.slice(0, 12)}`);
+    log(`${b.id}: ${manifest.cols}x${manifest.rows} @ ${cell}px`);
     for (const d of DIRS) {
-      const m = faces[d];
+      const f = faces[d];
+      const z = f.zone;
       log(
-        `  d${d}: sil ${m.bbox.join(",")} px ${m.px} | Gesicht px ${m.face.px ?? 0} luma ${m.face.meanLuma ?? 0}/peak ${m.face.peakLuma ?? 0} toene ${m.face.tones ?? 0} warm ${m.face.warmPct ?? 0}% | Augen ${m.eyeCount} peak ${m.eyePeakLuma}`,
+        `  d${d}: sil ${f.sil.bbox.join(",")} px ${f.sil.px} | zone ${f.anchor?.face ? f.anchor.face.join(",") : "-"} | Gesicht px ${z?.facePx ?? 0} luma ${z?.meanLuma ?? 0}/peak ${z?.peakLuma ?? 0} toene ${z?.tones ?? 0} warm ${z?.warmPct ?? 0}% | Augen ${z?.eyeCount ?? 0} peak ${z?.eyePeakLuma ?? 0}`,
       );
     }
   }
+  writeFileSync(join(EVIDENCE, "anchors.json"), JSON.stringify(anchors, null, 2));
   const file = join(EVIDENCE, `${TAG}-atlas.json`);
   writeFileSync(file, JSON.stringify(out, null, 2));
-  log(`JSON: ${file}`);
-  return out;
+  log(`JSON: ${file} + anchors.json`);
 }
 
 // --- RENDER ----------------------------------------------------------------
@@ -434,45 +508,55 @@ const PROBE_HTML = `<!doctype html><html><head><meta charset="utf-8">
 import * as THREE from "three";
 import { loadBossTextures, BossBillboardLayer } from "/src/render3d/bosses.ts";
 
-const BG = 0x0a0e16; // nightDeep: Grund fuer exakte Segmentierung im Probe
 const canvas = document.createElement("canvas");
 document.body.appendChild(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
 renderer.setPixelRatio(1);
 renderer.setSize(1280, 720, false);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(BG);
+scene.background = new THREE.Color(0x0a0e16);
 const camera = new THREE.PerspectiveCamera(25, 1280 / 720, 0.5, 300);
 
 const { sets, failed } = await loadBossTextures("/v2/bosses/");
 const layer = new BossBillboardLayer(sets, scene);
 const lantern = new THREE.Vector3();
+let anchors = {};
+const cellPx = (id) => layer.entries.find((e) => e.boss === id)?.set.manifest.cellPx ?? 128;
 
-function shot(id, dir, frame) {
-  for (const e of layer.entries) {
-    e.mesh.visible = false;
-    e.mat.uniforms.uAlpha.value = 1;
-  }
+function place(id, dir, frame, dist) {
+  for (const e of layer.entries) e.mesh.visible = false;
   layer.shadows.visible = false;
   const entry = layer.entries.find((e) => e.boss === id);
   if (!entry) return null;
   const h = entry.heightM;
-  // Ganzkoerper-/Kopf-Framing: Kopf nahe Bildmitte, Fuesse unten.
   const headY = h * 0.82;
-  camera.position.set(0, headY, h * 1.35);
-  camera.lookAt(0, headY, 0);
+  camera.position.set(0, dist === "wide" ? h * 0.55 : headY, h * (dist === "wide" ? 2.75 : 1.35));
+  camera.lookAt(0, dist === "wide" ? h * 0.5 : headY, 0);
+  camera.fov = 25;
   camera.updateProjectionMatrix();
-  lantern.set(0.9, headY, h * 0.55); // Laterne des Spielers ~ halbe Boss-Hoehe entfernt
+  lantern.set(0.9, h * 0.7, h * 0.55);
   layer.place(id, 0, 0, dir, frame, lantern, 1);
   entry.mesh.visible = true;
   entry.mat.uniforms.uAlpha.value = 1;
   renderer.render(scene, camera);
-  return { h, headY, canvas: renderer.domElement };
+  return { h, entry };
+}
+
+/** Atlas-Zellpixel -> Bildschirmkoordinaten (Billboard-Ebene, Ursprung Fuesse). */
+function project(p, entry, cell) {
+  const h = entry.heightM;
+  // Plane-UV: uv.y = 1 - vUv.y -> Zellzeile 0 = oben; Welt-y = (1 - py/cell) * h
+  const wx = entry.mesh.position.x + (p[0] / cell - 0.5) * h;
+  const wy = entry.mesh.position.y + (1 - p[1] / cell) * h;
+  const v = new THREE.Vector3(wx, wy, entry.mesh.position.z);
+  v.project(camera);
+  return [Math.round((v.x * 0.5 + 0.5) * 1280), Math.round((-v.y * 0.5 + 0.5) * 720)];
 }
 
 window.__probe = {
   ready: true,
   failed,
+  setAnchors: (a) => { anchors = a; },
   rendererString: (() => {
     try {
       const gl = renderer.getContext();
@@ -480,26 +564,22 @@ window.__probe = {
       return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "unknown";
     } catch { return "unknown"; }
   })(),
-  shot: (id, dir, frame) => {
-    const r = shot(id, dir, frame);
-    return r ? { h: r.h, headY: r.headY } : null;
-  },
-  // Ganzkoerper-Framing fuer das In-Game-Closeup (Boss komplett im Bild)
-  wide: (id, dir, frame) => {
-    for (const e of layer.entries) e.mesh.visible = false;
-    layer.shadows.visible = false;
-    const entry = layer.entries.find((e) => e.boss === id);
-    if (!entry) return null;
-    const h = entry.heightM;
-    camera.position.set(0, h * 0.55, h * 2.75);
-    camera.lookAt(0, h * 0.5, 0);
-    camera.updateProjectionMatrix();
-    lantern.set(0.9, h * 0.6, h * 0.9);
-    layer.place(id, 0, 0, dir, frame, lantern, 1);
-    entry.mesh.visible = true;
-    entry.mat.uniforms.uAlpha.value = 1;
-    renderer.render(scene, camera);
-    return { h };
+  shot: (id, dir, frame, wide) => {
+    const r = place(id, dir, frame, wide ? "wide" : "near");
+    if (!r) return null;
+    const cell = cellPx(id);
+    const a = anchors[id]?.[dir];
+    let face = null;
+    let eyeBox = null;
+    if (a && !wide) {
+      const p0 = project(a.face.slice(0, 2), r.entry, cell);
+      const p1 = project(a.face.slice(2, 4), r.entry, cell);
+      face = [Math.min(p0[0], p1[0]) - 2, Math.min(p0[1], p1[1]) - 2, Math.max(p0[0], p1[0]) + 2, Math.max(p0[1], p1[1]) + 2];
+      const q0 = project(a.eyeBox.slice(0, 2), r.entry, cell);
+      const q1 = project(a.eyeBox.slice(2, 4), r.entry, cell);
+      eyeBox = [Math.min(q0[0], q1[0]) - 3, Math.min(q0[1], q1[1]) - 3, Math.max(q0[0], q1[0]) + 3, Math.max(q0[1], q1[1]) + 3];
+    }
+    return { h: r.h, face, eyeBox };
   },
 };
 </script></body></html>`;
@@ -520,12 +600,15 @@ async function waitForVite() {
 async function runRender() {
   const { chromium } = await import("/usr/lib/node_modules/playwright/index.mjs");
   mkdirSync(EVIDENCE, { recursive: true });
+  const anchorsFile = join(EVIDENCE, "anchors.json");
+  if (!existsSync(anchorsFile)) throw new Error(`fehlt: ${anchorsFile} (erst 'atlas' laufen lassen)`);
+  const anchors = JSON.parse(readFileSync(anchorsFile, "utf8"));
   const out = {
     script: "scripts/m11-boss-gesichter-probe.mjs",
     mode: "render",
     tag: TAG,
     at: new Date().toISOString(),
-    entry: "Probe-Page (loadBossTextures + BossBillboardLayer + BOSS_FRAG), 1280x720",
+    entry: "Probe-Page: loadBossTextures + BossBillboardLayer + BOSS_FRAG, 1280x720, Laterne 0,55x Boss-Hoehe",
     rendererString: null,
     rendererValid: false,
     errors: [],
@@ -556,47 +639,36 @@ async function runRender() {
     log(`Renderer: ${out.rendererString}${out.rendererValid ? "" : "  <-- UNGUELTIG"}`);
     const failed = await page.evaluate(() => window.__probe.failed);
     if (failed.length) out.errors.push(`Boss-Atlanten fehlend: ${failed.join(",")}`);
+    await page.evaluate((a) => window.__probe.setAnchors(a), anchors);
 
     for (const b of BOSSES) {
-      const per = { dirs: {}, shots: {} };
-      const info = await page.evaluate(([id]) => window.__probe.shot(id, 0, 0), [b.id]);
+      const per = { dirs: {} };
+      const info = await page.evaluate(([id]) => window.__probe.shot(id, 0, 0, false), [b.id]);
       if (!info) {
         out.errors.push(`kein Boss-Eintrag: ${b.id}`);
         continue;
       }
       for (const d of DIRS) {
-        await page.evaluate(([id, dir]) => window.__probe.shot(id, dir, 0), [b.id, d]);
+        const info2 = await page.evaluate(([id, dir]) => window.__probe.shot(id, dir, 0, false), [b.id, d]);
         const p = join(EVIDENCE, `${TAG}-render-${b.id}-d${d}.png`);
         await page.screenshot({ path: p });
         const img = decodePNG(readFileSync(p));
-        const bg = [0x0a, 0x0e, 0x16];
         const opaque = (x, y) => {
           const i = (y * img.w + x) * 4;
-          const dr = Math.abs(img.data[i] - bg[0]);
-          const dg = Math.abs(img.data[i + 1] - bg[1]);
-          const db = Math.abs(img.data[i + 2] - bg[2]);
-          return dr + dg + db > 24;
+          return (
+            Math.abs(img.data[i] - BG[0]) + Math.abs(img.data[i + 1] - BG[1]) + Math.abs(img.data[i + 2] - BG[2]) > 24
+          );
         };
-        const m = metrics(img, opaque);
-        per.dirs[d] = {
-          bbox: m.bbox,
-          px: m.px,
-          facePx: m.face?.px ?? 0,
-          faceMeanLuma: m.face?.meanLuma ?? 0,
-          facePeakLuma: m.face?.peakLuma ?? 0,
-          eyeCount: m.eyeCount,
-          eyePeakLuma: m.eyePeakLuma,
-          eyes: m.eyes,
-          shot: p,
-        };
+        const sil = silhouette(img, opaque);
+        const z = zoneMetrics(img, opaque, info2?.face ?? null, info2?.eyeBox ?? null);
+        per.dirs[d] = { bbox: sil.bbox, px: sil.px, ...z, shot: p, faceBox: info2?.face ?? null };
         log(
-          `  ${b.id} d${d}: fig ${m.px} px | Gesicht ${m.face?.px ?? 0} px peak ${m.face?.peakLuma ?? 0} | Augen ${m.eyeCount} peak ${m.eyePeakLuma}`,
+          `  ${b.id} d${d}: Figur ${sil.px} px | Gesicht ${z.facePx} px luma ${z.meanLuma}/peak ${z.peakLuma} | Augen ${z.eyeCount} peak ${z.eyePeakLuma}`,
         );
       }
-      await page.evaluate(([id]) => window.__probe.wide(id, 0, 0), [b.id]);
-      const widePath = join(EVIDENCE, `${TAG}-render-${b.id}-wide-1280x720.png`);
-      await page.screenshot({ path: widePath });
-      per.wideShot = widePath;
+      await page.evaluate(([id]) => window.__probe.shot(id, 0, 0, true), [b.id]);
+      per.wideShot = join(EVIDENCE, `${TAG}-render-${b.id}-wide-1280x720.png`);
+      await page.screenshot({ path: per.wideShot });
       per.eyeFacings = DIRS.filter((d) => per.dirs[d].eyeCount >= 1).length;
       per.peak240 = DIRS.filter((d) => per.dirs[d].eyePeakLuma >= 240).length;
       out.bosses[b.id] = per;
@@ -608,8 +680,7 @@ async function runRender() {
   }
   const file = join(EVIDENCE, `${TAG}-render.json`);
   writeFileSync(file, JSON.stringify(out, null, 2));
-  log(`JSON: ${file} | Fehler: ${out.errors.length}`);
-  return out;
+  log(`JSON: ${file} | JS-Fehler: ${out.errors.length}`);
 }
 
 if (!existsSync(join(REPO, "public/v2/bosses"))) throw new Error("falsches Repo");
