@@ -59235,27 +59235,38 @@
       "id": 35680,
       "title": "m11-tests-guard-branch-lokal K2: Diff-Case auf Quell-Grep umstellen",
       "description": "Lane m11-tests-guard-branch-lokal, tests/m11-decal-lichtterm.test.ts: Case 'best-effort git diff' durch Inhaltspruefung ersetzen (kein decal-lichtterm-Marker in lights/worldfield/terrain), keine git merge-base/diff-HEAD-Nutzung mehr.\n\nAbnahme: grep 'git merge-base main HEAD' / 'git diff --name-only' in der Datei = 0; Datei-Test 14/14 gruen auf der Lane UND auf Probe-Branch mit worldfield-Kommentarzeile; nur Testdatei geaendert.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T05:00:55Z",
           "by": "build",
           "text": "todo → doing: Case ersetzen durch Quell-Grep (decal-lichtterm/DECAL_MOON_/LANTERN_TERM_), execSync-Import entfernen."
+        },
+        {
+          "at": "2026-12-02T05:03:39Z",
+          "by": "build",
+          "text": "doing → review: K2 PASS: Quell-Grep statt Branch-Diff; Lane 14/14 rc=0, Wegwerf-Branch m11-decal-lichtterm-probe 14/14 rc=0 (vorher 1 failed), Gegenprobe mit Marke 2 failed/12 passed rc=1. Commit 1180c967a."
         }
       ],
       "created": "2026-12-02T04:57:41Z",
-      "updated": "2026-12-02T05:00:55Z"
+      "updated": "2026-12-02T05:03:39Z"
     },
     {
       "id": 35681,
       "title": "m11-tests-guard-branch-lokal K3: Sweep ueber alle Test-Guards",
       "description": "Lane m11-tests-guard-branch-lokal, scripts/m11-guard-sweep.mjs zaehlt in tests/** und src/**/*.test.ts alle Stellen mit git diff --name-only / git merge-base main HEAD.\n\nAbnahme: Skript laeuft rc=0 und meldet 0 unbewertete Funde; jeder Fund in Doku bewertet (branch-lokal gefixt oder legitim mit Grund); tests/v1-baseline.test.ts:35 als legitim begruendet.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T05:03:39Z",
+          "by": "build",
+          "text": "todo → doing: Sweep-Skript scripts/m11-guard-sweep.mjs, Funde bewerten (Allowlist mit Grund)."
+        }
+      ],
       "created": "2026-12-02T04:57:41Z",
-      "updated": "2026-12-02T04:57:41Z"
+      "updated": "2026-12-02T05:03:39Z"
     },
     {
       "id": 35682,

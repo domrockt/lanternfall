@@ -62,7 +62,29 @@ restlos entfernt; auf der Lane liegt kein `src/`-Diff.
 Damit ist (a) der K0-FAIL auf demselben Wegwerf-Branch nachher gruen und (b) der inhaltliche
 Schutz feuert weiterhin, wenn die Marke wirklich in einer Fremddatei steht.
 
-## K3 — Sweep (offen)
+## K3 — Sweep: 0 unbewertete Branch-Guards
+
+`scripts/m11-guard-sweep.mjs` (neu) scannt `tests/**/*.test.ts` + `src/**/*.test.ts`,
+ignoriert Kommentarzeilen und sucht `git diff --name-only` sowie `git merge-base`.
+Legitime Funde brauchen einen Allowlist-Eintrag mit Begruendung; alles andere ist
+„UNBEWERTET" und macht rc=1.
+
+| Lauf | Ergebnis | rc | Beleg |
+|---|---|---|---|
+| Repo-Stand dieser Lane | **591 Testdateien gescannt, 1 Fund (legitim), 0 unbewertet** | 0 | `~/games/.evidence/m11-tests-guard-branch-lokal/k3-sweep-vor-meta.json` |
+| Vorher-Stand (Testdatei aus `1180c967a^`) | **2 Funde UNBEWERTET** (`git merge-base main HEAD`, `git diff --name-only ${base} HEAD`), FAIL | 1 | `~/games/.evidence/m11-tests-guard-branch-lokal/k3-sweep-vor-fix.log` |
+| Gegenprobe in `~/tmp/.../sweep-neg` (temporäre Testdatei mit `git diff --name-only ${base} HEAD`) | 1 Fund **UNBEWERTET**, FAIL | 1 | `~/games/.evidence/m11-tests-guard-branch-lokal/k3-sweep-gegenprobe.log` |
+
+Der einzige verbleibende Fund ist bewertet und bleibt:
+
+| Fund | Bewertung | Grund |
+|---|---|---|
+| `tests/v1-baseline.test.ts:35` — `git merge-base --is-ancestor ${mainCommit} HEAD` | **legitim** (Allowlist) | Fester Baseline-Commit aus `docs/baselines`; prueft nur, dass die Baseline ein Ancestor von `HEAD` ist. Kein Branch-Diff, auf main und in jeder Lane dieselbe Aussage. Briefing K3: bleibt. |
+
+Vorher/nachher: K1/K2 hatten die einzige branch-lokale Stelle (`tests/m11-decal-lichtterm.test.ts`,
+`git merge-base main HEAD` + `git diff --name-only <base> HEAD`) — die ist seit `1180c967a` weg.
+Sweep vor dem Fix haette dort 2 Funde gemeldet (git-merge-base + git-diff-name-only); der
+Nachher-Lauf zaehlt nur noch die begruendete Baseline-Pruefung.
 
 ## K4 — Meta-Test (offen)
 
