@@ -311,7 +311,7 @@ export const REED_RIM_TINT = WATER_LOOK_COLORS.glint;
  * Achse): die Pfadmitte bleibt unangetastet, die Kanten wandern.
  *
  * Amplitude in Welt-Metern je Distanz-Meter = konstante Bildschirmgröße
- * (≈ 0,9 px bei 640×360, ≈ 1,8 px bei 1280×720 p95), gedeckelt
+ * (p95 gemessen 1,0–1,3 px bei 640×360, 1,5–2,2 px bei 1280×720), gedeckelt
  * (MOON_PATH_WOBBLE_CAP_M), damit der Fernbereich nicht über die Bandbreite
  * hinaus wandert. Reine Funktion von pAlong/pDist (Weltkoordinaten) — kein
  * Zeit-/Frame-Term, kein Flackern, gleiche Eingaben ⇒ bitgleich.
