@@ -153,12 +153,39 @@ Zeitmessung ist jetzt ab Seitenstart; die 6/6-Zahlen oben sind aus dem korrigier
 6/6 sichtbar (Default-Build, Zahl) PASS · 0 Doppel (spawns==shots je Waffe) PASS ·
 0 JS-Fehler PASS · Calls +0 PASS. AD-Urteil folgt in K3.
 
-## K3 ABNAHME — Kontaktbogen + AD-Urteil
+## K3 ABNAHME — AD-Urteil FAIL 3,3/5 (Gate 4,0) → Karte blocked, KEIN .lane-done
 
-Abnahme-Bild (git): `shots/abnahme/m11-waffen-schuss-kontaktbogen.png` — 6 Felder
-(ember/flail/frost/thorn/storm/lantern), je 3x-Nearest-Crop (460x360 aus 1280x720) aus dem
-ECHTEN Entry im Moment eines Schusses, Gegner leben (HP-Balken der Mess-Ziele sichtbar).
-Flail-Sichel, Frost-Ring, Sturm-Blitz, Dornen-Striche, Lantern-Orbs und Ember-Spur sind
-getrennt lesbar.
+Abnahme-Bilder (git):
+- `shots/abnahme/m11-waffen-schuss-kontaktbogen.png` — Mess-Aufbau (gepinnte Ziele im Radius):
+  der Bogen zeigt je Waffe 8 identische Einschlag-Sprites + den Schuss am Helden. AD-Runde 1
+  bewertete genau das als Methode (Einschlag traegt die Identitaet) → Note **3,0**.
+- `shots/abnahme/m11-waffen-schuss-kontaktbogen-isoliert.png` — AD-Korrektur 1+2 umgesetzt:
+  KEINE Ziele im Wirkradius (nur storm EIN Ziel bei 200 px, ausserhalb des Muendungsbilds), je
+  4x-Nearest-Crop (380x300 aus 1280x720), ein Schuss je Waffe. AD-Runde 2: **Ø 3,3/5 FAIL**.
 
-AD-Urteil: _folgt_ (art-director, Tor >= 4,0/5).
+AD-Noten Runde 2 (art-director): ember **4,0** (roter Flammen-Komet, Form liest) · flail **2,0**
+(nichts: 6-Frame-Burst ohne Sichel/Kette/Kugel) · frost **3,5** (Nova-Ring klar, Kern reinweiss
+geclippt) · thorn **3,5** (eigener Dornen-Faecher, halbtransparent/ausgebleicht) · storm **3,5**
+(Z-Blitz eindeutig, Kern weissgeclippt) · lantern **3,0** (oranger Flammen-Klumpen, liest „Feuer",
+nicht „Laterne", mit ember verwechselbar).
+
+**Kern-FAIL ist Produkt, nicht Aufnahme:** flail bekommt strukturell KEIN Muendungs-Billboard —
+`src/render3d/fx.ts:1453` routet Plaene mit `ground`-Spec sofort auf `spawnGroundWeaponFx` und
+kehrt zurueck; flail steht in `src/render3d/weaponsVfx.ts:445-451` nur als Boden-Sichel
+(`src/render3d/groundFx.ts:73`: 4 Frames/20 fps/hold [1,3,1,1] ≈ 0,3 s, `renderOrder -10` unter
+den Billboards). Dunkler Stahl auf dunklem Torf, unter Held-Schatten/Lichtpool → in 6 Frames
+reproduzierbar unsichtbar. Zusaetzlich sind die Schuss-Quads zu klein (`src/render3d/weaponsVfx.ts:83`
+`WEAPON_VFX_SHOT_BASE_PX = 24`, Groessenformel `:931`, `WEAPON_VFX_SPRITE_SCALE :597-605`):
+128-px-Malerei wird auf ~30 Screen-px herunterskaliert (`src/render3d/fx.ts:226`), der Einschlag
+(~80–90 px) traegt die Form.
+
+Offener Messwert fuer die Folgekarte (1 Zahl entscheidet Kontrast vs. gar nicht gezeichnet):
+`GroundFxLayer.metrics` (`src/render3d/groundFx.ts:181-195`) `kind=2`, `tile`, `radiusPx`,
+`centreDist` beim flail-Spawn — im Live-Entry derzeit nicht exponiert (fremde Datei `fx.ts`).
+
+### Verdrahtung vs. Sichtbarkeit (Abgrenzung)
+
+Die Fire-Event-Verdrahtung ist belegt und korrekt: 6/6 Waffen spawnen einen Schuss
+(spawnsByWeapon, 20-s-Default-Build), genau 1 je Cooldown, Calls +0. Die AD-Karte
+„liest sich als eigene Form" bleibt bei flail 0/1 (und ember/lantern Grenzfall) FAIL —
+deshalb **kein `.lane-done`**, Karte #36196 blocked. Folgehebel (Datei:Zeile) oben.
