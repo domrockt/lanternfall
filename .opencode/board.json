@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35412,
+  "next": 35416,
   "cards": [
     {
       "id": 1,
@@ -58493,6 +58493,46 @@
       ],
       "created": "2026-12-02T02:31:17Z",
       "updated": "2026-12-02T03:51:30Z"
+    },
+    {
+      "id": 35412,
+      "title": "merge-m11-render3d-entry-hud K1: Vorpruefung (ancestor rc=1, Area-Diff, main sauber)",
+      "description": "git merge-base --is-ancestor m11-render3d-entry-hud main rc=1; git diff --numstat main...branch nur erwartete Area-Dateien; hudOverlaySize fehlt auf main. Abnahme: Ausgaben im Job-Protokoll.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T04:00:08Z",
+      "updated": "2026-12-02T04:00:08Z"
+    },
+    {
+      "id": 35413,
+      "title": "merge-m11-render3d-entry-hud K2: Rebase auf main, .lane-done raus, board.json = main",
+      "description": "Branch auf main rebasen; .lane-done per git rm entfernen; board.json-Konflikt mit main-Stand loesen. Abnahme: git diff main...HEAD enthaelt nur Produktdateien+Doku+Shots, merge-tree rc=0.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T04:00:08Z",
+      "updated": "2026-12-02T04:00:08Z"
+    },
+    {
+      "id": 35414,
+      "title": "merge-m11-render3d-entry-hud K3: Merge --no-ff mit Quellenangabe",
+      "description": "git merge --no-ff m11-render3d-entry-hud; Merge-Commit-Text nennt Quelle (Triage K0 #1). Abnahme: merge-base --is-ancestor rc=0, git log -2 zeigt Merge.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T04:00:08Z",
+      "updated": "2026-12-02T04:00:08Z"
+    },
+    {
+      "id": 35415,
+      "title": "merge-m11-render3d-entry-hud K4: Nachweis tsc/build/vitest + 2 Kontroll-Shots HUD-Kern",
+      "description": "npx tsc --noEmit rc=0, npm run build rc=0, npx vitest run gruen inkl. tests/render3d-entry-hud.test.ts. Shots 640x360 + 1280x720 --wait 4000 nach shots/merge-m11-render3d-entry-hud-check-*.png, HUD-Kern (Herzen/HP, XP, Level, Timer) sichtbar. Zahlen im Doku-Abschnitt Merge.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T04:00:08Z",
+      "updated": "2026-12-02T04:00:08Z"
     }
   ]
 }

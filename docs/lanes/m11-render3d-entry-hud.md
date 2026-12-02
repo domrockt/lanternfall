@@ -178,3 +178,24 @@ Laeufen `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
 4. Draw-Calls 34/36 = K0, p95 17,0-17,6 ms <= K0 (17,3-17,5 ms, Toleranz 0,1).
 5. Nur Disponent-Dateien angefasst (main.ts, hud.ts, Test, Probe, Doku, Shots,
    Board, .lane-done).
+
+## Merge (main) — Quelle: Triage K0 #1 (`docs/lanes/m11-merge-strand-triage.md`)
+
+Merge-Job `merge-m11-render3d-entry-hud-r2`, Arbeit auf `main` (Branch im Lane-Worktree
+`~/games/lf-lanes/m11-render3d-entry-hud`).
+
+**Vorpruefung (K1)**
+- `git merge-base --is-ancestor m11-render3d-entry-hud main` → **rc=1** (nicht auf main).
+- `git show main:src/render3d/hud.ts | grep hudOverlaySize` → **leer**; die K2-Klemmung
+  (`hudShownScale`) liegt dagegen schon auf main. Nur die K4-Nachbesserung fehlt.
+- `git diff --numstat main...m11-render3d-entry-hud`: `src/render3d/hud.ts` (+24),
+  `src/render3d/main.ts` (+14/−2), `tests/render3d-entry-hud.test.ts` (+22),
+  `tests/main-bossmirror-live.test.ts` (+8/−1), Doku + 4 PNG + `nachher.json`.
+
+**Rebase (K2)**
+- `git rebase main` (main = `3e387c30a`): 5 Lane-Commits → **3**; die beiden
+  `.lane-done`/Board-Only-Commits fielen leer weg.
+- `.lane-done` per `git rm` entfernt (gehoert nicht nach main); `board.json`-Konflikt in
+  beiden Runden mit dem **main-Stand** geloest (`git checkout --ours`).
+- Nach Rebase: `git diff --numstat main...HEAD` enthaelt **nur** Produktcode, Test, Doku,
+  Shots; `git merge-tree --write-tree main HEAD` → **rc=0** (konfliktfrei).
