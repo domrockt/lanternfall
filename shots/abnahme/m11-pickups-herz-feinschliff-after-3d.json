@@ -1,0 +1,184 @@
+{
+ "script": "scripts/m11-pickups-herz-probe.mjs 3d",
+ "mode": "after",
+ "at": "2026-12-02T02:07:41.273Z",
+ "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+ "rendererValid": true,
+ "errors": [],
+ "metrics": {
+  "heart": {
+   "0": {
+    "minX": 570,
+    "maxX": 634,
+    "minY": 622,
+    "maxY": 696,
+    "w": 1280,
+    "h": 720,
+    "px": 3465,
+    "heightPx": 75,
+    "widthPx": 65
+   },
+   "45": {
+    "minX": 570,
+    "maxX": 634,
+    "minY": 622,
+    "maxY": 696,
+    "w": 1280,
+    "h": 720,
+    "px": 3465,
+    "heightPx": 75,
+    "widthPx": 65
+   },
+   "90": {
+    "minX": 570,
+    "maxX": 634,
+    "minY": 622,
+    "maxY": 696,
+    "w": 1280,
+    "h": 720,
+    "px": 3465,
+    "heightPx": 75,
+    "widthPx": 65
+   }
+  },
+  "gem": {
+   "0": {
+    "minX": 600,
+    "maxX": 631,
+    "minY": 632,
+    "maxY": 662,
+    "w": 1280,
+    "h": 720,
+    "px": 488,
+    "heightPx": 31,
+    "widthPx": 32
+   },
+   "45": {
+    "minX": 600,
+    "maxX": 631,
+    "minY": 632,
+    "maxY": 662,
+    "w": 1280,
+    "h": 720,
+    "px": 488,
+    "heightPx": 31,
+    "widthPx": 32
+   },
+   "90": {
+    "minX": 600,
+    "maxX": 631,
+    "minY": 632,
+    "maxY": 662,
+    "w": 1280,
+    "h": 720,
+    "px": 488,
+    "heightPx": 31,
+    "widthPx": 32
+   }
+  }
+ },
+ "crops": [
+  {
+   "kind": "heart",
+   "deg": 0,
+   "shot": "m11-pickups-herz-feinschliff-after-heart-0.png",
+   "crop": "3d-after-heart-0.png",
+   "bbox": {
+    "minX": 570,
+    "maxX": 634,
+    "minY": 622,
+    "maxY": 696,
+    "w": 1280,
+    "h": 720,
+    "px": 3465,
+    "heightPx": 75,
+    "widthPx": 65
+   }
+  },
+  {
+   "kind": "heart",
+   "deg": 45,
+   "shot": "m11-pickups-herz-feinschliff-after-heart-45.png",
+   "crop": "3d-after-heart-45.png",
+   "bbox": {
+    "minX": 570,
+    "maxX": 634,
+    "minY": 622,
+    "maxY": 696,
+    "w": 1280,
+    "h": 720,
+    "px": 3465,
+    "heightPx": 75,
+    "widthPx": 65
+   }
+  },
+  {
+   "kind": "heart",
+   "deg": 90,
+   "shot": "m11-pickups-herz-feinschliff-after-heart-90.png",
+   "crop": "3d-after-heart-90.png",
+   "bbox": {
+    "minX": 570,
+    "maxX": 634,
+    "minY": 622,
+    "maxY": 696,
+    "w": 1280,
+    "h": 720,
+    "px": 3465,
+    "heightPx": 75,
+    "widthPx": 65
+   }
+  },
+  {
+   "kind": "gem",
+   "deg": 0,
+   "shot": "m11-pickups-herz-feinschliff-after-gem-0.png",
+   "crop": "3d-after-gem-0.png",
+   "bbox": {
+    "minX": 600,
+    "maxX": 631,
+    "minY": 632,
+    "maxY": 662,
+    "w": 1280,
+    "h": 720,
+    "px": 488,
+    "heightPx": 31,
+    "widthPx": 32
+   }
+  },
+  {
+   "kind": "gem",
+   "deg": 45,
+   "shot": "m11-pickups-herz-feinschliff-after-gem-45.png",
+   "crop": "3d-after-gem-45.png",
+   "bbox": {
+    "minX": 600,
+    "maxX": 631,
+    "minY": 632,
+    "maxY": 662,
+    "w": 1280,
+    "h": 720,
+    "px": 488,
+    "heightPx": 31,
+    "widthPx": 32
+   }
+  },
+  {
+   "kind": "gem",
+   "deg": 90,
+   "shot": "m11-pickups-herz-feinschliff-after-gem-90.png",
+   "crop": "3d-after-gem-90.png",
+   "bbox": {
+    "minX": 600,
+    "maxX": 631,
+    "minY": 632,
+    "maxY": 662,
+    "w": 1280,
+    "h": 720,
+    "px": 488,
+    "heightPx": 31,
+    "widthPx": 32
+   }
+  }
+ ]
+}

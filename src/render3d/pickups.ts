@@ -278,12 +278,13 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
     ctx.fillRect(ox + x, y, w, 1);
   };
   const top = 5;
-  // Spans je Körperreihe (lokal x 0..11, y 0..13); Kerbe = Lücke x5..6 in y0/y1.
+  // Spans je Körperreihe (lokal x 0..11, y 0..13); Kerbe = Lücke x5..6 in y0..y2
+  // (3 Texel tief, K1/AD-Befund 1), Schulterlinie = erste vollbreite Zeile y3.
   const shape: readonly (readonly (readonly [number, number])[])[] = [
     [[2, 4], [7, 9]], // y0  Lappenspitzen (gerundet, 3 Texel)
     [[1, 4], [7, 10]], // y1  Lappen breiter
-    [[0, 5], [6, 11]], // y2  zusammen (Kerbe 2 Texel tief)
-    [[0, 11]], // y3
+    [[0, 4], [7, 11]], // y2  dritte Kerbenzeile (Lücke bleibt offen)
+    [[0, 11]], // y3  Schulterlinie (Kerbe zu)
     [[0, 11]], // y4
     [[0, 11]], // y5
     [[0, 11]], // y6
@@ -313,8 +314,20 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
         // (Glas von innen beleuchtet) — der frühere 2×2-Glasblock im Zentrum
         // las im 3D-Render als brauner Fleck/Fremdkoerper auf dem Herzen.
         if (y >= 9 && x === rowStart) c = mid;
-        if (x >= rowEnd - 1 || y >= 12) c = dark;
-        if (y <= 2 && x <= rowStart + 2) c = hot;
+        // Rechtes Schattenband: 2 Texel in der oberen Hälfte, ab y7 als
+        // 1-Texel-Stufe (K3/AD-Befund 3: die gerade 2-Texel-Spalte las als
+        // aufgeklebte Platte; die Stufe folgt der Lichtrichtung).
+        const darkW = y <= 6 ? 2 : 1;
+        if (x > rowEnd - darkW || y >= 12) c = dark;
+        // Lichtkante oben links, mit 1-Texel-Stufe in die Schulterzeile y3
+        // hinein (K3/AD-Befund 3: hotRed-Bereich 1–2 Texel größer).
+        if ((y <= 2 && x <= rowStart + 2) || (y === 3 && x <= rowStart + 1)) c = hot;
+        // Schattenkante INNERHALB des Körpers (K2 + AD-Restpunkt 1): das letzte
+        // Körper-Texel der unteren Schattenzeilen wird `emberShadow`, der
+        // Halo-Ring bleibt rundum `glow`. Vorher lag `emberShadow` im Ring und
+        // renderte mit #080101 dunkler als der Hintergrund (#0A0E16) — an der
+        // breitesten rechten Stelle war die Kontur weg ("Biss in den Ring").
+        if (y >= 9 && y <= 13 && x === rowEnd) c = C.emberShadow;
         P(X0 + x, top + y, c);
         filled.add(`${X0 + x},${top + y}`);
         bodyPx.add(`${X0 + x},${top + y}`);
@@ -330,10 +343,10 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   // als zwei freistehende gelbe Bloecke ("Konfetti") im Koerper; das warme
   // Licht kommt jetzt aus Flamme (Kerbe) + Halo.
   P(X0 + 2, top + 1, white);
-  // Laternenflamme: 2 Texel flameBright IM Kerbengrund (y1) — sitzt zwischen
-  // den Lappen statt als Leiste darüber (AD-Befund 1).
-  P(X0 + 5, top + 1, flame);
-  P(X0 + 6, top + 1, flame);
+  // Laternenflamme: 1 Texel flameBright am GRUND der 3 Zeilen tiefen Kerbe —
+  // die frühere 2×1-Leiste auf Lappenhöhe las bei 3× wie ein Apfelstiel
+  // (AD-Befund 1).
+  P(X0 + 5, top + 2, flame);
   // Glow-Halo: genau 1 Texel ANLIEGEND an die echte Silhouette. Konkavitäten
   // (Kerbe) werden nicht gefüllt — dort liegt kein Halo-Pixel zwischen Körper.
   const halo = new Set<string>();
@@ -351,11 +364,12 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   }
   for (const key of halo) {
     const [x, y] = key.split(",").map(Number);
-    // Rim gerichtet (AD-R1): Schattenseite unten rechts zwei Palettenschritte
-    // tiefer (Flamme statt Creme) — der Ring ist sonst rundum gleich hell und
-    // die Lichtrichtung geht an der Kontur verloren.
-    const shadeSide = y >= top + 9 && y <= top + 12 && x >= X0 + 7;
-    P(x, y, shadeSide ? C.flame : glow);
+    // K2 (#34939): der Ring ist rundum `glow`; die Schattenseite wird über die
+    // Körperkante (emberShadow, s.o.) dunkel — der frühere `flame`-Ring war
+    // eine warme Kante auf der Schattenseite (#F73204). AD-Restpunkt 1 der
+    // Abnahme: `emberShadow` im RING verschluckte die Kontur (dunkler als der
+    // Hintergrund), deshalb sitzt die dunkle Naht jetzt im Körper.
+    P(x, y, glow);
   }
 }
 
