@@ -59483,40 +59483,56 @@
       "id": 36054,
       "title": "m11-render3d-weltkachel-uv-4m K0 Vorher-Beleg: rep(1/2/4 m), Luma, Calls, Kaltstart, Textur-MB + 1280-Shot",
       "description": "Probe auf dem Pre-Flip-Stand (git worktree 69f72f661 + aktuelles Probe-Skript) einmal laufen lassen; Werte + Renderer + 0 JS-Fehler in Lane-Doku; Shot nach shots/abnahme/m11-weltkachel-uv4m-vorher-1280.png. Abnahme: JSON-Beleg mit rep(1 m) ~0,45, Renderer Mesa, 0 Fehler.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T05:35:33Z",
           "by": "build",
           "text": "backlog → doing: K0 gestartet: Pre-Flip-Worktree 69f72f661 + aktuelles Probe-Skript, ein Lauf."
+        },
+        {
+          "at": "2026-12-02T05:46:21Z",
+          "by": "build",
+          "text": "doing → review: Commit 4d4ac60ae. iso-A/B-Vorherbeleg: rep(1 m) 0,4406 @64px/m / 0,1784 @32px/m, Luma 5,4503, Calls 6, Mesa RPL-S, 0 JS-Fehler. Belege ~/games/.evidence/m11-render3d-weltkachel-uv-4m/."
         }
       ],
       "created": "2026-12-02T05:35:09Z",
-      "updated": "2026-12-02T05:35:33Z"
+      "updated": "2026-12-02T05:46:21Z"
     },
     {
       "id": 36055,
       "title": "m11-render3d-weltkachel-uv-4m K1 Shader-Flip: Kachelsampler 4-m-Pack, uv=Vorld/4, Varianten-Hash",
       "description": "worldfield.ts: Bodenkachel-UV auf 4-m-Periode (vWorld.xz/4 bzw. 0.125-Faktor + 2x2-Variantenoffset), makeGroundTiles4mPacked als Sampler; Pick-/Decal-/Pfad-UVs pruefen. Abnahme: Source-Flip belegt (Commit oder Nachweis bereits auf main), 6 Sampler unveraendert, keine Fremd-UV geaendert.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T05:45:14Z",
           "by": "build",
           "text": "backlog → doing: K1: Flip liegt bereits auf main (5b100d2af/cac53488d) — Vorhanden-Nachweis + vWorld-UV-Audit, kein Neubau."
+        },
+        {
+          "at": "2026-12-02T05:46:21Z",
+          "by": "build",
+          "text": "doing → review: Commit ed5902474. Flip bereits auf main nachgewiesen (worldfield.ts:853-862), UV-Audit: nur Bodenkachel hat Weltperiode, keine Fremd-UV geaendert. Kein Code-Diff noetig."
         }
       ],
       "created": "2026-12-02T05:35:09Z",
-      "updated": "2026-12-02T05:45:14Z"
+      "updated": "2026-12-02T05:46:21Z"
     },
     {
       "id": 36056,
       "title": "m11-render3d-weltkachel-uv-4m K2 Mess-Tor: rep(1 m) <= 0,27, Luma +-3, Calls +0, Kaltstart <= +200 ms, <=24 MB",
       "description": "Probe nachher; rep(1 m) <= 0,27, Luma-Mittel +-3 vs vorher, Draw-Calls nicht erhoeht, Kaltstart <= +200 ms, Textur <= 24 MB. Nachher-Screenshot. Rei sst das Tor -> Hebel nachziehen, nicht Tor senken.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T05:46:28Z",
+          "by": "build",
+          "text": "backlog → doing: K2: Nachher-Messung liegt vor (rep1m -0,1191/-0,2833, Luma 5,4459, Calls 6, Kaltstart 96,8 ms, 24 MB) — Werte/Bilder in Doku + Commit."
+        }
+      ],
       "created": "2026-12-02T05:35:09Z",
-      "updated": "2026-12-02T05:35:09Z"
+      "updated": "2026-12-02T05:46:28Z"
     },
     {
       "id": 36057,

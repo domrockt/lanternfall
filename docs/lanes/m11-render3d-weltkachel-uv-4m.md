@@ -143,3 +143,45 @@ unverändert (Briefing-Randfall: Decal-Pfad unangetastet → kein offener Punkt)
 main; ein erneuter Umbau wäre ein Duplikat. Diese Lane liefert den Nachweis,
 den Vertragstest und die unabhängige Nachmessung.
 
+---
+
+## K2 MESS-TOR — Nachher gegen iso-Vorher (dieselbe Probe)
+
+Lauf auf diesem Branch, gleiche Kamera/Crop-Wahl wie VORHER:
+`~/games/.evidence/m11-render3d-weltkachel-uv-4m/bodenkachel-nachher.json`.
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+**0 JS-Fehler**, Determinismus `same: true`.
+
+| Metrik | Skala | VORHER | NACHHER | Gate | Urteil |
+|---|---|---|---|---|---|
+| **rep(1 m)** | 64 px/m | 0,4406 | **−0,1191** | ≤ 0,27 | **PASS** |
+| rep(2 m) | 64 px/m | −0,1325 | −0,4034 | – | ok |
+| **rep(1 m)** | 32 px/m | 0,1784 | **−0,2833** | ≤ 0,27 | **PASS** |
+| rep(2 m) | 32 px/m | −0,7071 | −0,9719 | – | ok |
+| rep(4 m) | 32 px/m | −2,4188 | −2,3383 | – | ok (+0,08) |
+| rep(4 m) | 16 px/m | −0,9518 | −1,1408 | – | Beobachtung, s. u. |
+| Block-Zwillinge (64 px) | 64 px/m | 0,2222 | **0,0000** | ≤ 0,2222 | **PASS** |
+| **Luma-Mittel** | 1280×720 | 5,4503 | **5,4459** | ±3 | **PASS** (Δ −0,0044) |
+| **Draw-Calls** | – | 6 | **6** | +0 | **PASS** |
+| Dreiecke / Programme / Texturen | – | 51 870 / 5 / 13 | identisch | +0 | **PASS** |
+| **Kaltstart Kachelsatz** | – | pack 92,0 ms | pack 96,8 ms | ≤ +200 ms | **PASS** (Δ +4,8 ms) |
+| **Textur-Budget** | – | 24,0 MB | 24,0 MB (32 mit Mips) | ≤ 24 MB | **PASS** |
+| Varianten-Anteil (dbg=variant) | – | – | 29,9 / 21,1 / 26,0 / 20,7 % | 4 Varianten genutzt | **PASS** |
+
+**Beobachtung rep(4 m) @16 px/m:** Der Wert fällt von −0,9518 auf −1,1408. Das ist
+kein Produkt-Rückschritt, sondern die Crop-Wahl: die Probe sucht den 200×200-Crop
+mit höchster Luma-Streuung, und nach dem Flip liegt er anders (std 9,59 statt
+8,87). Auf der festen 32-px/m-Skala bleibt rep(4 m) praktisch gleich
+(−2,4188 → −2,3383). Das Briefing dieser Lane gatet rep(4 m) nicht; notiert für
+die Nachvollziehbarkeit.
+
+**Sicht:** `shots/abnahme/m11-weltkachel-uv4m-vergleich-ortho32ppm.png` zeigt
+denselben 200×200-Albedo-Crop bei 32 px/m, 4× nearest, links VORHER (1-m-Kachel),
+rechts NACHHER (4-m-Kachel + 4 Varianten): links das wiederkehrende
+Stempel-Motiv im 1-m-Raster, rechts ohne Serienmuster. Der In-Game-Vergleich
+liegt als `…-vorher-1280.png` / `…-nachher-1280.png` bei (gleiche Kamera,
+Luma ±0,004).
+
+Alle Gates G1–G5 sind **PASS**; G6/G7 folgen in K3/K4.
+
+
