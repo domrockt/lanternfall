@@ -80,3 +80,24 @@ pinnte den Übergangspunkt bei 1,05 × Schwelle. Die Lead-Entscheidung dieser Ka
 setzt das Übergangsende auf 1,02 × Schwelle; der Test prüft den Übergang jetzt bei
 1,01 × und ist inhaltlich unverändert (monoton, an den Enden 1/0). Kein Lift-Wert
 wurde geändert (`BILLBOARD_CLASS_DARK_FACTOR` bleibt 3,2).
+
+## K3 — Belegbild im Zielmaßstab
+
+Gemessen mit derselben Probe, Kamera `game` (dist 25 m, fov 25°, tilt 50°),
+12 dunkle Klassen mit `quadM` 1,00–1,30 m in den Laternenkreis gesetzt
+(Radius 1,7–2,2 m < 2,45 m), Held am Anker.
+
+| Beleg | Wert |
+|---|---|
+| Gegner im Bild / im Laternenkreis | 12 / 12 |
+| Figurhöhe im 6–8 %-Band | 10 von 12 (Spanne 5,94–7,51 %) |
+| Held | 8,46 % (Band 8–10 %) |
+| Helle Klasse | `skeleton` als Einzel-Override (vorher/nachher) |
+| JS-Fehler | 0 |
+
+Bilder: `shots/abnahme/m11-helligkeit-h5-{vorher,nachher}-beleg-dunkel-1280x720.png`
+(volle 1280×720-Frames), `m11-helligkeit-h5-{vorher,nachher}-beleg-hell-skeleton.png`,
+Vergleich `m11-helligkeit-h5-beleg-kreis-vorher-nachher.png` (2×-Nearest-Crop der
+Laternenmitte). Der erste Beleg-Versuch (12 Klassen ohne Höhenfilter) lag mit
+4,3–15,4 % ausserhalb des Zielmaßstabs; der Beleg wurde mit dem Höhenfilter
+(`quadM` 1,00–1,30 m) wiederholt — Werkzeug-Edit 2/2, danach eingefroren.
