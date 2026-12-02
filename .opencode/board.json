@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 37018,
+  "next": 37043,
   "cards": [
     {
       "id": 1,
@@ -61131,6 +61131,101 @@
       ],
       "created": "2026-12-02T09:34:38Z",
       "updated": "2026-12-02T10:20:45Z"
+    },
+    {
+      "id": 37038,
+      "title": "m11-render3d-ufer-wasserseite-r2 K0: Repro + Vorher-Baseline (640/1280, Probe aus Vorlane)",
+      "description": "Probe scripts/m11-ufer-wasserseite-r2-probe.mjs aus fb089b095 uebernehmen, 640x360 + 1280x720 laufen lassen, Vorher-JSON + Kontaktboegen nach ~/games/.evidence/... und shots/abnahme/; Ist-Stand muss das helle wasserseitige Band (Peak-Luma >> Wasserbase) zeigen, sonst Karte blocked mit Beleg. Abnahme: JSON genannt + 2 Aufloesungen gemessen + Determinismus.",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T10:37:36Z",
+          "by": "build",
+          "text": "todo → doing: Probe aus Vorlane uebernommen (640/1280), Vorher-Messung laeuft"
+        },
+        {
+          "at": "2026-12-02T10:43:17Z",
+          "by": "build",
+          "text": "doing → review: Commit 465c67c57: 640/1280 Vorher-JSON + Kontaktboegen; 2-4 px Band, Luma-Exzess 0,35-0,39, 2 harte Spruenge, Hashes fixiert"
+        }
+      ],
+      "created": "2026-12-02T10:35:59Z",
+      "updated": "2026-12-02T10:43:17Z"
+    },
+    {
+      "id": 37039,
+      "title": "m11-render3d-ufer-wasserseite-r2 K1: Ursache im Wasser-Shader belegen",
+      "description": "Welcher Term erzeugt das helle Band? Kandidaten water.ts: Rim-Binary-Gate edgeDist<=0.017 + mix 0.85, wet-Band, foam. Fundstelle + Zeilen in Doku, ein Commit. Abnahme: Zeile(n) benannt, A/B wasserAus vorhanden, keine Produktionsdatei geaendert.",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T10:43:17Z",
+          "by": "build",
+          "text": "todo → review: Commit 1b2ef6152: water.ts:1754 Rim-Binary-Gate + :1759 mix 0.85 = Plateau; wasserAus-A/B belegt Wasser-Term"
+        }
+      ],
+      "created": "2026-12-02T10:35:59Z",
+      "updated": "2026-12-02T10:43:17Z"
+    },
+    {
+      "id": 37040,
+      "title": "m11-render3d-ufer-wasserseite-r2 K2: Fix weiche 1-2-px-Kontur mit ruhigem Verlauf",
+      "description": "Rim-Amplitude als stetige Funktion der Uferdistanz (smoothstep-Fade 1-2 px, Peak <= 1 Helligkeitsstufe ueber Wasser), kein Plateau. Sichtpruefung 640 + 1280, Palette/Wasserfarbe/Mondpfad/Hoehenfeld unveraendert, Draw-Calls +0. Abnahme: Peak-Luma-Exzess <= 0.081, Band <= 2 px, max 1 harter Sprung je 8-px-Fenster.",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T10:43:12Z",
+          "by": "build",
+          "text": "todo → doing: Fix in water.ts: Rim-Gain als stetiger edgeDist-Fade, Peak-Mix runter; Probe eingefroren, keine Werkzeug-Aenderung mehr"
+        },
+        {
+          "at": "2026-12-02T10:49:23Z",
+          "by": "build",
+          "text": "doing → review: Commit da40d0c6b: water.ts Fade 0,016 m + Peak 0,17; 640 Band 1 px/Exzess 0,038-0,076, 1280 1-2 px/0,065-0,073; Hashes f2379a9c/5a05995d + Draw 5 unveraendert"
+        }
+      ],
+      "created": "2026-12-02T10:35:59Z",
+      "updated": "2026-12-02T10:49:23Z"
+    },
+    {
+      "id": 37041,
+      "title": "m11-render3d-ufer-wasserseite-r2 K3: Regressionstest Kontur-Eigenschaft",
+      "description": "tests/m11-ufer-wasserseite-r2.test.ts pinnt die reine Rechenfunktion (Stetigkeit, Peak-Mix <= 1 Luma-Stufe, kein Plateau, Fade-Laenge 1-2 px, Palette/Mondpfad unveraendert). Test rot auf Vorher-Stand (git stash/HEAD-Probe), gruen nach Fix. Abnahme: npx vitest run tests/m11-ufer-wasserseite-r2.test.ts gruen + Vorher-Rot belegt.",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T10:49:23Z",
+          "by": "build",
+          "text": "todo → review: Commit ee16f1ef8: 11 Tests gruen (alter rim-kante-Vertrag bleibt gruen); Vorher-Rot 8/11 belegt"
+        }
+      ],
+      "created": "2026-12-02T10:35:59Z",
+      "updated": "2026-12-02T10:49:23Z"
+    },
+    {
+      "id": 37042,
+      "title": "m11-render3d-ufer-wasserseite-r2 K4: Doku + art-director-Abnahme + .lane-done",
+      "description": "docs/lanes/m11-render3d-ufer-wasserseite-r2.md mit Vorher/Nachher-Zahlen, Pfad-Flags, Bildern; art-director auf 640er+1280er-Crop >= 4.0/5. Abnahme: AD-Urteil dokumentiert, npm test/build gruen, .lane-done.",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T10:49:15Z",
+          "by": "build",
+          "text": "todo → doing: Doku + art-director 640/1280 + build/test + .lane-done"
+        },
+        {
+          "at": "2026-12-02T10:55:44Z",
+          "by": "build",
+          "text": "doing → review: Commit 7c0df9730: Doku + AD 4,0/5 PASS auf 640 UND 1280 (Tor >=4,0), .lane-done gesetzt; Build rc0, 6557 Tests gruen"
+        }
+      ],
+      "created": "2026-12-02T10:35:59Z",
+      "updated": "2026-12-02T10:55:44Z"
     }
   ]
 }
