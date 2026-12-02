@@ -45,10 +45,14 @@ export const FORGE_JOBS = {
   bone_lord: "20261129-153819-boss-bone-lord-0992",
   pale_shepherd: "20261129-162557-boss-pale-shepherd-417e", // Versuch 3 — Hebel „Beine sichtbar" (91fb/8e6a NOT_ANIMATED, Robe-Rig)
   hollow_king: "20261129-153819-boss-hollow-king-dfc2",
-  // Lane m11-assets-moor-queen-bruecke (#36299/#36424): Atlas 8x8x128 aus der Forge-GLB
-  // 20261130-115630-moor-queen-85e3 gebacken (Budget-Close, keine AD-Abnahme).
+  // Lane m11-assets-moor-queen-bruecke (#36299/#36423): Quelle Forge-GLB
+  // 20261130-115630-moor-queen-85e3 (Prop-AD 4,25/5); Atlas 8x8x128 aus dem Bake
+  // (Budget-Close, keine AD-Abnahme des Boss-Atlas).
   moor_queen: "20261130-115630-moor-queen-85e3",
 } as const;
+
+/** Bosse, deren Atlas palettengetreu gebacken ist (der Shader dekodiert selbst). */
+export const LINEAR_ALBEDO_BOSSES: ReadonlySet<string> = new Set(["moor_queen"]);
 
 /** Übergangs-Bosse (v1-Sprite) mit Befund-Grund. */
 export const BRIDGE_REASONS = {
@@ -921,6 +925,12 @@ export async function loadBossTextures(
       if (!res.ok) throw new Error(`HTTP ${res.status}`); // fehlender Boss killt nicht die anderen 5
       const manifest = (await res.json()) as BossManifest;
       const atlas = texFromUrl(`${baseUrl}/${id}/atlas.png`, true);
+      // Doppelte Gamma-Dekodierung: der Boss-Shader rechnet selbst `pow(c.rgb, 2.2)`.
+      // Mit sRGB-Textur dekodiert die GPU ein zweites Mal — palettentreues Moos
+      // (#6f9b58) landete dadurch bei Luma 25/255 (Grund 37) und der Boss war in-game
+      // schwarz (AD-Bake-7, Lane m11-assets-moor-queen-bruecke). Fuer Atlanten, die
+      // palettengetreu gebacken sind, ist der Atlas deshalb linear zu sampeln.
+      if (LINEAR_ALBEDO_BOSSES.has(id)) atlas.colorSpace = THREE.NoColorSpace;
       const normal = manifest.hasNormal ? texFromUrl(`${baseUrl}/${id}/atlas_normal.png`, false) : null;
       let composition: CovenComposition | undefined;
       if (id === "coven") {
