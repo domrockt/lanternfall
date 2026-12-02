@@ -57860,10 +57860,16 @@
       "id": 35300,
       "title": "m11-merge-strand-triage K0: Ist-Tabelle 18 Lane-Branches",
       "description": "Lane m11-merge-strand-triage (Owner: coder). Fuer alle 18 im Briefing genannten Branches eine Zeile in docs/lanes/m11-merge-strand-triage.md: letzter Commit (Hash+Datum), Produktdateien (numstat ohne .opencode/board.json/.lane-done), erste 3 Zeilen .lane-done, FAIL/REDUNDANT/verworfen-Flag, Konfliktlage (git merge-tree, lesend), Klassifikation MERGE|UEBERHOLT|PRUEFEN mit Begruendung. Akzeptanz: 18 Zeilen vorhanden, jede mit Beleg (Hash/Datei), Summenzeile stimmt.",
-      "column": "doing",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T03:32:00Z",
+          "by": "build",
+          "text": "doing → review: K0 fertig (Commit 4b8945d91, nennt #35300). 18 Zeilen + Rohbeleg-Anhang (merge-tree-Baeume) in docs/lanes/m11-merge-strand-triage.md. Klassen: MERGE 3, PRUEFEN 1, UEBERHOLT 14."
+        }
+      ],
       "created": "2026-12-02T03:18:35Z",
-      "updated": "2026-12-02T03:18:35Z"
+      "updated": "2026-12-02T03:32:00Z"
     },
     {
       "id": 35301,

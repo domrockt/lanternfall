@@ -222,3 +222,141 @@ rc=0 (fx-overdraw-Fix auf main) · `git ls-tree -r --name-only main -- assets/re
 → 3 Rezepte · `git log --oneline -2 main -S "export function terrainHeight" -- src/render3d/terrain.ts`
 → `a8f487749` · `npx vitest run tests/render3d-billboard-kanten.test.ts tests/render3d-levelup-wahl-echt.test.ts`
 → 2 Dateien / 25 Tests PASS (main-Stand).
+
+## Anhang B — Merge-Briefings (Kopie des Dispatcher-Blocks, K1)
+
+Der lebende Block steht in `/home/ai/games/.dispatch/requests.md` (Abschnitt
+"Merge-Briefings aus m11-merge-strand-triage"). Hier die Kopie fuer main.
+(18 Branches: 3 MERGE, 1 PRUEFEN, 14 UEBERHOLT). Hier nur die 3 MERGE-Kandidaten.
+Alle drei sind per `git merge-tree --write-tree` gegen main `ef37a601c` konfliktfrei in
+Produktdateien geprueft (Konflikt nur in `.opencode/board.json` bzw. `.lane-done`).
+Jeder Block ist vollstaendig kopierbar; **kein `fastpath:`-Header** (normaler Pfad).
+
+---
+
+### 1) id: merge-m11-render3d-entry-hud-r2
+
+```
+id: merge-m11-render3d-entry-hud-r2
+mode: main
+priority: 7
+branch: m11-render3d-entry-hud
+owner: engine-dev (Mika)
+source: Lane m11-merge-strand-triage (docs/lanes/m11-merge-strand-triage.md, K0 #1)
+area:
+  docs/lanes/m11-render3d-entry-hud.md
+  shots/abnahme/m11-entry-hud-1280x720-host.png
+  shots/abnahme/m11-entry-hud-1280x720.png
+  shots/abnahme/m11-entry-hud-640x360-host.png
+  shots/abnahme/m11-entry-hud-640x360.png
+  shots/abnahme/m11-entry-hud-nachher.json
+  src/render3d/hud.ts
+  src/render3d/main.ts
+  tests/main-bossmirror-live.test.ts
+  tests/render3d-entry-hud.test.ts
+  .opencode/board.json   (Konflikt: verwerfen, main-Board behalten)
+```
+
+Inhalt: `hudOverlaySize()` (HUD-Canvas in Anzeige-Geraetepixeln, AD-R2-Nachbesserung) in
+`src/render3d/hud.ts` + Verdrahtung in `src/render3d/main.ts`. Auf main nachweislich NICHT
+vorhanden (`git show main:src/render3d/hud.ts | grep hudOverlaySize` → leer); die
+K2-Klemmung (`hudShownScale`) ist schon auf main, dieser Merge bringt nur die K4-Nachbesserung
+plus Belege. AD R2 4/5 PASS, kein offenes FAIL/REDUNDANT.
+
+Standard-Merge-Prozedur:
+1. main-Worktree sauber ziehen; `git checkout -- .opencode/board.json` (dirty Board verwerfen).
+2. Lane-Branch auf main rebasen. Konflikte: `.lane-done` → `git rm .lane-done` (gehoert nicht
+   nach main); `.opencode/board.json` → main-Stand behalten, Lane-Karten spaeter per `board_add`.
+3. `git merge --no-ff m11-render3d-entry-hud` (Merge-Commit "Merge branch '…'").
+4. Karten: die Lane-Karten per `board_add` mit Notiz `lane #<alt>` anlegen; nach gruenem
+   Merge auf `board_move … done` (nur eigene Karten).
+5. Kontroll-Shots (`shots/merge-m11-render3d-entry-hud-check-*.png`, 640x360 + 1280x720) mit
+   `--wait 4000`; HUD-Kern (Herzen/HP, XP, Level, Timer) muss sichtbar sein.
+6. `npx tsc --noEmit` rc=0, `npm run build` rc=0, Tests (`npx vitest run`) gruen.
+7. **Besonders pruefen:** `tests/main-bossmirror-live.test.ts` ist eine Fremddatei-Ausnahme
+   (Rohtext-Pin auf `lowRes|hudRes`) — laut Lane-`.lane-done` im Lane-Commit begruendet; wenn
+   der Pin auf main bricht, Fix im Merge-Commit begruenden, nicht Test loeschen.
+8. Fertig ist der Job nur mit Beleg: `git merge-base --is-ancestor m11-render3d-entry-hud main`
+   rc=0 UND `git log -2 --oneline` zeigt den Merge-Commit.
+
+---
+
+### 2) id: merge-m10-gfxinfo-parser-lib-r2
+
+```
+id: merge-m10-gfxinfo-parser-lib-r2
+mode: main
+priority: 7
+branch: m10-gfxinfo-parser-lib
+owner: engine-dev (Mika)
+source: Lane m11-merge-strand-triage (docs/lanes/m11-merge-strand-triage.md, K0 #12)
+area:
+  docs/lanes/m10-gfxinfo-parser-lib.md
+  scripts/lf-device-gfxinfo.d.mts
+  scripts/lf-device-gfxinfo.mjs
+  scripts/m10-janky-remeasure.mjs
+  tests/device-gfxinfo-lib.test.ts
+  .opencode/board.json   (Konflikt: verwerfen, main-Board behalten)
+```
+
+Inhalt: extrahierte gfxinfo-Bibliothek (`parseGfxinfo`, `diffGfxinfo`, `jankyDeadlineMs`,
+`parseDumpsysRefreshRate`) + 153-Zeilen-Test; `scripts/m10-janky-remeasure.mjs` nutzt sie statt
+der inline-Regexe. Alle drei Dateien fehlen auf main (belegt). Reine Mess-/Werkzeug-Lib, kein
+Spielverhalten. Kein offenes FAIL/REDUNDANT.
+
+Standard-Merge-Prozedur:
+1. main-Worktree sauber ziehen; `git checkout -- .opencode/board.json` (dirty Board verwerfen).
+2. Lane-Branch auf main rebasen; `.lane-done` → `git rm`; board.json-Konflikt → main-Stand.
+3. `git merge --no-ff m10-gfxinfo-parser-lib`.
+4. Karten per `board_add` mit Notiz `lane #<alt>`, nach gruenem Merge `board_move … done`.
+5. Kontroll-Shot (`shots/merge-m10-gfxinfo-parser-lib-check.png`) mit `--wait 4000` nur als
+   Rauchtest (kein UI-Change) — Pflicht ist der Testlauf.
+6. `npx tsc --noEmit` rc=0, `npm run build` rc=0, `npx vitest run tests/device-gfxinfo-lib.test.ts`
+   plus Gesamt-Suite gruen.
+7. Fertig ist der Job nur mit Beleg: `git merge-base --is-ancestor m10-gfxinfo-parser-lib main`
+   rc=0 UND `git log -2 --oneline` zeigt den Merge-Commit.
+
+---
+
+### 3) id: merge-m10-fx-overdraw-cap-r2
+
+```
+id: merge-m10-fx-overdraw-cap-r2
+mode: main
+priority: 7
+branch: m10-fx-overdraw-cap
+owner: engine-dev (Mika)
+source: Lane m11-merge-strand-triage (docs/lanes/m11-merge-strand-triage.md, K0 #11)
+area:
+  scripts/m10-fx-overdraw.mjs
+```
+
+Inhalt (kleiner Rest): Renderer-String (`readRenderer`, `WEBGL_debug_renderer_info`) in beiden
+Messpfaden (`runInterleaved`, `runOnce`) und im Ergebnis-JSON der Overdraw-Probe. Der eigentliche
+K2-Glow-Budget-Fix ist bereits auf main (`d381bad`, `fdede49` sind Vorfahren). Damit erfuellt die
+Probe die Pflicht "jeder Perf-Beleg nennt den WebGL-Renderer" (SwiftShader = ungueltig).
+Kein Konflikt, kein offenes FAIL ("reviewer PASS nach anfänglichem FAIL").
+
+Standard-Merge-Prozedur:
+1. main-Worktree sauber ziehen; `git checkout -- .opencode/board.json` (dirty Board verwerfen).
+2. Lane-Branch auf main rebasen; `.lane-done` → `git rm`.
+3. `git merge --no-ff m10-fx-overdraw-cap`.
+4. Karten per `board_add` mit Notiz `lane #<alt>`, nach gruenem Merge `board_move … done`.
+5. Kein Sicht-Change (nur Probe) → Kontroll-Shot entfaellt; stattdessen Syntax-/Start-Rauchtest:
+   `node --check scripts/m10-fx-overdraw.mjs` rc=0.
+6. `npx tsc --noEmit` rc=0, `npm run build` rc=0, Tests grün. KEIN Perf-Lauf in diesem Job
+   (Messung nur mit `flock /home/ai/games/.lf-perf.lock`).
+7. Fertig ist der Job nur mit Beleg: `git merge-base --is-ancestor m10-fx-overdraw-cap main`
+   rc=0 UND `git log -2 --oneline` zeigt den Merge-Commit.
+
+---
+
+### Nachzug-Hinweis (kein eigener MERGE-Kandidat): m11-render3d-levelup-wahl-echt
+
+PRUEFEN, nicht MERGE: einziger Produktkonflikt ist die Import-Liste in `src/render3d/main.ts`
+(main hat `hudDisplayScale` dazubekommen). Inhaltlich fertig (`levelupCardIndexAtClient`,
+kein Panel bei leerem `generateOffers`). **Reihenfolge:** erst
+`merge-m11-render3d-entry-hud-r2` landen (gleiche Dateien `hud.ts`/`main.ts`), danach
+`merge-m11-render3d-levelup-wahl-echt-r2` mit derselben Prozedur anlegen; Konfliktloesung =
+beide Importe behalten. Wenn der Hunk nicht in 10 min loest: Karte `blocked` mit Zitat aus
+`docs/lanes/m11-merge-strand-triage.md` (Abschnitt PRUEFEN).
