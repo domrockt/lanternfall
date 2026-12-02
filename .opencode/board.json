@@ -58518,25 +58518,36 @@
       "id": 35433,
       "title": "m11-render3d-gras-optik-r3 K2: Fuss-Trapez + Tussock-Hoehe",
       "description": "AD-Must-fix 1+2 in src/render3d/grass.ts: Fuss trapezfoermig tapern (unterste Zeile Eckpixel weg, keine harte Unterkante) und hohen Tussock auf max 1-2 Fusszeilen / 2 px mit ueberhaengendem Faecher kuerzen. Abnahme: foot_rect_share sinkt messbar (Zahl in Doku), green_pct 10-14, edge>=5,5, steps>=5, Instanzen 3752+-15%, Calls<=36, Tris +<=2%; tsc/build/Tests gruen; 1 Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T04:09:31Z",
           "by": "build",
           "text": "todo → doing: K2 angenommen: Fuss-Trapez + Tussock-Fuss (max 1-2 Zeilen/2 px, Faecher ueberhaengt)."
+        },
+        {
+          "at": "2026-12-02T04:29:07Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: Fuss-Trapez je Familie + Tussock-Fuss 2 px/2 Zeilen, foot_rect 1,0->0,0, Spitzen 14->13, green 12,9. Commit 859bf3886."
         }
       ],
       "created": "2026-12-02T04:01:02Z",
-      "updated": "2026-12-02T04:09:31Z"
+      "updated": "2026-12-02T04:29:07Z"
     },
     {
       "id": 35434,
       "title": "m11-render3d-gras-optik-r3 K3: Kontur-Archetypen + Spitzen/Tuft-Culling",
       "description": "AD-Must-fix 3+4+5: Archetyp-KONTUR statt -Skalierung (breit = waagerecht/gewoelbt, hoch = schmal/faserig, mittel = rund), Halmspitzen >=2 px und mit dem Koerper verbunden, Sub-2-px-Tufts cullen. Abnahme: single_px_spikes sinkt messbar, R2-Regressions-Gates gruen, Tests gruen, 1 Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T04:28:53Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Archetyp-Kontur (breit gewoelbt/hoch faserig/mittel rund) + Spitzen >=2 px + Sub-2-px-Cull."
+        }
+      ],
       "created": "2026-12-02T04:01:02Z",
-      "updated": "2026-12-02T04:01:02Z"
+      "updated": "2026-12-02T04:28:53Z"
     },
     {
       "id": 35435,

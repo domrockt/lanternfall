@@ -202,3 +202,7 @@ unter fix5 (14,3). Die Pose war schon vor dieser Lane ueber dem Tor
 `m11-gras-optik-r3-fix11-azimut-r1-p0..p2(-crop3x).png`,
 `m11-gras-optik-r3-textur-fix11.png` (Textur-Maske 16×: vier Silhouetten),
 `~/games/.evidence/m11-render3d-gras-optik-r3/`.
+
+**K3-Abschluss:** Suite auf dem K3-Stand **6370 passed / 1 skipped** (588 Dateien) —
+1 Timeout-Flake `tests/render3d-simsource-elite.test.ts` (49 s unter Volllast, isoliert
+3/3 gruen, Gras-unabhaengig). build rc=0, tsc rc=0.
