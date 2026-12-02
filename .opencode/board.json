@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34721,
+  "next": 34766,
   "cards": [
     {
       "id": 1,
@@ -56157,6 +56157,94 @@
       ],
       "created": "2026-12-01T23:21:26Z",
       "updated": "2026-12-01T23:29:24Z"
+    },
+    {
+      "id": 34761,
+      "title": "m11-look-paletten-lut K0: Vorher-Shots + lookmetrics, Composite-Pfad lesen, Einbaustelle + Rot-Frage, Gates fixieren",
+      "description": "Vorher-Messung 1280x720 / 3 Seeds / Spiel-Kamera, lookmetrics-JSON in Lane-Doku, post.ts-Composite gelesen (Datei:Zeile), Rot-Frage entschieden, Gates fixiert. Nur messen/lesen, keine Produktionsdatei patchen. Zeitbox 20 min.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T21:32:26Z",
+          "by": "build",
+          "text": "doing → review: K0: Vorher 3 Seeds 1280x720 Welt ohne HUD — palette_pct 0.0 / luma 56.2 / focal 1.19 / warm 5.7 / green 3.9 / steps 5 / edge 1.2 / flat 0.0; drawCalls 38, 1024 Gegner, 0 JS-Fehler, Mesa Intel iGPU. Composite = post.ts:1019-1207 (Einbau nach Körnung Z.1206, kein neuer Pass). Rot-Frage: ein Pass, kein Stencil → Margin-LUT im JS-Bau (K2). Gates fixiert. Commit e35f199b8. Belege ~/games/.evidence/m11-look-paletten-lut/."
+        },
+        {
+          "at": "2026-12-02T00:04:03+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33957, Merge branch m11-look-paletten-lut"
+        }
+      ],
+      "created": "2026-12-01T21:18:19Z",
+      "updated": "2026-12-01T21:32:26Z"
+    },
+    {
+      "id": 34762,
+      "title": "m11-look-paletten-lut K1: LUT-Bau (OKLab, Chroma 2.2), Shader-Einbau als letzter Composite-Schritt, Schalter ?lut=0",
+      "description": "paletteLut.ts baut 1024x32 LUT (Blut-Band 23-27 ausgeschlossen), post.ts: Bayer4-Dither 0.03 dann LUT-Lookup als LETZTER Schritt, ?lut=0 schaltet aus. tsc grün.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T21:32:26Z",
+          "by": "build",
+          "text": "todo → doing: Start: LUT-Bau + Shader-Einbau + ?lut=0"
+        },
+        {
+          "at": "2026-12-01T21:51:33Z",
+          "by": "build",
+          "text": "doing → review: K1: paletteLut.ts (32^3 LUT, OKLab, Chroma 2.2, Blut-Margin 0.6 aus gemessener Tabelle) + post.ts Block als LETZTER Schritt (nach Körnung, vor Ausgabe), ?lut=0. Nachher 3 Seeds: palette_pct 0.0 -> 100.0, drawCalls 38->38 (kein neuer Pass), 0 JS-Fehler, build+6097 Tests grün. Befund: Boden kippt auf mossDark (green 3.9->76, flat 0->47.4) — Quelle oliv-grau, Palette ohne neutrales Moorbraun; Dither-Sweep dokumentiert (bleibt 0.03). Commit df69fd69b."
+        },
+        {
+          "at": "2026-12-02T00:04:03+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #33958, Merge branch m11-look-paletten-lut"
+        }
+      ],
+      "created": "2026-12-01T21:18:19Z",
+      "updated": "2026-12-01T21:51:33Z"
+    },
+    {
+      "id": 34763,
+      "title": "m11-look-paletten-lut K2: Rot-Ausnahme für Gegner + Tests (LUT deterministisch, jede LUT-Farbe in PAL, Blut-Band nicht in Welt-LUT)",
+      "description": "Rote Gegner-Elemente bleiben rot (belegt per Shot), tests/m11-look-paletten-lut.test.ts prüft LUT-Determinismus, PAL-Zugehörigkeit, Blut-Band-Ausschluss.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T21:51:33Z",
+          "by": "build",
+          "text": "todo → doing: Start: Rot-Beleg am echten Spielbild + Testabdeckung"
+        },
+        {
+          "at": "2026-12-02T00:04:03+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34763, Merge branch m11-look-paletten-lut (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T21:18:19Z",
+      "updated": "2026-12-01T21:51:33Z"
+    },
+    {
+      "id": 34764,
+      "title": "m11-look-paletten-lut K3: Nachher-Shots, Kontaktbogen VORHER|NACHHER|Lookdev, Perf (fpsMin -2, Draw +2, 0 JS-Fehler)",
+      "description": "palette_pct >= 99, Kontaktbogen shots/abnahme/m11-look-lut-vergleich.png, lookmetrics vorher/nachher JSON, flock-perf fpsMin <= vorher-2, Draw-Calls <= +2, 0 jsErrors.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T21:18:19Z",
+      "updated": "2026-12-01T21:18:19Z"
+    },
+    {
+      "id": 34765,
+      "title": "m11-look-paletten-lut K4: Doku docs/lanes/m11-look-paletten-lut.md + AD >= 4/5 + .lane-done",
+      "description": "Lane-Doku mit Messwerten, AD-Urteil gegen Lookdev-Stufe 6 (>=4/5), player-view-check APK-Default, .lane-done mit Kernzahlen.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T21:18:19Z",
+      "updated": "2026-12-01T21:18:19Z"
     }
   ]
 }

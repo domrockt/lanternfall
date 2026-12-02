@@ -333,6 +333,7 @@ export const SPLIT_WARM_TINT = lumaNeutral(SPLIT_WARM_TINT_BASE);
 // bestehender Export `__lf3d.simSource.animTime()` (main.ts UNBERÜHRT), Override
 // `?daynight=<simSeconds>` für Probe-Belege (Muster `?dof=0`).
 import { clampSimSeconds, dayNightInto, NIGHT_EXPOSURE, type DayNightSample } from "./daynight";
+import { createPaletteLutTexture, LUT_DITHER, resolveLutEnabled } from "./paletteLut";
 
 const EXPOSURE_GATE_LO = 0.28; // < game-p02 0,340, > fern-p98 0,274 (Baseline)
 const EXPOSURE_GATE_HI = 0.33;
@@ -511,6 +512,10 @@ export const postTimeHook = {
   setChestExpoEnabled: null as ((on: boolean) => void) | null,
   /** Werte-Suchlauf der Probe (fester Kandidatensatz, K2). */
   setChestExpoTuning: null as ((gain: number, bloomCut: number) => void) | null,
+  /** Paletten-LUT (Hebel 3): Zustand des letzten Frames (1 = an) + A/B-Schalter
+   *  für eine Aufnahme im SELBEN Frame (gleiche Sim-Zeit). */
+  lutOn: 0,
+  setLutEnabled: null as ((on: boolean) => void) | null,
 };
 
 /** Probe-Override `?daynight=<simSeconds>` — friert die Kurve für Belege (null = live). */
@@ -1008,12 +1013,35 @@ uniform float uChestExpoRadius; // Closeup-Band: UV-Radius (y-Achse), 0 = aus
 uniform float uChestExpoOn;     // Closeup-Band: 1 = Truhe im Closeup-Reward-Fenster
 uniform float uChestExpoGain;   // Closeup-Band: linearer Belichtungs-Gain (CHEST_EXPO.gain)
 uniform float uChestExpoBloomCut; // Closeup-Band: entfernter Bloom-Anteil (CHEST_EXPO.bloomCut)
+uniform sampler2D tLut;        // 32³-Paletten-LUT (1024×32 RGBA, Nearest) — Hebel 3
+uniform float uLutOn;          // 1 = Dither + Paletten-LUT als LETZTER Schritt, 0 = bitgleich aus
 varying vec2 vUv;
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.x + p3.y) * p3.z);
+}
+
+// Ordered Dither, Bayer 4×4 (Technik wie lookdev.js:361-363: konstantes
+// Array + konstant gebundene Schleife — GLSL-ES-1.0-sicher, keine dynamische
+// Array-Indizierung).
+float bayer4(vec2 p) {
+  int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0));
+  int i = x + y * 4;
+  float m[16];
+  m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;
+  m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
+  for (int k = 0; k < 16; k++) if (k == i) return (m[k] + 0.5) / 16.0;
+  return 0.5;
+}
+
+// 32³-Zelle → Palettenfarbe (lookdev.js:364-365). Die LUT wurde in JS in
+// OKLab gebaut (Helligkeit 1.0, Chroma 2.2) — hier nur die Abfrage.
+vec3 lutSnap(vec3 c) {
+  c = clamp(c, 0.0, 1.0);
+  float r = floor(c.r * 31.0 + 0.5), g = floor(c.g * 31.0 + 0.5), b = floor(c.b * 31.0 + 0.5);
+  return texture2D(tLut, vec2((b * 32.0 + r + 0.5) / 1024.0, (g + 0.5) / 32.0)).rgb;
 }
 
 void main() {
@@ -1204,6 +1232,18 @@ ${ENCODE_GLSL}
   float g = (hash12(vUv * vec2(640.0, 360.0) + fract(uTime * 0.731) * 61.7) - 0.5) * uGrain;
   color += g * (1.0 - luma);
 
+  // Paletten-LUT (Hebel 3, Lane m11-look-paletten-lut): LETZTER Schritt nach
+  // Grade, Bloom, Vignette, Split-Toning und Körnung — damit schließt die
+  // Palette Licht, Nebel, Glow und Asset-Farben (Vorbild lookdev.js:382).
+  // Ordered Dither (Bayer 4×4, Stärke LUT_DITHER) bricht die harten
+  // Quantisierungsgrenzen vor dem Snap. Raster = Low-Res-Puffer (1 uTexel),
+  // nicht CSS-Pixel. uLutOn = 0 (?lut=0) ⇒ kein Term, Bild bitgleich vorher.
+  if (uLutOn > 0.5) {
+    vec2 lutP = floor(vUv / uTexel);
+    vec3 dithered = color + (bayer4(lutP) - 0.5) * ${LUT_DITHER.toFixed(2)};
+    color = lutSnap(dithered);
+  }
+
   gl_FragColor = vec4(color, 1.0);
 }
 `;
@@ -1252,6 +1292,10 @@ export class PostPipeline {
   private rewardBandEnabled = resolveRewardBandEnabled();
   /** Truhen-Closeup-Belichtungsband (K2 dieser Lane): Default an, ?chestexpo=0 = A/B. */
   private chestExpoEnabled = resolveChestExpoEnabled();
+  /** Paletten-LUT/Dither als letzter Composite-Schritt: Default an, ?lut=0 = A/B. */
+  private readonly lutEnabled = resolveLutEnabled();
+  /** Laufzeit-Zustand der Paletten-LUT (Init = `?lut=`-Default, A/B über Hook). */
+  private lutRuntimeOn: boolean = this.lutEnabled;
   /** Gecachtes Bühnen-Objekt der Truhe (scene-Objekt "chest", InstancedMesh). */
   private chestMesh: THREE.Object3D | null = null;
   /** Lookup-Drossel: getObjectByName nur alle N Frames, solange nichts da ist. */
@@ -1297,7 +1341,9 @@ export class PostPipeline {
     postTimeHook.setRewardBandEnabled = (on: boolean) => this.setRewardBandEnabled(on);
     postTimeHook.setChestExpoEnabled = (on: boolean) => this.setChestExpoEnabled(on);
     postTimeHook.setChestExpoTuning = (g: number, b: number) => this.setChestExpoTuning(g, b);
+    postTimeHook.setLutEnabled = (on: boolean) => this.setLutEnabled(on);
     postTimeHook.chestExpoKeep = CHEST_EXPO.bloomCut;
+    postTimeHook.lutOn = this.lutRuntimeOn ? 1 : 0;
     try {
       (window as unknown as Record<string, unknown>).__lf3dPost = postTimeHook;
     } catch {
@@ -1390,10 +1436,30 @@ export class PostPipeline {
         uChestExpoOn: { value: 0.0 },
         uChestExpoGain: { value: CHEST_EXPO.gain },
         uChestExpoBloomCut: { value: CHEST_EXPO.bloomCut },
+        // Paletten-LUT (Hebel 3, Lane m11-look-paletten-lut): EINMAL beim Start
+        // in JS gebaut (OKLab, Chroma 2.2, Blut-Band-Margin), danach nur noch
+        // ein Sampler-Zugriff im Composite — kein zusätzlicher Pass.
+        tLut: { value: createPaletteLutTexture() },
+        uLutOn: { value: this.lutEnabled ? 1.0 : 0.0 },
       },
       depthTest: false,
       depthWrite: false,
     }));
+  }
+
+  /**
+   * Paletten-LUT an/aus (Hebel 3): Laufzeit-Schalter für den A/B-Beleg im
+   * SELBEN Frame (Probe toggelt zwischen zwei Aufnahmen derselben Sim-Zeit,
+   * anders als `?lut=0` beim Laden). Ohne Wirkung auf Spielverhalten.
+   */
+  setLutEnabled(on: boolean): void {
+    this.lutRuntimeOn = on;
+    (this.compositeQuad.mesh.material as THREE.ShaderMaterial).uniforms.uLutOn.value = on ? 1.0 : 0.0;
+    postTimeHook.lutOn = on ? 1 : 0;
+  }
+
+  get isLutEnabled(): boolean {
+    return this.lutRuntimeOn;
   }
 
   /** Bloom an/aus („aus, wenn teuer“ — K4 entscheidet anhand renderer.info/Frame-Zeit). */
