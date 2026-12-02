@@ -71,8 +71,54 @@ Frame VOR dem Stall) bleibt gültig.
 (im Crop-Mittel +0,9…+3,9). Im 300+-Gegner-Chaos ist das kein lesbarer
 Treffer-Blitz; genau der K3-Befund der Vorlane.
 
-## K2 — Overlay (siehe Commit)
+## K2 — Overlay (render-seitig)
 
-## K3 — Test + Parität (siehe Commit)
+**Ort:** `src/render3d/fx.ts` — der HIT-Zweig von `onSimEvent` ist die EINE
+gemeinsame Stelle, durch die alle 6 Basiswaffen (und die Evolutionswaffen)
+laufen; es gibt keine Fallunterscheidung nach `weaponId`.
+
+- Neues Instanz-Attribut `iFlash` (1 Float je Quad, am **bestehenden**
+  Quad-Mesh) — kein neues Mesh, keine neue Textur, kein neuer Draw-Call.
+- Slot-Feld `flashFrames`; beim HIT-Spawn auf 3 gesetzt, im Frame-Update
+  **pro gerendertem Frame** dekrementiert (LOD/Cap-Skip verbraucht keinen
+  Blitz-Frame).
+- Rampe `FX_HIT_FLASH_LEVELS = [0,30 · 0,20 · 0,10]` (Peak im ersten Frame).
+- Shader (nur Sprite-Pfad, also der gebackene Einschlag):
+  - (a) additiv `candleWhite × level × tex.a` — auf der bestehenden
+    Decal-Silhouette, kein weißes Quad;
+  - (b) 1-Texel-Kontur: `boneLight × level × 0.8` für Pixel **außerhalb** der
+    Silhouette (`tex.a < 0.5`), deren 8 Nachbarn im Atlas Alpha ≥ 0,5 haben.
+  - Beide Farben aus `src/palette.ts` (PAL[12] / PAL[11]), kein neuer Wert.
+- **Harter Abbau:** bei `flashFrames = 0` ist `iFlash` exakt `0.0` und der
+  Branch wird nicht betreten → das Fragment-Ergebnis ist bitgleich zum alten
+  Stand. Kein Dauer-Flackern, kein Restlicht.
+- Option `hitFlashFrames` (Default 3, 0 = aus) ist reiner Mess-/Test-Hebel.
+
+## K3 — Test + Parität
+
+`tests/m11-render3d-vfx-trefferblitz.test.ts` (18 Tests, grün):
+
+- Frame-Takt: Frame 0/1/2 = 0,30/0,20/0,10, Frame 3+ exakt 0; ein gerenderter
+  Frame verbraucht genau einen Blitz-Frame.
+- Additiv + Palette-SSOT (candleWhite/boneLight == PAL[12]/PAL[11]).
+- **Rückfall bitgleich:** nach 4 Frames sind `quadPos/Col/Meta/Sprite/Flash`
+  elementweise identisch zum Kontroll-Layer mit `hitFlashFrames: 0`
+  (`Object.is(flash, 0)`), Slot-Reuse durch DEATH trägt keinen Rest-Blitz.
+- 6/6 Basiswaffen (ember/flail/frost/thorn/storm/lantern) + unbekannte Waffe
+  bekommen denselben Blitz (kein weaponId-if).
+- Kapazität `FX_QUAD_CAPACITY = 128` unverändert, Gruppe bleibt 4 Meshes,
+  `iFlash.itemSize = 1`.
+- **Sim-Parität:** 600 feste `stepTick()` (Seed 90210, ember L8, 40 Gegner,
+  god mode) einmal ohne und einmal mit `FxLayer` am Ring → identische
+  HIT-Tick-Liste (>100 Treffer) und identischer Sim-Endstand (Gegnerzahl,
+  Spielerposition, bitgleich).
+
+**Hinweis zur Paritäts-Messung der Probe:** der Paritätsblock im Probe-Wrapper
+startet auf einer bereits laufenden Echtzeit-Sim (Warmup hängt an der
+Wanduhr) — die Trefferzahlen streuen deshalb zwischen zwei Läufen auch
+innerhalb desselben Builds (belegt: vorher 185/320/420/47/226/121, nachher
+196/320/405/49/232/100). Der Diff dieser Lane berührt **nur**
+`src/render3d/fx.ts` (kein Importpfad aus `src/sim/**`, keine Sim-Datei);
+die deterministische Parität ist der Vitest oben, nicht der Echtzeit-Block.
 
 ## K4 — Abnahme (siehe unten)

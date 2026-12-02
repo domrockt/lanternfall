@@ -1,0 +1,267 @@
+/**
+ * tests/m11-render3d-vfx-trefferblitz.test.ts — Lane
+ * m11-render3d-vfx-trefferblitz-rest (K3).
+ *
+ * Vertrag des Hit-Blitz-Overlays (K2): der HIT-Einschlag (EIN gemeinsamer
+ * Zweig fuer alle 6 Basiswaffen) bekommt in den ersten 3 RENDER-Frames einen
+ * additiven Weiss-Ramp + 1-Texel-Kontur ueber das Instanz-Attribut `iFlash`.
+ * Gepinnt wird:
+ *  (a) Frame-Takt: Frame 0..2 an (fallende Rampe), ab Frame 3 exakt 0,
+ *  (b) additiv: Level > 0, nie negativ, Farben aus der Palette (candleWhite/
+ *      boneLight) — kein neuer Farbwert,
+ *  (c) harter Rueckfall: ab Frame 3 sind ALLE Instanz-Arrays bitgleich zum
+ *      Kontroll-Layer mit `hitFlashFrames: 0` (kein Restlicht, kein Flackern),
+ *  (d) 6/6 Basiswaffen laufen durch denselben Zweig (kein weaponId-if),
+ *  (e) Kapazitaet/Draw-Calls unveraendert (ein Attribut mehr, gleiche Gruppe),
+ *  (f) Slot-Reuse traegt keinen Rest-Blitz.
+ *
+ * Kein Renderer/WebGL: FxLayer ist node-faehig (Atlas null → Masken-Fallback);
+ * geprueft wird der Vertrag der Instanzdaten, die der Shader liest.
+ */
+import { describe, expect, it } from "vitest";
+import * as THREE from "three";
+
+import {
+  FX_HIT_FLASH_COLOR,
+  FX_HIT_FLASH_CONTOUR,
+  FX_HIT_FLASH_FRAMES,
+  FX_HIT_FLASH_LEVELS,
+  FX_QUAD_CAPACITY,
+  FxLayer,
+  fxHitImpactTileForSimWeapon,
+  hitFlashLevel,
+} from "../src/render3d/fx";
+import { SIM_EVENT, SIM_WEAPON_ID, SimEventRing } from "../src/sim/events";
+import { PAL } from "../src/palette";
+import { createSimBindSource } from "../src/render3d/simSource";
+import { SimEventsBridge } from "../src/render3d/simEventsBridge";
+import { setGameView } from "../src/config";
+
+const BASE_WEAPONS = ["ember", "flail", "frost", "thorn", "storm", "lantern"] as const;
+
+function makeLayer(options: { hitFlashFrames?: number } = {}) {
+  const ring = new SimEventRing();
+  const fx = new FxLayer(new THREE.Scene(), ring, options);
+  return { fx, ring };
+}
+
+function activeHit(fx: FxLayer) {
+  return fx.quads.find((s) => s.active && s.kind === SIM_EVENT.HIT);
+}
+
+/** Inhalt des gerenderten Teils eines Instanz-Arrays (nur gerenderte Slots). */
+function rendered(arr: Float32Array, stride: number, count: number): number[] {
+  return Array.from(arr.slice(0, Math.max(0, count) * stride));
+}
+
+describe("K2 (a) — Frame-Takt: 0..2 an, 3 aus", () => {
+  it("frischer HIT blaetzt genau 3 Render-Frames, dann exakt 0", () => {
+    const { fx, ring } = makeLayer();
+    ring.pushHit(11, 3, 64, 96, 20, SIM_WEAPON_ID.ember);
+    const levels: number[] = [];
+    for (let frame = 0; frame <= 5; frame++) {
+      fx.update(1 / 60);
+      levels.push(fx.quadFlashArray[0]);
+    }
+    expect(levels.slice(0, 3)).toEqual(FX_HIT_FLASH_LEVELS.slice(0, 3).map((v) => Math.fround(v)));
+    expect(levels[3]).toBe(0);
+    expect(levels[4]).toBe(0);
+    expect(levels[5]).toBe(0);
+    expect(FX_HIT_FLASH_FRAMES).toBe(3);
+  });
+
+  it("Rampe faellt (Peak im ersten Frame) und ist nie negativ", () => {
+    expect(FX_HIT_FLASH_LEVELS.length).toBe(FX_HIT_FLASH_FRAMES);
+    for (let i = 0; i < FX_HIT_FLASH_LEVELS.length; i++) {
+      expect(FX_HIT_FLASH_LEVELS[i]).toBeGreaterThan(0);
+      if (i > 0) expect(FX_HIT_FLASH_LEVELS[i]).toBeLessThan(FX_HIT_FLASH_LEVELS[i - 1]);
+    }
+    expect(hitFlashLevel(0)).toBe(0);
+    expect(hitFlashLevel(-1)).toBe(0);
+    expect(hitFlashLevel(3)).toBe(FX_HIT_FLASH_LEVELS[0]);
+    expect(hitFlashLevel(1)).toBe(FX_HIT_FLASH_LEVELS[2]);
+    expect(hitFlashLevel(4)).toBe(FX_HIT_FLASH_LEVELS[0]); // mehr als voll -> Peak
+    expect(hitFlashLevel(0)).toBe(0); // Fenster zu -> kein Restlicht
+  });
+
+  it("jeder Render-Frame mit Blitz verbraucht genau EINEN Blitz-Frame", () => {
+    const { fx, ring } = makeLayer();
+    ring.pushHit(11, 3, 64, 96, 20, SIM_WEAPON_ID.ember);
+    fx.update(1 / 240);
+    const slot = activeHit(fx)!;
+    expect(slot.flashFrames).toBe(2); // Frame 0 geschrieben, ein Frame verbraucht
+    fx.update(1 / 240);
+    expect(slot.flashFrames).toBe(1);
+    fx.update(1 / 240);
+    expect(slot.flashFrames).toBe(0);
+    // Der vierte Render-Frame schreibt den alten Wert (exakt 0) ins Array.
+    fx.update(1 / 240);
+    expect(Object.is(fx.quadFlashArray[0], 0)).toBe(true);
+  });
+
+  it("hitFlashFrames: 0 schaltet das Overlay ab (A/B-Hebel)", () => {
+    const { fx, ring } = makeLayer({ hitFlashFrames: 0 });
+    ring.pushHit(11, 3, 64, 96, 20, SIM_WEAPON_ID.ember);
+    fx.update(1 / 60);
+    expect(activeHit(fx)!.flashFrames).toBe(0);
+    expect(fx.quadFlashArray[0]).toBe(0);
+  });
+});
+
+describe("K2 (b) — additiv + Palette-SSOT", () => {
+  it("Blitz- und Konturfarbe sind die Palettenwerte candleWhite/boneLight", () => {
+    const norm = (hex: number) => [
+      ((hex >> 16) & 0xff) / 255,
+      ((hex >> 8) & 0xff) / 255,
+      (hex & 0xff) / 255,
+    ];
+    // PAL ist das 32-Farben-Paletten-Array des Spiels (SSOT).
+    expect(FX_HIT_FLASH_COLOR).toEqual(norm(PAL[12])); // candleWhite
+    expect(FX_HIT_FLASH_CONTOUR).toEqual(norm(PAL[11])); // boneLight
+  });
+
+  it("Blitz ist additiv (nur positive Beitraege, kein Dunkelwert)", () => {
+    for (const level of FX_HIT_FLASH_LEVELS) expect(level).toBeGreaterThan(0);
+    for (const c of [...FX_HIT_FLASH_COLOR, ...FX_HIT_FLASH_CONTOUR]) {
+      expect(c).toBeGreaterThan(0);
+      expect(c).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe("K2 (c) — harter Rueckfall: Frame 3 bitgleich zum alten Stand", () => {
+  it("nach dem Blitz sind Pos/Farbe/Meta/Sprite/Flash bitgleich zur Kontrolle ohne Overlay", () => {
+    const a = makeLayer(); // Blitz an
+    const b = makeLayer({ hitFlashFrames: 0 }); // Kontrolle = alter Stand
+    for (const { ring } of [a, b]) {
+      ring.pushHit(4242, 7, 64, 96, 20, SIM_WEAPON_ID.flail);
+    }
+    // 4 Frames: 0..2 Blitz, Frame 3 muss exakt der Kontrolle entsprechen.
+    for (let i = 0; i < 4; i++) {
+      a.fx.update(1 / 60);
+      b.fx.update(1 / 60);
+    }
+    const count = a.fx.metrics.renderedQuads;
+    expect(count).toBe(1);
+    expect(b.fx.metrics.renderedQuads).toBe(1);
+    for (const [arrA, arrB, stride] of [
+      [a.fx.quadPosArray, b.fx.quadPosArray, 4],
+      [a.fx.quadColArray, b.fx.quadColArray, 4],
+      [a.fx.quadMetaArray, b.fx.quadMetaArray, 4],
+      [a.fx.quadSpriteArray, b.fx.quadSpriteArray, 4],
+      [a.fx.quadFlashArray, b.fx.quadFlashArray, 1],
+    ] as const) {
+      expect(rendered(arrA, stride, count)).toEqual(rendered(arrB, stride, count));
+    }
+    // Und der Flash-Anteil ist exakt 0 (nicht 1e-6).
+    expect(Object.is(a.fx.quadFlashArray[0], 0)).toBe(true);
+    expect(activeHit(a.fx)!.flashFrames).toBe(0);
+  });
+
+  it("kein Rest-Blitz, wenn ein Nicht-HIT-Ereignis einen Slot neu belegt", () => {
+    const { fx, ring } = makeLayer();
+    ring.pushHit(11, 3, 64, 96, 20, SIM_WEAPON_ID.ember);
+    for (let i = 0; i < 5; i++) fx.update(1 / 60);
+    const hit = activeHit(fx)!;
+    expect(hit.flashFrames).toBe(0);
+    ring.pushDeath(12, 3, 64, 96, false);
+    fx.update(1 / 60);
+    const death = fx.quads.find((s) => s.active && s.kind === SIM_EVENT.DEATH)!;
+    expect(death).toBeTruthy();
+    expect(death.flashFrames).toBe(0);
+    // Der DEATH-Slot ist der zweite gerenderte -> Flash-Eintrag exakt 0.
+    expect(Object.is(fx.quadFlashArray[1], 0)).toBe(true);
+  });
+});
+
+describe("K2 (d) — 6/6 Basiswaffen ueber EINEN gemeinsamen Zweig", () => {
+  for (const id of BASE_WEAPONS) {
+    it(`${id}: HIT-Slot traegt Blitz + eigenes Einschlag-Tile`, () => {
+      const { fx, ring } = makeLayer();
+      ring.pushHit(99, 5, 48, 80, 20, SIM_WEAPON_ID[id]);
+      fx.update(1 / 60);
+      const slot = activeHit(fx)!;
+      expect(slot).toBeTruthy();
+      expect(slot.flashFrames).toBe(FX_HIT_FLASH_FRAMES - 1);
+      expect(fx.quadFlashArray[0]).toBe(Math.fround(FX_HIT_FLASH_LEVELS[0]));
+      expect(slot.spriteTile).toBe(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID[id]));
+      expect(slot.spriteTile).toBeGreaterThanOrEqual(0);
+    });
+  }
+
+  it("unbekannte Waffe bekommt denselben Blitz (kein weaponId-if)", () => {
+    const { fx, ring } = makeLayer();
+    ring.pushHit(99, 5, 48, 80, 20, SIM_WEAPON_ID.NONE);
+    fx.update(1 / 60);
+    expect(activeHit(fx)!.flashFrames).toBe(FX_HIT_FLASH_FRAMES - 1);
+    expect(fx.quadFlashArray[0]).toBe(Math.fround(FX_HIT_FLASH_LEVELS[0]));
+  });
+});
+
+describe("K2 (e) — Budget: Kapazitaet + Draw-Calls unveraendert", () => {
+  it("Pool-Kapazitaet, Gruppe und Mesh-Anzahl bleiben gleich", () => {
+    const { fx } = makeLayer();
+    expect(FX_QUAD_CAPACITY).toBe(128);
+    expect(fx.quads.length).toBe(FX_QUAD_CAPACITY);
+    // Gruppe: Quad + Ring + Boden-Decal + Boden-Licht = 4 Meshes (unveraendert).
+    expect(fx.group.children.length).toBe(4);
+    // Der Blitz ist ein Instanz-Attribut am BESTEHENDEN Quad-Mesh.
+    const geo = (fx.group.children[0] as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
+    expect(geo.getAttribute("iFlash").itemSize).toBe(1);
+    expect((geo.getAttribute("iFlash").array as Float32Array).length).toBe(FX_QUAD_CAPACITY);
+  });
+
+  it("kein Blitz ohne Sprite-Atlas: Instanzdaten bleiben schreibbar (Node-Fallback)", () => {
+    const { fx, ring } = makeLayer();
+    ring.pushHit(99, 5, 48, 80, 20, SIM_WEAPON_ID.thorn);
+    fx.update(1 / 60);
+    // Atlas ist in node null -> spriteFlag 0, der Blitz steht trotzdem im
+    // Instanz-Array (Shader betritt den Sprite-Zweig nicht).
+    expect(fx.quadSpriteArray[3]).toBe(0);
+    expect(fx.quadFlashArray[0]).toBe(Math.fround(FX_HIT_FLASH_LEVELS[0]));
+  });
+});
+
+describe("K3 — Sim-Paritaet: das Overlay beruehrt die Sim nicht", () => {
+  /** 600 feste Sim-Ticks, HIT-Ticks gesammelt; optional mit FxLayer am Ring. */
+  function run(withFx: boolean) {
+    setGameView(640, 360, 1);
+    const src = createSimBindSource(90210, { combat: "player" });
+    const probe = src as unknown as {
+      chestRewardTarget: unknown;
+      entities: { alive: boolean; hp: number }[];
+      px: number;
+      py: number;
+    };
+    let build = { weapons: [{ id: "ember", level: 8, timer: 0 }], passives: [] };
+    probe.chestRewardTarget = { getBuild: () => build, setBuild: (b: typeof build) => { build = b; } };
+    src.stepTick(); // Build uebernehmen
+    src.debugSpawnEnemyNearPlayer("skeleton", 40, 1337);
+    for (const e of probe.entities) if (e.alive) e.hp = 1e9; // god mode: keine Tode
+    const ring = new SimEventRing();
+    new SimEventsBridge(src.simView.enemies, ring);
+    const fx = withFx ? new FxLayer(new THREE.Scene(), ring) : null;
+    const ticks: number[] = [];
+    const forward = {
+      onSimEvent(e: { kind: number; tick: number }) {
+        if (e.kind === SIM_EVENT.HIT) ticks.push(e.tick);
+        if (fx) fx.onSimEvent(e as never);
+      },
+    };
+    for (let chunk = 0; chunk < 30; chunk++) {
+      for (let t = 0; t < 20; t++) src.stepTick();
+      ring.drain(forward);
+    }
+    return { ticks, enemies: src.enemyCount(), px: probe.px, py: probe.py };
+  }
+
+  it("gleicher Seed + gleiche Ticks -> identische HIT-Ticks und Sim-Endstand", () => {
+    const ohne = run(false);
+    const mit = run(true);
+    expect(mit.ticks).toEqual(ohne.ticks);
+    expect(mit.ticks.length).toBeGreaterThan(100); // Waffe trifft wirklich
+    expect(mit.enemies).toBe(ohne.enemies);
+    expect(mit.px).toBe(ohne.px);
+    expect(mit.py).toBe(ohne.py);
+  });
+});
