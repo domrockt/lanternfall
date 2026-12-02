@@ -1,0 +1,15 @@
+Lane m11-tests-gras-optik-r2-variantenpin (Karten #36724 K0, #36725 K1) — fertig.
+
+Auftrag: R2-Gras-Test pinnte die Variantenzahl hart auf 4; GRASS_VARIANTS ist
+seit m11-render3d-gras-fernband-varianten-8 = 8.
+
+Ist-Stand: Pin folgt bereits der Konstante — tests/m11-gras-optik-r2.test.ts:174
+expect(variants.size).toBe(GRASS_VARIANTS); Grundlage src/render3d/grass.ts:37
+(GRASS_VARIANTS = 8). Aenderung kam aus Fremd-Commit 447de1dec; diese Lane hat
+nichts doppelt editiert, nur geprueft + dokumentiert.
+
+Verifikation: vitest r2 8/8 + r3 18/18 = 26/26 gruen, tsc --noEmit rc=0,
+npm run build rc=0. Kein Produktcode geaendert.
+
+Doku: docs/lanes/m11-tests-gras-optik-r2-variantenpin.md (Vorher/Nachher mit
+Datei:Zeile, Testzahlen, Grenzen).

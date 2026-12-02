@@ -52,3 +52,34 @@ scharf, nicht abgeschwaecht.
 
 **Beleg (K0):** `tests/m11-gras-optik-r2.test.ts:174` + `src/render3d/grass.ts:37`,
 Fremd-Commit `447de1dec`.
+
+---
+
+## K1 — Verifikation (#36725)
+
+Alle Laeufe in diesem Worktree (Branch `m11-tests-gras-optik-r2-variantenpin`,
+Basis `4ca85a9ae`), ohne WebGL/FPS — reine Node-Tests + Typcheck + Build, daher
+kein `flock` und keine Render-Pfad-Flags noetig.
+
+| Gate | Befehl | Ergebnis |
+|---|---|---|
+| R2-Vertrag | `npx vitest run tests/m11-gras-optik-r2.test.ts` | **8/8 Tests gruen** (1 Datei) |
+| R3-Vertrag | `npx vitest run tests/m11-gras-optik-r3.test.ts` | **18/18 Tests gruen** (1 Datei) |
+| beide | `npx vitest run tests/m11-gras-optik-r2.test.ts tests/m11-gras-optik-r3.test.ts` | **26/26 Tests gruen**, 2/2 Dateien |
+| Typcheck | `npx tsc --noEmit` | rc=0 |
+| Build | `npm run build` | rc=0 (nur bestehende Chunk-Groessen-Warnung) |
+
+**`GRASS_VARIANTS`-Nachweis (Datei:Zeile):**
+
+- Definition: `src/render3d/grass.ts:37` → `export const GRASS_VARIANTS = 8;`
+- Nutzung im Gras-Code u. a. `src/render3d/grass.ts:417,422,508,781,803,964,1108`
+  (Atlas-Breite, Shader-UV, uniforme Hash-Zuteilung `salt % GRASS_VARIANTS`).
+- Import im Test: `tests/m11-gras-optik-r2.test.ts:29`.
+- Pin: `tests/m11-gras-optik-r2.test.ts:174` →
+  `expect(variants.size).toBe(GRASS_VARIANTS);` (kein Literal `4` mehr).
+
+**Grenzen:** Der Test prueft die Variantenzahl am Instanz-Attribut `aVariant`
+(Node/three-Objekt, kein Renderer). Aussagen zur Fernband-Optik selbst (30,9 %
+Nachbar-Wiederholung vorher) stammen aus der Lane
+`m11-render3d-gras-fernband-varianten-8` und werden hier nicht neu gemessen.
+

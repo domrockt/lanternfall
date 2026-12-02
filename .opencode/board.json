@@ -60664,27 +60664,43 @@
       "id": 36724,
       "title": "m11-tests-gras-optik-r2-variantenpin K0: Pin auf GRASS_VARIANTS statt Literal 4 (Ist-Stand belegen/fixieren)",
       "description": "Abnahme: tests/m11-gras-optik-r2.test.ts pinnt variants.size gegen GRASS_VARIANTS (kein Literal 4), andere Assertions unveraendert; Beleg Datei:Zeile. Ist-Stand: bereits durch Fremd-Commit 447de1dec gesetzt -> pruefen + dokumentieren statt doppelt aendern.",
-      "column": "doing",
+      "column": "done",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T10:08:28Z",
           "by": "build",
           "text": "todo → doing: Start: Ist-Stand der Testdatei pruefen (Pin bereits in 447de1dec angehoben), Beleg Datei:Zeile sammeln."
+        },
+        {
+          "at": "2026-12-02T10:08:59Z",
+          "by": "build",
+          "text": "doing → done: Pin belegt: tests/m11-gras-optik-r2.test.ts:174 = expect(variants.size).toBe(GRASS_VARIANTS); Konstante src/render3d/grass.ts:37 = 8. Aenderung kam aus Fremd-Commit 447de1dec (keine Doppel-Aenderung). Commit f3db84411."
         }
       ],
       "created": "2026-12-02T10:08:19Z",
-      "updated": "2026-12-02T10:08:28Z"
+      "updated": "2026-12-02T10:08:59Z"
     },
     {
       "id": 36725,
       "title": "m11-tests-gras-optik-r2-variantenpin K1: Verifikation (r2+r3 gruen), tsc, build + Lane-Doku + .lane-done",
       "description": "Abnahme: npx vitest run tests/m11-gras-optik-r2.test.ts tests/m11-gras-optik-r3.test.ts gruen, npx tsc --noEmit rc=0, npm run build rc=0; docs/lanes/m11-tests-gras-optik-r2-variantenpin.md mit Vorher/Nachher des Pins, GRASS_VARIANTS=8 Datei:Zeile und Testzahl.",
-      "column": "todo",
+      "column": "done",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T10:09:00Z",
+          "by": "build",
+          "text": "todo → doing: Start: vitest r2+r3, tsc --noEmit, npm run build; danach Doku-Zahlen + .lane-done."
+        },
+        {
+          "at": "2026-12-02T10:09:57Z",
+          "by": "build",
+          "text": "doing → done: Gruen: vitest r2 8/8 + r3 18/18 = 26/26, tsc rc=0, build rc=0. Doku docs/lanes/m11-tests-gras-optik-r2-variantenpin.md (Pin tests/m11-gras-optik-r2.test.ts:174 -> GRASS_VARIANTS; grass.ts:37 = 8). Commit 00bf641f1, .lane-done gesetzt."
+        }
+      ],
       "created": "2026-12-02T10:08:19Z",
-      "updated": "2026-12-02T10:08:19Z"
+      "updated": "2026-12-02T10:09:57Z"
     }
   ]
 }
