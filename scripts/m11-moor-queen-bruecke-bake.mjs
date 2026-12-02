@@ -206,7 +206,10 @@ window.__bake = async (glbUrl) => {
   // Bild. Kamera deckt Körper + vollen Hub; keine Skalierung -> konstante BBox.
   const bodyH = H * (1 - BASE_BAND);
   const fit = Math.max((bodyH + HOP) / BODY_FILL, Math.max(size2.x, size2.z) / FIT);
-  const cutY = H * BASE_BAND;
+  // Schnitt 3 % UEBER der Sockelunterkante: der Moos-Teller der GLB reicht hoeher
+  // als BASE_BAND, ein Schnitt genau auf BASE_BAND laesst beim Hop einen gruenen
+  // Saum ins Bild wandern (Beleg row-d0-v20.png, Frames 3-6).
+  const cutY = H * (BASE_BAND + 0.03);
   const clipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(cutY + 0.005));
   renderer.localClippingEnabled = true;
   root.traverse((o) => { if (o.isMesh) { o.material.clippingPlanes = [clipPlane]; } });

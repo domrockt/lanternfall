@@ -241,7 +241,7 @@ und dem art-director vorlegen.
    in ≤ 2 Iterationen nachvollziehbar; danach Re-Urteil art-director.
 3. `bridge.json` bleibt als dokumentierter Fallback liegen (nicht Default).
 
-### Nicht abgenommener Bake-v9-Versuch (nur Notiz, nicht committet)
+## Bake v20 — AD-Hebel 1+2 umgesetzt (Karte #36423, Commit `3f7bc6ec3`)
 
 Ein Parallel-Lauf hatte am 02.12. 09:36 einen Bake-v9-Hebel im Skript
 (`SQUASH 0,02` statt 0,12 + harte Clipping-Ebene am Sockelschnitt, Atlas 122 300 B,
@@ -250,6 +250,44 @@ Ein Parallel-Lauf hatte am 02.12. 09:36 einen Bake-v9-Hebel im Skript
 committete Stand reproduzierbar bleibt (Skript == gepinnter Atlas v8, sha256
 `627e1a5…`). Für die Folgelane: der Hebel ist im Diff dokumentiert; Reihenfolge
 Bake v9 → Probe → AD-Urteil, dann Pin ziehen.
+
+Der am Vormittag nur entworfene Kamera/Clipping-Hebel ist jetzt umgesetzt, gemessen
+und auf den v20-Atlas gepinnt. Alle Änderungen liegen im Bake-Skript:
+
+1. **Hop = Translation statt Scale:** `SQUASH` 0,12 → 0,02. Vorher pumpte die
+   BBox-Höhe 99→128 px (29 %), die Krone wurde bei y0=0 abgeschnitten — genau der
+   AD-Befund „Animation = Größen-Pumpen".
+2. **Kamera deckt Körper + Hub:** `fit = (bodyH + HOP) / 0,9`, Unterkante 2 % unter
+   dem Sockelschnitt. Ergebnis: BBox-Höhe **100–104 px, Spread 4 px je Richtung**,
+   **Kopf frei 10–24 px**, Fußlücke wächst mit dem Hop.
+3. **Sockel mechanisch weg:** `THREE.Plane`-Clipping am Sockelschnitt, Ebene wandert
+   mit dem Lift (auch im Normal-Pass gesetzt); die Schnittkante wird zusätzlich 3 px
+   abgeräumt, weil Clipping offene Innenflächen hinterlässt (Beleg `cell-v12.png`).
+   Kein Moos-Teller mehr im Frame.
+4. **Innere Form:** Die Forge-Textur ist ein UV-Noise-Atlas ohne Binnenform
+   (`~/tmp/…/mq-tex-view.png`) — deshalb Zonen-Recolor nach Höhe im Inhalts-BBox:
+   Kronenzacken Gold/emissiv (20), Kronenband 18/19, Gesicht Mondlicht 11/10,
+   Kragen 2/3, Robe 3 Stufen aus dem eigenen Modell-Shading (30/31/10, Quantile
+   35 %/80 %), Füße 28/29. Dazu 1-px-Ink-Kontur innen (Palette 1) und ein
+   3×3-Mehrheitsfilter gegen Einzelpixel-Rauschen.
+   Grund für die Mondlicht-Stufen: der Boss-Shader rechnet `pow(c,2.2)·light` ohne
+   Gamma-Encode — reines Moos landet in-game auf Grundniveau (v18: Körper kaum vom
+   Boden trennbar). Atlas-Kennzahl opake Luma jetzt **111–115** (bone_lord 140,6,
+   hollow_king 112,9, pale_shepherd 172,7).
+
+Gates im Skript (beide grün, laufen bei jedem Bake mit):
+`boxGateOk` (Spread ≤ 6 px, y0 ≥ 4 px) und `frameGateOk` (Nachbar-Frame-Diff ≥ 400 px,
+Ist 854 px — jetzt aus Pose/Sway/Tilt, nicht aus Skalierung).
+
+Messung v20 (`v20.json`): **0,892× / 1,983×**, Renderer `Mesa Intel(R) Graphics
+(RPL-S)`, **0 JS-Fehler**. Belege: `atlas-v20.png`, `cell-v20.png`,
+`v20-visual-moor_queen-*.png`.
+
+### Bake v8/v9-Notizen (überholt)
+
+Der v9-Versuch (09:36) war der erste Lauf dieses Hebels (medH 102, Spread 1 px),
+aber ungemessen und ohne AD-Urteil; er ist in v20 vollständig enthalten und
+darüber hinaus um Zonen-Recolor, Kontur und Rauschfilter ergänzt.
 
 ## Merge in main (2026-12-02T10:19Z, Budget-Close)
 
