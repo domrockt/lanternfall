@@ -25,6 +25,7 @@ import { setGameView } from "../src/config";
 import { PASSIVES } from "../src/data/passives";
 import { WEAPONS } from "../src/data/weapons";
 import { EVOLUTION_WEAPONS } from "../src/data/evolution-weapons";
+import { SIM_TICK_STEP } from "../src/sim/clock";
 
 interface BindWeapon {
   id: string;
@@ -155,5 +156,47 @@ describe("K1 Bot/aus bitgleich: ohne Aggregat bleibt Faktor 1,0", () => {
     p.fireThornFan(weaponOf(p, "thorn_storm"));
     const shot = p.projectiles.find((q) => q.active && !q.visual);
     expect(shot?.life).toBe(THORN_STORM_SPEC.life);
+  });
+});
+
+function lanternOrbTime(hourglassLevel: number): number {
+  const p = probeOf(playerSource("lantern", hourglassLevel));
+  const w = weaponOf(p, "lantern");
+  p.fireLanternOrbs(w);
+  return w.orbTimeLeft;
+}
+
+describe("K2 lantern: Orbit-Standzeit traegt die Sanduhr (v1 fireLantern)", () => {
+  it("duration der Stufe (L8 aus WEAPONS.lantern) × Faktor", () => {
+    const base = WEAPONS.lantern.levels[7].duration ?? 0;
+    expect(base).toBeGreaterThan(0);
+    expect(lanternOrbTime(0)).toBeCloseTo(base, 10);
+    expect(lanternOrbTime(1)).toBeCloseTo(base * durationFactor(1), 10);
+    expect(lanternOrbTime(5)).toBeCloseTo(base * durationFactor(5), 10);
+  });
+
+  it("Rebuild-Vertrag der Vorlane: laufende Lichter ueberleben den Rebuild", () => {
+    const src = playerSource("lantern", 0);
+    const p = probeOf(src);
+    const w = weaponOf(p, "lantern");
+    p.fireLanternOrbs(w);
+    const full = w.orbTimeLeft;
+    // 1 s Orbit verbrauchen (v1 updateOrbs zaehlt orbTimeLeft herunter).
+    (src as unknown as { stepLanternOrbits(dt: number): void }).stepLanternOrbits(1);
+    const remaining = w.orbTimeLeft;
+    expect(full - remaining).toBeCloseTo(1, 10);
+
+    // Neuer Build (Sanduhr L5) → naechster Tick rebaut die Waffenliste.
+    src.chestRewardTarget?.setBuild({
+      weapons: [{ id: "lantern", level: 8, timer: 0 }],
+      passives: [{ id: "hourglass", level: 5 }],
+    });
+    src.stepTick();
+    const rebuilt = weaponOf(probeOf(src), "lantern");
+    // Kein Neustart auf 0 (Licht erlischt) und kein Reset auf die volle Zeit:
+    // die Rest-Standzeit laeuft weiter, nur um den Tick gealtert.
+    expect(rebuilt.orbTimeLeft).toBeGreaterThan(0);
+    expect(rebuilt.orbTimeLeft).toBeCloseTo(remaining - SIM_TICK_STEP, 10);
+    expect(rebuilt.orbTimeLeft).toBeLessThan(lanternOrbTime(5));
   });
 });

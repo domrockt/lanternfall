@@ -56182,25 +56182,36 @@
       "id": 34742,
       "title": "m11-render3d-waffen-dauer-mods K1: frost-Freeze + thorn-Leben via effectiveDuration",
       "description": "simSource.ts: frost slow/freeze und thorn-Projektil-Leben ueber effectiveDuration(base, agg) statt fester Zahlen; Import des Helfers, keine Formelkopie. Bot/combat:false bitgleich (Faktor 1,0). Test tests/m11-waffen-dauer-mods.test.ts pinnt Basis + Hourglass L1/L5 aus PASSIVES.hourglass. Abnahme: tsc + gezielter Test gruen, Bot-Pin bitgleich.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T00:09:18Z",
           "by": "build",
           "text": "backlog → doing: Fix frost slow/freeze + thorn life via effectiveDuration."
+        },
+        {
+          "at": "2026-12-02T00:11:16Z",
+          "by": "build",
+          "text": "doing → review: Fix in simSource.ts: playerAgg-Feld (Aggregat aus rebuildPlayerWeapons), frost slow via effectiveDuration(FROST_SLOW_TIME_S, playerAgg), frost freeze beim Rebuild effektiv, thorn/thorn_storm Projektil-leben via effectiveDuration(spec.life, playerAgg). stats.ts: effectiveDuration akzeptiert fehlendes Aggregat (Faktor 1,0). Tests 4 gruen (L0/L1/L5, Bot bitgleich), Paritaets-Test 25/25 gruen. Commit 6eaf6face."
         }
       ],
       "created": "2026-12-02T00:00:30Z",
-      "updated": "2026-12-02T00:09:18Z"
+      "updated": "2026-12-02T00:11:16Z"
     },
     {
       "id": 34743,
       "title": "m11-render3d-waffen-dauer-mods K2: lantern-Orbit-Standzeit via effectiveDuration",
       "description": "simSource.ts fireLanternOrbs: orbTimeLeft = effectiveDuration(duration, agg); Orbit-Zustand ueberlebt Build-Rebuild (playerOrbState-Vertrag der Vorlane). Test pinnt duration ohne/mit Hourglass und Rebuild-Erhalt. Abnahme: tsc + Tests gruen.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T00:11:16Z",
+          "by": "build",
+          "text": "backlog → doing: lantern orbTimeLeft via effectiveDuration, Rebuild-Erhalt pinnen."
+        }
+      ],
       "created": "2026-12-02T00:00:30Z",
-      "updated": "2026-12-02T00:00:30Z"
+      "updated": "2026-12-02T00:11:16Z"
     },
     {
       "id": 34744,

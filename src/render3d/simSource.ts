@@ -1974,7 +1974,9 @@ export class SimBindSource implements SimSource {
    */
   private fireLanternOrbs(w: BindWeapon): number {
     if (!w.orbHits) w.orbHits = new Map();
-    w.orbTimeLeft = w.duration > 0 ? w.duration : 0;
+    // v1 fireLantern: `state.orbTimeLeft = effectiveDuration(stats.duration, ctx.agg)`
+    // — Standzeit traegt die Sanduhr. Ohne Aggregat (Bot/aus) Faktor 1,0 = Basis.
+    w.orbTimeLeft = effectiveDuration(w.duration, this.playerAgg);
     w.orbDamage = w.damage;
     w.orbRadius = w.radius;
     return 1;
