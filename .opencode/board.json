@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 37427,
+  "next": 37508,
   "cards": [
     {
       "id": 1,
@@ -61644,6 +61644,56 @@
       ],
       "created": "2026-12-02T11:32:28Z",
       "updated": "2026-12-02T11:32:31Z"
+    },
+    {
+      "id": 37503,
+      "title": "m11-assets-moor-queen-bake-v25-ad K0: Ist-Stand main (Shots 960/1280 + Probe) vor Urteil",
+      "description": "Ziel: ausgelieferten v25-Stand auf main belegen, BEVOR geurteilt wird. Probe scripts/m11-moor-queen-bruecke-probe.mjs einmal, JSON nach ~/games/.evidence/m11-assets-moor-queen-bake-v25-ad/. Abnahme: Skalierung Ist gegen Soll 0,893x@720p / 1,982x@1600p (Toleranz 0,01), 0 JS-Fehler, Shots 960x540 + 1280x720 vorhanden.\n\nlane #37064, Merge 575316c99: K0 done: main-Stand v25 belegt (Atlas sha d209dffe/md5 66ecd6bc), Live-Shots 960/1280, Default-Pfad laedt atlas.png (kein bridge/GLB). Lane-Commit ed7ef8801.",
+      "column": "done",
+      "assignee": "@coder",
+      "notes": [],
+      "created": "2026-12-02T11:39:21Z",
+      "updated": "2026-12-02T11:39:21Z"
+    },
+    {
+      "id": 37504,
+      "title": "m11-assets-moor-queen-bake-v25-ad K1: Rebase-Pruefung (v25 steht bereits in main)",
+      "description": "Pruefen ob die v25-Bake-Basis aktuell ist (Rebase-No-op belegen). Abnahme: Rebase no-op ODER sauber neu gebaut, tsc/build rc=0, Suite gruen, keine gelockerte Assertion.\n\nlane #37065, Merge 575316c99: K1 done: Rebase war No-op (Rest-Merge d1aee86f4), tsc/build rc=0, 605 Dateien/6556 Tests gruen, keine Assertion gelockert. Lane-Commit 4754aec49. Beim Merge 02.12. erneut auf main rebased (43 Commits), build rc=0, 6585 Tests gruen.",
+      "column": "done",
+      "assignee": "@coder",
+      "notes": [],
+      "created": "2026-12-02T11:39:21Z",
+      "updated": "2026-12-02T11:39:21Z"
+    },
+    {
+      "id": 37505,
+      "title": "m11-assets-moor-queen-bake-v25-ad K2: Probe-Lauf mit Timeout",
+      "description": "Probe-Skript einmal mit Timeout laufen lassen (Boss moor_queen, 720p/1600p). Abnahme: pass=true, Skalierung im Sollband, 0 JS-Fehler, Frame-Gate distinkt.\n\nlane #37066, Merge 575316c99: K2 done: ein Probe-Lauf pass=true, 0,893x/1,983x (Soll 0,893/1,982), 0 JS-Fehler, Intel RPL-S; 64/64 distinkt, Kopffreiheit 14 px, Spread 3 px, Hop-Luft 8 px. Lane-Commit 04eea7126.",
+      "column": "done",
+      "assignee": "@coder",
+      "notes": [],
+      "created": "2026-12-02T11:39:21Z",
+      "updated": "2026-12-02T11:39:21Z"
+    },
+    {
+      "id": 37506,
+      "title": "m11-assets-moor-queen-bake-v25-ad K3: AD-Abnahme auf LIVE-Spielbild (Tor >=4,0/5)",
+      "description": "Art-Director-Abnahme auf echten Live-Crops (kein Sheet-Bild). Abnahme: AD-Urteil >= 4,0/5 PASS mit Belegpfaden und md5.\n\nlane #37067, Merge 575316c99: K3 done: AD 4,0/5 PASS (art-director), zweite Sicht 4,1/5 PASS, alle 4 Gates PASS; Bake v31 mit genau einer Iteration (Trennink y=38 #0a0e16 + Augen 0,135bh), Atlas sha 33e18a93/md5 05ca203d. Belege md5 1be627/84c92f/043809. Lane-Commit 896f129c4.",
+      "column": "done",
+      "assignee": "@coder",
+      "notes": [],
+      "created": "2026-12-02T11:39:21Z",
+      "updated": "2026-12-02T11:39:21Z"
+    },
+    {
+      "id": 37507,
+      "title": "m11-assets-moor-queen-bake-v25-ad K4: Doku v20/v21/v25 + AD-Urteil + .lane-done/blocked",
+      "description": "Lane-Doku docs/lanes/m11-assets-moor-queen-bake-v25-ad.md mit v20/v21/v25/v31, AD-Urteil, Restpunkten; .lane-done im Branch. Abnahme: Doku vollstaendig, Restpunkte als Folge benannt.\n\nlane #37068, Merge 575316c99: K4 done: Doku v20/v21/v25/v31 + AD-Urteil + Prozess-Fehler ehrlich; .lane-done im Branch (nach Merge entfernt). Restpunkte (Gesicht/Kragen, Detaildichte, Live-Groesse 13,7 %, Robe-Speckle) als Folge. Lane-Commit 2db190300.",
+      "column": "done",
+      "assignee": "@coder",
+      "notes": [],
+      "created": "2026-12-02T11:39:21Z",
+      "updated": "2026-12-02T11:39:21Z"
     }
   ]
 }
