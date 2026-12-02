@@ -45,6 +45,9 @@ export const FORGE_JOBS = {
   bone_lord: "20261129-153819-boss-bone-lord-0992",
   pale_shepherd: "20261129-162557-boss-pale-shepherd-417e", // Versuch 3 — Hebel „Beine sichtbar" (91fb/8e6a NOT_ANIMATED, Robe-Rig)
   hollow_king: "20261129-153819-boss-hollow-king-dfc2",
+  // Lane m11-assets-moor-queen-bruecke (#36299/#36424): Atlas 8x8x128 aus der Forge-GLB
+  // 20261130-115630-moor-queen-85e3 gebacken (Budget-Close, keine AD-Abnahme).
+  moor_queen: "20261130-115630-moor-queen-85e3",
 } as const;
 
 /** Übergangs-Bosse (v1-Sprite) mit Befund-Grund. */
