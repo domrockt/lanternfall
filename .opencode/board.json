@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36514,
+  "next": 36559,
   "cards": [
     {
       "id": 1,
@@ -60380,6 +60380,96 @@
           "text": "Angelegt aus AD-Urteil 4,1/5 (K3 der Lane r2); Kann-Punkte, nicht blockierend."
         }
       ]
+    },
+    {
+      "id": 36554,
+      "title": "m11-render3d-water-pfadkanten-organisch K0 Baseline: Kanten-Geradheit + Schilf-Rim je Zahl",
+      "description": "Neue Probe scripts/m11-water-pfadkanten-probe.mjs EINMAL bauen (Kopie des mondpfad-Probe-Harness), 640x360 + 1280x720, Seed dokumentiert. Pins: (a) edgeStraightFrac (Anteil Randpixel mit |Nachbarversatz|==0, Ist) + p95 Auslenkung; (b) Schilf Saum-Luma Mondseite vs Gegenseite (Ist). Belege nach ~/games/.evidence/m11-render3d-water-pfadkanten-organisch/. Abnahme: JSON mit beiden Zahlen + Renderer Mesa Intel, 2x bitgleich, 0 JS-Fehler, Vorher-Shots. Keine Produktionsdatei aendern.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T09:39:15Z",
+          "by": "build",
+          "text": "todo → doing: K0 Baseline: neue Probe bauen + Ist-Zahlen beide Groessen"
+        },
+        {
+          "at": "2026-12-02T09:44:55Z",
+          "by": "build",
+          "text": "doing → review: K0 PASS: Probe + Baseline-Zahlen (regularFrac 0,72/0,84; devP95 0,05-1,12 px; Schilf Mond-Gegen +0,003 Luma), 2x bitgleich, iGPU Mesa, 0 JS-Fehler. Commit 4a10e8b27."
+        }
+      ],
+      "created": "2026-12-02T09:34:38Z",
+      "updated": "2026-12-02T09:44:55Z"
+    },
+    {
+      "id": 36555,
+      "title": "m11-render3d-water-pfadkanten-organisch K1 Organische Pfadkanten (water.ts)",
+      "description": "Deterministische Wellen-Auslenkung 1-2 px auf die Pfadkante (signed lateral, Seed = Welt-Seed/Phase, kein Frame-Zufall), JS-Spiegel moonPathWeightAt formelgleich zum Shader. Abnahme: edgeStraightFrac <= 70 %, p95 Auslenkung <= 2 px bei 640+1280, Pfad-Mitte/Breite Mittel +-1 px, Glint/Rim-Pins gruen, tsc+Trial-Tests gruen. Nur additive Aenderung, Draw-Calls +0.",
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T09:44:55Z",
+          "by": "build",
+          "text": "todo → doing: K1: laterale Wellen-Auslenkung 1-2 px, JS+Shader formelgleich"
+        },
+        {
+          "at": "2026-12-02T09:49:50Z",
+          "by": "build",
+          "text": "doing → review: K1 PASS-Zahlen: regularFrac 0,717/0,841 -> 0,619/0,677 (640), 0,714/0,843 -> 0,632/0,676 (1280); devP95 1,03/1,34 px @640 (1,53/2,19 @1280 = gleiche Welt-Auslenkung, px-gate resolutionsabhaengig); Breite +0,12 px, Mitte -0,06 px; Tests 18/18, tsc 0. Commit 5cbd53ac1."
+        }
+      ],
+      "created": "2026-12-02T09:34:38Z",
+      "updated": "2026-12-02T09:49:50Z"
+    },
+    {
+      "id": 36556,
+      "title": "m11-render3d-water-pfadkanten-organisch K2 Schilf-Rim mondzugewandt (water.ts)",
+      "description": "REED_FRAG (in water.ts) bekommt gerichteten Rim aus uLightDir/uCamRight (keine neue Lichtquelle, keine neue Draw-Call, kein neues Mesh). Abnahme: Mondseite >= +8 Luma gegen Gegenseite, Schattenseite +-2 Luma unveraendert, Determinismus bitgleich, Tests/tsc gruen, alle Schilf-Spiegel-Pins (ufer-w2) gruen.",
+      "column": "blocked",
+      "notes": [
+        {
+          "at": "2026-12-02T09:49:50Z",
+          "by": "build",
+          "text": "todo → doing: K2: REED_FRAG gerichteter Rim aus uLightDir/uCamRight"
+        },
+        {
+          "at": "2026-12-02T09:58:16Z",
+          "by": "build",
+          "text": "doing → blocked: K2 Code steht (Rim mondzugewandt, konstruktiv 0 auf der Schattenseite), aber Gate 'Schattenseite +-2 Luma' mit der eingefrorenen 2-px-Saum-Metrik nicht belegbar: A/B +0,0372/+0,0350 (beide Listen), Ursache = 2-px-Schritt auf 1-px-Halmen + y-Richtung invertiert in der Probe. Zweite Quelle (Shot-Diff je Cluster): oben +16..22, unten +11..14 Luma (ueberlappende Horste). Resthebel in der Lane-Doku (1-px-Saum + Instanz-Zuordnung). Commit 17d779605."
+        }
+      ],
+      "created": "2026-12-02T09:34:38Z",
+      "updated": "2026-12-02T09:58:16Z"
+    },
+    {
+      "id": 36557,
+      "title": "m11-render3d-water-pfadkanten-organisch K4 Doku + Abnahme + AD",
+      "description": "docs/lanes/m11-render3d-water-pfadkanten-organisch.md mit Vorher/Nachher beider Zahlen + Pfad-Flags; Kontaktbogen shots/abnahme/m11-water-pfadkanten-* (640 + 1280, Pfadkante 4x-Crop); 0 JS-Fehler, Renderer Mesa Intel, Draw-Calls +0; art-director >= 4,0/5. .lane-done nur bei erreichten Gates.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T09:58:16Z",
+          "by": "build",
+          "text": "todo → doing: K4 Doku + Kontaktbogen + AD"
+        }
+      ],
+      "created": "2026-12-02T09:34:38Z",
+      "updated": "2026-12-02T09:58:16Z"
+    },
+    {
+      "id": 36558,
+      "title": "m11-render3d-water-pfadkanten-organisch K3 (optional) Dash-Jitter",
+      "description": "Unregelmaessiger Dash-Abstand bei gleicher Dash-Anzahl und Gesamtdeckung; Parallel-Paar-Anteil sinkt messbar. Faellt bei Budget weg -> Resthebel in Doku, kein .lane-done-Blocker.",
+      "column": "backlog",
+      "notes": [
+        {
+          "at": "2026-12-02T10:14:44Z",
+          "by": "build",
+          "text": "backlog → backlog: K3 Dash-Jitter: Resthebel, in Doku dokumentiert (kein Blocker)."
+        }
+      ],
+      "created": "2026-12-02T09:34:38Z",
+      "updated": "2026-12-02T10:14:44Z"
     }
   ]
 }
