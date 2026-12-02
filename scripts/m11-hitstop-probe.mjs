@@ -43,6 +43,7 @@ const TAG = String(arg("tag", "before"));
 const MODE = String(arg("mode", "baseline"));
 const SECONDS = Number(arg("seconds", MODE === "baseline" ? "180" : "10"));
 const SHOTS = arg("shots", null) === "1";
+const HITSTOP_ARG = String(arg("hitstop", "auto"));
 const DIST = resolve(arg("dist", "dist"));
 const EVIDENCE = resolve(arg("out", resolve(homedir(), "games/.evidence/m11-render3d-hitstop-lokal")));
 const SHOT_DIR = resolve(arg("shotdir", "shots/abnahme"));
@@ -267,30 +268,39 @@ try {
   browser = await pw.chromium.launch({ args: ["--use-angle=gles-egl", "--disable-gpu-sandbox"] });
 
   if (MODE === "baseline" || MODE === "freeze") {
-    // K0 nutzt ausdruecklich ?hitstop=0 (Vorher-Referenz); freeze misst Default.
-    const useOff = MODE === "baseline";
+    // baseline: Vorher-Referenz ausdruecklich ?hitstop=0; freeze: Default AN.
+    // --hitstop 0|1 uebersteuert (Nachher-Baseline mit Hook AN).
+    const useOff = HITSTOP_ARG === "auto" ? MODE === "baseline" : HITSTOP_ARG === "0";
     const { context, page } = await openPage(browser, useOff ? "&hitstop=0" : "");
     result.hitstopParam = useOff ? "0" : "default";
 
     if (MODE === "freeze") {
-      // Evolutionswaffe (Zornpendel, Direkt-Treffer) + Elite-Ring im Nahbereich.
+      // Boss-Treffer (flail L8, Basiswaffe: nur Boss/Elite/Evo triggern —
+      // Kleintreffer nicht) + normale Gegner als Szene-Kontext.
       result.setup = await page.evaluate(() => {
         const src = window.__lf3dSimBind.source;
-        const build = { weapons: [{ id: "wrath_pendulum", level: 8 }], passives: [] };
+        const build = { weapons: [{ id: "flail", level: 8 }], passives: [] };
         src.playerBuild = build;
         src.rebuildPlayerWeapons(build);
-        const spawned = src.debugSpawnEnemyNearPlayer("skeleton", 10, 1337);
-        let elites = 0;
+        window.__lf3d.bosses.spawn(0);
+        let bossNear = false;
+        const b = src.bossState?.[0];
+        if (b && b.alive) {
+          b.x = src.px + 70; b.y = src.py; b.hp = 1e9;
+          src.mirrorBosses();
+          bossNear = true;
+        }
+        const spawned = src.debugSpawnEnemyNearPlayer("skeleton", 6, 4242);
         for (let i = 0; i < src.entities.length; i++) {
           const e = src.entities[i];
           if (!e || e.alive === false) continue;
-          e.elite = true;
+          e.elite = false;
           e.hp = 1e9;
-          e.x = src.px + Math.cos(i) * 60;
-          e.y = src.py + Math.sin(i) * 60;
-          elites++;
+          const a = (i / Math.max(1, src.entities.length)) * Math.PI * 2;
+          e.x = src.px + Math.cos(a) * 85;
+          e.y = src.py + Math.sin(a) * 85;
         }
-        return { build, spawned, elites, hitStop: window.__lf3d.hitStop?.stats() ?? null };
+        return { build, spawned, bossNear, hitStop: window.__lf3d.hitStop?.stats() ?? null };
       });
     }
 
