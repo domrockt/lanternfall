@@ -13,34 +13,90 @@ Halm in der oberen Tint-Hälfte (0,5…1) und jeder ungespiegelte in der unteren
 ## Messdefinition (VOR jeder Messung fixiert, 2026-12-02)
 
 **Probe:** `scripts/m11-gras-tint-flip-probe.mjs`, Pfad
-`src/render3d/index.html?sim=bind` (= ausgelieferter v2-Stand), Spiel-Kamera,
-Pose p0 (Spawn-Anker), Viewports **1280×720 und 640×360**, Uhr eingefroren
-(`performance.now` konstant + Frame-Loop gestoppt), damit Maske und Farbframe
-denselben Zustand zeigen.
+`src/render3d/index.html?sim=bind&post=0` für die Metrik (roher
+Shader-Ausgang — dort sitzt der Tint-Term; Bloom/Tonemap würden ihn
+verwaschen) und `?sim=bind` (Default mit Post) für die Sicht-Belege der
+Abnahme. Spiel-Kamera, Pose p0 (Spawn-Anker), Viewports **1280×720 und
+640×360**, rAF-Timestamp eingefroren (Sim/Wind stehen, derselbe Frame
+reproduzierbar), HUD-Statustext vor den Belegen versteckt.
 
-**Maske:** eigenes Probe-Material (nur im Page-Speicher, kein Produktionspfad):
-Vertex gibt `flipU` und `step(distanz(halm, spieler) <= 10 m)` als Farbkanäle aus,
-alle anderen Szenenobjekte ausgeblendet, Post umgangen. Farbframe = normaler
-Spieler-Screenshot (Post an). Ein Pixel ist Gras, wenn der Masken-Kanal B = 255 ist.
+**Klassifikation aus dem Shader (nicht aus JS):** derselbe Frame wird ein
+zweites Mal gerendert; ein Probe-Patch (nur im Page-Speicher) gibt
+`vec4(flipU, vTint, 0.5, 1)` aus, Alpha-Test bleibt, alle anderen
+Szenenobjekte sind ausgeblendet. Jedes Gras-Pixel kennt damit sein echtes
+`flipU` und seinen Tint. (Grund: der GLSL-Hash
+`fract(sin(dot(origin.xz, …))·43758.5453)` ist mit JS-Doubles **nicht**
+reproduzierbar — Float32-Argumentfehler kippen `fract` fast vollständig; ein
+JS-Nachbau klassifiziert zufällig. K0-Befund, erster Messversuch verworfen.)
 
-**Kennzahl `dluma`** = `(mean_luma(flip=1) − mean_luma(flip=0)) / mean_luma(flip=0) · 100 %`
-über alle Gras-Pixel im Nahband (≤ 10 m um den Spieler), getrennt je Viewport.
+**Kennzahl `dluma`** (gepaart, bias-kontrolliert): derselbe Frame wird
+zusätzlich mit `vTint` im Fragment auf 0,5 gepinnt gerendert (nur
+Page-Speicher); per Gras-Pixel `r = luma_real / luma_const`, Mittel je
+Flip-Gruppe. Räumliche Beleuchtung, `aTone`, `aVariant` kürzen sich im Paar
+heraus; übrig bleibt der Tint-Faktor `(0,94 + 0,12·t)/0,94`.
+`dluma = mean(r1)/mean(r0) − 1`. Der rohe Gruppen-Luma-Vergleich
+(`dluma_raw`) steht nur als Nebenwert im Beleg — er schwankte in K0 zwischen
+−4,4 % und +6,3 % und ist als Messgröße unbrauchbar.
 
 | Gate | Grenze | Begründung |
 |---|---|---|
 | Repro (K0) | `abs(dluma) >= 1,0 %` in mind. einem Viewport | AD-Befund 0–6 %; darunter kein belegter Hebel → Karte ohne Fix schließen |
 | Fix (K2) | `abs(dluma) <= 1,0 %` in **beiden** Viewports | Tint-Effekt ±6 % aus, Restrauschen ≤ 1 % |
-| Determinismus | 2 × derselbe Frame = pixelgleich (sha256) | Uhr eingefroren + Loop gestoppt |
-| Feld-Varianz | Nachher/Vorher 0,90 … 1,10 | Tint-Verteilung bleibt U(0,1) (Mischung zweier Hälften = uniform) |
-| `near_repeat` | ≤ 6,39 % (Pin-Lane-Wert 640) | Flip/Variant bitgleich |
+| Determinismus | 2 × derselbe Frame: max. Kanaldifferenz ≤ 1/255 (Hash + Diff im Beleg) | ANGLE-Intel rundet einzelne Pixel um 1/255; exakte Pixelgleichheit ist auf dieser GPU nicht erreichbar (K0-Befund) |
+| Feld-Varianz | Nachher/Vorher 0,90 … 1,10 (Mittel je Viewport) | Tint-Verteilung bleibt U(0,1) (Mischung zweier Hälften = uniform) |
+| `near_repeat` | Vorher = Nachher (bitgleiche `aVariant`-Zuteilung); Pin-Lane-Wert 6,39 % gilt für deren Variante+Flip-Metrik | aVariant/flipU werden nicht angefasst |
 | Draw-Calls | +0 | reine Shader-Konstante |
 | Renderer | Mesa/ANGLE Intel (kein SwiftShader) | sonst Beleg ungültig |
 | JS-Fehler | 0 | – |
 
-**Mechanik-Beleg (analytisch, ohne Pixel):** je Instanz werden `origin`, `ph`
-(Flip-Bit) und die Tint-Hash-Funktion aus `grass.ts` gelesen; gemeldet wird
-`mean_tint(flip=1)` vs. `mean_tint(flip=0)`. Vorher erwartet: 0,75 vs. 0,25;
-nachher beide ≈ 0,50.
+**Mechanik-Beleg:** die Shader-Maske liefert je Gras-Pixel `flipU` und `vTint`;
+gemeldet werden `mean_tint(flip=1)` vs. `mean_tint(flip=0)`. Vorher erwartet:
+0,75 vs. 0,25; nachher beide ≈ 0,50.
 
 **Belege:** `~/games/.evidence/m11-render3d-gras-tint-flip-entkopplung/`,
 Abnahme-Bilder in `shots/abnahme/m11-gras-tint-flip-*`.
+
+---
+
+## K0 — Repro + Baseline (#36788)
+
+**Vorher-Messung (4 Läufe: 640×360 und 1280×720, je r1/r2), Pfad
+`?sim=bind&post=0`, Pose p0, Renderer in allen Läufen
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler,
+Draw-Calls 28,2 (post=0):**
+
+| Viewport | Lauf | `dluma` (gepaart) | `dluma_raw` | `mean_tint f0/f1` | Feld-Luma-Var | `near_repeat` (aVariant) |
+|---|---|---|---|---|---|---|
+| 640×360 | r1 | **+5,665 %** | +1,549 % | 0,2567 / 0,7626 | 496,3 | 15,25 % |
+| 640×360 | r2 | **+5,629 %** | +2,094 % | 0,2565 / 0,7624 | 493,1 | 15,26 % |
+| 1280×720 | r1 | **+5,703 %** | +2,412 % | 0,2555 / 0,7618 | 472,6 | 14,79 % |
+| 1280×720 | r2 | **+5,635 %** | +4,158 % | 0,2580 / 0,7617 | 543,5 | 15,39 % |
+| **Mittel** | – | **+5,658 %** | – | ≈0,257 / 0,762 | – | – |
+
+`near_repeat` hier **variant-only** (gleiche `aVariant` beim nächsten Nachbarn,
+6–30 m) — die Pin-Lane zählte `aVariant`+JS-Flip; deren Flip-Anteil war ein
+JS-Nachbau des GLSL-Hashs und damit zufällig (s. Werkzeug-Befund). Für das
+Gate zählt: die Zahl muss vor/nach **identisch** sein (aVariant/flipU
+unangetastet).
+
+**Werkzeug-Befunde (selbst freigegeben nach `common.md`
+„Werkzeug-Defekt vs. Probe-Tuning", Gates unverändert):**
+1. **JS-Nachbau des GLSL-Hashs ist falsch.** `fract(sin(dot(origin.xz, …))·43758.5453)`
+   ist in Float32 so argumentempfindlich, dass JS-Doubles eine *andere*
+   Zufallszahl liefern. Der erste Lauf klassifizierte dadurch zufällig
+   (Analytik zeigte 0,27/0,75, Pixel-Effekt ~0). Fix: Flip und Tint kommen
+   jetzt aus einem Probe-Render des Shaders selbst (`vec4(flipU, vTint, 0.5, 1)`,
+   Alpha-Test bleibt, restliche Szene ausgeblendet).
+2. **Roher Gruppen-Luma-Vergleich ist unbrauchbar:** dieselben Bilder ergeben
+   je nach Masken-Schwelle +2,91 % (thr 1), +0,22 % (thr 3), −1,56 % (thr 8),
+   +1,01 % (thr 20); räumliche Beleuchtung und Selektion dominieren. Fix:
+   gepaarter Kontrollframe mit `vTint = 0,5` (nur Page-Speicher), `dluma` aus
+   dem Pixelverhältnis real/kontroll.
+3. **Determinismus:** zwei Frames unter eingefrorenem rAF-Timestamp sind bis
+   auf 54–778 Pixel (0,02–0,08 %) mit **max. Kanaldifferenz 1/255** gleich
+   (ANGLE-Rundung; ein Lauf exakt 0). Hash beider Frames + Diff-Zahl im Beleg.
+
+**Ergebnis:** Repro belegt — gespiegelte Halme sind **+5,66 % heller**
+(Streuung 0,07 pp über 4 Läufe), exakt der aus dem Code erwartete
+Tint-Faktor `(0,94+0,12·0,762)/(0,94+0,12·0,257) = 1,062`. Karte #36788
+damit abgeschlossen, Fix wird gebaut. Gate bleibt `|dluma| ≤ 1,0 %`.

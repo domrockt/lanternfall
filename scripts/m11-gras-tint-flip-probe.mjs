@@ -8,21 +8,25 @@
  * wirken systematisch 0-6 % heller, weil `flipU = step(0.5, ph)` und
  * `vTint = ph` dieselbe Instanz-Hash-Zahl sind.
  *
- * Messung (Definition VOR der Messung in der Lane-Doku fixiert):
- *  - Frame: `src/render3d/index.html?sim=bind`, Spiel-Kamera, Pose p0 (Spawn),
- *    Viewports 1280x720 und 640x360, Uhr eingefroren (performance.now konstant
- *    -> Wind/Sim/Post stehen, gleicher Frame beliebig oft reproduzierbar).
- *  - Je Instanz aus der INSTANZ-MATRIX: Ursprung (x,z), ph = Flip-Hash wie im
- *    Shader, Tint-Hash aus `grass.ts` (Fallback ph, wenn noch nicht exportiert).
- *  - Zwei Render-Gruppen im Nahband (<= 10 m um den Spieler): flip=0 / flip=1.
- *    Alle uebrigen Instanzen werden per Matrix auf y=-1000 geschoben (Attribut-
- *    Reihenfolge bleibt, kein Draw-Call-/Geometrie-Eingriff).
- *  - Screenshot "leer" (alle Instanzen weg) + je Gruppe; Gras-Pixel = Kanal-
- *    Differenz zum Leerbild >= 8. `dluma` = (mean_luma(flip=1) -
- *    mean_luma(flip=0)) / mean_luma(flip=0) * 100 %.
- *  - Zusaetzlich deterministischer Doppelschuss (sha256) und Feld-Varianz.
- *  - `near_repeat` aus derselben Instanzliste (6..30 m, naechster Nachbar
- *    < 0,9 m, gleiche Silhouette = aVariant + Flip-Bit) — Pin-Lane-Wert 6,39 %.
+ * Messung (Definition in der Lane-Doku fixiert):
+ *  - Frame: `src/render3d/index.html?sim=bind&post=0` (roher Shader-Ausgang,
+ *    kein Bloom/Tonemap — dort sitzt der Tint-Term), Spiel-Kamera, Pose p0
+ *    (Spawn), Viewports 1280x720 und 640x360. rAF-Timestamp eingefroren
+ *    (Sim/Wind stehen -> derselbe Frame reproduzierbar); HUD-Statustext vor
+ *    dem Schuss versteckt.
+ *  - KLASSIFIKATION AUS DEM SHADER, NICHT AUS JS: derselbe Frame wird ein
+ *    zweites Mal gerendert, dabei gibt der Probe-Patch (nur im Page-Speicher)
+ *    `vec4(flipU, vTint, 0.5, 1)` aus, Alpha-Test bleibt, alle anderen
+ *    Szenenobjekte sind ausgeblendet (Hintergrund schwarz). Damit ist jedes
+ *    Gras-Pixel exakt dem Shader-Flip-Bit und seinem Tint zugeordnet.
+ *    (Grund: der GLSL-`fract(sin(x*1e4)*4e4)`-Hash ist in JS-Doubles NICHT
+ *    reproduzierbar — ein JS-Nachbau klassifiziert zufaellig, K0-Befund.)
+ *  - `dluma` = (mean_luma(flip=1) - mean_luma(flip=0)) / mean_luma(flip=0)
+ *    * 100 % ueber alle Gras-Pixel desselben Frames.
+ *  - Determinismus: zwei volle Frames, sha256. Feld-Varianz aus denselben
+ *    Gras-Pixeln. `near_repeat` aus der Instanzliste (6..30 m, naechster
+ *    Nachbar < 0,9 m, gleiche Silhouette = aVariant) — aVariant/flipU bleiben
+ *    laut Auftrag bitgleich, die Zahl muss vor/nach identisch sein.
  *
  * Gate (fixiert): Repro wenn |dluma| >= 1,0 % (K0); Fix-Gate |dluma| <= 1,0 %
  * in BEIDEN Viewports (K2). Renderer muss Mesa/ANGLE-Intel sein (SwiftShader
@@ -51,9 +55,9 @@ const RUNS = Number(arg("runs", "2"));
 const REPO = resolve(new URL("..", import.meta.url).pathname);
 const OUT = resolve(REPO, "shots/abnahme");
 const EVIDENCE = resolve(homedir(), "games/.evidence/m11-render3d-gras-tint-flip-entkopplung");
-const PORT = 6900 + Math.floor(Math.random() * 80);
+const PORT = 7100 + Math.floor(Math.random() * 80);
 const BASE = `http://127.0.0.1:${PORT}`;
-const QUERY = "?sim=bind";
+const QUERY = "?sim=bind&post=0";
 const PREFIX = `m11-gras-tint-flip-${LABEL}`;
 const NEAR_BAND_M = 10;
 
@@ -96,7 +100,7 @@ async function frames(page, n = 3) {
   }), n);
 }
 
-/** Gras-Mesh + Szene + Instanzdaten aus der Seite lesen. */
+/** Instanzdaten: Ursprünge, aVariant, Distanzen (nur fuer near_repeat/Bericht). */
 async function sceneProbe(page) {
   return page.evaluate(() => {
     const scene = window.__lf3d?.chest?.stage?.mesh?.parent;
@@ -105,40 +109,37 @@ async function sceneProbe(page) {
     if (!mesh) return { error: "kein grass-mesh in der Szene" };
     const arr = mesh.instanceMatrix?.array;
     const variants = mesh.geometry?.getAttribute?.("aVariant")?.array;
-    const tone = mesh.geometry?.getAttribute?.("aTone")?.array;
     if (!arr || !variants) return { error: "Instanzmatrix/aVariant fehlt" };
     const count = mesh.count;
     const player = window.__lf3d.simSource.player();
-    const ph = (x, z) => {
-      const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
-      return s - Math.floor(s);
-    };
-    return {
-      count,
-      player,
-      // Grosse Kopie fuer die spaetere Gruppen-Belichtung (gleiche Laenge).
-      matrix: Array.from(arr),
-      variants: Array.from(variants),
-      tone: tone ? Array.from(tone) : [],
-      ph: Array.from({ length: count }, (_, i) => ph(arr[i * 16 + 12], arr[i * 16 + 14])),
-    };
-  });
-}
-
-/** Tint-Hash aus dem Produktmodul (Fallback: ph = Vorher-Zustand). */
-async function tintProbe(page) {
-  return page.evaluate(async () => {
-    try {
-      const mod = await import("/src/render3d/grass.ts");
-      return {
-        hasTintFn: typeof mod.grassTintHash === "function",
-        a: mod.GRASS_TINT_HASH_X ?? null,
-        b: mod.GRASS_TINT_HASH_Z ?? null,
-        scale: mod.GRASS_TINT_HASH_SCALE ?? null,
-      };
-    } catch (err) {
-      return { error: String(err) };
+    const pts = [];
+    let near = 0;
+    for (let i = 0; i < count; i++) {
+      const x = arr[i * 16 + 12];
+      const z = arr[i * 16 + 14];
+      const d = Math.hypot(x - player.x, z - player.z);
+      if (d <= 10) near++;
+      if (d >= 6 && d <= 30) pts.push({ x, z, v: Math.round(variants[i]) });
     }
+    let same = 0, pairs = 0;
+    for (let i = 0; i < pts.length; i++) {
+      let best = Infinity, bestJ = -1;
+      for (let j = 0; j < pts.length; j++) {
+        if (i === j) continue;
+        const dd = (pts[i].x - pts[j].x) ** 2 + (pts[i].z - pts[j].z) ** 2;
+        if (dd < best) { best = dd; bestJ = j; }
+      }
+      if (bestJ < 0 || Math.sqrt(best) > 0.9) continue;
+      pairs++;
+      if (pts[i].v === pts[bestJ].v) same++;
+    }
+    return {
+      instances_total: count,
+      instances_near_10m: near,
+      instances_far_ring: pts.length,
+      near_repeat_variant: pairs ? Math.round((10000 * same) / pairs) / 10000 : null,
+      near_pairs: pairs,
+    };
   });
 }
 
@@ -164,7 +165,6 @@ async function drawCalls(page) {
  * `dt = now - last` aus dem rAF-Timestamp -> Sim/AnimTime/Wind stehen, der
  * Frame ist reproduzierbar. Der ERSTE Frame nach dem Patch bekommt noch den
  * echten Zeitstempel (sonst negatives dt), danach immer denselben.
- * performance.now bleibt unangetastet (wird nur fuer Messwerte benutzt).
  */
 async function freezeClock(page) {
   return page.evaluate(() => {
@@ -179,82 +179,103 @@ async function freezeClock(page) {
   });
 }
 
-/** Nur Instanzen mit mask[i] === 1 sichtbar; Rest auf y = -1000. */
-async function showSubset(page, matrix, mask) {
-  return page.evaluate(({ m, keep }) => {
+/** HUD-Statustext (calls/tris) ausblenden — sonst aendert er den Frame-Hash. */
+async function hideStatus(page) {
+  return page.evaluate(() => {
+    const s = document.getElementById("lf3d-status");
+    if (s) s.style.visibility = "hidden";
+    return !!s;
+  });
+}
+
+/**
+ * Probe-Patch NUR im Page-Speicher: `vTint` im Fragment auf 0,5 pinnen
+ * (gleicher Shader, sonst bitgleich). Kontrollframe fuer die gepaarte
+ * Tint-Messung; danach zuruecksetzen.
+ */
+async function setConstTint(page, on) {
+  return page.evaluate((enable) => {
     const scene = window.__lf3d?.chest?.stage?.mesh?.parent;
     let mesh = null;
     scene?.traverse?.((o) => { if (!mesh && o?.name === "grass-mesh") mesh = o; });
     if (!mesh) return { error: "kein grass-mesh" };
-    const arr = mesh.instanceMatrix.array;
-    for (let i = 0; i < keep.length; i++) {
-      const src = i * 16, dst = i * 16;
-      for (let k = 0; k < 16; k++) arr[dst + k] = m[src + k];
-      if (!keep[i]) arr[dst + 13] = -1000;
+    const mat = mesh.material;
+    if (!window.__probeOrigFrag) window.__probeOrigFrag = mat.fragmentShader;
+    if (enable) {
+      const patched = window.__probeOrigFrag.replace("0.12 * vTint", "0.12 * 0.5");
+      if (patched === window.__probeOrigFrag) return { error: "vTint-Term nicht gefunden" };
+      mat.fragmentShader = patched;
+    } else {
+      mat.fragmentShader = window.__probeOrigFrag;
     }
-    mesh.instanceMatrix.needsUpdate = true;
-    return { visible: keep.reduce((a, b) => a + b, 0) };
-  }, { m: matrix, keep: mask });
+    mat.needsUpdate = true;
+    return { ok: true };
+  }, on);
 }
 
-/** Instanz-Statistik: Tint-/Tone-Mittel je Flip-Gruppe + near_repeat. */
-function instanceStats(inst, tint) {
-  const { count, player, matrix, variants, tone, ph } = inst;
-  const tintAt = (x, z) => {
-    if (!tint?.hasTintFn) return null;
-    const s = Math.sin(x * tint.a + z * tint.b) * tint.scale;
-    return s - Math.floor(s);
-  };
-  const groups = { f0: [], f1: [] };
-  const pts = [];
-  for (let i = 0; i < count; i++) {
-    const x = matrix[i * 16 + 12];
-    const z = matrix[i * 16 + 14];
-    const f = ph[i] >= 0.5 ? 1 : 0;
-    const tv = tintAt(x, z);
-    const t = tv === null ? ph[i] : tv;
-    const dNear = Math.hypot(x - player.x, z - player.z);
-    if (dNear <= NEAR_BAND_M) groups[f === 1 ? "f1" : "f0"].push({ t, tone: tone[i] ?? 0, d: dNear });
-    const d = Math.hypot(x - player.x, z - player.z);
-    if (d >= 6 && d <= 30) pts.push({ x, z, v: Math.round(variants[i]), f });
-  }
-  const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null);
-  const meanT0 = mean(groups.f0.map((q) => q.t));
-  const meanT1 = mean(groups.f1.map((q) => q.t));
-  const tone0 = mean(groups.f0.map((q) => q.tone));
-  const tone1 = mean(groups.f1.map((q) => q.tone));
-  // P(flip=1 | tint>=0.5) — Vorher 1,0, nachher ~0,5.
-  const hi = [...groups.f0, ...groups.f1].filter((q) => q.t >= 0.5);
-  const hiFlip = hi.length ? hi.filter((q) => groups.f1.includes(q)).length / hi.length : null;
-  let same = 0, pairs = 0;
-  for (let i = 0; i < pts.length; i++) {
-    let best = Infinity, bestJ = -1;
-    for (let j = 0; j < pts.length; j++) {
-      if (i === j) continue;
-      const dd = (pts[i].x - pts[j].x) ** 2 + (pts[i].z - pts[j].z) ** 2;
-      if (dd < best) { best = dd; bestJ = j; }
+/**
+ * Probe-Patch NUR im Page-Speicher: derselbe Frame rendert `flipU` als Rot,
+ * `vTint` als Gruen und 0,5 als Blau; Alpha-Test bleibt, alles ausser Gras
+ * wird ausgeblendet. So kommt die Klassifikation aus dem Shader selbst.
+ */
+async function renderFlipTintMask(page) {
+  return page.evaluate(() => {
+    const scene = window.__lf3d?.chest?.stage?.mesh?.parent;
+    let mesh = null;
+    scene?.traverse?.((o) => { if (!mesh && o?.name === "grass-mesh") mesh = o; });
+    if (!mesh) return { error: "kein grass-mesh" };
+    const mat = mesh.material;
+    const v = mat.vertexShader;
+    if (!v.includes("varying float vTint;") || !v.includes("gl_Position = projectionMatrix * viewMatrix * w;")) {
+      return { error: "Vertex-Anker fehlt" };
     }
-    if (bestJ < 0 || Math.sqrt(best) > 0.9) continue;
-    pairs++;
-    if (pts[i].v === pts[bestJ].v && pts[i].f === pts[bestJ].f) same++;
-  }
-  return {
-    instances_total: count,
-    near_instances: groups.f0.length + groups.f1.length,
-    flip0_near: groups.f0.length,
-    flip1_near: groups.f1.length,
-    tint_source: tint?.hasTintFn ? "grassTintHash" : "ph (vor Fix)",
-    mean_tint_flip0: meanT0 === null ? null : Math.round(meanT0 * 10000) / 10000,
-    mean_tint_flip1: meanT1 === null ? null : Math.round(meanT1 * 10000) / 10000,
-    mean_tone_flip0: tone0 === null ? null : Math.round(tone0 * 10000) / 10000,
-    mean_tone_flip1: tone1 === null ? null : Math.round(tone1 * 10000) / 10000,
-    tint_hi_flip_share: hiFlip === null ? null : Math.round(hiFlip * 10000) / 10000,
-    near_repeat: pairs ? Math.round((10000 * same) / pairs) / 10000 : null,
-    near_pairs: pairs,
-  };
+    mat.vertexShader = v
+      .replace("varying float vTint;", "varying float vTint;\n  varying float vFlip;")
+      .replace("gl_Position = projectionMatrix * viewMatrix * w;",
+        "vFlip = flipU;\n    gl_Position = projectionMatrix * viewMatrix * w;");
+    mat.fragmentShader = [
+      "varying vec2 vUv;",
+      "varying float vTint;",
+      "varying float vFlip;",
+      "uniform sampler2D uMap;",
+      "void main() {",
+      "  vec4 t = texture2D(uMap, vUv);",
+      "  if (t.a < 0.5) discard;",
+      "  gl_FragColor = vec4(vFlip, vTint, 0.5, 1.0);",
+      "}",
+    ].join("\n");
+    mat.needsUpdate = true;
+    // Nur die Gras-Gruppe sichtbar lassen (Hintergrund = Default-Clear schwarz).
+    let root = mesh;
+    while (root.parent && root.parent !== scene) root = root.parent;
+    const hidden = [];
+    for (const c of scene.children) {
+      if (c !== root && c.visible) { c.visible = false; hidden.push(c); }
+    }
+    window.__probeMask = { mat, origVert: v, hidden };
+    return { ok: true, hidden: hidden.length };
+  });
 }
 
-/** Luma/Masken: Gras-Pixel = Kanal-Differenz zum Leerbild >= 8. */
+async function restoreMask(page) {
+  return page.evaluate(() => {
+    const s = window.__probeMask;
+    if (!s) return { ok: false };
+    s.mat.vertexShader = s.origVert;
+    s.mat.needsUpdate = true;
+    for (const c of s.hidden) c.visible = true;
+    return { ok: true };
+  });
+}
+
+/**
+ * Luma/Maske. Gras-Pixel = Shader-Maskenpixel (Blau ~128), Flip = Rot-Kanal
+ * (0/255), Tint = Gruen-Kanal/255.
+ * `dluma_pct` (primaer) = gepaartes Verhaeltnis luma_real/luma_const(0,5) je
+ * Flip-Gruppe (raeumliche Beleuchtung/Ton kuerzen sich im Paar), `raw_pct`
+ * = roher Gruppen-Luma-Vergleich. Determinismus: max. Kanaldifferenz zweier
+ * Frames (ANGLE rundet 1/255).
+ */
 const PY = String.raw`
 import sys, json
 sys.path.insert(0, "/home/ai/games/.tools")
@@ -268,59 +289,64 @@ def load(path):
         px.append([(row[x * bpp], row[x * bpp + 1], row[x * bpp + 2]) for x in range(w)])
     return w, h, px
 
-def luma(px):
-    return [[0.299 * r + 0.587 * g + 0.114 * b for (r, g, b) in row] for row in px]
+files = sys.argv[1:5]   # full, full2, const, mask
+full, full2, const, mask = [load(p) for p in files]
+w, h = full[0], full[1]
 
-def mask_diff(img, bg, thr=8):
-    out = []
-    for y in range(len(img)):
-        row = []
-        for x in range(len(img[0])):
-            a, b = img[y][x], bg[y][x]
-            row.append(1 if max(abs(a[0]-b[0]), abs(a[1]-b[1]), abs(a[2]-b[2])) >= thr else 0)
-        out.append(row)
-    return out
+det_px, det_max = 0, 0
+for y in range(h):
+    a, b = full[2][y], full2[2][y]
+    for x in range(w):
+        m = max(abs(a[x][i] - b[x][i]) for i in range(3))
+        if m: det_px += 1
+        if m > det_max: det_max = m
 
-def mean_on(lum, mk):
-    s, n = 0.0, 0
-    for y in range(len(lum)):
-        ly, my = lum[y], mk[y]
-        for x in range(len(lum[0])):
-            if my[x]:
-                s += ly[x]; n += 1
-    return (s / n, n) if n else (None, 0)
+groups = {0: [], 1: []}
+tints = {0: [], 1: []}
+ratios = {0: [], 1: []}
+for y in range(h):
+    fr, cr, mr = full[2][y], const[2][y], mask[2][y]
+    for x in range(w):
+        r, g, b = mr[x]
+        if not (126 <= b <= 130) or not (r < 64 or r > 191):
+            continue
+        v = fr[x]
+        l = 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]
+        cv = cr[x]
+        cl = 0.299 * cv[0] + 0.587 * cv[1] + 0.114 * cv[2]
+        f = 1 if r > 127 else 0
+        groups[f].append(l)
+        tints[f].append(g / 255.0)
+        if cl >= 4.0:
+            ratios[f].append(l / cl)
 
-def var_on(lum, mk):
-    m, n = mean_on(lum, mk)
-    if not n: return (None, 0)
-    s = 0.0
-    for y in range(len(lum)):
-        ly, my = lum[y], mk[y]
-        for x in range(len(lum[0])):
-            if my[x]:
-                d = ly[x] - m; s += d * d
-    return (s / n, n)
+def mean(a): return sum(a) / len(a) if a else None
+def var(a):
+    m = mean(a)
+    return None if m is None else sum((v - m) ** 2 for v in a) / len(a)
 
-files = sys.argv[1:5]   # full, bg, g0, g1
-full, bg, g0, g1 = [load(p) for p in files]
-lf, lb, l0, l1 = luma(full[2]), luma(bg[2]), luma(g0[2]), luma(g1[2])
-mk_full = mask_diff(full[2], bg[2])
-mk0 = mask_diff(g0[2], bg[2])
-mk1 = mask_diff(g1[2], bg[2])
-mean_full, n_full = mean_on(lf, mk_full)
-var_full, _ = var_on(lf, mk_full)
-mean0, n0 = mean_on(l0, mk0)
-mean1, n1 = mean_on(l1, mk1)
-dl = None if (mean0 is None or mean1 is None or not mean0) else (mean1 - mean0) / mean0 * 100.0
+m0, m1 = mean(groups[0]), mean(groups[1])
+r0, r1 = mean(ratios[0]), mean(ratios[1])
+raw = None if not m0 or m1 is None else (m1 - m0) / m0 * 100.0
+corr = None if not r0 or r1 is None else (r1 / r0 - 1.0) * 100.0
 print(json.dumps({
-  "dluma_pct": None if dl is None else round(dl, 3),
-  "mean_luma_flip0": None if mean0 is None else round(mean0, 3),
-  "mean_luma_flip1": None if mean1 is None else round(mean1, 3),
-  "grass_px_flip0": n0,
-  "grass_px_flip1": n1,
-  "field_luma_mean": None if mean_full is None else round(mean_full, 3),
-  "field_luma_var": None if var_full is None else round(var_full, 3),
-  "grass_px_full": n_full,
+  "dluma_pct": None if corr is None else round(corr, 3),
+  "dluma_raw_pct": None if raw is None else round(raw, 3),
+  "tint_ratio_flip0": None if r0 is None else round(r0, 5),
+  "tint_ratio_flip1": None if r1 is None else round(r1, 5),
+  "ratio_px_flip0": len(ratios[0]),
+  "ratio_px_flip1": len(ratios[1]),
+  "mean_luma_flip0": None if m0 is None else round(m0, 3),
+  "mean_luma_flip1": None if m1 is None else round(m1, 3),
+  "grass_px_flip0": len(groups[0]),
+  "grass_px_flip1": len(groups[1]),
+  "mean_tint_flip0": None if not tints[0] else round(mean(tints[0]), 4),
+  "mean_tint_flip1": None if not tints[1] else round(mean(tints[1]), 4),
+  "field_luma_mean": None if not groups[0] + groups[1] else round(mean(groups[0] + groups[1]), 3),
+  "field_luma_var": None if not groups[0] + groups[1] else round(var(groups[0] + groups[1]), 3),
+  "mask_px_total": len(groups[0]) + len(groups[1]),
+  "det_diff_px": det_px,
+  "det_max_diff": det_max,
 }))
 `;
 
@@ -375,11 +401,11 @@ try {
       });
       const rec = { viewport: [vw, vh], run, scale };
       try {
-        await page.goto(`${BASE}/src/render3d/index.html${QUERY}`, { waitUntil: "load", timeout: 60000 });
+        await page.goto(`${BASE}/src/render3d/index.html${QUERY}`, { waitUntil: "load", timeout: 90000 });
         await page.evaluate((res) => window.__lf3d.setResolution(res[0], res[1]), [vw, vh]);
         await page.waitForFunction(
           () => (document.getElementById("lf3d-status")?.textContent ?? "").includes("enemies"),
-          { timeout: 45000 },
+          { timeout: 60000 },
         );
         await page.waitForFunction(() => {
           const info = window.__lf3d.sceneInfo();
@@ -408,21 +434,18 @@ try {
         const perf = await drawCalls(page);
         const inst = await sceneProbe(page);
         if (inst.error) throw new Error(`scene: ${inst.error}`);
-        const tint = await tintProbe(page);
-        if (tint.error) result.errors.push(`tintModul: ${tint.error}`);
-        const stats = instanceStats(inst, tint);
         rec.perf = perf;
-        rec.instances = stats;
+        rec.instances = inst;
 
         await freezeClock(page);
+        await hideStatus(page);
         await frames(page, 3);
 
         const base = `${PREFIX}-${vw}x${vh}-r${run}`;
         const fFull = resolve(EVIDENCE, LABEL, `${base}-full.png`);
         const fFull2 = resolve(EVIDENCE, LABEL, `${base}-full2.png`);
-        const fBg = resolve(EVIDENCE, LABEL, `${base}-empty.png`);
-        const fG0 = resolve(EVIDENCE, LABEL, `${base}-flip0.png`);
-        const fG1 = resolve(EVIDENCE, LABEL, `${base}-flip1.png`);
+        const fConst = resolve(EVIDENCE, LABEL, `${base}-const.png`);
+        const fMask = resolve(EVIDENCE, LABEL, `${base}-mask.png`);
         await page.screenshot({ path: fFull });
         await page.screenshot({ path: fFull2 });
         rec.determinism = {
@@ -430,43 +453,41 @@ try {
           sha_full2: sha(fFull2),
           identical: sha(fFull) === sha(fFull2),
         };
-        if (!rec.determinism.identical) result.errors.push(`Determinismus ${vw}r${run}: Frames nicht pixelgleich`);
+        // Gepaarte Kontrolle: derselbe Frame mit vTint = 0,5.
+        const patch = await setConstTint(page, true);
+        if (patch.error) throw new Error(`const-tint: ${patch.error}`);
+        await frames(page, 3);
+        await page.screenshot({ path: fConst });
+        await setConstTint(page, false);
 
-        // Gruppen-Masken aus dem Instanz-Hash, Nahband <= 10 m.
-        const mt = Array.from({ length: inst.count }, (_, i) => {
-          const x = inst.matrix[i * 16 + 12];
-          const z = inst.matrix[i * 16 + 14];
-          const near = Math.hypot(x - anchor.x, z - anchor.z) <= NEAR_BAND_M;
-          return { near, f: inst.ph[i] >= 0.5 ? 1 : 0 };
-        });
-        const none = mt.map(() => 0);
-        const g0 = mt.map((q) => (q.near && q.f === 0 ? 1 : 0));
-        const g1 = mt.map((q) => (q.near && q.f === 1 ? 1 : 0));
-        const vis = await showSubset(page, inst.matrix, none);
-        if (vis.error) throw new Error(`subset bg: ${vis.error}`);
-        await frames(page, 2);
-        await page.screenshot({ path: fBg });
-        await showSubset(page, inst.matrix, g0);
-        await frames(page, 2);
-        await page.screenshot({ path: fG0 });
-        await showSubset(page, inst.matrix, g1);
-        await frames(page, 2);
-        await page.screenshot({ path: fG1 });
+        const mask = await renderFlipTintMask(page);
+        if (mask.error) throw new Error(`maske: ${mask.error}`);
+        await frames(page, 3);
+        await page.screenshot({ path: fMask });
+        // Kein Restore: Seite wird gleich geschlossen; ein Teil-Restore (Vertex
+        // original, Fragment noch Maske) wuerde nur einen Link-Fehler loggen.
 
-        rec.pixels = pixelMetrics([fFull, fBg, fG0, fG1]);
+        rec.pixels = pixelMetrics([fFull, fFull2, fConst, fMask]);
+        rec.determinism.max_diff = rec.pixels.det_max_diff;
+        rec.determinism.diff_px = rec.pixels.det_diff_px;
+        if (!rec.determinism.identical && rec.pixels.det_max_diff > 1) {
+          result.errors.push(`Determinismus ${vw}r${run}: max. Kanaldifferenz ${rec.pixels.det_max_diff}`);
+        }
         const cropFile = resolve(EVIDENCE, LABEL, `${base}-crop${scale}x.png`);
         crop(fFull, cropFile, vw, scale);
         rec.crop = cropFile;
-        rec.files = { full: fFull, empty: fBg, flip0: fG0, flip1: fG1, crop: cropFile };
+        rec.files = { full: fFull, full2: fFull2, const: fConst, mask: fMask, crop: cropFile };
 
         writeFileSync(resolve(EVIDENCE, LABEL, `${base}.json`), JSON.stringify(rec, null, 2));
         copyFileSync(fFull, resolve(EVIDENCE, `${base}-full.png`));
+        copyFileSync(fMask, resolve(EVIDENCE, `${base}-mask.png`));
         copyFileSync(cropFile, resolve(EVIDENCE, `${base}-crop${scale}x.png`));
         result.views.push(rec);
-        console.log(`${base}: dluma=${rec.pixels.dluma_pct}% (f0 ${rec.pixels.mean_luma_flip0} / f1 ${rec.pixels.mean_luma_flip1}, ` +
-          `n ${rec.pixels.grass_px_flip0}/${rec.pixels.grass_px_flip1}) ` +
-          `tint ${stats.mean_tint_flip0}/${stats.mean_tint_flip1} hiFlip=${stats.tint_hi_flip_share} ` +
-          `near_repeat=${stats.near_repeat} calls=${perf.calls} det=${rec.determinism.identical}`);
+        console.log(`${base}: dluma=${rec.pixels.dluma_pct}% (raw ${rec.pixels.dluma_raw_pct}%, ` +
+          `ratio ${rec.pixels.tint_ratio_flip0}/${rec.pixels.tint_ratio_flip1}) ` +
+          `tint ${rec.pixels.mean_tint_flip0}/${rec.pixels.mean_tint_flip1} ` +
+          `near_repeat=${inst.near_repeat_variant} calls=${perf.calls} ` +
+          `det=${rec.determinism.identical}(${rec.pixels.det_diff_px}px max ${rec.pixels.det_max_diff})`);
       } catch (err) {
         result.errors.push(`${vw}r${run}: ${err}`);
         console.log(`${vw}r${run} FEHLER: ${err}`);
@@ -492,9 +513,9 @@ console.log(JSON.stringify({
     run: v.run,
     dluma_pct: v.pixels?.dluma_pct,
     field_luma_var: v.pixels?.field_luma_var,
-    tint_flip0: v.instances?.mean_tint_flip0,
-    tint_flip1: v.instances?.mean_tint_flip1,
-    near_repeat: v.instances?.near_repeat,
+    tint_flip0: v.pixels?.mean_tint_flip0,
+    tint_flip1: v.pixels?.mean_tint_flip1,
+    near_repeat: v.instances?.near_repeat_variant,
     calls: v.perf?.calls,
     determinism: v.determinism?.identical,
   })),
