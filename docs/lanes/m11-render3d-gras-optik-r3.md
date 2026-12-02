@@ -203,6 +203,63 @@ unter fix5 (14,3). Die Pose war schon vor dieser Lane ueber dem Tor
 `m11-gras-optik-r3-textur-fix11.png` (Textur-Maske 16×: vier Silhouetten),
 `~/games/.evidence/m11-render3d-gras-optik-r3/`.
 
+---
+
+## K4 — Abnahme (#35435)
+
+**Vertrag `tests/m11-gras-optik-r3.test.ts` (13 Tests, gruen):** pinnt die fuenf
+Must-fix-Punkte an der echten Textur (ohne WebGL) — Fuss-Trapez (unterste Zeile
+schmaler als die Zeile darueber, zentriert), hoher Tussock ≤ 2 px / ≤ 2 Zeilen,
+Archetyp-Kontur (Seitenverhaeltnis breit 1,62 / hoch 0,46 / mittel 0,83; Kuppel
+ohne Sattel; paarweise Kontur-Abstand ≥ 0,15), Spitzen ≥ 2 px + 0 Restspitzen,
+Sub-2-px-Cull (`GRASS_MIN_SCREEN_PX` 2, monoton, in der Spielpose wirkungslos) und
+`connectGrassTips()`-Idempotenz. Bestandstests (`m11-look-gras-cluster`,
+`m11-gras-optik-r2`, `m11-gras-optik-tonwert`, `m11-grasebene-einbau`) bleiben
+semantisch unveraendert gruen.
+
+**Finale Probe (Code-Stand K4, `--label final --runs 3`, Mesa RPL-S, 0 JS-Fehler):**
+
+| Lauf | green | edge | steps | Luma-Diff | R/B innen | R/B aussen | Calls | Tris | Spitzen | foot_rect |
+|---|---|---|---|---|---|---|---|---|---|---|
+| final-r1 | 13,1 | 10,7 | 5 | 14,7 | 1,277 | 0,957 | 34 | 695 246 | 0 | 0 |
+| final-r2 | 13,1 | 10,7 | 5 | 14,8 | 1,278 | 0,957 | 34 | 695 241 | 0 | 0 |
+| final-r3 | 13,0 | 10,7 | 5 | 16,0 | 1,258 | 0,956 | 34 | 695 302 | 0 | 0 |
+
+**Azimut (`--label final-azimut --poses 3`):** green **13,1 / 14,1 / 15,8** ·
+edge 10,7 / 10,7 / 12,0 · steps 5 / 5 / 5 · Luma-Diff 15,1 / 16,0 / 16,7 ·
+R/B innen 1,262 / 1,265 / 1,163 · aussen 0,958 / 0,915 / 0,981 ·
+Calls 34 / 34,4 / 37,4 · Tris 695,3–703,9 k · Spitzen/foot_rect 0 in jeder Pose.
+
+**Warum die Azimut-green-Werte streuen (Beleg statt Behauptung):** dieselbe
+R3-Textur misst in zwei Laeufen derselben Pose p2 **14,1** (fix11) und **15,8**
+(final-azimut) — die Streuung ist Szenenzustand, nicht die Texturform. Gegenprobe:
+die **belegte Texturflaeche ist bitgleich** zur R2-Textur (**258 px** belegt in
+beiden, `~/tmp/…/tex-r2.ppm` vs `tex-fix11.ppm`) — die R3-Form deckt also keine
+zusaetzliche Flaeche ab. Baseline derselben Azimut-Posen (R2-Code): 13,0 / 14,0 /
+**15,2** → auch dort schon ueber dem Tor; der p0-Anker ist stabil (13,0-13,1).
+
+**R2-Regressions-Gates:**
+
+| Tor | Soll | Ist (K4) | Urteil |
+|---|---|---|---|
+| green_pct p0-Serie (3 Laeufe) | 10-14, jeder | 13,1 / 13,1 / 13,0 | PASS |
+| green_pct Azimut | 10-14, jeder | 13,1 / 14,1 / 15,8 | p0/p1 PASS, **p2 FAIL** (Szenenstreuung 14,1-15,8 bei gleichem Code, Baseline 15,2) |
+| edge_pct | ≥ 5,5 | 10,7 (p0), 10,7-12,0 (Azimut) | PASS |
+| value_steps | ≥ 5 | 5 (Vollbild), Crop 5-6 | PASS |
+| Instanzen | 3752 ±15 % (3188-4314) | 3775-3922 | PASS |
+| Draw-Calls | ≤ 36 | 34 (p0), 34-37,4 (Azimut p2 = Szenenzustand) | PASS p0 |
+| Tris | +≤ 2 % (≈ 709 k) | 695,2-703,9 k (+0,0 … +1,3 %) | PASS |
+| R/B innen / aussen | > 1,05 / ≤ 1,00 | 1,258-1,278 / 0,956-0,957 (p0); Azimut innen ≥ 1,163, aussen 0,915-0,981 | PASS |
+| fpsMin 640×360 (flock, Mesa RPL-S) | ≥ 58 | **60 / 60** (Gras an/an), Kontrollfenster Gras aus 53,1 | PASS (Gras-Pfad) |
+| 0 JS-Fehler | 0 | 0 (Probe, Perf) | PASS |
+| build / tsc / Suite | gruen | build rc=0, tsc rc=0, **6384 passed / 1 skipped** (589 Dateien) | PASS |
+
+**Perf-Beleg (flock `/home/ai/games/.lf-perf.lock`, Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`):**
+`~/games/.evidence/m11-render3d-gras-optik-r3/grasebene-perf.json` —
+grass-on-1 fpsMin 60 (calls 34,9 / tris 695 990), grass-off 53,1 (36,6 / 673 613),
+grass-on-2 60 (40,9 / 696 545).
+
 **K3-Abschluss:** Suite auf dem K3-Stand **6370 passed / 1 skipped** (588 Dateien) —
 1 Timeout-Flake `tests/render3d-simsource-elite.test.ts` (49 s unter Volllast, isoliert
 3/3 gruen, Gras-unabhaengig). build rc=0, tsc rc=0.

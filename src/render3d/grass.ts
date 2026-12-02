@@ -309,8 +309,44 @@ export function grassTuftScreenHeightPx(
 }
 
 /**
- * 16x16-Halm-Textur als RGBA-Puffer (weiß + Alpha). 7 Halme, 1 px breit, mit
- * Neigung und dünner werdender Spitze — wie `grassTexture()` im Lookdev.
+ * R3-Formtabelle (Test-Vertrag): je Textur-Variante die Silhouette der Familie.
+ *
+ * R2: DREI Archetypen (breiter Horst / hoher Tussock / mittlerer Horst) plus
+ * eine zweite Textur fuer den mittleren Archetyp. `grassArchetypeAt` waehlt die
+ * Familie patchweise (s. update).
+ * R3/1+2 (AD-Must-fix): Fuss je Familie EXPLIZIT (`footW`/`footRows`), Trapez.
+ * R3/3 (AD-Must-fix): KONTUR statt Skalierung — Halme sind einzelne FAEDEN mit
+ * Wurzel im Fuss und Ziel oben (`spread`, `dome`): 0 breit = Randfaeden kippen
+ * oben WAAGERECHT (gewoelbt), 1 hoch = schmal/zackig (faserig), 2/3 mittel =
+ * runde Kuppel (Mitte hoeher als die Randfaeden).
+ */
+export interface GrassForm {
+  /** Fussbreite in Texeln (unterste Zeile verliert die Eckpixel = Trapez). */
+  footW: number;
+  /** Fusszeilen (AD: hoher Tussock max. 1-2). */
+  footRows: number;
+  blades: number;
+  hMin: number;
+  hMax: number;
+  /** Halmbreite oberhalb des Koerpers (>= 2 = keine 1-px-Spitzen). */
+  width: number;
+  /** Gespreizte Breite der Spitzen um die Fussmitte (px). */
+  spread: number;
+  /** 1 = Kuppel (Mitte hoch, Raender tief), 0 = freie Hoehen. */
+  dome: number;
+  /** Waagerechte Spitzen-Umkippung der Randfaeden (px). */
+  tipRun: number;
+}
+
+export const GRASS_FORMS: readonly GrassForm[] = [
+  { footW: 6, footRows: 2, blades: 4, hMin: 6, hMax: 8, width: 2, spread: 9, dome: 0, tipRun: 2 },
+  { footW: 2, footRows: 2, blades: 4, hMin: 12, hMax: 15, width: 2, spread: 4, dome: 0, tipRun: 0 },
+  { footW: 5, footRows: 2, blades: 5, hMin: 8, hMax: 12, width: 2, spread: 8, dome: 1, tipRun: 0 },
+  { footW: 3, footRows: 2, blades: 4, hMin: 9, hMax: 12, width: 2, spread: 8, dome: 1, tipRun: 0 },
+];
+
+/**
+ * 16x16-Halm-Textur als RGBA-Puffer (weiß + Alpha), 4 Varianten à 16 px.
  * Determinismus: gleicher Seed ⇒ gleiche Pixel (Test).
  */
 export function buildGrassTextureData(seed: number): Uint8Array {
@@ -319,24 +355,7 @@ export function buildGrassTextureData(seed: number): Uint8Array {
   const data = new Uint8Array(W * n * 4);
   const rng = grassRng(seed);
   const r = (a: number, b: number) => a + Math.floor(rng() * (b - a + 1));
-  // R2: DREI Silhouetten-Archetypen (breiter Horst / hoher Tussock / mittlerer
-  // Horst) plus eine zweite Textur fuer den mittleren Archetyp. Welche Familie
-  // eine Flaeche zeigt, entscheidet `grassArchetypeAt` (patchweise, s. update) —
-  // vorher wechselten die Formen instanzweise und lasen als Punktmuster.
-  //
-  // R3/1+2 (AD-Must-fix): Fuss je Familie EXPLIZIT (`footW`/`footRows`), Trapez.
-  // R3/3 (AD-Must-fix): KONTUR statt Skalierung — Halme sind jetzt einzelne
-  // FAEDEN mit eigenem Startpunkt im Fuss und eigenem Zielpunkt oben
-  // (`spread`, `dome`). Vorher wuerfelten alle Halme im selben x-Band und
-  // verschmolzen zu einem Finger-Block: 0 breit = Randhalme kippen oben
-  // WAAGERECHT (gewoelbt), 1 hoch = schmal und zackig/faserig, 2/3 mittel =
-  // runde Kuppel (Mitte hoeher als die Randhalme).
-  const FORM = [
-    { footW: 6, footRows: 2, blades: 4, hMin: 6, hMax: 8, width: 2, spread: 9, dome: 0, tipRun: 2 },
-    { footW: 2, footRows: 2, blades: 4, hMin: 12, hMax: 15, width: 2, spread: 4, dome: 0, tipRun: 0 },
-    { footW: 5, footRows: 2, blades: 5, hMin: 8, hMax: 12, width: 2, spread: 8, dome: 1, tipRun: 0 },
-    { footW: 3, footRows: 2, blades: 4, hMin: 9, hMax: 12, width: 2, spread: 8, dome: 1, tipRun: 0 },
-  ];
+  const FORM = GRASS_FORMS;
   for (let v = 0; v < GRASS_VARIANTS; v++) {
     const f = FORM[v];
     // Der Faecher braucht Platz: Kachelbreite = Fuss-Basis + Spreizung + Spitze.

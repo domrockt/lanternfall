@@ -58538,25 +58538,36 @@
       "id": 35434,
       "title": "m11-render3d-gras-optik-r3 K3: Kontur-Archetypen + Spitzen/Tuft-Culling",
       "description": "AD-Must-fix 3+4+5: Archetyp-KONTUR statt -Skalierung (breit = waagerecht/gewoelbt, hoch = schmal/faserig, mittel = rund), Halmspitzen >=2 px und mit dem Koerper verbunden, Sub-2-px-Tufts cullen. Abnahme: single_px_spikes sinkt messbar, R2-Regressions-Gates gruen, Tests gruen, 1 Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T04:28:53Z",
           "by": "build",
           "text": "todo → doing: K3 angenommen: Archetyp-Kontur (breit gewoelbt/hoch faserig/mittel rund) + Spitzen >=2 px + Sub-2-px-Cull."
+        },
+        {
+          "at": "2026-12-02T04:55:49Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: Kontur-Archetypen + 2-px-Spitzen + Cull; single_px_spikes 14->0, green 13,1 (p0) / 13,1-14,1 (Azimut), foot_rect 0. Commit c5f4bae85."
         }
       ],
       "created": "2026-12-02T04:01:02Z",
-      "updated": "2026-12-02T04:28:53Z"
+      "updated": "2026-12-02T04:55:49Z"
     },
     {
       "id": 35435,
       "title": "m11-render3d-gras-optik-r3 K4: Abnahme (3 Azimut, AD >= 4,0, Tests, .lane-done)",
       "description": "Probe 3 Laeufe p0 + 2 Azimut; AD-Bewertung von 3 Azimut-Crops + 1 Nahband-Crop gegen die 5 Must-fix-Punkte, Note >= 4,0/5. Test tests/m11-gras-optik-r3.test.ts pinnt Fuss-Trapez, Tussock-Hoehe, Archetyp-Kontur, Spitzen-Bindung. Regressions-Gates (green/edge/steps/Instanzen/Calls/Tris/fpsMin>=58, 0 JS-Fehler) belegen; tsc/build/Suite gruen; .lane-done mit Abnahmetabelle.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T04:55:49Z",
+          "by": "build",
+          "text": "todo → doing: K4 angenommen: Test-Pins + finale Probe (p0 3 + Azimut 3) + fpsMin (flock) + AD-Abnahme + .lane-done."
+        }
+      ],
       "created": "2026-12-02T04:01:02Z",
-      "updated": "2026-12-02T04:01:02Z"
+      "updated": "2026-12-02T04:55:49Z"
     }
   ]
 }
