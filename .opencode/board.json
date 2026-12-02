@@ -57117,27 +57117,38 @@
       "id": 35111,
       "title": "m11-look-toon-lichtbaender-rest K1: post.ts Resthebel — harte Bandkanten + Laternenfarbe",
       "description": "Abnahme: Bloom/DoF in post.ts so begrenzt, dass die Bandkanten messbar schärfer werden (Kantenbreite vorher/nachher, Zahl + Datei:Zeile); Pool-Farbe liest Laterne statt Feuer (Hue/Sättigung gegen Lookdev Stufe 2); warm_pct bleibt 4-12; Draw-Calls <= Vorher+2; 0 JS-Fehler; max 3 Tuning-Runden mit Zwischenstand-Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T02:24:31Z",
+          "by": "build",
+          "text": "doing → review: post.ts Resthebel: BAND_EDGE_KEEP 0,20 + POOL_CHROMA_DESAT 0,27; warm 8,3-10,8, Pool-Sat 75,6->64,3 % (Ziel 56,4), Draw +0, 0 JS-Fehler, 21/21 Lane-Tests; Commit 29f59b7ae"
+        }
+      ],
       "created": "2026-12-02T02:06:32Z",
-      "updated": "2026-12-02T02:06:32Z"
+      "updated": "2026-12-02T02:24:31Z"
     },
     {
       "id": 35112,
       "title": "m11-look-toon-lichtbaender-rest K2: Vorher/Nachher-Belege 1280+640 + lookmetrics + Doku",
       "description": "Abnahme: Shots 1280x720 und 640x360 aus Spielerperspektive, lookmetrics-JSON in ~/games/.evidence/m11-look-toon-lichtbaender-rest/, Kantenbreite/Pool-Farbe/warm_pct/luma/focal_ratio/drawCalls als Zahlen in docs/lanes/m11-look-toon-lichtbaender-rest.md; 0 JS-Fehler belegt.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T02:23:41Z",
           "by": "build",
           "text": "todo → doing: Shots 1280+640 + lookmetrics + Kontaktbogen erzeugt, Doku-Zahlen werden eingetragen"
+        },
+        {
+          "at": "2026-12-02T02:24:31Z",
+          "by": "build",
+          "text": "doing → review: Belege 1280+640 in ~/games/.evidence/m11-look-toon-lichtbaender-rest/, Kontaktbogen shots/abnahme/m11-look-toon-lichtbaender-rest-vergleich.png, Zahlen in der Doku; build rc=0, 21/21; Commit 8f6cce1b4"
         }
       ],
       "created": "2026-12-02T02:06:32Z",
-      "updated": "2026-12-02T02:23:41Z"
+      "updated": "2026-12-02T02:24:31Z"
     },
     {
       "id": 35113,
