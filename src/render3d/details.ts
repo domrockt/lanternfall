@@ -766,10 +766,15 @@ export function decalSeamEdge(neighborAlphas: readonly number[]): boolean {
   return neighborAlphas.some((a) => a < 0.5);
 }
 
-/** Reiner JS-Spiegel der 2-Stufen-Dither: Stufe aus der Parität der
- *  Sprite-Texel-Indizes (uv-fix, deterministisch, ohne Zeit). */
-export function decalSeamTone(texelU: number, texelV: number): number {
-  const chk = (Math.floor(texelU) + Math.floor(texelV)) % 2;
+/** Reiner JS-Spiegel der Saum-Maske: Fragment mit Teil-Deckung (< 0,98). */
+export function decalSeamMask(alpha: number): boolean {
+  return alpha < DECAL_SEAM_COV_T;
+}
+
+/** Reiner JS-Spiegel der 2-Stufen-Dither: Stufe aus der Pixelparität
+ *  (gl_FragCoord, screen-fix — deterministisch, ohne Zeit). */
+export function decalSeamTone(px: number, py: number): number {
+  const chk = (Math.floor(px) + Math.floor(py)) % 2;
   return chk === 0 ? DECAL_SEAM_TONE_A : DECAL_SEAM_TONE_B;
 }
 
@@ -793,11 +798,11 @@ export function markDecalSeamAlpha(
   width: number,
   cellW: number,
   cellH: number,
-  spriteCount: number,
+  sprites: readonly number[],
 ): number {
   const src = Uint8Array.from(data);
   let marked = 0;
-  for (let s = 0; s < spriteCount; s++) {
+  for (const s of sprites) {
     const ox = s * cellW;
     for (let y = 0; y < cellH; y++) {
       for (let x = 0; x < cellW; x++) {
@@ -1447,10 +1452,18 @@ export class DetailLayer {
   constructor() {
     this.mood = makeMoodUniforms();
     const atlas = makeSpriteAtlas();
-    // K1 (m11-render3d-decal-kante-streuung): Rand-Texel im Alpha markieren,
-    // bevor die Textur (und ihre Mip-Kette) entsteht — der Shader erkennt den
-    // Saum dann an c.a statt mit vier Nachbar-Taps.
-    markDecalSeamAlpha(atlas.data, atlas.width, atlas.cell, atlas.cell, atlas.count);
+    // K1 (m11-render3d-decal-kante-streuung): Rand-Texel der FLACHEN Decals im
+    // Alpha markieren, bevor die Textur (und ihre Mip-Kette) entsteht — der
+    // Shader erkennt den Saum dann an c.a statt mit Nachbar-Taps. Nur die
+    // flachen Rezepte: Glow (5) speist die additiven Irrlichter, Gras/Schilf/
+    // Pilzlicht (0/3/6) sind aufrecht und bleiben unberuehrt.
+    markDecalSeamAlpha(
+      atlas.data,
+      atlas.width,
+      atlas.cell,
+      atlas.cell,
+      MOOR_DETAILS.details.filter((r) => !r.upright).map((r) => r.sprite),
+    );
     const atlasTex = new THREE.DataTexture(
       atlas.data, atlas.width, atlas.height, THREE.RGBAFormat, THREE.UnsignedByteType,
     );
