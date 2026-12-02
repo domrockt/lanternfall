@@ -194,5 +194,58 @@ C. (nachbessern) Dichte-Lesbarkeit + 8 Varianten; D bleibt Zielbild-Lücke
    (Nachtfarbe der Halme) — nicht in dieser Lane, weil sie die R/B-Tore berührt.
 E. GIF-Beleg Kameralauf fehlt weiterhin (in dieser Lane nur PNGs).
 
+---
+
+## K5 — AD-Must-fix A/B/C (#35217)
+
+`src/render3d/grass.ts` (weiterhin nur diese Datei):
+
+- **A Fuß:** `footRows = max(1, round(hMin*0,18))` statt fix 3 Zeilen; Breite nur
+  `baseW+1`/`baseW` (1-px-Stufe); G 0,14 … 0,22; Halme beginnen an der Fußzeile
+  (kein Loch). `GRASS_FOOT_DARK 0,68 → 0,76`, `GRASS_FOOT_BAND [0,06,0,26] →
+  [0,12,0,30]`.
+- **B Archetyp-Skalierung:** `makeTuft(x,z,rng,arch)`; Familien-Faktor auf die
+  **unveränderte Basisverteilung** (0,9–1,9): breiter Horst ×1,12–1,22, hoher
+  Tussock ×0,82–0,90, mittlerer Horst ×0,98–1,04; `scaleY`-Streuung 0,8–1,3
+  wie vorher. (Erster Versuch: Familien *ersetzten* die Verteilung → Grasfläche
+  schrumpfte, green fiel auf 6,8–7,0; deshalb Faktor statt Ersatz.)
+- **C Dichte:** bei 4–8-m-Maske/Archetypen belassen (CLUMP_MAX 22/Radius 0,9
+  wurde getestet und wieder verworfen: Überlappung senkte green auf 8,7 bei
+  gleicher Instanzzahl — Beleg fix5; Rückbau in fix6).
+- **Luma:** `GRASS_LANTERN_GAIN 2,1 → 2,2` (nur Torhaltung; kein Amber-/
+  Spitzen-Weg — R/B bleibt der Warmton-Beleg).
+
+**Messung final (fix8, 640×360, Mesa RPL-S, 0 JS-Fehler, Instanzen 3775):**
+
+| Lauf | green | edge | steps | Luma-Diff | R/B innen | R/B aussen | Calls | Tris |
+|---|---|---|---|---|---|---|---|---|
+| fix8-r1 | 10,6 | 7,7 | 6 | 12,4 | 1,455 | 0,993 | 34 | 695 302 |
+| fix8-r2 | 10,7 | 7,7 | 6 | 12,1 | 1,451 | 0,988 | 34 | 695 246 |
+| fix8-r3 | 10,7 | 7,7 | 6 | 11,9 | 1,447 | 0,990 | 34 | 695 246 |
+
+**Azimut2 (3 Posen):** green **10,7 / 11,5 / 12,8** · edge 7,7 / 7,0 / 8,5 ·
+Luma-Diff 12,2 / 8,6 / 11,4 · R/B innen 1,451 / 1,234 / 1,258 · aussen
+0,988 / 1,018 / 1,035 · Calls 34 / 34,6 / 37,4 (p2 = Szenenzustand, Gras-aus
+36,9 im Perf-A/B) · Tris 695,2–697,9 k (+0,0 … +0,4 %).
+
+**fpsMin 640×360** (flock, Mesa RPL-S): **60 / 58,4 / 60** (Gras an/aus/an) —
+Tor ≥ 58 PASS. **build rc=0, tsc rc=0, Vollsuite 6310 passed / 1 skipped.**
+
+**Iterations-Tabelle (ehrlich, je 3 Läufe p0):**
+
+| Stand | Änderung | green | Luma-Diff | R/B innen/aussen | Urteil |
+|---|---|---|---|---|---|
+| fix3 (= K2) | Warmton + Maske + Gradient | 10,1 | 12,8–15,5 | 1,50–1,56 / 0,98–0,99 | K2-Tore PASS |
+| fix4 | + A/B/C | 6,8–7,0 | 9,5–10,7 | 1,37–1,44 / 0,97–0,98 | **green gerissen** (Familien ersetzten Größenverteilung) |
+| fix5 | Familien-Skala größer | 8,7–8,8 | 11,5–11,6 | 1,47 / 0,99 | green weiter zu niedrig |
+| fix6 | C (Dichte) zurückgebaut | 8,6–8,8 | 11,4–12,8 | 1,47–1,49 / 0,99 | C war nicht die Ursache |
+| fix7 | Familien-FAKTOR auf Basisverteilung | 9,6–9,7 | 10,6–11,6 | 1,44–1,45 / 0,99 | fast; Fläche noch −5 % |
+| fix8 | Basis 0,9–1,9 + GAIN 2,2 | **10,6–10,7** | 11,9–12,4 | 1,45 / 0,99 | Tore gehalten |
+
+**Belege:** `shots/abnahme/m11-gras-optik-r2-fix8-*`,
+`m11-gras-optik-r2-azimut2-*`, `~/games/.evidence/m11-render3d-gras-optik-r2/`
+(inkl. Zwischenstände fix4–fix7).
+
+
 
 
