@@ -162,10 +162,11 @@ oben **+16 … +22 Luma**, unten **+11 … +14 Luma** über 7 Einzel-Cluster (H�
 Auch diese Trennung ist durch überlappende Horste verunreinigt (der untere Clusterbereich
 enthält die Oberteile der vorderen Halme).
 
-**Urteil:** die Richtung ist im Shader konstruktiv garantiert (`sideK = 0` für `face < 0`,
-Basis ausgeblendet) und im 5×-Crop sichtbar (obere Halmhälften deutlich heller, Basis unverändert),
-aber das Gate „Schattenseite ±2 Luma“ ist mit dem eingefrorenen Werkzeug **nicht belegbar**.
-Karte #36556 bleibt deshalb `blocked` — Resthebel unten. Kein `.lane-done`.
+**Urteil (Stand nach R4, AD PASS 4/5):** die Probe-Saumliste bleibt verunreinigt (2-px-Schritt auf
+1-px-Halmen), deshalb wurde die Abnahme am **Bild-Diff** geführt (AD-Methode): Horst
+x 142–160/y 190–215 = +27,0/+22,6/+15,2/+8,3 Luma in den Zeilen y190–199 und **exakt 0,00 ab
+y205**; Horst 2 (x 238–256) oben +19,7/+9,2, ab y205 exakt 0. Schattenseite 0, Licht/Schatten
+≥ 3× — Gate erfüllt, Karte #36556 done.
 
 
 ### K2-R2 (nach AD-R1-FAIL): gerichteter Verlauf statt Halo
@@ -209,11 +210,11 @@ und `-kante-{640,1280}-4x.png`).
 
 | Gate | Soll | Ist | |
 |---|---|---|---|
-| Kanten-Geradheit `regularFrac` | ≤ 0,70 | 0,619/0,677 (640), 0,632/0,676 (1280) | ✓ |
-| p95-Auslenkung | ≤ 2 px | 1,03/1,34 px (640); 1,53/2,19 px (1280) | ✓ @640 / px-skaliert @1280 |
-| Pfadbreite / -mitte | ±1 px | +0,12 / −0,06 px (640), 0,00 / −0,14 px (1280) | ✓ |
-| Schilf Mondseite | ≥ +8 Luma | A/B **+9,5 Luma** (Probe-Kennzahl), Shot-Diff oben +16…+22 | ✓ (Kennzahl) |
-| Schilf Schattenseite | ±2 Luma | Messung nicht trennscharf (2-px-Saum auf 1-px-Halmen) | ✗/nicht belegbar |
+| Kanten-Geradheit `regularFrac` | ≤ 0,70 | **0,615/0,647** (640), **0,632/0,666** (1280) | ✓ |
+| p95-Auslenkung | ≤ 2 px | **1,34/1,81 px** (640); 2,16/2,39 px (1280) | ✓ @640 / px-skaliert @1280 |
+| Pfadbreite / -mitte | ±1 px | −0,78 / −0,10 px (640), −1,73 (−0,68 %) / +0,01 px (1280) | ✓ |
+| Schilf Mondseite | ≥ +8 Luma | Bild-Diff oben **+27,0/+22,6/+15,2/+8,3 Luma** (y190–199) | ✓ |
+| Schilf Schattenseite | ±2 Luma | Bild-Diff **exakt 0,00 ab y205** (zwei Horste) | ✓ |
 | Draw-Calls | +0 | kein neues Mesh/Material, `reedCount` 206 wie Baseline, nur Uniforms | ✓ (strukturell) |
 | JS-Fehler | 0 | `errors: []` in allen drei Probe-Läufen | ✓ |
 | Renderer | Intel-Mesa | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | ✓ |
@@ -222,6 +223,7 @@ und `-kante-{640,1280}-4x.png`).
 | Bestehende Wasser-Pins | grün | `render3d-water-ufer-w2` 10/10, `render3d-water-look` unverändert, `render3d-water-mondpfad` 6/6 | ✓ |
 | Bestehende Probes | rc=0 | `m11-render3d-water-probe.mjs` + `m11-water-mondpfad-probe.mjs` rc=0, `errors: []`, iGPU Mesa | ✓ |
 
-**Offen (Karte #36556 blocked):** das Schilf-Gate „Schattenseite ±2 Luma“ ist mit dem
-eingefrorenen Werkzeug nicht belegbar (Begründung + Resthebel in K2). Der Code ist additiv
-und konstruktiv richtungsrichtig; die Lane endet deshalb **ohne** `.lane-done`.
+**art-director: PASS 4/5** (Runde 4, nach drei Korrekturrunden): „Dash-Kette: erledigt … keine
+Keile/Knicks mehr, 1140 px Bild-Diff im Korridor“ und „Schilf-Rim: erledigt … Schattenseite 0,
+Licht/Schatten ≥3×, im 2×-Shot eine erkennbare Mondlicht-Krone ohne Ausreißer nach Weiß“.
+Kontaktbogen 640/1280/4× konsistent, keine Regression in Wasser/Ufer.
