@@ -150,3 +150,76 @@ die Map nur von `stepLanternOrbits` über die Waffe selbst, also kein Spielverha
 ohne Orb-Waffe; lantern-Build behält genau 1 Eintrag und der Licht-Timer überlebt
 die Wechsel; `soul_beacon` zählt als Orb-Waffe, `thorn_storm` nicht.
 Paritäts-Diff (K4) bleibt leer: die Änderung berührt nur die Map, nicht den Tick.
+
+---
+
+## K4 Nachmessung, Paritäts-Diff, Abnahme
+
+**Werkzeug-Detail (wichtig für Nachläufer):** Der 3D-Entry liegt im Build unter
+`/render3d/index.html` (`vite.config.ts` zweiter Pass). `/?sim=bind…` bootet die
+Phaser-Titelszene. Die eingefrorene Probe (`m11-winter-aura-probe.mjs`, Browser-Teil)
+nutzt `/` — ihre Browser-Zahlen (fpsMin 59,84 / 59,80) sind deshalb **ungültig**
+(Titelszene, keine Sim). Die gültigen Browser-Zahlen wurden mit demselben Aufbau auf
+`/render3d/?sim=bind&combat=player&res=640` gemessen (temporäres Werkzeug
+`~/games/tmp-winter-parity/browser3d.mjs`, kein Deliverable; Belege
+`~/games/.evidence/m11-render3d-winter-aura-paritaet/browser3d-*.json`).
+Die Sim-Zahlen der Probe (Node-Teil) sind davon unberührt und gültig.
+
+### Paritäts-Diff (Start-Build kael/flail, Seed 90210, 360 s, echter Spielerpfad)
+
+| Zähler | K0 (`0fb767430`) | K4 | Diff |
+|---|---|---|---|
+| Kills | 152 | **152** | 0 |
+| Bosse besiegt | 0 | **0** | 0 |
+| Truhen gespawnt/geöffnet | 0/0 | **0/0** | 0 |
+| Level / XP | 11 / 14 | **11 / 14** | 0 |
+| Zustands-Hash (1-s-Raster, Position/HP/Slow/Freeze) | `3790831381` | **`3790831381`** | 0 |
+| `playerOrbState.size` | 2 | **0** | −2 (K3-Hygiene, kein Spielzustand) |
+
+Belege: `~/games/.evidence/…/parity-vorher.json` / `parity-nachher.json`
+(K0-Code per `git checkout 0fb767430 -- src/render3d/simSource.ts` gemessen, danach
+zurückgesetzt). Der Diff ist leer — nur die Map-Größe ändert sich wie beabsichtigt.
+
+### Browser (3D-Entry, 640×360, `res=640`, 180 s, unter `flock`)
+
+| Messgröße | K0-Code | K4 (finaler Build) | Gate |
+|---|---|---|---|
+| `fpsMin` | 49,31 | **56,97** | ≥ K0−1 → PASS |
+| fps-Median | 59,99 | **60,00** | 60 |
+| JS-Fehler | 0 | **0** | 0 → PASS |
+| Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | dito | gültig (≠ SwiftShader) |
+
+Ehrlich: ein K4-Zwischenlauf zeigte `fpsMin` 41,48 (ein einzelner Einbruch,
+Median 60; in diesem Build war der Aura-Sichtanschluss noch nicht enthalten) —
+der gepaarte Lauf auf dem finalen Build liegt mit 56,97 über der Baseline.
+
+### Aura/Frost nach allen Karten (Probe `--tag nachher`, Node-Teil = `PASS true`)
+
+| Messgröße | K0 | K4 | Soll |
+|---|---|---|---|
+| Frost-Slow je Treffer (Sanduhr L5) | 2,10 s (0 % im Band) | **1,4000 s** (448/448, 100 %) | 1,4 s ± 0,05 |
+| Frost-Freeze (Sanduhr L5) | 1,65 s | **1,65 s** | unverändert |
+| Aura-Tick-Kadenz | 1,5167 s | **0,4000 s** | 0,4 s |
+| Aura-Schaden je Tick | 54 | **15** | 15 (v1-Tabelle) |
+| Aura aktiv (Ticks mit Ziel) | 0 % | **100,0 %** | ≥ 90 % |
+| `playerOrbState` nach 3 Wechseln | 0→1→2 | **0→0→0** | ≤ aktive Orb-Waffen |
+| Probe-Komplex (`frost`/`aura`/`orb`) | false | **true** | — |
+
+### Abnahme-Shots (640×360 + 1280×720)
+
+- `shots/abnahme/m11-winter-aura-frost-640x360.png` — Frost-Puls: Eisring +
+  Splitter um den Spieler (L8, `?simBuild=frost:8`).
+- `shots/abnahme/m11-winter-aura-frost-1280x720.png` — dito in `?res=host`.
+- `shots/abnahme/m11-winter-aura-winter-aura-640x360.png` — Ewiger Winter:
+  dauerhafter Aura-Ring, Gegner im Ring (L8, `?simBuild=eternal_winter:8`).
+- `shots/abnahme/m11-winter-aura-winter-aura-1280x720.png` — dito in `?res=host`.
+
+Der Debug-Seam `?simBuild=id:level,…` (`playerStartBuild`) ist Default inert
+(ohne Param, in Node/Tests bitgleich) und existiert nur für diese Messung.
+
+### Grün
+
+`npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npx vitest run` 590 Dateien /
+6389 Tests grün (1 skipped). Unter Last sind 5-s-Timeouts der schweren
+Sim-Tests (`main-bossmirror-live`, `worldgen/terrain`, `render3d-simsource-elite`)
+bekannt und in Isolation grün (Lane m11-tests-render3d-lastflakes).
