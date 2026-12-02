@@ -233,3 +233,34 @@ Laterne, frühere Warm-Rampe, Mindest-Saum für schmale Klassen, 640-Quantisieru
 Ehrliche Einordnung: warm ist die **Kante**, nicht der Körper („Kante leuchtet
 warm", nicht „Treant steht im Licht") — Körper-Warmlicht ist Sache einer
 eigenen Lane, nicht dieses Saum-Auftrags.
+
+## K4 — Abschluss (#36237)
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npm run build` (tsc --noEmit + vite) | **rc=0** |
+| `npx vitest run` (volle Suite) | **598 Dateien / 6480 Tests grün**, 1 skipped |
+| Vertragsdateien (4) | 51/51 grün |
+| AD-Gate | **4,1 / 5 PASS** (Tor ≥ 4,0) |
+| Draw-Calls / 2-Frame-Diff / JS-Fehler / Renderer | 33–34 (wie K0) / 0,0 / 0 / Intel-Mesa |
+| iso Schatten (treant) | 1280 **1,75 %**, 640 **3,97 %** (Tor ≤ 10 %) |
+| iso Kappe r−b | 1280 **+22,8**, 640 **+18,5** (Tor ≥ +18) |
+
+**Offene Punkte / ehrlich:**
+1. ΔLuma-Tor „+30 % gegen diese Baseline" nicht erreicht (+26,6 % / +20,5 %);
+   Ursache belegt (Post-Sättigung: Gain 1,85 bringt Δ ≈ 0). Gegen die
+   Vor-Gain-K0 der Vorlane sind es +79,5 %.
+2. Ein unabhängiger Reviewer-Lauf auf `main..HEAD` wurde gestartet; beim
+   Lane-Abschluss (Supervisor-Zeitbudget) lag noch kein Urteil vor. Die sieben
+   Reviewer-Befunde der Vorlane sind mit Datei:Zeile beantwortet (Abschnitt K3);
+   der AD hat die Optik mit 4,1/5 abgenommen.
+3. Ein Runner-Pause-Snapshot (`9ed0f6283`, „Rechner-Shutdown") liegt zwischen
+   K2 und K3 und enthält die Kommentar-/Test-Korrekturen aus K3 — kein
+   Inhaltsverlust, nur die Commit-Zuordnung ist dort grob.
+4. AD-„Kann"-Punkte (Falloff, frühere Warm-Rampe, Mindest-Saum) → **#36238**
+   (backlog, nicht blockierend).
+5. Mond-Term-Entkopplung ändert (gewollt) das Nachtbild außerhalb des
+   Laternenkreises: der Key-Rim erscheint jetzt auf der mondzugewandten Kante
+   auch dann, wenn der Held auf der Mondschattenseite steht (Reviewer-Punkt 1).
+   Nicht separat nachgemessen (Probe steht im Laternenkreis), Code+Test belegen
+   es; Term bleibt `rimF`- und `lfKeyDark`-gated.

@@ -1,0 +1,10 @@
+Lane m11-render3d-h5-warm-saum-r2: blocked-Stand der Vorlane (AD 3,5/5 FAIL, Reviewer FAIL) ueber das AD-Tor gebracht.
+K0: Treant-Tip e6195e21f auf main rebased; isolierte Baseline (A vs uRimClassGain=0) + Roh-Probe committed.
+    Messfehler der Vorlage korrigiert (Licht/Schatten-Split ueber Sprite-Mitte statt Iso-Schwerpunkt).
+K1: Mond-Key von der Laternen-Maske entkoppelt; Laternenrichtung aus der Instanz-Mitte (vCenter); Totband |lightX|<0,02;
+    Fuss-Fade n.y<-0,2; n.x-Spiegelung fuer facing>=4; billboardRimSideMask exakt = GLSL + Test |lightX|~0.
+K2: Warm-Gewicht aus lfRimSide -> Kappensaum warm. Kappe r-b -5,9 -> +22,8 (1280) / +18,5 (640); Gesamt r-b +44,7.
+K3: iso Schatten 1,84 % -> 1,75 % (1280), 3,32 % -> 3,97 % (640); DeltaLuma 32,7 -> 41,4 (+26,6 %, Tor +30 % verfehlt,
+    Post-Saettigung belegt: Gain 1,85 bringt 0); Reviewer 1-7 mit Datei:Zeile beantwortet.
+AD: 4,1/5 PASS (a 4,0 / b 4,5 / c 4,3 / d 4,0 / e 4,0), Muss-fix keins. Build rc=0, Suite 6480/6480, 0 JS-Fehler, Intel-Mesa,
+    Draw-Calls 33-34 (wie K0), 2-Frame-Diff 0. Offen: AD-Kann-Politur #36238, Reviewer-Lauf beim Abschluss ohne Urteil.
