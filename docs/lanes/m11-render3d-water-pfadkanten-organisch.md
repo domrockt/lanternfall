@@ -112,7 +112,17 @@ Korrektur (Produktcode): die Auslenkung wirkt zusätzlich ohne Gate auf die Dash
 | Pfadbreite / -mitte | +0,12 / −0,06 px | −0,18 / +0,14 px |
 | **Bild-Diff** Pfadfenster (380–560 × 40–260) | **0 px** | **1 411 px > 2 Luma, Ø 40,7 Luma** |
 
-1280×720: `regularFrac` 0,535/0,526, `devP95` 2,79/3,51 px, Breite −0,81 px, Mitte +0,39 px.
+**K1-R3 (nach AD-R2-FAIL 2,5/5, „1-px-Knicks“):** zweite Harmonische entschärft —
+F2 11,0 → **9,0 rad/m** (Wellenlänge 0,70 m, länger als eine Dash-Höhe), MIX2 0,9 → **0,6**.
+Ergebnis: `regularFrac` 0,615/0,647 (640), `devP95` 1,34/1,81 px, Breite −0,78 px, Mitte −0,10 px;
+Bild-Diff Pfadfenster 1 275 px > 2 Luma (Ø 39). 1280×720: 0,632/0,666, `devP95` 2,16/2,39 px.
+
+Hinweis zur AD-R2-Anmerkung „Bandrand x≈20–330, y≈250→215 unverändert“: dieser Bereich liegt
+**außerhalb** der Mondpfad-Maske (Pfadmitte x≈452 px, Halbbreite ≈64 px ⇒ Korridor 388–516);
+x 20–330 ist die Ufersaum-/Schaumkante (System m11-render3d-water-rim-kante), nicht die
+Mondpfad-Kante. Die Mondpfad-Kante liegt im Korridor und ist oben belegt.
+
+1280×720 (K1-R2): `regularFrac` 0,535/0,526, `devP95` 2,79/3,51 px, Breite −0,81 px, Mitte +0,39 px.
 Die p95-Auslenkung liegt damit (wie vom AD gefordert: „2–3 px bei 640“) am/über dem
 2-px-Richtwert des Briefings; das Bild-Diff belegt, dass sie am sichtbaren Rand ankommt.
 
@@ -165,8 +175,11 @@ AD-R1-Befund: „Reeds insgesamt ~8 Luma heller, aber in alle Richtungen“ (unt
 auflösbar. Korrektur: Oben-Gate **und** Saum-Kante entfernt, jetzt ein gerichteter Verlauf über
 das ganze Horst-Billboard (`smoothstep(-0,15, 0,75, face)` mit `face` = Projektion von
 `uLightDir` auf die Billboard-Achsen), Schattenseite konstruktiv 0, Gain 0,14 → **0,16**.
-Zeilenprofil eines Horstes (Shot-Diff „mit Rim − ohne Rim“, 640): obere Hälfte **+8 … +10 Luma**,
-untere **+2 … +3,5 Luma** (überlagerte Nachbarhorste heben den Sockel).
+**K2-R3 (nach AD-R2-FAIL):** Rampe auf `smoothstep(0,25 … 0,95, face)` verschärft — nur klar
+beleuchtete Pixel bekommen Rim, Mitte/Schatten exakt 0. Zeilenprofil eines Horstes
+(Delta gegen Baseline, 640, x 142–159 / y 190–215): oben **+7 … +12 Luma**, unten
+**+1,7 … +2,9 Luma** (≈ 4× Verhältnis an den Extremen; der Sockel kommt aus überlagerten
+Nachbarhorsten im selben Spaltenfenster).
 
 **Resthebel (nicht in dieser Lane, Probe eingefroren):** Saum-Metrik mit 1-px-Schritt und
 Korrektur der y-Richtung (`my = y − dy*step`), Zuordnung der Saumpixel je **Instanz**
