@@ -177,9 +177,16 @@ try {
         ok,
       });
       if (shotsDir && CROP_CASES.some((cc) => cc.label === fmt.label && cc.id === c.id) && arrowScreen) {
+        // Screenshot-clip ist in CSS-Pixeln, arrowScreen in Kamera-Pixeln.
+        // Bei 1280x720 ist die Kamera logisch 640x360 (GAME_SCALE 2) — ohne
+        // diesen Faktor lag der Crop neben dem Pfeil (Werkzeug-Defekt K4).
+        const camW = samples[0]?.cw || fmt.cssW;
+        const k = fmt.cssW / camW;
         const half = 40;
-        const x = Math.max(0, Math.min(fmt.cssW - half * 2, Math.round(arrowScreen.x - half)));
-        const y = Math.max(0, Math.min(fmt.cssH - half * 2, Math.round(arrowScreen.y - half)));
+        const ax = arrowScreen.x * k;
+        const ay = arrowScreen.y * k;
+        const x = Math.max(0, Math.min(fmt.cssW - half * 2, Math.round(ax - half)));
+        const y = Math.max(0, Math.min(fmt.cssH - half * 2, Math.round(ay - half)));
         await page.screenshot({ path: `${shotsDir}/${fmt.label}-${c.id}-2x.png`, clip: { x, y, width: half * 2, height: half * 2 } });
       }
     }

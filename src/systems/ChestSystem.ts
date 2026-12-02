@@ -66,13 +66,34 @@ export interface ArrowLayout {
 export const CHEST_ARROW_INSET = 8;
 /** Randabstand des Pfeils vom Viewportrand. */
 export const CHEST_ARROW_MARGIN = 24;
+/**
+ * Unterkante des HUD-Topstreifens in Spielpixeln (Inset 0).
+ *
+ * Quelle: `hudAnchorBoxes` (src/scenes/UI.ts) — tiefste Box ist `iconrow-bg`
+ * mit y 13 + h 19 = 32. `tests/chest-arrow-r2.test.ts` pinnt den Wert gegen
+ * genau diese Funktion, damit HUD-Umbauten hier auffallen. Mit Geraete-Safe-
+ * Area oben wandert der Block nach unten (`hudTopMargin`); dieser Fall ist
+ * offen dokumentiert (Lane-Doku) und im Abnahme-Set (Inset 0) nicht enthalten.
+ */
+export const CHEST_ARROW_HUD_BOTTOM = 32;
+/** Halbe Render-Ausdehnung des Pfeils: 16 px Textur × scale 1.35 ≈ 22 px. */
+export const CHEST_ARROW_HALF_PX = 11;
+/**
+ * Oberkante der sicheren Pfeilzone: HUD-Unterkante + halber Pfeil + 1 px Luft.
+ *
+ * Der HUD liegt in der UI-Szene, die über der Run-Szene rendert
+ * (src/main.ts: `run` vor `ui`), ein Pfeil über y 32 wäre also verdeckt.
+ */
+export const CHEST_ARROW_SAFE_TOP = CHEST_ARROW_HUD_BOTTOM + CHEST_ARROW_HALF_PX + 1; // 44
 
 /**
  * Randpfeil-Layout als reine Funktion:
  * - Screen-Position der Truhe aus der worldView-Mitte × zoom (zoom-fest).
  * - Sichtbarkeits-Check gegen die SICHTBARE Fläche (nicht camera.width).
- * - Randpunkt = Schnitt des Strahls Mitte→Truhe mit dem Margin-Rechteck,
- *   damit der Pfeil in Eckfällen in der echten Richtung liegt.
+ * - Randpunkt = Schnitt des Strahls Mitte→Truhe mit dem sicheren Rechteck
+ *   (Margin links/rechts/unten, HUD-Unterkante + halber Pfeil oben), damit
+ *   der Pfeil in Eckfällen in der echten Richtung liegt und nie hinter dem
+ *   HUD verschwindet.
  * - Renderposition rückgerechnet, weil scrollFactor-0-Objekte in Phaser um
  *   die Kameramitte mit zoom skaliert werden.
  */
@@ -88,12 +109,18 @@ export function computeChestArrow(view: ArrowView, chestX: number, chestY: numbe
   if (inside) return { visible: false, x: cx, y: cy, angle: 0 };
   const dx = sx - cx;
   const dy = sy - cy;
-  // Strahl Mitte->Truhe mit dem Margin-Rechteck schneiden. dx/dy koennen
-  // nicht beide 0 sein, weil die Truhe dann im View laege.
-  const t = Math.min(
-    (cx - CHEST_ARROW_MARGIN) / Math.max(1e-6, Math.abs(dx)),
-    (cy - CHEST_ARROW_MARGIN) / Math.max(1e-6, Math.abs(dy)),
-  );
+  const left = CHEST_ARROW_MARGIN;
+  const right = view.width - CHEST_ARROW_MARGIN;
+  const bottom = view.height - CHEST_ARROW_MARGIN;
+  // Oben unter dem HUD; bei absurd flachen Views (top >= bottom) faellt die
+  // Schutzzone auf die normale Margin zurueck, statt das Rechteck zu kippen.
+  let top = Math.max(CHEST_ARROW_MARGIN, Math.min(CHEST_ARROW_SAFE_TOP, bottom - 1));
+  if (top >= bottom) top = CHEST_ARROW_MARGIN;
+  // Strahl Mitte->Truhe mit dem (asymmetrischen) sicheren Rechteck schneiden.
+  // dx/dy koennen nicht beide 0 sein, weil die Truhe dann im View laege.
+  const tx = dx > 0 ? (right - cx) / dx : dx < 0 ? (left - cx) / dx : Number.POSITIVE_INFINITY;
+  const ty = dy > 0 ? (bottom - cy) / dy : dy < 0 ? (top - cy) / dy : Number.POSITIVE_INFINITY;
+  const t = Math.min(tx, ty);
   const bx = cx + dx * t;
   const by = cy + dy * t;
   return {
