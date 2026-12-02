@@ -39,8 +39,8 @@ function arg(name, fallback) {
 
 const LABEL = arg("label", "vorher");
 const OUT = resolve(arg("out", resolve(homedir(), "games/.evidence/m11-look-toon-lichtbaender")));
-const VW = 1280;
-const VH = 720;
+const VW = Number(arg("width", "1280"));
+const VH = Number(arg("height", "720"));
 const REPO = resolve(new URL("..", import.meta.url).pathname);
 const PORT = 6600 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -58,6 +58,8 @@ const VARIANTS = [
   { name: "default", query: "?mock=1" },
   { name: "postoff", query: "?mock=1&post=0" },
   { name: "albedo", query: "?mock=1&dbg=albedo" },
+  // A/B im selben Build: Bloom-/Band-Masken aus (Vorher-Kanten derselben Pose).
+  { name: "maskoff", query: "?mock=1&bloommask=0" },
 ];
 
 async function loadPlaywright() {

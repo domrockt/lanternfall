@@ -24,6 +24,7 @@ import {
   TOON_POOL_TINT_GAIN,
   type ToonBandUniforms,
 } from "../src/render3d/materials";
+import { BAND_EDGE_KEEP, BAND_EDGE_R, COMPOSITE_FRAG, bandEdgeMask, POOL_CHROMA_DESAT, poolChromaMix } from "../src/render3d/post";
 
 describe("band3 — Lookdev-Quantisierung", () => {
   it("liefert GENAU die vier Stufen 0 / 0.32 / 0.62 / 1.0", () => {
@@ -176,5 +177,58 @@ describe("applyToonBands — Shader-Injektion", () => {
   it("lässt Nicht-Toon-Materialien unangetastet", () => {
     const basic = { isMeshBasicMaterial: true, userData: {}, needsUpdate: false } as never;
     expect(applyToonBands(basic)).toBe(false);
+  });
+});
+
+describe("Band-Kanten-Maske in post.ts (Resthebel der Vorgänger-Lane)", () => {
+  it("deckt den Laternen-Radius 5,4 m ≡ 187 px/720 und fällt bis R auf 0", () => {
+    expect(BAND_EDGE_R).toBeCloseTo(187 / 720, 10);
+    expect(bandEdgeMask(0)).toBe(1); // Pool-Mitte: voll gedämpft
+    expect(bandEdgeMask(BAND_EDGE_R * 0.5)).toBe(1);
+    expect(bandEdgeMask(BAND_EDGE_R * 0.92)).toBe(1); // Fade beginnt erst hier
+    expect(bandEdgeMask(BAND_EDGE_R)).toBe(0); // Bandrand: Maske aus
+    expect(bandEdgeMask(BAND_EDGE_R * 2)).toBe(0);
+    // monoton fallend zwischen Fade-Start und Rand
+    let prev = 1;
+    for (let d = BAND_EDGE_R * 0.9; d <= BAND_EDGE_R; d += 0.001) {
+      const m = bandEdgeMask(d);
+      expect(m).toBeLessThanOrEqual(prev + 1e-9);
+      prev = m;
+    }
+  });
+
+  it("ist bei ?bloommask=0 exakt 0 (A/B im selben Build, bitgleich)", () => {
+    expect(bandEdgeMask(0, false)).toBe(0);
+    expect(bandEdgeMask(BAND_EDGE_R * 0.5, false)).toBe(0);
+  });
+
+  it("dämpft NUR das Bloom-Additiv: ein main, Szene/Grade unberührt", () => {
+    expect(COMPOSITE_FRAG.split("void main()").length).toBe(2);
+    // Der Term sitzt ausschließlich auf bloomAdd, vor dem Add auf color.
+    expect(COMPOSITE_FRAG).toContain(
+      `bloomAdd *= mix(vec3(1.0), vec3(${BAND_EDGE_KEEP.toFixed(2)}), bandMask);`,
+    );
+    expect(COMPOSITE_FRAG.indexOf("bandMask")).toBeLessThan(COMPOSITE_FRAG.indexOf("color += bloomAdd;"));
+    // Kein Eingriff in die Szene selbst (die Stufen bleiben hart im RT).
+    expect(COMPOSITE_FRAG).not.toMatch(/scene \*=/);
+  });
+
+  it("KEEP bleibt im Korridor 0,15–0,6 (Schleier weg, Rest-Glanz bleibt)", () => {
+    expect(BAND_EDGE_KEEP).toBeGreaterThanOrEqual(0.15);
+    expect(BAND_EDGE_KEEP).toBeLessThanOrEqual(0.6);
+  });
+});
+
+describe("Pool-Farbe (post.ts, Laterne statt Feuer)", () => {
+  it("zieht nur warme Pixel im Laternen-Radius auf den Luma-Grauwert", () => {
+    expect(POOL_CHROMA_DESAT).toBeGreaterThan(0.15);
+    expect(POOL_CHROMA_DESAT).toBeLessThan(0.4);
+    // Außerhalb des Radius bzw. bei ausgeschalteter Maske: kein Farb-Eingriff.
+    expect(poolChromaMix(BAND_EDGE_R * 2, 1)).toBe(0);
+    expect(poolChromaMix(0, 0)).toBe(0); // kalte Pixel (warm-Gate 0)
+    expect(poolChromaMix(0, 1)).toBeCloseTo(POOL_CHROMA_DESAT, 10);
+    expect(COMPOSITE_FRAG).toContain(`${POOL_CHROMA_DESAT.toFixed(2)} * pcWarm`);
+    // Der Farb-Term läuft NACH dem Bloom-Add (kein Rückbau der Kanten).
+    expect(COMPOSITE_FRAG.indexOf("pcWarm")).toBeGreaterThan(COMPOSITE_FRAG.indexOf("color += bloomAdd;"));
   });
 });

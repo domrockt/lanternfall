@@ -40,3 +40,49 @@ Lauf neu gemessen; Konturen-Belege nur als Vorbild gelesen (kein Rebase/Cherry-P
   `m11-look-toon-lichtbaender-rest`).
 
 Status: K0 erledigt.
+
+---
+
+## K1 — Resthebel aus post.ts (#35111)
+
+**Auftrag (aus der Vorgänger-Doku, AD-R2):** (a) Bandkanten härter — die 20–40 px
+Weichheit kommt nicht aus dem Band-Shader (der quantisiert hart), sondern aus Bloom/DoF;
+(b) Pool-Farbe liest „Feuer" statt „Laterne". DoF ist im Fokus-Band um die Bildmitte
+exakt 0 (Pool liegt dort) → der Weichzeichner ist der **Bloom** (Bright-Pass 1/4 Auflösung
++ 2×5-Tap-Blur ≈ 13–26 px @1280).
+
+**Umsetzung (nur `post.ts`, bestehende Maske wiederverwendet):**
+1. `BAND_EDGE_R = 187/720` (5,4 m ≡ `TOON_POOL_RADIUS_M`, deckungsgleich mit dem Laternen-Pool),
+   `BAND_EDGE_KEEP = 0.20`: zweite Maske auf `bloomAdd` im Laternen-Radius. Szene/DoF/Grade/LUT
+   unberührt; `?bloommask=0` schaltet sie mit der alten Pool-Maske ab → A/B im selben Build.
+   Runde 1 stand auf 0,45 (nur Glanzrand weg, Kanten blieben weich) → Runde 2: 0,20.
+2. `POOL_CHROMA_DESAT = 0.27`: im Laternen-Radius werden WARM-Pixel (r>b) luma-erhaltend
+   entsättigt; 0,27 = (77−56)/77 aus der Messung gegen das Zielbild. Die Laternenfarbe selbst
+   (2,5/1,55/0,55, Test-Pin) und der Welt-Tint (`worldfield.ts`, fremder Claim) bleiben unangetastet.
+- Test-Pin: 5 neue Tests (Maske monoton/0 außen/aus=0, Term nur auf bloomAdd, ein main,
+  KEEP-Korridor, Chroma-Mix) → **21/21** in `tests/m11-look-toon-lichtbaender.test.ts`.
+
+**Messung (1280x720, Spiel-Kamera, Mesa Intel RPL-S, 0 JS-Fehler, Draw-Calls 38/37/38):**
+
+| Metrik | Vorher p0/p1/p2 | Nachher p0/p1/p2 | A/B `?bloommask=0` p0 | Zielbild Stufe 2 |
+|---|---|---|---|---|
+| warm_pct | 11,9 / 9,2 / 10,1 | **10,8 / 8,4 / 8,3** | 11,6 | 3,3 |
+| luma_mean | 36,2 / 34,9 / 36,1 | 36,2 / 34,9 / 36,2 | 36,1 | 33,6 |
+| focal_ratio | 1,34 / 1,32 / 1,25 | 1,34 / 1,32 / 1,24 | 1,31 | 1,38 |
+| value_steps | 6 / 6 / 6 | 6 / 6 / 6 | 6 | 3 |
+| edge_pct | 10,3 / 9,9 / 9,5 | 10,3 / 9,9 / 9,5 | 10,4 | 2,8 |
+| **Pool-Sättigung** (radial, warme Pixel r<260 px) | 79,1 / 68,6 / 79,0 | **66,2 / 59,7 / 67,1** | 78,8 | 56,4 |
+| Pool-Hue ° | 24,9 / 32,5 / 23,8 | 24,0 / 30,3 / 23,2 | 25,5 | 21,5 |
+| Draw-Calls/Frame | 38 / 37 / 38 | 38 / 37 / 38 (+0) | 38 | – |
+
+**Ehrlich zur Kantenbreite:** die radiale 10–90-%-Breite (Median über 36 Winkel) streut
+pose-zu-pose 6–20 px, weil Props/Gegner/Gras einzelne Winkelstrahlen kreuzen (auch der
+Albedo-Lauf ohne Lichtterm zeigt „breite Kanten") — die Zahl ist **kein Gate**, nur Indikator.
+Entscheidend ist der 2x-A/B-Crop derselben Pose (`?bloommask=0` vs. Default): der Bloom-Schleier
+über dem Pool ist sichtbar zurückgenommen, die Stufenkanten liegen frei. AD entscheidet (K3).
+
+**Gates gehalten:** warm_pct 8,3–10,8 (Korridor 4–12) · Draw-Calls +0 · 0 JS-Fehler ·
+Renderer Mesa Intel RPL-S (gültig) · 640x360 ebenfalls 0 Fehler, warm 10,7/8,4/8,5.
+
+Belege: `~/games/.evidence/m11-look-toon-lichtbaender-rest/looktone-rest-{vorher,r1,r2,r2-640}.json`
++ PNGs, A/B-Crop `r2-ab-2x.png` (dort), Kontaktbogen `shots/abnahme/m11-look-toon-lichtbaender-rest-vergleich.png`.
