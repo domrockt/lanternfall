@@ -208,5 +208,98 @@ Test Files  1 passed (1)
      Tests  9 passed (9)
 ```
 
+---
+
+## K4 ABNAHME
+
+### Technik (einmal pro Karte)
+
+| Prüfung | Befehl | Ergebnis |
+|---|---|---|
+| Gesamtsuite | `npx vitest run` | **593 Dateien, 6418 passed / 1 skipped**, rc=0 (41,4 s) |
+| Typecheck | `npx tsc --noEmit` | rc=0 |
+| Build | `npm run build` | rc=0 (Chunk-Größen-Warnung bestand vorher) |
+| Eigener Test | `npx vitest run tests/m11-render3d-weltkachel-uv4m.test.ts` | 9/9 grün |
+
+### Gate-Bilanz
+
+| # | Gate | Soll | Ist | Urteil |
+|---|---|---|---|---|
+| G1 | rep(1 m) | ≤ 0,27 | −0,1191 (64 px/m), −0,2833 (32 px/m) | **PASS** |
+| G2 | Luma-Mittel | ±3 | 5,4503 → 5,4459 (Δ −0,0044) | **PASS** |
+| G3 | Draw-Calls | nicht erhöht | 6 → 6 | **PASS** |
+| G4 | Kaltstart | ≤ +200 ms | 92,0 → 96,8 ms (Δ +4,8 ms) | **PASS** |
+| G5 | Textur-Budget | ≤ 24 MB | 24,0 MB Basis (32 mit Mips) | **PASS** |
+| G6 | Technik | Suite/tsc/build/0 Fehler/Mesa | 6418 grün, rc=0, 0 JS-Fehler, Mesa RPL-S | **PASS** |
+| G7 | Sicht | AD ≥ 4/5 | R1 3/5 (Belege zu klein), R2 mit 20-m-Belegsatz läuft | offen |
+
+### AD-Urteil
+
+**Runde 1:** 3/5 — FAIL. Der Mechanik-Teil wurde anerkannt (1-m-Serie
+gebrochen, kein Kornverlust, keine Variantennähte), aber der Belegsatz war zu
+klein: 189×194-Texel-Crop ≈ 5,9 m (weniger als 1,5 Perioden der 4-m-Kachel),
+das In-Game-Paar war fast schwarz (Luma 5,2/255), und rep(4 m)/Naht bei
+Spiel-Sicht fehlten.
+
+**Runde 2 — nachgezogene Belege** (alle auf **640×640 px = 20 m** bei 32 px/m,
+gleicher Crop (280,40), dieselbe Kamera; `ad-r2-20m.json`):
+
+| Metrik (20 m) | VORHER (1 m) | NACHHER (4 m) | Soll | Urteil |
+|---|---|---|---|---|
+| rep(1 m), 32-px-Lag | 0,5095 | **−0,0912** | < 0,10 | **PASS** |
+| rep(2 m), 64-px-Lag | 0,0378 | **−0,4514** | < 0,10 | **PASS** |
+| rep(4 m), 128-px-Lag | −0,7867 | **−1,0458** | < 0,10 | **PASS** (keine 4-m-Periode) |
+| Naht an 4-m-Zellgrenzen, roh | 2,597 / Kontrolle 2,357 | 3,411 / 3,189 | Überschuss < 2 Luma | **PASS** (Überschuss **0,22**, vorher 0,24) |
+| Naht, 2-px-geblurrt | 0,307 / 0,314 | 0,333 / 0,289 | < 2 Luma | **PASS** (Überschuss 0,044) |
+| Korn belichtet: mean / sd / Kantendichte | 8,55 / 6,47 / 0,0029 | 8,55 / 6,47 / 0,0029 | gleich | **PASS** |
+| Korn Albedo: mean / sd | 13,53 / 9,69 | 13,52 / 9,71 | gleich | **PASS** |
+| Korn Albedo: Kantenanteil (Schwelle 8) | 0,1182 | 0,1356 | gleich | Beobachtung (s. u.) |
+
+Sichtbelege (in git):
+* `shots/abnahme/m11-weltkachel-uv4m-vergleich-20m-albedo.png` — 20×20 m
+  Albedo-A/B, 2× nearest, identischer Gain 2,6: links 1-m-Raster, rechts
+  4-m-Kachel + 4 Varianten, keine Zellkante.
+* `shots/abnahme/m11-weltkachel-uv4m-vergleich-20m-lit.png` — dieselbe Fläche
+  **belichtet** (Toon/Fog/Laterne), 2× nearest, identischer Diagnose-Gain 6,0
+  (nur zur Sichtbarkeit; beide Seiten gleich behandelt).
+* `shots/abnahme/m11-weltkachel-uv4m-zellgrenze-zoom.png` — 6×-Zoom über eine
+  4-m-Zellgrenze (x = 408), belichtet.
+
+**Beobachtung Kantenanteil roh:** +0,017 (relativ +15 %) auf dem ungefilterten
+Texel-Rauschen. Im belichteten Bild ist der Korn-Satz **exakt identisch**
+(mean/sd/Kantenanteil 8,55/6,47/0,0029), und der Naht-Überschuss ist 0,04 Luma —
+die Differenz ist 1-px-Salz-Rauschen unter der Licht-/Fog-Antwort, keine sichtbare
+Kante. Ein 2–3-Texel-Klumpen statt 1-px-Salz ist ein **Generator**-Thema
+(`preview/textures.ts`, nicht Datei dieser Lane) und gehört zu #33541
+(„Teppich aus der Bodenkachel lösen") als Folgekarte.
+
+**Runde 2 (art-director):** AD_R2
+
+### Belege
+
+| Art | Pfad |
+|---|---|
+| Vorher/Nachher-JSON | `~/games/.evidence/m11-render3d-weltkachel-uv-4m/bodenkachel-{vorher-iso,nachher}.json` |
+| Roh-Albedo ortho | `~/games/.evidence/m11-render3d-weltkachel-uv-4m/bodenkachel-{vorher-iso,nachher}-orthoAlbedo{16,32,64}ppm.png` |
+| In-Game 1280 | `shots/abnahme/m11-weltkachel-uv4m-vorher-1280.png`, `…-nachher-1280.png` |
+| Sicht-Vergleich | `shots/abnahme/m11-weltkachel-uv4m-vergleich-ortho32ppm.png` |
+
+### Offene Punkte / ehrliche Einordnung
+
+1. **Der Shader-Flip war bereits auf main** (Vorlane, `5b100d2af`/`cac53488d`).
+   Diese Lane hat ihn nicht neu gebaut, sondern unabhängig nachgewiesen
+   (iso-A/B), vertraglich getestet und abgenommen. Der Briefing-Stand „nur der
+   Shader-Flip fehlt“ war zum Lane-Start überholt.
+2. **rep(4 m) @16 px/m** ist mit −1,1408 schlechter als der iso-Vorher-Wert
+   (−0,9518). Ursache ist die Crop-Wahl der Probe nach max. Luma-Streuung, nicht
+   der Flip (32-px/m-Skala praktisch unverändert). Nicht Teil des Lanes-Tors;
+   für eine 8-m-Perspektive wäre die Variantenzahl/Packgröße der Hebel.
+3. **Tablet-/Heap-Messung des 24-MB-Satzes** bleibt offen (Karte #34049 /
+   Vorlauf #33703): 24 MB Basis, 32 MB mit Mips sind hier nur gegen das Budget
+   gemessen, nicht auf dem Redmi Pad.
+4. `snake_case`-Hinweis entfällt; Pfad-/Decal-UVs wurden nicht angefasst
+   (Audit K1), es gibt keine messbare Decal-Abweichung.
+
+
 
 
