@@ -631,8 +631,28 @@ export function hitFlashLevel(remaining: number, frames = FX_HIT_FLASH_FRAMES): 
   return idx >= 0 && idx < FX_HIT_FLASH_LEVELS.length ? FX_HIT_FLASH_LEVELS[idx] : 0;
 }
 
-/** Blitzfarbe (additiv) + Kontur — Palette-SSOT, keine neuen Farbwerte. */
-export const FX_HIT_FLASH_COLOR = palTriple(12); // candleWhite
+/**
+ * R7-Kern (Lane m11-render3d-vfx-trefferblitz-r7 K1): der Kern war bis R6
+ * additiv candleWhite und damit auf 216,9-hellen Koerpern (Knochenwand,
+ * Bild-Deckel) unsichtbar — der AD sah nur einen Rand ohne Kern (43/49 % der
+ * dunklen Pixel ohne hellen Kern). Der Kern ist jetzt PREMULTIPLIED:
+ * Farbe = mix(Sprite-Farbe, ink, 0.45), Deckkraft 0,55, rampengebunden
+ * (`0.55 · min(1, vFlash/0.75)`). Ergebnis auf Knochen 216,9: Luma 139…175
+ * (Delta -42…-78); auf dunklem Grund (40) wird derselbe Kern HELLER (~86) —
+ * Kontrast in beiden Richtungen. Zahlen: Doku K1 / Commit c541d9a4d.
+ */
+export const FX_HIT_FLASH_CORE_INK_MIX = 0.45;
+export const FX_HIT_FLASH_CORE_ALPHA = 0.55;
+/** Volle Kern-Deckkraft ab vFlash 0,75 (Frame 0 der Rampe), darunter linear. */
+export const FX_HIT_FLASH_CORE_FULL_LEVEL = 0.75;
+/**
+ * Rand als BILD-PIXEL-Kante (Lane r7 K1): `fwidth(tex.a)` statt 8-Nachbar-
+ * Sampling in Texel-Schritten (1 Texel = 0,43 Bild-px @640 → 1–3 px
+ * schwankende Randdicke). Der Rand liegt damit per Definition 0,4…1,3
+ * Bild-px ausserhalb der 0,5-Alpha-Kante — bei 640 UND 1280 gleich breit.
+ */
+export const FX_HIT_FLASH_RIM_EDGE_LO = 0.4;
+export const FX_HIT_FLASH_RIM_EDGE_HI = 1.3;
 /**
  * Konturfarbe des Blitzes (Lane premult K2): **ink**, nicht mehr lanternWhite.
  * Grund (AD-Runde 2, Befund 2): der Blitz-Peak (Luma 216,9) liegt auf dem
@@ -1043,36 +1063,46 @@ void main() {
     );
     vec4 tex = texture2D(uAtlas, uv);
     c = tex.rgb * vCol.rgb * vCol.a * flick;
-    // Hit-Blitz (Lane m11-render3d-vfx-trefferblitz-rest K2): additiver
-    // Weiss-Ramp auf der BESTEHENDEN Decal-Instanz + 1-Texel-Kontur ausserhalb
-    // der Silhouette. vFlash ist 0 -> Branch wird nicht betreten, c bleibt
-    // BITGLEICH zum alten Stand (harter Abbau nach 3 Render-Frames).
+    // Bild-pixel-Breite der Alpha-Kante (Derivative VOR dem Blitz-Branch, weil
+    // Derivatives in nicht-uniformem Kontrollfluss undefiniert sind). CHEBYSHEV-
+    // Gradient max(|dFdx|,|dFdy|) statt fwidth (=|dx|+|dy|): fwidth ueber-
+    // schaetzt diagonale Kanten um Faktor 2 -> dpx 0,25 -> der Rand fiel dort
+    // KOMPLETT weg (Probe r7-kern: 2 statt 46 Randpixel bei 640-storm). max()
+    // ist die Distanz in Bild-pix fuer JEDE Kantenrichtung (bin. Alpha: 1,0).
+    float aa = max(max(abs(dFdx(tex.a)), abs(dFdy(tex.a))), 1e-4);
+    // Hit-Blitz (Lane m11-render3d-vfx-trefferblitz-rest K2, r7 K1): premulti-
+    // plied Kern + Bild-px-Rand auf der BESTEHENDEN Decal-Instanz. vFlash ist 0
+    // -> Branch wird nicht betreten, c/a bleibt BITGLEICH zum alten Stand
+    // (harter Abbau nach 3 Render-Frames).
     if (vFlash > 0.0) {
-      // Kern-Maske statt flaechigem tex.a: nur der STRAHLKERN wird
-      // kerzenweiss (Silhouette/Interieur-Tonstufen bleiben an den Raendern
-      // erhalten, kein gleichmaessiger "Nebelkeil").
-      float coreA = smoothstep(0.55, 0.99, tex.a);
-      c += vec3(${FX_HIT_FLASH_COLOR[0].toFixed(4)}, ${FX_HIT_FLASH_COLOR[1].toFixed(4)}, ${FX_HIT_FLASH_COLOR[2].toFixed(4)})
-        * (vFlash * coreA);
-      float n = 0.0;
-      n = max(n, texture2D(uAtlas, uv + vec2(tu, 0.0)).a);
-      n = max(n, texture2D(uAtlas, uv - vec2(tu, 0.0)).a);
-      n = max(n, texture2D(uAtlas, uv + vec2(0.0, tv)).a);
-      n = max(n, texture2D(uAtlas, uv - vec2(0.0, tv)).a);
-      n = max(n, texture2D(uAtlas, uv + vec2(tu, tv)).a);
-      n = max(n, texture2D(uAtlas, uv + vec2(tu, -tv)).a);
-      n = max(n, texture2D(uAtlas, uv - vec2(tu, tv)).a);
-      n = max(n, texture2D(uAtlas, uv - vec2(tu, -tv)).a);
-      float edge = (1.0 - step(0.5, tex.a)) * step(0.5, n);
-      // Ink-Rand (Lane premult K2): PREMULTIPLIED dunkel statt additiv hell.
+      vec3 ink = vec3(${FX_HIT_FLASH_CONTOUR[0].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[1].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[2].toFixed(4)});
+      // Kern-Maske statt flaechigem tex.a: nur der STRAHLKERN wird dunkel
+      // (Silhouette/Interieur-Tonstufen bleiben an den Raendern erhalten).
+      float coreMask = smoothstep(0.55, 0.99, tex.a);
+      // Rampen-gebunden: Frame 0 (vFlash 0,75) = volle Deckkraft, danach
+      // linear mit der Rampe (0,50 -> 0,37 | 0,28 -> 0,21).
+      float coreT = coreMask * min(1.0, vFlash / ${FX_HIT_FLASH_CORE_FULL_LEVEL.toFixed(2)});
+      float aCore = ${FX_HIT_FLASH_CORE_ALPHA.toFixed(2)} * coreT;
+      // Kernfarbe = Waffen-/Sprite-Tint mit 45 % ink: auf hellem Koerper
+      // dunkler Kern (Delta -42..-78), auf dunklem Grund heller (mix gegen
+      // Ziel) — der Rand kann damit nicht mehr ohne Kern dastehen.
+      vec3 coreCol = mix(tex.rgb, ink, ${FX_HIT_FLASH_CORE_INK_MIX.toFixed(2)});
+      // Der additive Sprite-Beitrag faellt im Kern weg (sonst waescht er den
+      // dunklen Kern wieder aus); premultiplied: coreCol·a + Ziel·(1-a).
+      c = c * (1.0 - coreT) + coreCol * aCore;
+      // Rand: 1 Bild-px AUSSERHALB der 0,5-Alpha-Kante (fwidth). Kein
+      // 8-Nachbar-Sampling mehr: die Kante ist aufloesungsunabhaengig 1 px
+      // breit (640 und 1280 gleich) und beruehrt immer den Kern.
+      float dpx = (0.5 - tex.a) / aa;
+      float edge = step(0.0, dpx) * (1.0 - smoothstep(${FX_HIT_FLASH_RIM_EDGE_LO.toFixed(2)}, ${FX_HIT_FLASH_RIM_EDGE_HI.toFixed(2)}, dpx));
       // rimA haelt die ersten zwei Frames voll (0,8) und faellt im dritten mit
       // (min(1, vFlash*2) -> 0,8 / 0,8 / 0,45); Frame 3 hat vFlash = 0 und
       // betritt den Branch nicht (harter Abbau, a bleibt 0).
       float rimA = ${FX_HIT_FLASH_RIM_ALPHA.toFixed(2)} * min(1.0, vFlash * 2.0);
       // Auf Randpixeln ersetzt der Rand den additiven Beitrag (kein heller
       // Saum uebrig), Farbe ist bereits mit alpha vorverrechnet (premultiplied).
-      c = mix(c, vec3(${FX_HIT_FLASH_CONTOUR[0].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[1].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[2].toFixed(4)}) * rimA, edge);
-      aPremul = edge * rimA;
+      c = mix(c, ink * rimA, edge);
+      aPremul = max(aCore, edge * rimA);
     }
   }
   // Premultiplied-Blending (Lane premult K1): Beitrag = c·1 + Ziel·(1-a).
@@ -1292,6 +1322,9 @@ function buildQuadMesh(capacity: number): {
     blendSrcAlpha: THREE.OneFactor,
     blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     depthWrite: false,
+    // Rand-Breite in Bild-pix (Lane r7 K1) braucht fwidth im Fragment-Shader:
+    // three 0.15x rendert WebGL2 -> fwidth ist Kern-GLSL (kein Extension-Flag,
+    // das `extensions`-Objekt kennt nur clipCullDistance/multiDraw).
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;

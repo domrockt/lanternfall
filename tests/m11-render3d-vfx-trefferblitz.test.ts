@@ -22,10 +22,14 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 
 import {
-  FX_HIT_FLASH_COLOR,
   FX_HIT_FLASH_CONTOUR,
+  FX_HIT_FLASH_CORE_ALPHA,
+  FX_HIT_FLASH_CORE_FULL_LEVEL,
+  FX_HIT_FLASH_CORE_INK_MIX,
   FX_HIT_FLASH_FRAMES,
   FX_HIT_FLASH_RIM_ALPHA,
+  FX_HIT_FLASH_RIM_EDGE_HI,
+  FX_HIT_FLASH_RIM_EDGE_LO,
   FX_HIT_FLASH_LEVELS,
   FX_QUAD_CAPACITY,
   FxLayer,
@@ -109,32 +113,73 @@ describe("K2 (a) — Frame-Takt: 0..2 an, 3 aus", () => {
   });
 });
 
-describe("K2 (b) — Palette-SSOT: Kern candleWhite, Rand ink", () => {
-  it("Blitzfarbe ist candleWhite, Randfarbe ink (AD-Muss: dunkle Kontur)", () => {
+describe("K2 (b) — Palette-SSOT: Kern mix(Tint, ink), Rand ink", () => {
+  it("Kern = 45 % ink + Deckkraft 0,55, Randfarbe ink (AD-Muss dunkle Kontur)", () => {
     const norm = (hex: number) => [
       ((hex >> 16) & 0xff) / 255,
       ((hex >> 8) & 0xff) / 255,
       (hex & 0xff) / 255,
     ];
     // PAL ist das 32-Farben-Paletten-Array des Spiels (SSOT).
-    expect(FX_HIT_FLASH_COLOR).toEqual(norm(PAL[12])); // candleWhite
-    // Vertragsaenderung Lane premult K2 (begruendet im Commit): die Vorlane
-    // pinnte hier lanternWhite (PAL[13]) — additiv. Der AD hat in Runde 2
-    // eine DUNKLE Kontur auf 216,9-hellen Koerpern gefordert; additive
-    // Konturen koennen dort nichts hinzufuegen. Neues Soll: ink (PAL[0]).
+    // Vertragsaenderung Lane r7 K1 (begruendet im Commit): der Kern war bis R6
+    // additiv candleWhite (PAL[12]) und auf 216,9-hellen Koerpern unsichtbar.
+    // Neues Soll: premultiplied mix(Tint, ink, 0.45) mit a = 0,55.
+    expect(FX_HIT_FLASH_CORE_INK_MIX).toBeCloseTo(0.45, 6);
+    expect(FX_HIT_FLASH_CORE_ALPHA).toBeCloseTo(0.55, 6);
+    expect(FX_HIT_FLASH_CORE_FULL_LEVEL).toBeCloseTo(0.75, 6);
     expect(FX_HIT_FLASH_CONTOUR).toEqual(norm(PAL[0])); // ink
     expect(FX_HIT_FLASH_RIM_ALPHA).toBeCloseTo(0.8, 6);
   });
 
-  it("Blitzkern additiv, Rand dunkel (Premultiplied, kein Additiv-Wert)", () => {
-    for (const level of FX_HIT_FLASH_LEVELS) expect(level).toBeGreaterThan(0);
-    for (const c of FX_HIT_FLASH_COLOR) {
-      expect(c).toBeGreaterThan(0);
-      expect(c).toBeLessThanOrEqual(1);
-    }
-    // ink: dunkelster Palettenton -> Luma < 0.1 (Additiv haette > 0.9).
+  it("Kern dunkelt auf hellem Koerper ab (Premultiplied, kein Additiv-Wert)", () => {
+    // Formel des Shaders: out = mix(Tint, ink, 0.45)·a + Ziel·(1-a), a = 0,55.
+    const ink = 0x06 / 255;
+    const out = (tintL: number, dst: number) => {
+      const core = tintL * (1 - FX_HIT_FLASH_CORE_INK_MIX) + ink * FX_HIT_FLASH_CORE_INK_MIX;
+      return core * FX_HIT_FLASH_CORE_ALPHA + dst * (1 - FX_HIT_FLASH_CORE_ALPHA);
+    };
+    const bone = 216.9 / 255; // gemessene Knochenwand (Bild-Deckel)
+    expect((out(1, bone) - bone) * 255).toBeLessThanOrEqual(-40); // weissester Tint
+    expect((out(148 / 255, bone) - bone) * 255).toBeLessThanOrEqual(-60);
+    // Auf dunklem Grund wird DERSELBE Kern heller (Kontrast in beide Richtungen).
+    expect(out(148 / 255, 40 / 255)).toBeGreaterThan(40 / 255);
+    // ink: dunkelster Palettenton -> Luma < 0.1.
     const luma = (rgb: readonly number[]) => 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
     expect(luma(FX_HIT_FLASH_CONTOUR)).toBeLessThan(0.1);
+  });
+});
+
+/**
+ * K1 (Lane m11-render3d-vfx-trefferblitz-r7): der Blitz-Rand ist eine
+ * BILD-PIXEL-Kante (Derivativ der Alpha-Kante), kein 8-Nachbar-Sampling in
+ * Texel-Schritten (das schwankte mit 0,43 Bild-px/Texel zwischen 1 und 3 px).
+ * Gradient = max(|dFdx|,|dFdy|) (Chebyshev): `fwidth` (=|dx|+|dy|) halbierte
+ * dpx auf Diagonalen, dort fiel der Rand komplett weg (belegt r7-kern).
+ */
+describe("K1 (r7) — Randbreite als Bild-px-Kante", () => {
+  function frag(): string {
+    const { fx } = makeLayer();
+    return ((fx.group.children[0] as THREE.Mesh).material as THREE.ShaderMaterial).fragmentShader;
+  }
+
+  it("Rand nutzt den Bild-px-Gradienten der Alpha-Kante (0,4…1,3 px)", () => {
+    const f = frag();
+    // Chebyshev-Gradient statt fwidth: fwidth=|dx|+|dy| halbiert dpx auf
+    // Diagonalen -> der Rand verschwand dort (Probe r7-kern, belegt).
+    expect(f).toContain("max(abs(dFdx(tex.a)), abs(dFdy(tex.a)))");
+    expect(f).toContain("(0.5 - tex.a) / aa");
+    expect(FX_HIT_FLASH_RIM_EDGE_LO).toBeCloseTo(0.4, 6);
+    expect(FX_HIT_FLASH_RIM_EDGE_HI).toBeCloseTo(1.3, 6);
+    // Der Bild-px-Rand liegt AUSSERHALB der 0,5-Alpha-Kante.
+    expect(FX_HIT_FLASH_RIM_EDGE_LO).toBeGreaterThan(0);
+    expect(FX_HIT_FLASH_RIM_EDGE_HI).toBeLessThan(2);
+  });
+
+  it("kein 8-Nachbar-Sampling mehr im Blitz-Zweig", () => {
+    const f = frag();
+    const branch = f.slice(f.indexOf("if (vFlash > 0.0)"));
+    expect(branch).not.toContain("vec2(tu, tv)");
+    expect(branch).not.toContain("vec2(tu, -tv)");
   });
 });
 

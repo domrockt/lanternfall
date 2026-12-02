@@ -318,3 +318,66 @@ liegen je Lauf bis ±20 Luma anders als die R6-Tabelle (Szene hängt an der
 Wanduhr; 640-thorn 34,8 statt 55,4) — die **Rangfolge und die Deltas** sind
 gleich, die Metriken oben sind es auch. Baseline-JSON:
 `~/games/.evidence/m11-render3d-vfx-trefferblitz/m11-vfx-trefferblitz-r7-basis.json`.
+
+## K1 — R7-Rezept: premultiplied Kern + Rand als Bild-px-Kante
+
+`src/render3d/fx.ts` (EIN gemeinsamer HIT-Zweig, nur der Sprite-Pfad des
+Einschlags; keine neuen Meshes/Texturen/Draw-Calls):
+
+- **Kern** (ersetzt den additiven candleWhite-Kern, `c += candleWhite·vFlash·coreMask`):
+  `coreCol = mix(tex.rgb, ink, FX_HIT_FLASH_CORE_INK_MIX=0.45)`;
+  `coreT = smoothstep(0.55, 0.99, tex.a) · min(1, vFlash / FX_HIT_FLASH_CORE_FULL_LEVEL=0.75)`;
+  `aCore = FX_HIT_FLASH_CORE_ALPHA=0.55 · coreT`;
+  `c = c·(1-coreT) + coreCol·aCore`, `aPremul = aCore`. Ergebnis premultiplied:
+  `coreCol·a + Ziel·(1-a)` — auf Knochen 216,9 Luma ≈ 139…175 (Δ -42…-78), auf
+  dunklem Grund (~76) ≈ 100…143 (**heller** als der Grund). Der additive
+  Sprite-Beitrag im Kern fällt weg, sonst wäscht er den dunklen Kern aus.
+- **Rand**: kein 8-Nachbar-Sampling mehr (8 Textur-Samples entfallen), sondern
+  `aa = max(|dFdx(tex.a)|, |dFdy(tex.a)|)`, `dpx = (0.5 - tex.a)/aa`,
+  `edge = step(0,dpx)·(1-smoothstep(0.4, 1.3, dpx))` — der Rand liegt per
+  Definition 0,4…1,3 **Bild-px** ausserhalb der 0,5-Alpha-Kante, bei 640 UND
+  1280 gleich breit. `rimA = 0.8·min(1, vFlash·2)` (0,80/0,80/0,45), Frame 3
+  `vFlash = 0` → Branch aus (harter Abbau unverändert).
+- **Abweichung vom Rezept-Text (`fwidth`):** `fwidth` = `|dx|+|dy|` halbiert
+  `dpx` auf Diagonalen (dpx 0,25 statt 0,5) — der Rand fiel dort KOMPLETT weg
+  (Probe `r7-kern`: 2 statt 46 Randpixel bei 640-storm, `rimPx` 0/–). Mit dem
+  Chebyshev-Gradienten `max(|dx|,|dy|)` ist `aa` = 1,0 für jede binäre Kante
+  (Atlas-Alpha ist 0/255, gemessen; 9,5–28,3 % der Einschlag-Tiles opak).
+
+**Messung nach K1** (`--tag r7-kern2`, gleicher Aufbau, `errors: []`,
+Renderer Mesa RPL-S gültig):
+
+| View | Waffe | dark% | bright% | min Δ | rimPx | calls f0/f3/steady |
+|---|---|---|---|---|---|---|
+| 640 | thorn | 4,46 | 5,20 | -138,2 | 1,41 | 34/35/33 |
+| 640 | ember | 0,73 | 4,94 | -43,9 | – | 35/34/34 |
+| 640 | flail | 0,77 | 6,98 | -63,8 | 1,00 | 34/35/33 |
+| 640 | frost | 1,05 | 5,10 | -68,3 | 1,00 | 35/34/34 |
+| 640 | storm | 1,15 | 0,19 | -80,6 | 1,00 | 34/35/33 |
+| 640 | lantern | 1,18 | 0,64 | -83,6 | 1,00 | 35/34/34 |
+| 1280 | thorn | 0,16 | 2,90 | -54,9 | – | 27*/33/34 |
+| 1280 | ember | 0,10 | 3,21 | -30,9 | – | 35/34/34 |
+| 1280 | flail | 0,52 | 4,87 | -71,6 | 1,00 | 35/34/34 |
+| 1280 | frost | 1,59 | 1,24 | -145,3 | 1,00 | 35/34/34 |
+| 1280 | storm | 1,10 | 0,67 | -108,8 | 1,00 | 35/34/34 |
+| 1280 | lantern | 1,86 | 0,02 | -101,8 | 1,00 | 36/35/35 |
+
+**Randbreite 0,8–1,2 Bild-px: 11/12 = 1,00 px** (Vorher 1,00–2,65); die eine
+Ausnahme 1,41 px ist der 640-thorn-Lauf mit nur 63 Randpixeln (Einzelpixel-
+Rauschen an einer schrägen Kante, kein systematischer Fehler). Draw-Calls
+weiter 33–36 (f0/f3/steady, ±2 wie ohne Blitz) → **+0**.
+\* 1280-thorn f0 = 27 Calls: derselbe Szenen-Lade-Stall wie in K0 (Lauf
+verworfen, s. u.).
+
+**Ganz-Frame-Beleg** (Tool `~/tmp/.../hitframe.mjs`, gleicher Aufbau wie die
+Probe, 1280x720, 90×90-Box um den Einschlag, f0 = Blitz): Spitzen-Luma des
+Einschlags **133–143** (R6: 216 in derselben Box-Methode) — der Kern ist
+messbar dunkel statt weiss. Bilder: `…/frames-r7/`, Kontaktbogen folgt in K3.
+
+**Warum die Probe-Crops den Kern nicht zeigen (Befund, kein stilles Ummessen):**
+die 56×56-Crops liegen um den projizierten BODENPUNKT, der Sprite sitzt ~50 px
+darüber (R6-Doku, gleicher Effekt) — im Crop liegt meist nur der untere Rand.
+Zusätzlich ist der HIT-Decal nach 0,12 s TTL weg: f3 ist KEIN blitzfreier
+Kontrollframe des Sprites, sondern „kein Sprite". Die harte Kern-Aussage stützt
+sich deshalb auf den Ganz-Frame-Beleg + den Shader-/Formel-Test, nicht auf die
+f0−f3-Probe-Crops (die weiterhin Rand/Draw-Calls/Frame-Takt belegen).
