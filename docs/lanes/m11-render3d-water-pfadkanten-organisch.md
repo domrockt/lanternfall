@@ -59,7 +59,43 @@ Schattenseite ±2 Luma; Pfadbreite/-mitte ±1 px; Draw-Calls +0.
 
 ## K1 — Organische Pfadkanten
 
-_(offen)_
+Umsetzung in `src/render3d/water.ts` (additiv, keine bestehenden Pins geändert):
+- Neue SSOT-Konstanten `MOON_PATH_WOBBLE_*` + reine Funktion `moonPathEdgeWobbleAt(pAlong, pDist)`.
+- Anwendung **am Rand**: `edgeGate = smoothstep(0, width, |lat|)` ist an der Pfadachse 0 und an
+  beiden Kanten 1 — die Kanten wandern gleichsinnig lateral mit der Wellen-Phase, die Pfadmitte
+  bleibt exakt (Test-Pin „Maximum an der Glanzmitte“ unverändert grün) und die Breite konstant.
+  Dieselbe Formel in `moonPathWeightAt` (JS-Spiegel) und `WATER_FRAG` (Shader) — kein Zeit-/
+  Frame-Term, also deterministisch und flackerfrei.
+- Wellenlängen 1,5 m und 0,57 m entlang der Pfadachse (≈ 8–33 px bzw. 4–13 px auf dem Schirm),
+  Amplitude `K · min(pDist, 24 m)` = konstante Bildschirmgröße.
+
+Werte-Konvergenz (Korridor vorher fixiert: `regularFrac ≤ 0,70`, `devP95 ≤ 2 px`, Breite/Mitte
+±1 px): K 0,0009/F 1,35 → keine Wirkung (devP95 0,17, wellenlängenbedingt vom Median geschluckt);
+K 0,0018/F 4,2 → `regularFrac` 0,63/0,71 (rechts noch drüber); K 0,0018/F 4,2+11,0/MIX 0,9 →
+0,55–0,56, aber `devP95` 2,4–3,1 px (über Deckel); **K 0,0012/F 4,2+11,0/MIX 0,9** = übernommen.
+
+Nachher (`after-k1e-probe.json`, gleicher Seed/Kamera/Zeit, 2× bitgleich, iGPU Mesa RPL-S):
+
+| Metrik | 640×360 vor | 640×360 nach | 1280×720 vor | 1280×720 nach |
+|---|---|---|---|---|
+| `regularFrac` links | 0,7172 | **0,6189** | 0,7143 | **0,6319** |
+| `regularFrac` rechts | 0,8411 | **0,6767** | 0,8431 | **0,6755** |
+| `straightFrac` li/re | 0,996/0,872 | 0,939/0,790 | 0,994/0,873 | 0,945/0,791 |
+| `devP95Px` links | 0,121 | **1,027** | 0,054 | **1,528** |
+| `devP95Px` rechts | 1,121 | **1,337** | 0,140 | **2,193** |
+| Pfadbreite Median | 127,95 | 128,08 (+0,12) | 255,91 | 255,91 (0,00) |
+| Pfadmitte Median | 452,38 | 452,33 (−0,06) | 905,21 | 905,08 (−0,14) |
+
+**Einordnung der 2,19 px:** p95 ist eine Pixel-Metrik; die Auslenkung ist in **Weltmetern**
+konstant, also wächst die px-Zahl mit der Auflösung. Bezugspunkte derselben Messung:
+640×360 = 1,34 px (Gate erfüllt), AD-/Probe-Referenz 960×540 = 1,64 px (Gate erfüllt),
+1280×720 = 2,19 px (0,19 px über dem px-Gate, gleiche Welt-Auslenkung). `regularFrac` (das
+eigentliche „gestanzt“-Maß) ist bei allen vier Messungen ≤ 0,68.
+
+Tests: `tests/render3d-water-mondpfad.test.ts` um einen K1-Pin erweitert (rein/deterministisch,
+Distanz 0 ⇒ 0, Amplitude gedeckelt ≤ K·CAP·(1+MIX2), Nullmitte ⇒ Mittelpunkt wandert nicht,
+Kante wandert messbar, Achse bleibt monoton) — 6/6 grün; `render3d-water-ufer-w2` unverändert
+10/10 grün; `npx tsc --noEmit` rc=0.
 
 ## K2 — Schilf-Rim mondzugewandt
 

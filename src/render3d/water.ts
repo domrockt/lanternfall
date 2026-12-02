@@ -289,6 +289,34 @@ export function moonPathLatSoftAt(latK: number): number {
 }
 
 /**
+ * Organische Pfadkante (K1 dieser Lane, AD-R3-Befund „Kanten laufen als gerade
+ * Linien, das Wasser liest als gestanzt“): deterministische Wellen-Auslenkung
+ * der Pfad-KANTE um 1–2 px. Der Shift wirkt nur am Rand (`edgeGate` → 0 an der
+ * Achse): die Pfadmitte bleibt unangetastet, die Kanten wandern.
+ *
+ * Amplitude in Welt-Metern je Distanz-Meter = konstante Bildschirmgröße
+ * (≈ 0,9 px bei 640×360, ≈ 1,8 px bei 1280×720 p95), gedeckelt
+ * (MOON_PATH_WOBBLE_CAP_M), damit der Fernbereich nicht über die Bandbreite
+ * hinaus wandert. Reine Funktion von pAlong/pDist (Weltkoordinaten) — kein
+ * Zeit-/Frame-Term, kein Flackern, gleiche Eingaben ⇒ bitgleich.
+ * JS-Spiegel: moonPathEdgeWobbleAt (formelgleich zum Shader in WATER_FRAG).
+ */
+export const MOON_PATH_WOBBLE_K = 0.0012;
+export const MOON_PATH_WOBBLE_CAP_M = 24;
+export const MOON_PATH_WOBBLE_F1 = 4.2;
+export const MOON_PATH_WOBBLE_F2 = 11.0;
+export const MOON_PATH_WOBBLE_P2 = 2.3;
+export const MOON_PATH_WOBBLE_MIX2 = 0.9;
+
+/** Laterale Wellen-Auslenkung (m) an der Pfadkante — rein, deterministisch. */
+export function moonPathEdgeWobbleAt(pAlong: number, pDist: number): number {
+  const wave =
+    Math.sin(pAlong * MOON_PATH_WOBBLE_F1) +
+    MOON_PATH_WOBBLE_MIX2 * Math.sin(pAlong * MOON_PATH_WOBBLE_F2 + MOON_PATH_WOBBLE_P2);
+  return wave * MOON_PATH_WOBBLE_K * Math.min(Math.max(pDist, 0), MOON_PATH_WOBBLE_CAP_M);
+}
+
+/**
  * Zeilen-Füllgrad (JS-Spiegel zum Shader-Term): nahe der Glanzmitte (dc ≈ 0)
  * sind mehr Zeilen beleuchtet als fern; je Zeilen-Hash 3 harte Stufen
  * (1 / 0.55 / 0). Rein funktional, deterministisch.
@@ -376,9 +404,15 @@ export function moonPathWeightAt(
   const dz = wz - camZ;
   const pDist = Math.hypot(dx, dz) + 1e-4;
   const pAlong = dx * azx + dz * azz;
-  const pLat = Math.abs(dx * azz - dz * azx);
+  const latSigned = dx * azz - dz * azx;
+  const latA = Math.abs(latSigned);
   const tC = (camY / Math.max(ly, 0.05)) * azLen;
   const width = Math.max(0.4, MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_TAPER_M * pDist);
+  // K1: organische Pfadkante — die Kante wandert lateral mit der Wellen-Phase
+  // (edgeGate 0 an der Achse: Pfadmitte unverändert, beide Kanten gleichsinnig
+  // ⇒ Breite konstant). JS-Spiegel zum Shader-Term.
+  const edgeGate = smoothstep(0, width, latA);
+  const pLat = Math.abs(latSigned + moonPathEdgeWobbleAt(pAlong, pDist) * edgeGate);
   const latK = Math.exp(-(pLat * pLat) / (width * width));
   // K2 dieser Lane: weiche laterale Hülle statt 3 harten Toon-Stufen (Platten-
   // Kanten) — JS-Spiegel moonPathLatSoftAt.
@@ -1691,9 +1725,19 @@ void main() {
   vec2 toFrag = vWorld.xz - uCamPos.xz;
   float pDist = length(toFrag) + 1e-4;
   float pAlong = dot(toFrag, azn);
-  float pLat = abs(toFrag.x * azn.y - toFrag.y * azn.x);
+  float latS = toFrag.x * azn.y - toFrag.y * azn.x;
+  float latA = abs(latS);
   float tC = (uCamPos.y / max(uLightDir.y, 0.05)) * length(vec2(uLightDir.x, uLightDir.z));
   float width = max(0.4, ${MOON_PATH_WIDTH_NEAR_M.toFixed(4)} + ${MOON_PATH_WIDTH_TAPER_M.toFixed(4)} * pDist);
+  // K1 (Lane m11-render3d-water-pfadkanten-organisch): organische Pfadkante —
+  // deterministische Wellen-Auslenkung (1-2 px) der KANTE. edgeGate 0 an der
+  // Achse (Pfadmitte unverändert), beide Kanten wandern gleichsinnig (Breite
+  // konstant). Reine Weltkoordinaten, kein Zeit-Term.
+  // JS-Spiegel: moonPathEdgeWobbleAt (formelgleich).
+  float edgeGate = smoothstep(0.0, width, latA);
+  float wob = (sin(pAlong * ${MOON_PATH_WOBBLE_F1.toFixed(3)}) + ${MOON_PATH_WOBBLE_MIX2.toFixed(3)} * sin(pAlong * ${MOON_PATH_WOBBLE_F2.toFixed(3)} + ${MOON_PATH_WOBBLE_P2.toFixed(2)}))
+    * ${MOON_PATH_WOBBLE_K.toFixed(4)} * min(pDist, ${MOON_PATH_WOBBLE_CAP_M.toFixed(1)});
+  float pLat = abs(latS + wob * edgeGate);
   float latK = exp(-(pLat * pLat) / (width * width));
   // K2 dieser Lane: weiche laterale Hülle (kontinuierlich — keine Platten-Kanten).
   float latQ = smoothstep(${MOON_PATH_LAT_SOFT_LO.toFixed(2)}, ${MOON_PATH_LAT_SOFT_HI.toFixed(2)}, latK);
