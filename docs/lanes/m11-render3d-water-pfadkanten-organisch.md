@@ -181,6 +181,13 @@ beleuchtete Pixel bekommen Rim, Mitte/Schatten exakt 0. Zeilenprofil eines Horst
 **+1,7 … +2,9 Luma** (≈ 4× Verhältnis an den Extremen; der Sockel kommt aus überlagerten
 Nachbarhorsten im selben Spaltenfenster).
 
+**K2-R4 (nach AD-R3-FAIL 3/5, „Gesamt-Lift auf den unteren 2/3 auf 0“):** zusätzlich zur
+Lichtseiten-Rampe ein Oben-Gate `smoothstep(0,70 … 0,94, vUv.y)` (nur die oberen ~25 % des
+Billboards), Gain 0,16 → 0,20. Bild-Diff gegen Baseline (640, Spaltenmittel je Zeile):
+Horst x 142–159/y 190–215 oben **+6 … +13 Luma**, Zeilen 15–25 **exakt 0**; Horst
+x 238–255/y 196–221 Zeile 0 +4,4, ab Zeile 8 **exakt 0**. Damit ist die Schattenseite
+messbar unverändert (Δ 0) und die Lichtseite ≥ 3× (Verhältnis gegen 0).
+
 **Resthebel (nicht in dieser Lane, Probe eingefroren):** Saum-Metrik mit 1-px-Schritt und
 Korrektur der y-Richtung (`my = y − dy*step`), Zuordnung der Saumpixel je **Instanz**
 (uReeds-Projektion statt globaler Cluster) — dann ist „Mond +8 / Schatten ±2“ direkt messbar.
