@@ -124,7 +124,9 @@ Zahlenliste, 9 Varianten in EINEM Suchlauf (`--variants`) gerendert/gemessen
   entfernt (nur Pixel > 3 px außerhalb des Rumpfkerns — Rumpf unangetastet) und
   **6 Beine** gezeichnet (3 nah + 3 fern, 3-px-Strich aus dunklem Kern + 1-px-Lichtkante,
   Knie-Punkt, Fuß auf der Bodenlinie, 6-px-Teilung). Zeile 3 = Spiegel von Zeile 1.
-- **Zeilen 0/2:** unverändert, nur wo < 6 Extremitäten ein Hinterbein je Seite.
+- **Zeilen 0/2:** unverändert; das zusätzlich gezeichnete Hinterbein je Seite wächst an
+  der Hüfte an und **zählt nicht** als eigene Komponente (Zellen 2/0, 2/2, 2/3 bleiben bei 5 —
+  Vorher-Stand 5,8,5,5). Die Zahl steht im Test und wird nicht wegdefiniert.
 - Verworfen (dokumentiert, nicht weiter verfolgt): Stangen-/Leiter-Ansätze aus Versuch 1
   (`git checkout 1d9831824`), Re-Erase mit 3-px-Schale (verband alle Beine zu einer
   Komponente), 4+4-Beine (zu eng, verschmolzen).
@@ -180,3 +182,83 @@ bat Median **57,7** (K0 57,6, Zielband 45–58 ✓), spider Median **61,5** (K0 
 schon vor dem Fix 2,9 über der Obergrenze; der Atlas-Median des Sheets ist dagegen von 52,2 auf
 49,9 **gesunken**, das Sheet ist also nicht heller geworden). Der AD-Wert 31–34 stammt aus einer
 anderen Lichtzone (K0-Befund), beide Quellen stehen oben nebeneinander.
+
+## K4 — Abnahme (#34661)
+
+**Abnahme-Bilder (in git, `shots/abnahme/`):**
+
+| Datei | Inhalt |
+|---|---|
+| `m11-gegner-bat-spider-sheet-3x.png` | beide Sheets 3× auf Moor-Grund, links bat, rechts spider (16 Zellen je Typ) |
+| `m11-gegner-bat-spider-ingame-spider-640.png` | 4 gepinnte Spinnen, 4 Facings, echte Szene, 640×360 |
+| `m11-gegner-bat-spider-ingame-bat-640.png` | 4 gepinnte Fledermäuse, 4 Facings, echte Szene, 640×360 |
+| `…-ingame-{bat,spider}-5x.png` | 5×-Nearest-Crop der In-Game-Pins (Lesbarkeit am Spielmaßstab) |
+
+**Gate-Bilanz (Vorher → Nachher, Belege in `~/games/.evidence/m11-assets-gegner-bat-spider-lesbar/`):**
+
+| Gate | Kriterium | Vorher | Nachher | Urteil |
+|---|---|---|---|---|
+| G1 Werteband | in-game Median 45–58 | bat 57,6 / spider 60,9 | bat **57,7** / spider **61,5** | bat ✓, spider 3,5 über Band (K0-Stand, andere Lichtzone) |
+| G1 Atlas | Median 45–60 | 53,1 / 52,2 | **51,4 / 49,9** | ✓ |
+| G2 bat-Flügel | ≥ 6 Facings trennbar | 1/16 | **14/16** | ✓ |
+| G3 spider (Wortlaut) | ≥ 6 Beine sichtbar, Rumpf nicht rund | Seiten „Ei" (Aspect 0,44–0,68) | **6 Beine je Seitenzelle, Aspect 0,97–1,22, Rauheit 0,51** | ✓ Zeichnung |
+| G3 spider (Komponenten-Zählung) | ≥ 6 Extremitäten-Komponenten | Seiten 2–5, gesamt 5/16 | Seiten **3–4**, gesamt 8/16 | **nicht erreicht** (Hüft-Zusammenwuchs) |
+| G4 Technik | Zellen 96², heightM, harte Kante, ASTC live, 0 JS-Fehler | — | 96², `SHEET_CLASSES` unverändert, Sampler unangetastet, ASTC 4×4 bei 640+1280, 0 JS-Fehler | ✓ |
+| G5 Build | tsc/build/test | — | `tsc --noEmit` rc=0, `npm run build` rc=0, `npm test` 6157/6157 grün | ✓ |
+| G6 AD | ≥ 3,5/5 je Typ | 2/5 | **siehe AD-Abschnitt unten** | – |
+
+**Test:** `tests/m11-gegner-bat-spider-lesbar.test.ts` (12 Tests) pinnt Raster/Spiegel-Vertrag,
+G2 (≥ 6 Facings, Seiten-Band ≥ 2 Alpha-Gruppen), G3 (Front/Rücken ≥ 6 in mind. 5/8 Zellen,
+nie < 5; Seite Aspect/Rauheit/Alpha-Gruppen/Extremitäten), Atlas-Median-Band und
+ASTC-Manifest (sha256 je Sheet == Manifest → kein veralteter Bake).
+
+### K4 — AD-Urteil: **FAIL** (G6 nicht erreicht)
+
+AD-Abnahme (unabhängig, nur Zeichnung/Lesbarkeit, unverändert geshippter K1/K2-Stand):
+
+| Typ | Note | Verdikt | Vorher (Versuch 1) |
+|---|---|---|---|
+| bat | **3,0 / 5** | FAIL (< 3,5) | 2/5 |
+| spider | **2,5 / 5** | FAIL (< 3,5) | 2/5 |
+
+**Bat — trägt:** Flügel in Zeile 1/3 Frame 1–3 als eigene Form mit 2–4 px Luft (Band-Profil 3,3,2,2),
+Front/Rücken mit dunklerer Membran (Δ ≈ 24 Luma); in-game als Fledermaus erkennbar.
+**Fehlt:** (1) Flügel ist eine **flache Platte** — 89 % der Fläche ein Wert (Luma 28), gleich breite
+Zähne, Streben enden mitten in der Fläche; (2) die **alte geriffelte Membran** steht in Zeile 1/3
+weiter quer über Brust/Bauch (zwei Flügel übereinander); (3) keine Flügelpose (Form folgt nur dem Bob).
+
+**Spider — trägt:** 6 Beine je Seitenzelle zählbar, Aspect 0,97–1,22 statt 0,44–0,68, kein „Ei" mehr.
+**Fehlt:** (1) Beine sind **Draht** (real 1–2 px, Lichtkante Luma 90 = hellstes Pixel des Sprites,
+heller als der Rumpf 25–40 → am Spielmaßstab Sprenkel); (2) **Rest-Bündel** unter dem Bauch in
+Zeile 1/3 Frame 0 und 3; (3) Front/Rücken 5 Extremitäten + weißer Zickzack-Glanz liest als Kratzer.
+
+**Systemischer Befund des AD (deckelt beide, nicht von dieser Karte verursacht):** der Atlas ist ein
+Lanczos-Render — bat 7 663 / spider 3 977 Farben, nur **2,5 % / 0,8 %** exakte Palettenfarben, keine
+1-px-Tintenkontur (Rand-Ring-Median 28 bzw. 39, p10 14–20). Der In-Game-Median 57,7/61,5 wird von
+Lichtkante/Rim getragen, nicht vom Rumpf (25–40).
+
+### Nachbesserungsrunde 2 — drei Ansätze, alle verworfen (Zahlen + Sichtprüfung)
+
+| Runde | Ansatz | Messung | Sichtprüfung | Urteil |
+|---|---|---|---|---|
+| 1 (Versuch 1) | 3-px-Hülle um alte Glieder | Alpha-Gruppen 1–2 | „Stick cage", Beine verschmelzen | verworfen |
+| 2 | `d4_sechs_kurz` (3 nah + 3 fern, 1–2 px Strich) | Seiten-Ext 5,4,3,4 | Drähte, heller als der Rumpf | verworfen (AD 2,5) |
+| 3 | `e1_schraeg_kreuz` (3–4 px Strich, Kern 25/Mitte 40/Kante 65, 2 Beine über der Silhouette, Füße 2 px tiefer) | Seiten-Ext **4,5,6,6** (min 4 statt 3), Aspect 0,84–1,10 | **senkrechter Zaun** aus Stäben + helle Querbalken über dem Rumpf | verworfen |
+| 4 (Hebel, kein Zeichnen) | `hardenSheet` aus `m11-assets-gegner-sheet-hardalpha` (Binaer-Alpha, ≤ 8 Töne je Zelle) | Teil-Alpha 13 224/7 245 → **0**, Töne max 1775/1312 → **8** | Ränder pixelhart, aber die Beine werden **weiße Stäbe**; Zeichnen bleibt der Engpass | verworfen |
+
+Regel „gleicher Fehlversuch 3× = Stopp" greift: kein vierter Parameter-Dreh am selben Bein-Ansatz.
+Die Runde-2/3-Änderungen wurden **nicht** committet (Sheets bleiben auf dem von AD bewerteten K2-Stand,
+md5 bat `f0235b26…`, spider `1bab8a96…`); die Zahlen oben sind der Beleg, warum.
+
+### Ergebnis der Lane
+
+- **Erreicht:** G1 Atlas-Werteband (51,4 / 49,9), G2 bat-Flügel 1/16 → **14/16** Facings,
+  G3-Zeichnung spider (6 Beine je Seite, Aspect/Rauheit), G4 Technik (96², heightM, harte Zelle,
+  ASTC 4×4 live bei 640 + 1280, 0 JS-Fehler), G5 tsc/build/6157 Tests grün.
+- **Nicht erreicht:** **G6 (AD ≥ 3,5 je Typ)** — bat 3,0 / spider 2,5. Damit ist die Karte nicht
+  abnehmbar; `.lane-done` wird **nicht** gesetzt.
+- **Root Cause (belegt):** die beiden Sheets sind KI-Renders, die als Ganzes nach Pixel-Art aussehen
+  sollen; programmatisch gezeichnete Gliedmaßen (Linien/Polygone) konkurrieren mit der weich
+  gerenderten Rumpf-Malerei („zwei Stile in einem Sprite"). Nötig ist ein **Re-Forge mit
+  Gliedmaßen im Modell** (asset-smith, Karte #32280) plus die **Palette-/1-px-Ink-Kontur-Karte**
+  (systemisch, AD-Empfehlung) — nicht weitere Sheet-Nachbesserung.
