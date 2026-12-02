@@ -60905,10 +60905,15 @@
           "at": "2026-12-02T11:28:08Z",
           "by": "build",
           "text": "todo → review: K4 Review-PASS (Reviewer: FAIL behoben -> PASS). npm test 6546 pass/1 skipped, tsc/build rc=0, 9/9 Pin-Tests, Probe S 29,5 %/Ratio 0,912/0,954/6 Stufen/Draw 34=34, AD 4,0/5 x2. Doku: Review-Antworten K1+S1-S4, Nits N1-N6, Gates final. Commits 3af6c8577 (#36989) + 15733c324 (#36990)."
+        },
+        {
+          "at": "2026-12-02T11:29:23Z",
+          "by": "build",
+          "text": ".lane-done angelegt (Commit ac5042026): alle Gates PASS — S -34,3/-34,6 %, Ratio 0,912/0,954, 6 Luma-Stufen, Draw 34=34, Suite 6546/1 skipped, tsc/build rc=0, AD 4,0/5 x2. Karten bleiben review bis Merge (Merge-Job schliesst)."
         }
       ],
       "created": "2026-12-02T10:27:11Z",
-      "updated": "2026-12-02T11:28:08Z"
+      "updated": "2026-12-02T11:29:23Z"
     },
     {
       "id": 36991,
