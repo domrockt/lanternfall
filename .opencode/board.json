@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36678,
+  "next": 36682,
   "cards": [
     {
       "id": 1,
@@ -60579,6 +60579,86 @@
       ],
       "created": "2026-12-02T09:10:43Z",
       "updated": "2026-12-02T09:44:51Z"
+    },
+    {
+      "id": 36678,
+      "title": "m11-render3d-laternenpool-kontur K0: Probe + Baseline Stufenhoehe (Ist 4-8 px)",
+      "description": "Probe scripts/m11-laternenpool-kontur-probe.mjs: Frame 1280x720 + 640x360, Laternenzentrum, Stufenhoehe (Median px), value_steps, warm_pct, Draw-Calls, 0 JS-Fehler, Renderer-String. Fundort Datei:Zeile der Kante (lights.ts vs terrain.ts). Kriterium: JSON mit Ist-Werten + Fundort-Beleg committet; Produktionscode unberuehrt. Zeitbox 20 min.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T09:47:32Z",
+          "by": "build",
+          "text": "K0 Baseline 1280x720 (?mock=1, Anker-Pose): Stufen median 1 / p75 2 / p90 2 px, share_ge4 2,8 %; warm_pct 11,2; value_steps 6, value_steps_pool 7; calls 33,5; frame_diff2 10,66 % (Sway-Baseline); Renderer Mesa Intel RPL-S; 0 JS-Fehler. Default ?sim=bind: median 1/p90 3/ge4 4,7 %, warm_pct 6,7. Befund: die sichtbare Treppe sitzt in der AUSSENKante des WorldField-Pools = harte lfBand3-Schwelle in lights.ts patchTerrainBandsSource (lfToonPool), nicht in terrain/post; Probe erreicht die Median-Grenze 2 px bereits, diskriminierend sind p90/ge4 -> als einschraenkend dokumentiert."
+        },
+        {
+          "at": "2026-12-02T09:56:35Z",
+          "by": "build",
+          "text": "todo → done: lane #36574, Commit dab263884: Probe + Baseline (share_ge4 2,8 %, median 1 px, warm 11,2, steps 6/7, calls 33,5)"
+        }
+      ],
+      "created": "2026-12-02T09:35:12Z",
+      "updated": "2026-12-02T09:56:35Z"
+    },
+    {
+      "id": 36679,
+      "title": "m11-render3d-laternenpool-kontur K1: Kontur enttreppen in lights.ts",
+      "description": "Deterministische Dither-/Noise-Schwelle an der Band-Kante (Bayer 4x4, Seed aus Weltposition, kein Flackern: 2-Frame-Diff <= Baseline). Ring-Anzahl, Pool-Radius +-0,15 m, Helligkeitskorridor bleiben. Kriterium: tsc gruen, Test tests/m11-laternenpool-kontur.test.ts, 2-Frame-Diff <= Baseline.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T09:56:35Z",
+          "by": "build",
+          "text": "todo → done: lane #36575, Commit d88b4b6a4: Bayer-4x4-Kanten-Dither (±0,08 m, 24/m) in lights.ts; 13 Tests, Fremd-Verträge grün"
+        }
+      ],
+      "created": "2026-12-02T09:35:12Z",
+      "updated": "2026-12-02T09:56:35Z"
+    },
+    {
+      "id": 36680,
+      "title": "m11-render3d-laternenpool-kontur K2: Nachmessung Gates",
+      "description": "Stufenhoehe Median <=2 px (1280+640), value_steps >=3, warm_pct 4-12, Draw-Calls +0, 0 JS-Fehler, fpsMin >= K0-2. Crops 4x Kante vorher/nachher + 640er Beleg kein Rauschen. Kriterium: Alle Gates erfuellt mit JSON-Beleg.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T09:56:35Z",
+          "by": "build",
+          "text": "todo → review: lane #36576, Commit 69d8e749c: Nachmessung share_ge4 2,8→1,1 % (1280) / 7,3→0,8 % (640), warm 11,2/6,8 im Korridor, calls +0, fpsMin 60. Wartet auf AD-Abnahme (K3)."
+        },
+        {
+          "at": "2026-12-02T09:59:50Z",
+          "by": "build",
+          "text": "review → done: lane #36576, Commit 69d8e749c: Nachmessung share_ge4 2,8→1,1 % (1280 mock) / 7,3→0,8 % (640 default), warm 11,2/6,8 im Korridor, value_steps 6/7, calls +0, fpsMin 60, 0 JS-Fehler."
+        }
+      ],
+      "created": "2026-12-02T09:35:12Z",
+      "updated": "2026-12-02T09:59:50Z"
+    },
+    {
+      "id": 36681,
+      "title": "m11-render3d-laternenpool-kontur K3: Doku + AD-Abnahme",
+      "description": "docs/lanes/m11-render3d-laternenpool-kontur.md (Vorher/Nachher, Fundort Datei:Zeile), Kontaktbogen shots/abnahme/m11-laternenpool-*, art-director >=4,0/5. Kriterium: AD-Note >=4,0 mit Beleg + Doku + .lane-done nur dann.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T09:56:35Z",
+          "by": "build",
+          "text": "todo → doing: AD-Abnahme läuft (art-director, Belege shots/abnahme/m11-laternenpool-kontur-kante-1280.png + -640.png)."
+        },
+        {
+          "at": "2026-12-02T09:59:51Z",
+          "by": "build",
+          "text": "doing → done: lane #36577, Commit 636e8e84e: Doku + AD PASS 4,2/5 (Gate 4,0). Optional (kein Muss): 2:1-Alternation äußerer Saum, 1–2 Spray-Pixel rechts bei 640. .lane-done im Worktree."
+        },
+        {
+          "at": "2026-12-02T10:04:05Z",
+          "by": "build",
+          "text": "Versuch 3 (02.12. 10:03Z): Gates aus den Roh-Summary-JSONs unabhaengig neu gelesen (median 1 px 1280/640, share_ge4 2,8->1,1 / 4,7->1,6 / 2,5->1,5 / 7,3->0,8 %, value_steps 5-6, warm 6,4-11,2 im Korridor 4-12, Draw-Calls 33,5 +0, 0 JS-Fehler, rendererValid Intel RPL-S). Tests 8/8 (Doku-Angabe 13 auf 8 korrigiert), tsc rc=0, build rc=0. commit 89439eb08. .lane-done jetzt GETRACKT (Versuch 2 hatte es per .git/info/exclude untracked, nach Worktree-Reset weg -> Versuch-3-Neustart)."
+        }
+      ],
+      "created": "2026-12-02T09:35:12Z",
+      "updated": "2026-12-02T10:04:05Z"
     }
   ]
 }
