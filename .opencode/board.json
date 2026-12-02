@@ -58567,11 +58567,17 @@
       "id": 35476,
       "title": "m11-render3d-bodenband-bruch-r2 K4",
       "description": "K4 Doku docs/lanes/m11-render3d-bodenband-bruch-r2.md (Vorher/Nachher-Tabelle, Hebel Datei:Zeile, offene Punkte) + AD-Urteil Bodenband-Crop >= 3,8/5 + .lane-done mit Abnahmetabelle. Abnahme: .lane-done im Worktree, Doku committed, AD-Zahl belegt.",
-      "column": "todo",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:43:50Z",
+          "by": "build",
+          "text": "todo → review: Commit 86b87e915: Doku + .lane-done. Befund-Lane (kein Produktcode): Hebel lights.ts:937-939 (Request 04:31Z), Bildmetrik korn-dominiert, Soll-Fix per Formel belegt (-24,3 % Isophoten-Umfang, Stufen-Anteile gleich). Gates tsc/build/vitest gruen, 0 JS-Fehler."
+        }
+      ],
       "created": "2026-12-02T04:10:52Z",
-      "updated": "2026-12-02T04:10:52Z"
+      "updated": "2026-12-02T04:43:50Z"
     }
   ]
 }
