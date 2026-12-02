@@ -153,7 +153,7 @@ const LANTERN_INTENSITY = 1.6;
  *  Ursache-Kanal der „riesigen weichen Orange-Scheibe" (K0). Das PointLight
  *  bleibt als Grundfüllung INNERHALB des Lichtpools; die Lichtstruktur kommt
  *  aus den gequantelten Toon-Bändern (materials.ts applyToonBands,
- *  TOON_POOL_RADIUS_M = 5,6 m, Lookdev `lightAt`). */
+ *  TOON_POOL_RADIUS_M = 5,4 m, Lookdev `lightAt`). */
 const LANTERN_DIST = TOON_POOL_RADIUS_M;
 const LANTERN_DECAY = 2;
 /** Flacker-Frequency der Laterne (vorher 7 Hz @ ±0,14). */
@@ -903,6 +903,70 @@ export const BIOME_GROUND = [PAL[28], PAL[2], PAL[1]] as const; // mossNight / n
  *  (bindAccents, wie uFog/uMist) auf PAL 29 mossDark gezogen — Luma 50 ≈
  *  0,63 × PAL 30, entsättigt-kühl, exakte Palette-Farbe. (Test-Pin.) */
 export const MOOR_MARSH_NIGHT = PAL[29]; // mossDark
+
+/**
+ * Rein/testbar (Reviewer-Befund 02:50Z): ersetzt die vier GLSL-Anker des
+ * WorldField-`TERRAIN_FRAG` durch das quantisierte Laternen-Band und die
+ * Mond-Bänder. `null` = mindestens ein Anker fehlt → es wird bewusst NICHTS
+ * gepatcht (kein halber Shader). Der Test pinnt Anker, Ersetzungen (inkl.
+ * Gain 1,95 statt 2,1) und den Ein-`main`-Vertrag, damit eine worldfield-Änderung
+ * nicht still den Boden-Pool abschaltet.
+ */
+export function patchTerrainBandsSource(src: string): string | null {
+  const MOON_ANCHOR = "float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low);";
+  const POOL_ANCHOR = "pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE)";
+  const WARM_ANCHOR = "clamp(lant * 1.4, 0.0, 1.0)";
+  const TERM_ANCHOR = "float lanternTerm(vec3 world) {";
+  if (!src.includes(MOON_ANCHOR) || !src.includes(POOL_ANCHOR) || !src.includes(TERM_ANCHOR)
+    || !src.includes(WARM_ANCHOR)) return null;
+
+  const helper = /* glsl */`
+// Hebel 2 (m11-look-toon-lichtbaender): 3 harte Ringe statt weichem Disc.
+float lfToonBand3(float v, float a, float b, float c){ return v > c ? 1.0 : (v > b ? 0.62 : (v > a ? 0.32 : 0.0)); }
+float lfToonHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float lfToonNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lfToonHash(i), lfToonHash(i + vec2(1.0, 0.0)), f.x),
+             mix(lfToonHash(i + vec2(0.0, 1.0)), lfToonHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+float lfToonPool(vec3 world, vec3 n){
+  vec3 toL = uLanternPos - world;
+  float dh = length(toL.xz);
+  // AD-Korrektur 2 (Note 3/5, K3): die Isophoten waren perfekte Kreise
+  // (Airbrush-Scheibe). Zwei Weltraum-Noise-Loben verformen den Radius
+  // organisch (grosse 2,5-m-Loben + 0,35-m-Jitter) — die Ringkanten brechen
+  // damit wie an Relief, ohne dass die Ringstruktur verloren geht.
+  float warp = (lfToonNoise(world.xz * 0.4) - 0.5) * 0.95
+             + (lfToonHash(floor(world.xz * 3.0)) - 0.5) * 0.3;
+  dh = max(0.0, dh + warp);
+  float att = clamp(1.0 - dh / ${TOON_POOL_RADIUS_M.toFixed(2)}, 0.0, 1.0);
+  float ndl = clamp(dot(n, normalize(toL)) * 0.8 + 0.2, 0.0, 1.0);
+  return lfToonBand3(att * att * (0.35 + 0.65 * ndl), ${TOON_BAND_THRESHOLDS[0].toFixed(2)}, ${TOON_BAND_THRESHOLDS[1].toFixed(2)}, ${TOON_BAND_THRESHOLDS[2].toFixed(2)});
+}
+`;
+
+  let out = src.replace(TERM_ANCHOR, `${helper}${TERM_ANCHOR}`);
+  // Mond: 3 Baender (Lookdev band3(NdotL*0.5+0.5)), Boden = Ambient-Niveau.
+  out = out.split(MOON_ANCHOR).join(
+    "float lfMoonB = lfToonBand3(clamp(d * 0.5 + 0.5, 0.0, 1.0), "
+    + `${TOON_MOON_THRESHOLDS[0].toFixed(2)}, ${TOON_MOON_THRESHOLDS[1].toFixed(2)}, ${TOON_MOON_THRESHOLDS[2].toFixed(2)});`
+    + " float ramp = 0.32 + 0.68 * lfMoonB;",
+  );
+  out = out.split(POOL_ANCHOR).join("lfToonPool(world, n)");
+  // Iteration 2 (Gate warm_pct 4-12): Band-Gain 2,1 -> 1,95, Ringfarbe
+  // 1,4 -> 1,25 (Material-Konstanten, Test-Pin).
+  out = out.split(`mix(1.0, LANTERN_MULT, lfToonPool(world, n))`)
+    .join(`mix(1.0, ${TOON_POOL_GAIN.toFixed(2)}, lfToonPool(world, n))`);
+  out = out.split(WARM_ANCHOR)
+    .join(`clamp(lfToonPool(world, n) * ${TOON_POOL_TINT_GAIN.toFixed(2)}, 0.0, 1.0)`);
+  // Verifikation: kein Anchor mehr uebrig, Band-Term vorhanden, Gain ersetzt,
+  // Genau EIN main. (Reviewer: der Gain-Ersatz war ungeprueft — driftet der
+  // Zwischenstring, fiel der Shader still auf den verworfenen Gain 2,1 zurueck.)
+  const ok = !out.includes(MOON_ANCHOR) && !out.includes(POOL_ANCHOR) && !out.includes(WARM_ANCHOR)
+    && !out.includes("mix(1.0, LANTERN_MULT, lfToonPool(world, n))")
+    && out.includes("lfToonPool(world, n)")
+    && out.includes(`mix(1.0, ${TOON_POOL_GAIN.toFixed(2)}, lfToonPool(world, n))`)
+    && out.split("void main()").length === src.split("void main()").length;
+  return ok ? out : null;
+}
 
 export class LightsRig {
   readonly moon: THREE.DirectionalLight;
@@ -1787,59 +1851,11 @@ export class LightsRig {
    * Anchors muessen ALLE greifen, sonst kein Patch (kein halber Shader).
    * Idempotent ueber mat.userData.lfToonTerrainBands.
    */
-  private patchTerrainBands(mat: THREE.Material): boolean {
-    const sm = mat as THREE.ShaderMaterial;
+  private patchTerrainBands(mat: THREE.Material): boolean {    const sm = mat as THREE.ShaderMaterial;
     if (!(sm as unknown as { isShaderMaterial?: boolean }).isShaderMaterial || !sm.fragmentShader) return false;
     if (mat.userData.lfToonTerrainBands) return false;
-    const src = sm.fragmentShader;
-    const MOON_ANCHOR = "float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low);";
-    const POOL_ANCHOR = "pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE)";
-    const WARM_ANCHOR = "clamp(lant * 1.4, 0.0, 1.0)";
-    const TERM_ANCHOR = "float lanternTerm(vec3 world) {";
-    if (!src.includes(MOON_ANCHOR) || !src.includes(POOL_ANCHOR) || !src.includes(TERM_ANCHOR)) return false;
-
-    const helper = /* glsl */`
-// Hebel 2 (m11-look-toon-lichtbaender): 3 harte Ringe statt weichem Disc.
-float lfToonBand3(float v, float a, float b, float c){ return v > c ? 1.0 : (v > b ? 0.62 : (v > a ? 0.32 : 0.0)); }
-float lfToonHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float lfToonNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(lfToonHash(i), lfToonHash(i + vec2(1.0, 0.0)), f.x),
-             mix(lfToonHash(i + vec2(0.0, 1.0)), lfToonHash(i + vec2(1.0, 1.0)), f.x), f.y); }
-float lfToonPool(vec3 world, vec3 n){
-  vec3 toL = uLanternPos - world;
-  float dh = length(toL.xz);
-  // AD-Korrektur 2 (Note 3/5, K3): die Isophoten waren perfekte Kreise
-  // (Airbrush-Scheibe). Zwei Weltraum-Noise-Loben verformen den Radius
-  // organisch (grosse 2,5-m-Loben + 0,35-m-Jitter) — die Ringkanten brechen
-  // damit wie an Relief, ohne dass die Ringstruktur verloren geht.
-  float warp = (lfToonNoise(world.xz * 0.4) - 0.5) * 0.95
-             + (lfToonHash(floor(world.xz * 3.0)) - 0.5) * 0.3;
-  dh = max(0.0, dh + warp);
-  float att = clamp(1.0 - dh / ${TOON_POOL_RADIUS_M.toFixed(2)}, 0.0, 1.0);
-  float ndl = clamp(dot(n, normalize(toL)) * 0.8 + 0.2, 0.0, 1.0);
-  return lfToonBand3(att * att * (0.35 + 0.65 * ndl), ${TOON_BAND_THRESHOLDS[0].toFixed(2)}, ${TOON_BAND_THRESHOLDS[1].toFixed(2)}, ${TOON_BAND_THRESHOLDS[2].toFixed(2)});
-}
-`;
-
-    let out = src.replace(TERM_ANCHOR, `${helper}${TERM_ANCHOR}`);
-    // Mond: 3 Baender (Lookdev band3(NdotL*0.5+0.5)), Boden = Ambient-Niveau.
-    out = out.split(MOON_ANCHOR).join(
-      "float lfMoonB = lfToonBand3(clamp(d * 0.5 + 0.5, 0.0, 1.0), "
-      + `${TOON_MOON_THRESHOLDS[0].toFixed(2)}, ${TOON_MOON_THRESHOLDS[1].toFixed(2)}, ${TOON_MOON_THRESHOLDS[2].toFixed(2)});`
-      + " float ramp = 0.32 + 0.68 * lfMoonB;",
-    );
-    out = out.split(POOL_ANCHOR).join("lfToonPool(world, n)");
-    // Iteration 2 (Gate warm_pct 4-12): Band-Gain 2,1 -> 1,95, Ringfarbe
-    // 1,4 -> 1,25 (Material-Konstanten, Test-Pin).
-    out = out.split(`mix(1.0, LANTERN_MULT, lfToonPool(world, n))`)
-      .join(`mix(1.0, ${TOON_POOL_GAIN.toFixed(2)}, lfToonPool(world, n))`);
-    out = out.split(WARM_ANCHOR)
-      .join(`clamp(lfToonPool(world, n) * ${TOON_POOL_TINT_GAIN.toFixed(2)}, 0.0, 1.0)`);
-    // Verifikation: kein Anchor mehr uebrig, Band-Term vorhanden, ein main.
-    const ok = !out.includes(MOON_ANCHOR) && !out.includes(POOL_ANCHOR) && !out.includes(WARM_ANCHOR)
-      && out.includes("lfToonPool(world, n)")
-      && out.split("void main()").length === src.split("void main()").length;
-    if (!ok) return false;
+    const out = patchTerrainBandsSource(sm.fragmentShader);
+    if (!out) return false;
     sm.fragmentShader = out;
     sm.needsUpdate = true;
     mat.userData.lfToonTerrainBands = true;

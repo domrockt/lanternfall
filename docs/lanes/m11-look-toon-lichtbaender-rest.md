@@ -73,14 +73,28 @@ exakt 0 (Pool liegt dort) → der Weichzeichner ist der **Bloom** (Bright-Pass 1
 
 | Metrik | Vorher p0/p1/p2 | Nachher r5 p0/p1/p2 | A/B `?bloommask=0` p0 | Zielbild Stufe 2 |
 |---|---|---|---|---|
-| warm_pct | 11,9 / 9,2 / 10,1 | **8,4 / 5,7 / 6,5** | 11,6 | 3,3 |
+| warm_pct | 11,9 / 9,2 / 10,1 | **8,2 / 5,7 / 6,5** | 12,0 | 3,3 |
 | luma_mean | 36,2 / 34,9 / 36,1 | 36,2 / 34,9 / 36,2 | 36,1 | 33,6 |
 | focal_ratio | 1,34 / 1,32 / 1,25 | 1,34 / 1,32 / 1,24 | 1,31 | 1,38 |
 | value_steps | 6 / 6 / 6 | 6 / 6 / 6 | 6 | 3 |
 | edge_pct | 10,3 / 9,9 / 9,5 | 10,3 / 10,0 / 9,6 | 10,4 | 2,8 |
-| **Pool-Sättigung** (radial, warme Pixel r<260 px) | 79,1 / 68,6 / 79,0 | **63,0 / 54,3 / 63,3** (Ø 60,2) | 78,8 | 56,4 |
+| **Pool-Sättigung** (HSV, warme Pixel r<260 px) | 77,9 / 76,2 / 77,2 | **62,0 / 61,1 / 62,1** | 77,7 | 53,6 |
 | Pool-Hue ° | 24,9 / 32,5 / 23,8 | 22,7 / 30,7 / 22,9 | 25,5 | 21,5 |
 | Draw-Calls/Frame | 38 / 37 / 38 | 38 / 37 / 38 (+0) | 38 | – |
+
+**Messformel Pool-Sättigung (reproduzierbar, Reviewer-Auflage):** mittlere HSV-Sättigung aller
+Pixel mit `r > g > b` und `r−b > 40` im Kreis r < 260 px um die Bildmitte (native Auflösung,
+kein Subsampling). Snippet (Python, nutzt `lookmetrics.read_png`):
+```python
+def pool_sat(path):
+    w,h,bpp,rows = lm.read_png(path); cx,cy = w/2,h/2; ss=[]
+    for y in range(int(cy-260),int(cy+260)):
+        for x in range(int(cx-260),int(cx+260)):
+            if (x-cx)**2+(y-cy)**2 > 260*260: continue
+            o=x*bpp; R,G,B = rows[y][o],rows[y][o+1],rows[y][o+2]
+            if R>G>B and R-B>40: ss.append(colorsys.rgb_to_hsv(R/255,G/255,B/255)[1]*100)
+    return round(sum(ss)/len(ss),1)
+```
 
 **Ehrlich zur Kantenbreite:** die radiale 10–90-%-Breite (Median über 36 Winkel) streut
 pose-zu-pose 6–20 px, weil Props/Gegner/Gras einzelne Winkelstrahlen kreuzen (auch der
@@ -111,10 +125,10 @@ Belege: `~/games/.evidence/m11-look-toon-lichtbaender-rest/looktone-rest-{vorher
 - 0 JS-Fehler in allen Läufen, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))` (gültig).
 - Draw-Calls/Frame (60-Frame-Mittel): 37–38 in allen Ständen → **+0**.
 
-**640x360 (Nachher r5):** warm_pct 8,2 / 5,5 / 6,6 · luma_mean 36,7 / 35,6 / 36,8 ·
-focal_ratio 1,30 / 1,27 / 1,19 · value_steps 6 · edge_pct 10,3 / 10,2 / 9,6 ·
+**640x360 (Nachher r6):** warm_pct 8,3 / 5,6 / 6,6 · luma_mean 36,8 / 35,7 / 36,9 ·
+focal_ratio 1,29 / 1,26 / 1,20 · value_steps 6 · edge_pct 10,5 / 10,1 / 9,7 ·
 palette_pct 1,8 (LUT im Default aus, Karte #34916) · 0 JS-Fehler · Calls 38 / 37 / 38.
-(Ein erster 640-Lauf warf `ERR_CONNECTION_REFUSED` im `?post=0`-Variante — Werkzeug-/Server-
+(Ein früherer 640-Lauf warf `ERR_CONNECTION_REFUSED` im `?post=0`-Zweig — Werkzeug-/Server-
 Schluckauf, kein Shader-Fehler; Wiederholung mit 0 Fehlern, dieser Lauf ist der Beleg.)
 
 **Kontaktbogen (Abnahme-Bild in git):** `shots/abnahme/m11-look-toon-lichtbaender-rest-vergleich.png`
@@ -128,3 +142,37 @@ Zeile 2: dieselben drei als 1,5x-Crop auf den Pool.
 (`src/render3d/index.html`, Spiel-Kamera) — genau die Sicht, die nach dem M11-gate der
 Default ist. Der APK-Default bleibt bis M11-gate der Phaser-v1-Pfad (v2 hinter `?r=three`);
 ein APK-Beleg würde den Default umstellen (fremde Entscheidung), siehe Vorgänger-Doku K3.
+
+---
+
+## K1b — Reviewer-Befunde (FAIL 02:50Z) abgearbeitet
+
+**KRITISCH — Instanzen:** `applyToonBands` setzte `vLFWorld = modelMatrix · transformed`.
+In three r0.187 kommt die `instanceMatrix` aber erst INNERHALB von `<project_vertex>`
+(`mvPosition = instanceMatrix * mvPosition`), `transformed` ist an der Injektionsstelle noch
+mesh-lokal. Folge: `vLFWorld` war für JEDE Instanz der Mesh-Ursprung — die Bänder erreichten die
+Props nicht, und nahe am Ursprung hätten alle Instanzen eines Typs gleichzeitig geleuchtet.
+Fix in `materials.ts`: eigener `#ifdef USE_INSTANCING`-Zweig (`lfWorld4 = instanceMatrix * lfWorld4`)
+vor `modelMatrix`; Test pinnt beide Zeilen + den Guard.
+
+**SOLLTE — Boden-Patch ungetestet:** `patchTerrainBands` ist jetzt eine reine, exportierte
+Funktion `patchTerrainBandsSource(src)`; der Test `Patch des WorldField-TERRAIN_FRAG` pinnt
+alle vier Anker, die Ersetzungen (Band-Stufen 0.05/0.20/0.42, Gain 1,95, Tint 1,25, Mond-Rampe
+0,32+0,68·lfMoonB), das Fehlen des alten `mix(1.0, LANTERN_MULT, …)` und `null` bei fehlendem
+Anker — eine worldfield-Drift schaltet den Boden-Pool damit LAUT (Test rot) statt still ab.
+Zusätzlich prüft die Laufzeit-Verifikation jetzt den Gain-Ersatz (vorher: nur „Anker weg").
+
+**SOLLTE — Sättigungszahl nicht nachrechenbar:** Messformel + Snippet stehen oben; die Zahlen
+in der Tabelle sind damit exakt reproduziert (Reviewer-Gegenrechnung stimmt auf 0,1 pp).
+
+**NITs:** Radius-Kommentare auf 5,4 m korrigiert (waren 5,6), `BAND_EDGE_KEEP`/`POOL_CHROMA_DESAT`
+exakt gepinnt (nicht nur Korridor), GLSL-Duplikat `lfBand3` auf die TS-Stufen gepinnt.
+A/B-Beleg heißt jetzt `r6-ab-maskoff-default-2x.png` (die frühere Doku-Referenz zeigte ins Leere).
+Der Schalter `?bloommask=0` schaltet bewusst auch die Pool-Farbe ab (gleiche Maske = A/B bitgleich);
+der Name bleibt aus Kompatibilität. Das Board führt diese Lane-Karten als #35110–#35113; der
+Merge-Job muss das main-Board behalten und die Karten per `board_add` ergänzen.
+
+**Grenze nach dem Fix (gemessen):** die Sättigung liegt mit 62,0/61,1/62,1 noch 8,4 pp über dem
+Zielbild (53,6). Weiter entsättigen würde das vorbestehende `warm_pct`-Gate (4–12) reißen — das
+Zielbild selbst liegt bei 3,3, der Korridor ist also nicht mit dem Zielbild vereinbar. Entscheidung
+darüber gehört zum AD-Urteil (K3), nicht in einen vierten Still-Tuning-Lauf.

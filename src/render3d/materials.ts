@@ -154,7 +154,20 @@ export function applyToonBands(mat: THREE.Material, u: ToonBandUniforms = bandUn
       .replace("#include <common>", "#include <common>\nvarying vec3 vLFWorld;")
       .replace(
         "#include <project_vertex>",
-        "#include <project_vertex>\n  vLFWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+        [
+          "#include <project_vertex>",
+          // Instanz-Weltposition (Reviewer-Befund 02:50Z): `transformed` ist an
+          // dieser Stelle VOR der Instanz-Matrix (three r0.187 project_vertex:
+          // `mvPosition = instanceMatrix * mvPosition` passiert erst IM Include).
+          // Ohne den Zweig wäre vLFWorld für JEDE Instanz der Mesh-Ursprung —
+          // die Bänder träfen die Props nicht, und nahe am Ursprung leuchteten
+          // alle Instanzen eines Typs gleichzeitig (Sprung statt Pool).
+          "  vec4 lfWorld4 = vec4(transformed, 1.0);",
+          "#ifdef USE_INSTANCING",
+          "  lfWorld4 = instanceMatrix * lfWorld4;",
+          "#endif",
+          "  vLFWorld = (modelMatrix * lfWorld4).xyz;",
+        ].join("\n"),
       );
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${BAND_GLSL}`)

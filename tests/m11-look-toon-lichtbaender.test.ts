@@ -2,7 +2,7 @@
  * Lane m11-look-toon-lichtbaender (Hebel 2 der Lookdev-Leiter) — Test-Pin.
  *
  * Vertrag (Briefing): Laternen-Pool = band3(att² · (0.35 + 0.65·NdotL)) mit
- * Schwellen 0.05/0.20/0.42 → Stufen 0/0.32/0.62/1.0, R ≈ 5,6 m; Mond in drei
+ * Schwellen 0.05/0.20/0.42 → Stufen 0/0.32/0.62/1.0, R ≈ 5,4 m; Mond in drei
  * Bändern (Schwellen 0.25/0.55/0.78 auf NdotL·0.5+0.5), Ambient (0.10,0.12,0.19).
  * Der Test pinnt die QUANTISIERUNG (harte Stufen, keine Rampe) und die
  * Shader-Injektion (ein `void main()`, geteilte Uniforms, idempotent).
@@ -25,6 +25,7 @@ import {
   type ToonBandUniforms,
 } from "../src/render3d/materials";
 import { BAND_EDGE_KEEP, BAND_EDGE_R, COMPOSITE_FRAG, bandEdgeMask, POOL_CHROMA_DESAT, POOL_CHROMA_R, poolChromaMix } from "../src/render3d/post";
+import { patchTerrainBandsSource } from "../src/render3d/lights";
 
 describe("band3 — Lookdev-Quantisierung", () => {
   it("liefert GENAU die vier Stufen 0 / 0.32 / 0.62 / 1.0", () => {
@@ -157,8 +158,15 @@ describe("applyToonBands — Shader-Injektion", () => {
     const shader = compile();
     expect(shader.fragmentShader).toContain("lfBand3");
     expect(shader.fragmentShader).toContain("uBandLanternCol");
+    // GLSL-Stufen sind der TS-Spiegel (band3) — Duplikat gepinnt, nicht nur vorhanden.
+    expect(shader.fragmentShader).toContain("v > c ? 1.0 : (v > b ? 0.62 : (v > a ? 0.32 : 0.0))");
     expect(shader.fragmentShader).toContain("vLFWorld");
-    expect(shader.vertexShader).toContain("vLFWorld = (modelMatrix");
+    expect(shader.fragmentShader).toContain("vLFWorld");
+    // Instanz-Weltposition (Reviewer-Befund): die Bänder müssen die
+    // Instanz-Matrix mitnehmen, sonst leuchten alle Instanzen am Mesh-Ursprung.
+    expect(shader.vertexShader).toContain("#ifdef USE_INSTANCING");
+    expect(shader.vertexShader).toContain("lfWorld4 = instanceMatrix * lfWorld4;");
+    expect(shader.vertexShader).toContain("vLFWorld = (modelMatrix * lfWorld4).xyz;");
     // Referenz-geteilt (kein Klon): LightsRig schreibt, alle Shader folgen.
     expect(shader.uniforms.uBandLanternPos).toBe(u.uBandLanternPos);
     expect(shader.uniforms.uBandLanternParams).toBe(u.uBandLanternParams);
@@ -216,6 +224,54 @@ describe("Band-Kanten-Maske in post.ts (Resthebel der Vorgänger-Lane)", () => {
   it("KEEP bleibt im Korridor 0,15–0,6 (Schleier weg, Rest-Glanz bleibt)", () => {
     expect(BAND_EDGE_KEEP).toBeGreaterThanOrEqual(0.15);
     expect(BAND_EDGE_KEEP).toBeLessThanOrEqual(0.6);
+    // exakter Wert (Commit/Doku nennen ihn; ein stiller Wechsel soll auffallen)
+    expect(BAND_EDGE_KEEP).toBe(0.2);
+  });
+});
+
+describe("Patch des WorldField-TERRAIN_FRAG (Boden, Reviewer-Befund)", () => {
+  /** Synthetischer TERRAIN_FRAG mit genau den Ankern aus worldfield.ts. */
+  const TERRAIN_SRC = `
+uniform vec3 uLanternPos;
+const float LANTERN_MULT = 2.10;
+float lanternTerm(vec3 world) {
+  float rho = length(world.xz);
+  return 1.0 - rho;
+}
+vec3 terrainLit(vec3 albedo, vec3 world, vec3 n) {
+  float d = 0.5; float mid = 0.5; float low = 0.3;
+  float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low);
+  float lant = lanternTerm(world);
+  float light = ramp * mix(1.0, LANTERN_MULT, pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE));
+  vec3 warm = mix(vec3(0.1), vec3(0.9), clamp(lant * 1.4, 0.0, 1.0));
+  return albedo * light * warm;
+}
+void main() { gl_FragColor = vec4(terrainLit(vec3(1.0), vec3(0.0), vec3(0.0, 1.0, 0.0)), 1.0); }
+`;
+
+  it("ersetzt Pool, Mond und Ringfarbe und pinnt den kalibrierten Gain 1,95", () => {
+    const out = patchTerrainBandsSource(TERRAIN_SRC);
+    expect(out).not.toBeNull();
+    const s = out as string;
+    expect(s).toContain("lfToonPool(world, n)");
+    // Band-Stufen exakt die Lookdev-Schwellen aus materials.ts
+    expect(s).toContain(
+      `lfToonBand3(att * att * (0.35 + 0.65 * ndl), ${TOON_BAND_THRESHOLDS.map((v) => v.toFixed(2)).join(", ")})`,
+    );
+    expect(s).toContain(`mix(1.0, ${TOON_POOL_GAIN.toFixed(2)}, lfToonPool(world, n))`);
+    expect(s).not.toContain("mix(1.0, LANTERN_MULT, lfToonPool(world, n))"); // kein stiller Rückfall auf 2,1
+    expect(s).toContain(
+      `clamp(lfToonPool(world, n) * ${TOON_POOL_TINT_GAIN.toFixed(2)}, 0.0, 1.0)`,
+    );
+    expect(s).toContain("float ramp = 0.32 + 0.68 * lfMoonB;");
+    // genau ein main bleibt
+    expect(s.split("void main()").length).toBe(TERRAIN_SRC.split("void main()").length);
+  });
+
+  it("patcht NICHTS, wenn ein Anker fehlt (worldfield-Drift wird laut, nicht still)", () => {
+    expect(patchTerrainBandsSource(TERRAIN_SRC.replace("float lanternTerm(vec3 world) {", "float lanternTerm( vec3 world) {"))).toBeNull();
+    expect(patchTerrainBandsSource(TERRAIN_SRC.replace("clamp(lant * 1.4, 0.0, 1.0)", "clamp(lant * 1.6, 0.0, 1.0)"))).toBeNull();
+    expect(patchTerrainBandsSource("void main() {}")).toBeNull();
   });
 });
 
@@ -223,6 +279,7 @@ describe("Pool-Farbe (post.ts, Laterne statt Feuer)", () => {
   it("zieht nur warme Pixel im Warm-Pool-Radius (260 px) auf den Luma-Grauwert", () => {
     expect(POOL_CHROMA_DESAT).toBeGreaterThan(0.15);
     expect(POOL_CHROMA_DESAT).toBeLessThan(0.5);
+    expect(POOL_CHROMA_DESAT).toBe(0.35); // exakter Wert (Commit/Doku nennen ihn)
     expect(POOL_CHROMA_R).toBeCloseTo(260 / 720, 10);
     // Außerhalb des Radius bzw. bei ausgeschalteter Maske: kein Farb-Eingriff.
     expect(poolChromaMix(POOL_CHROMA_R * 1.05, 1)).toBe(0);
