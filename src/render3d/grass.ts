@@ -346,29 +346,32 @@ export interface GrassForm {
 }
 
 export const GRASS_FORMS: readonly GrassForm[] = [
-  // 0 breiter Horst: 3 flache, weit gespreizte Halme, Zackenkamm (Spanne 13, Hoehe 8).
+  // 0 breiter Horst: 4 flache, radial gespreizte Halme, Zackenkamm (Spanne 14, Hoehe 8).
   { footW: 5, footRows: 2, crown: [
     { root: 5, tip: 1, top: 5 },
-    { root: 7, tip: 6, top: 7 },
-    { root: 8, tip: 13, top: 7 },
+    { root: 6, tip: 5, top: 7 },
+    { root: 7, tip: 9, top: 7 },
+    { root: 8, tip: 13, top: 5 },
   ], hMin: 5, hMax: 7 },
   // 1 hoher Tussock: 2 ungleich hohe Faeden, weit gespreizt (Spanne 7, Hoehe 16).
   { footW: 2, footRows: 2, crown: [
     { root: 7, tip: 3, top: 11 },
     { root: 7, tip: 8, top: 15 },
   ], hMin: 11, hMax: 15 },
-  // 2 mittlerer Horst: hohe senkrechte Mitte, tiefe Raender (Spanne 9, Hoehe 12).
+  // 2 mittlerer Horst: 4 Halme, hohe senkrechte Mitte, tiefe Raender (Spanne 12, Hoehe 12).
   { footW: 5, footRows: 2, crown: [
     { root: 5, tip: 2, top: 6 },
     { root: 6, tip: 6, top: 11 },
-    { root: 9, tip: 10, top: 7 },
+    { root: 8, tip: 10, top: 8 },
+    { root: 9, tip: 13, top: 6 },
   ], hMin: 6, hMax: 11 },
-  // 3 mittlerer Tussock: hohe Mitte, weiter Bogen links/rechts (Spanne 12, Hoehe 13).
+  // 3 mittlerer Tussock: 4 Halme, hohe Mitte, weiter Bogen links/rechts (Spanne 12, Hoehe 13).
   { footW: 3, footRows: 2, crown: [
     { root: 6, tip: 2, top: 6 },
     { root: 7, tip: 7, top: 12 },
-    { root: 8, tip: 12, top: 8 },
-  ], hMin: 6, hMax: 12 },
+    { root: 8, tip: 10, top: 8 },
+    { root: 8, tip: 13, top: 5 },
+  ], hMin: 5, hMax: 12 },
 ];
 
 /**
@@ -431,18 +434,26 @@ export function buildGrassTextureData(seed: number): Uint8Array {
       // Spreizung: die Halme faechern am Fuss sofort auf (60 % der Strecke),
       // der Rest verteilt sich bis zur Spitze — Bogen statt Pfosten. Drift max.
       // 1 px/Zeile, damit der Halm mit der Zeile darunter verbunden bleibt.
-      const bend = Math.min(3, rows);
+      const bend = Math.min(2, rows);
       let x = root;
       for (let y = f.footRows; y <= blade.top; y++) {
-        // Bogen: 60 % der Spreizung sofort (Faecher am Fuss), die restlichen
-        // 40 % verteilt bis zur Spitze — der Halm ist eine Kurve, kein Pfosten.
-        const t = Math.min(1, 0.6 * Math.min(1, (y - f.footRows + 1) / bend)
-          + 0.4 * ((y - f.footRows) / rows));
+        // Radialer Faecher: die volle Spreizung steht nach `bend` Zeilen (max.
+        // 1 px Drift/Zeile = verbunden), danach steigt der Halm gerade weiter.
+        // Der Fuss bleibt dadurch schmal (AD-Must-fix 2: kein breiter Klumpen).
+        const t = Math.min(1, (y - f.footRows + 1) / bend);
         const want = Math.round(root + (tip - root) * t);
         if (want > x) x = Math.min(x + 1, want);
         else if (want < x) x = Math.max(x - 1, want);
-        // 2-px-Saeule (AD-Must-fix 4: Spitzen >= 2 px, keine 1-px-Zaehne).
-        const h = Math.round(255 * (0.12 + 0.88 * Math.pow(y / f.hMax, 0.8)));
+        // Harte Kante: 2-px-Saeule. Ein 1-px-Auslauf (AD-Wunsch „Spitze auf
+        // 1 px") ist durch das K3-Gate `single_px_spikes = 0` gesperrt — ein
+        // 1-px-Kopf ohne Pixel darueber und mit <= 1 Nachbarn IST die Metrik
+        // fuer eine Einzelspitze. Die Verjuengung passiert deshalb ueber die
+        // SPITZENSTUFE (Helligkeit) und den Hoehenversatz, nicht ueber die Breite.
+        // Spitzenstufe (AD-Must-fix 3): oberste 2 Zeilen marshLight, Zeile
+        // darunter mindestens marsh — der Kamm bleibt auch im Schatten lesbar.
+        const rowK = 0.12 + 0.88 * Math.pow(y / f.hMax, 0.8);
+        const kh = y >= blade.top - 1 ? 0.97 : (y === blade.top - 2 ? Math.max(rowK, 0.78) : rowK);
+        const h = Math.round(255 * kh);
         for (let ww = 0; ww < 2; ww++) px(x + ww, y, h);
       }
     }

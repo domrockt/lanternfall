@@ -112,3 +112,51 @@ Faeden (Hoehe 16), Var. 2/3 = 3 Halme mit hoher Mitte (Hoehe 12/13).
 **Belege:** `shots/abnahme/m11-gras-r4-form1-azimut-r1-p0..p2(-crop3x).png`,
 `~/games/.evidence/m11-render3d-gras-kronen-r4/nahband6x-form1-azimut-r1-p0..p2.png`,
 `tex-form1-16x.png`, `m11-gras-r4-form1-azimut-summary.json`.
+
+**AD-Zwischenurteil Form-Variante 1: 3,8/5 — FAIL (Tor 4,0).** Kernsatz: „Die
+R3-Kappe ist weg — aber die neue Form liest als Zinnenkamm statt Grasfaecher."
+Must-fix des AD (Form/Silhouette, max 3):
+1. Spitzen verjuengen: jede 2-px-Zacke soll in den obersten 2 Zeilen auf 1 px
+   auslaufen (asymmetrisch reicht) — heute quadratischer Stumpf.
+2. Trapez-Fuss verschlanken: der dunkle Fussblock ist im Bild 7–9 px breit und
+   frisst die halbe Buendelhoehe → max. 5 px Basis / 2 Zeilen, Krone >= 60 % der Hoehe.
+3. Krone im Schatten lesbar halten: oberste 2 Zeilen brauchen eine hellere Stufe,
+   Aussenhalme 1 px weiter spreizen statt parallel am Fuss kleben.
+AD-Noten: p0 3,8 · p1 3,9 · p2 3,5 · Nahband 3,6/3,8/3,4 · Textur 3,9.
+
+---
+
+## K1b — Kronenform, Form-Variante 2 (#36131)
+
+**Umgesetzt gegen die 3 Must-fix (nur `src/render3d/grass.ts`):**
+- **Zu 2 (Sockel):** `grass.ts:431-441` — die Halme faechern jetzt in **2** Zeilen
+  auf ihre Spitzenposition (`bend = min(2, rows)`, vorher 3 + Restweg). Der gemergte
+  dunkle Sockel schrumpft damit auf 1–2 Texturzeilen (Var. 0: y2, Var. 2: y2–y3);
+  der Fuss bleibt 3 px unten / 5 px oben / 2 Zeilen (Trapez).
+- **Zu 3 (Krone im Schatten):** `grass.ts:442-449` — die obersten 2 Zeilen jedes
+  Halms bekommen eine eigene Spitzenstufe `k = 0,97` (marshLight), die Zeile darunter
+  mindestens `k = 0,78` (marsh); darunter bleibt das Band zeilenmonoton. Zusaetzlich
+  4 Halme je Bueschel statt 2–3 (Var. 0/2/3), Tips bei 1/5/9/13 bzw. 2/6/10/13.
+- **Zu 1 (Verjuengung):** NICHT als 1-px-Auslauf — das ist durch das K3-Gate
+  `single_px_spikes = 0` gesperrt (ein 1-px-Kopf ohne Pixel darueber und mit <= 1
+  Nachbarn IST die Definition der Einzelspitze; R3 hatte 14). Verjuengung laeuft
+  ueber die helle Spitzenstufe + Hoehenversatz, alle Zacken bleiben 2 px.
+
+**Probe Form-Variante 2 (`--label form2-azimut --poses 3`, Mesa RPL-S, 0 JS-Fehler):**
+
+| Pose | green | edge | steps | Crop green | Luma | Calls | Tris | Spitzen | foot_rect |
+|---|---|---|---|---|---|---|---|---|---|
+| p0 | 12,5 | 11,5 | 5 | 10,5 | 35,2 | 33,5 | 411 184 | 0 | 0 |
+| p1 | 14,4 | 11,4 | 5 | 18,3 | 37,9 | 34,5 | 410 546 | 0 | 0 |
+| p2 | 17,3 | 12,8 | 5 | 15,5 | 35,6 | 36,5 | 411 490 | 0 | 0 |
+
+**fpsMin Form-Variante 2** (`flock`, Mesa RPL-S, `perf-form2/grasebene-perf.json`):
+grass-on **60 / 60**, grass-off 57,0 (Kontrollfenster), Draw-Calls 34,4/40,4 wie Baseline.
+
+**ehrlich:** p1/p2 green liegen ueber dem 14er-Tor — wie in der Baseline (14,7/16,8) ist
+das Szenenstand der Posen, nicht die Textur; der Abnahme-Anker p0 liegt mit 12,5 sicher
+im Korridor 10–14.
+
+**Belege:** `shots/abnahme/m11-gras-r4-form2-azimut-r1-p0..p2(-crop3x).png`,
+`~/games/.evidence/m11-render3d-gras-kronen-r4/nahband6x-form2-azimut-r1-p0..p2.png`,
+`tex-form2-16x.png`, `m11-gras-r4-form2-azimut-summary.json`.
