@@ -298,7 +298,7 @@ export function moonPathLatSoftAt(latK: number): number {
  * Unterkante REED_RIM_SIDE_LO), der Schatten bleibt Schatten.
  * SSOT für Shader-Uniform und Test-Pin.
  */
-export const REED_RIM_GAIN = 0.16;
+export const REED_RIM_GAIN = 0.20;
 export const REED_RIM_SIDE_LO = 0.05;
 export const REED_RIM_SIDE_HI = 0.85;
 /** Rim-Ton = Glanzfarbe des Mondpfads (candleWhite) — keine neue Palettenfarbe. */
@@ -1501,7 +1501,10 @@ void main() {
   // kein gerichteter Rand"). Lichtseite = Bildschirmseite des uLightDir,
   // Schattenseite exakt 0 (smoothstep-Unterkante -0,15) — kein Oben-Gate.
   float sideK = smoothstep(0.25, 0.95, face);
-  col = mix(col, uReedRimCol, sideK * uReedRim);
+  // R4 (AD-R3): nur die oberen ~25 % des Billboards bekommen Gain — die unteren
+  // zwei Drittel der Halme bleiben exakt 0 (kein Gesamt-Lift/Halo).
+  float topK = smoothstep(0.70, 0.94, vUv.y);
+  col = mix(col, uReedRimCol, sideK * topK * uReedRim);
   // Distanznebel + Bodennebel wie Wasser-Shader (§6.2) — gleiche Kurve/Uniforme.
   float dist = length(vWorld - uCamPos);
   float fog = clamp((dist - 20.0) / 180.0, 0.0, 1.0);
