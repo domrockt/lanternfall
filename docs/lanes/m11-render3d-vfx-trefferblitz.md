@@ -419,3 +419,17 @@ entfällt; neu sind `FX_HIT_FLASH_CORE_INK_MIX=0.45`, `FX_HIT_FLASH_CORE_ALPHA=0
 Der Test pinnte in R6 „Kern additiv, Rand dunkel"; neues Soll (AD-R6-Befund 1:
 Kern auf Knochen unsichtbar): Kern ebenfalls premultiplied und damit auf hellen
 Körpern dunkel. Grund + Zahlen: K1-Abschnitt und `c541d9a4d`.
+
+## K4 — Vorher/Nachher (R6 → R7)
+
+| Kennzahl | R6 (Basis `r7-basis`) | R7 (`r7-kern2`) | Gate |
+|---|---|---|---|
+| Randbreite Bild-px (Crops) | 1,00–2,65 (7/12 ≥ 1,4) | **1,00** (11/12; 1× 1,41) | 0,8–1,2 → PASS |
+| Randpixel ohne Kern im 3-px-Umfeld | 100 % (Kern = additiv, auf hellen Körpern unsichtbar) | Kern ist jetzt selbst dunkel und sitzt unter dem Rand; nur 1–2-px-Spikes haben keinen separaten Kern (dort ist der Spike = Kern) | AD-Befund 2 |
+| Kern auf Knochen 216,9 | unsichtbar (maxLuma f0 = f3 = 216,9) | Luma 139…175 → **Δ -42…-78** | \|Δ\| ≥ 40 → PASS |
+| Kern auf dunklem Grund (~76) | additiv hell (bis 216) | 100…143 (heller als Grund, Δ +25…+67) | Kontrast beide Richtungen |
+| Ganz-Frame Spitzen-Luma des Einschlags (90×90) | 216 | **133–143** | — |
+| Draw-Calls f0/f3/steady | 33–36 | 33–36 | +0 → PASS |
+| Texturen / Meshes / Attribute | 4 Meshes, 5 Attribute | unverändert | +0 → PASS |
+| Tod/Truhe dunkler durch FX | 0,000 % | **0,000 %** | PASS |
+| JS-Fehler | 0 | 0 (Probe + Ganz-Frame + A/B) | PASS |
