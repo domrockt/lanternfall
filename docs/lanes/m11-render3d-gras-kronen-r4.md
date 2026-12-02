@@ -174,7 +174,7 @@ Gegen die zwei verbliebenen AD-Punkte, **keine neue Form-Variante**:
 1. **V1 gekürzt** (`grass.ts:356-360`): hoher Tussock 16 → **12 Zeilen** (R3-Testvertrag
    verlangt `bounds height >= 12`, 3 Halme waeren mit 2-px-Spitzen breiter als die
    Testgrenze 7 px → 2 Faeden bleiben).
-2. **Stempel-Wiederholung** (`grass.ts:762-776`): jede zweite Instanz wird deterministisch
+2. **Stempel-Wiederholung** (`grass.ts:763-776`): jede zweite Instanz wird deterministisch
    horizontal gespiegelt → aus 4 Textur-Varianten werden **8 Silhouetten**, ohne Asset,
    Material oder Draw-Call. Das Spiegel-Bit wird aus dem **Instanz-Ursprung** gehasht.
 3. **Spitzenkopf:** der schraege 2-px-Kopf auf 3-px-Hals wurde gebaut und wieder verworfen —
@@ -250,10 +250,10 @@ OpenGL ES 3.2)`).
 - `326-373` — `GrassForm.crown` (`{root, tip, top}` je Halm) ersetzt `blades/spread/dome/width/tipRun`:
   4 getrennte 2-px-Halme (Var. 0/2/3) bzw. 2 Faeden (Var. 1), Hoehenversatz >= 2 Zeilen,
   Spitzen-Luecken 2–4 Texel, Wurzeln im Fuss.
-- `428-450` — Halmaufbau: 2-Zeilen-Faecher (max. 1 px Drift/Zeile), G-Band monoton je Zeile
+- `430-456` — Halmaufbau: 2-Zeilen-Faecher (max. 1 px Drift/Zeile), G-Band monoton je Zeile
   (`y/hMax`, Exponent 0,8) plus eigene helle **Spitzenstufe** (oberste 2 Zeilen `k = 0,97`).
-- `418-427` — Fuss 3 px unten / 5 px oben, 2 Zeilen (Trapez), G an derselben Hoehenformel.
-- `762-776` — Instanz-Spiegelung (8 Silhouetten) mit Hash aus dem **Instanz-Ursprung**.
+- `420-427` — Fuss 3 px unten / 5 px oben, 2 Zeilen (Trapez), G an derselben Hoehenformel.
+- `763-776` — Instanz-Spiegelung (8 Silhouetten) mit Hash aus dem **Instanz-Ursprung**.
 
 **Offen / nicht blockierend (AD):** Fernband-Wiederholung der 8 Silhouetten noch erkennbar;
 ±20 %-Skalierung fuer eine der drei gleich breiten Bueschel in p0 oben links; blockige
