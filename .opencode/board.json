@@ -60510,31 +60510,41 @@
       "id": 36576,
       "title": "m11-render3d-laternenpool-kontur K2: Nachmessung Gates",
       "description": "Stufenhoehe Median <=2 px (1280+640), value_steps >=3, warm_pct 4-12, Draw-Calls +0, 0 JS-Fehler, fpsMin >= K0-2. Crops 4x Kante vorher/nachher + 640er Beleg kein Rauschen. Kriterium: Alle Gates erfuellt mit JSON-Beleg.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T09:56:35Z",
           "by": "build",
           "text": "todo → review: lane #36576, Commit 69d8e749c: Nachmessung share_ge4 2,8→1,1 % (1280) / 7,3→0,8 % (640), warm 11,2/6,8 im Korridor, calls +0, fpsMin 60. Wartet auf AD-Abnahme (K3)."
+        },
+        {
+          "at": "2026-12-02T09:59:50Z",
+          "by": "build",
+          "text": "review → done: lane #36576, Commit 69d8e749c: Nachmessung share_ge4 2,8→1,1 % (1280 mock) / 7,3→0,8 % (640 default), warm 11,2/6,8 im Korridor, value_steps 6/7, calls +0, fpsMin 60, 0 JS-Fehler."
         }
       ],
       "created": "2026-12-02T09:35:12Z",
-      "updated": "2026-12-02T09:56:35Z"
+      "updated": "2026-12-02T09:59:50Z"
     },
     {
       "id": 36577,
       "title": "m11-render3d-laternenpool-kontur K3: Doku + AD-Abnahme",
       "description": "docs/lanes/m11-render3d-laternenpool-kontur.md (Vorher/Nachher, Fundort Datei:Zeile), Kontaktbogen shots/abnahme/m11-laternenpool-*, art-director >=4,0/5. Kriterium: AD-Note >=4,0 mit Beleg + Doku + .lane-done nur dann.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T09:56:35Z",
           "by": "build",
           "text": "todo → doing: AD-Abnahme läuft (art-director, Belege shots/abnahme/m11-laternenpool-kontur-kante-1280.png + -640.png)."
+        },
+        {
+          "at": "2026-12-02T09:59:51Z",
+          "by": "build",
+          "text": "doing → done: lane #36577, Commit 636e8e84e: Doku + AD PASS 4,2/5 (Gate 4,0). Optional (kein Muss): 2:1-Alternation äußerer Saum, 1–2 Spray-Pixel rechts bei 640. .lane-done im Worktree."
         }
       ],
       "created": "2026-12-02T09:35:12Z",
-      "updated": "2026-12-02T09:56:35Z"
+      "updated": "2026-12-02T09:59:51Z"
     }
   ]
 }

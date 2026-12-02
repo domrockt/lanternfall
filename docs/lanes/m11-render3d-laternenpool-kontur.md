@@ -1,5 +1,12 @@
 # m11-render3d-laternenpool-kontur — Pool-Kante enttreppen
 
+**Status: fertig, alle Gates gruen** (Versuch 2, 02.12. 10:0xZ): K0–K3 done
+(#36574–#36577), `.lane-done` im Worktree. Unabhaengige Nachpruefung in Versuch 2:
+Gate-Zahlen aus den Roh-Summaries neu gelesen (median 1/1, share_ge4 2,8→1,1 bzw.
+7,3→0,8, warm 11,2/6,8/10,7/6,4, calls 33,5→33,5, errors [] in 4/4, rendererValid),
+37/37 Tests gruen, `npx tsc --noEmit` rc=0, `npm run build` rc=0, Abnahme-Bilder
+selbst gesichtet (Treppe links / 1–2-px-Stippel rechts, Ringe lesbar).
+
 **Ziel (Briefing):** Die harte, treppige Aussenkante des Laternen-Lichtpools
 (art-director-Beobachtung R2: „Der Laternenpool hat eine harte, treppige Kontur
 (4-8-px-Stufen)", wortgleich aus `docs/lanes/m11-render3d-weltkachel-uv-4m.md`,
