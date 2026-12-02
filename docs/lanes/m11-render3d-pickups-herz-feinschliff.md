@@ -207,7 +207,7 @@ Hebel gegen die **gezeichnete** Zelle 3 (Canvas-Stub, wie die Vorlane):
 | 0 JS-Fehler | Renderer gültig, `errors: []` | `3d-after.json`, `drawcalls-after.json` |
 | `npx vitest run` | **576 Dateien / 6226 Tests grün**, 1 skipped | Suite-Lauf 01:44Z |
 | `npm run build` / `tsc --noEmit` | rc=0 (nur bekannte Chunk-Size-Warnung) | K1–K3 |
-| FPS 640×360 (`npm run perf`, flock) | **60,0** (Burst) / **60,4** (Minute 25), worstFrame 33,4 / 16,8 ms, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | `shots/perf-m3-herz-feinschliff.json` |
+| FPS 640×360 (`npm run perf`, flock) | **60,0** (Burst) / **60,4** (Minute 25), worstFrame 33,4 / 16,8 ms, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | `~/games/.evidence/m11-render3d-pickups-herz-feinschliff/perf-herz-feinschliff.json` |
 
 Ehrliche Anmerkung zum Perf-Harness: `passed:false` kommt **nicht** von den
 FPS, sondern von der Enemy-Zahl-Bedingung (`minEnemies` 139 < 500 im Burst,
