@@ -58508,11 +58508,17 @@
       "id": 35413,
       "title": "merge-m11-render3d-entry-hud K2: Rebase auf main, .lane-done raus, board.json = main",
       "description": "Branch auf main rebasen; .lane-done per git rm entfernen; board.json-Konflikt mit main-Stand loesen. Abnahme: git diff main...HEAD enthaelt nur Produktdateien+Doku+Shots, merge-tree rc=0.",
-      "column": "doing",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:02:36Z",
+          "by": "build",
+          "text": "doing → done: Commit 4380d2902 belegt Rebase + Doku-Abschnitt 'Merge'. Branch: 3 Commits (bcef9589c/e40a5a4d4/0b1ec62c3), keine .lane-done-Datei mehr, merge-tree rc=0."
+        }
+      ],
       "created": "2026-12-02T04:00:08Z",
-      "updated": "2026-12-02T04:00:08Z"
+      "updated": "2026-12-02T04:02:36Z"
     },
     {
       "id": 35414,

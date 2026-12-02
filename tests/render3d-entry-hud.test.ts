@@ -24,6 +24,7 @@ import {
   GLYPH_ADVANCE,
   GLYPH_H,
   hudContentScaleStep,
+  hudOverlaySize,
   hudShownScale,
   hudViewModelWithBoss,
   levelupPanelViewModel,
@@ -106,6 +107,27 @@ describe("render3d-entry-hud K1: Anzeige-Skala klemmt auf den Viewport", () => {
 
   it("degenerierter Viewport (0 px) klemmt nicht", () => {
     expect(hudShownScale(0, 0, 2560, 1600, 1)).toBe(1);
+  });
+
+  it("HUD-Backing liegt in Anzeige-Geraetepixeln (1:1-Raster, k=1 im Fit-Fall)", () => {
+    // Zielgeraet: Backing = Anzeige-Geraetepixel -> bitgleich zum Szenen-Backing.
+    expect(hudOverlaySize(2560, 1600, 0.5, 2)).toEqual({ w: 2560, h: 1600, scale: 0.5 });
+    // 1280x720-Fenster/native: 1152x720 Anzeige -> k=1 (Glyphen 5x7, kein Downscale).
+    const fit = hudOverlaySize(2560, 1600, 0.45, 1);
+    expect(fit).toEqual({ w: 1152, h: 720, scale: 1 });
+    expect(hudContentScaleStep(fit.w, fit.h)).toBe(1);
+    // 640x360/host: HUD 1:1 in 640x360 statt 0,5-Downscale.
+    const small = hudOverlaySize(1280, 720, 0.5, 1);
+    expect(small).toEqual({ w: 640, h: 360, scale: 1 });
+    expect(hudContentScaleStep(small.w, small.h)).toBe(1);
+    // 1280x720/host bleibt 1:1.
+    expect(hudOverlaySize(1280, 720, 1, 1)).toEqual({ w: 1280, h: 720, scale: 1 });
+    // CSS-Rechteck des HUD-Canvas == Szenen-Rechteck (kein Versatz).
+    for (const [rw, rh, shown, dpr] of [[2560, 1600, 0.5, 2], [2560, 1600, 0.45, 1], [1280, 720, 0.5, 1]] as const) {
+      const o = hudOverlaySize(rw, rh, shown, dpr);
+      expect(o.w * o.scale).toBeCloseTo(rw * shown, 6);
+      expect(o.h * o.scale).toBeCloseTo(rh * shown, 6);
+    }
   });
 
   it("Kern-Zonen liegen nach dem Klemm-Fit im Viewport (oberste Zeile >= 0, Hoehe > 0)", () => {

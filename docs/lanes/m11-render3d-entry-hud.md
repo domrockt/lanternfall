@@ -15,6 +15,16 @@ noetig), `tests/render3d-entry-hud.test.ts` (neu),
 `src/render3d/simSource.ts`, `src/ui/*`, `src/render3d/index.html` NICHT
 geschrieben (nur gelesen).
 
+**Einzige Ausnahme (begruendet, `.dispatch/requests.md`):**
+`tests/main-bossmirror-live.test.ts` Z.136 pinnte den Rohtext
+`hudViewModelWithBoss(lowRes.w, lowRes.h, lastHudState)` — also die
+RENDER-Aufloesung als HUD-VM-Aufloesung. Nach der AD-R1-Nachbesserung plant das
+HUD auf `hudRes` (Anzeige-Geraetepixel, Commit d8c3206a9); der Vertrag des
+Waechters (VM ueber `hudViewModelWithBoss` + Banner-Hook, kein Demo-Doppelbau)
+ist unveraendert, nur die Dimensionsquelle. Der Pin akzeptiert deshalb jetzt
+`lowRes|hudRes` (Kommentar im Test nennt Lane/Commit/Grund). Alle 560
+Testdateien / 6055 Tests gruen.
+
 ---
 
 ## K0 (#33778) — Verify-first: Ist-Stand, Zahlen
@@ -179,6 +189,73 @@ Laeufen `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
 5. Nur Disponent-Dateien angefasst (main.ts, hud.ts, Test, Probe, Doku, Shots,
    Board, .lane-done).
 
+---
+
+## AD R1 (#33782) — Urteil 3/5 FAIL, ein Hebel, eine Nachbesserung
+
+AD-Urteil (art-director, Skill `scene-review-vs-target`): **„sichtbar" erfüllt,
+„lesbar" nicht — 3/5.** Kriterien-Tabelle des AD: HP-Platte/Label/Füllung ok
+(1-px Slate-Kontur, #B8303F 4 px), XP ok, Kontrast >= 8:1, Palette sauber
+(nur PAL 0/4/10/20/21/25), 0 Ueberlappungen (HUD-Band endet y=21, Boss-Countdown
+y=52-58, KILL eigene Zone). **Hauptmangel:** Level „1" und Timer-Glyphen sind
+im Native-Shot ohne Pixelraster („1" nur 1-px-Stamm + 1 Punkt), weil das HUD im
+2560x1600-Backing lebte und mit 0,45 auf 1152 CSS heruntergerechnet wurde —
+zusammen mit Inhalts-Stufe k=2 ein **0,9-Nearest-Downscale**, dem pro Glyphe
+eine Zeile + zwei Spalten fehlen. Host-Shot (1:1) bewies: Design v1-konform.
+AD-Hinweis: 640x360 sei „derselbe HUD-Layer-Fehler" (LV-Text am oberen Rand
+abgeschnitten, „HP" 1 px) — **nicht** Render-Stufen-Frage; derselbe Hebel
+behebt es.
+
+**Umgesetzt (genau eine Nachbesserung, Commit folgt):**
+`hudOverlaySize()` (`src/render3d/hud.ts`) legt das HUD-Canvas in
+**Anzeige-Geraetepixeln** an (`resW*shown*dpr`), CSS-Skala = `cssW / w`;
+`main.ts` haelt `hudRes` in `resize()` aktuell und plant das ViewModel damit
+(frueher `lowRes`). Auf dem Zielgeraet (Backing = Anzeige-Geraetepixel, dpr 2)
+ist das bitgleich (2560x1600, Skala 0,5); im Fit-Fall rastert das HUD 1:1.
+
+**Zahlen nach der Nachbesserung (K3-R2, gleiche Pose/Seed):**
+
+| Lauf | HUD-Backing (vorher → jetzt) | sichtbare Kern-Pixel (Zonen 12/9/4/7/7 px hoch) |
+|---|---|---|
+| 1280x720 native | 2560x1600 → **1152x720, k=1** | 13824 / 954 / 4568 / 168 / 210 (Level-Zone 24x7 px 1:1) |
+| 640x360 native | 2560x1600 → **576x360, k=1** | 6912 / 954 / 2264 / 168 / 210 (Level-Zone 24x7 px 1:1) |
+| 1280x720 host | 1280x720 (unveraendert) | 15360 / 954 / 5080 / 168 / 210 |
+| 640x360 host | 1280x720 → **640x360, k=1** | 7680 / 954 / 2520 / 168 / 210 |
+
+Draw-Calls 34/36 unveraendert, p95 17,1-17,5 ms, 0 JS-Fehler, Renderer
+ANGLE Mesa RPL-S. Tests 11/11 (`hudOverlaySize`-Pin: Zielgeraet bitgleich,
+1152/640 je k=1, CSS-Rechteck == Szenen-Rechteck).
+Belege: `~/games/.evidence/m11-render3d-entry-hud/nachher-r2.json` + Shots.
+
+## AD R2 — Urteil 4/5 PASS
+
+AD (art-director, Skill `scene-review-vs-target`), nach der einen Nachbesserung:
+**4/5 PASS** fuer „HUD-Kern im Bind-Entry sichtbar UND lesbar".
+Belege des AD: HUD-Backing = CSS-Groesse in allen vier Shots (1152x720, 1280x720,
+576x360, 640x360; `contentScale` 1, kein Sampling); Level-Zone 24x7 px,
+**bitgleich** in allen Shots, 34 Glyph-Pixel, 2 Farben (#101318/#FFD77A), 1-px
+Strich, keine Zwischenwerte → echtes 1:1-Raster; „1" hat wieder 2-px-Flagge und
+3-px-Fuss. Timer „00:05" 210/210 px, 15,3:1; HP 106x9 (954/954 px, Fill
+#B8303F auf #1E2A3A); XP 4-px-Band, Fill-Grenze 1-px-scharf; Kontrast 13,5:1
+(Level) / 15,3:1 (Timer) / 10,7:1 (Kills); 0 Ueberlappungen (Level y<=7, XP ab
+y=8, Timer 625-655, Kills 1169-1211, Boss y=58). **640x360 ausdruecklich
+akzeptiert** (Stage 576x360, Level/Timer/HP/Kills identisch scharf, p95 17,5 ms,
+Mesa RPL-S). „Muss neu": nichts.
+
+### AD-Offenpunkte (neue Hebel, bewusst NICHT in dieser Lane umgesetzt)
+1. **HUD-Groesse vs. v1:** v1 zeichnet 5x7 im 640er-Buffer (auf 720p ~14 px
+   Cap-Height), v2 zeichnet 7 px Cap in Anzeigepixeln → bei 1280/1080 ist der
+   Kern halb so gross wie v1. Hebel: Inhalts-Stufe an die Anzeigehoehe koppeln
+   (`hudContentScaleStep`, 1280-Referenz) — Aufloesungs-/Skalierungs-Hebel,
+   kein Resampling-Bug. Als Backlog-Karte `m11-render3d-entry-hud-groesse`
+   angelegt.
+2. **Device-Shot dpr 2 (2560er-Backing, k=2)** nicht fotografiert — „bitgleich
+   zum Zielgeraet" ist Code-/JSON-Aussage, kein Bildbeleg. Gehoert auf die
+   Geraete-Messung (Redmi Pad) / `m11-proto-device`.
+3. Kosmetik: 0-px-Abstand Level/XP wirkt gedraengt; Safe-Area (Notch) auf
+   Geraeten ungeprueft (hud-safearea-Lane deckt die Inset-Geometrie ab, hier
+   nicht erneut gemessen).
+
 ## Merge (main) — Quelle: Triage K0 #1 (`docs/lanes/m11-merge-strand-triage.md`)
 
 Merge-Job `merge-m11-render3d-entry-hud-r2`, Arbeit auf `main` (Branch im Lane-Worktree
@@ -199,3 +276,8 @@ Merge-Job `merge-m11-render3d-entry-hud-r2`, Arbeit auf `main` (Branch im Lane-W
   beiden Runden mit dem **main-Stand** geloest (`git checkout --ours`).
 - Nach Rebase: `git diff --numstat main...HEAD` enthaelt **nur** Produktcode, Test, Doku,
   Shots; `git merge-tree --write-tree main HEAD` → **rc=0** (konfliktfrei).
+
+**Merge (K3)**
+- `git merge --no-ff m11-render3d-entry-hud`; einziger Konflikt: diese Doku (beide Seiten
+  hatten angehaengt) — Branch-Fassung uebernommen, dieser Abschnitt angehaengt.
+- `.lane-done` nicht uebernommen; `board.json` bleibt main-Stand.

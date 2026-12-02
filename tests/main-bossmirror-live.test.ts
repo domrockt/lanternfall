@@ -133,7 +133,14 @@ describe("K4 Verkabelungs-Wächter (Rohtext-Muster, wie tests/render3d-sim-bind.
   });
 
   it("main.ts: Draw-Pfad über hudViewModelWithBoss (K2), Banner-Hook im Beleg", () => {
-    expect(MAIN_SOURCE).toContain("hudViewModelWithBoss(lowRes.w, lowRes.h, lastHudState)");
+    // m11-render3d-entry-hud (AD-R1-Nachbesserung, d8c3206a9): das HUD-ViewModel
+    // wird seitdem auf der ANZEIGE-Aufloesung geplant (hudRes = Anzeige-Gerätepixel,
+    // 1:1-Raster) statt auf der Render-Aufloesung (lowRes). Der Vertrag dieses
+    // Waechters (VM ueber hudViewModelWithBoss + Banner-Hook, kein Demo-Doppelbau)
+    // ist unveraendert — nur die Dimensionsquelle ist jetzt explizit zulaessig.
+    expect(MAIN_SOURCE).toMatch(
+      /hudViewModelWithBoss\((?:lowRes|hudRes)\.w, (?:lowRes|hudRes)\.h, lastHudState\)/,
+    );
     expect(MAIN_SOURCE).toContain("banner: () => lastHudBanner");
   });
 
