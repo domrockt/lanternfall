@@ -1,0 +1,450 @@
+{
+  "lane": "m11-render3d-gras-optik-r3",
+  "label": "azimut",
+  "query": "?sim=bind",
+  "viewport": [
+    640,
+    360
+  ],
+  "crop": {
+    "x": 160,
+    "y": 95,
+    "w": 320,
+    "h": 180,
+    "scale": 3
+  },
+  "texture": {
+    "variants": 4,
+    "tiles": [
+      {
+        "variant": 0,
+        "bottom_w": 8,
+        "above_w": 8,
+        "straight_bottom": true,
+        "spikes": 4
+      },
+      {
+        "variant": 1,
+        "bottom_w": 4,
+        "above_w": 3,
+        "straight_bottom": true,
+        "spikes": 3
+      },
+      {
+        "variant": 2,
+        "bottom_w": 6,
+        "above_w": 6,
+        "straight_bottom": true,
+        "spikes": 3
+      },
+      {
+        "variant": 3,
+        "bottom_w": 5,
+        "above_w": 4,
+        "straight_bottom": true,
+        "spikes": 4
+      }
+    ],
+    "single_px_spikes": 14,
+    "foot_rect_share": 1
+  },
+  "runs": [
+    {
+      "run": 1,
+      "pose": "p0",
+      "offset": {
+        "dx": 0,
+        "dz": 0
+      },
+      "file": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p0.png",
+      "cropFile": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p0-crop3x.png",
+      "perf": {
+        "calls": 34,
+        "triangles": 695257.4
+      },
+      "texture": {
+        "variants": 4,
+        "tiles": [
+          {
+            "variant": 0,
+            "bottom_w": 8,
+            "above_w": 8,
+            "straight_bottom": true,
+            "spikes": 4
+          },
+          {
+            "variant": 1,
+            "bottom_w": 4,
+            "above_w": 3,
+            "straight_bottom": true,
+            "spikes": 3
+          },
+          {
+            "variant": 2,
+            "bottom_w": 6,
+            "above_w": 6,
+            "straight_bottom": true,
+            "spikes": 3
+          },
+          {
+            "variant": 3,
+            "bottom_w": 5,
+            "above_w": 4,
+            "straight_bottom": true,
+            "spikes": 4
+          }
+        ],
+        "single_px_spikes": 14,
+        "foot_rect_share": 1
+      },
+      "full": {
+        "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p0.png",
+        "palette_pct": 1.9,
+        "luma_mean": 35,
+        "focal_ratio": 1.47,
+        "warm_pct": 6.7,
+        "green_pct": 13,
+        "value_steps": 5,
+        "edge_pct": 10.5,
+        "flat_run_pct": 0,
+        "lantern": {
+          "pool_x": 350.5,
+          "pool_y": 194,
+          "grass_in_n": 4022,
+          "grass_out_n": 12042,
+          "luma_in": 64,
+          "luma_out": 47.4,
+          "luma_diff": 16.6,
+          "rb_in": 1.261,
+          "rb_out": 0.951,
+          "r_in": 49.3,
+          "b_in": 39.1,
+          "r_out": 32.4,
+          "b_out": 34.1,
+          "rb_diff": 0.31
+        },
+        "grass_spread": {
+          "n": 29904,
+          "p10": 23.2,
+          "p50": 43.2,
+          "p90": 81.3,
+          "mean": 51,
+          "std": 24.5,
+          "dark_pct": 42.3
+        }
+      },
+      "cropMetrics": {
+        "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p0-crop3x.png",
+        "palette_pct": 0,
+        "luma_mean": 46,
+        "focal_ratio": 1.96,
+        "warm_pct": 22.8,
+        "green_pct": 8.8,
+        "value_steps": 6,
+        "edge_pct": 4,
+        "flat_run_pct": 0,
+        "lantern": {
+          "pool_x": 555.8,
+          "pool_y": 278.2,
+          "grass_in_n": 12815,
+          "grass_out_n": 20252,
+          "luma_in": 63.3,
+          "luma_out": 63.8,
+          "luma_diff": -0.5,
+          "rb_in": 1.195,
+          "rb_out": 1.114,
+          "r_in": 48.2,
+          "b_in": 40.3,
+          "r_out": 45.7,
+          "b_out": 41,
+          "rb_diff": 0.081
+        },
+        "grass_spread": {
+          "n": 45549,
+          "p10": 21.1,
+          "p50": 68.4,
+          "p90": 118,
+          "mean": 65.5,
+          "std": 34.1,
+          "dark_pct": 26.7
+        }
+      },
+      "cropSpread": {
+        "n": 45549,
+        "p10": 21.1,
+        "p50": 68.4,
+        "p90": 118,
+        "mean": 65.5,
+        "std": 34.1,
+        "dark_pct": 26.7
+      }
+    },
+    {
+      "run": 1,
+      "pose": "p1",
+      "offset": {
+        "dx": 2.6,
+        "dz": 0
+      },
+      "file": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p1.png",
+      "cropFile": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p1-crop3x.png",
+      "perf": {
+        "calls": 34.4,
+        "triangles": 695881.9
+      },
+      "texture": {
+        "variants": 4,
+        "tiles": [
+          {
+            "variant": 0,
+            "bottom_w": 8,
+            "above_w": 8,
+            "straight_bottom": true,
+            "spikes": 4
+          },
+          {
+            "variant": 1,
+            "bottom_w": 4,
+            "above_w": 3,
+            "straight_bottom": true,
+            "spikes": 3
+          },
+          {
+            "variant": 2,
+            "bottom_w": 6,
+            "above_w": 6,
+            "straight_bottom": true,
+            "spikes": 3
+          },
+          {
+            "variant": 3,
+            "bottom_w": 5,
+            "above_w": 4,
+            "straight_bottom": true,
+            "spikes": 4
+          }
+        ],
+        "single_px_spikes": 14,
+        "foot_rect_share": 1
+      },
+      "full": {
+        "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p1.png",
+        "palette_pct": 1.9,
+        "luma_mean": 37.4,
+        "focal_ratio": 1.4,
+        "warm_pct": 3.9,
+        "green_pct": 14,
+        "value_steps": 5,
+        "edge_pct": 10.3,
+        "flat_run_pct": 0,
+        "lantern": {
+          "pool_x": 332.9,
+          "pool_y": 183,
+          "grass_in_n": 9246,
+          "grass_out_n": 7846,
+          "luma_in": 63.7,
+          "luma_out": 48,
+          "luma_diff": 15.7,
+          "rb_in": 1.253,
+          "rb_out": 0.926,
+          "r_in": 48.6,
+          "b_in": 38.8,
+          "r_out": 34.3,
+          "b_out": 37.1,
+          "rb_diff": 0.327
+        },
+        "grass_spread": {
+          "n": 32295,
+          "p10": 26.8,
+          "p50": 46.9,
+          "p90": 82.3,
+          "mean": 55,
+          "std": 26.3,
+          "dark_pct": 36.1
+        }
+      },
+      "cropMetrics": {
+        "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p1-crop3x.png",
+        "palette_pct": 0,
+        "luma_mean": 47.8,
+        "focal_ratio": 1.87,
+        "warm_pct": 11.3,
+        "green_pct": 14.4,
+        "value_steps": 5,
+        "edge_pct": 5.1,
+        "flat_run_pct": 0,
+        "lantern": {
+          "pool_x": 495.5,
+          "pool_y": 315.9,
+          "grass_in_n": 20899,
+          "grass_out_n": 26265,
+          "luma_in": 72,
+          "luma_out": 61.3,
+          "luma_diff": 10.6,
+          "rb_in": 1.388,
+          "rb_out": 1.116,
+          "r_in": 59.7,
+          "b_in": 43,
+          "r_out": 42.2,
+          "b_out": 37.8,
+          "rb_diff": 0.272
+        },
+        "grass_spread": {
+          "n": 74790,
+          "p10": 19.6,
+          "p50": 70.2,
+          "p90": 125.4,
+          "mean": 68.3,
+          "std": 36.7,
+          "dark_pct": 25.9
+        }
+      },
+      "cropSpread": {
+        "n": 74790,
+        "p10": 19.6,
+        "p50": 70.2,
+        "p90": 125.4,
+        "mean": 68.3,
+        "std": 36.7,
+        "dark_pct": 25.9
+      }
+    },
+    {
+      "run": 1,
+      "pose": "p2",
+      "offset": {
+        "dx": 0,
+        "dz": 2.6
+      },
+      "file": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p2.png",
+      "cropFile": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p2-crop3x.png",
+      "perf": {
+        "calls": 37.6,
+        "triangles": 704436.4
+      },
+      "texture": {
+        "variants": 4,
+        "tiles": [
+          {
+            "variant": 0,
+            "bottom_w": 8,
+            "above_w": 8,
+            "straight_bottom": true,
+            "spikes": 4
+          },
+          {
+            "variant": 1,
+            "bottom_w": 4,
+            "above_w": 3,
+            "straight_bottom": true,
+            "spikes": 3
+          },
+          {
+            "variant": 2,
+            "bottom_w": 6,
+            "above_w": 6,
+            "straight_bottom": true,
+            "spikes": 3
+          },
+          {
+            "variant": 3,
+            "bottom_w": 5,
+            "above_w": 4,
+            "straight_bottom": true,
+            "spikes": 4
+          }
+        ],
+        "single_px_spikes": 14,
+        "foot_rect_share": 1
+      },
+      "full": {
+        "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p2.png",
+        "palette_pct": 1.9,
+        "luma_mean": 36.2,
+        "focal_ratio": 1.44,
+        "warm_pct": 3.9,
+        "green_pct": 15.2,
+        "value_steps": 5,
+        "edge_pct": 11.5,
+        "flat_run_pct": 0,
+        "lantern": {
+          "pool_x": 359.3,
+          "pool_y": 171.7,
+          "grass_in_n": 10160,
+          "grass_out_n": 11394,
+          "luma_in": 63.2,
+          "luma_out": 45.1,
+          "luma_diff": 18.1,
+          "rb_in": 1.166,
+          "rb_out": 0.969,
+          "r_in": 46.6,
+          "b_in": 40,
+          "r_out": 31,
+          "b_out": 32,
+          "rb_diff": 0.197
+        },
+        "grass_spread": {
+          "n": 34917,
+          "p10": 24.8,
+          "p50": 46.4,
+          "p90": 85.3,
+          "mean": 54.2,
+          "std": 26.1,
+          "dark_pct": 36.8
+        }
+      },
+      "cropMetrics": {
+        "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-r3/shots/abnahme/m11-gras-optik-r3-azimut-r1-p2-crop3x.png",
+        "palette_pct": 0,
+        "luma_mean": 47.2,
+        "focal_ratio": 1.84,
+        "warm_pct": 10.3,
+        "green_pct": 14.9,
+        "value_steps": 4,
+        "edge_pct": 4.7,
+        "flat_run_pct": 0,
+        "lantern": {
+          "pool_x": 472.9,
+          "pool_y": 306.4,
+          "grass_in_n": 20040,
+          "grass_out_n": 20845,
+          "luma_in": 71,
+          "luma_out": 63.1,
+          "luma_diff": 7.9,
+          "rb_in": 1.414,
+          "rb_out": 1.085,
+          "r_in": 58.3,
+          "b_in": 41.3,
+          "r_out": 43.1,
+          "b_out": 39.7,
+          "rb_diff": 0.329
+        },
+        "grass_spread": {
+          "n": 77094,
+          "p10": 21.2,
+          "p50": 70.9,
+          "p90": 122.3,
+          "mean": 68.4,
+          "std": 33.4,
+          "dark_pct": 21.5
+        }
+      },
+      "cropSpread": {
+        "n": 77094,
+        "p10": 21.2,
+        "p50": 70.9,
+        "p90": 122.3,
+        "mean": 68.4,
+        "std": 33.4,
+        "dark_pct": 21.5
+      }
+    }
+  ],
+  "errors": [],
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "grassMeshInScene": {
+    "visible": true,
+    "count": 3775
+  }
+}
