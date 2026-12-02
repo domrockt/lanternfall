@@ -122,6 +122,37 @@ dokumentiert ist die Abweichung der Absolutwerte (Korpus −35, Deckel oben
 Weiss-Pixel (`r=g=b=255`) im Crop: vorher 12 (1280 closeup, aus dem
 Glow-Mix), nachher 0.
 
+## K4 — Abnahme
+
+| Gate | Soll | Ist | Status |
+|---|---|---|---|
+| Atlas `paletteExactPct` (closed/open) | ≥ 90 % | **100 % / 100 %** | PASS |
+| Atlas `distinctColors` | ≤ 24 | 9 / 11 | PASS |
+| Atlas `maxNearestDelta` | ≤ 6 | **0 / 0** | PASS |
+| Bild `paletteExactPct` (Truhen-Crop) | ≥ 90 % | nicht belastbar (Probe-Defekt 1–3); im Endbild post-bedingt 0 % | **offen** (Post-LUT, fremde Lane) |
+| Luma-Erhalt je Flaeche | ±6 | Korpus −35 (1280) / −18 (640) | **FAIL** (Begruendung K2) |
+| Rim ≥ Korpus + 20 | ja | **+30,6 Luma** (159,4 vs 128,8, live 1280) | PASS |
+| play-BBox-Hoehe 640×360 | ±10 % | 11 → 12 px (+9,1 %) | PASS |
+| geclippte Weiss-Pixel im Crop | 0 | 0 (vorher 12) | PASS |
+| Tri-Budget | 144 / 120 ≤ 224 | unveraendert (Rezept) | PASS |
+| Draw-Calls | ±0 | unveraendert (kein neues Mesh, 1 Material) | PASS |
+| fpsMin-Delta | ≥ −1 | 59,5 fps (Phase burst) / 60 fps (Minute 25), 0 JS-Fehler, Renderer `Mesa Intel(R) Graphics (RPL-S)` | PASS (60-Hz-Cap) |
+| tsc / build | rc=0 | rc=0 | PASS |
+| Suite | 0 fail | 8/8 neue Tests, 64/64 Chest-Umfeld | PASS |
+| AD | ≥ 3,8/5 | siehe AD-Abschnitt | s. u. |
+
+**Kontaktbogen:** `shots/abnahme/m11-chest-palette-vergleich.png` (VORHER |
+NACHHER, Closeup + Spielkamera, 1280, 4×/12× Nearest, gleiche Sim-Sekunde
+`tOpen + 0,400 s`). Sicht: links verwaschener Verlauf ohne Kanten (genau der
+AD-Befund), rechts harte Palette-Baender, lesbare Eisenbaender, Kontur,
+Schloss und Kronen-Kante; die Truhe bleibt Belohnungs-Objekt.
+
+**Perf-Beleg:** `~/games/.evidence/m11-render3d-chest-paletten-quantisierung/perf-chest-palette-after.json`
+(+ `.log`) — `burst` 59,5 fps bei 293 Gegnern, `minute25` 60 fps, `jsErrors []`.
+Die Truhe ist ein Instanz-Mesh mit ≤ 4 Instanzen und deckt < 1 % der
+Bildflaeche; der Shader tauscht 1 Textursample + 3 Multiplikationen gegen
+32 Lookups auf 32×1-Texturen je Truhen-Pixel. Kein neuer Draw-Call.
+
 ## K3 — Test
 
 `tests/m11-chest-paletten-quantisierung.test.ts` (8 Tests, ohne GPU):
