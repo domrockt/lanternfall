@@ -56292,27 +56292,38 @@
       "id": 34808,
       "title": "m11-look-lut-default-aus K2: Test pinnt neuen Vertrag",
       "description": "tests/m11-look-lut-default-aus.test.ts: resolveLutEnabled(\"\")===false, \"?lut=1\"===true, \"?lut=0\"===false, \"?lut=\"===false. Alte Assertions der Merge-Lane auf neuen Vertrag ziehen, Vertragswechsel im Commit begruenden. Kriterium: npx vitest run tests/m11-look-lut-default-aus.test.ts gruen.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T00:53:14Z",
           "by": "build",
           "text": "todo → doing: K2 angenommen: Test pinnt neuen Vertrag"
+        },
+        {
+          "at": "2026-12-02T00:55:30Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: 7 Tests gruen, Init-Pfad-Guard; npm test 6192 gruen, build gruen. Commit 4d434cd2a"
         }
       ],
       "created": "2026-12-02T00:23:11Z",
-      "updated": "2026-12-02T00:53:14Z"
+      "updated": "2026-12-02T00:55:30Z"
     },
     {
       "id": 34809,
       "title": "m11-look-lut-default-aus K3: Nachher-Beleg (Default==?lut=0 bitgleich, ?lut=1 >5% Diff) + AD-Sicht",
       "description": "Frame 1280x720: Default vs ?lut=0 Pixel-Diff 0,00 %, Default vs ?lut=1 > 5 %. AD-Sicht: Default-Bild = Stand vor dem Merge. Kriterium: Zahlen + Belege + AD-Urteil in Lane-Doku.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:55:31Z",
+          "by": "build",
+          "text": "todo → doing: K3 angenommen: Nachher-Beleg (Default==?lut=0 bitgleich, ?lut=1 >5%) + AD-Sicht"
+        }
+      ],
       "created": "2026-12-02T00:23:11Z",
-      "updated": "2026-12-02T00:23:11Z"
+      "updated": "2026-12-02T00:55:31Z"
     },
     {
       "id": 34810,
