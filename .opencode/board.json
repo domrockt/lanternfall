@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36153,
+  "next": 36258,
   "cards": [
     {
       "id": 1,
@@ -59912,6 +59912,131 @@
       ],
       "created": "2026-12-02T05:21:41Z",
       "updated": "2026-12-02T05:54:29Z"
+    },
+    {
+      "id": 36253,
+      "title": "m11-render3d-weltkachel-uv-4m K0 Vorher-Beleg: rep(1/2/4 m), Luma, Calls, Kaltstart, Textur-MB + 1280-Shot",
+      "description": "Probe auf dem Pre-Flip-Stand (git worktree 69f72f661 + aktuelles Probe-Skript) einmal laufen lassen; Werte + Renderer + 0 JS-Fehler in Lane-Doku; Shot nach shots/abnahme/m11-weltkachel-uv4m-vorher-1280.png. Abnahme: JSON-Beleg mit rep(1 m) ~0,45, Renderer Mesa, 0 Fehler.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T05:35:33Z",
+          "by": "build",
+          "text": "backlog → doing: K0 gestartet: Pre-Flip-Worktree 69f72f661 + aktuelles Probe-Skript, ein Lauf."
+        },
+        {
+          "at": "2026-12-02T05:46:21Z",
+          "by": "build",
+          "text": "doing → review: Commit 4d4ac60ae. iso-A/B-Vorherbeleg: rep(1 m) 0,4406 @64px/m / 0,1784 @32px/m, Luma 5,4503, Calls 6, Mesa RPL-S, 0 JS-Fehler. Belege ~/games/.evidence/m11-render3d-weltkachel-uv-4m/."
+        },
+        {
+          "at": "2026-12-02T06:25:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36054, Merge branch m11-render3d-weltkachel-uv-4m"
+        }
+      ],
+      "created": "2026-12-02T05:35:09Z",
+      "updated": "2026-12-02T05:46:21Z"
+    },
+    {
+      "id": 36254,
+      "title": "m11-render3d-weltkachel-uv-4m K1 Shader-Flip: Kachelsampler 4-m-Pack, uv=Vorld/4, Varianten-Hash",
+      "description": "worldfield.ts: Bodenkachel-UV auf 4-m-Periode (vWorld.xz/4 bzw. 0.125-Faktor + 2x2-Variantenoffset), makeGroundTiles4mPacked als Sampler; Pick-/Decal-/Pfad-UVs pruefen. Abnahme: Source-Flip belegt (Commit oder Nachweis bereits auf main), 6 Sampler unveraendert, keine Fremd-UV geaendert.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T05:45:14Z",
+          "by": "build",
+          "text": "backlog → doing: K1: Flip liegt bereits auf main (5b100d2af/cac53488d) — Vorhanden-Nachweis + vWorld-UV-Audit, kein Neubau."
+        },
+        {
+          "at": "2026-12-02T05:46:21Z",
+          "by": "build",
+          "text": "doing → review: Commit ed5902474. Flip bereits auf main nachgewiesen (worldfield.ts:853-862), UV-Audit: nur Bodenkachel hat Weltperiode, keine Fremd-UV geaendert. Kein Code-Diff noetig."
+        },
+        {
+          "at": "2026-12-02T06:25:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36055, Merge branch m11-render3d-weltkachel-uv-4m"
+        }
+      ],
+      "created": "2026-12-02T05:35:09Z",
+      "updated": "2026-12-02T05:46:21Z"
+    },
+    {
+      "id": 36255,
+      "title": "m11-render3d-weltkachel-uv-4m K2 Mess-Tor: rep(1 m) <= 0,27, Luma +-3, Calls +0, Kaltstart <= +200 ms, <=24 MB",
+      "description": "Probe nachher; rep(1 m) <= 0,27, Luma-Mittel +-3 vs vorher, Draw-Calls nicht erhoeht, Kaltstart <= +200 ms, Textur <= 24 MB. Nachher-Screenshot. Rei sst das Tor -> Hebel nachziehen, nicht Tor senken.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T05:46:28Z",
+          "by": "build",
+          "text": "backlog → doing: K2: Nachher-Messung liegt vor (rep1m -0,1191/-0,2833, Luma 5,4459, Calls 6, Kaltstart 96,8 ms, 24 MB) — Werte/Bilder in Doku + Commit."
+        },
+        {
+          "at": "2026-12-02T05:47:35Z",
+          "by": "build",
+          "text": "doing → review: Commit a6e07a029. K2-Tor PASS: rep(1 m) -0,1191/-0,2833, Luma Delta -0,0044, Calls 6->6, Kaltstart 96,8 ms, 24,0 MB, Mesa, 0 Fehler."
+        },
+        {
+          "at": "2026-12-02T06:25:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36056, Merge branch m11-render3d-weltkachel-uv-4m"
+        }
+      ],
+      "created": "2026-12-02T05:35:09Z",
+      "updated": "2026-12-02T05:47:35Z"
+    },
+    {
+      "id": 36256,
+      "title": "m11-render3d-weltkachel-uv-4m K3 Test: Shader-Periode 4 m, Varianten deterministisch, Pack 1024x1024/6 Layer",
+      "description": "tests/m11-render3d-weltkachel-uv4m.test.ts pinnt (a) Kachel-UV mit 4-m-Periode, (b) Variantenwahl deterministisch aus Weltkoordinaten, (c) Pack 1024^2 x 6 Layer. Kein GPU-Zwang. Abnahme: Test gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T05:47:35Z",
+          "by": "build",
+          "text": "backlog → doing: K3: tests/m11-render3d-weltkachel-uv4m.test.ts — Shader-Periode 4 m, Varianten-Adressierung deterministisch, Pack 1024^2 x 6 Layer."
+        },
+        {
+          "at": "2026-12-02T05:49:40Z",
+          "by": "build",
+          "text": "doing → review: Commit be0a8474c. Test 9/9 gruen (Shader-Periode, Varianten deterministisch, Pack 24,0 MB)."
+        },
+        {
+          "at": "2026-12-02T06:25:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36057, Merge branch m11-render3d-weltkachel-uv-4m"
+        }
+      ],
+      "created": "2026-12-02T05:35:09Z",
+      "updated": "2026-12-02T05:49:40Z"
+    },
+    {
+      "id": 36257,
+      "title": "m11-render3d-weltkachel-uv-4m K4 Abnahme: Suite, tsc, build, AD >= 4/5, Doku, .lane-done",
+      "description": "npx vitest run (Zahl), npx tsc --noEmit rc=0, npm run build rc=0, art-director >= 4/5 auf Nachher-Shot, docs/lanes/m11-render3d-weltkachel-uv-4m.md mit Vorher/Nachher-Tabelle, .lane-done.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T05:49:40Z",
+          "by": "build",
+          "text": "backlog → doing: K4 Abnahme: Gesamtsuite, tsc, build, AD >=4/5, Doku, .lane-done."
+        },
+        {
+          "at": "2026-12-02T06:24:26Z",
+          "by": "build",
+          "text": "doing → review: Commit 1922cf4a4. AD R2 4,0/5 PASS, alle Gates PASS: rep1m 20m -0,0912, rep2m -0,4514, rep4m -1,0458, Naht 0,044 Luma, Korn belichtet identisch; Suite 6418 gruen, tsc/build rc=0; .lane-done."
+        },
+        {
+          "at": "2026-12-02T06:25:09+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36058, Merge branch m11-render3d-weltkachel-uv-4m"
+        }
+      ],
+      "created": "2026-12-02T05:35:09Z",
+      "updated": "2026-12-02T06:24:26Z"
     }
   ]
 }
