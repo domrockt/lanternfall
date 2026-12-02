@@ -105,8 +105,12 @@ describe("nachtsilhouette: BILLBOARD_FRAG enthält den Fix (Quell-Pins)", () => 
   });
 
   it("Nacht-Rim ist Zusatz-Term mit eigener Stärke, Basis-Rim 0.12 unverändert", () => {
-    expect(BILLBOARD_FRAG).toContain(`* ${BILLBOARD_NIGHT_RIM_STRENGTH};`);
-    expect(BILLBOARD_FRAG).toContain("* 0.12;"); // Erhalt-Pin Licht-Lane (Bestands-Test)
+    // Vertragsänderung 2026-12-02 (Lane m11-render3d-h5-warm-saum-treant, K2):
+    // der Saum ist ab jetzt GERICHTET — alle Rim-Terme hängen zusätzlich an
+    // lfRimMask (nur die Lichtseite trägt Saum, K0-Schattenanteil 42-46 %).
+    // Die Stärken selbst (0,06 Nachtkontur / 0,12 Basis) sind unverändert.
+    expect(BILLBOARD_FRAG).toContain(`* ${BILLBOARD_NIGHT_RIM_STRENGTH} * lfRimMask;`);
+    expect(BILLBOARD_FRAG).toContain("* 0.12 * lfRimMask;"); // Erhalt-Pin Licht-Lane (Wert 0,12)
   });
 
   it("beide Terme stehen VOR dem Pools-Branch (Floor wirkt auf die Basis, Pools unverändert drauf)", () => {
