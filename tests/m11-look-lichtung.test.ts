@@ -202,4 +202,15 @@ describe("K3 Relief-Senke", () => {
     expect(field.relief(mx, mz)).toBeGreaterThanOrEqual(PATH_RELIEF_M - 1e-6);
     expect(field.relief(mx, mz)).toBeLessThanOrEqual(CLEARING_RELIEF_M + 1e-6);
   });
+
+  it("K4: Boden-Shader glättet die Normale NUR in Lichtung/Pfad (kein Facetten-Kippen)", async () => {
+    // Befund K4: die 0,18-m-Senke kippte auf dem 1-m-Mesh den dFdx-Flächen-
+    // normalen-Term in eine Toon-Stufe → harte dreieckige Shading-Keile im Bild.
+    // Vertrag: der Blend hängt am aClear-Attribut (Lichtung/Pfad) und setzt für
+    // die Senkenfläche die Normale auf senkrecht; außerhalb bleibt nFace.
+    const { TERRAIN_FRAG_SRC } = await import("../src/render3d/worldfield");
+    expect(TERRAIN_FRAG_SRC).toMatch(/varying float vClear/);
+    expect(TERRAIN_FRAG_SRC).toMatch(/flatK\s*=\s*clamp\(smoothstep\([^)]*vClear\)/);
+    expect(TERRAIN_FRAG_SRC).toMatch(/mix\(nFace,\s*vec3\(0\.0,\s*1\.0,\s*0\.0\),\s*flatK\)/);
+  });
 });

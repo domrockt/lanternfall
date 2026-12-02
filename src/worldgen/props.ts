@@ -154,7 +154,12 @@ export function placePropsForChunk(
           // K2 (m11-look-lichtung-komposition): Cluster groß-mittel-klein mit
           // Randverdichtung — Lichtung/Pfad bleiben kahl. Multipliziert den
           // radialen Gradienten (der bleibt als Fern-Ausdünnung erhalten).
-          if (opts?.densityAt) pEff *= opts.densityAt(wx0, wy0);
+          // NICHT für die vier Ruinen-Landmarks (K4-Befund: die Dichte löschte
+          // ruin_well/ruin_stairs/ruin_fallen_arch feldweit aus, die Präsenz-
+          // Garantie setzte sie danach an anderer Stelle neu → 5 statt 4
+          // Landmarks, Sight-Anker sprang 59 m weg). Landmarks sind Fokus-
+          // punkte, keine Vegetation — Platzierung bleibt bitgleich.
+          if (opts?.densityAt && !RUIN_LANDMARK_TYPE_IDS.includes(recipe.id)) pEff *= opts.densityAt(wx0, wy0);
         }
         if (hash3(i, j, seedT) >= pEff) continue;
         const jx = (0.3 + 0.4 * hash3(i * 2 + 1, j, seedT)) * cellSize;

@@ -91,8 +91,30 @@ const COMPOSITION: CompositionField = getComposition({
   anchor: { x: FIELD_M / 2, z: FIELD_M / 2 },
 });
 
-/** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln].
- *  pathW (Lane m11-worldgen-matschpfad): Pfad-Gewicht [0..1] des Matschpfads —
+/**
+ * Relief an Weltposition — 1-m-Raster-Cache (K4, m11-look-lichtung-komposition).
+ * `heightNearest` läuft im Frame-Pfad mehrfach je Gegner/Pickup (bis 5×: Höhe +
+ * 4 Hang-Nachbarn); der analytische Pfad (Lichtungs-/Segment-Schleife mit fbm)
+ * kostete gemessen +2,8 ms JS je Frame (Perf-Probe hero-gameentry 1,35 → 4,58).
+ * Der Cache füllt sich träge (NaN = noch nicht berechnet) und liefert exakt den
+ * Wert, den `COMPOSITION.relief` an derselben, auf 1 m gerundeten Stelle hat —
+ * dieselbe Rasterung, die `heightNearest` für die Höhe ohnehin benutzt.
+ */
+const RELIEF_N = FIELD_M + 1;
+const RELIEF_CACHE = new Float32Array(RELIEF_N * RELIEF_N).fill(Number.NaN);
+function reliefAt(wx: number, wz: number): number {
+  const x = Math.min(RELIEF_N - 1, Math.max(0, Math.round(wx)));
+  const z = Math.min(RELIEF_N - 1, Math.max(0, Math.round(wz)));
+  const i = z * RELIEF_N + x;
+  let v = RELIEF_CACHE[i];
+  if (Number.isNaN(v)) {
+    v = COMPOSITION.relief(x, z);
+    RELIEF_CACHE[i] = v;
+  }
+  return v;
+}
+
+/** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln]. *  pathW (Lane m11-worldgen-matschpfad): Pfad-Gewicht [0..1] des Matschpfads —
  *  im Korridor dominiert Schlamm, Gras/Wurzeln weichen aus (außerhalb bitgleich). */
 function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0, clearingW = 0): number[] {
   if (cls === CELL_WATER) return [1, 0, 0, 0, 0, 0];
@@ -180,7 +202,7 @@ export function heightNearest(wx: number, wz: number): number {
   const gy = Math.min(GRID - 1, Math.max(0, Math.round(z) - c.cy * CHUNK_SIZE));
   // K3 (m11-look-lichtung-komposition): Lichtung/Pfad liegt 0,15–0,18 m tiefer —
   // dieselbe Senke wie im Mesh (Relief-SSOT worldgen/clearing.ts).
-  const h = c.heights[gy * GRID + gx] - COMPOSITION.relief(x, z);
+  const h = c.heights[gy * GRID + gx] - reliefAt(x, z);
   // Letzte Schranke: nur ein beschädigtes Chunk kann hier NaN/undefined liefern.
   if (!Number.isFinite(h)) return WATER_PLANE_Y;
   return h < WATER_PLANE_Y ? WATER_PLANE_Y : h;
