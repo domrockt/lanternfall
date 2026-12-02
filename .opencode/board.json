@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34702,
+  "next": 34704,
   "cards": [
     {
       "id": 1,
@@ -56137,6 +56137,24 @@
       "notes": [],
       "created": "2026-12-01T23:49:16Z",
       "updated": "2026-12-01T23:49:16Z"
+    },
+    {
+      "id": 34702,
+      "title": "@asset-smith @art-director m11-render3d-horror-nacht-kontrast Folge: Horror-Sheet (Silhouette + 1-px-Kontur + Augen in allen 8 Facings)",
+      "description": "AD-Urteil der Lane m11-render3d-horror-nacht-kontrast: Nacht-Kontrast-Fix ist drin (Körper 7->11 Wertstufen, Augen eigene Tonstufe, andere Klassen bytegleich), aber AD 3,5/5 FAIL ohne Aufstieg. Resthebel ist NICHT der Shader, sondern das Sheet: Silhouette ohne Glieder/Anhängsel, weiche AA-Franzen statt 1-px-Kontur, Flecken im Körper, f2/f6 ohne sichtbares Auge. Abnahme: AD >= 4/5 auf 8-Facing-Kontaktbogen 640x360 im Spiel. Belege: ~/games/.evidence/m11-render3d-horror-nacht-kontrast/abnahme/kontaktbogen-sameframe-8-facings-640x360.png, docs/lanes/m11-render3d-horror-nacht-kontrast.md K3.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T01:05:05Z",
+      "updated": "2026-12-02T01:05:05Z"
+    },
+    {
+      "id": 34703,
+      "title": "@engine-dev m11-render3d-horror-nacht-kontrast Folge: Probe auf echte Wasserfläche (G1 im Frame) + Clip-Fehler fixen",
+      "description": "G1 (Körper-Luma minus Pond-Luma >= 8) ist nur im Wertstufen-Modell belegt (+1,5->+20,9); im gerenderten Frame liegt die Probe am beleuchteten Ufer (Wasser nicht im Frame). Zusätzlich bricht scripts/m11-horror-nacht-kontrast-probe.mjs beim ersten page.screenshot ab ('Clipped area is either empty or outside the resulting image', Datei ist chmod a-w, Freigabe durch Lead nötig). Abnahme: 640er Frame mit Horror im/am Teich auf der Dunkelseite, 4x-Crop + ΔE/Hue zu echten Wasserpixeln, G1 im Frame >= 8 belegt; alle anderen Klassen bytegleich. Belege: ~/games/.evidence/m11-render3d-horror-nacht-kontrast/, docs/lanes/m11-render3d-horror-nacht-kontrast.md K2/K3.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T01:05:05Z",
+      "updated": "2026-12-02T01:05:05Z"
     }
   ]
 }

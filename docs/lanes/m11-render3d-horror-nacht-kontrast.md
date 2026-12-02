@@ -163,6 +163,10 @@ Bytegleich-Vertrag auch zur Laufzeit belegt, nicht nur im Test.
 
 ### Test
 
+Volllauf `npm test`: 6184 Tests, **6183 grün**; 1 fremder Timeout-Flake
+(`tests/main-bossmirror-live.test.ts` > Announce-Fenster, 5000 ms Limit unter Volllast),
+isoliert sofort grün (12/12, 2,97 s) — nicht durch diese Lane verursacht.
+
 `tests/m11-horror-nacht-kontrast.test.ts` (11 Tests): SSOT-Schlüssel/Default, Lookup,
 Knie-Monotonie, G4-Deckel der Spiegel-Funktion und **Shader-Vertrag** (Uniform-Name,
 `max(1.0, …)`-Klemmung, Knie-Grenzen aus der SSOT, Deckel gegen `lfBaseLuma * lfDarkLift`).

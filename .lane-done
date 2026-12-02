@@ -1,0 +1,21 @@
+Lane m11-render3d-horror-nacht-kontrast (Versuch 3) — abgeschlossen: Fix, Tests, Doku, Belege.
+
+Fix (src/render3d/billboards.ts): klassen-spezifischer Nacht-Lift nur fuer horror.
+BILLBOARD_NIGHT_CLASS_LIFT = { horror: 1.9 } (SSOT), Luma-Knie 0,06/0,14 (Augen/Akzente
+bleiben eigene Tonstufe), uniform uNightClassLift je Atlas-Block, G4-Deckel 140/255 linear,
+Default 1,0 = bytegleich fuer alle anderen Klassen.
+
+Messung 640x360, 8 Facings, eingefrorener Frame, Renderer Mesa Intel RPL-S (gueltig), 0 JS-Fehler:
+Koerper-Mittel 28,9 -> 39,8 (+10,9), Koerper-Wertstufe ~22,8 -> 42,5, Wertstufen 7,25 -> 9,5,
+Augen-Proxy 4,9 % -> 16,2 %. G3: alle Pixeldiffs (Default vs Lifte 1,0) liegen in der horror-Box
+(640: 594 px, 1280: 2699 px) -> uebrige Klassen bytegleich; Laufzeit: 30 Klassen, genau 1 mit
+nightLift != 1 (horror, Block 30, 1.9). G4: Draw-Calls 33/33 (+0), p95 17,8 -> 17,2 ms.
+G5: tsc rc=0, build rc=0, npm test 6183/6184 (1 fremder Timeout-Flake, isoliert gruen).
+
+G1: Wertstufen-Modell +1,5 -> +20,9 (erfuellt); im gerenderten Probe-Frame NICHT nachweisbar
+(Probe legt den Gegner ans beleuchtete Ufer, Wasser nicht im Frame; Probe-Datei chmod a-w).
+G2 AD PASS 6/8; G6 AD 3,5/5 = an der Grenze, vom AD als FAIL gewertet (kein Aufstieg).
+Resthebel: Horror-SHEET (Silhouette/1-px-Kontur/Augen in f2+f6) -> #34702; Wasserframe-Probe -> #34703.
+
+Belege: ~/games/.evidence/m11-render3d-horror-nacht-kontrast/{vorher,nachher,abnahme}/
+Doku: docs/lanes/m11-render3d-horror-nacht-kontrast.md
