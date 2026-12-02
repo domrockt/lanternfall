@@ -220,3 +220,68 @@ die Metrik ist damit bereits in der Baseline textur-/silhouettendominiert, die
 1,9/2,5 % sind **kein reiner Bandrand-Anteil**. Diese Zahlen sind die
 Referenz, gegen die K1/K2 messen; sie werden hier NICHT als Fix-Wirkung
 gewertet.
+
+### K1 — Same-Frame-A/B mit neuem Werkzeug (Dither an/aus, identischer Frame)
+
+**Werkzeug (neu, die eingefrorene Vorgaenger-Probe bleibt unberuehrt):**
+`scripts/m11-props-band-ab-probe.mjs`.
+Aufruf:
+`node scripts/m11-props-band-ab-probe.mjs --label k1 --vw 1280 --vh 720`
+bzw. `--vw 640 --vh 360`.
+Pfad/Flags: `?res=host&mock=1` (Mock-Welt, Seed 1337), Kamera `game`, Held
+versteckt, Default-Post/LUT; Frame eingefroren (rAF-Queue, dt = 0).
+Pass A = Dither an (`uBandDither = 1`, Default), Pass B = `globalThis.__lf3dBandDither.set(false)`
+(`uBandDither = 0`), A2 = wieder an — **kein Recompile, keine neue Pose**.
+Renderziel ist derselbe Frame; nur der Uniform-Wert wechselt.
+
+Masken (Definitionen im Skriptkopf):
+- (a) NEAR-Prop-Maske: Prop-Pixel (Diff gegen `__lf3dProps.group` aus) mit
+  Bodendistanz <= 5,0 m.
+- (b) Bandkanten-Maske: Sobel-Luma-Kante >= 8 **innerhalb der um 3 px
+  erodierten NEAR-Maske** (Silhouetten aus), Gradient radial zum
+  Laternenpunkt (|cos| >= 0,75; die Band-Isolinie ist tangential zur
+  Iso-Distanz-Linie, Textur-Binnenkanten fallen raus), ±1 px dilatiert.
+  Anteil der Bandkanten-Maske an NEAR: 8,2 % (1280) / 32,5 % (640).
+
+**Werkzeug-Defekt + Fix (echter Defekt, keine Gate-/Schwellen-/Crop-Aenderung):**
+Erste Laeufe zeigten A vs. A2 (nur Dither aus/an, je ein Schritt) **185 900
+Pixel = 80 % Unterschied** (AE-RMSE 0,0196), weil der eingefrorene Frame pro
+rAF-Schritt eine andere Flicker-/Grain-Phase renderte (`performance.now`/
+`Date.now` liefen weiter) — das A/B-Delta war Zeitrauschen. Fix (EIN Edit):
+`performance.now`/`Date.now` werden im Freeze auf einen festen Wert gelegt;
+danach ist die 640-Szene stabil (A2 == B pixelgleich) und der A/B-Diff im
+NEAR-/Bandkanten-Bereich 0 Pixel > Diff-Schwelle 9 (mean AE 0,94, max AE 3).
+
+| Metrik | 1280 an | 1280 aus | Delta | 640 an | 640 aus | Delta |
+|---|---|---|---|---|---|---|
+| Bandkante `median_px` | 1 | 1 | **0** | 1 | 1 | **0** |
+| Bandkante `p90_px` | 3 | 3 | **0** | 2 | 2 | **0** |
+| Bandkante `share_ge4_pct` | 3,2 | 3,2 | **0,0 pp** | 0,0 | 0,0 | **0,0 pp** |
+| NEAR `median_px` / `p90_px` | 1 / 2 | 1 / 2 | 0 / 0 | 1 / 2 | 1 / 2 | 0 / 0 |
+| NEAR `share_ge4_pct` | 0,8 | 1,0 | -0,2 pp | 2,8 | 2,8 | 0,0 pp |
+| Kern-Luma | 71,68 | 71,52 | +0,16 | 76,27 | 76,27 | 0 |
+| `warm_pct` | 2,2 | 1,7 | +0,5 pp | 1,5 | 1,5 | 0 |
+| Draw-Calls (A/B identisch) | 58 | 58 | 0 | 58 | 58 | 0 |
+| JS-Fehler | 0 | 0 | – | 0 | 0 | – |
+| Renderer | ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2) | dito | – | dito | dito | – |
+
+Pixel-Diff A/B: 640 **0 px > 9** in NEAR und Bandkante (mean AE 0,94 / max 3);
+1280 23,6 % / 28,6 % (mean AE 8,2 / 10,7) — das ist **nicht** der Dither,
+sondern der erste Frame nach dem Freeze (A ist noch nicht eingeschwungen;
+A2 == B im 640-Lauf zeigt: der eingeschwungene Frame ist unter dem Toggle
+pixelgleich). Deshalb ist `determinism` im JSON `false` — als Grenze des
+Werkzeugs dokumentiert, nicht als Dither-Effekt.
+
+**Zweite, unabhaengige Quelle (Settled-Cross-Check, `~/tmp/.../diag-settled-ab.mjs`):**
+nach 24 eingefrorenen Schritten (Szene pixelstabil, on1 == on2):
+Dither an→aus aendert **1 272 px (0,14 % des Frames), RMSE 0,0088 %**;
+Abschalten des gesamten Laternen-Bandterms (`uBandLanternCol = 0`) aendert
+**987 px** — der Bandterm ist an der dokumentierten Pose (4 feste Requisiten
+<= 4,8 m: moor-wurzel, ruinen-mauer-fragment, ruinen-obelisk,
+ruinen-saeule-geborsten) nur ein duenner Saum. Belege:
+`~/games/.evidence/m11-render3d-props-band-ab-zertifizierung/settled-*.png`
+und `ab-k1-{1280x720,640x360}-summary.json`.
+
+A/B-Crops 4x (git): `shots/abnahme/m11-props-band-ab-1280x720-crop4x.png`,
+`shots/abnahme/m11-props-band-ab-640x360-crop4x.png` (links Dither an,
+rechts aus).
