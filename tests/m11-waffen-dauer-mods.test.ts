@@ -73,11 +73,11 @@ const hourglassPct = (level: number): number =>
 const durationFactor = (level = 0): number => 1 + hourglassPct(level) / 100;
 
 /** Bind-Quelle im Spielermodus mit genau einer Waffe (Stufe 8) + Sanduhr. */
-function playerSource(weaponId: string, hourglassLevel = 0): SimBindSource {
+function playerSource(weaponId: string, hourglassLevel = 0, level = 8): SimBindSource {
   setGameView(640, 360, 1);
   const src = createSimBindSource(101, { combat: "player" });
   let build = {
-    weapons: [{ id: weaponId, level: 8, timer: 0 }],
+    weapons: [{ id: weaponId, level, timer: 0 }],
     passives: hourglassLevel > 0 ? [{ id: "hourglass", level: hourglassLevel }] : [],
   };
   src.chestRewardTarget = { getBuild: () => build, setBuild: (b) => { build = b; } };
@@ -198,5 +198,61 @@ describe("K2 lantern: Orbit-Standzeit traegt die Sanduhr (v1 fireLantern)", () =
     expect(rebuilt.orbTimeLeft).toBeGreaterThan(0);
     expect(rebuilt.orbTimeLeft).toBeCloseTo(remaining - SIM_TICK_STEP, 10);
     expect(rebuilt.orbTimeLeft).toBeLessThan(lanternOrbTime(5));
+  });
+});
+
+describe("K3 Evo-Level-Kurve: Bind-Rebuild liest EVOLUTION_WEAPONS statt Basis-Level", () => {
+  /** Evo-Tabelle = v1-SSOT; der Test pinnnt ihre Live-Werte, keine Kopie. */
+  const evoLevel = (id: "thorn_storm" | "soul_beacon" | "wrath_pendulum", level: number) => {
+    const l = EVOLUTION_WEAPONS[id]?.levels[level - 1];
+    if (!l) throw new Error(`EVOLUTION_WEAPONS.${id} Stufe ${level} fehlt in der SSOT`);
+    return l;
+  };
+
+  it("thorn_storm: damage + count je Stufe 1-8 = v1-Tabelle", () => {
+    for (let level = 1; level <= 8; level++) {
+      const l = evoLevel("thorn_storm", level);
+      const w = weaponOf(probeOf(playerSource("thorn_storm", 0, level)), "thorn_storm");
+      expect(w.damage, `Stufe ${level} damage`).toBe(l.damage);
+      expect(w.count, `Stufe ${level} count`).toBe(l.count);
+      if (l.radius !== undefined) {
+        expect(w.radius, `Stufe ${level} radius`).toBeCloseTo(l.radius, 10);
+      }
+    }
+  });
+
+  it("OFFENER PUNKT (SSOT-Luecke): thorn_storm-Zeilen fuehren kein radius", () => {
+    // Die v1-Evo-Tabelle hat fuer thorn_storm nur damage/cooldown/count/pierce/
+    // speed/knockback — der Trefferradius kommt ausschliesslich aus
+    // THORN_STORM_SPEC (Projektil, 5 px). Das ist KEIN 0-Wert: dokumentiert in
+    // docs/lanes/m11-render3d-waffen-dauer-mods.md, nicht in der SSOT erfunden.
+    for (let level = 1; level <= 8; level++) {
+      expect(evoLevel("thorn_storm", level).radius, `Stufe ${level}`).toBeUndefined();
+    }
+    expect(THORN_STORM_SPEC.radius).toBeGreaterThan(0);
+  });
+
+  it("thorn_storm L8 ist NICHT die Basis-thorn-Kurve (L8 52/18/4 statt 28/7/4)", () => {
+    const base = WEAPONS.thorn.levels[7];
+    const l = evoLevel("thorn_storm", 8);
+    const w = weaponOf(probeOf(playerSource("thorn_storm")), "thorn_storm");
+    expect(l.damage).not.toBe(base.damage);
+    expect(w.damage).toBe(l.damage);
+    expect(w.weaponId).toBe("thorn");
+  });
+
+  it("soul_beacon + wrath_pendulum L8 folgen ihrer Evo-Zeile", () => {
+    const soul = evoLevel("soul_beacon", 8);
+    const ws = weaponOf(probeOf(playerSource("soul_beacon")), "soul_beacon");
+    expect(ws.damage).toBe(soul.damage);
+    expect(ws.count).toBe(soul.count);
+    expect(ws.radius).toBeCloseTo(soul.radius ?? 0, 10);
+    expect(ws.duration).toBeCloseTo(soul.duration ?? 0, 10);
+
+    const wrath = evoLevel("wrath_pendulum", 8);
+    const ww = weaponOf(probeOf(playerSource("wrath_pendulum")), "wrath_pendulum");
+    expect(ww.damage).toBe(wrath.damage);
+    expect(ww.radius).toBeCloseTo(wrath.radius ?? 0, 10);
+    expect(ww.weaponId).toBe("flail");
   });
 });

@@ -56202,25 +56202,36 @@
       "id": 34743,
       "title": "m11-render3d-waffen-dauer-mods K2: lantern-Orbit-Standzeit via effectiveDuration",
       "description": "simSource.ts fireLanternOrbs: orbTimeLeft = effectiveDuration(duration, agg); Orbit-Zustand ueberlebt Build-Rebuild (playerOrbState-Vertrag der Vorlane). Test pinnt duration ohne/mit Hourglass und Rebuild-Erhalt. Abnahme: tsc + Tests gruen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T00:11:16Z",
           "by": "build",
           "text": "backlog → doing: lantern orbTimeLeft via effectiveDuration, Rebuild-Erhalt pinnen."
+        },
+        {
+          "at": "2026-12-02T00:11:49Z",
+          "by": "build",
+          "text": "doing → review: fireLanternOrbs: orbTimeLeft = effectiveDuration(w.duration, playerAgg). Tests 6 gruen, inkl. Rebuild-Erhalt (Rest-Standzeit ueberlebt Rebuild, kein Reset/Erloeschen). Commit d3bd2d677."
         }
       ],
       "created": "2026-12-02T00:00:30Z",
-      "updated": "2026-12-02T00:11:16Z"
+      "updated": "2026-12-02T00:11:49Z"
     },
     {
       "id": 34744,
       "title": "m11-render3d-waffen-dauer-mods K3: Evo-Level-Kurve (EVOLUTION_WEAPONS) + Test-Pins",
       "description": "Bind-Rebuild nutzt fuer Evo-Slot-Ids die eigene v1-Tabelle src/data/evolution-weapons.ts (EVOLUTION_WEAPONS[slot.id], Stufe aus Slot) statt Basiswaffe; weaponId bleibt Basis (Turn-Rate/Behavior-Vertrag). Test pinnt damage/count/radius je Stufe fuer thorn_storm, dazu soul/wrath L8. Luecken in der SSOT: offener Punkt in Doku, nicht als 0 pinnen. Abnahme: tsc + Tests gruen.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T00:11:49Z",
+          "by": "build",
+          "text": "backlog → doing: Evo-Slots auf EVOLUTION_WEAPONS-Tabelle umstellen + Test-Pins."
+        }
+      ],
       "created": "2026-12-02T00:00:30Z",
-      "updated": "2026-12-02T00:00:30Z"
+      "updated": "2026-12-02T00:11:49Z"
     },
     {
       "id": 34745,

@@ -46,6 +46,7 @@ import {
 import { advanceSpawnBudget, elitePackCount, pickEnemy, ringSpawnOffsets } from "../sim/systems-waves";
 import { dawnFinished, enemyHpScale, enemySpeedScale, maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
 import { EVOLUTIONS } from "../data/evolutions";
+import { EVOLUTION_WEAPONS } from "../data/evolution-weapons";
 import { PASSIVES } from "../data/passives";
 import { WEAPONS } from "../data/weapons";
 import { CHARACTERS } from "../data/characters";
@@ -1555,12 +1556,18 @@ export class SimBindSource implements SimSource {
     for (const slot of build.weapons) {
       const evo = EVOLUTIONS.find((e) => e.id === slot.id);
       const weaponId = evo?.baseWeapon ?? slot.id;
-      const def = (WEAPONS as Record<string, WeaponDef | undefined>)[weaponId];
+      // v1-Evo-Tabelle (src/data/evolution-weapons.ts): eine Evolution fuehrt
+      // EIGENE Stufenwerte (z. B. thorn_storm L8 damage 52/count 18), nicht die
+      // Basiswaffe auf L8. `weaponId` bleibt bewusst die BASIS — daran haengen
+      // Behavior-Dispatch (fireWeapon) und der Projektil-Turn-Rate-Vertrag.
+      const def =
+        (EVOLUTION_WEAPONS as Record<string, WeaponDef | undefined>)[slot.id]
+        ?? (WEAPONS as Record<string, WeaponDef | undefined>)[weaponId];
       if (!def) continue; // unbekannte Id: kein erfundener Slot
       const l = weaponLevel(def, slot.level);
       this.weapons.push({
         id: slot.id,
-        weaponId: def.id,
+        weaponId, // BASIS-Id (Behavior-Dispatch/Turn-Rate), nie die Evo-Id
         damage: effectiveDamage(l.damage, agg),
         cooldown: effectiveCooldown(l.cooldown, agg),
         count: l.count ?? 1,
