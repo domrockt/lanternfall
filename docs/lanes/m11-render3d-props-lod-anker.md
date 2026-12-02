@@ -1,0 +1,96 @@
+# Lane m11-render3d-props-lod-anker — mitwandernder LOD-Anker (16-m-Zelle)
+
+**Quelle:** Folgekarte aus `m11-render3d-propsgltf-distanz-lod` (gemergt als `42c6d7c30`,
+Frame −41,5 %, Schatten 6,7 %, AD 4,0/5), offener Punkt 1 der Vorgänger-Doku
+(`docs/lanes/m11-render3d-propsgltf-distanz-lod.md` Z. 164-168): der LOD-Anker war die
+**Build-Pose**. Läuft der Spieler 45 m+ hinaus, ist die Streuung um ihn dünner als am Start
+(Quote 0,25 ab 60 m vom Anker, 0 ab 90 m). Hebel: Anker wandert mit dem Spieler in 16-m-Zellen,
+Rebuild nur beim Zellwechsel (~1× je 16 m statt je Frame).
+
+**Board:** #36153 (K0) · #36154 (K1) · #36155 (K2) · #36156 (K3).
+**Dateien (Disponent):** `src/render3d/props.ts`, `src/render3d/propsGltf.ts`,
+`tests/render3d-props-lod-anker.test.ts`, `scripts/m11-props-lod-anker-probe.mjs`, diese Doku,
+`shots/abnahme/m11-props-lod-anker-*`, `.lane-done`.
+
+## Messgrenze (VOR der Messung festgeschrieben)
+
+| Gate | Soll |
+|---|---|
+| Ring-Quote 45–60 m um den **Spieler** | ≥ Startwert − 0,05 (konstant über den Lauf) |
+| Draw-Calls | +0 (nicht höher als Start/Vorher) |
+| Nahband ≤ 8 m (behalten vs. Kandidaten) | Diff 0 |
+| Tris im Messfenster | nicht höher als Start/Vorher |
+| fpsMin | nicht schlechter als Vorher |
+| art-director | ≥ 4,0/5, keine Löcher |
+
+**Ehrliche Werkzeug-Grenze (K0):** die eingefrorene Probe
+`scripts/m11-propsgltf-lod-probe.mjs` kann den Spieler unter `?sim=bind` nicht bewegen
+(`sight.setPose` bewegt dort nur die Kamera, dokumentierte Grenze der Vorgänger-Lane). Für die
+drei Stationen wurde deshalb `scripts/m11-props-lod-anker-probe.mjs` als **neues** Werkzeug
+gebaut (Mock-Pfad `?mock=1`, Spieler per `sight.setPose` teleportierbar; Props-/Bake-/Render-Pfad
+identisch, nur Gegner/HUD fehlen — alle Tore sind relativ, vorher vs. nachher im selben Modus).
+Die im Probe-Skript mitgeführte Ring-Quote rekonstruiert die Budget-Auswahl extern und traf sie
+nicht exakt (kept > Kandidaten an Kanten-Stationen, belegt im `before.json`). Sie ist deshalb
+**nicht** die Abnahme-Zahl: seit K1 schreibt der Build seine Kandidaten selbst in
+`PropsStatus.lodCandidates`, und `__lf3dProps.lodRingQuote(x,z)` liefert die Quote als SSOT
+(Vorher = Follow aus, Nachher = Follow an, gleicher Build).
+
+## K0 — Baseline VOR dem Fix (Ist-Stand, Follow-Anker noch nicht eingebaut)
+
+Beleg: `~/games/.evidence/m11-render3d-props-lod-anker/props-lod-anker-before.json`
+(+ `props-lod-anker-before-start-1280.png`, `…-m240-1280.png`).
+Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (kein SwiftShader),
+0 JS-Fehler, 0 fehlgeschlagene GLB-Ladungen (19 Rezepte).
+
+Prop-Bestand (Build): `glbInstances` 199, `fallbackInstances` 72, **`lodSkipped` 78** →
+**175 Instanzen behalten** (Registry-Meshes, ohne den Bake-exempten Pilz).
+
+Lauf: 240 m Zickzack **innerhalb** des 128-m-Feldes (`FIELD_M = 128`, ein gerader +X-Lauf über
+240 m läge außerhalb; die Strecke erreicht mit der Feldecke die maximale Anker-Distanz im Feld,
+~79 m). Startpose = Build-Anker (Spieler-Spawn).
+
+| Station (Wegstrecke) | Pose | Calls | Tris | fpsMin | behaltene Props (feldweit) |
+|---|---|---|---|---|---|
+| Start (0 m) | Build-Anker | 38 | 451 662 | 59,88 | **175** |
+| 120 m | (113, 126) | 34 | 435 580 | – | **149** |
+| Feldecke (224 m, max. Anker-Distanz) | (9, 126) | 33 | 406 192 | – | **141** |
+| 240 m | (9, 110) | 34 | 436 522 | 59,88 | **149** |
+
+**Befund (der Fehler ist reproduziert):** mit festem Build-Anker verliert der Spieler auf dem
+Lauf **19 % seiner Requisiten** (175 → 141), und der Nahbereich um ihn wird mitgerissen: in den
+16-m-Zwischenproben liegen bei 160 m Wegstrecke **10 LOD-Kandidaten ≤ 8 m um den Spieler, davon
+0 behalten** (Start: 2 behalten). Der Anker-LOD dünnt also Instanzen im Spieler-Nahband aus,
+sobald der Spieler weit vom Spawn weg ist — genau der offene Punkt der Vorgänger-Lane.
+
+Rohdaten je 16-m-Probe: `samples[]` im `before.json` (Pose, Ring-Quote des Werkzeugs,
+Nahband, `keptTotal`). Calls/Tris fallen an den Fernstationen leicht (34/33 vs. 38), weil
+der feste Anker ferne Typen komplett aus dem Bake nimmt — die Zahl der gezeichneten
+Instanzen sinkt mit der Anker-Distanz (das ist der Fehler, kein Gewinn).
+
+## K1 — Umsetzung (Code)
+
+- `src/render3d/props.ts` (SSOT, rein + getestet): `PROP_LOD_ANKER_ZELLE_M = 16`,
+  `propLodAnkerZelle`, `propLodAnkerStart`, `propLodAnkerTick` (true = Zellwechsel = genau ein
+  Rebuild), `PropLodCandidate` + `propLodRingQuote` (Ring-Quote, Struktur-Typen exempt).
+- `src/render3d/propsGltf.ts`: `build(placeX, placeZ, lodX, lodZ)` trennt **Build-Anker**
+  (Streuung `placeProps`+Seed, Budget-Auswahl, Extra-Ringe — konstant) vom **Follow-Anker**
+  (Ausdünnung, Schatten-/Rim-Bänder, `fillMoonRimFromGroup`). Der Build schreibt ALLE
+  Kandidaten mit `kept`-Flag nach `status.lodCandidates` und den benutzten Anker nach
+  `status.lodAnchor`.
+- Follow: `updateMoonRim(camera)` (wird in `main.ts` bereits jeden Frame aufgerufen — keine
+  fremde Datei nötig) liest den Spieler über den bestehenden Beleg-Hook
+  `__lf3d.sight.player()` (alle 8 Frames) und rebuildet nur beim Zellwechsel. Höchstens ein
+  Rebuild gleichzeitig, der jüngste Zellwechsel gewinnt. Atlas-Texturen bleiben im Cache
+  (4096²-Repaint wäre der teuerste Teil), alte Geometrien werden freigegeben.
+- A/B-Schalter: `__lf3dProps.setLodFollowEnabled(false)` = Vorher-Verhalten.
+- Test `tests/render3d-props-lod-anker.test.ts`: Zellwechsel = genau 1 Rebuild, 1000 Ticks
+  gleiche Zelle = 0, Zufallsstrom (Salz/Hash/Quoten) bitgleich gepinnt, Ring-Quote-SSOT,
+  Integration über `updateMoonRim` (1 Rebuild je 16 m, A/B-Schalter).
+
+## K2 — Nachmessung
+
+_folgt_
+
+## K3 — Doku + AD
+
+_folgt_
