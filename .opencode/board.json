@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35406,
+  "next": 35412,
   "cards": [
     {
       "id": 1,
@@ -58332,6 +58332,167 @@
       ],
       "created": "2026-12-02T02:42:11Z",
       "updated": "2026-12-02T03:43:58Z"
+    },
+    {
+      "id": 35406,
+      "title": "m11-assets-gegner-kontur-speckle K0: Probe + VORHER-Messung",
+      "description": "scripts/m11-gegner-kontur-probe.mjs (ein Aufruf, eine Messung, max 2 Edits): je Klasse (skeleton,banshee,cultist,harpy,golem) isolierte Lichtkanten-Texel (AD-Metrik Farbinseln Zelle 0,0 + Treppen-Metrik), Chroma der Kontur (hellster Ton), Speckle-Inseln, Alpha-BBox/Pixelzahl je Frame, Albedo-Median. VORHER-JSON nach ~/games/.evidence/m11-assets-gegner-kontur-speckle/vorher.json committen. Abnahme: Probe laeuft <10 s, JSON nennt skeleton 67 / banshee 32 / cultist 21 / harpy 11 (AD-R2 reproduziert), 0 Produktionsdateien geaendert.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T02:34:52Z",
+          "by": "build",
+          "text": "VORHER-Messung: scripts/m11-gegner-kontur-probe.mjs reproduziert AD-R2 exakt (Inseln Zelle 0,0: skeleton 67 / banshee 32 / cultist 21 / harpy 11; golem Halo 1562 Randtexel mit chroma 0,325). Beleg ~/games/.evidence/m11-assets-gegner-kontur-speckle/vorher.json. 0 Produktionsdateien geaendert."
+        },
+        {
+          "at": "2026-12-02T02:46:16Z",
+          "by": "build",
+          "text": "doing → review: K0 Beleg vorher.json, Commit 8917df60b."
+        },
+        {
+          "at": "2026-12-02T03:52:41+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #35193, Merge branch m11-assets-gegner-kontur-speckle"
+        }
+      ],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T02:46:16Z"
+    },
+    {
+      "id": 35407,
+      "title": "m11-assets-gegner-kontur-speckle K1: Kontur-Ton neutral + Aussenkante",
+      "description": "scripts/m11-sheet-hardalpha.mjs: Lichtkante = hellster Ton mit Chroma<0,25; Richtung ueber UL-vs-DR-Leerquadrant (Aussenkante), Innenkanten keine; Treppen durchziehen. Neue Refine-Funktion auf bereits gehaerteten Sheets, Spiegel-Vertrag Zeile3=Spiegel(Zeile1) bleibt. Abnahme: Kontur-Chroma <0,25 in allen 5 Klassen (skeleton,banshee,cultist,harpy,golem), helle Randtexel -Inseln (Treppen) sinken, 0 Alpha-Aenderung, deterministisch + idempotent.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T02:35:51Z",
+          "by": "build",
+          "text": "todo → doing: Start: Kontur-Ton neutral + Richtung/Aussenkante im contourPass."
+        },
+        {
+          "at": "2026-12-02T02:45:06Z",
+          "by": "build",
+          "text": "K1: Lichtton=hellster neutraler (Golem #b2d481 0,325 -> #b69279 0,239), Richtung per UL/DR-Quadrant, Halo-Rest-Fix; isolierte Lichtkanten 6-8,5% -> 0,5-1,2%, Golem-Halo 1562->0; Alpha bitgleich, idem/det. Beleg refine-write.json + k1.json. 3 Nachbaratlanten (scarecrow/bogzombie/imp) fuer den Tool-Fixpunkt-Test nachgezogen."
+        },
+        {
+          "at": "2026-12-02T02:46:16Z",
+          "by": "build",
+          "text": "doing → review: K1 Beleg refine-write.json/k1.json, Commit 909c8c2de."
+        },
+        {
+          "at": "2026-12-02T03:52:41+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #35194, Merge branch m11-assets-gegner-kontur-speckle"
+        }
+      ],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T02:46:16Z"
+    },
+    {
+      "id": 35408,
+      "title": "m11-assets-gegner-kontur-speckle K2: Speckle-Cleanup 2x2 innen",
+      "description": "2x2-Mehrheitsfilter nur fuer voll-opake 2x2-Bloecke im Flaecheninneren (kein Randtexel, Alpha unberuehrt, kein neuer Ton). Abnahme: AD-Farbinseln Zelle 0,0 skeleton 67-><=12, banshee 32-><=8, cultist 21-><=6, harpy 11-><=5; Alpha-BBox und Pixelzahl je Frame bitgleich; Palettenzahl <=8; idempotent.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T02:46:16Z",
+          "by": "build",
+          "text": "todo → doing: Start: 2x2-Mehrheitsfilter nur Flaecheninneres."
+        },
+        {
+          "at": "2026-12-02T02:54:27Z",
+          "by": "build",
+          "text": "doing → review: K2 Commit 05ec3a0f0: Inseln skeleton 69->5, banshee 33->0, cultist 21->1, harpy 11->2, golem 0; Alpha bitgleich, Innen-Median 0 Delta, idem/det."
+        },
+        {
+          "at": "2026-12-02T03:52:41+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #35195, Merge branch m11-assets-gegner-kontur-speckle"
+        }
+      ],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T02:54:27Z"
+    },
+    {
+      "id": 35409,
+      "title": "m11-assets-gegner-kontur-speckle K3: Atlas-Rebake + sheet/manifest",
+      "description": "Nach Merge von m11-assets-gegner-bat-spider-lesbar: node scripts/m11-atlas-ktx2-bake.mjs backt atlas-combined.{json,ktx2} aus den 5 geaenderten Sheets; FNV-Stale-Guard meldet nicht stale, ASTC live gebunden. sheet.json-Slots unveraendert, Manifest-Sheets-Zahl korrekt. Abnahme: grep-Konsistenz atlas-combined <-> Einzelatlanten = 0 Abweichungen, 0 404/JS-Fehler, kein RGBA8-Fallback (~28 MB) im Default-Pfad.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T02:54:27Z",
+          "by": "build",
+          "text": "todo → doing: Start: atlas-combined Rebake + ASTC/Manifest pruefen. Blocker merge-m11-assets-gegner-bat-spider-lesbar ist gemergt (59ab2d5f4)."
+        },
+        {
+          "at": "2026-12-02T03:04:59Z",
+          "by": "build",
+          "text": "doing → review: K3 Commit ad938d083: Atlas-Rebake, ASTC 4x4 live (7.078.048 B statt 28.311.552 B), FNV-Guard gueltig, 0 404/0 JS, Manifest 27 Sheets 0 Hash-Abweichung."
+        },
+        {
+          "at": "2026-12-02T03:52:41+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #35196, Merge branch m11-assets-gegner-kontur-speckle"
+        }
+      ],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T03:04:59Z"
+    },
+    {
+      "id": 35410,
+      "title": "m11-assets-gegner-kontur-speckle K4: NACHHER-Messung + Ingame-Beleg",
+      "description": "Probe erneut (nachher.json): alle K1/K2-Grenzen; Ingame-Shots 640x360 und 1280x720, 8 Facings, 0 JS-Fehler, Draw-Calls +0. Abnahme: skeleton<=12/banshee<=8/cultist<=6/harpy<=5, golem Halo-Inseln 0, Albedo-Median +-2, BBox/Pixel +-2%, Belege unter shots/abnahme/m11-gegner-kontur-*.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T03:04:59Z",
+          "by": "build",
+          "text": "todo → doing: Start: NACHHER-Probe + Ingame 640/1280 + 8 Facings."
+        },
+        {
+          "at": "2026-12-02T03:51:30Z",
+          "by": "build",
+          "text": "doing → review: K4 Commit f6a255242: NACHHER 67->5/32->0/21->1/11->2, Halo 0, Alpha bitgleich, Innen-Median 0 Delta; Ingame 640/1280 0 JS-Fehler, ASTC live, Belege shots/abnahme/m11-gegner-kontur-*."
+        },
+        {
+          "at": "2026-12-02T03:52:41+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #35197, Merge branch m11-assets-gegner-kontur-speckle"
+        }
+      ],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T03:51:30Z"
+    },
+    {
+      "id": 35411,
+      "title": "m11-assets-gegner-kontur-speckle K5: Doku + Test-Guard + .lane-done",
+      "description": "tests/m11-gegner-kontur-speckle.test.ts (Kontur-Chroma<0,25, Islands-Grenzen, Alpha bitgleich, Idempotenz) + docs/lanes/m11-assets-gegner-kontur-speckle.md mit Vorher/Nachher-Tabelle + AD>=3,5/5 + .lane-done. Abnahme: npx tsc --noEmit, npm test, npm run build gruen; ein Commit je Karte.",
+      "column": "done",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T03:19:35Z",
+          "by": "build",
+          "text": "todo → doing: Start: Test-Guard + Doku + .lane-done, AD-Abnahme laeuft."
+        },
+        {
+          "at": "2026-12-02T03:51:30Z",
+          "by": "build",
+          "text": "doing → review: K5 Commit bc97e357: Test-Guard 10 Tests (Chroma<0,25, Inseln, Alpha bitgleich, Idempotenz, Manifest), AD 4/5 PASS, Ingame-Klassenbeleg 1280 + 4x, .lane-done, tsc/build rc=0, npm test 583/6312 gruen."
+        },
+        {
+          "at": "2026-12-02T03:52:41+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #35198, Merge branch m11-assets-gegner-kontur-speckle"
+        }
+      ],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T03:51:30Z"
     }
   ]
 }
