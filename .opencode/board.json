@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35374,
+  "next": 35377,
   "cards": [
     {
       "id": 1,
@@ -58136,6 +58136,66 @@
       ],
       "created": "2026-12-02T02:37:39Z",
       "updated": "2026-12-02T03:35:49Z"
+    },
+    {
+      "id": 35374,
+      "title": "m11-merge-strand-triage K0: Ist-Tabelle 18 Lane-Branches",
+      "description": "Lane m11-merge-strand-triage (Owner: coder). Fuer alle 18 im Briefing genannten Branches eine Zeile in docs/lanes/m11-merge-strand-triage.md: letzter Commit (Hash+Datum), Produktdateien (numstat ohne .opencode/board.json/.lane-done), erste 3 Zeilen .lane-done, FAIL/REDUNDANT/verworfen-Flag, Konfliktlage (git merge-tree, lesend), Klassifikation MERGE|UEBERHOLT|PRUEFEN mit Begruendung. Akzeptanz: 18 Zeilen vorhanden, jede mit Beleg (Hash/Datei), Summenzeile stimmt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T03:32:00Z",
+          "by": "build",
+          "text": "doing → review: K0 fertig (Commit 4b8945d91, nennt #35300). 18 Zeilen + Rohbeleg-Anhang (merge-tree-Baeume) in docs/lanes/m11-merge-strand-triage.md. Klassen: MERGE 3, PRUEFEN 1, UEBERHOLT 14."
+        },
+        {
+          "at": "2026-12-02T03:33:44Z",
+          "by": "build",
+          "text": "review → done: K0 abgeschlossen (Commits 4b8945d91/cc1b3a1ca/eaa2bdfde). Tabelle 18/18, Zaehler 3 MERGE / 1 PRUEFEN / 14 UEBERHOLT, Rohbelege in Anhang A."
+        }
+      ],
+      "created": "2026-12-02T03:18:35Z",
+      "updated": "2026-12-02T03:33:44Z"
+    },
+    {
+      "id": 35375,
+      "title": "m11-merge-strand-triage K1: Merge-Briefings fuer MERGE-Kandidaten",
+      "description": "Lane m11-merge-strand-triage (Owner: coder). Fuer jeden MERGE-Kandidaten aus K0 einen kopierbaren Briefing-Block in .dispatch/requests.md, Abschnitt 'Merge-Briefings aus m11-merge-strand-triage': Kopf id: merge-<branch>-r2, mode: main, priority: 7, area: alle Dateien aus git diff --name-only main...<branch> ohne .lane-done, plus Standard-Merge-Prozedur. Kein fastpath-Header. Akzeptanz: je MERGE-Kandidat ein Block, Dateilisten per Kommando erzeugt (nicht abgetippt), Zaehler K1 == MERGE-Zaehler K0.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T03:32:22Z",
+          "by": "build",
+          "text": "todo → review: K1 fertig (Commit cc1b3a1ca, nennt #35301). 3 vollstaendige Briefings (mode: main, priority: 7, area komplett, kein fastpath) in /home/ai/games/.dispatch/requests.md; Kopie in docs/lanes/m11-merge-strand-triage.md Anhang B."
+        },
+        {
+          "at": "2026-12-02T03:33:44Z",
+          "by": "build",
+          "text": "review → done: K1 abgeschlossen (Commit cc1b3a1ca). 3 Briefings in .dispatch/requests.md + Anhang B; kein fastpath-Header."
+        }
+      ],
+      "created": "2026-12-02T03:18:35Z",
+      "updated": "2026-12-02T03:33:44Z"
+    },
+    {
+      "id": 35376,
+      "title": "m11-merge-strand-triage K2: Abschluss Doku+Commit+lane-done",
+      "description": "Lane m11-merge-strand-triage (Owner: coder). Doku mit Zaehlern (MERGE/UEBERHOLT/PRUEFEN), Tabelle, Commit, .lane-done. Keine Merges, keine Produktdateien geaendert. Akzeptanz: git show --stat des Lane-Commits beruehrt nur docs/lanes/m11-merge-strand-triage.md, .dispatch/requests.md, .opencode/board.json, .lane-done; Zaehler in Doku == Tabellenzeilen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T03:30:58Z",
+          "by": "build",
+          "text": "todo → doing: K2 laeuft: Zaehler/offene Punkte in Doku, .lane-done, Commit."
+        },
+        {
+          "at": "2026-12-02T03:33:34Z",
+          "by": "build",
+          "text": "doing → done: K2 fertig (Commit eaa2bdfde, nennt #35302). .lane-done geschrieben, Re-Check gegen main 9ebf7c51a unveraendert. Keine Merges, keine Produktdateien geaendert."
+        }
+      ],
+      "created": "2026-12-02T03:18:35Z",
+      "updated": "2026-12-02T03:33:34Z"
     }
   ]
 }
