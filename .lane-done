@@ -1,0 +1,17 @@
+Lane m11-render3d-propsgltf-distanz-lod — Distanz-LOD im Prop-Pfad (K0-K4, Board #35545-#35549)
+
+ERGEBNIS (Belege ~/games/.evidence/m11-render3d-propsgltf-distanz-lod/):
+- Frame-Dreiecke M25-aequivalent, 1280x720 nativ: 777 444 -> 455 120 = -41,5 % (Ziel -35 %, Band 40-60 %)
+- props.group: 680 586 -> 356 988 Tris = -47,5 %; Draw-Calls 35 -> 34 (props.group 11 -> 9)
+- Mond-Schatten-Anteil: 131 064 (16,9 %) -> 30 334 (6,7 %) der Frame-Tris
+- fpsMin 59,52 -> 59,88; Heap 25,2 -> 25,3 MB (+0,4 %); Renderer ANGLE (Intel, Mesa RPL-S), 0 JS-Fehler
+- Nahband <= 8 m: Diff 0 (30/30 Walk-Frames LOD AN/AUS, zusaetzlich strukturell garantiert)
+- art-director: 4,0/5 PASS (keine Loecher, keine Pop-In, Rim-Verlust ab 45 m unauffaellig)
+- Bestand/Trefferquote unveraendert (glbInstances 199, fallbackInstances 72); tsc rc=0, build rc=0, vitest 6396 gruen
+
+HEBEL (Datei:Zeile): Build-Zeit-Anker-LOD src/render3d/props.ts (propLodAnkerQuote/propLodAnkerSichtbar/
+propLodStruktur/propLodHashUnit) + Verdrahtung src/render3d/propsGltf.ts (PropFieldGltf.lodKeep, Bake-Eimer
+nah/ring/fern, Schatten-Prefix via onBeforeShadow/drawRange, Rim nur <= 45 m).
+BEFUND: der GLB-Prop-Pfad ist gemergte Atlas-Backe -> der bestehende onBeforeRender-Distanz-Cull erreicht ihn nicht.
+OFFEN (in docs/lanes/m11-render3d-propsgltf-distanz-lod.md): Anker = Build-Pose (mitwandernder Anker als Folgekarte),
+Probe-Grenzen (mid-frame info, Kamera-Anker), zeit-/posefixiertes A/B braucht Sim-Freeze-Hook (main.ts, fremder Claim).
