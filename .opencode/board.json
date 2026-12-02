@@ -61455,61 +61455,81 @@
       "id": 37254,
       "title": "m11-render3d-props-band-ab-zertifizierung K0: Belege sichern + Baseline uebernehmen",
       "description": "Vorgaenger-Belege (Vorher/Nachher-Crops 1280+640, Probe-JSONs) in docs/lanes/m11-render3d-props-band-dither.md referenzieren (nicht loeschen), Ist-Zahlen 1,9 % / 2,5 % share_ge4 als Baseline uebernehmen. Kriterium: Doku nennt Pfad+Flags+Zahl je Beleg; keine Produktionsdatei geaendert; ein Commit.\n\nHerkunft: lane #37084 (m11-render3d-props-band-ab-zertifizierung).",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T11:16:17Z",
           "by": "build",
           "text": "lane #37084, Merge 9fa02908c (aus Lane-Board m11-render3d-props-band-ab-zertifizierung uebernommen)"
+        },
+        {
+          "at": "2026-12-02T11:16:34Z",
+          "by": "build",
+          "text": "review → done: lane #37084, Merge 9fa02908c"
         }
       ],
       "created": "2026-12-02T11:16:06Z",
-      "updated": "2026-12-02T11:16:17Z"
+      "updated": "2026-12-02T11:16:34Z"
     },
     {
       "id": 37255,
       "title": "m11-render3d-props-band-ab-zertifizierung K1: Same-Frame-A/B-Probe neu bauen",
       "description": "NEUE scripts/m11-props-band-ab-probe.mjs (alte m11-props-band-probe.mjs NICHT anfassen): zwei Render-Passes im SELBEN Frame (Dither in applyToonBands an/aus), identische Kamera/Pose, Seed 1337, dt=0; Diff getrennt in (a) NEAR-Prop-Maske <=5 m und (b) reine Bandkanten-Maske (Isolinie +-1 px, Silhouetten-/Textur-Binnenkanten aus). Kriterium: JSON + A/B-Crops 4x bei 1280 und 640, Renderer-String, 0 JS-Fehler, ein Commit.\n\nHerkunft: lane #37085 (m11-render3d-props-band-ab-zertifizierung).",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T11:16:17Z",
           "by": "build",
           "text": "lane #37085, Merge 9fa02908c (aus Lane-Board m11-render3d-props-band-ab-zertifizierung uebernommen)"
+        },
+        {
+          "at": "2026-12-02T11:16:34Z",
+          "by": "build",
+          "text": "review → done: lane #37085, Merge 9fa02908c"
         }
       ],
       "created": "2026-12-02T11:16:06Z",
-      "updated": "2026-12-02T11:16:17Z"
+      "updated": "2026-12-02T11:16:34Z"
     },
     {
       "id": 37256,
       "title": "m11-render3d-props-band-ab-zertifizierung K2: Entscheidung mit Zahl (behalten vs. zurueckbauen)",
       "description": "Behalten nur, wenn Dither die Plateau-Laenge an der Bandkante senkt (median_px, p90, Anteil >=4 px in Bandkanten-Maske; A/B-Delta ausserhalb Rauschband +-0,6 pp) OHNE Nebenwirkung (Pool-/Terrain-Kern-Luma +-3, warm_pct +-1 pp, Draw-Calls +0, 0 JS-Fehler, Renderer Mesa/ANGLE). Sonst Dither-Commit sauber zurueckbauen + als verworfen dokumentieren. Kriterium: Entscheidung + Zahlen in Lane-Doku, ein Commit.\n\nHerkunft: lane #37086 (m11-render3d-props-band-ab-zertifizierung).",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T11:16:17Z",
           "by": "build",
           "text": "lane #37086, Merge 9fa02908c (aus Lane-Board m11-render3d-props-band-ab-zertifizierung uebernommen)"
+        },
+        {
+          "at": "2026-12-02T11:16:34Z",
+          "by": "build",
+          "text": "review → done: lane #37086, Merge 9fa02908c"
         }
       ],
       "created": "2026-12-02T11:16:06Z",
-      "updated": "2026-12-02T11:16:17Z"
+      "updated": "2026-12-02T11:16:34Z"
     },
     {
       "id": 37257,
       "title": "m11-render3d-props-band-ab-zertifizierung K3: Abschluss Doku + Test + build/Suite + .lane-done",
       "description": "Endstand + Zahlen + Entscheidung in docs/lanes/m11-render3d-props-band-dither.md; tests/m11-props-band-dither.test.ts an Endstand anpassen (keine Assertion-Abschwaechung ohne Begruendung); npx tsc --noEmit, npm run build, npm test gruen; .lane-done committen (nur bei erfuellten Gates). Kriterium: Belege im Commit, Suite-Zaehler genannt, git status --ignored ohne eigene Reste.\n\nHerkunft: lane #37087 (m11-render3d-props-band-ab-zertifizierung).",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T11:16:17Z",
           "by": "build",
           "text": "lane #37087, Merge 9fa02908c (aus Lane-Board m11-render3d-props-band-ab-zertifizierung uebernommen)"
+        },
+        {
+          "at": "2026-12-02T11:16:34Z",
+          "by": "build",
+          "text": "review → done: lane #37087, Merge 9fa02908c"
         }
       ],
       "created": "2026-12-02T11:16:06Z",
-      "updated": "2026-12-02T11:16:17Z"
+      "updated": "2026-12-02T11:16:34Z"
     }
   ]
 }
