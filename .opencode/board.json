@@ -57584,55 +57584,111 @@
       "id": 35173,
       "title": "m11-render3d-waffen-dauer-mods K0: Probe Dauer-Mods (Vorher-Messung)",
       "description": "scripts/m11-waffen-dauer-probe.mjs: Bind-Pfad 3 Dauern (frost slow/freeze, lantern orbTimeLeft, thorn life) mit/ohne Hourglass L1/L5 messen; Ist-Werte als Tabelle in Lane-Doku, JSON nach ~/games/.evidence. Abnahme: 3 Zeilen Ist-Wert + Datei:Zeile, Probe <=2 Edits, Zeitbox 20 min, keine Produktionsdatei gepatcht.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:25:22Z",
+          "by": "build",
+          "text": "review → done: lane #34741, Merge 0fa9019778"
+        }
+      ],
       "created": "2026-12-02T02:24:46Z",
-      "updated": "2026-12-02T02:24:46Z"
+      "updated": "2026-12-02T02:25:22Z"
     },
     {
       "id": 35174,
       "title": "m11-render3d-waffen-dauer-mods K1: frost-Freeze + thorn-Leben via effectiveDuration",
       "description": "simSource.ts: frost slow/freeze und thorn-Projektil-Leben ueber effectiveDuration(base, agg) statt fester Zahlen; Import des Helfers, keine Formelkopie. Bot/combat:false bitgleich (Faktor 1,0). Test tests/m11-waffen-dauer-mods.test.ts pinnt Basis + Hourglass L1/L5 aus PASSIVES.hourglass. Abnahme: tsc + gezielter Test gruen, Bot-Pin bitgleich.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:25:22Z",
+          "by": "build",
+          "text": "review → done: lane #34742, Merge 0fa9019778"
+        },
+        {
+          "at": "2026-12-02T02:25:42Z",
+          "by": "build",
+          "text": "Reviewer PASS (2. Lauf): effectiveDuration an den v1-Stellen, playerAgg nur in rebuildPlayerWeapons (Konstruktor/setPlayerCharacter/stepCombat-Ref) -> nie veraltet, keine Frame-Allokation. Review-Fix (rebased 2ff3aa209): FROST_SLOW_TIME_S exportiert, Test ohne Magic-Number."
+        }
+      ],
       "created": "2026-12-02T02:24:46Z",
-      "updated": "2026-12-02T02:24:46Z"
+      "updated": "2026-12-02T02:25:42Z"
     },
     {
       "id": 35175,
       "title": "m11-render3d-waffen-dauer-mods K2: lantern-Orbit-Standzeit via effectiveDuration",
       "description": "simSource.ts fireLanternOrbs: orbTimeLeft = effectiveDuration(duration, agg); Orbit-Zustand ueberlebt Build-Rebuild (playerOrbState-Vertrag der Vorlane). Test pinnt duration ohne/mit Hourglass und Rebuild-Erhalt. Abnahme: tsc + Tests gruen.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:25:22Z",
+          "by": "build",
+          "text": "review → done: lane #34743, Merge 0fa9019778"
+        }
+      ],
       "created": "2026-12-02T02:24:46Z",
-      "updated": "2026-12-02T02:24:46Z"
+      "updated": "2026-12-02T02:25:22Z"
     },
     {
       "id": 35176,
       "title": "m11-render3d-waffen-dauer-mods K3: Evo-Level-Kurve (EVOLUTION_WEAPONS) + Test-Pins",
       "description": "Bind-Rebuild nutzt fuer Evo-Slot-Ids die eigene v1-Tabelle src/data/evolution-weapons.ts (EVOLUTION_WEAPONS[slot.id], Stufe aus Slot) statt Basiswaffe; weaponId bleibt Basis (Turn-Rate/Behavior-Vertrag). Test pinnt damage/count/radius je Stufe fuer thorn_storm, dazu soul/wrath L8. Luecken in der SSOT: offener Punkt in Doku, nicht als 0 pinnen. Abnahme: tsc + Tests gruen.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:25:22Z",
+          "by": "build",
+          "text": "review → done: lane #34744, Merge 0fa9019778"
+        },
+        {
+          "at": "2026-12-02T02:25:42Z",
+          "by": "build",
+          "text": "Reviewer PASS mit Befund: Evo-Pins deckten nur thorn_storm/soul/wrath. Review-Fix (rebased 12e7f65d2): je Evo alle Felder (damage/count/radius/duration/speed/pierce/chain/slow/freeze) gegen EVOLUTION_WEAPONS-L8 + weaponId = Basis-Id; Negativprobe (Basis-Def statt Evo-Tabelle) laesst 4 Pins fallen = Tor scharf. 11 Tests gruen."
+        }
+      ],
       "created": "2026-12-02T02:24:46Z",
-      "updated": "2026-12-02T02:24:46Z"
+      "updated": "2026-12-02T02:25:42Z"
     },
     {
       "id": 35177,
       "title": "m11-render3d-waffen-dauer-mods K4: Nachher-Messung + Paritaets-Probe unveraendert",
       "description": "Probe erneut (nachher.json) + node scripts/m11-waffenparitaet-probe.mjs: Gates G1-G6 unveraendert (Offscreen<=30%, >=3 Gegner, TTK-Band, Pfad-Paritaet, Trefferband, 0 JS-Fehler). Draw-Calls +0, fpsMin <=2 unter Vorher. npm run build + volle Suite. Abnahme: Belegzahlen in Doku.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:25:22Z",
+          "by": "build",
+          "text": "review → done: lane #34745, Merge 0fa9019778"
+        },
+        {
+          "at": "2026-12-02T02:25:42Z",
+          "by": "build",
+          "text": "Reviewer PASS; Review-Fix (rebased 9d3b4b7f5): Gate-Zahl korrigiert (12/12 statt 11/11), Aussage auf BASISWAFFEN-Pfad begrenzt (Probe evolviert nie), offene Punkte 5 (keine gemessene Evo-DPS) + 6 (Probe braucht Resolve-Hook) ergaenzt. Nachzug auf main: tsc rc=0, npm run build rc=0, Suite 582 Dateien / 6303 Tests gruen."
+        }
+      ],
       "created": "2026-12-02T02:24:46Z",
-      "updated": "2026-12-02T02:24:46Z"
+      "updated": "2026-12-02T02:25:42Z"
     },
     {
       "id": 35178,
       "title": "m11-render3d-waffen-dauer-mods K5: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-waffen-dauer-mods.md mit Vorher/Nachher-Tabelle, offenen Punkten (v1-Slow 1,4 fix vs. Briefing, SSOT-Luecken) und Belegpfaden; .lane-done mit 5-10 Zeilen + Messwerten. Abnahme: git status sauber (nur eigene Dateien), .lane-done committed.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:25:22Z",
+          "by": "build",
+          "text": "review → done: lane #34746, Merge 0fa9019778"
+        },
+        {
+          "at": "2026-12-02T02:25:42Z",
+          "by": "build",
+          "text": "Reviewer PASS (gesamt): 12/12 Gates, Tests 11/11, Draw-Calls 32-40, p50/p95 16,7/16,8 ms. .lane-done gehoert nicht nach main und wurde beim Rebase verworfen."
+        }
+      ],
       "created": "2026-12-02T02:24:46Z",
-      "updated": "2026-12-02T02:24:46Z"
+      "updated": "2026-12-02T02:25:42Z"
     }
   ]
 }
