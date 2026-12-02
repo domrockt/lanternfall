@@ -256,3 +256,5 @@ betrifft die **bestehende** Findling-Optik, nicht diesen Fix. Die 1308 Zeilen si
   **Props-Crop Grabmale AE = 0** (pixelgleich), übrige Prop-Regionen nur Hintergrund-Bewegung →
   kein kleiner/dunkler/fehlender Prop, kein Downgrade. 960x540-Kontrollshot: kein schwarzes Canvas, 0 JS-Fehler.
 - Nach dem Merge: `npm run build` rc=0, `npx vitest run` 6520 passed / 1 skipped.
+- Supervisor-Check 2026-12-02 (nach Merge): `git merge-base --is-ancestor m11-render3d-props-lod-anker main` → rc=0 (MERGED);
+  main-Tip `eb8e60a69`, Branch `dbf1be2dd`; Worktree entfernt, Branch bleibt. Karten #36514-#36516 `done`, #36517 `blocked`, Rest #36518.
