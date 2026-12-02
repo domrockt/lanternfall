@@ -57107,46 +57107,76 @@
       "id": 35150,
       "title": "m11-render3d-gras-optik-tonwert K0: Baseline-Probe 640x360 3 Laeufe + Crop",
       "description": "scripts/m11-gras-optik-probe.mjs bauen: Default-Pfad (?sim=bind) 640x360, Spiel-Kamera Anker-Pose, pro Lauf PNG + 3x-Crop der Graszone + green_pct/edge_pct/value_steps/luma_mean als shots/abnahme/m11-gras-optik-base-<n>.json. Kriterium: reproduziert green_pct 12,0-12,3 und edge_pct ~7,2 (Vorgaenger-Lane), Mesa-Renderer, 0 JS-Fehler, Commit. (lane #34917)",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:10:19Z",
+          "by": "build",
+          "text": "review → done: lane #34917, Merge 4eea539dd"
+        }
+      ],
       "created": "2026-12-02T02:08:08Z",
-      "updated": "2026-12-02T02:08:08Z"
+      "updated": "2026-12-02T02:10:19Z"
     },
     {
       "id": 35151,
       "title": "m11-render3d-gras-optik-tonwert K1: Tonwert-Streuung je Instanz + dunkle Stufe",
       "description": "src/render3d/grass.ts: deterministische Helligkeits-/Farbstreuung je Instanz (Hash aus Zellindex, kein Math.random) + 1-2 dunklere Tonstufen, damit die Wiese Tiefe bekommt. Kriterium: value_steps im Gras-Crop >= 5, green_pct >= 10 %, tsc + gezielte Tests gruen, Commit. (lane #34918)",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:10:19Z",
+          "by": "build",
+          "text": "review → done: lane #34918, Merge 4eea539dd"
+        }
+      ],
       "created": "2026-12-02T02:08:08Z",
-      "updated": "2026-12-02T02:08:08Z"
+      "updated": "2026-12-02T02:10:19Z"
     },
     {
       "id": 35152,
       "title": "m11-render3d-gras-optik-tonwert K2: Lichtantwort Laterne (warm innen, kuehl aussen)",
       "description": "src/render3d/grass.ts Fragment: im Laternenradius warmer/hellerer Ton, ausserhalb kuehler/dunkler, nur Uniform-/Attribut-Ebene, kein neuer Draw-Call/Material. Kriterium: gemessene Luma-Differenz Laternenzone vs Aussenrand >= 6 (Probe), Commit. (lane #34919)",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:10:19Z",
+          "by": "build",
+          "text": "review → done: lane #34919, Merge 4eea539dd"
+        }
+      ],
       "created": "2026-12-02T02:08:08Z",
-      "updated": "2026-12-02T02:08:08Z"
+      "updated": "2026-12-02T02:10:19Z"
     },
     {
       "id": 35153,
       "title": "m11-render3d-gras-optik-tonwert K3: Wind/Hoehe je Cluster variieren",
       "description": "src/render3d/grass.ts: Sway-Amplitude und Halmhoehe deterministisch je Cluster variieren, ohne mehr Instanzen als GRASS_MAX_INSTANCES. Kriterium: Draw-Calls unveraendert gegen K0, Tris +<= 2 %, Commit. (lane #34920)",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:10:19Z",
+          "by": "build",
+          "text": "review → done: lane #34920, Merge 4eea539dd"
+        }
+      ],
       "created": "2026-12-02T02:08:08Z",
-      "updated": "2026-12-02T02:08:08Z"
+      "updated": "2026-12-02T02:10:19Z"
     },
     {
       "id": 35154,
       "title": "m11-render3d-gras-optik-tonwert K4: Test + Doku + Abnahme",
       "description": "tests/m11-gras-optik-tonwert.test.ts pinnt Determinismus (2x bauen = identische Instanz-Transforms), Streuungs-Grenzen, Laternen-Gradient-Vorzeichen; docs/lanes/m11-render3d-gras-optik-tonwert.md mit Vorher/Nachher-Tabelle + art-director-Urteil auf 3 Azimut-Crops; build + volle Tests gruen; .lane-done. (lane #34921)",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:10:19Z",
+          "by": "build",
+          "text": "review → done: lane #34921, Merge 4eea539dd"
+        }
+      ],
       "created": "2026-12-02T02:08:08Z",
-      "updated": "2026-12-02T02:08:08Z"
+      "updated": "2026-12-02T02:10:19Z"
     },
     {
       "id": 35155,
@@ -57161,10 +57191,16 @@
       "id": 35156,
       "title": "Merge-Fix m11-render3d-gras-optik-tonwert: reliefAt liefert immer den Float32-Cache-Wert",
       "description": "src/render3d/worldfield.ts reliefAt(): der ERSTE Aufruf je 1-m-Rasterzelle gab das ungerundete Double aus COMPOSITION.relief zurueck, jeder weitere den Float32-Cache-Wert (~1 ulp, 7e-9 m). Zwei baugleiche Grasfelder im selben Prozess wichen dadurch in einzelnen y-Translationswerten ab (Determinismus-Test tests/m11-gras-optik-tonwert.test.ts rot nach Rebase auf main). Fix: Cache schreiben, dann Cache-Wert zurueckgeben. Beleg: Test 10/10 gruen, Suite 6274/6275 gruen, tsc+build gruen, Commit cc7be9723.",
-      "column": "review",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T02:10:19Z",
+          "by": "build",
+          "text": "review → done: Merge-Fix, lane #34917-#34922, Merge 4eea539dd"
+        }
+      ],
       "created": "2026-12-02T02:08:08Z",
-      "updated": "2026-12-02T02:08:08Z"
+      "updated": "2026-12-02T02:10:19Z"
     }
   ]
 }
