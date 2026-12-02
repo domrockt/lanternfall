@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 37258,
+  "next": 37395,
   "cards": [
     {
       "id": 1,
@@ -61530,6 +61530,56 @@
       ],
       "created": "2026-12-02T11:16:06Z",
       "updated": "2026-12-02T11:16:34Z"
+    },
+    {
+      "id": 37390,
+      "title": "m11-chest-arrow-randfall-r2 K0: Repro + Baseline (640x360 vs 780x360, Vorher-JSON committen)",
+      "description": "lane #37104. Abnahme: scripts/m11-chest-arrow-r2-probe.mjs (duenne Huelle um scripts/m10-chest-arrow.mjs) schreibt 10 Faelle x 2 Formate JSON + 2-3 PNG-Crops; Vorher-JSON in ~/games/.evidence committed, BEVOR Fix beginnt. Ergebnis: 7/10 PASS je Format, 0 JS-Fehler, Briefing-Signatur 5/10 (90-180 Grad) nicht reproduzierbar = rAF-Artefakt #5378; echter Defekt Pfeil im HUD-Band. Commit 074d0e4f8.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T11:25:05Z",
+      "updated": "2026-12-02T11:25:05Z"
+    },
+    {
+      "id": 37391,
+      "title": "m11-chest-arrow-randfall-r2 K1: Ursache der 5 Offscreen-FAILs bei 640x360 belegen (Datei:Zeile)",
+      "description": "lane #37105. Abnahme: Kausalbeleg in der Lane-Doku. Ergebnis: computeChestArrow symmetrischer CHEST_ARROW_MARGIN=24 (ChestSystem.ts:68) -> Pfeilmitte y=24, Sprite 13-35px; HUD iconrow-bg endet 32px (UI.ts:149-176), UI ueber Run (main.ts:266-267). tr/bl Schein-FAILs = Soll-Anker-Fehler (systems-waves.ts:441). Commit cfee187a2.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T11:25:05Z",
+      "updated": "2026-12-02T11:25:05Z"
+    },
+    {
+      "id": 37392,
+      "title": "m11-chest-arrow-randfall-r2 K2: Fix in computeChestArrow (Kante korrekt, im View, <=5 deg, <24px, nie HUD/ausserhalb)",
+      "description": "lane #37106. Abnahme: 640x360/780x360/1280x720 je 10/10 PASS, maxAngleDeg<=5, maxPosErrPx<=24. Ergebnis: asymmetrisches sicheres Rechteck, CHEST_ARROW_SAFE_TOP=44 (HUD 32 + halber Pfeil 11 + 1), degenerierter Fall faellt auf Margin zurueck; Verifikation 10/10 in 3 Formaten, maxWinkel 0.00, 0 JS-Fehler. Commit c9844a97e.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T11:25:05Z",
+      "updated": "2026-12-02T11:25:05Z"
+    },
+    {
+      "id": 37393,
+      "title": "m11-chest-arrow-randfall-r2 K3: tests/chest-arrow-r2.test.ts (Viewports x 8 Randpositionen, rot vorher/gruen nachher)",
+      "description": "lane #37107. Abnahme: Tabellentest 640x360/780x360/1280x720 x 8 Raender, bestehende chest-arrow-Tests unveraendert gruen. Ergebnis: 5 Tests/199 Zeilen (HUD-Konstante gegen hudAnchorBoxes, 3 Formate x 8 Raender x Zoom 1/1.14, Extremkamera, Inset-Regel, Determinismus); vorher rot, nachher gruen, Suite 6561 passed/1 skipped. Commit 6941da104.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T11:25:05Z",
+      "updated": "2026-12-02T11:25:05Z"
+    },
+    {
+      "id": 37394,
+      "title": "m11-chest-arrow-randfall-r2 K4: Doku + Sichturteil + Abnahme-Bilder",
+      "description": "lane #37108. Abnahme: docs/lanes/m11-chest-arrow-randfall-r2.md mit Vorher/Nachher-Tabelle, Bildbelege shots/abnahme/m11-chest-arrow-r2-*, Sichturteil Randpfeil lesbar. Ergebnis: Tabelle 10 Faelle x 3 Formate, Sichturteil aus 2x-Crops, Werkzeug-Defekt Crop-Anker dokumentiert, Determinismus 2 Laeufe 30/30. Commit 1cd784a25.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T11:25:05Z",
+      "updated": "2026-12-02T11:25:05Z"
     }
   ]
 }
