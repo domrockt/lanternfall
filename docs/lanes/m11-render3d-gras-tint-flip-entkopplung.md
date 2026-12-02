@@ -131,3 +131,40 @@ kein neuer Draw-Call, kein neues Attribut.
 | 1280×720 | r2 | +5,635 % | **+0,112 %** | 0,5031 / 0,5243 |
 
 → `|dluma| ≤ 1,0 %` in beiden Viewports (**PASS**, Rest 0,11 %).
+
+---
+
+## K2 — Gates (#36790)
+
+**Test `tests/m11-gras-tint-flip.test.ts`** (neu, 7 Tests):
+- `grassTintFromPh`: 0..1, deterministisch, `ph + k/7,919`-Muster.
+- Determinismus per Seed: gleicher Seed = gleiche Tint-Reihe, anderer Seed ≠.
+- beide Tint-Hälften 45–55 % (Gleichverteilung ±5 %).
+- Unabhängigkeit vom Flip-Bit: `|mean(tint | ph<0,5) − mean(tint | ph≥0,5)| < 0,02`
+  und jeweils 45–55 % Tint unter 0,5 (vorher wäre `lowShare(ph≥0,5) ≈ 0`).
+- Shader-Vertrag: `float flipU = step(0.5, ph);`, `uu = mix(uv.x, 1.0-uv.x, flipU)`
+  und Windphase unverändert; `vTint = fract(ph * 7.919);`, kein `vTint = ph;`;
+  Fragment genau **ein** `vTint`-Term `(0.94 + 0.12 * vTint)`.
+
+**Gate-Tabelle (Vorher/Nachher im selben Protokoll, 4 Läufe je Stand):**
+
+| Gate | Vorher | Nachher | Urteil |
+|---|---|---|---|
+| `dluma` 640 | +5,629 / +5,665 % | **+0,112 / +0,116 %** | **PASS** (≤1 %) |
+| `dluma` 1280 | +5,635 / +5,703 % | **+0,112 / +0,115 %** | **PASS** (≤1 %) |
+| Feld-Luma-Varianz 640 (Mittel) | 494,7 | 493,8 (−0,2 %) | **PASS** (±10 %) |
+| Feld-Luma-Varianz 1280 (Mittel) | 508,0 (Läufe 472,6/543,5) | 472,1 (477,9/466,2) | **PASS** (±10 %, −7,1 %) |
+| `near_repeat` (aVariant, 6–30 m) | 0,1479…0,1539 | 0,1496…0,1544 | **PASS** (gleiche Streubreite; aVariant/flipU bitgleich) |
+| Draw-Calls | 28,2 | 28,2 | **PASS** (+0) |
+| JS-Fehler | 0 | 0 | **PASS** |
+| Renderer | ANGLE Mesa Intel RPL-S | ANGLE Mesa Intel RPL-S | **PASS** (kein SwiftShader) |
+| Determinismus | 54–778 px, max 1/255 | 640: 0 px; 1280: 1–2 px, max 1/255 | PASS bis ANGLE-Rundung (s. Definition) |
+| `tsc --noEmit` / `npm run build` | – | rc 0 | **PASS** |
+| Volle Suite | – | 604 Dateien, 6544 Tests grün (1 skipped) | **PASS** |
+| Fremder Pin `tests/m11-gras-optik-r2.test.ts` | grün | **grün ohne Edit** | **PASS** |
+
+Hinweis `near_repeat`: Der Pin-Wert 6,39 % der Fernband-Lane zählte
+`aVariant` **und** einen JS-Nachbau des Shader-Flips; da der JS-Nachbau
+zufällig klassifiziert (K0), ist die Zahl nicht 1:1 vergleichbar. Diese Lane
+misst variant-only und vergleicht Vorher/Nachher identisch — die Zuteilung
+ist unverändert (Test pinnt `flipU`/UV).
