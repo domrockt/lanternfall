@@ -654,10 +654,11 @@ export const REWARD_BAND = {
 export const HIGHLIGHT_WHITE = {
   /** Gate-Start (Luma, post-Split-Toning): darunter bitgleich. */
   lo: 0.78,
-  /** Gate voll (Luma). */
-  hi: 0.86,
-  /** Kanal-Verstaerkung im vollen Gate (≈ 1 / NIGHT_EXPOSURE 0,85). */
-  gain: 1.22,
+  /** Gate voll (Luma): ab dem gemessenen Kern-Band (0,84) volle Wirkung. */
+  hi: 0.84,
+  /** Kanal-Verstaerkung im vollen Gate (1 / NIGHT_EXPOSURE 0,85 = 1,176 plus
+   *  Reserve fuer warme Kerne, deren Luma unter dem Kanal-Max liegt). */
+  gain: 1.25,
 } as const;
 
 /**
