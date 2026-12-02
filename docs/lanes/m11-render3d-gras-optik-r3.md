@@ -92,8 +92,7 @@ Tris 695,3 / 695,9 / 704,4 k.
    Fuss als Trapez auf den Boden zu statt als Rechteck-Platte aufzukleben —
    `foot_rect_share` 1,0 → **0,0**.
 2. **Tussock-Fuss (Must-fix 2).** Hoher Tussock (Variante 1) und mittlerer
-   Tussock (Variante 3): Fuss **2 px breit / 2 Zeilen** (Trapez 1 → 2 px) statt
-   3–4 px breiter, 2 Zeilen hoher Block; der Halmfaecher ist mit `baseW 3/4`
+   Tussock (Variante 3): Fuss **2 px breit / 2 Zeilen** (Trapez 1 → 2 px) statt   3–4 px breiter, 2 Zeilen hoher Block; der Halmfaecher ist mit `baseW 3/4`
    breiter als der Fuss und haengt damit ueber ihm (kein „Posten").
    Breiter Horst: Fuss 8 → 6 px, 2 Zeilen (unten Eckpixel weg).
 
@@ -263,3 +262,15 @@ grass-on-2 60 (40,9 / 696 545).
 **K3-Abschluss:** Suite auf dem K3-Stand **6370 passed / 1 skipped** (588 Dateien) —
 1 Timeout-Flake `tests/render3d-simsource-elite.test.ts` (49 s unter Volllast, isoliert
 3/3 gruen, Gras-unabhaengig). build rc=0, tsc rc=0.
+
+**Korrektur zur K2-Notiz (Kontur-Schnitt in K3):** Die K3-Formtabelle hat die
+Familien neu geschnitten; Variante 3 (mittlerer Tussock) hat jetzt `footW 3`
+(statt 2) und `hMin 9` (statt 11). Der AD-Punkt „2 px / max. 2 Fusszeilen" gilt
+fuer den **hohen** Tussock (Var. 1) und ist dort gepinnt (2 px / 2 Zeilen);
+Var. 3 bleibt bei <= 2 Fusszeilen. Ausserdem: die Fusszeilen sind bewusst
+`2` (AD erlaubt 1-2) — mit 1 Zeile starteten die Halme eine Zeile frueher und
+hoben `green_pct` um ~1,2 pp (gemessen, fix1/fix2).
+
+**Cull-Annahme:** `grassTuftScreenHeightPx()` rechnet mit 360 px logischer
+Hoehe — das Projekt rendert v2 nie unter 640×360 logisch (Android-Regel), die
+Regel ist damit aufloesungsunabhaengig konservativ.
