@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35377,
+  "next": 35379,
   "cards": [
     {
       "id": 1,
@@ -58196,6 +58196,26 @@
       ],
       "created": "2026-12-02T03:18:35Z",
       "updated": "2026-12-02T03:33:34Z"
+    },
+    {
+      "id": 35377,
+      "title": "m11-look-toon-lichtbaender-rest Folge: Pool-Aussenkante 10-15 px (Dunst/DoF, nicht Bloom)",
+      "description": "lane #35114. Beleg: ?bloommask=0 und Default sind am Pool-Aussenrand gleich weich (10-15 px) -> Weichheit kommt nicht aus der Bloom-Maske. Abnahme: Ursache (Dunst/Fog/DoF/Szene) mit A/B eines Parameters belegen, Aussenkante <= 6 px bei 1280 ohne die harten Innenstufen zu verlieren, AD >= 4/5, 0 JS-Fehler.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T03:44:55Z",
+      "updated": "2026-12-02T03:44:55Z"
+    },
+    {
+      "id": 35378,
+      "title": "m11-look-toon-lichtbaender-rest Folge: Props-Band-Sichtbeleg (Prop im 5,4-m-Radius)",
+      "description": "lane #35115. Instancing-Fix fuer vLFWorld ist im Code + 2 Test-Pins, aber ohne Sichtbeleg: in der Mock-Pose liegt kein MeshToon-Prop im 5,4-m-Radius. Abnahme: Pose mit Bank/Amphore im Radius, 1 Crop 4x mit zwei sichtbaren Bandstufen auf dem Prop, klare Helligkeitsdifferenz zum selben Prop ausserhalb des Radius (Zahl), 0 JS-Fehler.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T03:44:55Z",
+      "updated": "2026-12-02T03:44:55Z"
     }
   ]
 }
