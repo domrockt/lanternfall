@@ -178,7 +178,7 @@ async function main() {
       const page = await browser.newPage({ viewport: { width: VIEW.w, height: VIEW.h }, deviceScaleFactor: 1 });
       page.on("pageerror", (e) => jsErrors.push(String(e)));
       page.on("console", (m) => { if (m.type() === "error") jsErrors.push(m.text()); });
-      await page.goto(`http://127.0.0.1:${srv.port}/?sim=bind&combat=player&res=host&simBuild=${BUILD_ALL}`);
+      await page.goto(`http://127.0.0.1:${srv.port}/render3d/index.html?sim=bind&combat=player&res=host&simBuild=${BUILD_ALL}`);
       await page.waitForFunction(() => window.__lf3d && window.__lf3dSimBind && window.__lf3d.weaponVfx);
       result.browser.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
       result.browser.rendererValid = rendererValid(result.browser.rendererString);
@@ -211,7 +211,7 @@ async function main() {
       const page = await browser.newPage({ viewport: { width: VIEW.w, height: VIEW.h }, deviceScaleFactor: 1 });
       page.on("pageerror", (e) => jsErrors.push(`${id}: ${String(e)}`));
       page.on("console", (m) => { if (m.type() === "error") jsErrors.push(`${id}: ${m.text()}`); });
-      await page.goto(`http://127.0.0.1:${srv.port}/?sim=bind&combat=player&res=host&simBuild=${id}:8`);
+      await page.goto(`http://127.0.0.1:${srv.port}/render3d/index.html?sim=bind&combat=player&res=host&simBuild=${id}:8`);
       await page.waitForFunction(() => window.__lf3d && window.__lf3dSimBind && window.__lf3d.weaponVfx);
       await page.evaluate(INSTRUMENT);
       const pinned = await page.evaluate(PIN_SETUP);
