@@ -58006,27 +58006,38 @@
       "id": 35327,
       "title": "m11-render3d-post-truhen-kern-rest K3: Abnahme-Shots + art-director",
       "description": "Truhen-Frame vorher/nachher 1280 + 2560, Kontaktbogen shots/abnahme/m11-post-truhen-kern-*.png; art-director gegen Referenz shots/abnahme/m11-render3d-chest-stage-open-pulse.png. AC: AD >=4/5, Truhen-Weisskern sichtbar, kein flaechiges Clipping; Urteil in der Karte + Lane-Doku.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T04:03:07Z",
           "by": "build",
           "text": "todo → doing: K3: Kontaktbogen committed, AD-Anfrage laeuft."
+        },
+        {
+          "at": "2026-12-02T04:40:10Z",
+          "by": "build",
+          "text": "doing → review: K3 PASS: AD 4/5, Weisskern 135x42 px, Struktur erhalten (Commit 2a756c56b)."
         }
       ],
       "created": "2026-12-02T03:28:20Z",
-      "updated": "2026-12-02T04:03:07Z"
+      "updated": "2026-12-02T04:40:10Z"
     },
     {
       "id": 35328,
       "title": "m11-render3d-post-truhen-kern-rest K4: Test + Doku + .lane-done",
       "description": "tests/render3d-post-truhen-kern.test.ts pinnt: Highlight-Durchlass (>=250 moeglich), Mitten-Luma-Delta <=2, Schatten unveraendert (Texturebene der Composite-Formel). Lane-Doku mit Vorher/Nachher-Tabelle, npm run build + voller npm test rc=0, .lane-done. AC: Commit nennt #<Karte>, .lane-done vorhanden.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:40:10Z",
+          "by": "build",
+          "text": "todo → review: K4 PASS: Test 7/7, Suite 6345/6346, .lane-done (Commit 9adffa194)."
+        }
+      ],
       "created": "2026-12-02T03:28:20Z",
-      "updated": "2026-12-02T03:28:20Z"
+      "updated": "2026-12-02T04:40:10Z"
     }
   ]
 }
