@@ -212,6 +212,11 @@ FPS, sondern von der Enemy-Zahl-Bedingung (`minEnemies` 139 < 500 im Burst,
 sie kann die Gegnerzahl nicht beeinflussen; die Logik-Probe oben belegt
 Bitgleichheit.
 
+Heilung: `PickupsLayer.stepSim` liefert die Sammel-Ereignisse als
+`heartsCollected`-Zähler (Heilung wendet der Aufrufer in `main.ts` an). Die
+Probe pinnt daher Sammel-Zeitpunkte + Zähler als Proxy für die Heilung; der
+Zähler ist bitgleich, damit ist auch die Heilungsmenge identisch.
+
 ### Vertragsänderungen (dokumentiert)
 
 1. `tests/m11-pickups-herz-optik.test.ts` (Vorlane, war **nicht** im Claim —
