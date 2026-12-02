@@ -1,0 +1,49 @@
+# Lane m11-tests-guard-branch-lokal (02.12.2026)
+
+**Auftrag:** Der dauerhafte Test `tests/m11-decal-lichtterm.test.ts` (Case „best-effort git diff")
+behauptet eine **branch-lokale** Tatsache (`git diff --name-only $(git merge-base main HEAD) HEAD`
+enthält kein `worldfield.ts`/`lights.ts`/`terrain.ts`) und macht damit jede Lane rot, die eine der
+Dateien legitim besitzt. Belegt in `~/games/.dispatch/requests.md` (Eintrag
+`m11-worldgen-weltkachel-4m-satz`, 2026-12-01T20:50Z: 6056/6057, mit `--exclude` 6056/6056 rc=0).
+Ziel: Case auf die Inhaltsebene umstellen (Quell-Grep), Sweep über alle Test-Guards, Meta-Test gegen
+neue Branch-Guards.
+
+**Ausgangsstand der Lane:** main = `a24c8248c`. Die Datei enthielt bereits die Vorschutzung aus
+Lane `m11-tests-decal-lichtterm-scope` (`c11b9ddad`, 01.12. 23:22Z): die Diff-Assertion wertet nur
+aus, wenn `git branch --show-current` den String `decal-lichtterm` enthält. Damit ist der Repro aus
+dem Briefing (Branch `wg-guard-probe`) **nicht mehr rot** — der Guard feuert nur noch auf
+Lane-förmigen Branch-Namen. Das ist keine Inhaltsprüfung, sondern eine Namensprüfung; der Case
+bleibt eine Landmine und wird in K2 ersetzt.
+
+## K1 — K0-Repro: der Guard misst den Branch-Namen, nicht das Produkt
+
+Wegwerf-`git worktree` unter `~/tmp/m11-tests-guard-branch-lokal/probe` von main (`a24c8248c`),
+**eine** Kommentarzeile in `src/render3d/worldfield.ts`, Commit `6ad918654`
+(`git diff --name-only main HEAD` = `src/render3d/worldfield.ts`). Danach **derselbe Commit**,
+nur der Branch-Name geändert:
+
+| Branch-Name (gleicher Commit/Inhalt) | `npx vitest run tests/m11-decal-lichtterm.test.ts` | rc | Beleg |
+|---|---|---|---|
+| `wg-guard-probe` (Briefing-Name) | Tests **14 passed (14)** | 0 | `~/games/.evidence/m11-tests-guard-branch-lokal/k1-branch-wg-guard-probe.log` |
+| `m11-decal-lichtterm-probe` (Name enthält `decal-lichtterm`) | **1 failed \| 13 passed (14)** | 1 | `~/games/.evidence/m11-tests-guard-branch-lokal/k1-branch-decal-lichtterm-probe.log` |
+
+Zitat des FAIL:
+
+```
+AssertionError: src/render3d/worldfield.ts darf nicht im Lane-Diff sein:
+expected [ 'src/render3d/worldfield.ts' ] to not include 'src/render3d/worldfield.ts'
+  tests/m11-decal-lichtterm.test.ts:212
+Tests  1 failed | 13 passed (14)
+```
+
+Damit ist belegt: identischer Produktinhalt, nur der Branch-Name entscheidet über rot/grün. Der
+Case prüft keine Produkteigenschaft. Der Wegwerf-Branch/Worktree wird nach dem Nachher-PASS in K2
+restlos entfernt; auf der Lane liegt kein `src/`-Diff.
+
+## K2 — Fix (offen)
+
+## K3 — Sweep (offen)
+
+## K4 — Meta-Test (offen)
+
+## K5 — Abnahme (offen)
