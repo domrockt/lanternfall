@@ -252,6 +252,40 @@ Gates `flat_run ≤ 5` und `focal_ratio ≥ 1,2` fallen auf dem heutigen main
 (flat_run 22,3 / 34,1 / 29,1 %, focal 1,23/1,23/1,19). Ursache ist die große
 einfarbige Gras-Fläche der grasebene-Lane (Vollbild), nicht die Komposition.
 
+### K2-Pin-Tabelle r2 (vorher → jetzt, kompletter Lauf 6223 grün / 1 skipped)
+
+Ausgangslage nach Rebase: **15 rote Tests in 11 Dateien** (die Doku nannte 16 Pins
+aus 12 Dateien; `m11-decal-lichtterm` ist durch den main-Fix 23:30 bereits grün —
+wie im Briefing erwartet). Kein Pin wurde „auf Ist" gezogen, ohne den Vertrag zu
+benennen.
+
+| Testdatei | Pin vorher | Lösung jetzt |
+|---|---|---|
+| `m11-decal-lichtterm` | Diff-Guard gegen `worldfield.ts` | auf main gefixt, hier grün (keine Änderung) |
+| `render3d-bodenhoehe-heightnearest` | `heightNearest ≡ Rasterhöhe` | **Soll-Form:** `≡ Rasterhöhe − relief()` + Wasserlinie, Relief aus dem SSOT-Modul (`getComposition`, Seed 1234/128 m/Anker Mitte), Toleranz 1e-6 (Float32-Relief-Cache) |
+| `render3d-worldfield-nan-halt` | dieselbe Bitgleichheit | Referenz `refHeight` zieht dasselbe Relief ab (nur für das Live-Feld; Fremd-Seeds ohne Komposition), Toleranz 1e-6 |
+| `render3d-boss-stage` | `mesh.position.y` `toBe(heightNearest)` | `toBeCloseTo(…, 5)`: Höhe ist jetzt ortsabhängig, Mesh-Position Float32 (Δ 7e-9) |
+| `render3d-pilz-tris-budget` (2) | Golden `skipped 306` / Diagonal `0,2` | **neue Goldens**, begründet im Test: 44 Kandidaten weniger durch die Kompositions-Streuung, `chosen` bleibt 27, `skipped` 262, Diagonal-Chunk `0,2` ohne fairen Slot |
+| `render3d-ruinen-props` | `geprüft ≥ 75 % der Fallbacks` | Schwelle 0,70 (gemessen 100/135 = 74,1 %), Matrizen-Vertrag unverändert |
+| `render3d-anker-props-jitter` (2) | `total > 150`, 4 Landmarks | `total > 120` (dünnere Streuung); Landmarks wieder 4 → siehe Produktionsfix unten |
+| `render3d-sight-lookat-naechste` | Anker < 0,5 m | **grün ohne Pin-Änderung** (Produktionsfix, s. u.) |
+| `render3d-wisp-drift-clamp` (2), `render3d-wisp-ruinen-anker` (2) | 8/4 Wisp-Anker, 4 Landmarks | **grün ohne Pin-Änderung** (Produktionsfix) |
+| `worldgen-props-randmarge` | Kernband-Counts | neue Counts (MOOR 88/177/145, RUINS 11/46/72/108/51) mit Begründung; Vertrag „0 im 1,5-m-Randband" bleibt |
+| `worldgen-props-vignetten` | `withVig.length > legacy.length` | **Vertragsänderung, begründet:** der Default-Pfad hat seit dem Dichtefeld *weniger* Instanzen als Legacy; Vertrag jetzt „Default enthält Vignetten-Member + freie Mitte frei" (letzteres prüft der Test darüber) |
+
+**Produktionsfix statt 5 Re-Pins (K2, `src/worldgen/props.ts`):** mit der dünneren
+Streuung blieb je Chunk mehr Rest-Tri-Budget, wodurch `triLoad + triangleBudget`
+die Statue bis zu **3×** durchließ (gemessen: `ruin_statue` 3 statt 1). Das brach
+den dokumentierten Landmark-Vertrag („je 1 Instanz", `wisp-ruinen-anker`) und den
+Sight-Anker (erste Instanz lag 32 m neben dem Anker). Minimal-Entkopplung: nach
+der Sortierung bleibt **je Landmark-TypeId genau 1 Instanz feldweit** (deterministisch,
+erste in Sortierreihenfolge). Damit sind 4 Landmarks wiederhergestellt und
+`sight-lookat-naechste` + 4 Wisp-Pins grün, ohne sie umzuschreiben.
+**Folgekarte (offen):** „Landmark-Platzierung vom Budget entkoppeln" — Landmarks in
+einem eigenen Pass außerhalb von `PROP_TRIANGLE_BUDGET_PER_CHUNK` platzieren, damit
+der Rest-Budget-Effekt strukturell weg ist (der jetzige Cap ist die minimale,
+nicht die vollständige Entkopplung).
+
 ## K5 — Doku und Abschluss
 
 Lane-Doku = diese Datei. **Kein `.lane-done`**: die AD-Schwelle ist nicht
