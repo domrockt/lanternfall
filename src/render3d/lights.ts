@@ -912,6 +912,34 @@ export const MOOR_MARSH_NIGHT = PAL[29]; // mossDark
  * Gain 1,95 statt 2,1) und den Ein-`main`-Vertrag, damit eine worldfield-Änderung
  * nicht still den Boden-Pool abschaltet.
  */
+/** K1 (m11-render3d-laternenpool-kontur): Kanten-Dither des Pool-Bands.
+ *  Bayer-4x4-Gitter 24 Zellen/m (~4 cm ≈ 1-2 px) verschiebt die Band-Schwelle
+ *  um ±0,08 m — die Isolinie wird ein gestippelter Saum statt einer harten
+ *  4-8-px-Treppe. Weltgekoppelt (kein Zeitterm) ⇒ zwischen Frames stabil.
+ *  Radius-Budget der Lane (±0,15 m) bleibt eingehalten: 0,08 m << 0,15 m.
+ *  (Test-Pins in tests/m11-laternenpool-kontur.test.ts.) */
+export const POOL_EDGE_DITHER_M = 0.08;
+export const POOL_EDGE_DITHER_CELLS_PER_M = 24;
+
+/** Rein/testbar (K1): Bayer-4x4-Wert an einer Weltposition, 0…15/16.
+ *  1:1-Spiegel von lfToonBayer4 im unten gepatchten GLSL (Test-Pin). */
+export function poolEdgeBayer4(wx: number, wz: number): number {
+  const MATRIX = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ] as const;
+  const m = (v: number) => ((Math.floor(v) % 4) + 4) % 4;
+  return MATRIX[m(wz)][m(wx)] / 16;
+}
+
+/** Rein/testbar (K1): Radius-Offset (m) des Kanten-Dithers an einer Weltposition. */
+export function poolEdgeDitherOffset(wx: number, wz: number): number {
+  return (poolEdgeBayer4(wx * POOL_EDGE_DITHER_CELLS_PER_M, wz * POOL_EDGE_DITHER_CELLS_PER_M) - 0.5)
+    * (2 * POOL_EDGE_DITHER_M);
+}
+
 export function patchTerrainBandsSource(src: string): string | null {
   const MOON_ANCHOR = "float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low);";
   const POOL_ANCHOR = "pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE)";
@@ -923,6 +951,19 @@ export function patchTerrainBandsSource(src: string): string | null {
   const helper = /* glsl */`
 // Hebel 2 (m11-look-toon-lichtbaender): 3 harte Ringe statt weichem Disc.
 float lfToonBand3(float v, float a, float b, float c){ return v > c ? 1.0 : (v > b ? 0.62 : (v > a ? 0.32 : 0.0)); }
+// K1 (m11-render3d-laternenpool-kontur): Bayer-4x4-Kanten-Dither. Quelle ist
+// NUR die Weltposition (kein Zeitterm): zwischen Frames stabil, kein Flackern.
+float lfToonBayerRow(float x, float a, float b, float c, float d){
+  return x < 0.5 ? a : (x < 1.5 ? b : (x < 2.5 ? c : d));
+}
+float lfToonBayer4(vec2 wp){
+  vec2 i = mod(floor(wp), 4.0);
+  float r0 = lfToonBayerRow(i.x,  0.0,  8.0,  2.0, 10.0);
+  float r1 = lfToonBayerRow(i.x, 12.0,  4.0, 14.0,  6.0);
+  float r2 = lfToonBayerRow(i.x,  3.0, 11.0,  1.0,  9.0);
+  float r3 = lfToonBayerRow(i.x, 15.0,  7.0, 13.0,  5.0);
+  return lfToonBayerRow(i.y, r0, r1, r2, r3) / 16.0;
+}
 float lfToonHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float lfToonNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(lfToonHash(i), lfToonHash(i + vec2(1.0, 0.0)), f.x),
@@ -940,6 +981,12 @@ float lfToonPool(vec3 world, vec3 n){
   float warp = (lfToonNoise(world.xz * 0.4) - 0.5) * 0.95
              + (lfToonNoise(world.xz * 1.7 + 13.7) - 0.5) * 0.30;
   dh = max(0.0, dh + warp);
+  // K1 (m11-render3d-laternenpool-kontur): harte 4-8-px-Treppe -> gestippelte,
+  // gewachsene Kante. Bayer-4x4 aus der Weltposition (±${POOL_EDGE_DITHER_M.toFixed(2)} m,
+  // ${POOL_EDGE_DITHER_CELLS_PER_M} Zellen/m) ordnet die harte Band-Schwelle um; der
+  // Saum bleibt 1-2 px breit. Ringe/Radius/Gain unveraendert, kein Zeitterm.
+  dh = max(0.0, dh + (lfToonBayer4(world.xz * ${POOL_EDGE_DITHER_CELLS_PER_M.toFixed(1)}) - 0.5)
+                    * ${(2 * POOL_EDGE_DITHER_M).toFixed(2)});
   float att = clamp(1.0 - dh / ${TOON_POOL_RADIUS_M.toFixed(2)}, 0.0, 1.0);
   float ndl = clamp(dot(n, normalize(toL)) * 0.8 + 0.2, 0.0, 1.0);
   return lfToonBand3(att * att * (0.35 + 0.65 * ndl), ${TOON_BAND_THRESHOLDS[0].toFixed(2)}, ${TOON_BAND_THRESHOLDS[1].toFixed(2)}, ${TOON_BAND_THRESHOLDS[2].toFixed(2)});
