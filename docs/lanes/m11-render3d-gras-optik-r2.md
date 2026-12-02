@@ -159,4 +159,40 @@ unverändert (1 InstancedMesh), `post.ts`/`lights.ts`/`textures.ts` unberührt.
 **Belege:** `shots/abnahme/m11-gras-optik-r2-azimut-*`,
 `~/games/.evidence/m11-render3d-gras-optik-r2/grasebene-perf.json`.
 
+---
+
+## AD-Abnahme R1 (#35216) — **3,5/5, Gate 4,0 verfehlt (FAIL, unter Vorgaenger 3,7)**
+
+Der art-director hat die 3 Azimut-Crops (R1: `m11-gras-optik-r2-azimut-r1-p*`)
+gegen ZIELBILD/Lookdev geprüft (Skill `scene-review-vs-target`, eigene
+Nachmessung, zusätzlich 6–12× vergrößert):
+
+| Bild | Note | Kern |
+|---|---|---|
+| p0 | 3,5 | gleiche Ansicht wie base: Büschel schmaler/„palmiger", Poolrand eine Spur wärmer; Wiese weiter gleichmäßig gepunktet; dunkler Sockel dominant |
+| p1 | 3,7 | bestes Bild: Warm/Kühl-Sprung der Halme klar, echte Cluster oben, kahle Flächen unten; Silhouetten fast alle V-Form, 1-px-Sprenkel |
+| p2 | 3,5 | dichter Cluster oben links, sonst sporadisch, dünne „spinnige" Büschel, große leere Bodenflächen, Fuß als schwarzer Klumpen |
+
+**Teilnoten:** Silhouette 3,0 · Form/Fuß 2,8 · Farbe/Lichtantwort 3,7 ·
+Lesbarkeit 3,8 · Palette 3,8 → **3,5**.
+
+**AD-Befund (maßgeblich):** Genau **ein** Hebel (Warmton) ist am Bild
+nachweisbar (innen wärmer, außen kühler; eigene Messung 1,69/1,83/1,63 innen vs.
+1,12/1,13/1,12 außen). Hebel 2 verändert die Flächendeckung nicht messbar
+(16 511 → 16 411 Grün-px, 199 → 200 Blobs in derselben Ansicht). Hebel 3 wirkt
+**negativ**: aus dem flachen Keil wurde ein dunkler Stamm/Sockel (fixe 3
+Fußzeilen = bei Archetyp 0 60 % der Buschhöhe), jedes Büschel liest wie eine
+getopfte Pflanze. Kein Rauten-/Dither-/Palette-Verstoß.
+
+**AD-Must-fix (als K5 #35217 umgesetzt):**
+A. Fußzeilen an `hMin` koppeln (`max(1, round(hMin*0,18))`), Breite 1-px-Stufe,
+   `FOOT_DARK 0,76`, `FOOT_BAND [0,12,0,30]`.
+B. Archetyp an `makeTuft` durchreichen; Familien-Faktor auf die bestehende
+   Größenverteilung (breit +12–22 %, hoch −10…−18 %, mittel ±4 %), statt
+   0,85–1,8 zu würfeln.
+C. (nachbessern) Dichte-Lesbarkeit + 8 Varianten; D bleibt Zielbild-Lücke
+   (Nachtfarbe der Halme) — nicht in dieser Lane, weil sie die R/B-Tore berührt.
+E. GIF-Beleg Kameralauf fehlt weiterhin (in dieser Lane nur PNGs).
+
+
 
