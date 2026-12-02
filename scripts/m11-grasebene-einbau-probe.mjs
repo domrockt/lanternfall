@@ -40,12 +40,16 @@ const flag = (name) => process.argv.includes(`--${name}`);
 const LABEL = arg("label", "vorher");
 const OUT = resolve(arg("out", resolve(homedir(), "games/.evidence/m11-render3d-grasebene-einbau")));
 const NOGRASS = flag("nograss");
+const AB = flag("ab");
+/** --raw: Post-Pipeline aus (?post=0) — A/B ohne Auto-Exposure-Drift,
+ *  damit der Frame-Unterschied ausschliesslich die Gras-Geometrie ist. */
+const RAW = flag("raw");
 const VW = 1280;
 const VH = 720;
 const REPO = resolve(new URL("..", import.meta.url).pathname);
 const PORT = 6600 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT}`;
-const QUERY = NOGRASS ? "?sim=bind&dbg=nograss" : "?sim=bind";
+const QUERY = `?sim=bind${NOGRASS ? "&dbg=nograss" : ""}${RAW ? "&post=0" : ""}`;
 
 /** Die 3 Posen (Spieler-Position in m): Anker + 2 Nachbarstellen derselben
  *  Lichtung — dieselbe Kamera, gleicher Seed, andere Blicklage. */
@@ -135,7 +139,12 @@ try {
   result.grassMeshInScene = await page.evaluate(() => {
     const scene = window.__lf3d?.chest?.stage?.mesh?.parent;
     let found = null;
-    scene?.traverse?.((o) => { if (!found && o.name === "grass-mesh") found = { visible: o.visible, count: o.count }; });
+    scene?.traverse?.((o) => {
+      if (found || o.name !== "grass-mesh") return;
+      let vis = true;
+      for (let n = o; n; n = n.parent) vis = vis && n.visible;
+      found = { visible: vis, count: o.count };
+    });
     return found;
   });
 
@@ -149,6 +158,26 @@ try {
     await page.screenshot({ path: file });
     const perf = await drawCalls(page);
     result.shots.push({ pose: p.name, file, perf });
+
+    // In-Run-A/B (gleicher Frame-Zustand): Zeit einfrieren (performance.now
+    // konstant -> dt = 0), dann Gras sichtbar/unsichtbar je EIN Screenshot.
+    // Cross-Run-Diff ist ungueltig (Sim-Animation, 11-16 % AE Baseline).
+    if (AB) {
+      await page.evaluate(() => {
+        const frozen = performance.now();
+        Object.defineProperty(performance, "now", { value: () => frozen, configurable: true });
+      });
+      await settle(page, 3);
+      const onFile = resolve(OUT, `grasebene-${LABEL}-ab-${p.name}-on.png`);
+      await page.screenshot({ path: onFile });
+      await page.evaluate(() => window.__lf3d.grass.setVisible(false));
+      await settle(page, 3);
+      const offFile = resolve(OUT, `grasebene-${LABEL}-ab-${p.name}-off.png`);
+      await page.screenshot({ path: offFile });
+      await page.evaluate(() => window.__lf3d.grass.setVisible(true));
+      const ab = { pose: p.name, on: onFile, off: offFile, count: await page.evaluate(() => window.__lf3d.grass.count()) };
+      (result.ab ??= []).push(ab);
+    }
   }
   result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
   if (!result.rendererValid) result.errors.push(`Ungueltiger WebGL-Renderer: ${result.rendererString}`);
@@ -166,6 +195,7 @@ console.log(JSON.stringify({
   query: QUERY,
   rendererString: result.rendererString,
   grassMeshInScene: result.grassMeshInScene,
+  ab: result.ab ?? null,
   shots: result.shots.map((s) => `${s.pose}: calls=${s.perf.calls} tris=${s.perf.triangles} -> ${s.file}`),
   errors: result.errors,
   json: outPath,

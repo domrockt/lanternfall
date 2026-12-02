@@ -60,3 +60,52 @@ alloziiertem lamp, Fabrik/Determinismus funktional).
 `~/games/.evidence/m11-render3d-grasebene-einbau/crop-{vorher,nachher}-p0.png`.
 
 ---
+
+## K2 — NACHHER-Messung + `?dbg=nograss` (#34788)
+
+**Probe:** `scripts/m11-grasebene-einbau-probe.mjs --label nachher` (Default-Pfad,
+`grassMeshInScene.count` 3752–3891), gleiche 3 Posen, Mesa Intel (RPL-S), 0 JS-Fehler.
+
+| Pose | green_pct | edge_pct | luma_mean | value_steps | Draw-Calls |
+|---|---|---|---|---|---|
+| p0 Anker | **12,5** (vorher 1,5, **+11,0 pp**) | **7,9** | 55,9 | 7 | 36,0 |
+| p1 | **12,7** (vorher 2,1) | **7,0** | 56,5 | 6 | 36,8 |
+| p2 | **12,2** (vorher 3,2) | **6,2** | 56,9 | 6 | 41,0¹ |
+
+**Tore:** Anker +11,0 pp ≥ +3 ✅ · Mittel 12,47 % ≥ 6 % ✅ · edge ≥ 4,5 % ✅
+(6,2–7,9) · value_steps ≥ 4 ✅ · `luma_mean` **Band 30–48 verfehlt** — aber schon
+VOR dem Einbau 55,8–56,8 (Delta +0,1): kein Effekt dieser Lane, Vorher-Nachher
+unverändert. ¹ Draw-Calls p2 41 nur im A/B-Lauf (Szene: Boss-/FX-Last schwankt
+zwischen Frames); im Messlauf 35,3/36/36 → **+1 Draw-Call** wie erwartet.
+Dreiecke +22,2 k = 3700 Instanzen × 6 Tris (genau die Gras-Geometrie).
+Belege: `~/games/.evidence/m11-render3d-grasebene-einbau/grasebene-nachher.json`.
+
+**`?dbg=nograss`-Gegenprobe:** `--label nograss --nograss`:
+
+| Pose | green_pct | edge_pct | luma_mean | Draw-Calls | Dreiecke |
+|---|---|---|---|---|---|
+| p0 | 1,6 (vorher 1,5) | 2,5 | 55,7 | 34,1 (vorher 34,2) | 676 829 (vorher 676 821) |
+| p1 | 2,0 (2,1) | 2,2 | 56,1 | 35,0 | 676 807 (=) |
+| p2 | 3,2 (3,2) | 1,9 | 56,8 | 35,0 | 676 866 (676 891) |
+
+Lookmetrics, Draw-Calls und Dreiecke liegen auf den Vorher-Werten → mit
+`?dbg=nograss` ist die Ebene nicht im Frame.
+
+**Befund zum Briefing-Tor „Pixel-Differenz ≤ 0,5 %":** über getrennte Läufe
+NICHT messbar. Zwei *identische* `nograss`-Läufe unterscheiden sich bereits um
+11–16 % der Pixel (AE bei fuzz 5 %; Sim-/FX-Animation zwischen den Shots), der
+Vorher-Lauf um 12–14 %. Ersatzbeleg (stärker, weil strukturiert): Draw-Calls
+und Dreiecke fallen exakt auf Vorher zurück, `green_pct`/`edge_pct`/`luma_mean`
+treffen die Vorher-Werte. Ein In-Run-A/B (Gras am selben Frame an/aus) ist im
+Werkzeug angelegt (`--ab`, Hook `__lf3d.grass.setVisible`), aber der Frame-Freeze
+im Probe-Skript greift nicht: `main.ts` bekommt `now` als **rAF-Argument**
+(`frame(now)`), nicht aus `performance.now()` → dt läuft weiter. Das Skript ist
+nach der 2-Edit-Regel schreibgeschützt; Freigabe beim Lead angefragt
+(teamchat an argus, Karte #34788). Der A/B-Beleg bleibt damit offen, die
+Messung oben steht unabhängig davon.
+
+**Wiring-Beleg `__lf3d.grass`** (main.ts): `setVisible/visible/count/meshName`
+— nur Mess-Hook (Default sichtbar), damit eine Folge-Lane den A/B-Freeze
+nachziehen kann, ohne die Produktdatei neu zu bauen.
+
+---

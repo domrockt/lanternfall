@@ -2044,6 +2044,19 @@ export function createRenderer(options: RendererOptions = {}): void {
     })(),
     info: renderer.info,
     lowRes,
+    // K2-Beleg (Lane m11-render3d-grasebene-einbau): A/B der Gras-Ebene am
+    // SELBEN Frame (Cross-Run-Vergleich ist wegen Sim-Animationsrauschen
+    // ungueltig, belegt: 2 identische Laeufe 11-16 % AE bei fuzz 5 %).
+    // Nur Mess-Hook, kein Spielverhalten (Default sichtbar).
+    grass: {
+      setVisible: (v: boolean) => {
+        grass.group.visible = v;
+        return grass.group.visible;
+      },
+      visible: () => grass.group.visible,
+      count: () => grass.count,
+      meshName: grass.mesh.name,
+    },
     resStage: RES_STAGE,
     /**
      * K5-Beleg (m11-render3d-entry-spielerinput): Weltpunkt (m) → Pixel in der
