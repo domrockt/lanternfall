@@ -89,6 +89,31 @@ export function grassRng(seed: number): () => number {
   };
 }
 
+// --- Tint-Entkopplung vom Spiegel-Bit (K1, m11-gras-tint-flip-entkopplung) ---
+
+/**
+ * Misch-Faktor fuer den Instanz-Tint. Der Shader-Hash `ph` bestimmt seit R1
+ * sowohl das Spiegel-Bit (`flipU = step(0.5, ph)`) als auch (bis hierhin)
+ * `vTint = ph`. Dadurch lag jede gespiegelte Instanz in der oberen
+ * Tint-Haelfte (0,5..1) und jede ungespiegelte in der unteren (0..0,5):
+ * gespiegelte Halme waren messbar +5,66 % heller (Lane K0, 4 Laeufe).
+ *
+ * `fract(ph * 7,919)` ist in BEIDEN Flip-Haelften uniform (rund 4 volle
+ * Umlaeufe je Haelfte) -> Tint und Spiegel-Bit sind statistisch unabhaengig,
+ * `flipU`, Windphase, `aVariant` und Atlas-UV bleiben bitgleich. Bewusst
+ * KEIN zweiter `sin`-Hash: die Multiplikation ist im Shader exakt und
+ * billiger, und die Gleichverteilung je Haelfte gilt unabhaengig von der
+ * Float32-Quantisierung des Hashs (K0-Befund: JS-Doubles reproduzieren den
+ * GLSL-Hash nicht).
+ */
+export const GRASS_TINT_MIX = 7.919;
+
+/** Reine Tint-Abbildung: Hash 0..1 -> Tint 0..1 (Shader nutzt denselben Term). */
+export function grassTintFromPh(ph: number): number {
+  const t = ph * GRASS_TINT_MIX;
+  return t - Math.floor(t);
+}
+
 // --- Tonwert-Streuung (K1, Lane m11-render3d-gras-optik-tonwert) -------------
 
 /**
@@ -808,7 +833,11 @@ const VERT = /* glsl */ `
     // unterschiedlich im Wind, statt dass die ganze Wiese gleich wippt.
     sway *= mix(${GRASS_SWAY_MIN.toFixed(2)}, ${GRASS_SWAY_MAX.toFixed(2)}, aSway);
     w.x += floor(sway * 32.0) / 32.0;
-    vTint = ph;
+    // K1 (m11-gras-tint-flip-entkopplung): Tint NICHT mehr = ph. fract(ph*7.919)
+    // ist in beiden Flip-Haelften uniform -> gespiegelte und ungespiegelte
+    // Halme haben dieselbe Tint-Verteilung (vorher: +5,66 % heller, AD-Befund 4).
+    // flipU/Windphase/Atlas-UV bleiben bitgleich.
+    vTint = fract(ph * ${GRASS_TINT_MIX.toFixed(3)});
     vTone = aTone;
     vWorld = w.xyz;
     gl_Position = projectionMatrix * viewMatrix * w;

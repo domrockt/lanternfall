@@ -1,0 +1,8 @@
+Lane m11-render3d-gras-tint-flip-entkopplung — fertig (Karten #36788-#36791, Commits b73d02029/140b0c5ae/a81e8bed4 + K3).
+Hebel: src/render3d/grass.ts — vTint = fract(ph*7.919) statt vTint = ph; flipU/Windphase/Atlas-UV/aVariant bitgleich (GRASS_TINT_MIX + grassTintFromPh exportiert, testbar).
+Messung (?sim=bind&post=0, Pose p0, ANGLE Mesa Intel RPL-S, kein SwiftShader): dluma(gespiegelt vs. ungespiegelt) 640 +5,665/+5,629 % und 1280 +5,703/+5,635 % -> nachher +0,116/+0,112 % bzw. +0,115/+0,112 % (Gate <=1 % PASS, 4 Laeufe, Streuung 0,07 pp).
+Feld-Luma-Varianz 640 494,7->493,8 (-0,2 %), 1280 508,0->472,1 (-7,1 %, innerhalb +-10 %). Draw-Calls 28,2->28,2 (+0), 0 JS-Fehler, tsc/build rc=0, volle Suite 604 Dateien / 6544 Tests gruen, fremder tests/m11-gras-optik-r2.test.ts gruen ohne Edit.
+Sicht: A/B aus DEMSELBEN Frame, Default-Post und post=0, in shots/abnahme/m11-gras-tint-flip-*; AD art-director PASS 4,3/5 (Gate >=4,0), "muss neu: nichts".
+Offen (andere Karten): Laternen-Sockel-Platten + Fernband-Boden-Sprenkel (AD-Nebenbefund), Cluster-Rhythmus und Fernband-Nadelflecken aus Befund 2/3 der Vorgaenger-Lane.
+Werkzeug-Befund: GLSL-Instanz-Hash ist in JS-Doubles nicht reproduzierbar; Klassifikation per Shader-Maskenrender, dluma per gepaartem vTint=0,5-Kontrollframe (docs/lanes/m11-render3d-gras-tint-flip-entkopplung.md, K0).
+Belege: ~/games/.evidence/m11-render3d-gras-tint-flip-entkopplung/
