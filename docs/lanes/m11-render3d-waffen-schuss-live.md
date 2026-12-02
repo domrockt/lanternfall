@@ -152,3 +152,13 @@ Zeitmessung ist jetzt ab Seitenstart; die 6/6-Zahlen oben sind aus dem korrigier
 
 6/6 sichtbar (Default-Build, Zahl) PASS · 0 Doppel (spawns==shots je Waffe) PASS ·
 0 JS-Fehler PASS · Calls +0 PASS. AD-Urteil folgt in K3.
+
+## K3 ABNAHME — Kontaktbogen + AD-Urteil
+
+Abnahme-Bild (git): `shots/abnahme/m11-waffen-schuss-kontaktbogen.png` — 6 Felder
+(ember/flail/frost/thorn/storm/lantern), je 3x-Nearest-Crop (460x360 aus 1280x720) aus dem
+ECHTEN Entry im Moment eines Schusses, Gegner leben (HP-Balken der Mess-Ziele sichtbar).
+Flail-Sichel, Frost-Ring, Sturm-Blitz, Dornen-Striche, Lantern-Orbs und Ember-Spur sind
+getrennt lesbar.
+
+AD-Urteil: _folgt_ (art-director, Tor >= 4,0/5).
