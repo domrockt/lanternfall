@@ -175,3 +175,51 @@ Halo `#FFFF78`, Glint `#FFFFD9`; Hintergrund + Kanten-Pixel).
 `profile-after.{json,png}`, `3d-after.json`, `3d-after-kontaktbogen.png`;
 Repo: `shots/abnahme/m11-pickups-herz-feinschliff-after-*`.
 
+## K4 — Tests, Abnahme, Abschluss
+
+`tests/m11-pickups-herz-feinschliff.test.ts` (**9 Tests**) pinnt die drei
+Hebel gegen die **gezeichnete** Zelle 3 (Canvas-Stub, wie die Vorlane):
+
+- **K1:** Kerbe in `top`/`top+1` je ≥ 2 leere Texel, Grund `top+2` genau 1
+  leeres Texel + genau 1 Flammen-Texel, `top+3` geschlossen; die Flamme hat
+  links Körper und steht auf der Schulterzeile (kein freies Texel); 0 Flamme
+  in den Lappenzeilen.
+- **K2:** 0 `flame` in der rechten Hälfte (Schattenseite) der Zelle, ≥ 2
+  `emberShadow`-Nahtpixel im Schattenband `top+9..top+12`, jedes davon
+  anliegend an Körperpixel.
+- **K3:** hotRed **10** Texel (K0: 8), Schulterzeile beginnt mit 2 × hotRed
+  dann crimson; rechtes Schattenband in Körperzeile 2 = 2 × blood, in
+  Körperzeile 7 = 1 × blood + crimson (1-Texel-Stufe).
+- **BBox:** Körper 12 × 14, Silhouette 14 × 16, 16 gefüllte Zeilen — wie K0.
+- **Kosten/Palette:** alle Pixel in `PAL`, nur Körper/FX/`emberShadow`, genau
+  5 Atlas-Zellen, Herz ≤ 200 `fillRect`.
+
+### Abnahme-Messungen
+
+| Kriterium | Wert | Beleg |
+|---|---|---|
+| Pickup-Logik bitgleich zu K0 | sha256 **`eff2384562…` identisch**, 2 Herzen @ 38,067 s / 42,433 s, 10 Gems, 76 XP | `logik60-after.json` vs. `logik60-base.json` |
+| Draw-Calls | **1** (Herz und Gem), 2 Dreiecke, **1** Textur — wie Vorlane (1→1) | `drawcalls-after.json` |
+| 0 JS-Fehler | Renderer gültig, `errors: []` | `3d-after.json`, `drawcalls-after.json` |
+| `npx vitest run` | **576 Dateien / 6226 Tests grün**, 1 skipped | Suite-Lauf 01:44Z |
+| `npm run build` / `tsc --noEmit` | rc=0 (nur bekannte Chunk-Size-Warnung) | K1–K3 |
+| FPS 640×360 (`npm run perf`, flock) | **60,0** (Burst) / **60,4** (Minute 25), worstFrame 33,4 / 16,8 ms, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | `shots/perf-m3-herz-feinschliff.json` |
+
+Ehrliche Anmerkung zum Perf-Harness: `passed:false` kommt **nicht** von den
+FPS, sondern von der Enemy-Zahl-Bedingung (`minEnemies` 139 < 500 im Burst,
+166 < 300 in Minute 25) — dieselbe Harness-Eigenheit wie in Vorläufen. Die
+Änderung ist reine Pixel-Optik in einer Canvas-Textur (kein Spawn-/Sim-Pfad),
+sie kann die Gegnerzahl nicht beeinflussen; die Logik-Probe oben belegt
+Bitgleichheit.
+
+### Vertragsänderungen (dokumentiert)
+
+1. `tests/m11-pickups-herz-optik.test.ts` (Vorlane, war **nicht** im Claim —
+   Zeile in `.dispatch/requests.md`): pinnte die alte Kerbe (2 Zeilen,
+   2-Texel-Flamme y6). Neu: 3 Zeilen offen, 1 Flamme + 1 leeres Texel im
+   Grund, Schulterzeile zu, Flamme y7. Nur diese zwei `it`-Blöcke.
+2. `tests/fx-light-pickups-chest.test.ts`: Ops-Zahl/Hash je Karte
+   aktualisiert (580 → 577, sha je Stand); **Farbmenge** wächst um genau
+   einen Ton (`emberShadow`, K2) — Assertion bleibt scharf.
+
+
