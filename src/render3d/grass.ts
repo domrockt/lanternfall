@@ -30,8 +30,11 @@ import { pathWeight } from "../worldgen/worldfield";
 
 /** Halm-Textur je Variante 16x16 px (Lookdev `grassTexture`). */
 export const GRASS_TEXTURE_PX = 16;
-/** 4 Halm-Varianten im Atlas (AD-R1: eine Variante je Instanz statt EINER Textur). */
-export const GRASS_VARIANTS = 4;
+/** 8 Halm-Varianten im Atlas (R1: eine Variante je Instanz; Fernband-Lane:
+ *  4 -> 8, weil die 4 R4-Silhouetten (× Shader-Spiegelung) im Fernband als
+ *  Wiederholung lesbar waren — 30,9 % Nachbar-Wiederholung, Beleg in
+ *  docs/lanes/m11-render3d-gras-fernband-varianten-8.md). */
+export const GRASS_VARIANTS = 8;
 /** Kantenlänge eines Kreuz-Quads in Metern (Briefing: 0,5 m). */
 export const GRASS_QUAD_M = 0.5;
 /** Platzierungs-Zelle (m) — Chunk-Raster der Gras-Ebene. */
@@ -372,6 +375,29 @@ export const GRASS_FORMS: readonly GrassForm[] = [
     { root: 8, tip: 10, top: 8 },
     { root: 8, tip: 13, top: 5 },
   ], hMin: 5, hMax: 12 },
+  // 4 breite Schale: 3 Halme, breitester Fuss (6), Mitte nur 2 px ueber den Raendern.
+  { footW: 6, footRows: 2, crown: [
+    { root: 5, tip: 3, top: 6 },
+    { root: 6, tip: 7, top: 8 },
+    { root: 8, tip: 12, top: 6 },
+  ], hMin: 6, hMax: 8 },
+  // 5 hoher Faserbusch: 3 Faeden, zwei teilen die Wurzel (Bund), Spitzen weit gestreut.
+  { footW: 2, footRows: 2, crown: [
+    { root: 7, tip: 3, top: 9 },
+    { root: 7, tip: 8, top: 12 },
+    { root: 8, tip: 12, top: 8 },
+  ], hMin: 8, hMax: 12 },
+  // 6 schmale Gabel: nur 2 breite Halme als weites V, mittlere Hoehe.
+  { footW: 4, footRows: 2, crown: [
+    { root: 6, tip: 4, top: 8 },
+    { root: 8, tip: 11, top: 10 },
+  ], hMin: 8, hMax: 10 },
+  // 7 asymmetrischer Dreizack: 3 Halme, links flach, rechts hoch (kein Spiegel von Var. 4).
+  { footW: 4, footRows: 2, crown: [
+    { root: 5, tip: 2, top: 5 },
+    { root: 7, tip: 6, top: 9 },
+    { root: 8, tip: 12, top: 7 },
+  ], hMin: 5, hMax: 9 },
 ];
 
 /**
@@ -752,7 +778,7 @@ export function grassWindowCells(
 
 const VERT = /* glsl */ `
   uniform float uTime;
-  attribute float aVariant;      // 0..3 — Halm-Varianten im Atlas
+  attribute float aVariant;      // 0..GRASS_VARIANTS-1 — Halm-Varianten im Atlas
   attribute float aTone;         // 0..1 — Tonwert-Streuung je Instanz (K1)
   attribute float aSway;         // 0..1 — Wind-Amplitude je Instanz (K3)
   varying vec2 vUv;
@@ -769,12 +795,12 @@ const VERT = /* glsl */ `
     // Wind: Welt-Texel-Snap 1/32 m (Lookdev buildGrass) — keine Sub-Pixel-Schmiere.
     float ph = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
     // Stempel-Wiederholung (AD-Urteil Form 2): jede zweite Instanz wird
-    // deterministisch horizontal gespiegelt — aus 4 Textur-Varianten werden
-    // 8 Silhouetten ohne neues Asset, neues Material oder neuen Draw-Call.
+    // deterministisch horizontal gespiegelt — aus 8 Textur-Varianten werden
+    // 16 Silhouetten ohne neues Asset, neues Material oder neuen Draw-Call.
     float flipU = step(0.5, ph);
     float uu = mix(uv.x, 1.0 - uv.x, flipU);
     // Atlas: jede Instanz sampelt ihre 16-px-Spalte (AD-R1: Varianten).
-    vUv = vec2((uu + aVariant) * ${(1 / 4).toFixed(4)}, uv.y);
+    vUv = vec2((uu + aVariant) * ${(1 / GRASS_VARIANTS).toFixed(4)}, uv.y);
     vNormal = normalize(mat3(modelMatrix * instanceMatrix) * normal);
     vec4 w = w0;
     float sway = sin(uTime * 1.6 + w.x * 0.9 + w.z * 0.6 + ph * 6.283) * 0.06 * uv.y;
@@ -1069,13 +1095,13 @@ export class GrassField {
       const distCam = Math.hypot(t.x - cameraPos.x, t.z - cameraPos.z);
       if (distCam < GRASS_LANTERN_CLEAR_R_M) continue;
       this.pos.set(t.x, heightNearest(t.x, t.z) - 0.02, t.z);
-      // R2/Wiederhol-Muster: Silhouette patchweise (3 Archetypen), nur 12 %
-      // Nachbarform je Instanz — eine Flaeche liest als eine Grasfamilie.
-      const arch = grassArchetypeAt(t.x, t.z, this.seed);
-      const salt = grassHash(Math.round(t.x * 8), Math.round(t.z * 8), this.seed ^ 0x2545f491) % 100;
-      this.variants[n] = arch === 2
-        ? (salt < 50 ? 2 : 3)
-        : (salt < 12 ? (arch + 1) % GRASS_ARCHETYPES : arch);
+      // Fernband-Lane: 8 Textur-Varianten gleichverteilt aus dem Instanz-Hash
+      // (1/8-m-Zelle + Seed) — deterministisch, keine zwei Nachbarn mit
+      // Vorliebe fuer dieselbe Silhouette. Vorher lag die Zuteilung patchweise
+      // ueber 3 Archetypen (30,9 % Nachbarn mit identischer Silhouette); die
+      // Groessen-Familie bleibt ueber GRASS_TUFT_SCALE/Archetyp erhalten.
+      const salt = grassHash(Math.round(t.x * 8), Math.round(t.z * 8), this.seed ^ 0x2545f491);
+      this.variants[n] = salt % GRASS_VARIANTS;
       this.tones[n] = grassToneAt(t.x, t.z, this.seed);
       this.sways[n] = grassSwayAt(t.x, t.z, this.seed);
       this.quat.setFromAxisAngle(this.axisY, t.rot);

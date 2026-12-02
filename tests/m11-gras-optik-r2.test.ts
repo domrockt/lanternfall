@@ -26,6 +26,7 @@ import {
   GRASS_LANTERN_WARM,
   GRASS_MAX_INSTANCES,
   GRASS_PATCH_M,
+  GRASS_VARIANTS,
   grassArchetypeAt,
   grassDensityAt,
   grassLanternBaseBand,
@@ -156,7 +157,7 @@ describe("Dichtemaske 4–8 m (R2, AD-Hebel 2)", () => {
 });
 
 describe("Budget bleibt (R2)", () => {
-  it("Instanzen 3750 ±15 %, Geometrie unveraendert, alle 4 Textur-Varianten genutzt", () => {
+  it("Instanzen 3750 ±15 %, Geometrie unveraendert, alle Textur-Varianten genutzt", () => {
     const field = buildField();
     expect(field.count).toBeGreaterThanOrEqual(3188);
     expect(field.count).toBeLessThanOrEqual(4312);
@@ -166,6 +167,10 @@ describe("Budget bleibt (R2)", () => {
     const variants = new Set<number>();
     const attr = field.mesh.geometry.getAttribute("aVariant");
     for (let i = 0; i < field.count; i++) variants.add((attr.array as Float32Array)[i]);
-    expect(variants.size).toBe(4);
+    // Vertrag angehoben (Lane m11-render3d-gras-fernband-varianten-8, #36489):
+    // R2 pinnte "alle 4 Textur-Varianten"; GRASS_VARIANTS ist jetzt 8 und jede
+    // Instanz sampelt eine davon — das Soll ist "alle Varianten genutzt", nicht
+    // mehr die Zahl 4. Kern-Aussage (keine tote Atlas-Spalte) bleibt.
+    expect(variants.size).toBe(GRASS_VARIANTS);
   });
 });
