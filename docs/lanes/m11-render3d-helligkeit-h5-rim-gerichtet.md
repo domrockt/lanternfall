@@ -101,3 +101,64 @@ Vergleich `m11-helligkeit-h5-beleg-kreis-vorher-nachher.png` (2×-Nearest-Crop d
 Laternenmitte). Der erste Beleg-Versuch (12 Klassen ohne Höhenfilter) lag mit
 4,3–15,4 % ausserhalb des Zielmaßstabs; der Beleg wurde mit dem Höhenfilter
 (`quadM` 1,00–1,30 m) wiederholt — Werkzeug-Edit 2/2, danach eingefroren.
+
+## K4 — NACHHER-Messung 1280×720 + 2560×1600
+
+Build mit K1/K2 (`npm run build` rc=0), gleiche Probe/Stände/Seeds wie K0.
+Der erste Prozess maß 1280×720 vollständig; der 2560×1600-Boot lief in den
+60-s-`page.goto`-Timeout (rc=1). 2560 wurde danach als **eigener Prozess**
+(`timeout 240`, `--merge`) nachgemessen, rc=0. Beide Auflösungen sind damit
+gemessen; der abgebrochene erste 2560-Versuch ist als solcher dokumentiert.
+
+| Messung | Ergebnis |
+|---|---|
+| Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` |
+| Klassen | 30/30 real, 0 Fallback |
+| JS-Fehler | **0** (beide Prozesse) |
+| Szene-lumaMean | 56,79 (1280×720) / 56,47 (2560×1600) |
+| Probe-`gates`-Feld | **Werkzeugfehler**: nach dem R1-Umbau fehlt im Gate-Block die lokale `albedo`-Deklaration → `{"fehler":"ReferenceError: albedo is not defined"}`. Gates nach den vorab fixierten Grenzen mit `~/tmp/m11-h5-gates.mjs` aus den beiden JSONs gerechnet (`gates.json` im Evidence-Ordner). Kein Nachschärfen an der Probe (Budget 2/2 erschöpft). |
+
+### Gates (vorab fixiert, nachgerechnet)
+
+| Gate | Vorher | Nachher | Urteil |
+|---|---|---|---|
+| **R1 NEU** (dunkel `dMed≥8`, belichtet `dEdge≥8`, ≥80 %) | 78/112 = 69,6 % | **75/112 = 67,0 %** | **FAIL** — unverändert auf Vorher-Niveau; der Saum ist eine Kanten-Änderung, R1 hängt am Körper-Lift (bewusst nicht angefasst) |
+| **AD-Korridor dunkle Klassen** (`bodyMed≤Ring+25` und `≤110`) | 112/112 | **112/112** | **PASS** (kein neuer Lift, max Körper 76,9/255) |
+| AD-Korridor helle Klassen | 99/128 | 99/128 | bestandsgemäss (wisp/banshee >110 = gewollt hell, ausserhalb des Korridors) |
+| innerStd ≥ Vorher − 0,5 | — | 142/226 = 62,8 % | **nicht belastbar** (siehe Streuung) |
+| helle Klassen bytegleich ±0,5 | — | 5/21 | **nicht belastbar** (siehe Streuung) |
+
+### Befund: Stand-Messung ist zwischen Läufen bistabil (belegt, nicht geschätzt)
+
+Zweiter Nachher-Lauf **auf identischem Code** (`nachher2`, 1280×720, rc=0,
+0 JS-Fehler) gegen den ersten Nachher-Lauf:
+
+| Größe (120 Stand-Prüfungen) | Median | Max |
+|---|---|---|
+| \|bodyMed Differenz\| | 0,79 | 21,59 |
+| \|innerStd Differenz\| | 0,58 | 5,81 |
+| \|dEdge Differenz\| | 4,79 | 23,94 |
+
+Einzelne Stände springen bistabil (bogzombie lichtrand 70,33 ↔ 64,76;
+skeleton dof-oben 72,36 ↔ 78,04; wisp dof-oben 83,90 ↔ 105,49). Ursache ist
+die Stand-Platzierung relativ zur Laterne bei eingefrorenem Bot-Frame: der
+Laternen-Ursprung (`uLantern`, folgt dem Sim-Spieler) liegt je Lauf um ein
+Stück anders zum festen Kamera-Anker, das Ring-Fenster sieht anderes Terrain.
+**Folge:** innnerStd-/„helle bytegleich"-Sollwerte aus zwei getrennten Läufen sind
+bei ±0,5 nicht entscheidbar; die belastbaren Tore dieser Runde sind R1 (aus
+`dEdge`/`dMed`, ring-relativ) und der AD-Korridor (absolut) — beide oben.
+
+Konsequenz: **R1-NEU bleibt der offene Punkt** (67,0 % < 80 %). Kein weiterer
+Shader-Dreh in dieser Lane (Supervisor-Bremse, Budget 2+2). Der Hebel für R1
+bleibt der dokumentierte `post.ts`-Schulter-Knie bzw. die Tor-Neudefinition aus
+der Vorlane — nicht der Saum.
+
+### Erhalt
+
+- Draw-Calls/Frame: **strukturell +0** — nur Fragment-Arithmetik im bestehenden
+  Billboard-Material, keine neuen Meshes/Texturen/Passes/Uniforms.
+- `post.ts`, `lights.ts`, `materials.ts`: **nicht angefasst**.
+- `BILLBOARD_CLASS_DARK_FACTOR` 3,2 unverändert (Test pinnt), `post`-Schulter
+  unberührt; fpsMin nicht gemessen (kein Perf-Lauf in dieser Karte; Draw +0).
+- Bilder: `shots/abnahme/m11-helligkeit-h5-nachher-szene-{1280x720,2560x1600}.png`,
+  `m11-helligkeit-h5-nachher-kontaktbogen.png`, Belege siehe K3.

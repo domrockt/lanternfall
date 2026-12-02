@@ -56836,57 +56836,91 @@
       "id": 34963,
       "title": "m11-render3d-helligkeit-h5-rim-gerichtet K0: Probe-Kopie + VORHER-Messung + vorher-JSON",
       "description": "Probe scripts/m11-helligkeit-h5-rim-probe.mjs aus h4-Probe (gleiche Kameras/Staende/Seeds). VORHER-Lauf + ~/games/.evidence JSON committen. Probe nach max 2 Edits einfrieren. Abnahme: Probe laeuft, 0 JS-Fehler, vorher-JSON vorhanden; Produktionscode in K0 unberuehrt.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T01:18:27Z",
           "by": "build",
           "text": "todo → doing: Lane-Start; Probe-Kopie aus h4 + VORHER-Lauf (Zeitbox 20 min)."
+        },
+        {
+          "at": "2026-12-02T01:35:08Z",
+          "by": "build",
+          "text": "doing → review: Probe + VORHER gemessen: 1280x720+2560x1600 ein Lauf rc=0, 30/30 Klassen, 0 JS-Fehler, lumaMean 56,11/56,35. R1-NEU-Baseline 78/112=69,6%; AD-Korridor dunkle Klassen 197/197 (30 Fails sind helle Klassen >110, bestandsgemäss). Beleg 12 Gegner im Kreis, 10 im 6-8%-Band, Held 8,46%. Belege ~/games/.evidence/m11-helligkeit-h5-rim-gerichtet/vorher + shots/abnahme/m11-helligkeit-h5-vorher-*."
         }
       ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:18:27Z"
+      "updated": "2026-12-02T01:35:08Z"
     },
     {
       "id": 34964,
       "title": "m11-render3d-helligkeit-h5-rim-gerichtet K1: Gerichteter Saum (warm Richtung Laterne, kalt Steel Schattenseite)",
       "description": "billboards.ts: Saumfarbe richtungsabhaengig (Lichtseite ~#c8875a, Schattenseite Steel). Abnahme: Shader enthaelt Richtungsgewicht, Test pinnt Formel, build/tsc gruen; Messwert dEdge/Koerper-Ring in K4.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T01:35:08Z",
+          "by": "build",
+          "text": "todo → doing: K1 gerichteter Saum in billboards.ts + Pins"
+        },
+        {
+          "at": "2026-12-02T01:44:01Z",
+          "by": "build",
+          "text": "doing → review: K1 committed fa449bb4d: billboardRimWarmWeight + lfRimCol (warm #c8875a Lichtseite, kalt Schatten, Fade 2,45-3,65m). Pins gruen, tsc rc=0."
+        }
+      ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:18:24Z"
+      "updated": "2026-12-02T01:44:01Z"
     },
     {
       "id": 34965,
       "title": "m11-render3d-helligkeit-h5-rim-gerichtet K2: Saum-Entsaettigung + witchling-Grenze 1,02",
       "description": "Cool-Fill ins Neutralgrau (kein Lila/Rosa bei treant/bat); BILLBOARD_CLASS_THRESHOLD_SPAN 0,12 -> 0,02 (witchling-Gate exakt 0). Abnahme: Test pinnt Span 0,02 + Steel-Farbe entsaettigt; keine Klassen-Albedo-Aenderung.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T01:44:02Z",
+          "by": "build",
+          "text": "todo → review: K2 committed 75e141ff3: Steel #93a0ad (Chroma 0,13), Span 0,02. Vertragsaenderung im h4-Test begruendet (Lead setzt 1,02). Faktor 3,2 unveraendert."
+        }
+      ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:18:24Z"
+      "updated": "2026-12-02T01:44:02Z"
     },
     {
       "id": 34966,
       "title": "m11-render3d-helligkeit-h5-rim-gerichtet K3: Belegbild Zielmassstab >=10 dunkle Gegner + helle Klasse vor/nach",
       "description": "Frame mit >=10 dunklen Gegnern im Laternenkreis (Gegner 6-8 % Bildhoehe, Held 8-10 %) + Vorher/Nachher einer hellen Klasse (skeleton/wisp). Abnahme: PNG unter shots/abnahme/m11-helligkeit-h5-*, Gegnerzahl im Bild nachgezaehlt.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T01:44:02Z",
+          "by": "build",
+          "text": "todo → doing: K3: build + Beleg-Lauf (12 dunkle Gegner + skeleton) auf dem Fix-Stand"
+        }
+      ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:18:24Z"
+      "updated": "2026-12-02T01:44:02Z"
     },
     {
       "id": 34967,
       "title": "m11-render3d-helligkeit-h5-rim-gerichtet K4: NACHHER 1280x720 + 2560x1600 + AD-Abnahme",
       "description": "Nachher-Probe beide Aufloesungen (je eigener Prozess, timeout 240); Gates bodyMed<=ringMed+25 und <=110, innerStd, neue R1 (dEdge>=8 belichtet / Koerper-Ring>=8 unbelichtet >=80 %), helle Klassen bytegleich. AD >=4/5. Abnahme: JSON + AD-Urteil in Lane-Doku.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T01:45:44Z",
+          "by": "build",
+          "text": "todo → doing: K4: voller NACHHER-Lauf 1280x720+2560x1600 (ein Prozess, timeout 240) + Gates + AD"
+        }
+      ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:18:24Z"
+      "updated": "2026-12-02T01:45:44Z"
     },
     {
       "id": 34968,
