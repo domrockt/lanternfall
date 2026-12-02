@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 37508,
+  "next": 37514,
   "cards": [
     {
       "id": 1,
@@ -61694,6 +61694,135 @@
       "notes": [],
       "created": "2026-12-02T11:39:21Z",
       "updated": "2026-12-02T11:39:21Z"
+    },
+    {
+      "id": 37508,
+      "title": "m11-render3d-lichtung-kern-wear K0: Baseline Kern-Saettigung/Luma (Probe neu)",
+      "description": "Probe scripts/m11-lichtung-kern-probe.mjs NEU (deterministisch, Seed 1234, ?res=host&mock=1, Renderer-String + 0 JS-Fehler). 640x360 + 1280x720 Vollbild, Pose Anker-Lichtung. Kern-Rechteck Mitte, Referenz umgebendes Bodenband: HSV-S (Mittel/P95), Luma (Mittel/Median), Luma-Stufen. Abnahme: before.json mit beiden Viewports + gültigem Renderer + 0 JS-Fehler; Werte in Lane-Doku; KEINE Produkt-Edits.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T10:27:12Z",
+          "by": "build",
+          "text": "todo → doing: K0 gestartet: neue Probe schreiben, Baseline auf main messen, committen."
+        },
+        {
+          "at": "2026-12-02T10:44:15Z",
+          "by": "build",
+          "text": "doing → review: K0 committed 01ba602e6; Probe+Baseline 640/1280, Band, Draw 33; Nahband-Befund dokumentiert."
+        },
+        {
+          "at": "2026-12-02T11:45:33+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36986, Merge branch m11-render3d-lichtung-kern-wear"
+        }
+      ],
+      "created": "2026-12-02T10:27:11Z",
+      "updated": "2026-12-02T10:44:15Z"
+    },
+    {
+      "id": 37509,
+      "title": "m11-render3d-lichtung-kern-wear K1: Matsch-Splat entsaettigen + Wear (worldfield.ts splatWeights)",
+      "description": "Nur src/render3d/worldfield.ts splatWeights clearingW/trampled-Zweig: Mud Richtung Bodenton entsaettigen (Kern-S >= 30 % unter K0, Luma +-10 % des Bodenbands) und mit hash-basiertem Noise/Wear in >= 3 unterscheidbare Luma-Stufen brechen. Abnahme: Determinismus bitgleich, Draw-Calls +-0, keine Kollisions-/Gameplay-Aenderung, keine Gate-Abschwaechung.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T10:42:55Z",
+          "by": "build",
+          "text": "todo → doing: K1 Fix: splatWeights-Wear + Nahband-Wear/Desat in worldfield.ts, Nachher-Messung folgt."
+        },
+        {
+          "at": "2026-12-02T10:44:15Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 6ba64f3c6; S 44,9->29,6 / 45,1->29,6 %, Luma 0,920/0,954, 6 Stufen, Draw 33."
+        },
+        {
+          "at": "2026-12-02T11:45:33+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36987, Merge branch m11-render3d-lichtung-kern-wear"
+        }
+      ],
+      "created": "2026-12-02T10:27:11Z",
+      "updated": "2026-12-02T10:44:15Z"
+    },
+    {
+      "id": 37510,
+      "title": "m11-render3d-lichtung-kern-wear K2: Pin-Test + Verifikation",
+      "description": "tests/m11-lichtung-kern-wear.test.ts: Determinismus bitgleich, Saettigungs-/Luma-Korridor, >= 3 Luma-Stufen, Draw-Call-Gleichstand. Abnahme: npm test 0 fail, npx tsc --noEmit rc=0, npm run build rc=0, Probe-Lauf EINMAL timeout 300 nach Fix.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T10:44:15Z",
+          "by": "build",
+          "text": "todo → review: K2 committed 5bc4381b2; 8/8 Pin-Tests, npm test 6545 pass, tsc/build rc=0."
+        },
+        {
+          "at": "2026-12-02T11:45:33+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36988, Merge branch m11-render3d-lichtung-kern-wear"
+        }
+      ],
+      "created": "2026-12-02T10:27:11Z",
+      "updated": "2026-12-02T10:44:15Z"
+    },
+    {
+      "id": 37511,
+      "title": "m11-render3d-lichtung-kern-wear K3: AD-Abnahme >= 4,0/5",
+      "description": "art-director auf LIVE-Vollbild 640/1280 mit Flaechenanteilen + md5 der Shots + zweite unabhaengige Benotung. Kriterium: Lichtung liest als abgetretener Boden, nicht als orange Platte. Abnahme AD >= 4,0/5; bei FAIL Karte blocked, Kernzahlen + naechster Hebel (Datei:Zeile), kein .lane-done, max. EINE Nachbesserung.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T10:44:15Z",
+          "by": "build",
+          "text": "todo → doing: K3: LIVE-Shots 640/1280 + md5 + Flaechenanteile, art-director >=4,0."
+        },
+        {
+          "at": "2026-12-02T10:55:06Z",
+          "by": "build",
+          "text": "doing → review: K3 committed 8e91960b1/2155b7ae6; AD PASS 4,0/5 (A+B unabhaengig), LIVE-Shots md5 + Flaechenanteile, Gegenmessung S 39,9->20,8/L 16,9->10,8 im Kernfenster."
+        },
+        {
+          "at": "2026-12-02T11:45:33+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36989, Merge branch m11-render3d-lichtung-kern-wear"
+        }
+      ],
+      "created": "2026-12-02T10:27:11Z",
+      "updated": "2026-12-02T10:55:06Z"
+    },
+    {
+      "id": 37512,
+      "title": "m11-render3d-lichtung-kern-wear K4: Lane-Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-lichtung-kern-wear.md mit Vorher/Nachher-Zahlen, Shots (Pfad + Flags), AD-Urteil und offenen Punkten. Abnahme: Doku belegt alle Gates; .lane-done nur bei AD-PASS und gruener Suite.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T11:28:08Z",
+          "by": "build",
+          "text": "todo → review: K4 Review-PASS (Reviewer: FAIL behoben -> PASS). npm test 6546 pass/1 skipped, tsc/build rc=0, 9/9 Pin-Tests, Probe S 29,5 %/Ratio 0,912/0,954/6 Stufen/Draw 34=34, AD 4,0/5 x2. Doku: Review-Antworten K1+S1-S4, Nits N1-N6, Gates final. Commits 3af6c8577 (#36989) + 15733c324 (#36990)."
+        },
+        {
+          "at": "2026-12-02T11:29:23Z",
+          "by": "build",
+          "text": ".lane-done angelegt (Commit ac5042026): alle Gates PASS — S -34,3/-34,6 %, Ratio 0,912/0,954, 6 Luma-Stufen, Draw 34=34, Suite 6546/1 skipped, tsc/build rc=0, AD 4,0/5 x2. Karten bleiben review bis Merge (Merge-Job schliesst)."
+        },
+        {
+          "at": "2026-12-02T11:45:33+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36990, Merge branch m11-render3d-lichtung-kern-wear"
+        }
+      ],
+      "created": "2026-12-02T10:27:11Z",
+      "updated": "2026-12-02T11:29:23Z"
+    },
+    {
+      "id": 37513,
+      "title": "m11-render3d-lichtung-kern-wear Folge: orange Kastenfläche unten mittig (AD-B-Nebenbefund)",
+      "description": "Nebenbefund von art-director B auf den LIVE-Shots der Lane m11-render3d-lichtung-kern-wear (640/1280, Entry ?res=host&sim=bind, LUT aus): flache, einfarbig orange Kastenfläche unten mittig (640 x≈0,40–0,47 / y≈0,84–0,90; 1280 analog), kein Verlauf, keine Kante — Defektklasse 'gemalte orange Platte', NICHT der Lichtungskern (der ist gefixt). Abnahme: Ursache im Renderpfad benannt (Quad/Prop/Decal, Datei:Zeile) + Fix + A/B-Shot + AD >= 4,0/5. Kandidaten: assets/world/detail-set.ts, src/render3d/details.ts — nicht Teil der Kern-Wear-Lane.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T10:54:45Z",
+      "updated": "2026-12-02T10:54:45Z"
     }
   ]
 }
