@@ -1,0 +1,11 @@
+Lane m11-render3d-lichtung-kern-wear — PASS (AD-Hebel 1, Karten #36986-#36990)
+Fix: src/render3d/worldfield.ts — splatWeights clearingW-Wear (4 Stufen, CLEARING_WEAR)
++ Nahband-Wear/Desat nur im reinen Lichtungskern (aClearCore/vClearCore, CLEARING_WEAR_GAIN, CLEARING_DESAT 48 %);
+Pfad ausserhalb der Lichtung bitgleich (Review-Fix), keine Draw-/Kollisions-/Gate-Aenderung.
+Gate-Zahlen (Mock-Pfad ?res=host&mock=1, LUT aus, Seed 1234):
+  Kern-Saettigung 44,9/45,1 % -> 29,5/29,5 % (-34,3/-34,6 %, Tor >=30 % UNTER K0) PASS
+  Luma Kern/Band 0,912 (640) / 0,954 (1280) — im +-10-%-Band PASS
+  Luma-Stufen 8 -> 6 (Tor >=3) PASS; Draw 34 = 34 (422 130 Tri, gleiche Szene) PASS
+  Determinismus: reine hashR/floorNoise/vnoise, Golden-Pin im Test; Suite 6546 pass/1 skipped, tsc/build rc=0
+AD-Abnahme (LIVE ?res=host&sim=bind, LUT aus, 640/1280, md5 30a73e0b/1241ea44): 4,0/5 + 4,0/5 zwei unabhaengige Gutachten PASS
+Doku: docs/lanes/m11-render3d-lichtung-kern-wear.md. Nicht merge/push — Scheduler uebernimmt.
