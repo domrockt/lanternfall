@@ -57881,7 +57881,7 @@
       "id": 35281,
       "title": "m11-render3d-chest-paletten-quantisierung K1: Klassen-Rampe im Korpus/Deckel (chest.ts)",
       "description": "Toon-beleuchtete Zellpixel (Korpus/Deckel/Eisenband) durch Klassen-Rampe aus 2-3 benachbarten PAL-Toenen ersetzen, Auswahl ueber denselben Lambert-Term (Bake-Lichtantwort), keine Interpolation; Truhen-Shader gibt exakte PAL-Farben aus. Verboten: neue Farben, post.ts, Geometrie/Tri-Aenderung, Kern/Strahl-Farben. Gate: paletteExactPct >= 90% im Crop (640+1280, post0), distinctColors <= 24, maxNearestDelta <= 6, Tri-Budget 144/120, Draw-Calls +-0.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
@@ -57893,10 +57893,15 @@
           "at": "2026-12-02T03:38:00Z",
           "by": "build",
           "text": "doing → review: K1 gebaut: Klassen-Rampe + PAL-Shader; Atlas 100% exakt (vorher 85,2/91,2), delta 26->0; Commit 129dfa41f"
+        },
+        {
+          "at": "2026-12-02T04:03:08Z",
+          "by": "build",
+          "text": "review → done: K1: Klassen-Rampe + PAL-Shader (chest.ts), Atlas 100/100 % exakt, delta 26->0; Commit 129dfa41f"
         }
       ],
       "created": "2026-12-02T02:43:13Z",
-      "updated": "2026-12-02T03:38:00Z"
+      "updated": "2026-12-02T04:03:08Z"
     },
     {
       "id": 35282,
