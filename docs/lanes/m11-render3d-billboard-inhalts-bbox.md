@@ -20,9 +20,12 @@ Karten #36594–#36598. Ausgangspunkt: `~/games/.dispatch/requests.md` Z. 249
 - Briefing-Zuwachs 8–16 % gilt **nur bei einem Ist-Defizit**. Liegt K0 schon
   im Band, ist die Bandmitgliedschaft das Tor; eine künstliche Vergrößerung
   wäre eine Regression gegen die bereits abgenommene Optik.
-- Briefing-Grenze „kein Typ > 1,20“ ist gegen das Band nicht haltbar:
-  knight füllt 76/96 = 0,792 → 1/0,792 = **1,263**; harpy 79/96 → 1,215.
-  Der Vertragstest pinnt deshalb **≤ 1,28** (Begründung im Test + Commit).
+- Briefing-Grenze „kein Typ > 1,20“ ist **kein Band-Tor** der 5 Typen:
+  mit 1,20 blieben knight (7,86 %) und harpy (6,85 %) im Band, aber 2–5 %
+  unter der Hüllkurven-Zielhöhe; kappen würde sie nur Flachzellen wie
+  centipede (fill 0,125). Knight braucht real **1,230** (Hook-fill 0,813)
+  bzw. **1,263** (PNG-fill 0,792). Der Vertragstest pinnt deshalb **≤ 1,28**
+  als tatsächlich nötige Kompensation, nicht als Bandgrenze.
 
 ## Ist-Stand im Code (vor dem Fix gelesen, nicht geraten)
 
@@ -108,11 +111,20 @@ Zwei Mess-Feinheiten, die der Test dokumentiert:
   Produktionsfüllung (`computeContentFill`) bleibt SSOT; der Test lässt
   genau diese 3 px zu, fängt aber einen Rückfall auf die volle Zelle.
 
-**Vertragsänderung begründet:** Die Briefing-Grenze „kein Typ > 1,20“ ist
-gegen das Band nicht haltbar. knight füllt 76/96 → 1/0,792 = **1,263**,
-harpy 79/96 → 1,215. Ein 1,20-Deckel würde knight/harpy unter die
-Band-Untergrenze drücken (knight 6,52 % < 7,0 %). Der Test pinnt daher
-**≤ 1,28** und hält `knight > 1,20` ausdrücklich fest.
+**Vertragsänderung begründet (Reviewer-Korrektur):** Die Briefing-Grenze
+„kein Typ > 1,20“ ist **kein Band-Tor** der 5 Typen. Nachgerechnet mit der
+eigenen Evidenz: Ein 1,20-Deckel ergäbe knight **7,86 %** (Band 6,52–9,39)
+und harpy **6,85 %** (Band 5,70–8,30) — beide noch im Band, aber 2–5 %
+unter der Hüllkurven-Zielhöhe. Kappen würde der Deckel nur Flachzellen wie
+centipede (fill 0,125 → 0,31 % vs. Band 1,55–2,77). Knight braucht real
+**1,230** (Produktions-/Hook-fill 0,813) bzw. **1,263** (PNG-fill 0,792).
+Der Test pinnt daher **≤ 1,28** als tatsächlich nötige Kompensation und
+hält `knight > 1,20` fest. Die frühere Formulierung („1,20 drückt knight
+unter die Band-Untergrenze“) war falsch und ist hier korrigiert.
+
+Toleranz-Note: Die 3-px-Grenze ist bewusst knapp — gemessen sind 2,02 px
+(voidcaller) und 2,05 px (knight); 1 px Reserve. Ein Re-Bake der Schmiede
+kann den Test ohne echten Rückschritt rot machen; das ist als Pin gewollt.
 
 ## K2 — Nachher-Probe (`--tag nachher`)
 
@@ -164,6 +176,7 @@ Belege (Pfad + Flags je Zahl, Default-Pfad ausgewiesen):
    (Instance-Override, Zeit-Freeze, Kamera `closeup`), Renderer
    `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
    8/8 sichtbar, 0 JS-Fehler (`~/games/.evidence/.../ingame.json`).
+
 2. `shots/abnahme/m11-billboard-bbox-chaos-m25.png` — echter Chaos-Frame
    Minute 25, **300 Gegner**, fester Seed 90211, Pfad
    `src/render3d/index.html?zielszene=m25`, Renderer Intel RPL-S,

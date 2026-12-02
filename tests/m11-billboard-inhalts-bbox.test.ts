@@ -9,8 +9,12 @@
  *
  * Wichtig (Ist-Stand 2026-12-02): Der Hebel ist auf main AKTIV —
  * `enemyBillboardHeightM()` in src/render3d/billboards.ts:1013. Der Test
- * pinnt deshalb den bestehenden Vertrag (keine src-Änderung), damit ein
- * späterer Rückfall auf die Zellkante sofort rot wird.
+ * pinnt deshalb die REINE Kette (Formeln, Synthese-Zelle) und den
+ * Atlas-Iststand der 5 Typen. Die Produktions-Verdrahtung
+ * `computeContentFill()` → `contentFillForType()` → `billboardHeightFor()`
+ * ist privat und wird hier NICHT abgedeckt; sie hängt an der gerenderten
+ * Probe (`scripts/m11-billboard-bbox-probe.mjs`, 30/30 im Band) und am
+ * bestehenden Klassenband-Test.
  *
  * Briefing-Grenze „kein Typ > 1,20“ ist gegen das SSOT-Band mathematisch
  * nicht haltbar: knight füllt 76/96 = 0,792 → 1/0,792 = 1,263. Das Band
@@ -22,6 +26,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 // @ts-ignore
 import { join } from "node:path";
+// @ts-ignore
+import { fileURLToPath } from "node:url";
 // @ts-ignore — .mjs-Werkzeug ohne Deklarationsdatei (nur Mess-Helfer).
 import { decodePng, alphaBbox } from "../scripts/m11-wisp-zellbleed-import.mjs";
 import {
@@ -38,7 +44,7 @@ const CELL = 96;
 const COLS = 4;
 const ROWS = 4;
 const ATLAS_PX = 384;
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = join(fileURLToPath(new URL("..", import.meta.url)));
 
 /**
  * Briefing-Typen; `fill` = Produktionswert aus `computeContentFill`
@@ -133,7 +139,10 @@ describe("Inhalts-BBox: 5 Briefing-Typen gegen den echten Atlas", () => {
     expect(factors.find((x) => x.id === "knight")!.f).toBeGreaterThan(1.2);
   });
 
-  it("Bodenanker: Fußpunkt wandert 0 px (Offset = Bodenrand × Quad)", () => {
+  it("Bodenanker-Formel-Pin (Identität): Offset = Bodenrand × Quad, sichtbarer Fuß 0 m", () => {
+    // Rein algebraischer Pin (deckt das Entfernen/Verändern des Offsets ab).
+    // Die GEMESSENE Aussage ist feetOffPx <= 0,8 px aus der Render-Probe
+    // (K0/K2), nicht diese Identität.
     for (const t of TYPES) {
       const { fill, padFracOfTallest: pad } = measureAtlasCell(t.id);
       const quad = enemyBillboardHeightM(t.h, fill);
