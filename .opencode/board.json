@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35505,
+  "next": 35510,
   "cards": [
     {
       "id": 1,
@@ -58805,6 +58805,57 @@
       "notes": [],
       "created": "2026-12-02T04:01:45Z",
       "updated": "2026-12-02T04:01:45Z"
+    },
+    {
+      "id": 35505,
+      "title": "m11-render3d-winter-aura-paritaet K0: Baseline messen (?sim=bind&combat=player, 180 s, flock)",
+      "description": "Abnahme: Probe scripts/m11-winter-aura-probe.mjs laeuft 180 s (640x360, flock) und schreibt ~/games/.evidence/m11-render3d-winter-aura-paritaet/vorher.json mit Frost-Slow-Dauer/Treffer, Aura-Aktiv-Anteil, Schaden je Tick, playerOrbState.size, fpsMin, JS-Fehler, Renderer-String (SwiftShader ungueltig). Kein Produktions-Edit (ausser Mess-Hook falls noetig, vorher dokumentiert). Beleg in Lane-Doku.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T04:23:43Z",
+          "by": "build",
+          "text": "todo → doing: Kartenannahme: K0 Baseline, Probe bauen + 180-s-Lauf unter flock."
+        }
+      ],
+      "created": "2026-12-02T04:23:40Z",
+      "updated": "2026-12-02T04:23:43Z"
+    },
+    {
+      "id": 35506,
+      "title": "m11-render3d-winter-aura-paritaet K1: Frost-Slow zurueck auf v1-Literal 1,4 s",
+      "description": "Abnahme: hitEnemyDirect setzt slowTimer auf FROST_SLOW_TIME_S (1,4 s) ohne effectiveDuration; freeze skaliert weiter. Test pinnt Slow=1,4 s unabhaengig von durationPct/Evo-Slow, Freeze-Faktor bleibt. Alter Vertragstest m11-waffen-dauer-mods (Briefing #34741) wird mit Begruendung auf neues Soll gedreht + dispatch/requests.md-Zeile.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T04:23:40Z",
+      "updated": "2026-12-02T04:23:40Z"
+    },
+    {
+      "id": 35507,
+      "title": "m11-render3d-winter-aura-paritaet K2: eternal_winter als Dauer-Aura (v1 updateWinter)",
+      "description": "Abnahme: im Spielerpfad laeuft eternal_winter als Aura (Radius, 0,4-s-Tick, Schaden=round(damage*0,28), slow=Stufe, slowTimer 1,0 s, freeze 0,18 s) statt frost-Puls; Messung: Aura wirkt in >=90 % der Kampf-Ticks mit Zielen, Tick-Kadenz 0,4 s +/-1 Tick, Tick-Schaden +/-10 % der v1-Tabelle. Bot-Pfad bitgleich.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T04:23:40Z",
+      "updated": "2026-12-02T04:23:40Z"
+    },
+    {
+      "id": 35508,
+      "title": "m11-render3d-winter-aura-paritaet K3: playerOrbState-Cleanup",
+      "description": "Abnahme: playerOrbState haelt nur noch Eintraege fuer aktive Orb-Waffen (lantern/soul_beacon); nach 3 setPlayerCharacter-Wechseln ist die Map nicht groesser als die Zahl aktiver Orb-Waffen (vorher monoton wachsend, max 6). Guard-Test in tests/m11-winter-aura-paritaet.test.ts; Paritaets-Diff leer.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T04:23:40Z",
+      "updated": "2026-12-02T04:23:40Z"
+    },
+    {
+      "id": 35509,
+      "title": "m11-render3d-winter-aura-paritaet K4: Nachmessung, Abnahme-Shots, Lane-Doku",
+      "description": "Abnahme: gleiche Probe --tag nachher, Vergleichstabelle K0/K4 in docs/lanes/m11-render3d-winter-aura-paritaet.md, Abnahme-Shots 640x360 + 1280x720 (Frost-Standbild, Winter-Aura) in shots/abnahme/, Paritaets-Diff ?sim=bind K0/K4 (Boss-/Truhen-/Todes-Zaehler identisch), fpsMin >= K0-1, 0 JS-Fehler, tsc/build/vitest gruen, .lane-done.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T04:23:40Z",
+      "updated": "2026-12-02T04:23:40Z"
     }
   ]
 }
