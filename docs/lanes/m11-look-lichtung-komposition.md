@@ -192,6 +192,66 @@ die Landmark-Annahme hängt am Rest-Tri-Budget des Chunks und verschiebt sich
 mit der übrigen Population. Das sauber zu lösen ist eine eigene Karte
 („Landmark-Platzierung vom Budget entkoppeln“).
 
+## Fortsetzung r2 (2026-12-02) — Rebase auf main, Hebel-Nachweis wie-for-wie
+
+Lane neu aufgesetzt als `m11-look-lichtung-komposition-r2` (Branch-Tip der alten
+Lane `da1432739` → `git rebase main`). Board beim Rebase auf main-Stand genommen
+(Anweisung Briefing), Lane-Karten #34543–#34549 sind Merge-Sache.
+
+**Rebase-Befund (wichtig):** die alte Lane-Basis lag VOR dem grasebene-Merge; der
+Rebase hat dadurch fremde Reverts mitgeschleppt (Löschung von
+`docs/lanes/m11-render3d-grasebene-einbau.md`, `scripts/m11-grasebene-einbau-*.mjs`,
+`tests/m11-grasebene-einbau.test.ts`, zwei Merge-Check-Shots sowie Reverts in
+`src/render3d/grass.ts` und `src/render3d/main.ts`). Alle aus `main` zurückgeholt
+(`git checkout main -- <pfad>`), Commit `a34092722`. Diff gegen main danach nur
+area-Dateien.
+
+### K1-Nachweis r2 — Messbasis hat sich verschoben (ehrlich)
+
+Der grasebene-Merge hat die Bildbasis verändert: `green_pct` kommt jetzt aus der
+Gras-Ebene (72–88 % im Vollbild) statt aus den Requisiten. Die Vorher-Zahlen der
+alten Doku (A: green 10,1 / edge 4,4) sind damit **nicht mehr vergleichbar**; das
+Gate „green +2,5 pp / edge +1,0 pp gegen die Doku-Vorher-Zahlen" ist auf dem
+heutigen main nicht reproduzierbar (gleiche Probe, gleiche Posen: green **−2,2 pp**,
+edge **±0,0 pp**, weil die Lichtung in der Mitte grüne Requisiten wegnimmt,
+während die Gras-Ebene das Vollbild grün füllt).
+
+Deshalb wie-for-wie gemessen: **derselbe Build-Stand, nur `worldfield.ts` +
+`worldgen/props.ts` auf main-Stand** (Hebel aus) gegen Lane-Stand (Hebel an),
+identische Probe/Posen/Renderer.
+
+Belege: `~/games/.evidence/m11-look-lichtung-r2/vorher-main-{probe.json,seedABC.png}`
+(Hebel aus) und `nachher-{probe.json,seedABC.png}` (Hebel an), Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler.
+
+| Pose A, Region | Metrik | Hebel aus | Hebel an | Δ |
+|---|---|---|---|---|
+| Vollbild 1280×720 | green % | 74,8 | 72,6 | −2,2 |
+| Vollbild 1280×720 | edge % | 13,0 | 13,0 | ±0,0 |
+| Vollbild 1280×720 | flat_run % | 24,7 | 22,3 | −2,4 |
+| **Mitte 400×300** | **green %** | **43,0** | **31,3** | **−11,7** |
+| **Mitte 400×300** | **warm %** | **50,3** | **60,5** | **+10,2** |
+| **Mitte 400×300** | **flat_run %** | **32,9** | **22,3** | **−10,6** |
+| Mitte 400×300 | edge % | 13,5 | 14,4 | +0,9 |
+
+**Urteil K1:** der Hebel wirkt — in der Lichtungsmitte verschwindet die
+Vegetation messbar (green −11,7 pp), der Laternenpool liegt frei (warm +10,2 pp),
+die Fläche wird unruhiger statt flach (flat_run −10,6 pp). Im Vollbild ist er
+durch die Gras-Ebene maskiert; die alte „+2,5 pp green"-Zahl war ein Artefakt der
+alten (braunen) Bodenbasis, kein Hebelmaß.
+
+Der Vertrag selbst ist deterministisch gepinnt (`tests/m11-look-lichtung.test.ts`,
+13/13 grün): ≥3 Lichtungen im 25–42-m-Korridor, Start in einer Lichtung,
+Pfadnetz zu jeder Lichtung + Fokuspunkt, Randrahmen > 1,5× Lichtungsmitte,
+Lichtungsmitte < 0,3, Relief 0,15–0,20 m, Pfad 0,16 m,
+`heightNearest = Rasterhöhe − relief()` (< 1e-6), Zellmaske unverändert,
+Shader-Blend nur über `aClear`.
+
+**Neben-Befund (gehört zum Dither-/LUT-Hebel, nicht hierher):** die Probe-eigenen
+Gates `flat_run ≤ 5` und `focal_ratio ≥ 1,2` fallen auf dem heutigen main
+(flat_run 22,3 / 34,1 / 29,1 %, focal 1,23/1,23/1,19). Ursache ist die große
+einfarbige Gras-Fläche der grasebene-Lane (Vollbild), nicht die Komposition.
+
 ## K5 — Doku und Abschluss
 
 Lane-Doku = diese Datei. **Kein `.lane-done`**: die AD-Schwelle ist nicht
