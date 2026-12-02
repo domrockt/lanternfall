@@ -433,3 +433,39 @@ Körpern dunkel. Grund + Zahlen: K1-Abschnitt und `c541d9a4d`.
 | Texturen / Meshes / Attribute | 4 Meshes, 5 Attribute | unverändert | +0 → PASS |
 | Tod/Truhe dunkler durch FX | 0,000 % | **0,000 %** | PASS |
 | JS-Fehler | 0 | 0 (Probe + Ganz-Frame + A/B) | PASS |
+
+## K3 — AD-Abnahme R7: **3,9/5 PASS** (Tor 3,8)
+
+Urteil art-director (R7, auf den committed Kontaktbögen
+`shots/abnahme/m11-vfx-trefferblitz-r7-probe-6x.png`,
+`…-r7-fullframe-1280-6x.png`, `…-r7-fullframe-640-6x.png`,
+`…-r7-regression-tod-truhe.png`):
+
+- **Note 3,9/5 **PASS** gegen Tor 3,8** (R1 3,1 → R2 3,4 → R6 3,7 → **R7 3,9**);
+  Wunsch 4,0 nicht erreicht.
+- Unteraspekte: Lesbarkeit **3,9** · Form **4,0** · Palette **4,5** ·
+  harter Abbau **4,5** · storm/lantern auf hellen Körpern **3,8**.
+- **Kernsatz (wörtlich):** „der Kern dunkelt auf Knochen jetzt echt ab — max
+  ΔLuma −101 (lantern@1280), −108 (storm@1280), −145 (frost@1280), in R6 exakt
+  0; im Bild liest die Laterne in f0 als tanfarbener Glocken-/Laternenkörper
+  auf der Knochenwand, in f3 ist dort nichts. Der Rand ist als geschlossene
+  1-px-ink-Kante an der Alpha-Kante sichtbar (ember/flail/frost/lantern:
+  gefülltes Inneres + dunkler Saum), bei 640 und 1280 gleich dick (11/12 =
+  1,00 px, Ausnahme 640-thorn 1,41 px bei 63 Randpixeln = Kantenrauschen)."
+- **Was nicht liest (AD):** die sechs Einschläge sind keine Familie (Drahtrad
+  thorn, orange Sticker-Sonne ember, grauer Klumpen flail, blauer Stern frost,
+  blaues X storm, tanfarbene Glocke lantern); thorn/storm zerfallen bei 640 in
+  1–2-px-Sprenkel bzw. lesen als Buchstabe.
+- **Methodik-Kritik (berechtigt, übernommen):** die Probe-Crops sind um den
+  BODENPUNKT zentriert, der Sprite sitzt 40–50 px höher → in den 1280-Zellen
+  angeschnitten; f3 = „kein Sprite" (TTL 0,12 s), nicht „Sprite ohne Blitz".
+  Die Kontaktbögen sind unverzerrt (336 px @640 / 672 px @1280 = exakt 6×
+  nearest).
+- **Resthebel bis 4,0 (AD, je 1 Hebel, keine Schleife):**
+  1. `src/render3d/fx.ts:1519` (`FX_HIT_SIZE_GAIN`) / Spawn-Höhe — Kern bei
+     640 unter der 3-px-Schwelle, thorn/storm fragmentieren; erwartet
+     Lesbarkeit 3,9 → 4,2.
+  2. `src/render3d/fx.ts:1631` (`spriteTile` je Waffe) / Atlas-Motive —
+     thorn-Ring 2 px/gefüllt, storm-Blitz gezackt statt X; erwartet Form
+     4,0 → 4,4.
+  Beide sind **nicht** Teil dieser Lane (eigene Karten, `fx.ts`-Claim).
