@@ -2477,6 +2477,24 @@ export function createRenderer(options: RendererOptions = {}): void {
       spawns: () => weaponVfxSpawns,
       /** K1: Renderer-Spawns je Waffe (Beleg K2, exakt statt Frame-Sampler). */
       spawnsByWeapon: () => ({ ...weaponVfxSpawnsByWeapon }),
+      /**
+       * K3-Beleg (Fortsetzung): Boden-Decal-Telemetrie von `fx.ground` /
+       * `fx.groundLight` (flail/frost laufen NICHT über den Billboard-Zweig).
+       * Nur Mess-Hook — `metrics` ist das Live-Objekt der GroundFxLayer.
+       */
+      groundMetrics: () => ({
+        decal: { ...fx.ground.metrics },
+        light: { ...fx.groundLight.metrics },
+      }),
+      /**
+       * A/B am SELBEN Frame (K3): schaltet beide Boden-Ebenen sichtbar/unsichtbar.
+       * Default sichtbar — kein Spielverhalten, nur Mess-Hook.
+       */
+      setGroundVisible: (v: boolean) => {
+        fx.ground.group.visible = v;
+        fx.groundLight.group.visible = v;
+        return fx.ground.group.visible;
+      },
       skipped: () => weaponVfxSkipped,
       evoSpawns: () => liveEvoSpawns,
       evoIds: () => [...LIVE_EVO_SIGNATURE_IDS],
