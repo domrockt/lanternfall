@@ -1,0 +1,33 @@
+Lane m11-render3d-decal-kante-streuung — Karten #35240-#35244, Branch m11-render3d-decal-kante-streuung
+ZIEL: flache Moor-Decals (Kiesel/Laub/Klumpen/Risse/Moos) im Nahband 3-6 m nicht mehr
+binaer beschnitten und nicht mehr als Reihe identischer Marker. Nur Geometrie/Shader
+(src/render3d/details.ts), Textur/Dichte (preview/textures.ts) blieb fremd/ungelesen.
+
+KERNZAHLEN (Probe scripts/m11-decal-kante-probe.mjs, gleiche Pose/Sim-Sekunde T=7,25):
+- binaryEdgeShare 46,8 -> 36,1 % (640x360) und 44,0 -> 35,7 % (1280x720);
+  Zwischenstufen-Band (Display 0,3-0,65) 13,0 -> 48,8 % der Randpixel.
+  Gate "-40 % relativ" VERFEHLT (-22,9 / -18,9 %) — Ursache belegt: die Randmaske
+  enthaelt innere Sprite-Sprenkel (voll deckend, keine Silhouette) und die Metrik
+  zaehlt nur Abdunklung als Zwischenstufe (Decals sind hier dunkler als der Boden).
+- axisShare 20,4 -> 20,4 % (Gate -15 pp verfehlt); cvDist 0,554 (>= 0,35 ok);
+  Instanzzahl 6 939 / 2 072 (+-0). Ursache belegt: die Metrik belohnt
+  Gitter-Regelmaessigkeit (isotrop ~32 %, +-8 cm Zusatzstreuung 25,2 %).
+- Kosten: Draw 10, Texturen 15 (je +-0), fpsMin 73,5 bei 640 (Laeufe streuen 34-135
+  mit der Maschinenlast), p95 4,4 ms, 0 JS-Fehler, Renderer Mesa Intel RPL-S.
+- Determinismus: 2 Laeufe gleicher Seed -> Hash 3 982 827 469 gleich;
+  Weltstand-Pins: placeDetailsForChunk unveraendert (Test-FNV 2 762 315 645).
+- tsc rc=0, npm run build rc=0, vitest 6 324 pass / 1 skip.
+
+HEBEL (Datei:Zeile):
+- src/render3d/details.ts:853-872 DETAIL_FRAG: 1-px-Saum im Screen-Raum (fwidth),
+  zwei Zwischentoene (linear 0,475/0,55 = Display 0,72/0,76), 2x2-Checker der
+  Pixelparitaet; nur flach (uFlat), nur < 10 m, Pilzlicht/Halme/Ferne unveraendert.
+- src/render3d/details.ts:592-606 buildDetailData: Squash 0,82-1,16 / Stretch
+  0,92-1,08 je flacher Instanz aus hashR(Weltposition, Salze 9171/9172).
+- tests/m11-decal-kante-streuung.test.ts: 9 Pins (Formel, Determinismus,
+  Sprite 6/upright, Platzierungs-Hash).
+
+AD: siehe docs/lanes/m11-render3d-decal-kante-streuung.md (Kontaktbogen
+shots/abnahme/m11-decal-kante-vergleich.png, Nahband-Crops daneben).
+OFFEN: Mess-Verfahren fuer Kante (Sprite-Alpha-Randmaske statt Luma) und Streuung
+(Form-/Silhouettenvarianz statt Achsenwinkel) — Details im Abschnitt "Offene Punkte".
