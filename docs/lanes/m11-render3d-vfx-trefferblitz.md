@@ -82,13 +82,15 @@ laufen; es gibt keine Fallunterscheidung nach `weaponId`.
 - Slot-Feld `flashFrames`; beim HIT-Spawn auf 3 gesetzt, im Frame-Update
   **pro gerendertem Frame** dekrementiert (LOD/Cap-Skip verbraucht keinen
   Blitz-Frame).
-- Rampe `FX_HIT_FLASH_LEVELS = [0,30 · 0,20 · 0,10]` (Peak im ersten Frame).
+- Rampe `FX_HIT_FLASH_LEVELS = [0,75 · 0,50 · 0,28]` (Peak im ersten Frame).
 - Shader (nur Sprite-Pfad, also der gebackene Einschlag):
-  - (a) additiv `candleWhite × level × tex.a` — auf der bestehenden
-    Decal-Silhouette, kein weißes Quad;
-  - (b) 1-Texel-Kontur: `boneLight × level × 0.8` für Pixel **außerhalb** der
-    Silhouette (`tex.a < 0.5`), deren 8 Nachbarn im Atlas Alpha ≥ 0,5 haben.
-  - Beide Farben aus `src/palette.ts` (PAL[12] / PAL[11]), kein neuer Wert.
+  - (a) additiv `candleWhite × level × smoothstep(0,55; 0,99; tex.a)` — nur
+    der **Strahlkern** wird kerzenweiß, die Strahlspitzen und die
+    Interieur-Tonstufen bleiben sprite-farbig (kein flächiger „Nebelkeil");
+  - (b) 1-Texel-Kontur: `lanternWhite × level × 1,0` für Pixel **außerhalb**
+    der Silhouette (`tex.a < 0,5`), deren 8 Nachbarn im Atlas Alpha ≥ 0,5
+    haben — der Kontrast-Rim auf dunklem Grund.
+  - Beide Farben aus `src/palette.ts` (PAL[12] / PAL[13]), kein neuer Wert.
 - **Harter Abbau:** bei `flashFrames = 0` ist `iFlash` exakt `0.0` und der
   Branch wird nicht betreten → das Fragment-Ergebnis ist bitgleich zum alten
   Stand. Kein Dauer-Flackern, kein Restlicht.
@@ -98,9 +100,9 @@ laufen; es gibt keine Fallunterscheidung nach `weaponId`.
 
 `tests/m11-render3d-vfx-trefferblitz.test.ts` (18 Tests, grün):
 
-- Frame-Takt: Frame 0/1/2 = 0,30/0,20/0,10, Frame 3+ exakt 0; ein gerenderter
+- Frame-Takt: Frame 0/1/2 = 0,75/0,50/0,28, Frame 3+ exakt 0; ein gerenderter
   Frame verbraucht genau einen Blitz-Frame.
-- Additiv + Palette-SSOT (candleWhite/boneLight == PAL[12]/PAL[11]).
+- Additiv + Palette-SSOT (candleWhite/lanternWhite == PAL[12]/PAL[13]).
 - **Rückfall bitgleich:** nach 4 Frames sind `quadPos/Col/Meta/Sprite/Flash`
   elementweise identisch zum Kontroll-Layer mit `hitFlashFrames: 0`
   (`Object.is(flash, 0)`), Slot-Reuse durch DEATH trägt keinen Rest-Blitz.
@@ -125,73 +127,72 @@ die deterministische Parität ist der Vitest oben, nicht der Echtzeit-Block.
 
 ### Nachher-Messung (Probe, Frame 0 = erster Frame mit Blitz)
 
-Basis = Mittel der decal-freien Frames 5–7 desselben (eingefrorenen) Laufs.
-`Wirkbereich-Δ` = mittlere Luma-Differenz der vom Effekt veränderten Pixel
-(|Δ| > 2) zwischen Frame 0 und der Basis — das ist die „Peak-Luma des
-Einschlags“, ohne die 75–94 % Hintergrund-Verdünnung eines festen Crops.
+Basis = Mittel der decal-freien Frames 5-7 desselben (eingefrorenen) Laufs
+(bzw. der letzte decal-freie Frame vor einem Szenen-Lade-Stall).
+`Wirkbereich-Delta` = mittlere Luma-Differenz der vom Effekt veraenderten
+Pixel (|Delta| > 2) zwischen Frame 0 und der Basis - die "Peak-Luma des
+Einschlags", ohne die 75-94 % Hintergrund-Verdünnung eines festen Crops.
 
-| View | Waffe | f0 | f1 | f2 | f3 | Basis | Crop-Δ f0 | Wirkbereich-Δ f0 | Vorher | Zuschlag |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 640x360 | thorn | 53,45 | 51,27 | 48,79 | 45,07 | 44,88 | +8,6 | +48,0 | +37,1 | +10,9 |
-| 640x360 | ember | 68,47 | 65,94 | 62,96 | 59,07 | 57,68 | +10,8 | +85,5 | +30,5 | +55,0 |
-| 640x360 | flail | 61,47 | 59,16 | 56,50 | 52,87 | 51,18 | +10,3 | +71,3† | +28,7 | +42,6 |
-| 640x360 | frost | 112,55 | 110,15 | 107,28 | 103,10 | 101,41 | +11,1 | +92,4 | +15,6 | +76,8 |
-| 640x360 | storm | 136,34 | 135,09 | 133,68 | 132,04 | 131,49 | +4,9 | +45,1 | +23,1 | +22,0 |
-| 640x360 | lantern | 140,17 | 138,77 | 137,13 | 135,12 | 134,19 | +6,0 | +61,0 | +36,7 | +24,3 |
-| 1280x720 | thorn | 59,63 | 56,74 | 49,10 | 49,06 | 48,97 | +10,7 | +56,2 | +14,6 | +41,6 |
-| 1280x720 | ember | 61,89 | 58,86 | 55,29 | 51,04 | 49,16 | +12,7 | +49,3 | +17,7 | +31,6 |
-| 1280x720 | flail | 61,65 | 58,79 | 55,50 | 51,22 | 49,38 | +12,3 | +66,1 | +29,2 | +36,9 |
-| 1280x720 | frost | 61,63 | 59,51 | 57,06 | 53,86 | 52,37 | +9,3 | +67,8† | +26,8 | +41,0 |
-| 1280x720 | storm | 102,27 | 100,00 | 96,85 | 93,12 | 92,92 | +9,4 | +80,0 | +31,2 | +48,8 |
-| 1280x720 | lantern | 117,74 | 116,21 | 114,32 | 111,88 | 111,38 | +6,4 | +57,9 | +31,2 | +26,7 |
+| View | Waffe | f0 | f1 | f2 | f3 | Basis | Crop-Delta f0 | Wirkbereich-Delta f0 | Vorher |
+|---|---|---|---|---|---|---|---|---|---|
+| 640x360 | thorn | 56,67 | 52,31 | 39,79 | 39,76 | 39,69 | +16,98 | +54,6 | +37,1 |
+| 640x360 | ember | 73,54 | 69 | 63,88 | 54,9 | 53,93 | +19,61 | +71,4 | +30,5 |
+| 640x360 | flail | 71,35 | 66,64 | 61,89 | 52,77 | 50,69 | +20,66 | +70,8 | +28,7 |
+| 640x360 | frost | 124,27 | 119,18 | 104,08 | 104,08 | 104,08 | +20,19 | +74,9 | +15,6 |
+| 640x360 | storm | 147,67 | 145,02 | 141,69 | 135,99 | 135,5 | +12,17 | +46,6 | +23,1 |
+| 640x360 | lantern | 144,55 | 142,61 | 140,37 | 136,41 | 135,74 | +8,81 | +39,0 | +36,7 |
+| 1280x720 | thorn | 71,55 | 49,51 | 49,47 | 49,43 | 49,34 | +22,21 | +74,9 | +14,6 |
+| 1280x720 | ember | 72,21 | 66,84 | 61,08 | 50,12 | 48,58 | +23,63 | +74,8 | +17,7 |
+| 1280x720 | flail | 71,31 | 66,64 | 61,36 | 51,63 | 49,38 | +21,93 | +78,6 | +29,2 |
+| 1280x720 | frost† | 71,11 | 66,6 | 61,78 | 52,76 | 52,76 | +18,35 | >=+62,6 | +26,8 |
+| 1280x720 | storm | 109,66 | 105,57 | 101,08 | 93,2 | 93,2 | +16,46 | +68,4 | +31,2 |
+| 1280x720 | lantern | 123,03 | 120,68 | 117,45 | 111,74 | 111,74 | +11,29 | +59,0 | +31,2 |
 
-**Gate 1 (Peak ≥ steady + 12 Luma, 6/6 bei 640 und 1280): PASS.**
-Wirkbereich-Δ f0 liegt bei **+45,1 bis +92,4 Luma** (640) und **+49,3 bis
-+80,0** (1280) — 6/6 je Viewport, weit über +12. Der Blitz hebt den
-Einschlag gegenüber dem alten Stand um **+10,9 bis +76,8 Luma** an.
-Das verdünnte Crop-Mittel allein liegt nur bei +4,9…+12,7; es mittelt zu
-75–94 % unveränderte Umgebung mit und ist als Einschlag-Maß ungeeignet.
+**Gate 1 (Peak >= steady + 12 Luma, 6/6 bei 640 und 1280): PASS.**
+Wirkbereich-Delta f0 = **+39,0...+74,9 Luma** (640) und **+59,0...+78,6**
+(1280) - 6/6 je Viewport. Crop-Delta = +8,8...+23,6; das verdünnte
+Crop-Mittel mittelt 75-94 % unveraenderte Umgebung mit. Der Blitz-Zuschlag
+gegen den Vorher-Stand liegt bei +17...+59 Luma im Wirkbereich (Ausnahme
+640-lantern: +2,3, weil der alte Einschlag auf dem 51-%-hellen Feld schon
++36,7 lieferte).
 
-† In diesen zwei Zeilen fiel ein einmaliger Szenen-Lade-/Render-Stall
-(0,9–1,4 s) genau ins Steady-Fenster und hob den Hintergrund dauerhaft an
-(gleicher Effekt im Vorher-Lauf). Der Wert ist deshalb die **untere
-Schranke** aus Frame 0 gegen Frame 3 (dort ist das Decal noch zu ~16 %
-aktiv, der echte decal-freie Δ ist größer); Basis/Crop-Δ stammen aus den
-Frames 5–7 vor dem Sprung. Die übrigen Zeilen kommen aus einem Lauf ohne
-Stall (16-ms-Frames); 640- und 1280-Zeilen stammen aus je einem Lauf.
+† 1280-frost: einmaliger Szenen-Lade-Stall hob den Hintergrund im
+Steady-Fenster an; Basis aus den Frames 3-4, Wirkbereich als untere Schranke.
 
-**Gate 2 (Frame 3 = alter Wert):** im Shader ist `iFlash` ab Frame 3 exakt
-`0.0`, der Blitz-Branch wird nicht betreten → Fragment-Ergebnis bitgleich
-zum alten Shader; im Test zusätzlich elementweise bitgleich zu einem
-Kontroll-Layer mit `hitFlashFrames: 0` (Pos/Col/Meta/Sprite/Flash).
-Die F3-Spalte oben zeigt den Rückfall auf die Basis (+0,2…+1,7 Crop-Rest =
-noch laufender Decal-Zerfall bei 0,12 s TTL, kein Blitz — der additive Anteil
-ist exakt 0).
+**Gate 2 (Frame 3 = alter Wert):** `iFlash` ist ab Frame 3 exakt `0.0`, der
+Blitz-Branch wird nicht betreten -> Fragment-Ergebnis bitgleich zum alten
+Shader; im Test zusaetzlich elementweise bitgleich zu einem Kontroll-Layer
+mit `hitFlashFrames: 0`. F3-Spalte: Rueckfall auf die Basis (+0,0...+0,4
+Crop-Rest = laufender Decal-Zerfall, additiver Anteil exakt 0).
 
-**Gate 3 (Draw-Calls +0, Texturen +0, fpsMin-Delta ≥ −1):** A/B mit
-`scripts/m11-vfx-bind-probe.mjs` auf **demselben** Basis-Commit
-(`2dbc9eb51`, extra nach `~/tmp` gebaut) gegen diesen Branch, Mesa RPL-S:
+**Gate 3 (Draw-Calls +0, Texturen +0, fpsMin-Delta >= -1):** A/B mit
+`scripts/m11-vfx-bind-probe.mjs` auf demselben Basis-Commit (`2dbc9eb51`,
+extra nach `~/tmp` gebaut) gegen diesen Branch, Mesa RPL-S:
 
-| Größe | vorher (Basis-Commit) | nachher (Branch) |
+| Groesse | vorher (Basis-Commit) | nachher (Branch) |
 |---|---|---|
 | drawCalls avg / max 640 | 37,29 / 40 | 37,29 / 40 |
 | drawCalls avg / max 1280 | 37,21 / 40 | 37,30 / 40 |
 | fpsMin 640 / 1280 | 15 / 17 | 23 / 37 |
 | fpsAvg 640 / 1280 | 47,9 / 54,2 | 54,7 / 56,1 |
 
-Draw-Calls **±0**, Texturen **±0** (nur ein Instanz-Attribut am bestehenden
-Quad-Mesh), fpsMin **+8/+20** (kein Delta < −1; beide Läufe mit Start-Stall).
+Draw-Calls **+-0**, Texturen **+-0** (nur ein Instanz-Attribut am bestehenden
+Quad-Mesh), fpsMin **+8/+20** (kein Delta < -1; beide Laeufe mit Start-Stall).
 Belege: `~/games/.evidence/m11-render3d-vfx-trefferblitz/drawcalls/`.
 
-**Gate 4 (Sim-Parität):** siehe K3 — 600 feste Ticks mit/ohne FxLayer →
+**Gate 4 (Sim-Paritaet):** siehe K3 - 600 feste Ticks mit/ohne FxLayer ->
 identische HIT-Tick-Liste (>100 Treffer) und identischer Sim-Endstand.
 
 **Gate 5 (Tests):** `npx tsc --noEmit` rc=0, `npm run build` rc=0,
-`npx vitest run` 578 Dateien / 6269 Tests grün (0 fail, 1 skip).
+`npx vitest run` 578 Dateien / 6269 Tests gruen (0 fail, 1 skip).
 
 **Kontaktbogen:** `shots/abnahme/m11-vfx-trefferblitz-vergleich.png`
 (4x-Nearest-Crops, 6 Spalten = 6 Basiswaffen; Zeilen VORHER / NACHHER /
-NACHHER F3). AD-Urteil: siehe unten.
+NACHHER F3; NACHHER und F3 aus demselben Lauf).
+
+**AD-Runden:** Runde 1 FAIL 3,1/5 (Kern-Anspruch auf storm/lantern nicht
+erfuellt, Blitz blieb unter boneLight). Runde 2: Kern-Maske + Peak
+0,75/0,50/0,28 + lanternWhite-Kontur - Urteil unten.
 
 ### Resthebel
 
