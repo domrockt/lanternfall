@@ -183,6 +183,31 @@ Offener Messwert fuer die Folgekarte (1 Zahl entscheidet Kontrast vs. gar nicht 
 `GroundFxLayer.metrics` (`src/render3d/groundFx.ts:181-195`) `kind=2`, `tile`, `radiusPx`,
 `centreDist` beim flail-Spawn — im Live-Entry derzeit nicht exponiert (fremde Datei `fx.ts`).
 
+### K3-Fortsetzung — Messung des flail-Boden-Decals (A/B, 2026-12-02)
+
+Neuer Mess-Hook in `src/render3d/main.ts` (`__lf3d.weaponVfx.groundMetrics()` = Live-Objekte
+`fx.ground`/`fx.groundLight`, `setGroundVisible(v)` für A/B am selben Aufbau; nur Mess-Hook,
+Default sichtbar, kein Spielverhalten). Einmal-Messskript (kein Deliverable):
+`~/tmp/m11-render3d-waffen-schuss-live-k3/flail-decal-messung.mjs`, Belege im selben Ordner
+(`messung.json`, `A-spawn.png`, `A-mid.png`, `B-spawn-off.png`, `C-spawn-on.png`, 4x-Crops).
+
+Messung (`?sim=bind&combat=player&simBuild=flail:8`, 1280x720):
+
+| Wert | Ist |
+|---|---|
+| Decal | `kind=2`, `radiusPx=94` (L8), `tile=4`, `centreDist=0` (Spieleranker) |
+| Licht-Ebene | `kind=3`, `radiusPx=94`, `tile=61` |
+| Mündungs-Billboards | `quads=0` (flail läuft nur über `spawnGroundWeaponFx`) |
+| JS-Fehler | 0 |
+
+**A/B-Beleg:** A-spawn zeigt eine helle Sichel um den Helden; B-spawn-off (Boden-Ebenen via
+`setGroundVisible(false)`) zeigt exakt diese Sichel NICHT. Das Decal wird also gezeichnet —
+die AD-Aussage „gar nicht gezeichnet" ist widerlegt, der Fehler ist Form/Kontrast/Dauer.
+120 ms nach dem Spawn (A-mid) ist praktisch nichts mehr sichtbar: lesbar ist nur Frame 0
+(weiße Glas-Sichel ohne Flegelkopf/Kette), danach fällt das Decal unter den Bodenkontrast.
+Damit ist der AD-Befund „Dunkler Stahl auf dunklem Torf" als **Lesbarkeitsfenster ≈ 1 Frame**
+praezisiert (nicht als fehlender Draw).
+
 ### Verdrahtung vs. Sichtbarkeit (Abgrenzung)
 
 Die Fire-Event-Verdrahtung ist belegt und korrekt: 6/6 Waffen spawnen einen Schuss
