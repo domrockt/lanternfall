@@ -932,10 +932,13 @@ float lfToonPool(vec3 world, vec3 n){
   float dh = length(toL.xz);
   // AD-Korrektur 2 (Note 3/5, K3): die Isophoten waren perfekte Kreise
   // (Airbrush-Scheibe). Zwei Weltraum-Noise-Loben verformen den Radius
-  // organisch (grosse 2,5-m-Loben + 0,35-m-Jitter) — die Ringkanten brechen
-  // damit wie an Relief, ohne dass die Ringstruktur verloren geht.
+  // organisch (grosse 2,5-m-Loben + feine ~0,6-m-Oktave) — die Ringkanten
+  // brechen damit wie an Relief, ohne dass die Ringstruktur verloren geht.
+  // m11-render3d-lichtband-warp-stetig: die zweite Oktave ist STETIG (vorher
+  // lfToonHash(floor(world.xz*3.0)): 0,33-m-Zellkanten -> Treppen-Isophoten
+  // am Ring). Gleiche Amplitude (0,30), keine Zellkanten mehr.
   float warp = (lfToonNoise(world.xz * 0.4) - 0.5) * 0.95
-             + (lfToonHash(floor(world.xz * 3.0)) - 0.5) * 0.3;
+             + (lfToonNoise(world.xz * 1.7 + 13.7) - 0.5) * 0.30;
   dh = max(0.0, dh + warp);
   float att = clamp(1.0 - dh / ${TOON_POOL_RADIUS_M.toFixed(2)}, 0.0, 1.0);
   float ndl = clamp(dot(n, normalize(toL)) * 0.8 + 0.2, 0.0, 1.0);

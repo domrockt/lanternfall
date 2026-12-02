@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36034,
+  "next": 36039,
   "cards": [
     {
       "id": 1,
@@ -59478,6 +59478,73 @@
       ],
       "created": "2026-12-02T04:57:41Z",
       "updated": "2026-12-02T05:07:20Z"
+    },
+    {
+      "id": 36034,
+      "title": "m11-render3d-lichtband-warp-stetig K0: Vorher-Beleg reproduzieren (Warp-Probe, Grenz-Paare + max Sprung)",
+      "description": "Probe scripts/m11-lichtband-warp-probe.mjs NEU: wertet Warp-Funktion auf 3-cm-Gitter aus, zaehlt Band-Grenz-Paare (Ziel 2934 +/- dokumentierte Toleranz) und max. Sprung je Gitterschritt. JSON nach ~/games/.evidence/m11-render3d-lichtband-warp-stetig/. vitest tests/m11-look-toon-lichtbaender.test.ts als Ist-Stand. Abnahme: JSON mit Ist-Zahlen + Testlauf-Ergebnis in Lane-Doku, Commit.",
+      "column": "review",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T05:21:57Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start, K0 Probe bauen (Warp-Formel, 3-cm-Gitter)."
+        },
+        {
+          "at": "2026-12-02T05:25:12Z",
+          "by": "build",
+          "text": "doing → review: Commit eb65eba. Probe reproducert 2928 Grenz-Paare (Vorgaenger 2934, -0,2%), max Warp-Sprung 0,2833 an 0,33-m-Kante, Level-Anteile identisch, 23/23 Test gruen. Beleg ~/games/.evidence/m11-render3d-lichtband-warp-stetig/k0-base.json"
+        }
+      ],
+      "created": "2026-12-02T05:21:48Z",
+      "updated": "2026-12-02T05:25:12Z"
+    },
+    {
+      "id": 36035,
+      "title": "m11-render3d-lichtband-warp-stetig K1: Fix in lights.ts lfToonPool (zweite stetige Oktave statt Hash-Jitter)",
+      "description": "In src/render3d/lights.ts lfToonPool den lfToonHash(floor(world.xz*3.0))-Jitter durch lfToonNoise(world.xz*1.7+13.7)*0.30 ersetzen; lfToonNoise/lfToonHash bleiben fuer andere Nutzer. Band-Stufen lfToonBand3, Gain, Farben bytegleich. Abnahme: Diff nur Warp-Zeile, tsc rc=0, Grep-Beleg keine tote Funktion, Commit.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T05:25:12Z",
+          "by": "build",
+          "text": "todo → doing: K1 Fix in lfToonPool: zweite stetige Oktave."
+        }
+      ],
+      "created": "2026-12-02T05:21:48Z",
+      "updated": "2026-12-02T05:25:12Z"
+    },
+    {
+      "id": 36036,
+      "title": "m11-render3d-lichtband-warp-stetig K2: Nachweis Grenz-Paare -20% + Stetigkeits-Test",
+      "description": "Probe erneut: Grenz-Paare <= 2347 (-20% gegen 2934) und max. Sprung je Gitterschritt unter Hash-Amplitude; zweite Differenz unter gepinntem Grenzwert. Neuer Test tests/m11-render3d-lichtband-warp.test.ts: (a) kein lfToonHash(floor(...)) im Warp, (b) Stetigkeitsschranke, (c) Band-Stufen/Gain unveraendert. Abnahme: Probe-JSON vorher/nachher + Test gruen, Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T05:21:48Z",
+      "updated": "2026-12-02T05:21:48Z"
+    },
+    {
+      "id": 36037,
+      "title": "m11-render3d-lichtband-warp-stetig K3: Sicht-Abnahme Ring-Crop vorher/nachher + art-director >=4/5",
+      "description": "Entry-Screenshot Ring-Bereich vorher/nachher, gleiche Kamera/Seed, shots/abnahme/m11-lichtband-warp-*, 4x-Nearest-Crop am Band-Ring, art-director-Urteil >=4/5 'Bogen laeuft ohne Knick' im Doku-Block, Renderer + 0 JS-Fehler nennen. Abnahme: AD-Urteil + Belegpfade im Doku-Block, Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T05:21:48Z",
+      "updated": "2026-12-02T05:21:48Z"
+    },
+    {
+      "id": 36038,
+      "title": "m11-render3d-lichtband-warp-stetig K4: Suite + Doku + .lane-done",
+      "description": "npx vitest run tests/m11-look-toon-lichtbaender.test.ts tests/m11-render3d-lichtband-warp.test.ts + Gesamtsuite (Zahl), tsc rc=0, build rc=0. docs/lanes/m11-render3d-lichtband-warp-stetig.md mit Vorher/Nachher-Zahlen, .lane-done mit Kernzahlen. Abnahme: alles gruen + Diff nur area + Commit.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T05:21:48Z",
+      "updated": "2026-12-02T05:21:48Z"
     }
   ]
 }
