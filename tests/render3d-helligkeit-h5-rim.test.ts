@@ -44,14 +44,17 @@ describe("K1: gerichteter Saum", () => {
     expect(billboardRimWarmWeight(1, 0, 0, 0, 1)).toBe(0);
   });
 
-  it("warmer Saum ~#c8875a in linear (Toleranz 2/255)", () => {
+  it("warmer Saum ~#e09a5c in linear (AD-Nachbesserung 1, Toleranz 2/255)", () => {
     const [wr, wg, wb] = BILLBOARD_RIM_WARM_COLOR;
     expect(wr).toBeGreaterThan(wg);
     expect(wg).toBeGreaterThan(wb);
-    // #c8875a in linear: 0,586 / 0,247 / 0,101.
-    expect(wr).toBeCloseTo(0.586, 2);
-    expect(wg).toBeCloseTo(0.247, 2);
-    expect(wb).toBeCloseTo(0.101, 2);
+    // Vertragsänderung 2026-12-02 (Lane m11-render3d-h5-warm-saum-treant, K1):
+    // der art-director hat den Warm-Saum als zu dunkel bewertet ("bei 1:1 nicht
+    // als Licht lesbar", Warm/Steel-Luma 1,14) und [0,78/0,33/0,13] verlangt.
+    // Vorher: #c8875a = [0,586/0,247/0,101].
+    expect(wr).toBeCloseTo(0.78, 2);
+    expect(wg).toBeCloseTo(0.33, 2);
+    expect(wb).toBeCloseTo(0.13, 2);
   });
 
   it("Shader nutzt die gerichtete Farbe für den Körper-Saum", () => {

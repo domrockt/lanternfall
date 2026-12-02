@@ -1,0 +1,826 @@
+{
+  "lane": "m11-render3d-h5-warm-saum-treant",
+  "tag": "nachher",
+  "erzeugtAm": "2026-12-02T05:13:02.279Z",
+  "methode": "dist/, ?sim=bind, Kamera game, Frame eingefroren; setInstanceOverride 1 Instanz je Facing am Anker (Laterne+1,9 m); A/B/C/D-Shots; Maske=Diff(A,B); Saum=Randpixel >= bodyMed+3/255; Lichtseite=projizierte Laterne.",
+  "rimMin": 3,
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "jsErrors": [],
+  "resos": {
+    "640x360": {
+      "entry": "http://127.0.0.1:8827/render3d/index.html?sim=bind",
+      "viewport": "640x360",
+      "drawCalls": 35,
+      "klassen": {
+        "treant": {
+          "type": 22,
+          "block": 7,
+          "quadM": 2.514,
+          "perFacing": {
+            "0": {
+              "pixel": 319,
+              "bodyMed": 25.22,
+              "ringMed": 63.097,
+              "rimLight": 18,
+              "rimShadow": 13,
+              "shadowShare": 0.419,
+              "dLumaLight": 19.721,
+              "warmRB": 32.778,
+              "chroma": 0.141,
+              "rimWidthPx": 1.389,
+              "frameDiff": 0
+            },
+            "1": {
+              "pixel": 388,
+              "bodyMed": 18.877,
+              "ringMed": 63.097,
+              "rimLight": 19,
+              "rimShadow": 15,
+              "shadowShare": 0.441,
+              "dLumaLight": 22.251,
+              "warmRB": 17.684,
+              "chroma": 0.091,
+              "rimWidthPx": 1.842,
+              "frameDiff": 0
+            },
+            "2": {
+              "pixel": 387,
+              "bodyMed": 18.089,
+              "ringMed": 63.309,
+              "rimLight": 37,
+              "rimShadow": 12,
+              "shadowShare": 0.245,
+              "dLumaLight": 14.936,
+              "warmRB": 35.135,
+              "chroma": 0.147,
+              "rimWidthPx": 1.919,
+              "frameDiff": 0
+            },
+            "3": {
+              "pixel": 396,
+              "bodyMed": 17.877,
+              "ringMed": 63.097,
+              "rimLight": 27,
+              "rimShadow": 0,
+              "shadowShare": 0,
+              "dLumaLight": 21.451,
+              "warmRB": 31.519,
+              "chroma": 0.132,
+              "rimWidthPx": 3.667,
+              "frameDiff": 0
+            },
+            "4": {
+              "pixel": 361,
+              "bodyMed": 17.949,
+              "ringMed": 63.237,
+              "rimLight": 42,
+              "rimShadow": 33,
+              "shadowShare": 0.44,
+              "dLumaLight": 15.569,
+              "warmRB": 44.643,
+              "chroma": 0.181,
+              "rimWidthPx": 2.762,
+              "frameDiff": 0
+            },
+            "5": {
+              "pixel": 405,
+              "bodyMed": 17.877,
+              "ringMed": 63.097,
+              "rimLight": 31,
+              "rimShadow": 0,
+              "shadowShare": 0,
+              "dLumaLight": 23.917,
+              "warmRB": 26.226,
+              "chroma": 0.119,
+              "rimWidthPx": 3.387,
+              "frameDiff": 0
+            },
+            "6": {
+              "pixel": 323,
+              "bodyMed": 17.877,
+              "ringMed": 63.097,
+              "rimLight": 22,
+              "rimShadow": 30,
+              "shadowShare": 0.577,
+              "dLumaLight": 16.283,
+              "warmRB": 28.045,
+              "chroma": 0.125,
+              "rimWidthPx": 1.545,
+              "frameDiff": 0
+            },
+            "7": {
+              "pixel": 400,
+              "bodyMed": 18.877,
+              "ringMed": 63.097,
+              "rimLight": 21,
+              "rimShadow": 15,
+              "shadowShare": 0.417,
+              "dLumaLight": 26.505,
+              "warmRB": 10.952,
+              "chroma": 0.072,
+              "rimWidthPx": 1.238,
+              "frameDiff": 0
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 21.451,
+            "warmRBMedian": 31.519,
+            "chromaMedian": 0.132,
+            "rimWidthPxMedian": 1.919,
+            "frameDiffMedian": 0,
+            "shadowShareTotal": 0.3522,
+            "rimPixelsLight": 217,
+            "rimPixelsShadow": 118
+          }
+        },
+        "crow": {
+          "type": 3,
+          "block": 26,
+          "quadM": 1.018,
+          "perFacing": {
+            "0": {
+              "pixel": 58,
+              "bodyMed": 59.39,
+              "ringMed": 64.097,
+              "rimLight": 5,
+              "rimShadow": 9,
+              "shadowShare": 0.643,
+              "dLumaLight": 22.448,
+              "warmRB": -36,
+              "chroma": 0.141,
+              "rimWidthPx": 1.8,
+              "frameDiff": 0
+            },
+            "1": {
+              "pixel": 76,
+              "bodyMed": 69.178,
+              "ringMed": 65.025,
+              "rimLight": 5,
+              "rimShadow": 7,
+              "shadowShare": 0.583,
+              "dLumaLight": 17.284,
+              "warmRB": -29.6,
+              "chroma": 0.116,
+              "rimWidthPx": 1.8,
+              "frameDiff": 0
+            },
+            "2": {
+              "pixel": 87,
+              "bodyMed": 71.314,
+              "ringMed": 64.097,
+              "rimLight": 0,
+              "rimShadow": 8,
+              "shadowShare": 1,
+              "dLumaLight": 0,
+              "warmRB": null,
+              "chroma": null,
+              "rimWidthPx": null,
+              "frameDiff": 0
+            },
+            "3": {
+              "pixel": 73,
+              "bodyMed": 68.531,
+              "ringMed": 64.097,
+              "rimLight": 9,
+              "rimShadow": 3,
+              "shadowShare": 0.25,
+              "dLumaLight": 15.377,
+              "warmRB": -31.778,
+              "chroma": 0.125,
+              "rimWidthPx": 2.444,
+              "frameDiff": 0
+            },
+            "4": {
+              "pixel": 58,
+              "bodyMed": 60.246,
+              "ringMed": 64.309,
+              "rimLight": 14,
+              "rimShadow": 2,
+              "shadowShare": 0.125,
+              "dLumaLight": 18.269,
+              "warmRB": -32,
+              "chroma": 0.125,
+              "rimWidthPx": 3.357,
+              "frameDiff": 0
+            },
+            "5": {
+              "pixel": 73,
+              "bodyMed": 68.531,
+              "ringMed": 64.097,
+              "rimLight": 9,
+              "rimShadow": 3,
+              "shadowShare": 0.25,
+              "dLumaLight": 15.377,
+              "warmRB": -31.778,
+              "chroma": 0.125,
+              "rimWidthPx": 2.444,
+              "frameDiff": 0
+            },
+            "6": {
+              "pixel": 91,
+              "bodyMed": 71.458,
+              "ringMed": 64.097,
+              "rimLight": 9,
+              "rimShadow": 0,
+              "shadowShare": 0,
+              "dLumaLight": 16.427,
+              "warmRB": -32.111,
+              "chroma": 0.126,
+              "rimWidthPx": 4,
+              "frameDiff": 0
+            },
+            "7": {
+              "pixel": 76,
+              "bodyMed": 69.178,
+              "ringMed": 65.025,
+              "rimLight": 5,
+              "rimShadow": 7,
+              "shadowShare": 0.583,
+              "dLumaLight": 17.284,
+              "warmRB": -29.6,
+              "chroma": 0.116,
+              "rimWidthPx": 1.8,
+              "frameDiff": 0
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 17.284,
+            "warmRBMedian": -31.778,
+            "chromaMedian": 0.125,
+            "rimWidthPxMedian": 2.444,
+            "frameDiffMedian": 0,
+            "shadowShareTotal": 0.4105,
+            "rimPixelsLight": 56,
+            "rimPixelsShadow": 39
+          }
+        },
+        "bogzombie": {
+          "type": 4,
+          "block": 13,
+          "quadM": 1.287,
+          "perFacing": {
+            "0": {
+              "pixel": 160,
+              "bodyMed": 70.197,
+              "ringMed": 64.025,
+              "rimLight": 17,
+              "rimShadow": 1,
+              "shadowShare": 0.056,
+              "dLumaLight": 23.576,
+              "warmRB": 27,
+              "chroma": 0.106,
+              "rimWidthPx": 1.353,
+              "frameDiff": 0
+            },
+            "1": {
+              "pixel": 143,
+              "bodyMed": 57.844,
+              "ringMed": 63.74,
+              "rimLight": 10,
+              "rimShadow": 21,
+              "shadowShare": 0.677,
+              "dLumaLight": 13.303,
+              "warmRB": 17.5,
+              "chroma": 0.069,
+              "rimWidthPx": 3.7,
+              "frameDiff": 0
+            },
+            "2": {
+              "pixel": 164,
+              "bodyMed": 70.409,
+              "ringMed": 64.025,
+              "rimLight": 4,
+              "rimShadow": 2,
+              "shadowShare": 0.333,
+              "dLumaLight": 10.192,
+              "warmRB": 22.25,
+              "chroma": 0.087,
+              "rimWidthPx": 2,
+              "frameDiff": 0
+            },
+            "3": {
+              "pixel": 162,
+              "bodyMed": 58.844,
+              "ringMed": 64.097,
+              "rimLight": 23,
+              "rimShadow": 4,
+              "shadowShare": 0.148,
+              "dLumaLight": 17.93,
+              "warmRB": 20.435,
+              "chroma": 0.08,
+              "rimWidthPx": 3.957,
+              "frameDiff": 0
+            },
+            "4": {
+              "pixel": 187,
+              "bodyMed": 70.912,
+              "ringMed": 64.025,
+              "rimLight": 9,
+              "rimShadow": 5,
+              "shadowShare": 0.357,
+              "dLumaLight": 14.054,
+              "warmRB": 24.111,
+              "chroma": 0.095,
+              "rimWidthPx": 3.667,
+              "frameDiff": 0
+            },
+            "5": {
+              "pixel": 162,
+              "bodyMed": 58.844,
+              "ringMed": 64.097,
+              "rimLight": 23,
+              "rimShadow": 4,
+              "shadowShare": 0.148,
+              "dLumaLight": 17.93,
+              "warmRB": 20.435,
+              "chroma": 0.08,
+              "rimWidthPx": 3.957,
+              "frameDiff": 0
+            },
+            "6": {
+              "pixel": 152,
+              "bodyMed": 70.912,
+              "ringMed": 64.025,
+              "rimLight": 12,
+              "rimShadow": 0,
+              "shadowShare": 0,
+              "dLumaLight": 9.094,
+              "warmRB": 21.917,
+              "chroma": 0.086,
+              "rimWidthPx": 2.5,
+              "frameDiff": 0
+            },
+            "7": {
+              "pixel": 142,
+              "bodyMed": 57.844,
+              "ringMed": 63.812,
+              "rimLight": 10,
+              "rimShadow": 18,
+              "shadowShare": 0.643,
+              "dLumaLight": 13.303,
+              "warmRB": 17.5,
+              "chroma": 0.069,
+              "rimWidthPx": 3.6,
+              "frameDiff": 0
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 14.054,
+            "warmRBMedian": 21.917,
+            "chromaMedian": 0.086,
+            "rimWidthPxMedian": 3.667,
+            "frameDiffMedian": 0,
+            "shadowShareTotal": 0.3374,
+            "rimPixelsLight": 108,
+            "rimPixelsShadow": 55
+          }
+        }
+      }
+    },
+    "1280x720": {
+      "entry": "http://127.0.0.1:8828/render3d/index.html?res=host&sim=bind",
+      "viewport": "1280x720",
+      "drawCalls": 33,
+      "klassen": {
+        "treant": {
+          "type": 22,
+          "block": 7,
+          "quadM": 2.514,
+          "perFacing": {
+            "0": {
+              "pixel": 1688,
+              "bodyMed": 24.22,
+              "ringMed": 63.097,
+              "rimLight": 102,
+              "rimShadow": 43,
+              "shadowShare": 0.297,
+              "dLumaLight": 27.726,
+              "warmRB": 29.853,
+              "chroma": 0.139,
+              "rimWidthPx": 1.892,
+              "frameDiff": 0
+            },
+            "1": {
+              "pixel": 1857,
+              "bodyMed": 18.302,
+              "ringMed": 63.309,
+              "rimLight": 93,
+              "rimShadow": 45,
+              "shadowShare": 0.326,
+              "dLumaLight": 30.834,
+              "warmRB": 19.817,
+              "chroma": 0.105,
+              "rimWidthPx": 2.022,
+              "frameDiff": 0
+            },
+            "2": {
+              "pixel": 2074,
+              "bodyMed": 18.089,
+              "ringMed": 63.309,
+              "rimLight": 161,
+              "rimShadow": 60,
+              "shadowShare": 0.271,
+              "dLumaLight": 32.266,
+              "warmRB": 26.59,
+              "chroma": 0.132,
+              "rimWidthPx": 2.547,
+              "frameDiff": 0
+            },
+            "3": {
+              "pixel": 1907,
+              "bodyMed": 17.877,
+              "ringMed": 63.237,
+              "rimLight": 113,
+              "rimShadow": 36,
+              "shadowShare": 0.242,
+              "dLumaLight": 33.998,
+              "warmRB": 22.265,
+              "chroma": 0.12,
+              "rimWidthPx": 2.85,
+              "frameDiff": 0
+            },
+            "4": {
+              "pixel": 2034,
+              "bodyMed": 18.949,
+              "ringMed": 63.309,
+              "rimLight": 176,
+              "rimShadow": 79,
+              "shadowShare": 0.31,
+              "dLumaLight": 33.987,
+              "warmRB": 23.148,
+              "chroma": 0.134,
+              "rimWidthPx": 2.744,
+              "frameDiff": 0
+            },
+            "5": {
+              "pixel": 1907,
+              "bodyMed": 17.877,
+              "ringMed": 63.237,
+              "rimLight": 120,
+              "rimShadow": 0,
+              "shadowShare": 0,
+              "dLumaLight": 35.987,
+              "warmRB": 12.15,
+              "chroma": 0.108,
+              "rimWidthPx": 2.858,
+              "frameDiff": 0
+            },
+            "6": {
+              "pixel": 1692,
+              "bodyMed": 17.877,
+              "ringMed": 63.097,
+              "rimLight": 116,
+              "rimShadow": 56,
+              "shadowShare": 0.326,
+              "dLumaLight": 33.042,
+              "warmRB": 16.681,
+              "chroma": 0.107,
+              "rimWidthPx": 2.216,
+              "frameDiff": 0
+            },
+            "7": {
+              "pixel": 1897,
+              "bodyMed": 18.302,
+              "ringMed": 63.309,
+              "rimLight": 105,
+              "rimShadow": 44,
+              "shadowShare": 0.295,
+              "dLumaLight": 34.846,
+              "warmRB": 7.152,
+              "chroma": 0.088,
+              "rimWidthPx": 2.343,
+              "frameDiff": 0
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 33.987,
+            "warmRBMedian": 22.265,
+            "chromaMedian": 0.12,
+            "rimWidthPxMedian": 2.547,
+            "frameDiffMedian": 0,
+            "shadowShareTotal": 0.2691,
+            "rimPixelsLight": 986,
+            "rimPixelsShadow": 363
+          }
+        },
+        "crow": {
+          "type": 3,
+          "block": 26,
+          "quadM": 1.018,
+          "perFacing": {
+            "0": {
+              "pixel": 347,
+              "bodyMed": 57.254,
+              "ringMed": 64.025,
+              "rimLight": 9,
+              "rimShadow": 31,
+              "shadowShare": 0.775,
+              "dLumaLight": 17.743,
+              "warmRB": -33.667,
+              "chroma": 0.132,
+              "rimWidthPx": 2.889,
+              "frameDiff": 0
+            },
+            "1": {
+              "pixel": 405,
+              "bodyMed": 68.318,
+              "ringMed": 64.025,
+              "rimLight": 9,
+              "rimShadow": 29,
+              "shadowShare": 0.763,
+              "dLumaLight": 7.961,
+              "warmRB": -30.778,
+              "chroma": 0.121,
+              "rimWidthPx": 3.778,
+              "frameDiff": 0
+            },
+            "2": {
+              "pixel": 498,
+              "bodyMed": 71.178,
+              "ringMed": 64.097,
+              "rimLight": 1,
+              "rimShadow": 9,
+              "shadowShare": 0.9,
+              "dLumaLight": 10.707,
+              "warmRB": -24,
+              "chroma": 0.094,
+              "rimWidthPx": 1,
+              "frameDiff": 0
+            },
+            "3": {
+              "pixel": 395,
+              "bodyMed": 68.258,
+              "ringMed": 64.025,
+              "rimLight": 35,
+              "rimShadow": 7,
+              "shadowShare": 0.167,
+              "dLumaLight": 13.584,
+              "warmRB": -31.2,
+              "chroma": 0.122,
+              "rimWidthPx": 4,
+              "frameDiff": 0
+            },
+            "4": {
+              "pixel": 346,
+              "bodyMed": 59.182,
+              "ringMed": 64.025,
+              "rimLight": 44,
+              "rimShadow": 5,
+              "shadowShare": 0.102,
+              "dLumaLight": 15.238,
+              "warmRB": -29.205,
+              "chroma": 0.115,
+              "rimWidthPx": 3.773,
+              "frameDiff": 0
+            },
+            "5": {
+              "pixel": 396,
+              "bodyMed": 68.318,
+              "ringMed": 64.025,
+              "rimLight": 35,
+              "rimShadow": 7,
+              "shadowShare": 0.167,
+              "dLumaLight": 13.631,
+              "warmRB": -31.314,
+              "chroma": 0.123,
+              "rimWidthPx": 3.943,
+              "frameDiff": 0
+            },
+            "6": {
+              "pixel": 503,
+              "bodyMed": 71.242,
+              "ringMed": 64.097,
+              "rimLight": 16,
+              "rimShadow": 1,
+              "shadowShare": 0.059,
+              "dLumaLight": 11.871,
+              "warmRB": -28.625,
+              "chroma": 0.112,
+              "rimWidthPx": 3.875,
+              "frameDiff": 0
+            },
+            "7": {
+              "pixel": 404,
+              "bodyMed": 68.318,
+              "ringMed": 64.025,
+              "rimLight": 8,
+              "rimShadow": 29,
+              "shadowShare": 0.784,
+              "dLumaLight": 7.358,
+              "warmRB": -30.25,
+              "chroma": 0.119,
+              "rimWidthPx": 4,
+              "frameDiff": 0
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 13.584,
+            "warmRBMedian": -30.25,
+            "chromaMedian": 0.121,
+            "rimWidthPxMedian": 3.875,
+            "frameDiffMedian": 0,
+            "shadowShareTotal": 0.4291,
+            "rimPixelsLight": 157,
+            "rimPixelsShadow": 118
+          }
+        },
+        "bogzombie": {
+          "type": 4,
+          "block": 13,
+          "quadM": 1.287,
+          "perFacing": {
+            "0": {
+              "pixel": 993,
+              "bodyMed": 68.984,
+              "ringMed": 64.097,
+              "rimLight": 42,
+              "rimShadow": 4,
+              "shadowShare": 0.087,
+              "dLumaLight": 14.185,
+              "warmRB": 22.905,
+              "chroma": 0.09,
+              "rimWidthPx": 2.024,
+              "frameDiff": 0
+            },
+            "1": {
+              "pixel": 742,
+              "bodyMed": 66.269,
+              "ringMed": 64.097,
+              "rimLight": 18,
+              "rimShadow": 37,
+              "shadowShare": 0.673,
+              "dLumaLight": 4.935,
+              "warmRB": 17.667,
+              "chroma": 0.069,
+              "rimWidthPx": 3.667,
+              "frameDiff": 0
+            },
+            "2": {
+              "pixel": 903,
+              "bodyMed": 68.984,
+              "ringMed": 64.237,
+              "rimLight": 13,
+              "rimShadow": 11,
+              "shadowShare": 0.458,
+              "dLumaLight": 6.061,
+              "warmRB": 19.692,
+              "chroma": 0.077,
+              "rimWidthPx": 2.769,
+              "frameDiff": 0
+            },
+            "3": {
+              "pixel": 822,
+              "bodyMed": 59.844,
+              "ringMed": 64.097,
+              "rimLight": 56,
+              "rimShadow": 7,
+              "shadowShare": 0.111,
+              "dLumaLight": 19.467,
+              "warmRB": 22.179,
+              "chroma": 0.087,
+              "rimWidthPx": 4.518,
+              "frameDiff": 0
+            },
+            "4": {
+              "pixel": 978,
+              "bodyMed": 69.912,
+              "ringMed": 64.025,
+              "rimLight": 72,
+              "rimShadow": 12,
+              "shadowShare": 0.143,
+              "dLumaLight": 11.294,
+              "warmRB": 22.153,
+              "chroma": 0.087,
+              "rimWidthPx": 3.097,
+              "frameDiff": 0
+            },
+            "5": {
+              "pixel": 819,
+              "bodyMed": 59.844,
+              "ringMed": 64.097,
+              "rimLight": 56,
+              "rimShadow": 6,
+              "shadowShare": 0.097,
+              "dLumaLight": 19.47,
+              "warmRB": 22.304,
+              "chroma": 0.087,
+              "rimWidthPx": 4.518,
+              "frameDiff": 0
+            },
+            "6": {
+              "pixel": 878,
+              "bodyMed": 69.912,
+              "ringMed": 64.097,
+              "rimLight": 55,
+              "rimShadow": 3,
+              "shadowShare": 0.052,
+              "dLumaLight": 9.139,
+              "warmRB": 21.764,
+              "chroma": 0.085,
+              "rimWidthPx": 3.691,
+              "frameDiff": 0
+            },
+            "7": {
+              "pixel": 736,
+              "bodyMed": 60.844,
+              "ringMed": 64.097,
+              "rimLight": 20,
+              "rimShadow": 61,
+              "shadowShare": 0.753,
+              "dLumaLight": 10.145,
+              "warmRB": 17.6,
+              "chroma": 0.069,
+              "rimWidthPx": 4.15,
+              "frameDiff": 0
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 11.294,
+            "warmRBMedian": 22.153,
+            "chromaMedian": 0.087,
+            "rimWidthPxMedian": 3.691,
+            "frameDiffMedian": 0,
+            "shadowShareTotal": 0.2981,
+            "rimPixelsLight": 332,
+            "rimPixelsShadow": 141
+          }
+        }
+      }
+    }
+  },
+  "bogen": null,
+  "gates": [
+    {
+      "gate": "treant 1280 dLumaLight +30 %",
+      "vorher": 23.049,
+      "deltaPct": null,
+      "pass": false
+    },
+    {
+      "gate": "treant 640 dLumaLight +30 %",
+      "ist": 21.451,
+      "vorher": 18.012,
+      "deltaPct": 19.1,
+      "pass": false
+    },
+    {
+      "gate": "crow 640x360 dLuma <=1 gegen K0",
+      "ist": 17.284,
+      "vorher": 17.598,
+      "delta": -0.314,
+      "pass": true
+    },
+    {
+      "gate": "bogzombie 640x360 dLuma <=1 gegen K0",
+      "ist": 14.054,
+      "vorher": 12.931,
+      "delta": 1.123,
+      "pass": false
+    },
+    {
+      "gate": "treant 640x360 Schatten-Saum <=10 %",
+      "ist": 0.3522,
+      "pass": false
+    },
+    {
+      "gate": "treant 640x360 2-Frame-Diff <= K0+0,2",
+      "ist": 0,
+      "vorher": 0,
+      "pass": true
+    },
+    {
+      "gate": "crow 640x360 Schatten-Saum <=10 %",
+      "ist": 0.4105,
+      "pass": false
+    },
+    {
+      "gate": "crow 640x360 2-Frame-Diff <= K0+0,2",
+      "ist": 0,
+      "vorher": 0,
+      "pass": true
+    },
+    {
+      "gate": "bogzombie 640x360 Schatten-Saum <=10 %",
+      "ist": 0.3374,
+      "pass": false
+    },
+    {
+      "gate": "bogzombie 640x360 2-Frame-Diff <= K0+0,2",
+      "ist": 0,
+      "vorher": 0,
+      "pass": true
+    },
+    {
+      "gate": "renderer Intel-Mesa (kein SwiftShader)",
+      "ist": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "pass": true
+    },
+    {
+      "gate": "0 JS-Fehler",
+      "ist": 0,
+      "pass": true
+    }
+  ],
+  "gegen": "vorher"
+}

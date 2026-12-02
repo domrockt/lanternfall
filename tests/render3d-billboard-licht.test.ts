@@ -63,8 +63,10 @@ describe("billboard-licht: kühles Rand-Rim nur außerhalb des Laternen-Radius",
     // Shader: 3 Toon-Stufen hart gepinnt + Rim nur via rimF am Lichtrand.
     expect(BILLBOARD_FRAG).toContain("floor(light * 3.0 + 0.5) / 3.0");
     expect(BILLBOARD_FRAG).toContain(`smoothstep(${BILLBOARD_LANTERN_RADIUS}`);
-    // Rim-Zusatz nutzt die kühle Farbe und bleibt klein (0.12).
-    expect(BILLBOARD_FRAG).toContain("* 0.12;");
+    // Rim-Zusatz nutzt die kühle Farbe und bleibt klein (0.12). Seit der Lane
+    // m11-render3d-h5-warm-saum-treant (K2) hängt der Term zusätzlich an der
+    // Richtungsmaske lfRimMask; die Stärke 0,12 ist unverändert.
+    expect(BILLBOARD_FRAG).toContain("* 0.12 * lfRimMask;");
     expect(BILLBOARD_FRAG).not.toContain("12.0"); // alter 12-m-Falloff weg
   });
 });
