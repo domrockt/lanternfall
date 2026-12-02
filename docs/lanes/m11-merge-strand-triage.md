@@ -188,3 +188,37 @@ sind unabhaengig (Scripts/Tests ohne Beruehrung von `src/render3d/*`).
    Karten sind nicht Teil dieser Triage (fremde/verwaiste Karten werden nicht angefasst).
 4. `m11-render3d-fx-nearest-und-review-fix` nennt selbst eine offene Abnahme (Effekt +12,4 %
    statt ≥ 15 %). Falls das Ziel weiter gilt: eigene Karte, nicht dieser Merge-Strand.
+
+## Anhang A — Rohbelege (K0-Rerun moeglich)
+
+Alle Zahlen sind mit den Kommandos aus "Methode" gegen `main` = `ef37a601c` erzeugt. Die
+Test-Merge-Baeume (erste Zeile der `git merge-tree --write-tree`-Ausgabe, nur zur Nachpruefung;
+die Baeume enthalten die Konfliktmarker und sind nicht gemergt):
+
+| Branch | merge-tree rc | Baum |
+|---|---|---|
+| m11-render3d-entry-hud | 1 (nur board.json/.lane-done) | `8907c730c1e45f8507240a5c5aa01de7e9e931c6` |
+| m11-render3d-fx-nearest-und-review-fix | 1 (Test-Konflikt) | `edab0190665da0d97b5f56e6103befe572657989` |
+| m11-render3d-levelup-wahl-echt | 1 (main.ts-Konflikt) | `6761911ce283381c70a330b902680cf4b23ced0c` |
+| m11-render3d-fx-licht-ssot | 1 (Test-Konflikt) | `ae53a6d2b370b2da3d57b2b44555ca924fb04c1b` |
+| m11-render3d-billboard-kanten | 0 | `6ace878717a3629f3bb0e4241f5e3dcdc9c797dc` |
+| m11-pickups-recipes | 1 (nur .lane-done) | `551c9b68ce0a4a77b20554d349f4a2ee72eebace` |
+| m11-world-biome | 0 | `6ace878717a3629f3bb0e4241f5e3dcdc9c797dc` |
+| m11-render3d-simsource-debug-spawn | 1 (nur board.json/.lane-done) | `4215c48569f96ad7cda381a3166acb6b90ae4d00` |
+| m10-balance-damp-test | 1 (shots-JSON) | `c1fef22f1e5d742a2d0f298496e8c519ad95de69` |
+| m10-evo-fx-form-polish | 1 (Fixture-Konflikt) | `baedd8454e68f1d889aa81d992c267579565f0d8` |
+| m10-fx-overdraw-cap | 0 | `d56a8b26d8a9d5c1a175dd31db0e5094b5514346` |
+| m10-gfxinfo-parser-lib | 1 (nur board.json) | `15ffb4f2af7d182602d0db54e90c4e169f817444` |
+| m10-quality-stacked-smoke | 1 (shots-JSON) | `730deed82bcb342016655ca3653e1c83e67a31e3` |
+| m10-run-cpu-budget | 1 (shots-JSON) | `1b4f22877bf86d8aacc87c36b3df16bc157c7502` |
+| m10-chest-panel-ui | 1 (nur board.json) | `f8ad122fdd474ca4c32fc2fd8f5c3400365701fe` |
+| m10-menu-art-crisp | 1 (nur board.json) | `6d27662e248df9d931b0a89f7911e3f40eb92d85` |
+| m10-palette-guard-evo | 1 (nur board.json) | `673fdb45a6458c14c5972986e2c6cea0da1c4751` |
+| m11-assets-zellframing-top6 | 1 (nur board.json) | `9a0098bff245a41a0811065079211b2107a7a295` |
+
+Zusatzpruefungen (jeweils ein Befehl, Ergebnis im Text der Begruendungen):
+`git merge-base --is-ancestor d381bad main` rc=0 · `git merge-base --is-ancestor fdede49 main`
+rc=0 (fx-overdraw-Fix auf main) · `git ls-tree -r --name-only main -- assets/recipes/pickups`
+→ 3 Rezepte · `git log --oneline -2 main -S "export function terrainHeight" -- src/render3d/terrain.ts`
+→ `a8f487749` · `npx vitest run tests/render3d-billboard-kanten.test.ts tests/render3d-levelup-wahl-echt.test.ts`
+→ 2 Dateien / 25 Tests PASS (main-Stand).

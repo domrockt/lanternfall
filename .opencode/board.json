@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35240,
+  "next": 35303,
   "cards": [
     {
       "id": 1,
@@ -57855,6 +57855,39 @@
       "notes": [],
       "created": "2026-12-02T02:24:30Z",
       "updated": "2026-12-02T02:24:30Z"
+    },
+    {
+      "id": 35300,
+      "title": "m11-merge-strand-triage K0: Ist-Tabelle 18 Lane-Branches",
+      "description": "Lane m11-merge-strand-triage (Owner: coder). Fuer alle 18 im Briefing genannten Branches eine Zeile in docs/lanes/m11-merge-strand-triage.md: letzter Commit (Hash+Datum), Produktdateien (numstat ohne .opencode/board.json/.lane-done), erste 3 Zeilen .lane-done, FAIL/REDUNDANT/verworfen-Flag, Konfliktlage (git merge-tree, lesend), Klassifikation MERGE|UEBERHOLT|PRUEFEN mit Begruendung. Akzeptanz: 18 Zeilen vorhanden, jede mit Beleg (Hash/Datei), Summenzeile stimmt.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-12-02T03:18:35Z",
+      "updated": "2026-12-02T03:18:35Z"
+    },
+    {
+      "id": 35301,
+      "title": "m11-merge-strand-triage K1: Merge-Briefings fuer MERGE-Kandidaten",
+      "description": "Lane m11-merge-strand-triage (Owner: coder). Fuer jeden MERGE-Kandidaten aus K0 einen kopierbaren Briefing-Block in .dispatch/requests.md, Abschnitt 'Merge-Briefings aus m11-merge-strand-triage': Kopf id: merge-<branch>-r2, mode: main, priority: 7, area: alle Dateien aus git diff --name-only main...<branch> ohne .lane-done, plus Standard-Merge-Prozedur. Kein fastpath-Header. Akzeptanz: je MERGE-Kandidat ein Block, Dateilisten per Kommando erzeugt (nicht abgetippt), Zaehler K1 == MERGE-Zaehler K0.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T03:18:35Z",
+      "updated": "2026-12-02T03:18:35Z"
+    },
+    {
+      "id": 35302,
+      "title": "m11-merge-strand-triage K2: Abschluss Doku+Commit+lane-done",
+      "description": "Lane m11-merge-strand-triage (Owner: coder). Doku mit Zaehlern (MERGE/UEBERHOLT/PRUEFEN), Tabelle, Commit, .lane-done. Keine Merges, keine Produktdateien geaendert. Akzeptanz: git show --stat des Lane-Commits beruehrt nur docs/lanes/m11-merge-strand-triage.md, .dispatch/requests.md, .opencode/board.json, .lane-done; Zaehler in Doku == Tabellenzeilen.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T03:30:58Z",
+          "by": "build",
+          "text": "todo → doing: K2 laeuft: Zaehler/offene Punkte in Doku, .lane-done, Commit."
+        }
+      ],
+      "created": "2026-12-02T03:18:35Z",
+      "updated": "2026-12-02T03:30:58Z"
     }
   ]
 }
