@@ -111,15 +111,26 @@ describe("FX-Sprite-Atlas: Sampling-Filter (K1)", () => {
     // Boden-Ebene: Alpha-Test statt additivem Bloom, gleiche Tiefenregel.
     expect((groundMeshes[0].material as THREE.ShaderMaterial).blending).toBe(THREE.NormalBlending);
     expect((groundMeshes[1].material as THREE.ShaderMaterial).blending).toBe(THREE.AdditiveBlending);
-    for (const mesh of billboardMeshes) {
-      const mat = mesh.material as THREE.ShaderMaterial;
-      expect(mat.blending).toBe(THREE.AdditiveBlending);
-      expect(mat.transparent).toBe(true);
-      expect(mat.depthWrite).toBe(false);
-      expect(mesh.renderOrder).toBe(10);
-    }
+    // Vertragsaenderung (Lane m11-render3d-vfx-trefferblitz-premult K1,
+    // begruendet im Commit): das QUAD-Mesh ist jetzt PREMULTIPLIED
+    // (blendSrc=ONE, blendDst=ONE_MINUS_SRC_ALPHA), damit der Ink-Rand des
+    // Trefferblitzes auf hellen Koerpern abdunkeln kann. Es gibt fuer alle
+    // bisherigen Pfade Shader-Alpha 0 aus -> numerisch identisch zum alten
+    // AdditiveBlending. Das RING-Mesh (Bodenring) bleibt additiv.
+    const [quadMesh, ringMesh] = billboardMeshes;
+    const ringMat = ringMesh.material as THREE.ShaderMaterial;
+    expect(ringMat.blending).toBe(THREE.AdditiveBlending);
+    expect(ringMat.transparent).toBe(true);
+    expect(ringMat.depthWrite).toBe(false);
+    expect(ringMesh.renderOrder).toBe(10);
+    const quadMat = quadMesh.material as THREE.ShaderMaterial;
+    expect(quadMat.blending).toBe(THREE.CustomBlending);
+    expect(quadMat.blendSrc).toBe(THREE.OneFactor);
+    expect(quadMat.blendDst).toBe(THREE.OneMinusSrcAlphaFactor);
+    expect(quadMat.transparent).toBe(true);
+    expect(quadMat.depthWrite).toBe(false);
+    expect(quadMesh.renderOrder).toBe(10);
     // Atlas-Textur wird erst bei `ready` in den Shader gebunden (K2-Pfad).
-    const quadMat = meshes[0].material as THREE.ShaderMaterial;
     expect(quadMat.uniforms.uAtlas).toBeDefined();
   });
 });

@@ -167,3 +167,45 @@ nur `instanceCount` und Material-State ändern sich.
 `calls`-Spalte (2 Edits, danach schreibgeschützt — Supervisor-Steer
 befolgt). Belege: `~/games/.evidence/m11-render3d-vfx-trefferblitz/
 m11-vfx-trefferblitz-premult-k2b.json` + `crop-premult-k2b-*.png`.
+
+## K3 — Regressions-A/B normaler Quads + AD
+
+### A/B „normale Quads bleiben additiv" (gleicher Frame, eigene Szene)
+
+Werkzeug `~/tmp/m11-render3d-vfx-trefferblitz-premult/normalquad-ab.mjs`
+(kein Repo-Deliverable): frische Seite je Fall, Sim eingefroren, 2,5 s
+beruhigt, dann A (ohne FX) → DEATH+CHEST über `fx.ring.pushDeath/pushChest`
+→ B (mit FX) → C (2,5 s später, TTL weg). Ganz-Frame-Delta (1280x720,
+243 000+ Pixel, Schwelle ±20 Luma):
+
+| Fall | dunkle Pixel (Δ ≤ -20) | helle Pixel (Δ ≥ +20) | max Δ hell |
+|---|---|---|---|
+| Tod + Truhe (normale Quads) | **0,000 %** | 0,222 % | +66 |
+| Tod + Truhe, Gegenrichtung (C→B) | 0,000 % | 0,222 % | +66 |
+| HIT-Blitz (Kontrolle) | 0,000 %* | 0,034 % | +39 |
+
+\* Der Blitz-Rand ist im GANZEN Frame zu klein für die 0,000-%-Auflösung
+(0,11…4,7 % eines 56×56-Crops = 3…150 Pixel; im 921 600-Pixel-Frame
+gerundet 0). Die Blitz-Kontrolle steht deshalb in der Crop-Messung aus K2
+(0,11…4,72 % dunkle Pixel, min Δ -113) — dieselbe Methode, gleiche Szene.
+
+**Befund:** der normale Quad-Pfad (Tod, Truhe, Waffen-VFX) dunkelt NIRGENDS
+ab (0,000 % über die ganze Frame-Fläche) und ist sichtbar additiv
+(+0,222 % helle Pixel, Bild `…-regression-tod-truhe.png`). Ein
+Premultiplied-Leak (Alpha ≠ 0 im Normalpfad) würde als schwarzes Quad-
+Rechteck auffallen (~0,4 % dunkle Pixel) — er tritt nicht auf.
+
+**Grenze der Aussage (ehrlich):** ein Cross-Build-Pixelvergleich ist mit
+diesem Aufbau nicht möglich (die Szene hängt an der Wanduhr; AE zwischen
+zwei Läufen DESSELBEN Builds = 47,5 %, also ist jeder Cross-Build-AE-Wert
+bedeutungslos). Die Gleichheit „premult mit a=0 == additiv" ist deshalb
+(a) algebraisch exakt und per Unit-Test gepinnt und (b) durch den
+Invarianten-Test oben belegt: keine Abdunklung im Normalpfad bei aktivem
+Blitz-Pfad im selben Renderer.
+
+### AD-Anfrage R6
+
+Kontaktbogen (6 Waffen × R5/R6/F3), same-scene-Paare, Near-White-6x-Crop,
+6x-Horden-Crop und Regressionsbild liegen als `shots/abnahme/
+m11-vfx-trefferblitz-premult-*.png`; das Urteil steht in
+`~/games/.evidence/m11-render3d-vfx-trefferblitz/ad-urteil-r6.md`.
