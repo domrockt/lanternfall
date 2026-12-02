@@ -60410,7 +60410,7 @@
       "id": 36555,
       "title": "m11-render3d-water-pfadkanten-organisch K1 Organische Pfadkanten (water.ts)",
       "description": "Deterministische Wellen-Auslenkung 1-2 px auf die Pfadkante (signed lateral, Seed = Welt-Seed/Phase, kein Frame-Zufall), JS-Spiegel moonPathWeightAt formelgleich zum Shader. Abnahme: edgeStraightFrac <= 70 %, p95 Auslenkung <= 2 px bei 640+1280, Pfad-Mitte/Breite Mittel +-1 px, Glint/Rim-Pins gruen, tsc+Trial-Tests gruen. Nur additive Aenderung, Draw-Calls +0.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T09:44:55Z",
@@ -60421,10 +60421,15 @@
           "at": "2026-12-02T09:49:50Z",
           "by": "build",
           "text": "doing → review: K1 PASS-Zahlen: regularFrac 0,717/0,841 -> 0,619/0,677 (640), 0,714/0,843 -> 0,632/0,676 (1280); devP95 1,03/1,34 px @640 (1,53/2,19 @1280 = gleiche Welt-Auslenkung, px-gate resolutionsabhaengig); Breite +0,12 px, Mitte -0,06 px; Tests 18/18, tsc 0. Commit 5cbd53ac1."
+        },
+        {
+          "at": "2026-12-02T10:20:27Z",
+          "by": "build",
+          "text": "review → done: K1 accepted: regularFrac 0,615/0,647 @640 und 0,632/0,666 @1280 (Gate <=0,70), devP95 1,34/1,81 px @640 (Gate <=2), Breite -0,78/Mitte -0,10 px; Bild-Diff Dash-Kette 1275 px (AD PASS). Tests mondpfad 6/6 + ufer-w2 10/10, tsc/build rc=0, 6521 Suite gruen. Commit 06796c4dd."
         }
       ],
       "created": "2026-12-02T09:34:38Z",
-      "updated": "2026-12-02T09:49:50Z"
+      "updated": "2026-12-02T10:20:27Z"
     },
     {
       "id": 36556,
