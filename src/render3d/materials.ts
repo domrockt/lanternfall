@@ -74,6 +74,52 @@ export const TOON_POOL_GAIN = 2.45;
  *  1,25): die äußeren Ringe bleiben torfig statt orange-gesättigt. */
 export const TOON_POOL_TINT_GAIN = 1.25;
 
+/** K1 (m11-render3d-props-band-dither): Kanten-Dither der PROP-Bandschwelle —
+ *  dieselbe Technik wie der Pool (`m11-render3d-laternenpool-kontur`: Bayer-4x4
+ *  auf der Weltposition, kein Zeitterm ⇒ zwischen Frames stabil). Amplitude
+ *  ±12 mm verschiebt die Isolinie am nahen Requisiten-Band um ≈1 px (Spielkamera
+ *  ≈116 px/m am Spieler); 48 Zellen/m (≈2,1 cm) halten den Saum bei 1-2 px,
+ *  statt die harte 4-8-px-Treppe stehen zu lassen. Ringe/Radius/Gain
+ *  unveraendert — der Term sitzt NUR auf der Distanz vor `lfAtt`. */
+export const PROP_BAND_DITHER_M = 0.012;
+export const PROP_BAND_DITHER_CELLS_PER_M = 48;
+
+/** Rein/testbar (K1): Bayer-4x4-Wert an einer Weltposition, 0…15/16.
+ *  1:1-Spiegel von `lfPropBayer4` im unten gepatchten GLSL (Test-Pin). */
+export function propBandBayer4(wx: number, wz: number): number {
+  const MATRIX = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ] as const;
+  const m = (v: number) => ((Math.floor(v) % 4) + 4) % 4;
+  return MATRIX[m(wz)][m(wx)] / 16;
+}
+
+/** Rein/testbar (K1): Distanz-Offset (m) des Prop-Band-Dithers an einer
+ *  Weltposition, ±PROP_BAND_DITHER_M. Nicht-isotrope Flächen und ferne
+ *  Requisiten (Bandstufe 0) bleiben unveraendert: die Verschiebung wirkt nur
+ *  dort, wo die Schwelle in Reichweite des Offsets liegt. */
+export function propBandDitherOffset(wx: number, wz: number): number {
+  return (propBandBayer4(wx * PROP_BAND_DITHER_CELLS_PER_M, wz * PROP_BAND_DITHER_CELLS_PER_M) - 0.5)
+    * (2 * PROP_BAND_DITHER_M);
+}
+
+/** Rein/testbar (K1): JS-Spiegel des gepatchten Fragment-Terms — `band3` auf
+ *  `att²·(0.35+0.65·NdotL)` mit um `propBandDitherOffset` verschobener Distanz.
+ *  Deterministisch (nur Weltposition), 0 ausserhalb des Radius, Ausgabe immer
+ *  eine der vier Stufen (0 / 0.32 / 0.62 / 1) — kein Fullbright. */
+export function lanternBandTermDithered(
+  dist: number,
+  ndl: number,
+  wx: number,
+  wz: number,
+  radius: number = TOON_POOL_RADIUS_M,
+): number {
+  return lanternBandTerm(dist + propBandDitherOffset(wx, wz), ndl, radius);
+}
+
 /** Rein/testbar: 4-stufige Quantisierung (Lookdev `band3`, Stufe 2). */
 export function band3(v: number, a: number, b: number, c: number): number {
   return v > c ? 1 : v > b ? 0.62 : v > a ? 0.32 : 0;
@@ -119,6 +165,20 @@ uniform vec3 uBandLanternCol;
 uniform vec2 uBandLanternParams; // x = Radius (m), y = Gain
 varying vec3 vLFWorld;
 float lfBand3(float v, float a, float b, float c){ return v > c ? 1.0 : (v > b ? 0.62 : (v > a ? 0.32 : 0.0)); }
+// K1 (m11-render3d-props-band-dither): Bayer-4x4-Kanten-Dither (wie der Pool).
+// Quelle ist NUR die Weltposition (kein Zeitterm) → zwischen Frames stabil,
+// kein Flackern; die harte 4-8-px-Treppe wird ein 1-2-px-Strichpunktel-Saum.
+float lfPropBayerRow(float x, float a, float b, float c, float d){
+  return x < 0.5 ? a : (x < 1.5 ? b : (x < 2.5 ? c : d));
+}
+float lfPropBayer4(vec2 wp){
+  vec2 i = mod(floor(wp), 4.0);
+  float r0 = lfPropBayerRow(i.x,  0.0,  8.0,  2.0, 10.0);
+  float r1 = lfPropBayerRow(i.x, 12.0,  4.0, 14.0,  6.0);
+  float r2 = lfPropBayerRow(i.x,  3.0, 11.0,  1.0,  9.0);
+  float r3 = lfPropBayerRow(i.x, 15.0,  7.0, 13.0,  5.0);
+  return lfPropBayerRow(i.y, r0, r1, r2, r3) / 16.0;
+}
 `;
 
 /** Injektion der Bänder nach der Fertigstellung der Farbe: der Mond bleibt der
@@ -128,7 +188,12 @@ const BAND_FRAG = /* glsl */`
   {
     vec3 lfN = normalize((vec4(normalize(normal), 0.0) * viewMatrix).xyz);
     vec3 lfToL = uBandLanternPos - vLFWorld;
-    float lfDist = length(lfToL);
+    // K1 (m11-render3d-props-band-dither): ±0,012 m Bayer-Dither auf der
+    // Distanz. Nur Pixel, deren Bandschwelle in Reichweite des Offsets liegt,
+    // wechseln die Stufe (glatte Flaechen/Bandstufe 0 bleiben unveraendert).
+    float lfDitherM = (lfPropBayer4(vLFWorld.xz * ${PROP_BAND_DITHER_CELLS_PER_M.toFixed(1)}) - 0.5)
+                      * ${(2 * PROP_BAND_DITHER_M).toFixed(3)};
+    float lfDist = length(lfToL) + lfDitherM;
     float lfAtt = clamp(1.0 - lfDist / max(uBandLanternParams.x, 1e-3), 0.0, 1.0);
     float lfLd = clamp(dot(lfN, lfToL / max(lfDist, 1e-3)) * 0.8 + 0.2, 0.0, 1.0);
     float lfBand = lfBand3(lfAtt * lfAtt * (0.35 + 0.65 * lfLd), ${TOON_BAND_THRESHOLDS[0].toFixed(2)}, ${TOON_BAND_THRESHOLDS[1].toFixed(2)}, ${TOON_BAND_THRESHOLDS[2].toFixed(2)});
