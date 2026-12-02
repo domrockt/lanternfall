@@ -98,11 +98,11 @@ export const GRASS_TONE_MIN = 0.85;
 export const GRASS_TONE_MAX = 1.18;
 /** Dunkelster Fuss-Ton unter der Rampe (Faktor auf `uRamp[0]`): die neue,
  *  unterste der fuenf Tonstufen (Halm-Fuss). */
-export const GRASS_FOOT_DARK = 0.68;
+export const GRASS_FOOT_DARK = 0.76;
 /** R2/Fussform: der Fuss ist kein harter Balken mehr, sondern ein Gradient
  *  zwischen diesen Halm-Hoehen (k). Darunter `FOOT_DARK`, ab `[1]` volle
  *  Rampe — dunkel bleibt, die Kante wird weich (AD: „flache dunkle Keile"). */
-export const GRASS_FOOT_BAND: readonly [number, number] = [0.06, 0.26];
+export const GRASS_FOOT_BAND: readonly [number, number] = [0.12, 0.3];
 
 // --- Dichtemaske + Archetypen (R2, Lane m11-render3d-gras-optik-r2) ---------
 
@@ -182,7 +182,7 @@ export function grassHeightScale(height: number): number {
 /** Toon-Ring-Grenzen der Laternen-Zone (band3 im Fragment). */
 export const GRASS_LANTERN_BANDS = [0.03, 0.12, 0.3] as const;
 /** Maximaler Helligkeits-Gain im Pool (Mix-Ziel von `light`). */
-export const GRASS_LANTERN_GAIN = 2.1;
+export const GRASS_LANTERN_GAIN = 2.2;
 /** Farbton aussen (kühl/dunkler) und innen (warm/heller) — K2; R2: aussen
  *  kuehler (r 0,84 / b 1,08), damit der R/B-Quotient dort stabil ≤ 1,00 faellt. */
 export const GRASS_LANTERN_COOL: readonly [number, number, number] = [0.84, 0.97, 1.08];
@@ -317,21 +317,24 @@ export function buildGrassTextureData(seed: number): Uint8Array {
       data[o + 2] = 255;
       data[o + 3] = 255;
     };
-    // R2/Fussform: der Fuss wird nach UNTEN breiter (Trapez, 3 Zeilen statt
-    // eines flachen 2-Zeilen-Balkens) und laeuft als Gradient in die Rampe
-    // (Fragment, GRASS_FOOT_BAND) — keine horizontale Abschlussreihe.
-    for (let y = 0; y < 3; y++) {
-      const w = y === 0 ? f.baseW + 2 : y === 1 ? f.baseW + 1 : f.baseW;
-      const x0 = y === 0 ? baseX - 1 : baseX;
-      const h = 0.10 + 0.05 * y;
-      for (let ww = 0; ww < w; ww++) px(x0 + ww, y, Math.round(255 * h));
+    // R2/Fussform (AD-R2 A): Die Fusszeilen skalieren mit der Buschhoehe —
+    // vorher waren es fix 3 Zeilen, bei Archetyp 0 (hMin 5) also 60 % der
+    // Hoehe = schwarzer Stamm. Jetzt max(1, hMin*0,18) Zeilen, Breite nur
+    // 1 px breiter als der Halmkranz, G 0,14 … 0,22 (dunkler Kern UNTER dem
+    // Fächer, nicht als Block davor).
+    const footRows = Math.max(1, Math.round(f.hMin * 0.18));
+    for (let y = 0; y < footRows; y++) {
+      const t = footRows > 1 ? y / (footRows - 1) : 1;
+      const w = y === 0 ? f.baseW + 1 : f.baseW;
+      const h = 0.14 + 0.08 * t;
+      for (let ww = 0; ww < w; ww++) px(baseX + ww, y, Math.round(255 * h));
     }
     for (let b = 0; b < f.blades; b++) {
       let x = baseX + r(0, f.baseW - 1);
       const height = r(f.hMin, f.hMax);
       const leanDir = rng() < 0.5 ? -1 : 1;
       let arms = 0;
-      for (let y = 2; y < height; y++) {
+      for (let y = footRows; y < height; y++) {
         const t = height > 1 ? y / (height - 1) : 0;
         if (t > 0.55 && arms < 2 && rng() < 0.4) {
           // Lehnen: Zwischenpixel setzen (keine abgelösten Sprenkel)
@@ -376,8 +379,16 @@ export interface GrassPropAnchor {
   radiusM?: number;
 }
 
-const MIN_SCALE = 0.85;
-const MAX_SCALE = 1.8;
+/** R2/B: FAMILIEN-FAKTOR auf die bestehende Groessenverteilung. Vorher
+ *  wuerfelten MIN/MAX-Scale (0,85–1,8) die Familien wieder weg; jetzt bleibt
+ *  die Verteilung (und damit die Grasflaeche/green_pct) erhalten und nur die
+ *  Familie verschiebt die Groesse: breiter Horst +12–22 %, hoher Tussock
+ *  −10…−18 %, mittlerer Horst ±4 %. */
+export const GRASS_TUFT_SCALE: readonly (readonly [number, number])[] = [
+  [1.12, 1.22], // breiter Horst
+  [0.82, 0.9], // hoher Tussock
+  [0.98, 1.04], // mittlerer Horst
+];
 
 /** Ein Büschel (4–16 Halme in 0,25–0,75 m) an einem Anker — Lookdev `addClump`. */
 export function grassClusterTufts(
@@ -399,7 +410,7 @@ export function grassClusterTufts(
     const x = cx + Math.cos(a) * d;
     const z = cz + Math.sin(a) * d;
     if (!grassAllowed(x, z, sampler)) continue;
-    out.push(makeTuft(x, z, rng));
+    out.push(makeTuft(x, z, rng, grassArchetypeAt(x, z, seed)));
   }
   let rest = total - mainN;
   while (rest > 0) {
@@ -415,7 +426,7 @@ export function grassClusterTufts(
       const x = sx + Math.cos(a) * d;
       const z = sz + Math.sin(a) * d;
       if (!grassAllowed(x, z, sampler)) continue;
-      out.push(makeTuft(x, z, rng));
+      out.push(makeTuft(x, z, rng, grassArchetypeAt(x, z, seed)));
     }
     rest -= satN;
   }
@@ -439,13 +450,17 @@ export function grassRingTufts(
     const x = anchor.x + Math.cos(a) * d;
     const z = anchor.z + Math.sin(a) * d;
     if (!grassAllowed(x, z, sampler)) continue;
-    out.push(makeTuft(x, z, rng));
+    out.push(makeTuft(x, z, rng, grassArchetypeAt(x, z, seed)));
   }
   return out;
 }
 
-function makeTuft(x: number, z: number, rng: () => number): GrassTuft {
-  const k = MIN_SCALE + rng() * (MAX_SCALE - MIN_SCALE);
+function makeTuft(x: number, z: number, rng: () => number, arch = 2): GrassTuft {
+  // Familien-Faktor auf die UNVERAENDERTE Basis-Verteilung (0,85–1,8): die
+  // Grasflaeche/green_pct bleibt wie vor R2, nur die Familie verschiebt.
+  const kBase = 0.9 + rng() * 1.0;
+  const fam = GRASS_TUFT_SCALE[arch] ?? GRASS_TUFT_SCALE[2];
+  const k = kBase * (fam[0] + rng() * (fam[1] - fam[0]));
   return {
     x,
     z,
