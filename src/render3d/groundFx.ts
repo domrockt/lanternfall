@@ -189,6 +189,8 @@ export class GroundFxLayer {
     frame: 0,
     /** Abstand Spawn-Punkt → Decal-Zentrum (m; 0 = kein Spieleranker). */
     centreDist: 0,
+    /** Zuletzt geschriebener Atlas-Tile-Index (Beleg: richtige Zeile/Spalte). */
+    tile: -1,
   };
 
   private readonly slots: GroundSlot[] = [];
@@ -298,7 +300,14 @@ varying float vAlpha;
 void main() {
   int s = int(aSlot + 0.5);
   vec2 tile = uFrame[s];
-  vUv = (aUv + tile) / vec2(${cols}.0, ${rows}.0);
+  // uFrame = (Spalte, Zeile) row-major. Der Canvas-Atlas wird mit flipY
+  // hochgeladen (v=0 = unterste Bildzeile) — deshalb MUSS die Zeile
+  // gespiegelt werden: v = (aUv.y + (rows-1-row)) / rows. Ohne Spiegelung
+  // sampelt jede Karte eine falsche Zeile (Muster: Quad-Shader
+  // fx.ts "1.0 - (row + 1.0 - lo.y) * tv"; K4-Befund: Decal war unsichtbar,
+  // im Bild stand nur die fremde Evo-Signatur).
+  vec2 tileCell = vec2(tile.x, ${(rows - 1).toFixed(1)} - tile.y);
+  vUv = (aUv + tileCell) / vec2(${cols}.0, ${rows}.0);
   vAlpha = uAlpha[s];
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
@@ -422,6 +431,13 @@ void main() {
         this.writeSlotVertices(s, slot, 0);
       }
       const frame = age < 0 ? -1 : groundFxFrameAt(set, age);
+      // Noch nicht gestartet (L5-Rückschwung, delayS): Slot BLEIBT stehen —
+      // sonst würde der 100-ms-Versatz im nächsten Frame gelöscht und die
+      // zweite Sichel nie sichtbar (K4-Test).
+      if (age < 0) {
+        this.alphaData[s] = 0;
+        continue;
+      }
       if (frame < 0) {
         slot.active = false;
         slot.frame = -1;
@@ -435,6 +451,7 @@ void main() {
         this.frameData[s * 2] = tile % this.atlas.cols;
         this.frameData[s * 2 + 1] = (tile / this.atlas.cols) | 0;
         this.metrics.frame = frame;
+        this.metrics.tile = tile;
       }
       // Vor Atlas-Bereitschaft nicht rendern (Textur wäre der Platzhalter).
       this.alphaData[s] = this.textureReady ? slot.gain : 0;

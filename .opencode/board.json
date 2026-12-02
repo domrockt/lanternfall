@@ -55503,25 +55503,36 @@
       "id": 34635,
       "title": "m11-render3d-vfx-bind-frost-flegel K1 Atlas + Boden-Decals + Frost",
       "description": "Frames frost-nova-f0..6 nach public/v2/fx kopieren; WEAPON_VFX_SPRITES frost -> frost-nova (7), Alt-Eintrag frost-nova-ring raus (Dateien bleiben, FX_NON_ATLAS_SOURCES nachziehen). Neue Gruppe src/render3d/groundFx.ts: EIN Mesh (1 Draw-Call), 32x32 unterteilte Ebene je Slot, Vertex-Y = heightNearest+0.03, -PI/2, Nearest, alphaTest, depthWrite false + polygonOffset, renderOrder unter Billboards, Flipbook exakt nach hold-Ticks aus JSON, Skalierung world_radius_px -> Waffenradius der Stufe via pxToM, Zentrum = levelUpAnchor (Spieleranker), Rotation aus Muendungsrichtung. Frost binden. Abnahme: npx tsc --noEmit + npm run build gruen, 0 JS-Fehler im Entry, Vorher/Nachher-Shot 640x360, Commit mit Karte.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-01T23:45:42Z",
           "by": "build",
           "text": "todo → doing: K1: Frames kopieren, Atlas-Einträge tauschen, groundFx.ts (1 Draw-Call, 32x32, Terrainhöhe+0,03), Frost binden."
+        },
+        {
+          "at": "2026-12-02T00:53:50Z",
+          "by": "build",
+          "text": "doing → review: K1 gruen: Atlas 75 Slots ready, Boden-Decal-Ebene (GrundFxLayer, 1 Draw-Call) + Frost binden. Radius = Hitbox exakt (Probe-JSON levels[] diff 0 px auf frost L1/L4/L8, flail ebenso). Draw-Calls 35,99/36,06 avg, max 39 (Gate 39). 0 JS-Fehler, Renderer Mesa RPL-S. Offen: fps-Hitch bei 1280 (Bucket-1-Stall 1 s) - nach Supervisor-Steer gestoppt, Doku folgt in K4. Commit 744e41e07."
         }
       ],
       "created": "2026-12-01T23:31:25Z",
-      "updated": "2026-12-01T23:45:42Z"
+      "updated": "2026-12-02T00:53:50Z"
     },
     {
       "id": 34636,
       "title": "m11-render3d-vfx-bind-frost-flegel K2 Flegel + Licht-Ebene",
       "description": "flail-swing-f0..3 + flail-swing-light-f0..3 nach public/v2/fx, WEAPON_VFX_SPRITES flail -> flail-swing (4), Licht-Frames als additive Quad-Tiles (fx.ts fxLightTiles, loadFxSpriteAtlas). Bodensichel in Blickrichtung drehen (Frame +x orientiert, Bogen -110..+100 Grad), hold [1,3,1,1]. L5-Rueckschwung gespiegelt +100 ms: Geometrie/Pfad unterstuetzt es (Option bothSides/mirror) - Verdrahtung braucht count in Sim/main.ts (fremd) -> Resthebel dokumentieren. Abnahme: tsc/build gruen, Shot mit Sichel in Blickrichtung (Gegner im Bild), Draw-Calls-Regel haelt, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T00:54:38Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Flegel-Bind (Rotation, L5 beidseitig versetzt) + Licht-Ebene stehen als Code; pruefe und schliesse mit Commit."
+        }
+      ],
       "created": "2026-12-01T23:31:25Z",
-      "updated": "2026-12-01T23:31:25Z"
+      "updated": "2026-12-02T00:54:38Z"
     },
     {
       "id": 34637,
