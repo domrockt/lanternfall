@@ -196,7 +196,10 @@ pinnt `mix(1.0, 2.45, …)`).
 | Ring 3 (140–200) | 43,6 | 48,8 | 42,6 |
 | außen (200–260) | 38,9 | 41,6 | 41,2 |
 
-Die AD-Prognose („Kern 64–74 → 73–77, Ziel 78") ist damit **erfüllt**; `focal_ratio` steigt
+Die AD-Prognose („Kern 64–74 → 73–77, Ziel 78") ist damit **erfüllt**
+(Achtung Messmethode: die Zielbild-Spalte ist mit DEMSELBEN Annulus-Verfahren gemessen und
+liegt deshalb bei 60,4; der AD misst am sauberen Azimut-Profil und nennt für das Zielbild
+78/59/41/32 — beide Sätze sind konsistent, nur unterschiedliche Mittelung); `focal_ratio` steigt
 1,34 → 1,47 (Ziel 1,38), Sättigung bleibt 61,1/59,2/61,3 %, Draw-Calls +0, 0 JS-Fehler.
 
 **Ehrlicher Konflikt (an den AD zurückgegeben):** `warm_pct` steigt durch den Gain auf
