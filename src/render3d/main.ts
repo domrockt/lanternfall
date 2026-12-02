@@ -21,7 +21,7 @@
  */
 import * as THREE from "three";
 import { debugCreateMockSource, type SimSource } from "./mockSim";
-import { createSimBindSource, enableBindCombat, SimBindSource } from "./simSource";
+import { createSimBindSource, enableBindCombat, setHitStopDefault, SimBindSource } from "./simSource";
 import { FxLayer } from "./fx";
 // Lane m11-render3d-weapon-vfx-live K2: gemalte Schuss-/Signatur-Sprites am
 // ECHTEN Waffenfeuer der Bind-Quelle (plan-getriebener Vertrag, fx.ts-Kopf).
@@ -1764,6 +1764,9 @@ export function createRenderer(options: RendererOptions = {}): void {
     }
     // Quelle weiterspielen (K2): bei Injektion gehört der Spieler der Quelle
     // (echter Sim-Takt), der Mock-Fallback behält die Sicht-Hooks.
+    // K2 (m11-render3d-hitstop-lokal): Den lokalen Impact-Stop kapselt die
+    // Quelle selbst (SimBindSource.advance spielt bei aktiver Stop-Uhr keine
+    // Ticks, kein dt-Nachholen) — Render/Kamera/HUD/Partikel laufen weiter.
     if (!levelupPaused) source.advance(dt);
     if (injected) {
       // Spielerposition/-richtung kommt aus der Sim — nichts überschreiben.
@@ -2082,6 +2085,13 @@ export function createRenderer(options: RendererOptions = {}): void {
       player: () => ({ x: sim.playerX, z: sim.playerZ }),
       animTime: () => source.animTime(),
       tick: source.tickNow ?? null,
+    },
+    // K1/K2 (m11-render3d-hitstop-lokal): Beleg-Hook der Stop-Uhr — enabled
+    // (?hitstop=0), Restlaufzeit und Zaehler; nur Mess-Hook, kein Verhalten.
+    hitStop: {
+      enabled: () => bindSource?.hitStopOn ?? false,
+      activeMs: (nowMs?: number) => (bindSource ? bindSource.hitStopActiveMs(nowMs ?? performance.now()) : 0),
+      stats: () => bindSource?.hitStopStats ?? null,
     },
     setResolution,
     // K1 (m11-render3d-hud-levelup-verkabelung): deterministischer XP-Hook für
@@ -2481,6 +2491,11 @@ if (typeof window !== "undefined") {
   const propProbeBellGolem = q.get("propProbe") === "bell-golem";
   const simBind = q.get("sim") === "bind";
   const mockDebug = q.get("mock") === "1";
+  // K2 (m11-render3d-hitstop-lokal): Default AN; ?hitstop=0 schaltet den
+  // Trigger-Hook samt Stop-Uhr restlos ab (A/B und Tests).
+  const hitStopEnabled = q.get("hitstop") !== "0";
+  // Vor dem Quellen-Bau setzen (createSimBindSource() bleibt unveraendert).
+  setHitStopDefault(hitStopEnabled);
   if (propProbe) {
     bootMoorQueenPropProbe();
   } else if (propProbeBellGolem) {

@@ -277,6 +277,105 @@ export const THORN_STORM_SPEC = Object.freeze({
 /** v1 fireThornStorm: Pierce 999 (Kranz). */
 const THORN_STORM_PIERCE = 999;
 
+// ── Lokaler Hitstop (Lane m11-render3d-hitstop-lokal) ────────────────────────
+//
+// Semantik wie v1 (`src/logic/feedback.ts`, mergeHitStop/MAX_HITSTOP_SECONDS):
+// ein laufender Stop wird NICHT verlaengert, ein Request bleibt gekappt. Der
+// Stop verhindert Sim-Schritte (main.ts ueberspringt `advance`), er skaliert
+// kein dt und bündelt keine Substeps — die Tickfolge bleibt bitgleich.
+
+let defaultHitStopEnabled = true;
+
+/** Entry-Default fuer kuenftige Quellen (?hitstop=0 setzt ihn VOR dem Bau). */
+export function setHitStopDefault(enabled: boolean): void {
+  defaultHitStopEnabled = enabled;
+}
+
+/** Dauer eines Impact-Stops (Boss/Elite/Evo-Einschlag): 60 ms. */
+export const HITSTOP_MS = 60;
+/** Kappung wie v1 (MAX_HITSTOP_SECONDS = 0,12 s). */
+export const HITSTOP_MAX_MS = 120;
+/**
+ * Cooldown zwischen zwei Stops (ab Ende des vorigen). 3,5 s begrenzt den
+ * Freeze-Anteil hart auf ~1,9 % (60–67 ms je 3,56 s) — Abnahmegrenze <= 2 %,
+ * damit Elite-/Evo-Trefferketten keinen Dauerfreeze erzeugen.
+ */
+export const HITSTOP_COOLDOWN_MS = 3500;
+
+/** Beleg-Zaehler der Stop-Uhr (nur gelesen von Probe/Tests, kein Frame-Allokat). */
+export interface HitStopStats {
+  requests: number;
+  granted: number;
+  rejectedRunning: number;
+  rejectedCooldown: number;
+  lastStopMs: number;
+}
+
+/**
+ * Gekapselte Stop-Uhr (eine Deadline + Cooldown-Zeitpunkt, KEINE Allokation im
+ * Abfrage-Pfad). Zeitbasis ist die Wanduhr (`performance.now`): der Stop muss
+ * auch dann ablaufen, wenn die Sim steht — Sim-Zeit waere hier zirkulaer.
+ */
+export class HitStopClock {
+  private stopUntilMs = 0;
+  private readyAtMs = 0;
+  private readonly counters: HitStopStats = {
+    requests: 0,
+    granted: 0,
+    rejectedRunning: 0,
+    rejectedCooldown: 0,
+    lastStopMs: 0,
+  };
+
+  /**
+   * Fordert einen Stop an. `true` nur, wenn keiner laeuft und der Cooldown
+   * abgelaufen ist. `requestMs` wird auf [0, HITSTOP_MAX_MS] gekappt.
+   */
+  request(nowMs: number, requestMs = HITSTOP_MS): boolean {
+    const now = Number.isFinite(nowMs) ? nowMs : 0;
+    const ms = Number.isFinite(requestMs)
+      ? Math.max(0, Math.min(HITSTOP_MAX_MS, requestMs))
+      : 0;
+    this.counters.requests++;
+    if (ms <= 0) return false;
+    if (now < this.stopUntilMs) {
+      // v1-Regel: laufender Stop wird nicht verlaengert/aufaddiert.
+      this.counters.rejectedRunning++;
+      return false;
+    }
+    if (now < this.readyAtMs) {
+      this.counters.rejectedCooldown++;
+      return false;
+    }
+    this.stopUntilMs = now + ms;
+    this.readyAtMs = this.stopUntilMs + HITSTOP_COOLDOWN_MS;
+    this.counters.granted++;
+    this.counters.lastStopMs = ms;
+    return true;
+  }
+
+  /** Restlaufzeit in ms (0 = kein Stop). Rein lesend. */
+  activeMs(nowMs: number): number {
+    const now = Number.isFinite(nowMs) ? nowMs : 0;
+    return Math.max(0, this.stopUntilMs - now);
+  }
+
+  /** Kopie der Zaehler (nur Probe/Test; allokiert bewusst NICHT im Frame-Pfad). */
+  get stats(): HitStopStats {
+    return { ...this.counters };
+  }
+
+  reset(): void {
+    this.stopUntilMs = 0;
+    this.readyAtMs = 0;
+    this.counters.requests = 0;
+    this.counters.granted = 0;
+    this.counters.rejectedRunning = 0;
+    this.counters.rejectedCooldown = 0;
+    this.counters.lastStopMs = 0;
+  }
+}
+
 /** v1 `CombatSystem.fireStorm`: Zielbox 290/190 px um den Spieler. */
 const STORM_VIEW_HALF_W_PX = 290;
 const STORM_VIEW_HALF_H_PX = 190;
@@ -369,6 +468,8 @@ interface BindProjectile {
   slow: number;
   freeze: number;
   weaponId: string;
+  /** Stammt das Projektil aus einer Evolutionswaffe? (Hitstop-Trigger K1) */
+  evo: boolean;
   /** Homing-Anker (Objekt-Referenz; alive-Check je Schritt, kein uid-Scan). */
   target: BindEnemy | null;
   /** Verbrauchte Gegner-uids (hit-Set, Pooling-sicher wie v1). */
@@ -842,6 +943,12 @@ export class SimBindSource implements SimSource {
 
   /** Beleg: Bosse besiegt (seit Konstruktion) — Gate bosses-defeated. */
   bossesDefeatedCount = 0;
+  /** Beleg: Gegner-Kills (seit Konstruktion) — Paritaets-Endzustand (K4). */
+  kills = 0;
+  /** Stop-Uhr (Lane m11-render3d-hitstop-lokal): eine Deadline + Cooldown. */
+  private readonly hitStopClock = new HitStopClock();
+  /** ?hitstop=0 schaltet den Hook vollstaendig ab (Default AN). */
+  private hitStopEnabled: boolean;
   /** Beleg: Truhen gespawnt (Boss-Tode) — Gate chests-6. */
   chestsDroppedCount = 0;
   /** Beleg: Chest-Spawn-Events (Boss-Index, Run-Zeit, faire Position). */
@@ -875,9 +982,13 @@ export class SimBindSource implements SimSource {
   /** Sieg-Grund ("dawn") oder null während des Laufs. */
   private resultReason: string | null = null;
 
-  constructor(seed = SIM_BIND_SEED, opts?: { combat?: boolean | BindCombatMode }) {
+  constructor(seed = SIM_BIND_SEED, opts?: { combat?: boolean | BindCombatMode; hitStop?: boolean }) {
     this.seed = seed;
     this.rng = new SeededRng(seed);
+    // K1 (m11-render3d-hitstop-lokal): Default AN; Entry setzt bei ?hitstop=0
+    // den Modul-Default VOR dem Bau (setHitStopDefault), Tests/Proben koennen
+    // die Option explizit uebergeben.
+    this.hitStopEnabled = opts?.hitStop ?? defaultHitStopEnabled;
     // K2a: Modus-Auflösung. `true` == "bot", `false`/kein globaler Modus == aus;
     // ohne Opts gilt der globale Schalter (`enableBindCombat`, Default aus).
     const requested = opts?.combat;
@@ -1006,6 +1117,59 @@ export class SimBindSource implements SimSource {
 
   readonly tickNow = (): number => this.tick.value;
 
+  // ── Lokaler Hitstop (K1, Lane m11-render3d-hitstop-lokal) ─────────────────
+
+  /** ?hitstop=0: Hook vollstaendig aus (keine Requests, kein Freeze). */
+  setHitStopEnabled(enabled: boolean): void {
+    this.hitStopEnabled = enabled;
+    if (!enabled) this.hitStopClock.reset();
+  }
+
+  get hitStopOn(): boolean {
+    return this.hitStopEnabled;
+  }
+
+  /**
+   * Fordert einen Impact-Stop an (Boss/Elite/Evo-Treffer rufen den EINEN Hook
+   * `requestImpactHitStop`). `nowMs` ist fuer Tests injizierbar; im Spiel die
+   * Wanduhr.
+   */
+  requestHitStop(nowMs: number = performance.now(), ms: number = HITSTOP_MS): boolean {
+    if (!this.hitStopEnabled) return false;
+    return this.hitStopClock.request(nowMs, ms);
+  }
+
+  /** Restlaufzeit des laufenden Stops in ms (0 = Sim darf schreiten). */
+  consumeHitStop(nowMs: number = performance.now()): number {
+    return this.hitStopClock.activeMs(nowMs);
+  }
+
+  /** Beleg-Hook (Probe/Test): aktive Restzeit ohne Verbrauch. */
+  hitStopActiveMs(nowMs: number = performance.now()): number {
+    return this.hitStopClock.activeMs(nowMs);
+  }
+
+  get hitStopStats(): HitStopStats {
+    return this.hitStopClock.stats;
+  }
+
+  /** Evolutionswaffe? (id in der Evo-Tabelle, Basis-Ids nicht). */
+  private isEvolutionWeapon(w: BindWeapon): boolean {
+    return (EVOLUTION_WEAPONS as Record<string, WeaponDef | undefined>)[w.id] !== undefined;
+  }
+
+  /**
+   * DER Trigger-Hook am Trefferpfad: nur Wucht-Treffer (Boss, Elite,
+   * Evolutions-Einschlag) fordern einen Stop an. Kleintreffer nicht — die
+   * laufen ueber den Hit-Blitz-Pfad der Parallel-Lane. Mehrfach-Treffer im
+   * selben Tick sind durch "laufender Stop wird nicht verlaengert" billig.
+   */
+  private requestImpactHitStop(isBoss: boolean, isElite: boolean, isEvolutionHit: boolean): void {
+    if (!this.hitStopEnabled) return;
+    if (!isBoss && !isElite && !isEvolutionHit) return;
+    this.hitStopClock.request(performance.now(), HITSTOP_MS);
+  }
+
   /** Echte (lebende) Gegnerzahl — view.count ist die KAPAZITÄT, siehe unten. */
   readonly enemyCount = (): number => this.aliveCount;
 
@@ -1014,6 +1178,11 @@ export class SimBindSource implements SimSource {
    * Akkumulator). Frame-raten-unabhängig: gleiche dt-Summe → gleiche Ticks.
    */
   advance(dtSeconds: number): void {
+    // K2 (m11-render3d-hitstop-lokal): waehrend die Stop-Uhr laeuft, spielt die
+    // Quelle KEINE Ticks und sammelt auch kein dt an — die Sim-Zeit ist danach
+    // um die Freeze-Zeit versetzt, die Tickfolge bleibt identisch. Der
+    // rAF-Loop ruft advance unveraendert weiter auf (kein sleep/Blockieren).
+    if (this.hitStopEnabled && this.hitStopClock.activeMs(performance.now()) > 0) return;
     const ticks = this.clock.advance(dtSeconds);
     for (let t = 0; t < ticks; t++) {
       // Alpha-Vertrag (Review Befund 4): nur der LETZTE Tick des Frames hat
@@ -1710,6 +1879,8 @@ export class SimBindSource implements SimSource {
         // ein folgendes Projektil desselben Ticks die Leiche und verbraucht
         // Pierce/hit-Set (Reviewer sollte 2).
         if (e.hp <= 0) e.alive = false;
+        // K1 (hitstop-lokal): DER Impact-Hook — Boss kommt unten, hier Elite/Evo.
+        this.requestImpactHitStop(false, e.elite, p.evo);
         // HIT-Anschluss (Lane m11-render3d-hit-live-bind K2): nur der
         // UEBERLEBTE Treffer wird gemeldet (v1: kill = DEATH, kein HIT).
         if (e.hp > 0) this.emitHit(e, d.finalDamage, p.weaponId);
@@ -1737,6 +1908,8 @@ export class SimBindSource implements SimSource {
         if (!projectileOverlapsEnemy(p.x, p.y, p.radius, b.x, b.y, BOSS_HIT_RADIUS_PX)) continue;
         const d = damageFor(p.damage, true, b.age, this.combatRng.next());
         b.hp -= d.finalDamage;
+        // K1 (hitstop-lokal): Boss-Treffer ist immer ein Wucht-Treffer.
+        this.requestImpactHitStop(true, false, p.evo);
         p.hitBoss = i;
         if (p.pierce > 0) p.pierce--;
         else p.active = false;
@@ -1751,6 +1924,7 @@ export class SimBindSource implements SimSource {
         this.entities[w++] = e;
         continue;
       }
+      this.kills++;
       for (const size of gemSizesForDeath(this.combatRng, e.elite)) {
         this.gems.drop(e.x, e.y, size, this.combatRng);
       }
@@ -1773,6 +1947,7 @@ export class SimBindSource implements SimSource {
       const b = this.bossState[i];
       if (!b || !b.alive || b.hp > 0) continue;
       b.alive = false;
+      this.kills++;
       this.bossesDefeatedCount++;
       // Fair-Spawn (systems-chest): Kanten-Margin + Spiral-Fallback. Die
       // Bind-Welt hat keine Wasser-Maske (Terrain ist Render-Sicht) —
@@ -1854,6 +2029,9 @@ export class SimBindSource implements SimSource {
       if (halfCircle && !wrath && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
       const d = damageFor(w.damage, true, b.age, this.combatRng.next());
       b.hp -= d.finalDamage;
+      // K1 (hitstop-lokal): Direkt-Waffen-Bosszweig trifft Bosse HIER (nicht
+      // ueber hitBossDirect) — der Impact-Hook gehoert an jeden Boss-Treffer.
+      this.requestImpactHitStop(true, false, this.isEvolutionWeapon(w));
       if (b.hp <= 0) {
         b.hp = 0;
         b.alive = false;
@@ -2084,6 +2262,8 @@ export class SimBindSource implements SimSource {
     const d = damageFor(dmg, false, 0, this.combatRng.next());
     e.hp -= d.finalDamage;
     if (e.hp <= 0) e.alive = false;
+    // K1 (hitstop-lokal): Direkt-Treffer — Elite oder Evolutions-Einschlag.
+    this.requestImpactHitStop(false, e.elite, this.isEvolutionWeapon(w));
     // HIT-Anschluss (K2): Direkt-Waffen (flail/frost/storm/lantern) melden wie
     // der Projektil-Pfad jeden ueberlebten Treffer mit ihrer Basis-Waffen-Id.
     if (e.hp > 0) this.emitHit(e, d.finalDamage, w.weaponId);
@@ -2120,6 +2300,8 @@ export class SimBindSource implements SimSource {
     const dmg = round && damageMul !== 1 ? Math.round(raw) : raw;
     const d = damageFor(dmg, true, b.age, this.combatRng.next());
     b.hp -= d.finalDamage;
+    // K1 (hitstop-lokal): Boss-Treffer (Direkt-Pfad) — Wucht-Treffer.
+    this.requestImpactHitStop(true, false, this.isEvolutionWeapon(w));
     if (b.hp <= 0) {
       b.hp = 0;
       b.alive = false;
@@ -2245,6 +2427,7 @@ export class SimBindSource implements SimSource {
     p.slow = w.slow;
     p.freeze = w.freeze;
     p.weaponId = w.weaponId;
+    p.evo = this.isEvolutionWeapon(w);
     p.visual = false;
     p.target = spec && !spec.homing
       ? null
@@ -2264,7 +2447,7 @@ export class SimBindSource implements SimSource {
     if (this.projectiles.length >= MAX_PROJECTILES) return null;
     const p: BindProjectile = {
       x: 0, y: 0, vx: 0, vy: 0, life: 0, radius: 0, damage: 0, pierce: 0,
-      knockback: 0, slow: 0, freeze: 0, weaponId: "", target: null,
+      knockback: 0, slow: 0, freeze: 0, weaponId: "", evo: false, target: null,
       hits: [], hitBoss: -1, active: false, visual: false,
     };
     this.projectiles.push(p);
@@ -2622,7 +2805,7 @@ export class SimBindSource implements SimSource {
 /** Fabrik für main.ts (K2-Injektion) und Tests (K2 runsource: { combat: true }). */
 export function createSimBindSource(
   seed = SIM_BIND_SEED,
-  opts?: { combat?: boolean | BindCombatMode },
+  opts?: { combat?: boolean | BindCombatMode; hitStop?: boolean },
 ): SimBindSource {
   return new SimBindSource(seed, opts);
 }
