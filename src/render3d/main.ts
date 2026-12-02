@@ -1764,7 +1764,13 @@ export function createRenderer(options: RendererOptions = {}): void {
     }
     // Quelle weiterspielen (K2): bei Injektion gehört der Spieler der Quelle
     // (echter Sim-Takt), der Mock-Fallback behält die Sicht-Hooks.
-    if (!levelupPaused) source.advance(dt);
+    // K1/K2 (m11-render3d-hitstop-lokal): lokaler Impact-Stop. Solange die
+    // Stop-Uhr laeuft, werden KEINE Sim-Schritte gespielt (Render, Kamera,
+    // HUD und Partikel-Alterung laufen mit dt weiter); danach ist die Sim-Zeit
+    // um die Freeze-Zeit versetzt, die Tickfolge/-zahl bleibt identisch —
+    // bewusst kein dt-Skalieren und kein Substep-Bündeln (Determinismus).
+    const hitStopMs = bindSource ? bindSource.consumeHitStop(now) : 0;
+    if (!levelupPaused && hitStopMs <= 0) source.advance(dt);
     if (injected) {
       // Spielerposition/-richtung kommt aus der Sim — nichts überschreiben.
     } else if (walk) {
@@ -2082,6 +2088,13 @@ export function createRenderer(options: RendererOptions = {}): void {
       player: () => ({ x: sim.playerX, z: sim.playerZ }),
       animTime: () => source.animTime(),
       tick: source.tickNow ?? null,
+    },
+    // K1/K2 (m11-render3d-hitstop-lokal): Beleg-Hook der Stop-Uhr — enabled
+    // (?hitstop=0), Restlaufzeit und Zaehler; nur Mess-Hook, kein Verhalten.
+    hitStop: {
+      enabled: () => bindSource?.hitStopOn ?? false,
+      activeMs: (nowMs?: number) => (bindSource ? bindSource.hitStopActiveMs(nowMs ?? performance.now()) : 0),
+      stats: () => bindSource?.hitStopStats ?? null,
     },
     setResolution,
     // K1 (m11-render3d-hud-levelup-verkabelung): deterministischer XP-Hook für
@@ -2481,6 +2494,9 @@ if (typeof window !== "undefined") {
   const propProbeBellGolem = q.get("propProbe") === "bell-golem";
   const simBind = q.get("sim") === "bind";
   const mockDebug = q.get("mock") === "1";
+  // K2 (m11-render3d-hitstop-lokal): Default AN; ?hitstop=0 schaltet den
+  // Trigger-Hook samt Stop-Uhr restlos ab (A/B und Tests).
+  const hitStopEnabled = q.get("hitstop") !== "0";
   if (propProbe) {
     bootMoorQueenPropProbe();
   } else if (propProbeBellGolem) {
@@ -2496,6 +2512,6 @@ if (typeof window !== "undefined") {
     // one-shottete Tier-0 und ließ kaum Gegner ins Bild (K1-Probe).
     // Ausdrückliche Bot-Anforderung bleibt bitgleich: ?combat=bot. Aus: ?combat=0.
     if (simBind && q.get("combat") !== "0") enableBindCombat(q.get("combat") === "bot" ? "bot" : "player");
-    createRenderer(simBind ? { simSource: createSimBindSource() } : {});
+    createRenderer(simBind ? { simSource: createSimBindSource(undefined, { hitStop: hitStopEnabled }) } : {});
   }
 }
