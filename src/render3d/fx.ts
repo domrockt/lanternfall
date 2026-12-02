@@ -65,6 +65,7 @@ import { SIM_EVENT, SIM_WEAPON_ID, SIM_WEAPON_ID_BY_ID, type SimEvent, type SimE
 import { chestGlowPhase } from "../sim/systems-chest";
 import { heightNearest } from "./worldfield";
 import { GroundFxLayer, GROUND_FX_ANCHOR_MAX_M, GROUND_FX_BACKSWING_DELAY_S, groundFxHalfExtentM } from "./groundFx";
+import { liveWeaponRadiusPx } from "./weaponRadiusLive";
 import type { WeaponVfxPlan, WeaponVfxSpriteSet } from "./weaponsVfx";
 import {
   WEAPON_FX_KIND,
@@ -1523,7 +1524,11 @@ export class FxLayer implements SimEventHandler {
   ): void {
     const spec = plan.ground;
     if (!spec) return;
-    const look = weaponVfxGroundLookup(plan.id, weaponRadiusPx);
+    // Stufen-Radius: Aufrufer-Wert gewinnt; fehlt er (Live-Pfad main.ts, dort
+    // ist die Waffe fremd geclaimt), gilt der zuletzt gefeuerte Hitbox-Radius
+    // dieser Waffe aus der Sim (`weaponRadiusLive.ts`); ohne beides L8.
+    const radiusPx = weaponRadiusPx > 0 ? weaponRadiusPx : liveWeaponRadiusPx(plan.id);
+    const look = weaponVfxGroundLookup(plan.id, radiusPx);
     const half = groundFxHalfExtentM(spec.set.worldRadiusPx, look.radiusPx);
     let cx = xMeters;
     let cz = zMeters;

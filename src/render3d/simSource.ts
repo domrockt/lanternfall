@@ -88,6 +88,7 @@ import { SIM_EVENT, SimEventRing, simWeaponIdOf, type SimEvent } from "../sim/ev
 // Lane m11-render3d-hit-live-bind K2: HIT-Anschluss an die Render-Bruecke
 // (nur Typen — kein Runtime-Import, kein Zyklus).
 import type { SimHitProducer, SimHitSink } from "./simEventsBridge";
+import { setLiveWeaponRadiusPx } from "./weaponRadiusLive";
 import { applyXp, type XpState } from "../sim/systems-waves";
 import {
   addWeaponSlot,
@@ -2255,6 +2256,11 @@ export class SimBindSource implements SimSource {
   private spawnShotVisual(w: BindWeapon): void {
     const p = this.takeProjectileSlot();
     if (!p) return;
+    // K1 (Lane m11-render3d-vfx-bind-frost-flegel): Hitbox-Radius der aktuellen
+    // Stufe für das Boden-Decal veröffentlichen (main.ts ist fremd geclaimt,
+    // Weg über src/render3d/weaponRadiusLive.ts; w.radius = effektiver Radius
+    // aus fireDirectWeapon-Trefferprüfung, inkl. Passiv-Fläche).
+    setLiveWeaponRadiusPx(w.weaponId, w.radius);
     const angle = Math.atan2(this.lookY, this.lookX);
     p.x = this.px;
     p.y = this.py;
