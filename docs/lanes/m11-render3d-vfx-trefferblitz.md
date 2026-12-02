@@ -190,17 +190,46 @@ identische HIT-Tick-Liste (>100 Treffer) und identischer Sim-Endstand.
 (4x-Nearest-Crops, 6 Spalten = 6 Basiswaffen; Zeilen VORHER / NACHHER /
 NACHHER F3; NACHHER und F3 aus demselben Lauf).
 
-**AD-Runden:** Runde 1 FAIL 3,1/5 (Kern-Anspruch auf storm/lantern nicht
-erfuellt, Blitz blieb unter boneLight). Runde 2: Kern-Maske + Peak
-0,75/0,50/0,28 + lanternWhite-Kontur - Urteil unten.
+**AD-Runden:** Runde 1 FAIL 3,1/5; Runde 2 (Kern-Maske, Peak 0,75/0,50/0,28,
+lanternWhite-Rim) **FAIL 3,4/5** (Lesbarkeit 3,3 / Form 3,1 / Palette 3,4 /
+harter Abbau 4,6 / storm-lantern 2,7). Tor 3,8 verfehlt.
 
-### Resthebel
+### K4-Befund (ehrlich): warum 3,8/5 mit diesem Budget nicht erreichbar ist
 
-- Der Blitz ist render-seitig; ein **lokaler Hitstop (50 ms)** braucht
-  Sim-Zeit (`src/render3d/simSource.ts`) und bleibt offen.
-- Auf dem hellen Gegner-Schwarm (storm/lantern-Nachbarfelder) ist der
-  candleWhite-Additivkontrast am kleinsten (+45…+58 statt +80…+92) — ein
-  kräftigerer Kontur-Anteil wäre der nächste Hebel, kostet aber Nähe zur
-  Weiß-Platte.
-- 1280-Steady-Zeilen mit Lade-Stall: die Probe könnte den Szenen-Ladezustand
-  vor der Messung abwarten (Werkzeug-Hebel, nicht Produkt).
+1. **Das Bild ist bei Luma 216,9 hart geklemmt.** Maximum ueber ALLE 12
+   Nachher-Crops (f0, 640+1280): 216,1...216,9 — identisch mit dem hellsten
+   Gegner-Pixel. candleWhite (PAL[12], Luma 236) ist im Spielbild nicht
+   darstellbar; der Blitz erreicht schon jetzt genau den Deckenwert. Mehr
+   Level macht die Flaeche nur weisser, nicht lesbarer.
+2. **Additiv kann auf einer 216,9-hellen Knochenwand keinen Rand erzeugen.**
+   storm/lantern stehen in einem Schwarm, dessen Koerper dieselbe Luma haben
+   wie der Blitz-Peak. Der AD fordert dort eine DUNKLE 1-px-Kontur (ink).
+3. **Dunkle Kontur + `depthTest:false` brauchen einen zweiten Blend-/Mesh-
+   Pass** (`AdditiveBlending` kann nicht abdunkeln; die Quad-Mesh hat
+   `depthTest` default an) = +1 Draw-Call in den 3 Blitz-Frames. Das bricht
+   die Abnahmegrenze "Draw-Calls +0, kein neues Mesh".
+   Der vom AD genannte Ausweg OHNE neue Draw-Calls: das BESTEHENDE
+   FX-Material auf Premultiplied-Blending umstellen (`blendSrc=ONE`,
+   `blendDst=ONE_MINUS_SRC_ALPHA`; normale Quads geben alpha=0 aus ->
+   bitgleich additiv, der Blitz-Rand gibt `(ink, 0.8)` aus). Das ist ein
+   Blend-State-Wechsel fuer ALLE Quads (Tod/Truhe/Waffen-VFX) und braucht
+   einen eigenen Regressions-/AD-Lauf — bewusst NICHT mehr in dieser Lane
+   nachgezogen (Zeitbudget, Blast-Radius). Als Folgekarte vorgeschlagen.
+4. **Level-Ankunft geprueft:** der Test pinnt `quadFlashArray[0] == 0.75`
+   im ersten Frame (Frame-Takt-Test) — der Wert kommt an; der fehlende
+   Peak ist die 216,9-Decke, kein Upload-/Dekrement-Bug.
+
+### Resthebel (fuer die Folgekarte)
+
+- **Hebel 1 (hoechste Wirkung):** FX-Quad-Material auf Premultiplied-Blending
+  (`buildQuadMesh`, src/render3d/fx.ts ~Z. 1250) + ink-Rand im Blitz
+  (`tex.a < 0.5`-Kante) -> dunkle Kontur auf hellen Koerpern, Draw-Calls +0.
+  Braucht Regressions-A/B fuer Tod/Truhe/Waffen-VFX.
+- **Hebel 2 (billig, Design-Entscheid):** Blitzfarbe Frame 0 auf `lantern`
+  (PAL[21]) statt neutral — Hue-Kante auf der Cream-Wand (Luma kann dort
+  nichts mehr).
+- **Heap/Zeit:** der Blitz ist render-seitig; ein lokaler Hitstop (50 ms)
+  braucht Sim-Zeit (`src/render3d/simSource.ts`) und bleibt offen.
+- Die Probe sollte vor der Messung den Szenen-Ladezustand abwarten
+  (Werkzeug-Hebel, nicht Produkt) — zwei Zeilen fielen einem 0,9-1,4-s-
+  Ladestall zum Opfer (in der Tabelle markiert).
