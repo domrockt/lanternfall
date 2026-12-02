@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36966,
+  "next": 37011,
   "cards": [
     {
       "id": 1,
@@ -60819,6 +60819,151 @@
       ],
       "created": "2026-12-02T10:20:05Z",
       "updated": "2026-12-02T10:20:25Z"
+    },
+    {
+      "id": 37006,
+      "title": "m11-render3d-billboard-inhalts-bbox K0: Baseline-Probe Inhalts-BBox (5 Typen)",
+      "description": "Probe scripts/m11-billboard-bbox-probe.mjs bauen (max. 2 Edits), headless fuer abom/voidcaller/reaper_bat/knight/ghoul Bildhoehe in % der Framebuffer-Hoehe bei fixem distM 25 + Zielband aus worldHeightM messen. Akzeptanzgrenze VOR Messung im Doku-Kopf. JSON + Kontaktbogen committen. Abnahme: 5 Typen mit silPct + Band im JSON, Renderer != SwiftShader, 0 JS-Fehler; Vorher-Werte in docs/lanes-Doku.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T09:47:23Z",
+          "by": "build",
+          "text": "todo → doing: Start: Baseline-Probe fuer 5 Typen; Akzeptanzgrenze zuerst in Doku, dann messen."
+        },
+        {
+          "at": "2026-12-02T09:48:46Z",
+          "by": "build",
+          "text": "doing → review: Commit 06472ecd1: Probe + Doku + Kontaktbogen. 5/5 im Band (abom 9,72 %), 0 JS-Fehler, Renderer Intel RPL-S. Kein src-Eingriff noetig."
+        },
+        {
+          "at": "2026-12-02T10:05:24Z",
+          "by": "build",
+          "text": "review → review: Commit 06472ecd1. Reviewer PASS. Fuer Merge-Buchung in review."
+        },
+        {
+          "at": "2026-12-02T10:27:38+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36594, Merge branch m11-render3d-billboard-inhalts-bbox"
+        }
+      ],
+      "created": "2026-12-02T09:47:21Z",
+      "updated": "2026-12-02T10:05:24Z"
+    },
+    {
+      "id": 37007,
+      "title": "m11-render3d-billboard-inhalts-bbox K1: Vertragstest Inhalts-BBox-Kompensation",
+      "description": "tests/m11-billboard-inhalts-bbox.test.ts pinnt: fill 96/96 -> Kompensationsfaktor 1,0; 84/96 -> 1,143 +-1%; Bodenanker-Delta 0 px; Faktor je Typ <= 1,28 (Brief-Grenze 1,20 ist mathematisch falsch: knight 76/96 braucht 1,263). Abnahme: Test rot vor Fix / gruen danach; bei bereits vorhandenem Hebel (billboards.ts:1013) dokumentiert der Test den Ist-Vertrag ohne src-Aenderung.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T09:48:48Z",
+          "by": "build",
+          "text": "todo → doing: Vertragstest Inhalts-BBox; Hebel vorhanden (billboards.ts:1013), Test pinnt Ist-Vertrag + 5-Typen-Kette."
+        },
+        {
+          "at": "2026-12-02T09:50:49Z",
+          "by": "build",
+          "text": "doing → review: Commit d4b25cb85: 8 Tests gruen. Testdatei pinnt 1,0/1,143/0px/<=1,28. Keine src-Aenderung (Hebel vorhanden)."
+        },
+        {
+          "at": "2026-12-02T10:05:24Z",
+          "by": "build",
+          "text": "review → review: Commit d4b25cb85 + 0337dfd41 (Review-Fix). Reviewer PASS."
+        },
+        {
+          "at": "2026-12-02T10:27:38+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36595, Merge branch m11-render3d-billboard-inhalts-bbox"
+        }
+      ],
+      "created": "2026-12-02T09:47:21Z",
+      "updated": "2026-12-02T10:05:24Z"
+    },
+    {
+      "id": 37008,
+      "title": "m11-render3d-billboard-inhalts-bbox K2: Nachher-Probe + Bandurteil 5 Typen",
+      "description": "Probe --tag nachher: Bildhoehen im Zielband 8,2-10,9 % fuer abom (1,5 m) und proportional fuer die anderen 4 Typen. Akzeptanz: 5/5 im Band, Bodenpunkt-Delta <= 1 px, Renderer != SwiftShader. Falls K0 bereits alle 5 im Band zeigt: kein Zuwachs noetig, K2 belegt Bandmitgliedschaft statt kuenstlicher Vergroesserung.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T09:50:49Z",
+          "by": "build",
+          "text": "todo → doing: Nachher-Probe --tag nachher; Erwartung Delta 0, da kein Eingriff noetig."
+        },
+        {
+          "at": "2026-12-02T09:51:39Z",
+          "by": "build",
+          "text": "doing → review: Commit c24f4c677: nachher.json + Bogen. 5/5 im Band, Delta 0,00 pp, Fuss <=0,8 px."
+        },
+        {
+          "at": "2026-12-02T10:05:25Z",
+          "by": "build",
+          "text": "review → review: Commit c24f4c677. Reviewer PASS."
+        },
+        {
+          "at": "2026-12-02T10:27:38+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36596, Merge branch m11-render3d-billboard-inhalts-bbox"
+        }
+      ],
+      "created": "2026-12-02T09:47:21Z",
+      "updated": "2026-12-02T10:05:25Z"
+    },
+    {
+      "id": 37009,
+      "title": "m11-render3d-billboard-inhalts-bbox K3: Regressionslauf Tests + Build",
+      "description": "npm test gruen (besonders tests/render3d-*billboard*; m11-gras-optik-* nicht anfassen), Instanzzahl vorher/nachher gleich, keine Aenderung an public/v2/** oder Rezepten, npm run build rc=0. Abnahme: 0 fail, Build rc=0, git diff zeigt nur erlaubte Dateien.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T09:51:39Z",
+          "by": "build",
+          "text": "todo → doing: Regressionslauf: npm test + build, Instanzen/Draws, Scope-Check."
+        },
+        {
+          "at": "2026-12-02T09:52:38Z",
+          "by": "build",
+          "text": "doing → review: Commit 68f488ffd: npm test 602/6528 gruen 0 fail, build rc=0, Draw +0, 0 public/v2."
+        },
+        {
+          "at": "2026-12-02T10:05:25Z",
+          "by": "build",
+          "text": "review → review: Commit 68f488ffd. Reviewer PASS (6528 Tests, build rc=0)."
+        },
+        {
+          "at": "2026-12-02T10:27:38+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36597, Merge branch m11-render3d-billboard-inhalts-bbox"
+        }
+      ],
+      "created": "2026-12-02T09:47:21Z",
+      "updated": "2026-12-02T10:05:25Z"
+    },
+    {
+      "id": 37010,
+      "title": "m11-render3d-billboard-inhalts-bbox K4: Sicht-Abnahme art-director >= 4,0/5",
+      "description": "In-Game-Screenshot mit Gegnern (Entry/Chaos bzw. kontrollierter 8-Typen-Frame) in shots/abnahme/m11-billboard-bbox-*, art-director-Urteil >= 4,0/5 mit expliziter Aussage zu 'zu gross' und 'Bodenkontakt schwimmt'. Abnahme: AD-Note in docs/lanes/m11-render3d-billboard-inhalts-bbox.md, Pfad + Flags der Zahl genannt.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T09:52:38Z",
+          "by": "build",
+          "text": "todo → doing: Ingame-Sichtbeleg + art-director-Abnahme >= 4,0/5."
+        },
+        {
+          "at": "2026-12-02T10:05:24Z",
+          "by": "build",
+          "text": "doing → review: Commit 8c2dd3508 + 600cd0f93: AD PASS 4,2/5 (Gate 4,0), M25-Chaos 300 Gegner. Reviewer PASS (Doc-Rechnung korrigiert)."
+        },
+        {
+          "at": "2026-12-02T10:27:38+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #36598, Merge branch m11-render3d-billboard-inhalts-bbox"
+        }
+      ],
+      "created": "2026-12-02T09:47:21Z",
+      "updated": "2026-12-02T10:05:24Z"
     }
   ]
 }
