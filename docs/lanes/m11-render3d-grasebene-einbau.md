@@ -109,3 +109,28 @@ Messung oben steht unabhängig davon.
 nachziehen kann, ohne die Produktdatei neu zu bauen.
 
 ---
+
+## K3 — Perf: Draw-Calls und fpsMin 640×360 (#34789)
+
+**Werkzeug:** `scripts/m11-grasebene-einbau-perf.mjs`, ein Browser-Lauf, drei
+Fenster à 8 s, echte Entry (`?sim=bind`), 640×360, Renderer **Mesa Intel (RPL-S)**:
+
+| Fenster | fpsMin | fpsAvg | Draw-Calls | Dreiecke |
+|---|---|---|---|---|
+| Gras AN (1) | **60,0** | 60,1 | 35,9 | 699 606 |
+| Gras AUS (`__lf3d.grass.setVisible(false)`) | **59,4** | 59,9 | 38,6¹ | 676 659 |
+| Gras AN (2) | **60,0** | 60,0 | 37,6 | 698 312 |
+
+Tor „fpsMin höchstens 2 unter Vorher": **PASS** (60,0 gegen 59,4; das Gras
+kostet im 640×360-Pfad keine messbare Bildrate). ¹ Draw-Calls im laufenden
+Kampf schwanken mit der Szene (Bosse/FX); der isolierte Zuwachs der Ebene ist
+**+1** (Messlauf 34,2→35,3; Dreiecke +22,2 k = 3700×6 Tris).
+Erster Lauf hatte im ersten Fenster einen 1033-ms-Stall (Warmlauf/GC, einmalig,
+nicht reproduziert im zweiten Lauf: 16,8 ms schlechtestes Frame) — dokumentiert,
+nicht dem Gras zugeordnet (Gras-AUS-Fenster im selben Lauf 33,2 ms).
+Belege: `~/games/.evidence/m11-render3d-grasebene-einbau/grasebene-perf.json`.
+0 JS-Fehler in beiden Läufen, Messung unter `flock /home/ai/games/.lf-perf.lock`.
+
+---
+
+---
