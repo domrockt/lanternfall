@@ -52,3 +52,30 @@ im Puls-Radius; ein Puls trifft alle vier, dadurch 448 sichtbare Treffer. Ohne
 Pinning sterben Norm-Gegner beim ersten Puls (Treffer wären nur als Kill zählbar)
 bzw. driften aus dem Radius — die Zellen selbst werden je Tick auf ihre Position
 gesetzt, das ist der Messaufbau, kein Spielzustand.
+
+---
+
+## K1 Frost-Slow-Paritaet — zurück auf das v1-Literal 1,4 s
+
+**Ursache:** `hitEnemyDirect` setzte `e.slowTimer = max(…, effectiveDuration(FROST_SLOW_TIME_S, playerAgg))`.
+v1 `fireFrost` (`src/systems/CombatSystem.ts:604-606`) setzt den Slow-Timer dagegen als
+**Literal 1,4 s**; nur der Freeze läuft über `effectiveDuration` (`:599`).
+
+**Fix (eine Zeile + Begründung, `src/render3d/simSource.ts` `hitEnemyDirect`):**
+`e.slowTimer = Math.max(e.slowTimer, FROST_SLOW_TIME_S)` — kein Aggregat mehr im Slow-Pfad.
+
+**Vertragsänderung:** `tests/m11-waffen-dauer-mods.test.ts` pinnte die bewusste
+Briefing-#34741-Abweichung (Slow × durationPct). Drei Slow-Assertions auf
+`FROST_SLOW_TIME_S` gedreht (+Kopfkommentar), Freeze/thorn/lantern unverändert.
+Meldung in `/home/ai/games/.dispatch/requests.md` (2026-12-02T04:45Z), Begründung im Commit.
+
+**Tests (`tests/m11-winter-aura-paritaet.test.ts`, 3):** Slow = 1,4 s in Sanduhr L0/L1/L5;
+Freeze = Stufenwert × Faktor (L0/L1/L5); Evo-Slow 0,65 ändert die **Dauer** nicht
+(Slow-Faktor 0,65, Timer 1,4 s, Freeze = Evo-Stufe).
+
+**Nachmessung (Probe, `--skip-browser`, Beleg `~/games/.evidence/…/k1check.json`):**
+
+| Build | Slow je Treffer (K0 → K1) | Band 1,4 ± 0,05 s | Freeze (K0 → K1) |
+|---|---|---|---|
+| frost L8 | 1,40 s → **1,40 s** | 100 % → **100 %** | 1,10 → 1,10 s |
+| frost L8 + Sanduhr L5 | 2,10 s → **1,40 s** | 0 % → **100 %** (448 Treffer) | 1,65 → **1,65 s** (unverändert) |

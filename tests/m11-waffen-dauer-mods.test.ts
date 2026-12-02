@@ -3,7 +3,9 @@
  *
  * Vertrag (Board #34612, Folge der Lane m11-render3d-waffenparitaet-v1):
  * Sanduhr/Hourglass (`durationPct`) wirkt im Bind-Rebuild auf die drei
- * v1-Dauerstellen — frost-Slow/-Freeze, lantern-Orbit-Standzeit, thorn-Leben.
+ * v1-Dauerstellen — frost-Freeze, lantern-Orbit-Standzeit, thorn-Leben.
+ * Der frost-SLOW bleibt seit Lane m11-render3d-winter-aura-paritaet (#35506)
+ * das v1-Literal 1,4 s (CombatSystem.ts:605) und ist von durationPct unberuehrt.
  * Die Zahlen kommen AUSSCHLIESSLICH aus der SSOT:
  *   - `PASSIVES.hourglass` (perLevel durationPct 10/Stufe),
  *   - `WEAPONS.frost` (Freeze der Stufe),
@@ -116,12 +118,15 @@ function thornLife(id: string, hourglassLevel: number): number {
   return shot.life;
 }
 
-describe("K1 frost: Slow + Freeze tragen die Sanduhr (v1 fireFrost)", () => {
-  it("Slow 1,4 s × (1 + durationPct/100), ohne Sanduhr exakt der v1-Wert", () => {
-    // v1 fireFrost setzt den Slow-Timer auf genau diese Konstante.
+describe("K1 frost: Freeze traegt die Sanduhr, der Slow bleibt v1-Literal 1,4 s", () => {
+  it("Slow ist in JEDER Sanduhr-Stufe exakt 1,4 s (v1 fireFrost, kein durationPct)", () => {
+    // Vertragsaenderung (Lane m11-render3d-winter-aura-paritaet, Board #35506):
+    // das Briefing #34741 hatte den Slow skalieren lassen; v1
+    // (src/systems/CombatSystem.ts:605) haelt ihn als Literal. Der neue
+    // Auftrag stellt die v1-Paritaet wieder her — Freeze bleibt skaliert.
     expect(frostTimers(0).slow).toBe(FROST_SLOW_TIME_S);
-    expect(frostTimers(1).slow).toBeCloseTo(FROST_SLOW_TIME_S * durationFactor(1), 10);
-    expect(frostTimers(5).slow).toBeCloseTo(FROST_SLOW_TIME_S * durationFactor(5), 10);
+    expect(frostTimers(1).slow).toBe(FROST_SLOW_TIME_S);
+    expect(frostTimers(5).slow).toBe(FROST_SLOW_TIME_S);
   });
 
   it("Freeze der Stufe (L8 aus WEAPONS.frost) skaliert mit der Sanduhr", () => {

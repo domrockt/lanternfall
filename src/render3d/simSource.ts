@@ -2277,9 +2277,12 @@ export class SimBindSource implements SimSource {
     }
     if (w.slow > 0) {
       e.slowFactor = Math.max(e.slowFactor, w.slow);
-      // Dauer-Mod (Sanduhr) auf die v1-Slow-Zeit: 1,4 s × (1 + durationPct/100).
-      // Kein Aggregat (Bot/aus) → Faktor 1,0 = der v1-Wert bitgleich.
-      e.slowTimer = Math.max(e.slowTimer, effectiveDuration(FROST_SLOW_TIME_S, this.playerAgg));
+      // v1 fireFrost haelt den Slow-Timer auf einem LITERAL 1,4 s
+      // (src/systems/CombatSystem.ts:605) — die Sanduhr skaliert dort NUR den
+      // Freeze (:599). Der Bind-Pfad skalierte beide; Paritaets-Luecke 1 der
+      // Vorlane m11-render3d-waffen-dauer-mods ist damit geschlossen:
+      // Slow-Dauer bleibt 1,4 s unabhaengig von durationPct und Evo-Slow-Wert.
+      e.slowTimer = Math.max(e.slowTimer, FROST_SLOW_TIME_S);
     }
     if (w.freeze > 0) e.freezeTimer = Math.max(e.freezeTimer, w.freeze);
   }
