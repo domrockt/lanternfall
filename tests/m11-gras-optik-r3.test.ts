@@ -23,6 +23,7 @@ import {
   GRASS_VARIANTS,
   buildGrassTextureData,
   connectGrassTips,
+  createGrassField,
   grassTuftScreenHeightPx,
 } from "../src/render3d/grass";
 
@@ -178,8 +179,11 @@ describe("Must-fix 3: Archetyp-KONTUR (breit gewoelbt / hoch faserig / rund)", (
 });
 
 describe("Must-fix 4: Halmspitzen >= 2 px und mit dem Koerper verbunden", () => {
-  it("keine 1-px-Einzelspitze in irgendeiner der 4 Varianten", () => {
-    const total = [0, 1, 2, 3].reduce((acc, v) => acc + spikes(v), 0);
+  it("keine 1-px-Einzelspitze in irgendeiner der 8 Varianten", () => {
+    // Vertrag angehoben (Lane m11-render3d-gras-fernband-varianten-8, #36490):
+    // vorher waren nur die 4 R4-Varianten geprueft, jetzt alle GRASS_VARIANTS.
+    const total = Array.from({ length: GRASS_VARIANTS }, (_, v) => spikes(v))
+      .reduce((acc, n) => acc + n, 0);
     expect(total).toBe(0);
   });
 
@@ -228,5 +232,77 @@ describe("Must-fix 5: Sub-2-px-Cull", () => {
       const f = GRASS_FORMS[v];
       expect(f.hMin - f.footRows).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+/**
+ * K1/K2 der Lane m11-render3d-gras-fernband-varianten-8 (#36489/#36490):
+ * 4 -> 8 Varianten. Neue Gates: alle 8 Formen sind eigene Silhouetten
+ * (Form-Signatur + Pixel-Maske), keine ist eine 2x-Kopie, und die Zuteilung
+ * im Feld ist deterministisch gleichverteilt (0..7).
+ */
+describe("Fernband-Lane: 8 eigene Varianten, gleichverteilt", () => {
+  it("GRASS_VARIANTS ist 8 und der Atlas hat 8 Spalten", () => {
+    expect(GRASS_VARIANTS).toBe(8);
+    expect(DATA.length).toBe(N * GRASS_VARIANTS * N * 4);
+  });
+
+  it("keine 2x-Kopie: Form-Signatur (Halmanzahl, Spitzen, Wurzeln, Fuss) je Variante eindeutig", () => {
+    const sig = GRASS_FORMS.map((f) =>
+      `${f.footW}|${f.footRows}|${f.crown.length}|` +
+      f.crown.map((b) => `${b.root}>${b.tip}@${b.top}`).join(";"));
+    expect(new Set(sig).size).toBe(GRASS_VARIANTS);
+  });
+
+  it("paarweise Pixel-Differenz > 0 (jede Variante ist eine eigene Silhouette)", () => {
+    const mask = (tile: number): number[] => {
+      const out: number[] = [];
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) out.push(occ(tile, x, y) ? 1 : 0);
+      }
+      return out;
+    };
+    const masks = GRASS_FORMS.map((_, v) => mask(v));
+    for (let a = 0; a < GRASS_VARIANTS; a++) {
+      for (let b = a + 1; b < GRASS_VARIANTS; b++) {
+        let diff = 0;
+        for (let k = 0; k < masks[a].length; k++) if (masks[a][k] !== masks[b][k]) diff++;
+        // > 0 ist das Gate; >= 6 px haelt "eigene Silhouette" statt 1-px-Zufall.
+        expect(diff, `Varianten ${a}/${b} zu aehnlich`).toBeGreaterThanOrEqual(6);
+      }
+    }
+  });
+
+  it("jede der 8 Formen: 2-4 Halme, Fuss <= 6 px, hMin >= Fuss+3, hMax <= 13", () => {
+    for (let v = 0; v < GRASS_VARIANTS; v++) {
+      const f = GRASS_FORMS[v];
+      expect(f.crown.length).toBeGreaterThanOrEqual(2);
+      expect(f.crown.length).toBeLessThanOrEqual(4);
+      expect(f.footW).toBeLessThanOrEqual(6);
+      expect(f.hMax).toBeGreaterThanOrEqual(5);
+      expect(f.hMax).toBeLessThanOrEqual(13);
+      expect(f.hMin).toBeGreaterThanOrEqual(f.footRows + 3);
+      // Fuss-Trapez gilt fuer ALLE 8 (nicht nur die 4 R4-Varianten).
+      expect(rowSpan(v, 0).w).toBeLessThan(rowSpan(v, 1).w);
+    }
+  });
+
+  it("Feld-Zuteilung deterministisch und gleichverteilt 0..7 (±30 % um 1/8)", () => {
+    const field = createGrassField({ clearing: { x: 48, z: 48 }, seed: 1234 });
+    field.update({ x: 48, z: 48 }, 0.5, { x: 48, y: 1.1, z: 48, gain: 1, radius: 5.6 }, true);
+    const attr = field.mesh.geometry.getAttribute("aVariant") as { array: Float32Array };
+    const hist = new Array<number>(GRASS_VARIANTS).fill(0);
+    for (let i = 0; i < field.count; i++) hist[Math.round(attr.array[i])]++;
+    const expectShare = 1 / GRASS_VARIANTS;
+    for (let v = 0; v < GRASS_VARIANTS; v++) {
+      const share = hist[v] / field.count;
+      expect(share, `Variante ${v}: ${share}`).toBeGreaterThan(expectShare * 0.7);
+      expect(share, `Variante ${v}: ${share}`).toBeLessThan(expectShare * 1.3);
+    }
+    // Zweiter Aufbau, gleicher Seed -> identische Zuteilung.
+    const again = createGrassField({ clearing: { x: 48, z: 48 }, seed: 1234 });
+    again.update({ x: 48, z: 48 }, 0.5, { x: 48, y: 1.1, z: 48, gain: 1, radius: 5.6 }, true);
+    const attr2 = again.mesh.geometry.getAttribute("aVariant") as { array: Float32Array };
+    expect([...attr2.array.slice(0, again.count)]).toEqual([...attr.array.slice(0, field.count)]);
   });
 });

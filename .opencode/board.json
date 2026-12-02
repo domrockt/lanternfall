@@ -60263,27 +60263,38 @@
       "id": 36489,
       "title": "m11-render3d-gras-fernband-varianten-8 K1: GRASS_VARIANTS 4 -> 8 (eigene Silhouetten)",
       "description": "GRASS_VARIANTS=8, 8 GRASS_FORMS mit unterschiedlicher Halmzahl/Spitzenlage/Bueschelbreite (keine 2x-Kopie), Shader-Atlas-Divisor 1/8, deterministische gleichverteilte Zuteilung aus dem Instanz-Hash (0..7). R3-Vertragskerne (spikes=0, foot_rect_share=0, value_steps>=5, G-Band monoton, 2-Zeilen-Faecher) unveraendert. Abnahme: 8 Varianten paarweise pixel-verschieden, npx tsc --noEmit gruen, build gruen.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T09:22:37Z",
           "by": "build",
           "text": "todo → doing: K1: GRASS_VARIANTS 8, 8 eigene Kronenformen, Shader-Atlas 1/8, uniforme Hash-Zuteilung."
+        },
+        {
+          "at": "2026-12-02T09:25:25Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: GRASS_VARIANTS 8, 8 Kronenformen, Atlas 128x16, Shader 1/8, uniforme Hash-Zuteilung; R2-Pin variants.size 4->GRASS_VARIANTS begruendet (requests.md). commit 447de1dec. Messung: near_repeat 6,5 % (vorher 30,9), hist 278-321 je Variante, spikes 0, foot_rect 0, minPairDiff 17 px, green 11,4, calls 33,5, tris 410,7k. build+tsc+4 Testdateien gruen."
         }
       ],
       "created": "2026-12-02T09:10:43Z",
-      "updated": "2026-12-02T09:22:37Z"
+      "updated": "2026-12-02T09:25:25Z"
     },
     {
       "id": 36490,
       "title": "m11-render3d-gras-fernband-varianten-8 K2: Tests/Vertrag auf 8 Varianten",
       "description": "tests/m11-gras-optik-r3.test.ts: harte Pins (4, [0,1,2,3]) auf 8 heben, neue Varianten 4-7 in alle Metrik-Schleifen, Kern-Gates unveraendert. Abnahme: npx vitest run tests/m11-gras-optik-r3.test.ts gruen, Vollsuite gruen, tsc/build gruen.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T09:25:25Z",
+          "by": "build",
+          "text": "todo → doing: K2: r3-Vertrag auf 8 Varianten (Spitzen-Schleife, paarweise Verschiedenheit, Form-Signaturen)."
+        }
+      ],
       "created": "2026-12-02T09:10:43Z",
-      "updated": "2026-12-02T09:10:43Z"
+      "updated": "2026-12-02T09:25:25Z"
     },
     {
       "id": 36491,
