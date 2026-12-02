@@ -156,13 +156,18 @@ describe("Atlas-Dateien 128 px (public/v2, nach Build)", () => {
     }
   });
 
-  it("Brücken unangetastet: moor_queen cellPx 112 (B1), bell_golem cellPx 160 (B3)", () => {
-    for (const [id, cellPx] of [["moor_queen", 112], ["bell_golem", 160]] as const) {
-      const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
-      expect(m.source).toBe("v1-sprite");
-      expect(m.cellPx).toBe(cellPx);
-      expect(validateManifest(m)).toEqual([]);
-    }
+  it("Brücken unangetastet: bell_golem cellPx 160 (B3); moor_queen ist seit 2026-12-02 forge 128", () => {
+    const bell = JSON.parse(readFileSync(new URL("bell_golem/boss.json", BOSSES_DIR).pathname, "utf8"));
+    expect(bell.source).toBe("v1-sprite");
+    expect(bell.cellPx).toBe(160);
+    expect(validateManifest(bell)).toEqual([]);
+    // moor_queen: Forge-Atlas statt ×2-Brücke (Lane m11-assets-moor-queen-bruecke).
+    const moor = JSON.parse(readFileSync(new URL("moor_queen/boss.json", BOSSES_DIR).pathname, "utf8"));
+    expect(moor.source).toBe("forge");
+    expect(moor.cellPx).toBe(128);
+    expect(moor.cols).toBe(8);
+    expect(moor.rows).toBe(8);
+    expect(validateManifest(moor)).toEqual([]);
   });
 });
 

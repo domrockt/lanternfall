@@ -40,13 +40,66 @@ Probe: `scripts/m11-moor-queen-bruecke-probe.mjs --label before`
   Fußpunkt; helle Boden-/Lichtpixel können die Box aufblähen) — Gate ist die
   NDC-Projektion aus `figures()`.
 
+## K1 — Atlas-Bake (Karte #36299) — Atlas + Manifest stehen
+
+**Befund vorweg (belegt):** Die Schmiede (Doms PC) ist offline. `~/.assetforge/queue/`
+enthält seit 07:06 nur `20261202-070631-boss-moor-queen-b4cf` (Rezept mit `move: hop`,
+`px 512`), `running/` ist leer, `done/` endet am **2026-12-01 16:21Z** (`toad-de5c`).
+Ein neuer Forge-Render des Rezepts ist damit in diesem Lauf nicht möglich.
+
+**Ersatzweg (kein neues Asset-System, kein neuer Shader):** Atlas-Bake aus der bereits
+art-director-abgenommenen Forge-GLB `20261130-115630-moor-queen-85e3` (Prop der Lane
+`m11-assets-moorkoenig-prop-anim`, AD 4,25/5). Werkzeug: neu
+`scripts/m11-moor-queen-bruecke-bake.mjs` (headless Chromium, Intel-iGPU
+`Mesa Intel(R) Graphics (RPL-S)`, kein SwiftShader):
+
+- 8 Richtungen × 8 Frames, Zelle **128 px**, 1024², **Zeile = Richtung (d0 = zur
+  Kamera), Spalte = Frame** — exakt die Konvention, die `bosses.ts:1221-1222`
+  (`col = (dir*8+frame)%8`, `row = dir`) erwartet.
+- Frames = Hop/Squash-Loop aus dem Rezept (`hop_amp 0,1` → 0,25 m, `squash 0,12`);
+  Füllgrad 0,90 der Zelle (Bone_lord-Median 111 px, hier 102 px Inhalt).
+- Albedo: Paletten-Snap auf `src/palette.ts` mit **eingeschränkten Familien** (kein
+  Knochen/Dunst/Stahl, untere Zellhälfte nur Moos+Nacht) — ohne diese Einschränkung
+  entstanden weiße und rote Sprenkel auf Körper und Moos-Sockel (Bake 1/2, verworfen).
+- Belichtungs-Lift 1,85 vor dem Snap (der Boss-Shader rechnet `pow(c,2.2)·light` und
+  gibt ohne Gamma-Encode aus; ohne Lift rendert die Figur fast schwarz).
+- Normal-Pass (view-space, 2×2-Box → 512²) + Emissive-Maske (Glut/Gold-Familie → 512²).
+
+**Dateien (committet `018b0b2ed`):** `public/v2/bosses/moor_queen/atlas.png` (1024²),
+`atlas_normal.png` (512²), `atlas_emissive.png` (512²), `boss.json`
+(`source: "forge"`, cellPx 128, cols/rows 8, framesPerDir 8, job 85e3),
+`bridge.json` (v1-Brücke bleibt als Fallback-Datei, nicht mehr Default).
+Belege: `~/games/.evidence/m11-assets-moor-queen-bruecke/bake.json`,
+`after-atlas-kontakt-2x.png`, `after-normal-2x.png`, `after-kontakt-4bosse.png`.
+
+## K3 — Nachher-Messung (Karte #36301)
+
+Probe unverändert (`scripts/m11-moor-queen-bruecke-probe.mjs --label after-final`),
+Pfade/Flags wie in K0:
+
+| Viewport | Pfad/Flags | quadHpx | Faktor/Zelle(128) | Faktor/Quelltexel | vorher (Quelltexel 56) |
+|---|---|---|---|---|---|
+| 1280×720 | `?sim=bind&res=host&probe=1` | 114,2 px | **0,892×** | 0,892× | 2,041× |
+| 2560×1600 | `?sim=bind&res=native&probe=1` | 253,8 px | **1,983×** | 1,983× | 4,532× |
+
+Beide Werte liegen im Korridor der PASS-Bosse (0,86–1,08× / 1,91–2,39×).
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, **0 JS-Fehler**.
+Belege: `after-final.json`, `after-final-1280x720.png`, `after-final-2560x1600.png`,
+`after-final-visual-moor_queen-*.png`.
+
 ## Offene Punkte
 
-1. `FORGE_JOBS` in `src/render3d/bosses.ts` (fremd-claimed: m11-render3d-boss-kopf-r2)
-   enthält den neuen moor_queen-Job noch nicht → `validateManifest` meldet für das
-   forge-Manifest das Registry-Feld; Laufzeit (`loadBossTextures`) liest boss.json und
-   ist davon unabhängig. Folge: Job-ID nach dem Merge der kopf-Lane in FORGE_JOBS
-   registrieren (Zeile in `.dispatch/requests.md`).
-2. Fremd-Pins, die den alten Ist-Stand pinnen (`tests/boss-bridge.test.ts` Byte-Summe,
-   `tests/render3d-boss-atlas-cell.test.ts` moor_queen cellPx 112), werden in K2
-   minimal auf den neuen Vertrag gezogen und im Commit begründet.
+1. **Test-Blocker K2 (fremde Datei):** `tests/bosses-v2-integrate.test.ts` läuft rot mit
+   genau einer Ursache — `validateManifest` (`src/render3d/bosses.ts:710`) verlangt
+   `job ∈ FORGE_JOBS`, und `FORGE_JOBS` (fremder Claim `m11-render3d-boss-kopf-r2`)
+   kennt die Job-ID nicht. Nötig ist **eine additive Zeile**
+   `moor_queen: "20261130-115630-moor-queen-85e3",`. Zeile steht in
+   `.dispatch/requests.md` (09:07Z). Laufzeit (`loadBossTextures`) ist davon
+   unabhängig — die Messung oben ist mit dem echten Manifest entstanden.
+2. **Schmiede offline:** der Job `20261202-070631-boss-moor-queen-b4cf` (Rezept
+   `move: hop`, `px 512`) hängt in `queue/`. Sobald der Worker wieder läuft, kann eine
+   Folgelane den Hop-Bake nachziehen (gleiches Skript, nur neue GLB + Job-ID in
+   `FORGE_JOBS`) — Ziel wäre eine Figur mit dem Rezept-Wording (plumpe Kröte statt
+   schlanker Königin).
+3. `render3d-boss-atlas-cell.test.ts` pinnt `moor_queen cellPx 112` (v1-Brücke) — beim
+   Merge prüfen und minimal auf 128 ziehen (fremder Pin, Begründung im Commit).
