@@ -58879,17 +58879,22 @@
       "id": 35549,
       "title": "m11-render3d-propsgltf-distanz-lod K4: Nachmessung + art-director-Abnahme + Doku + .lane-done",
       "description": "Gleiche Messung --tag nachher (Beleg ~/games/.evidence/.../nachher.json), art-director-Urteil auf Nahband- und Uebersichtsshot (keine Loecher, kein Pop-In im begehbaren Bereich, >=3,8/5). Abnahme: Tris M25 <= -35 %, Draw-Calls +0, Nahband Diff 0, Schatten <=10 %, fpsMin +0, Heap +/-3 %, 0 JS-Fehler, Renderer Intel-Mesa, AD >=3,8/5, tsc/build/vitest gruen, docs/lanes/m11-render3d-propsgltf-distanz-lod.md + .lane-done.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T05:30:07Z",
           "by": "build",
           "text": "todo → review: K4: Nachmessung + AD 4,0/5 PASS (Commit a6cce8713). Alle Tore grün (Tabelle in docs/lanes/m11-render3d-propsgltf-distanz-lod.md). Wartet auf Reviewer-PASS, dann done + .lane-done."
+        },
+        {
+          "at": "2026-12-02T05:50:19Z",
+          "by": "build",
+          "text": "review → done: K4: Nachmessung + AD 4,0/5 PASS (Commits a6cce8713, fe3ca747f, d732dc366). Tore: Frame -41,5 %, Calls 35->34, Schatten 6,7 %, Nahband Diff 0, fpsMin +0,36, Heap +0,4 %, 0 JS-Fehler, RPL-S, tsc/build/vitest grün. Offene Punkte (Anker=Build-Pose, Probe-Grenzen, Sim-Freeze für A/B) in docs/lanes/m11-render3d-propsgltf-distanz-lod.md. `.lane-done` committet."
         }
       ],
       "created": "2026-12-02T04:21:06Z",
-      "updated": "2026-12-02T05:30:07Z"
+      "updated": "2026-12-02T05:50:19Z"
     }
   ]
 }
