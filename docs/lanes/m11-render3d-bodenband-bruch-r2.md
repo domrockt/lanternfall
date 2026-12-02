@@ -101,3 +101,42 @@ Oktave ersetzen, Amplitude gleich:
 Eintrag `2026-12-02T04:31Z — env-artist`; Teamchat an argus `ac882a`. Nach der Briefing-Klausel
 „fremder Claim → Lane mit Messbeleg schliessen, Befund + Soll-Hebel eintragen" bleibt Produktcode
 hier unangetastet.
+
+---
+
+## K2/K3 — Fix + Abnahme: **blockiert auf fremden Claim** (#35474, #35475)
+
+Der Fix gehört in `src/render3d/lights.ts` (Z. 937-939). Ohne Freigabe kein Produktcode — und damit
+auch kein „Nachher"-Bild. Abnahmestatus ehrlich:
+
+| Kriterium | Status | Beleg |
+|---|---|---|
+| `band_break_share` −60 % | **nicht erreichbar in dieser Lane** — kein Produktcode; die eingefrorene Bildmetrik ist zudem korn-dominiert (A/B-Tabelle K1) | `k0-baseline.json`, `k1-warpoff/hashoff.json` |
+| Stufen-Erhalt (3 harte Stufen) | **belegt für den Soll-Fix**: Level-Anteile 68,2/17,7/8,0/6,2 % → 68,3/17,4/8,2/6,0 % (Δ ≤ 0,2 pp) | `k1-formel-beleg.json` |
+| Isophoten laufen durch | **belegt für den Soll-Fix**: Grenzpaare 2 934 → 2 222 (−24,3 %) | `k1-isophoten.png` |
+| Pixel-Diff außerhalb Bodenband ≤ 0,5 % · fpsMin ≥ 58 · Draw-Calls +0 | n/a (kein Produktcode geändert) | – |
+| 0 JS-Fehler, Determinismus | **PASS** | Probe-JSONs |
+| `npx tsc --noEmit` / `npm run build` / `npx vitest run` | **grün** (keine `src`-Änderung) | Commit-Historie |
+
+---
+
+## K4 — Doku + Abschluss (#35476)
+
+**AD-Urteil:** entfällt in dieser Lane — es gibt kein Nachher-Bild (kein Produktcode). Der AD-Hebel
+„Detail-Normalmap im Boden" ist mit K1 **widerlegt**: ein Detail-Normal wirkt über `ndl` im selben
+Term und würde die Isophote nur feiner zacken, nicht die 0,33-m-Treppen entfernen; zudem kippt eine
+spürbare Normal-Amplitude die Mond-Rampe (3 Stufen) in Facetten. Der Bruch ist eine
+**Schwellen-/Warp-Frage in `lights.ts`**, keine Normalen-Frage.
+
+**Offene Punkte:**
+1. **`lights.ts:937-939`** (frei in `claims.json`) — 1-Zeilen-Fix siehe K1; Request 04:31Z. Danach
+   Nachmessung nötig.
+2. **Messwerkzeug:** die Probe braucht einen Flat-Albedo-Pass (Albedo-Texturen 1×1-grau, `uPoolAmt=0`),
+   sonst misst `band_break_share` Kachelkorn (base 21,1 % vs warpoff 23,6 %). Der Entwurf lag vor, das
+   Werkzeug wurde vom Supervisor nach 5 Bearbeitungen eingefroren (2-Edit-Regel) — bewusst nicht
+   umgangen. Als Gate taugt bis dahin nur der Formel-Beleg (K1 Befund 3).
+3. **Det-Szene ≠ Spielbild:** die 32-Texel/m-Kachel ist im Det-Frame extrem kontrastreich (Netzmuster),
+   das Spielbild zeigt sie durch Post-Grade deutlich weicher. Für AD-Abnahmen den echten Spiel-Pfad
+   (`src/render3d/index.html?res=host&sim=bind`, Spiel-Kamera) nutzen, nicht den Det-Frame.
+4. `tests/m11-bodenband-bruch.test.ts` wurde **nicht angelegt**: sie sollte die neue Schwelle pinnen —
+   ohne Produktänderung gibt es keine neue Schwelle (kein Test, der Ist-Verhalten zementiert).

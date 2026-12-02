@@ -58519,31 +58519,49 @@
       "id": 35473,
       "title": "m11-render3d-bodenband-bruch-r2 K1",
       "description": "K1 Ursache isolieren: worldfield.ts vs lights.ts-Band-Patch. A/B mit --variant base|warpoff|hashoff (Probe patcht nur den Shader-String der Page): belegen, ob der Bruch aus dem Weltraum-Noise-Warp (0,95-Loben / 0,33-m-Hash) oder aus der Per-Vertex-Normale kommt. Abnahme: Messzeile je Variante (band_break_share) + benannter Hebel Datei:Zeile in der Lane-Doku. Nur ein Hebel wird gebaut.",
-      "column": "todo",
+      "column": "review",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:40:17Z",
+          "by": "build",
+          "text": "todo → review: Commit 3fd5439b9: Ursache = 0,33-m-Zell-Jitter lights.ts:938 (Formel-Beleg: 2934->2222 Grenzpaare, 0 Doppelspruenge, Level-Anteile gleich; Bild-Metrik blind: 21,1/21,5/23,6 %). Soll-Hebel als 1-Zeilen-Request in .dispatch/requests.md 04:31Z."
+        }
+      ],
       "created": "2026-12-02T04:10:52Z",
-      "updated": "2026-12-02T04:10:52Z"
+      "updated": "2026-12-02T04:40:17Z"
     },
     {
       "id": 35474,
       "title": "m11-render3d-bodenband-bruch-r2 K2",
       "description": "K2 Fix direkt in src/render3d/worldfield.ts (Band-Schwelle geglaettet / Detail-Normal), so dass die Isophoten am Ring durchlaufen. Abnahme: band_break_share faellt (Ziel -60 % gegen K0), drei harte Stufen bleiben (levelGaps >= 15), Laternenkern +-1 Luma, keine fremde Datei im Diff, npx tsc --noEmit gruen.",
-      "column": "todo",
+      "column": "blocked",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:40:17Z",
+          "by": "build",
+          "text": "todo → blocked: Fix gehoert in src/render3d/lights.ts:937-939 (fremder Claim, in claims.json frei). worldfield.ts kann den floor()-Jitter nicht beeinflussen. Soll-Diff + Belege: requests.md 04:31Z, k1-isophoten.png. Freigabe offen (Teamchat an argus ac882a)."
+        }
+      ],
       "created": "2026-12-02T04:10:52Z",
-      "updated": "2026-12-02T04:10:52Z"
+      "updated": "2026-12-02T04:40:17Z"
     },
     {
       "id": 35475,
       "title": "m11-render3d-bodenband-bruch-r2 K3",
       "description": "K3 Abnahme: band_break_share -60 % relativ zu K0 (3 Posen), Stufen-Erhalt (Plateau-Level +-4 gegen Baseline, Gaps >= 15), LUT/Rim-Pfade unberuehrt (Pixel-Diff ausserhalb Band-ROI <= 0,5 %), fpsMin >= 58 (640x360, flock, Renderer benannt), Draw-Calls +-0, 3-4 Tris, tests/m11-bodenband-bruch.test.ts pinnt Schwelle+Stufen, npm run build + npx vitest run gruen, 0 JS-Fehler.",
-      "column": "todo",
+      "column": "blocked",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:40:17Z",
+          "by": "build",
+          "text": "todo → blocked: Abnahme haengt an K2 (kein Produktcode ohne lights.ts-Freigabe). Die -60%-Bildmetrik ist zudem korn-dominiert (A/B base 21,1 vs warpoff 23,6) und als Gate untauglich; Ersatzbeleg = Formel-Umfang -24,3 % bei gleichen Stufen."
+        }
+      ],
       "created": "2026-12-02T04:10:52Z",
-      "updated": "2026-12-02T04:10:52Z"
+      "updated": "2026-12-02T04:40:17Z"
     },
     {
       "id": 35476,

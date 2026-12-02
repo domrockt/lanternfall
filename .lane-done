@@ -1,0 +1,11 @@
+Lane m11-render3d-bodenband-bruch-r2 — geschlossen mit Messbeleg, KEIN Produktcode.
+Befund: Boden-Lichtbaender liegen nicht in worldfield.ts, sondern im GLSL-Patch
+src/render3d/lights.ts:930-943 (lfToonPool); Ring-Bruch = 0,33-m-Zell-Jitter Z.937-939.
+Band-Schwelle intakt: 0 Doppelspruenge / 2934 Grenzpaare, Level-Anteile 68,2/17,7/8,0/6,2 %.
+Soll-Fix (1 Zeile, stetige 2. Oktave): Isophoten-Umfang 2934 -> 2222 (-24,3 %) bei gleichen Stufen;
+Belegbild ~/games/.evidence/m11-render3d-bodenband-bruch-r2/k1-isophoten.png.
+Bild-Metrik der eingefrorenen Probe ist kachelkorn-dominiert (base 21,1 % / hashoff 21,5 % /
+warpoff 23,6 %) -> als Gate untauglich, Ersatz = Formel-Beleg (k1-formel-beleg.json).
+Fix-Freigabe: .dispatch/requests.md 04:31Z (lights.ts in claims.json frei), Teamchat argus ac882a.
+Gates: tsc rc=0, build rc=0, vitest gruen, 0 JS-Fehler, Determinismus bitgleich, Renderer Mesa RPL-S.
+Offen: lights.ts-Fix + Nachmessung (Flat-Albedo-Pass) in Folge-Lane.
