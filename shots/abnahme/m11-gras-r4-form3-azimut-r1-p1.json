@@ -1,0 +1,130 @@
+{
+  "run": 1,
+  "pose": "p1",
+  "offset": {
+    "dx": 2.6,
+    "dz": 0
+  },
+  "file": "/home/ai/games/lf-lanes/m11-render3d-gras-kronen-r4/shots/abnahme/m11-gras-r4-form3-azimut-r1-p1.png",
+  "cropFile": "/home/ai/games/lf-lanes/m11-render3d-gras-kronen-r4/shots/abnahme/m11-gras-r4-form3-azimut-r1-p1-crop3x.png",
+  "perf": {
+    "calls": 33.9,
+    "triangles": 410640.1
+  },
+  "texture": {
+    "variants": 4,
+    "tiles": [
+      {
+        "variant": 0,
+        "bottom_w": 3,
+        "above_w": 5,
+        "straight_bottom": false,
+        "spikes": 0
+      },
+      {
+        "variant": 1,
+        "bottom_w": 1,
+        "above_w": 2,
+        "straight_bottom": false,
+        "spikes": 0
+      },
+      {
+        "variant": 2,
+        "bottom_w": 3,
+        "above_w": 5,
+        "straight_bottom": false,
+        "spikes": 0
+      },
+      {
+        "variant": 3,
+        "bottom_w": 1,
+        "above_w": 3,
+        "straight_bottom": false,
+        "spikes": 0
+      }
+    ],
+    "single_px_spikes": 0,
+    "foot_rect_share": 0
+  },
+  "full": {
+    "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-kronen-r4/shots/abnahme/m11-gras-r4-form3-azimut-r1-p1.png",
+    "palette_pct": 1.9,
+    "luma_mean": 36.4,
+    "focal_ratio": 1.41,
+    "warm_pct": 4.3,
+    "green_pct": 8.7,
+    "value_steps": 5,
+    "edge_pct": 8.8,
+    "flat_run_pct": 0,
+    "lantern": {
+      "pool_x": 339.1,
+      "pool_y": 184.8,
+      "grass_in_n": 5293,
+      "grass_out_n": 5187,
+      "luma_in": 62.4,
+      "luma_out": 50.2,
+      "luma_diff": 12.2,
+      "rb_in": 1.262,
+      "rb_out": 0.918,
+      "r_in": 48.3,
+      "b_in": 38.3,
+      "r_out": 36.8,
+      "b_out": 40.1,
+      "rb_diff": 0.344
+    },
+    "grass_spread": {
+      "n": 20021,
+      "p10": 27.7,
+      "p50": 59.6,
+      "p90": 81.9,
+      "mean": 57.5,
+      "std": 26.9,
+      "dark_pct": 33.5
+    }
+  },
+  "cropMetrics": {
+    "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-kronen-r4/shots/abnahme/m11-gras-r4-form3-azimut-r1-p1-crop3x.png",
+    "palette_pct": 0,
+    "luma_mean": 47.3,
+    "focal_ratio": 2.03,
+    "warm_pct": 12.7,
+    "green_pct": 9.6,
+    "value_steps": 5,
+    "edge_pct": 4.2,
+    "flat_run_pct": 0,
+    "lantern": {
+      "pool_x": 503.6,
+      "pool_y": 316.4,
+      "grass_in_n": 18698,
+      "grass_out_n": 11138,
+      "luma_in": 71.6,
+      "luma_out": 63.7,
+      "luma_diff": 7.9,
+      "rb_in": 1.419,
+      "rb_out": 1.055,
+      "r_in": 59.4,
+      "b_in": 41.8,
+      "r_out": 46.2,
+      "b_out": 43.8,
+      "rb_diff": 0.364
+    },
+    "grass_spread": {
+      "n": 49761,
+      "p10": 21.4,
+      "p50": 71.4,
+      "p90": 126.9,
+      "mean": 70.6,
+      "std": 36.9,
+      "dark_pct": 27.1
+    }
+  },
+  "cropSpread": {
+    "n": 49761,
+    "p10": 21.4,
+    "p50": 71.4,
+    "p90": 126.9,
+    "mean": 70.6,
+    "std": 36.9,
+    "dark_pct": 27.1
+  }
+}

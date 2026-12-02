@@ -309,45 +309,82 @@ export function grassTuftScreenHeightPx(
 }
 
 /**
- * R3-Formtabelle (Test-Vertrag): je Textur-Variante die Silhouette der Familie.
+ * R4-Kronenform (Test-Vertrag): je Textur-Variante die Silhouette der Familie.
  *
- * R2: DREI Archetypen (breiter Horst / hoher Tussock / mittlerer Horst) plus
- * eine zweite Textur fuer den mittleren Archetyp. `grassArchetypeAt` waehlt die
- * Familie patchweise (s. update).
- * R3/1+2 (AD-Must-fix): Fuss je Familie EXPLIZIT (`footW`/`footRows`), Trapez.
- * R3/3 (AD-Must-fix): KONTUR statt Skalierung — Halme sind einzelne FAEDEN mit
- * Wurzel im Fuss und Ziel oben (`spread`, `dome`): 0 breit = Randfaeden kippen
- * oben WAAGERECHT (gewoelbt), 1 hoch = schmal/zackig (faserig), 2/3 mittel =
- * runde Kuppel (Mitte hoeher als die Randfaeden).
+ * Geschichte: R2 = drei Archetypen, R3 = Faeden mit gemeinsamer Kuppel/Spitze.
+ * AD-Urteil R3 (3,7/5): „R3 tauscht Nadel-Rauschen gegen Heckenscheibe" — die
+ * Kronen lasen als flache Deckel, weil die Faeden oben zu einer durchgehenden
+ * Zeile verschmolzen (Var. 0 lag als 6-px-Platte, Var. 1 als geschlossene Keule).
+ *
+ * R4 baut die Krone deshalb als GETRENNTE 2-px-Halme (`crown`): jede Saeule hat
+ * eigene Wurzel im Fuss, eigenes Spitzen-x und eigene oberste Zeile. Zwischen
+ * benachbarten Saeulen bleiben ab der Teilung >= 2 leere Texel, und keine Zeile
+ * oberhalb des Fusses ist breiter als 2 px (kein Deckel, Zackenkamm).
+ * Konturen: 0 breit = 4 weit gespreizte, niedrige Halme (gewoelbt),
+ * 1 hoch = 2 schmale, hohe Faeden, 2/3 mittel = 3 Halme mit hoher Mitte (Kuppel).
  */
+export interface GrassCrownBlade {
+  /** Wurzel-x im Fuss (linke Kante der 2-px-Saeule). */
+  root: number;
+  /** Spitzen-x oben (linke Kante). Drift je Zeile max. 1 px. */
+  tip: number;
+  /** Oberste belegte Zeile (0 = Unterkante). */
+  top: number;
+}
+
 export interface GrassForm {
   /** Fussbreite in Texeln (unterste Zeile verliert die Eckpixel = Trapez). */
   footW: number;
   /** Fusszeilen (AD: hoher Tussock max. 1-2). */
   footRows: number;
-  blades: number;
+  /** Kronen-Halme (jede 2 px breit), Wurzeln liegen im Fuss. */
+  crown: readonly GrassCrownBlade[];
+  /** Kleinste Kronen-Spitze (Test-Vertrag: >= footRows + 3). */
   hMin: number;
+  /** Hoechste Kronen-Spitze. */
   hMax: number;
-  /** Halmbreite oberhalb des Koerpers (>= 2 = keine 1-px-Spitzen). */
-  width: number;
-  /** Gespreizte Breite der Spitzen um die Fussmitte (px). */
-  spread: number;
-  /** 1 = Kuppel (Mitte hoch, Raender tief), 0 = freie Hoehen. */
-  dome: number;
-  /** Waagerechte Spitzen-Umkippung der Randfaeden (px). */
-  tipRun: number;
 }
 
 export const GRASS_FORMS: readonly GrassForm[] = [
-  { footW: 6, footRows: 2, blades: 4, hMin: 6, hMax: 8, width: 2, spread: 9, dome: 0, tipRun: 2 },
-  { footW: 2, footRows: 2, blades: 4, hMin: 12, hMax: 15, width: 2, spread: 4, dome: 0, tipRun: 0 },
-  { footW: 5, footRows: 2, blades: 5, hMin: 8, hMax: 12, width: 2, spread: 8, dome: 1, tipRun: 0 },
-  { footW: 3, footRows: 2, blades: 4, hMin: 9, hMax: 12, width: 2, spread: 8, dome: 1, tipRun: 0 },
+  // 0 breiter Horst: 4 flache, radial gespreizte Halme, Zackenkamm (Spanne 14, Hoehe 8).
+  { footW: 5, footRows: 2, crown: [
+    { root: 5, tip: 1, top: 5 },
+    { root: 6, tip: 5, top: 7 },
+    { root: 7, tip: 9, top: 7 },
+    { root: 8, tip: 13, top: 5 },
+  ], hMin: 5, hMax: 7 },
+  // 1 hoher Tussock: 2 ungleich hohe Faeden, weit gespreizt (Spanne 7, Hoehe 12).
+  { footW: 2, footRows: 2, crown: [
+    { root: 7, tip: 3, top: 8 },
+    { root: 7, tip: 8, top: 11 },
+  ], hMin: 8, hMax: 11 },
+  // 2 mittlerer Horst: 4 Halme, hohe senkrechte Mitte, tiefe Raender (Spanne 12, Hoehe 12).
+  { footW: 5, footRows: 2, crown: [
+    { root: 5, tip: 2, top: 6 },
+    { root: 6, tip: 6, top: 11 },
+    { root: 8, tip: 10, top: 8 },
+    { root: 9, tip: 13, top: 6 },
+  ], hMin: 6, hMax: 11 },
+  // 3 mittlerer Tussock: 4 Halme, hohe Mitte, weiter Bogen links/rechts (Spanne 12, Hoehe 13).
+  { footW: 3, footRows: 2, crown: [
+    { root: 6, tip: 2, top: 6 },
+    { root: 7, tip: 7, top: 12 },
+    { root: 8, tip: 10, top: 8 },
+    { root: 8, tip: 13, top: 5 },
+  ], hMin: 5, hMax: 12 },
 ];
 
 /**
  * 16x16-Halm-Textur als RGBA-Puffer (weiß + Alpha), 4 Varianten à 16 px.
  * Determinismus: gleicher Seed ⇒ gleiche Pixel (Test).
+ *
+ * R4-Kronenaufbau: je Halm eine 2-px-Saeule von der Wurzel im Fuss bis zur
+ * eigenen Spitzenzeile; die Saeule driftet hoechstens 1 px je Zeile (bleibt
+ * also mit der Zeile darunter verbunden) und die Wurzeln liegen im Fuss.
+ * Der G-Kanal folgt der ZEILENHOEHE (0,12 unten … 1,0 an der hoechsten Spitze),
+ * nicht mehr dem einzelnen Halm: damit ist das Helligkeitsband waagerecht
+ * monoton (AD-Hebel „kein dunkel–hell–dunkel"), ohne dass kurze Halme neben
+ * hohen als helle Punkte herausfallen.
  */
 export function buildGrassTextureData(seed: number): Uint8Array {
   const n = GRASS_TEXTURE_PX;
@@ -358,14 +395,21 @@ export function buildGrassTextureData(seed: number): Uint8Array {
   const FORM = GRASS_FORMS;
   for (let v = 0; v < GRASS_VARIANTS; v++) {
     const f = FORM[v];
-    // Der Faecher braucht Platz: Kachelbreite = Fuss-Basis + Spreizung + Spitze.
-    const span = f.spread + 2;
-    const baseX = r(1, Math.max(1, n - span - 2));
-    const footX = baseX + Math.round((span - f.footW) / 2);
-    const center = footX + (f.footW - 1) / 2;
+    // Kachelbreite = belegte Spanne der Krone; der Rest ist Platz fuer den
+    // deterministischen Versatz (jede Variante sitzt anders in ihrer Kachel).
+    let minX = n;
+    let maxX = -1;
+    for (const b of f.crown) {
+      minX = Math.min(minX, b.root, b.tip);
+      maxX = Math.max(maxX, b.root, b.tip) + 1;
+    }
+    const span = maxX - minX;
+    const shift = r(1, Math.max(1, n - span - 2)) - minX;
+    // Fuss zentriert unter den Kronen-WURZELN (die Spitzen duerfen ueberhaengen).
+    const rootLo = Math.min(...f.crown.map((b) => b.root));
+    const rootRight = Math.max(...f.crown.map((b) => b.root)) + 2;
+    const footX = rootLo + Math.max(0, Math.floor((rootRight - rootLo - f.footW) / 2)) + shift;
     // DataTexture mit flipY=false: Datenzeile 0 = v=0 = Quad-UNTERKANTE.
-    // Also direkt in y schreiben (AD-R3-Befund: vorher war die Textur vertikal
-    // invertiert — dunkle Basis oben, helle Spitze unten).
     const px = (x: number, y: number, h: number): void => {
       const o = (y * W + v * n + (((x % n) + n) % n)) * 4;
       data[o] = 255;
@@ -373,61 +417,51 @@ export function buildGrassTextureData(seed: number): Uint8Array {
       data[o + 2] = 255;
       data[o + 3] = 255;
     };
-    // R3/1 (AD-Must-fix): Trapez statt Platte — die UNTERSTE Zeile verliert die
-    // Eckpixel (1 px je Seite, bei 2-px-Fuessen 1 px), der Fuss laeuft also
-    // spitz auf den Boden zu statt als Rechteck aufzukleben. G 0,14 … 0,22
-    // (dunkler Kern UNTER dem Faecher, nicht als Block davor).
+    // Fuss-Trapez (AD-Must-fix 1): die UNTERSTE Zeile verliert die Eckpixel
+    // (3 px unter 5 px), damit kein Rechteck auf dem Boden klebt. KEINE
+    // 1-px-Zinken: die unterste Zeile ist eine zusammenhaengende Spanne.
     for (let y = 0; y < f.footRows; y++) {
       const t = f.footRows > 1 ? y / (f.footRows - 1) : 1;
       const w = y === 0 ? Math.max(1, f.footW - (f.footW > 2 ? 2 : 1)) : f.footW;
       const off = Math.floor((f.footW - w) / 2);
-      const h = 0.14 + 0.08 * t;
-      for (let ww = 0; ww < w; ww++) px(footX + off + ww, y, Math.round(255 * h));
+      const h = Math.round(255 * (0.12 + 0.88 * Math.pow(y / f.hMax, 0.8)));
+      for (let ww = 0; ww < w; ww++) px(footX + off + ww, y, h);
     }
-    for (let b = 0; b < f.blades; b++) {
-      const bt = f.blades > 1 ? b / (f.blades - 1) : 0.5;
-      // Kuppel: Randhalme tief, Mitte hoch (rund) — sonst flache/level Spitzen.
-      const domeK = Math.sin(Math.PI * bt);
-      const height = f.dome
-        ? f.hMin + Math.round((f.hMax - f.hMin) * (0.45 + 0.55 * domeK))
-        : f.hMin + r(0, f.hMax - f.hMin);
-      // R3/5 (AD-Must-fix): Sub-2-px-Tufts cullen — ein Halm braucht mindestens
-      // 3 sichtbare Zeilen ueber dem Fuss, sonst waere er nur ein 1–2-px-Korn.
-      if (height - f.footRows < 3) continue;
-      const x0 = footX + Math.round(bt * (f.footW - 1));           // Wurzel im Fuss
-      const xT = Math.round(center + (bt - 0.5) * f.spread);        // Ziel oben
-      let x = x0;
-      for (let y = f.footRows; y < height; y++) {
-        const t = (y - f.footRows) / Math.max(1, height - 1 - f.footRows);
-        // Bogen hoechstens 1 px je Zeile -> die Zeile darunter bleibt immer
-        // ueberlappend verbunden. Die SPITZENZEILE wird NICHT mehr verschoben,
-        // damit sie deckungsgleich auf der Zeile darunter sitzt (Must-fix 4).
-        if (y < height - 1) {
-          const want = Math.round(x0 + (xT - x0) * t);
-          if (want > x) x = Math.min(x + 1, want);
-          else if (want < x) x = Math.max(x - 1, want);
-        }
-        // R3/4: Spitzen >= 2 px — der Koerper ist unten 3 px breit, oben 2 px.
-        const w = t < 0.25 ? Math.max(3, f.width) : f.width;
-        const xa = Math.min(Math.max(x, 0), n - w);
-        for (let ww = 0; ww < w; ww++) px(xa + ww, y, Math.round(255 * (0.12 + 0.88 * t)));
-      }
-      // R3/3 „waagerecht/gewoelbt": die Randhalme der breiten Familie kippen
-      // oben um — 2–3 px auf der Spitzenzeile seitlich (gleiche Zeile = verbunden).
-      if (f.tipRun && (bt <= 0.26 || bt >= 0.74)) {
-        const dir = bt < 0.5 ? -1 : 1;
-        let tx = x;
-        for (let k = 0; k < f.tipRun; k++) {
-          const nx = Math.min(Math.max(tx + dir, 0), n - f.width);
-          if (nx === tx) break;
-          tx = nx;
-          // Das aeusserste Ende bekommt eine Stuetze nach unten, damit der
-          // 2-px-Kopf nicht als 1-px-Spitze ohne Koerperbindung zaehlt.
-          for (let ww = 0; ww < f.width; ww++) {
-            px(tx + ww, height - 1, 255);
-            if (k === f.tipRun - 1) px(tx + ww, height - 2, 255);
-          }
-        }
+    for (const blade of f.crown) {
+      const root = blade.root + shift;
+      const tip = blade.tip + shift;
+      const rows = Math.max(1, blade.top - f.footRows);
+      // Spreizung: die Halme faechern am Fuss sofort auf (60 % der Strecke),
+      // der Rest verteilt sich bis zur Spitze — Bogen statt Pfosten. Drift max.
+      // 1 px/Zeile, damit der Halm mit der Zeile darunter verbunden bleibt.
+      const bend = Math.min(2, rows);
+      let x = root;
+      for (let y = f.footRows; y <= blade.top; y++) {
+        // Radialer Faecher: die volle Spreizung steht nach `bend` Zeilen (max.
+        // 1 px Drift/Zeile = verbunden), danach steigt der Halm gerade weiter.
+        // Der Fuss bleibt dadurch schmal (AD-Must-fix 2: kein breiter Klumpen).
+        const t = Math.min(1, (y - f.footRows + 1) / bend);
+        const want = Math.round(root + (tip - root) * t);
+        if (want > x) x = Math.min(x + 1, want);
+        else if (want < x) x = Math.max(x - 1, want);
+        // Spitzenkopf (AD-Urteil Form 2: „quadratischer Stumpf"): die oberste
+        // Zeile sitzt 1 Texel zur Halmneigung versetzt auf einem 3-px-Hals —
+        // der Kopf liest als schraege Spitze. Ein 1-px-Kopf ist durch das
+        // K3-Gate `single_px_spikes = 0` gesperrt (1-px-Kopf ohne Pixel
+        // darueber und mit <= 1 Nachbarn IST die Metrik der Einzelspitze);
+        // der 3-px-Hals stuetzt beide Kopfpixel, also 0 Spitzen.
+        // 2-px-Saeule ohne 1-px-Kopf: ein 1-px-Kopf ist durch das K3-Gate
+        // `single_px_spikes = 0` gesperrt (1-px-Kopf ohne Pixel darueber und
+        // mit <= 1 Nachbarn IST die Metrik der Einzelspitze). Ein schraeger
+        // 2-px-Kopf braeuchte einen 3-px-Hals — der verschmilzt mit dem
+        // Nachbarhalm zur Deckzeile (im Textur-Dump belegt: y6 [5,10]) und
+        // ist damit schlechter als der gerade Kopf.
+        // Spitzenstufe (AD-Must-fix 3): oberste 2 Zeilen marshLight, Zeile
+        // darunter mindestens marsh — der Kamm bleibt auch im Schatten lesbar.
+        const rowK = 0.12 + 0.88 * Math.pow(y / f.hMax, 0.8);
+        const kh = y >= blade.top - 1 ? 0.97 : (y === blade.top - 2 ? Math.max(rowK, 0.78) : rowK);
+        const h = Math.round(255 * kh);
+        for (let ww = 0; ww < 2; ww++) px(x + ww, y, h);
       }
     }
   }
@@ -727,12 +761,22 @@ const VERT = /* glsl */ `
   varying float vTint;
   varying float vTone;
   void main() {
-    // Atlas: jede Instanz sampelt ihre 16-px-Spalte (AD-R1: Varianten).
-    vUv = vec2((uv.x + aVariant) * ${(1 / 4).toFixed(4)}, uv.y);
-    vNormal = normalize(mat3(modelMatrix * instanceMatrix) * normal);
-    vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+    vec4 w0 = modelMatrix * instanceMatrix * vec4(position, 1.0);
+    // Instanz-Ursprung: Hash MUSS pro Instanz konstant sein. Mit w0.xz (Vertex-
+    // Position) kippte das Spiegel-Bit zwischen den Quad-Ecken und zerriss das
+    // Bueschel (belegt: form3-p0 green 7,6 statt 12,5, Streu-Pixel im Nahband).
+    vec3 origin = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     // Wind: Welt-Texel-Snap 1/32 m (Lookdev buildGrass) — keine Sub-Pixel-Schmiere.
-    float ph = fract(sin(dot(w.xz, vec2(12.9898, 78.233))) * 43758.5453);
+    float ph = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
+    // Stempel-Wiederholung (AD-Urteil Form 2): jede zweite Instanz wird
+    // deterministisch horizontal gespiegelt — aus 4 Textur-Varianten werden
+    // 8 Silhouetten ohne neues Asset, neues Material oder neuen Draw-Call.
+    float flipU = step(0.5, ph);
+    float uu = mix(uv.x, 1.0 - uv.x, flipU);
+    // Atlas: jede Instanz sampelt ihre 16-px-Spalte (AD-R1: Varianten).
+    vUv = vec2((uu + aVariant) * ${(1 / 4).toFixed(4)}, uv.y);
+    vNormal = normalize(mat3(modelMatrix * instanceMatrix) * normal);
+    vec4 w = w0;
     float sway = sin(uTime * 1.6 + w.x * 0.9 + w.z * 0.6 + ph * 6.283) * 0.06 * uv.y;
     // K3: Amplituden-Streuung je Instanz (0,55 … 1,45) — Gruppen wiegen
     // unterschiedlich im Wind, statt dass die ganze Wiese gleich wippt.

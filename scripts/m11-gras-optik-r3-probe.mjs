@@ -47,11 +47,11 @@ const VW = Number(arg("vw", "640"));
 const VH = Number(arg("vh", "360"));
 const REPO = resolve(new URL("..", import.meta.url).pathname);
 const OUT = resolve(REPO, "shots/abnahme");
-const EVIDENCE = resolve(homedir(), "games/.evidence/m11-render3d-gras-optik-r3");
+const EVIDENCE = resolve(homedir(), "games/.evidence/m11-render3d-gras-kronen-r4");
 const PORT = 6600 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT}`;
 const QUERY = "?sim=bind";
-const PREFIX = `m11-gras-optik-r3-${LABEL}`;
+const PREFIX = `m11-gras-r4-${LABEL}`;
 
 /** Graszone im Bild: mittleres Feld um den Helden (Boden + Halme); skaliert
  *  mit dem Viewport (640x360-Basis). */
