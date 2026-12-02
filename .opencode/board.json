@@ -57928,17 +57928,22 @@
       "id": 35283,
       "title": "m11-render3d-chest-paletten-quantisierung K3: Test der Rampen-Funktion ohne GPU",
       "description": "tests/m11-chest-paletten-quantisierung.test.ts pinnt: (a) jede Rampen-Ausgabe liegt in PAL, (b) Stufenfolge monoton heller, (c) Determinismus, (d) Tri-Budget 144/120 und Materialzahl unveraendert, (e) Kern/Strahl-Farben (lanternWhite emissive) unveraendert. Abnahme: npx vitest run <datei> 0 fail.",
-      "column": "review",
+      "column": "done",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T03:38:00Z",
           "by": "build",
           "text": "todo → review: K3: 8/8 neue Tests, 64/64 Chest-Umfeld; Commit 99d601be6"
+        },
+        {
+          "at": "2026-12-02T04:03:24Z",
+          "by": "build",
+          "text": "review → done: K3: 8/8 neue Tests, 64/64 Chest-Umfeld, Suite 6323 gruen; Commit 99d601be6"
         }
       ],
       "created": "2026-12-02T02:43:13Z",
-      "updated": "2026-12-02T03:38:00Z"
+      "updated": "2026-12-02T04:03:24Z"
     },
     {
       "id": 35284,
