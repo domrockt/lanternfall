@@ -181,16 +181,46 @@ ausgeschlossen ist.
 
 **Bilder in `shots/abnahme/`:**
 - `m11-gras-tint-flip-before-640-post4x-crop.png` / `…-after-640-post4x-crop.png`
-  (640×360 nativ, 400×170-Fenster mittleres+fernes Band, 4× nearest)
+  (640×360 nativ, 400×170-Fenster mittleres+fernes Band, 4× nearest, **Default mit Post**)
 - `m11-gras-tint-flip-before-1280-post2x-crop.png` / `…-after-1280-post2x-crop.png`
-  (1280×720, 2× nearest)
+  (1280×720, 2× nearest, Default mit Post)
+- `m11-gras-tint-flip-before-640-post0-4x-crop.png` / `…-after-640-post0-4x-crop.png`
+  (AD-Nachbesserung: derselbe Frame **ohne Post**, dort ist der Tint-Term
+  sichtbar; Pfad `?sim=bind&post=0`)
 - Volle Frames: `~/games/.evidence/m11-render3d-gras-tint-flip-entkopplung/abnahme/`
+  bzw. `…/abnahme-post0/`
+
+**Same-Frame vs. Cross-Run (sauber getrennt):** Die A/B-Crops der Sicht sind
+**derselbe eingefrorene Frame** (nur `vTint` im Page-Speicher umgestellt;
+Nicht-Gras-Bereiche bitstabil). Die Messzahlen `+5,66 % → +0,11 %` stammen aus
+**getrennten Probe-Läufen** (4 Läufe je Stand, Frame-Drift 54–778 px mit max.
+1/255, s. K2).
 
 **Eigene Sicht (ehrlich):** Moor-Nacht-Spielerblick von oben, Laterne links mit
 warmem Pool, Held mittig, Wurzel-/Stein-Requisiten, Grasbüschel im Vorder- und
-Mittelband, zwei Gegner-Silhouetten. Vorher/Nachher sind global praktisch
-identisch (die Wirkung ist pro Halm ~6 %); im Nachher-Bild lesen die
-Nachbar-Büschel minimal gleichmäßiger getönt, keine neue Fleckigkeit, keine
-Nähte, Kronenform und Fernband-Mischung unverändert.
+Mittelband, zwei Gegner-Silhouetten. Vorher/Nachher sind im Default-Pfad global
+praktisch identisch (die Wirkung ist pro Halm ~6 %, die Post-Pipeline drückt sie
+unter ein Helligkeitslevel); im `post=0`-Paar sieht man die Halme der gespiegelten
+Hälfte sichtbar gleichmäßiger verteilt. Keine neue Fleckigkeit, keine Nähte,
+Kronenform und Fernband-Mischung unverändert.
 
-*(AD-Urteil folgt unten.)*
+**AD-Abnahme (art-director): PASS, 4,3/5** (Gate ≥ 4,0). Zitat:
+„VORHER und NACHHER sind global optisch praktisch identisch — der Unterschied
+liegt ausschließlich auf Halmen (max. Δ 11/255, außerhalb der Grünmaske max.
+3/255). […] `mean_tint` je Flip-Klasse vorher **0,2567 / 0,7626** (perfekt am
+Flip-Bit klebend) → nachher **0,4996 / 0,5240**. […] Keine neue Fleckigkeit:
+Hochfrequenzenergie vorher 2,6195 → nachher 2,6129; alle Differenzpixel
+innerhalb der Grünmaske, 0 außerhalb; Boden/Weg/Props/Laterne/Held exakt
+schwarz im 18×-Diff. […] Kronenlook unverändert, Fernband-Mischung unverändert
+(`near_repeat` gleiche Streubreite)." Bewertet: 640er 4×-Crops (Post + post=0)
+und 1280er 2×-Crop, Pfad `src/render3d/index.html?sim=bind` bzw. `&post=0`,
+Pose p0, Renderer ANGLE Mesa Intel RPL-S. „muss neu: nichts".
+
+**Offene Punkte (nicht blockierend, andere Karten):**
+- AD-Nebenbefund: Laternen-Sockel liest als gestapelte Platten/Rauten;
+  Fernband-Boden hat ein gleichmäßiges Sprenkelmuster → Grafik-Todo, nicht
+  diese Lane.
+- Aus Befund 2/3 der Vorgänger-Lane bleiben **Cluster-Rhythmus** und
+  **Fernband-Nadelflecken** ausdrücklich offen (nicht Teil dieses Hebel-Fixes).
+- `post=0` ist nur der Mess-/Belegpfad (dort sitzt der Tint-Term); der
+  ausgelieferte Default ist `?sim=bind` mit Post — beide sind oben belegt.
