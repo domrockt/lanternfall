@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35505,
+  "next": 35550,
   "cards": [
     {
       "id": 1,
@@ -58805,6 +58805,62 @@
       "notes": [],
       "created": "2026-12-02T04:01:45Z",
       "updated": "2026-12-02T04:01:45Z"
+    },
+    {
+      "id": 35545,
+      "title": "m11-render3d-propsgltf-distanz-lod K0: Baseline M25 nativ (Draw-Calls, Tris je Kind, Prop-Baender, Schatten %, fpsMin, Heap)",
+      "description": "Messauftrag, kein Code-Edit. Zielszene Minute 25, 1280x720 nativ, flock fuer FPS-Lauf. Beleg ~/games/.evidence/m11-render3d-propsgltf-distanz-lod/vorher.json: Draw-Calls + Tris gesamt und je Szenen-Kind, Prop-Instanzen gesamt/Nahband<=8m/Fernband, Schatten-Pass-Anteil, fpsMin, Renderer-String, Heap. Nahband-Screenshot als Erhalt-Referenz. Abnahme: JSON+PNG existieren, Renderer=Mesa Intel (kein SwiftShader), 0 JS-Fehler, Zahlen im Text der Lane-Doku.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T04:21:09Z",
+          "by": "build",
+          "text": "todo → doing: Baseline-Messung gestartet (Probe scripts/m11-propsgltf-lod-probe.mjs + endurance-guard, flock)."
+        }
+      ],
+      "created": "2026-12-02T04:21:06Z",
+      "updated": "2026-12-02T04:21:09Z"
+    },
+    {
+      "id": 35546,
+      "title": "m11-render3d-propsgltf-distanz-lod K1: Distanz-LOD im Prop-Pfad (reine Funktion + Verdrahtung)",
+      "description": "Instanzen jenseits einer dokumentierten Distanz auf Budget-Basis (Tri-Budget/Instanzquote) reduzieren bzw. cullen: deterministisch aus Weltposition + Seed, kein Zufall pro Frame, keine Luecken im begehbaren Nahtband. Regel als reine Funktion exportiert + Unit-Test. Abnahme: Dreiecke M25 <= -35 % gegen K0, Draw-Calls +0, Nahband <=8m Instanzzahl identisch (Diff 0), Trefferquote des Bestands unveraendert.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T04:21:06Z",
+      "updated": "2026-12-02T04:21:06Z"
+    },
+    {
+      "id": 35547,
+      "title": "m11-render3d-propsgltf-distanz-lod K2: Schatten-Pass mitziehen (Cast-Liste aus derselben LOD-Funktion)",
+      "description": "Nur noch Nahband-Props werfen Mond-Schatten; Cast-Liste kommt aus derselben LOD-Entscheidung. Abnahme: Schatten-Pass-Tris <= 10 % der Gesamt-Tris (vorher 16 %), gemessen im selben Probe-Lauf (Delta DirectionalLight sichtbar/an).",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T04:21:06Z",
+      "updated": "2026-12-02T04:21:06Z"
+    },
+    {
+      "id": 35548,
+      "title": "m11-render3d-propsgltf-distanz-lod K3: Naht-/Pop-In-Pruefung (2-s-Kamerafahrt, 30 Frames A/B)",
+      "description": "2-s-Kamerafahrt diagonal durchs Feld, 30 Frames A/B-Vergleich der Nahband-Instanzzahl je Frame, plus Standbild 640x360 und 1280x720. Abnahme: Nahband (<=8 m) je Frame Diff 0, keine Luecke im Nahtband, 0 JS-Fehler, Standbilder als Beleg.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T04:21:06Z",
+      "updated": "2026-12-02T04:21:06Z"
+    },
+    {
+      "id": 35549,
+      "title": "m11-render3d-propsgltf-distanz-lod K4: Nachmessung + art-director-Abnahme + Doku + .lane-done",
+      "description": "Gleiche Messung --tag nachher (Beleg ~/games/.evidence/.../nachher.json), art-director-Urteil auf Nahband- und Uebersichtsshot (keine Loecher, kein Pop-In im begehbaren Bereich, >=3,8/5). Abnahme: Tris M25 <= -35 %, Draw-Calls +0, Nahband Diff 0, Schatten <=10 %, fpsMin +0, Heap +/-3 %, 0 JS-Fehler, Renderer Intel-Mesa, AD >=3,8/5, tsc/build/vitest gruen, docs/lanes/m11-render3d-propsgltf-distanz-lod.md + .lane-done.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T04:21:06Z",
+      "updated": "2026-12-02T04:21:06Z"
     }
   ]
 }
