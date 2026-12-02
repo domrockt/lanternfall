@@ -121,7 +121,7 @@ export const GRASS_ARCHETYPES = 3;
  * Punktmuster der Horste (AD-Resthebel 2).
  */
 export function grassDensityAt(x: number, z: number, seed: number): number {
-  const n = grassValueNoise(x / GRASS_PATCH_M, z / GRASS_PATCH_M, seed ^ 0x3d5a38);
+  const n = grassValueNoise(x / GRASS_PATCH_M, z / GRASS_PATCH_M, seed ^ 4020792);
   return GRASS_DENSITY_MIN + (1 - GRASS_DENSITY_MIN) * n;
 }
 
@@ -131,7 +131,7 @@ export function grassDensityAt(x: number, z: number, seed: number): number {
  * eine andere — 2–3 Silhouetten statt eines uniformen Sterns.
  */
 export function grassArchetypeAt(x: number, z: number, seed: number): number {
-  const n = grassValueNoise(x / (GRASS_PATCH_M * 1.5), z / (GRASS_PATCH_M * 1.5), seed ^ 0x6f9b58);
+  const n = grassValueNoise(x / (GRASS_PATCH_M * 1.5), z / (GRASS_PATCH_M * 1.5), seed ^ 7314264);
   return Math.min(GRASS_ARCHETYPES - 1, Math.floor(n * GRASS_ARCHETYPES));
 }
 

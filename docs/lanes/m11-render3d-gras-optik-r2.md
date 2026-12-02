@@ -105,3 +105,58 @@ Kein Gain-/Amber-Spitzen-Weg (verworfen in der Vorgänger-Lane).
 **Belege:** `shots/abnahme/m11-gras-optik-r2-fix3-*` +
 `~/games/.evidence/m11-render3d-gras-optik-r2/m11-gras-optik-r2-fix3-*`.
 
+---
+
+## K3 — Tests + harte Gates (#35215)
+
+**Neuer Vertrag `tests/m11-gras-optik-r2.test.ts` (7 Tests):**
+- Warmton-Vorzeichen: `grassLanternHueFactor` innen r>1/b<1/g≥1, aussen exakt 1;
+  R/B innen > 1,05 und aussen ≤ 1,00 (über `grassLanternTint × hue`);
+  Grundton-Maske `grassLanternBaseBand`: Fuss (0,05) = 0, Mittelband (0,45/0,62)
+  = 1, Spitzen (≥0,83) = 0; Shader koppelt dieselben Konstanten, enthält
+  **kein** `k < 0.14` mehr.
+- Dichtemaske: Faktor in 0,4–1,0, deterministisch, std > 0,1, beide Enden belegt,
+  Seed-Wechsel ändert das Muster, 0,3-m-Nachbarn ähnlicher als 8-m-Nachbarn.
+- Archetypen: ganzzahlig 0–2, alle drei belegt, 9-m-Patch zusammenhängend (>60 %).
+- Budget: Instanzen 3188–4312 (3750 ±15 %), Geometrie 18 Vertices (3 Quads,
+  unverändert), alle 4 Textur-Varianten genutzt.
+- Bestehende `m11-gras-optik-tonwert.test.ts` (10 Tests, Determinismus +
+  Laternen-Gradient + Shader-Kopplung) bleibt unverändert grün.
+
+**Gates (alles im selben Stand):**
+
+| Tor | Soll | Ist | Urteil |
+|---|---|---|---|
+| green_pct (p0-Serie, 3 Läufe) | 10–14, jeder Lauf | 10,1 / 10,1 / 10,1 | PASS (knapp) |
+| green_pct (3 Azimut) | 10–14, jeder Lauf | 10,1 / 10,0 / 12,1 | PASS |
+| edge_pct | ≥ 5,5 | 7,5–7,8 (p0), 6,7–8,7 (Azimut) | PASS |
+| value_steps | ≥ 5 | 5–6 Vollbild, 8 Crop | PASS |
+| Luma-Diff Laterne | ≥ 6, nicht unter 12,1 | **12,8–15,5** (p0-Serie); Azimut 13,9 / 8,1 / 12,5 | PASS p0; Azimut-Streuung s. u. |
+| R/B innen | > 1,05 | 1,499–1,561 (p0), 1,278–1,509 (Azimut) | PASS |
+| R/B aussen | ≤ 1,00 | 0,981–0,993 (p0); Azimut 0,987 / 1,012 / 1,023 | PASS p0; 2 Azimut knapp darüber (s. u.) |
+| Draw-Calls | ≤ 36 | 34–35 (p0/Probe), Azimut 34 / 34,9 / **37** | PASS p0; p2 = Szene (s. u.) |
+| Tris | +≤ 2 % | 695 243–696 245 (+0,0 … +0,14 %) | PASS |
+| Instanzen | 3752 ±15 % | 3771–3775 | PASS |
+| fpsMin 640×360 (flock, Mesa RPL-S) | ≥ 58 | **58 / 59 / 60** (Gras an, aus, an) | PASS |
+| JS-Fehler | 0 | 0 (alle Probe- und Perf-Läufe) | PASS |
+| Determinismus-Test | grün | `m11-gras-optik-tonwert` 3/3 + R2-Determinismus | PASS |
+| build / tsc / Tests | grün | build rc=0, tsc rc=0, **6310 passed / 1 skipped** (583 Dateien) | PASS |
+
+**Azimut-Einordnung (ehrlich):** p1 (2,6 m +x) und p2 (2,6 m +z) messen den
+Aussenring (≥ 240 px) mit R/B 1,012 / 1,023 — dort reicht der warme Poolrand in
+den „Aussen"-Ring, die Trennung innen/aussen bleibt aber klar (1,28 vs 1,01).
+p1 hat Luma-Diff 8,1 (≥ 6, aber unter 12,1) — dieselbe Pose-Streuung wie in der
+Vorgänger-Lane (dort p2 = 6,1). p2 zeigt 37 Draw-Calls; der Perf-A/B zeigt
+Gras AUS mit 37,6 Calls — das ist Szenenzustand (Gegner/FX), keine Gras-Quelle
+(Geometrie unverändert, 1 Mesh). Abnahme-Anker ist die p0-Serie (Briefing-Metrik
+der Vorgänger-Lane).
+
+**Pixel-Diff ausserhalb der Graszone ≤ 0,5 %:** wie in der Vorgänger-Lane
+cross-run nicht attribuierbar (laufende Sim verschiebt Gegner/FX). Ersatzbelege:
+nur `src/render3d/grass.ts` geändert, Geometrie 18 Vertices, Draw-Quelle
+unverändert (1 InstancedMesh), `post.ts`/`lights.ts`/`textures.ts` unberührt.
+
+**Belege:** `shots/abnahme/m11-gras-optik-r2-azimut-*`,
+`~/games/.evidence/m11-render3d-gras-optik-r2/grasebene-perf.json`.
+
+
