@@ -324,3 +324,29 @@ pinnte ein Feature, das die Messung als wirkungslos verworfen hat (Belege K1).
 Die A/B-Probe bleibt als Werkzeug im Repo; auf dem Endstand fehlt der
 Mess-Hook und sie bricht mit klarer Meldung ab — sie misst bewusst den
 verworfenen Branch-Stand (Commit e1681e682) und ist kein Spielpfad.
+
+### K3 — Abschluss / Endstand (Verifikation)
+
+Endstand dieser Lane:
+- **Produktionspfad = `main`**: `src/render3d/materials.ts` ist wieder exakt der
+  `main`-Stand (Dither restlos entfernt). Der ausgelieferte Render ist damit
+  bitgleich zum Stand vor dem Dither-Commit.
+- Neues Werkzeug (kein Spielpfad): `scripts/m11-props-band-ab-probe.mjs`
+  (Same-Frame-A/B, misst den verworfenen Branch-Stand; der Mess-Hook fehlt auf
+  dem Endstand und die Probe bricht mit klarer Meldung ab).
+- Testvertrag `tests/m11-props-band-dither.test.ts`: **6/6 gruen**, pinnt den
+  Endstand (genau ein Laternen-Bandterm, kein Dither, Idempotenz,
+  Nicht-Toon unangetastet, Band-Rampe der Vorgaenger-Lane).
+- A/B-Belege (git): `shots/abnahme/m11-props-band-ab-1280x720-crop4x.png`,
+  `shots/abnahme/m11-props-band-ab-640x360-crop4x.png`.
+
+Verifikation (ein Lauf, 02.12.2026):
+`npx tsc --noEmit` rc=0 · gezielt
+`npx vitest run tests/m11-look-toon-lichtbaender.test.ts tests/render3d-props-matband.test.ts tests/m11-props-band-dither.test.ts`
+= 37/37 gruen · `npm run build` rc=0 · `npm test` = **606 Testdateien,
+6 562 passed / 1 skipped**, 73,9 s. 0 JS-Fehler in beiden Probe-Laeufen;
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+
+**Entscheidung (K2): Dither verworfen.** Kein Plateau-Gewinn an der
+Bandkante (Delta 0 in median/p90/share bei 1280 und 640), sichtbarer Effekt
+0,14 % der Pixel (RMSE 0,0088 %), keine Nebenwirkung — aber ohne Nutzen.
