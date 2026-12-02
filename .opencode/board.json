@@ -55652,10 +55652,15 @@
           "at": "2026-12-02T02:08:46Z",
           "by": "build",
           "text": "doing → blocked: AD-Urteil FAIL: bat 3,0/5, spider 2,5/5 (Gate G6 verlangt >=3,5). Drei Zeichen-Ansätze + Haertung belegt verworfen (Zaun/Draht/weisse Staebe), Zahlen in der Lane-Doku. K1-K3 bleiben erreicht (Fluegel 14/16, 6 Beine je Seite, Werteband, ASTC live), AD-Abnahme nicht. Root Cause: KI-Render-Rumpf vs. programmatische Glieder -> Re-Forge (#32280) + Palette/Ink-Karte noetig. Commit 2f1f59ed2. Kein .lane-done."
+        },
+        {
+          "at": "2026-12-02T02:10:59Z",
+          "by": "build",
+          "text": "Abschluss (Supervisor 2026-12-02): Lane beendet, .lane-done in f70646fd7 — traegt ausdruecklich AD FAIL (bat 3,0 / spider 2,5, G6 >=3,5 verletzt). Rest dokumentiert als #34766 (Re-Forge Gliedmassen) + #34767 (Palette/Ink-Kontur); Runde-2-Belege repo-extern. Karte bleibt blocked: Kunst-Abnahme fehlt, Mechanik (G1-G5) ist gruen."
         }
       ],
       "created": "2026-12-01T23:32:18Z",
-      "updated": "2026-12-02T02:08:46Z"
+      "updated": "2026-12-02T02:10:59Z"
     },
     {
       "id": 34766,
