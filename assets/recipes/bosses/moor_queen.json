@@ -1,14 +1,20 @@
 {
  "name": "boss-moor-queen",
- "description": "A chibi-like plump moor queen toad creature with a huge round warty green body and a large head, a chunky solid golden crown fused as part of the head, no separate or dangling objects, a very wide grinning mouth with a row of pale teeth, two short stubby legs and small front feet, clean flat green and golden colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, in A-pose facing the camera, full body, face fully visible and evenly lit without shadows, stylised 3D game character render, bright even lighting, plain light grey background",
- "move": "walk",
- "px": 96,
+ "description": "A chibi-like plump moor queen toad creature sitting low and wide on a huge round warty green body, one large broad head fused to the body with a chunky solid golden crown grown out of the skull, no separate or dangling objects, a very wide grinning mouth with a row of pale teeth, two short stubby hind legs and small front feet planted flat on the ground, deep moss-green back with a lighter marsh-green belly, clean flat green and golden colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, body turned slightly toward the camera, full body, face fully visible and evenly lit without shadows, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "hop",
+ "hop_amp": 0.1,
+ "squash": 0.12,
+ "px": 512,
  "dirs": 8,
  "frames": 8,
  "elev": 35,
+ "pin_colors": ["#22382A", "#3D5A38"],
+ "accent_colors": ["#FFB84D", "#FFD77A"],
+ "eye_color": "#FFB84D",
+ "allow_colors": ["#2b1410"],
  "advanced": {
   "cleanup": "rebuild",
   "surface_maps": false
  },
- "_lane-note": "Lane m11-assets-boss-bridge (2026-11-29): 2 Versuche — Job 887c (done, art-director FAIL 2/5: Heck-Richtungen als Kegel, Biped-Rig stellte Kraete hoch) und Job 4765 (Run-Error NOT_ANIMATED: 'four-legged can be rigged, not animated'). B1 empirisch bestaetigt und geschaerft: animierbar=>Biped=>Heck-Silhouette zerstoert; echte Vierbeiner-Geometrie=>kein Walk-Preset=>kein Sheet. Keine Auslieferung, v1-Sprite bleibt Billboard. Optionen an Dom: Blender-Hand-Anim, Tier-Rig in AssetFurnace, oder Status quo."
+ "_lane-note": "Lane m11-assets-moor-queen-bruecke (2026-12-02): neuer Hebel move=hop (rig-frei, Hop/Squash fuer Bodentiere) ersetzt die B1-Blockade (Biped-Rig stellte die Kroete auf, Vierbeiner NOT_ANIMATED). px 96->512 = 512-Render-Pipeline wie bone_lord/hollow_king (Zellen 128 im Atlas). Beschreibung: A-Pose-Satz raus (hop baut den Koerper unrigged), Haltung 'sitting low and wide'. Pins Moos-Familie + Gold-Akzent, surface_maps false (matt)."
 }
