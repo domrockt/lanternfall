@@ -160,3 +160,47 @@ Zellen außer der Herz-Zelle 3).
 
 Abnahme-Bilder im Repo: `shots/abnahme/m11-pickups-herz-{0,45,90}.png`,
 `…-kontaktbogen.png`, `…-cell-12x.png`, `…-facing-after.json`.
+
+## G8 — art-director-Urteil: **3,6 / 5 PASS** (Ziel ≥ 3,5)
+
+Geprüft wurden die 3 Azimut-Crops, der Kontaktbogen und die 12×-Atlas-Zelle
+(4×/5× nearest). Teilnoten: Silhouette **4,0** (zwei Lappen, 2-Texel-Kerbe,
+2-Texel-Spitze; flache Lappenoberseite, 12:14 wirkt breit), Toon/Licht **3,4**
+(3 Stufen, Licht oben links, kein Pillow-Shading; Schattenseite harter
+2-Texel-Streifen), Halo/Kontur **3,0** (technisch korrekt: 1 Texel, anliegend,
+Kerbe ausgespart, 0 freie Blöcke — optisch dominiert der geschlossene
+Creme-Ring), Lesbarkeit 75 px **4,5**, Palette **3,6**.
+
+**Ehrliche Einschränkung (vom AD benannt):** die drei Azimut-Crops 0/45/90
+sind byte-identisch (md5 `875e1e4…`) — ein kamerafrontales Billboard zeigt
+per Konstruktion immer dieselbe Ansicht. Der Beleg für Kamerafacing ist die
+Messung (`heart heightPx 75` bei 0/45/90, gültiger Renderer-String), nicht
+drei verschiedene Bilder. G8 gilt damit als erfüllt, ohne dass die Cropfolge
+mehr beweist als Invarianz.
+
+### Offene Punkte (AD „Kann“, nicht blockierend → nicht in dieser Lane gebaut)
+
+1. Kerbe/Flamme: die 2×1-`flameBright`-Leiste am Kerbengrund liest bei 3× wie
+   ein Apfelstiel — Kerbe 3 Zeilen tief, Flamme 1 Texel schmaler/tiefer.
+2. Halo-Schattenrand liegt in `flame` (#CF6B26 → im Render #F73204), also
+   warme Kante auf der Schattenseite — auf `blood`/`emberShadow` umstellen.
+3. Schattierung: hotRed-Bereich 1–2 Texel größer, rechtes Schattenband in
+   1-Texel-Stufe brechen statt gerader 2-Texel-Kante.
+4. Proportion 12:14 → 12:15 (klassischer).
+5. Probe rendert 16 Texel auf 75 px = 4,69 px/Texel (4/5-px-Mix im Halo);
+   für Belege ganzzahlig (4× oder 5×) rendern. Betrifft nur die Probe, nicht
+   das Sprite (in-game skaliert die 3D-Welt).
+
+Diese Punkte sind Politur oberhalb der 3,5-Schwelle; der abgenommene Stand
+bleibt unverändert, damit das AD-Urteil auf genau dem committeten Artefakt
+beruht.
+
+## G7 — Abschlussbelege
+
+- `npx tsc --noEmit` rc=0
+- `npm run build` rc=0 (nur die bekannte Chunk-Size-Warnung)
+- `npx vitest run` **569 Dateien / 6155 Tests grün**
+- 3D-Probe: `G2_errors: []` (0 JS-Fehler), Renderer
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+- Kosten: 1 Draw-Call / 1 Textur unverändert, p95 0,1→0,1 ms,
+  Fingerprint identisch (kein Verhaltenseingriff)

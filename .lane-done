@@ -1,0 +1,34 @@
+Lane m11-render3d-pickups-herz-optik — FERTIG (Board #34235, Karten #34614-#34618)
+
+Ziel: Herz-Pickup-Atlas-Zelle (src/render3d/pickups.ts, drawHeart) las bei 3x als
+Zwiebel/Laterne (AD 2,5/5). Jetzt: echte Herz-Silhouette als Zeilen-Spans
+(2 Lappen, 2-Texel-Kerbe mit flameBright-Flamme, Taper auf 2-Texel-Spitze),
+Deckel-Leiste und Bodenband entfernt, Halo aus der Koerpermaske generiert
+(1 Texel anliegend, 0 freistehende Bloecke), 3 Toon-Stufen + Streiflicht.
+
+Kernzahlen (Probe scripts/m11-pickups-herz-probe.mjs, Zelle 3):
+- Deckel flameBright: 2 Zeilen / max 8 Texel (37 px Leiste) -> 1 Zeile / 2 Texel
+- Bodenring: 1 Zeile + 4-px-glow-Band -> 0 Zeilen, Spitze 2 Texel
+- Koerper: 11x12 Texel -> 12x14 Texel = 56,3 px breit (Probe), 75 px hoch
+- Halo: 5 freie Bloecke / Abstand 3 Texel -> 0 Bloecke / max 1 Texel
+- Palette: 8 Farben, 0 Fremdfarbe
+
+Sichtfix (K3, der eigentliche Fund): der Rim-Glint (lanternWhite) matchte die
+Shader-Sparkle-Regel und wurde in ~70 % der Frames verworfen -> 1-Texel-LOCH im
+linken Lappen. Herz-Zelle 3 ist jetzt vom Sparkle-Discard ausgenommen
+(Gems 0..2 + Elite 4 blinken unveraendert).
+
+G6 Kamerafacing: Gem dH(0/45)=0/0 px, Herz dH(0/45)=0/0 px, Herz-Seite 75 px,
+1 Draw-Call/1 Textur, p95 identisch, Fingerprint identisch. Ehrliche Grenze:
+das mitkopierte G4_frontalVisible (Gem >= 60 px) ist vorher UND nachher false
+(Gem 31 px) - ererbte Schwelle der Vorlane, keine Regression.
+
+G7: tsc rc=0, build rc=0, 569 Testdateien / 6155 Tests gruen, 0 JS-Fehler.
+G8: art-director 3,6/5 PASS (Silhouette 4,0, Licht 3,4, Halo 3,0, Lesbarkeit
+4,5, Palette 3,6). Restpunkte als "Kann" in docs/lanes/m11-render3d-pickups-herz-optik.md
+(Kerbe/Flamme tiefer, Halo-Schattenrand statt flame, Schattierung, 12:15).
+
+Belege: ~/games/.evidence/m11-render3d-pickups-herz-optik/ (profile-before/after,
+facing/probe-before|after.json, cell-heart-12x.png, Azimut-Crops).
+Abnahme-Bilder: shots/abnahme/m11-pickups-herz-*.png
+Doku: docs/lanes/m11-render3d-pickups-herz-optik.md
