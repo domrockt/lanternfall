@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35412,
+  "next": 35436,
   "cards": [
     {
       "id": 1,
@@ -58493,6 +58493,48 @@
       ],
       "created": "2026-12-02T02:31:17Z",
       "updated": "2026-12-02T03:51:30Z"
+    },
+    {
+      "id": 35432,
+      "title": "m11-render3d-gras-optik-r3 K1: Probe + VORHER-Messung (R2-Baseline + single_px_spikes/foot_rect_share)",
+      "description": "Neue Probe scripts/m11-gras-optik-r3-probe.mjs auf Basis der R2-Probe; zusaetzlich single_px_spikes (1-px-Halmspitzen ohne 4-Nachbar-Bindung, aus der echten DataTexture der laufenden Szene) und foot_rect_share (Anteil der 4 Textur-Varianten mit gerader Unterkante). Abnahme: 1 Lauf p0 (3x) + 3 Azimut, JSON/PNG in ~/games/.evidence + shots/abnahme, Zahlen in docs/lanes/m11-render3d-gras-optik-r3.md, Renderer genannt, 0 JS-Fehler, commit. Produktionsdateien in K1 tabu.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T04:01:06Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen: Probe-Kopie + Baseline-Messung (R2-Stand) inkl. single_px_spikes/foot_rect_share."
+        }
+      ],
+      "created": "2026-12-02T04:01:02Z",
+      "updated": "2026-12-02T04:01:06Z"
+    },
+    {
+      "id": 35433,
+      "title": "m11-render3d-gras-optik-r3 K2: Fuss-Trapez + Tussock-Hoehe",
+      "description": "AD-Must-fix 1+2 in src/render3d/grass.ts: Fuss trapezfoermig tapern (unterste Zeile Eckpixel weg, keine harte Unterkante) und hohen Tussock auf max 1-2 Fusszeilen / 2 px mit ueberhaengendem Faecher kuerzen. Abnahme: foot_rect_share sinkt messbar (Zahl in Doku), green_pct 10-14, edge>=5,5, steps>=5, Instanzen 3752+-15%, Calls<=36, Tris +<=2%; tsc/build/Tests gruen; 1 Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T04:01:02Z",
+      "updated": "2026-12-02T04:01:02Z"
+    },
+    {
+      "id": 35434,
+      "title": "m11-render3d-gras-optik-r3 K3: Kontur-Archetypen + Spitzen/Tuft-Culling",
+      "description": "AD-Must-fix 3+4+5: Archetyp-KONTUR statt -Skalierung (breit = waagerecht/gewoelbt, hoch = schmal/faserig, mittel = rund), Halmspitzen >=2 px und mit dem Koerper verbunden, Sub-2-px-Tufts cullen. Abnahme: single_px_spikes sinkt messbar, R2-Regressions-Gates gruen, Tests gruen, 1 Commit.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T04:01:02Z",
+      "updated": "2026-12-02T04:01:02Z"
+    },
+    {
+      "id": 35435,
+      "title": "m11-render3d-gras-optik-r3 K4: Abnahme (3 Azimut, AD >= 4,0, Tests, .lane-done)",
+      "description": "Probe 3 Laeufe p0 + 2 Azimut; AD-Bewertung von 3 Azimut-Crops + 1 Nahband-Crop gegen die 5 Must-fix-Punkte, Note >= 4,0/5. Test tests/m11-gras-optik-r3.test.ts pinnt Fuss-Trapez, Tussock-Hoehe, Archetyp-Kontur, Spitzen-Bindung. Regressions-Gates (green/edge/steps/Instanzen/Calls/Tris/fpsMin>=58, 0 JS-Fehler) belegen; tsc/build/Suite gruen; .lane-done mit Abnahmetabelle.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T04:01:02Z",
+      "updated": "2026-12-02T04:01:02Z"
     }
   ]
 }
