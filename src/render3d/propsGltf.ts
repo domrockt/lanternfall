@@ -60,14 +60,20 @@ import {
 } from "./props";
 import { fallbackPropFor, fillMoonRimFromGroup } from "./props";
 import {
+  PROP_LOD_ANKER_ZELLE_M,
   PROP_LOD_NAH_M,
   PROP_SHADOW_NAH_M,
   propLodAnkerSichtbar,
+  propLodAnkerStart,
+  propLodAnkerTick,
   propLodHashUnit,
+  propLodRingQuote,
   propLodSalt,
   propLodStruktur,
   propRimSichtbar,
   propShadowSichtbar,
+  type PropLodAnkerStand,
+  type PropLodCandidate,
 } from "./props";
 import { FX_LIGHT_V2 } from "./fxLights";
 import { createMoonRim, createMoonRimSil, type MoonRimLayer, type MoonRimSilLayer } from "./eliteRim";
@@ -897,6 +903,14 @@ export interface PropsStatus {
   /** K5 Versuch 2: Instanz-Positionen je Rezept (max. 24) — das Shot-Skript
    *  wählt daraus die Instanz nahe dem Anchor (Biome-Konsistenz der Shots). */
   instances: Record<string, { x: number; z: number }[]>;
+  /**
+   * K1 (Lane m11-render3d-props-lod-anker): ALLE LOD-Kandidaten mit
+   * Behalten-Flag (Weltposition, wie die Instanz-Matrix). Mess-SSOT der
+   * Ring-Quote — die Abnahme muss die Budget-Auswahl nicht nachbauen.
+   */
+  lodCandidates: PropLodCandidate[];
+  /** LOD-Anker, gegen den der aktuelle Build ausgedünnt hat (Weltkoordinaten). */
+  lodAnchor: { x: number; z: number };
 }
 
 /** Die Proto-Extras außerhalb der Worldgen-Sets (Baum 2799 Tris ≤ 3000, Laternenpfahl).
@@ -1221,10 +1235,56 @@ export function placeWallFootInstances(
  *  greift der Boost nicht). */
 export const PROP_GEROELL_LICHT = FX_LIGHT_V2.geroellLicht;
 
+/**
+ * K1 (diese Lane): GPU-Ressourcen eines alten Build-Zweigs freigeben.
+ * Geometrien nur, wenn der Build sie besitzt (`userData.lfDisposeGeometry`) —
+ * geteilte Fallback-Geometrien bleiben; Atlas-Texturen sind im Cache und
+ * werden NICHT disposed (Map-Referenz = keepTextures).
+ */
+function disposePropsGraph(root: THREE.Object3D, keepTextures: Set<THREE.Texture>): void {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.geometry && mesh.userData.lfDisposeGeometry === true) mesh.geometry.dispose();
+    const mat = mesh.material;
+    const mats = Array.isArray(mat) ? mat : mat ? [mat] : [];
+    for (const m of mats) {
+      const map = (m as THREE.MeshToonMaterial).map;
+      m.dispose();
+      if (map && !keepTextures.has(map)) map.dispose();
+    }
+  });
+}
+
 export class PropFieldGltf {
   readonly group = new THREE.Group();
-  readonly status: PropsStatus = { ready: false, loaded: [], failed: [], failedLoads: 0, fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, lodSkipped: 0, samples: [], instances: {} };
+  readonly status: PropsStatus = { ready: false, loaded: [], failed: [], failedLoads: 0, fallback: [], glbInstances: 0, fallbackInstances: 0, budgetSkipped: 0, lodSkipped: 0, samples: [], instances: {}, lodCandidates: [], lodAnchor: { x: 0, z: 0 } };
   readonly ready: Promise<PropsStatus>;
+  /**
+   * K1 (Lane m11-render3d-props-lod-anker): Mess-/Belegstand des mitwandernden
+   * Ankers. `rebuilds` zählt NUR Zellwechsel-Rebuilds (max 1 je 16 m), nie
+   * Frame-Rebuilds. `follow` ist der A/B-Schalter (Vorher = aus).
+   */
+  readonly lodAnchorStatus = {
+    x: 0, z: 0, zelleX: 0, zelleZ: 0,
+    follow: true, busy: false, rebuilds: 0, skipped: 0, cellChanges: 0,
+    lastRebuildMs: 0, totalRebuildMs: 0, maxRebuildMs: 0, checks: 0,
+    /** Grobe Build-Phasen des LETZTEN Builds (ms, Diagnose — kein Verhalten). */
+    parts: { glb: 0, bake: 0, rim: 0, total: 0 },
+  };
+  /** Build-Anker (Streuung + Budget-Auswahl) — bleibt über Rebuilds konstant. */
+  private placeX = 0;
+  private placeZ = 0;
+  /** Follow-Zustand (Zellraster 16 m). */
+  private readonly lodStand: PropLodAnkerStand = propLodAnkerStart(0, 0);
+  private built = false;
+  private rebuilding = false;
+  private pendingAnchor: { x: number; z: number } | null = null;
+  private followCounter = 0;
+  /** Atlas-Texturen überleben Rebuilds (4096²-Repaint wäre der teuerste Teil). */
+  private readonly atlasTexCache = new Map<number, THREE.CanvasTexture>();
+  /** Normierte Requisiten-Geometrien je Typ/Extra — Klon+Scale nur beim ersten
+   *  Build (der Rebuild ist sonst von Geometrie-Kopien dominiert). */
+  private readonly geoCache = new Map<string, THREE.BufferGeometry>();
   /**
    * Mond-Rim-Ebene (Lane m11-render3d-mond-rim-bind K1/K7): wird im Build nach
    * allen Requisiten-Meshes erzeugt und aus deren silhouettennahen Y-Slab-
@@ -1251,9 +1311,23 @@ export class PropFieldGltf {
   private readonly propMeshes: THREE.InstancedMesh[] = [];
 
   constructor(centerX: number, centerZ: number) {
-    this.ready = this.build(centerX, centerZ).catch((e) => {
+    this.placeX = centerX;
+    this.placeZ = centerZ;
+    this.lodStand.zelleX = Math.floor(centerX / PROP_LOD_ANKER_ZELLE_M);
+    this.lodStand.zelleZ = Math.floor(centerZ / PROP_LOD_ANKER_ZELLE_M);
+    this.lodAnchorStatus.x = centerX;
+    this.lodAnchorStatus.z = centerZ;
+    this.lodAnchorStatus.zelleX = this.lodStand.zelleX;
+    this.lodAnchorStatus.zelleZ = this.lodStand.zelleZ;
+    this.status.lodAnchor = { x: centerX, z: centerZ };
+    this.ready = this.build(centerX, centerZ, centerX, centerZ).then((st) => {
+      this.built = true;
+      this.flushPendingRebuild();
+      return st;
+    }).catch((e) => {
       console.error("[props-gltf] Build-Fehler:", e);
       this.status.ready = true;
+      this.built = true;
       return this.status;
     });
     // Beleg-Hook (Muster __lf3dDetails/__lf3dHero): Diag-/Probe-Skripte greifen
@@ -1274,8 +1348,24 @@ export class PropFieldGltf {
     return propLodAnkerSichtbar(d, propLodHashUnit(x, z, propLodSalt(key)), propLodStruktur(key));
   }
 
-  private async build(cx: number, cz: number): Promise<PropsStatus> {
+  private async build(cx: number, cz: number, lodX: number = cx, lodZ: number = cz): Promise<PropsStatus> {
     const gradient = propsNightGradientMap(); // Nacht-Rampe (Lane m11-render3d-props-nacht-tint)
+    // K1 (diese Lane): Rebuild-fähig. Aufbau in eine FRISCHE Gruppe, die am Ende
+    // atomar gegen die alte getauscht wird (installGroup); der Status wird an
+    // Ort und Stelle geleert (samples-Array-Identität für die Gras-Ebene bleibt).
+    // cx/cz = BUILD-Anker (Streuung + Budget, konstant) · lodX/lodZ = Follow-Anker
+    // (Ausdünnungs-/Schatten-/Rim-Referenz, wandert je 16-m-Zelle).
+    this.resetStatusForBuild();
+    const clock = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const tBuild = clock();
+    let tGlb = 0;
+    let tBake = 0;
+    const group = new THREE.Group();
+    const lodDump = this.status.lodCandidates;
+    const pushCand = (key: string, x: number, z: number, kept: boolean): void => {
+      lodDump.push({ key, x, z, kept });
+    };
+    this.status.lodAnchor = { x: lodX, z: lodZ };
 
     // K1 (w2): Backe-Kontext — Entries werden in den Lade-Loops gesammelt und
     // NACH allen Meshes gebacken (Browser: Canvas; Node-Tests laden keine GLBs
@@ -1316,8 +1406,15 @@ export class PropFieldGltf {
       const fb = fallbackPropFor(typeId);
       if (!fb) continue; // unbekannter Typ: Position entfällt (dokumentiert)
       // K1: Anker-LOD (Instanz-Quote aus Weltposition + Seed, Struktur exempt).
-      const keptFb = list.filter((it) => this.lodKeep(Math.hypot(it.x - cx, it.y - cz), it.x, it.y, typeId));
+      const keptFb = list.filter((it) => this.lodKeep(Math.hypot(it.x - lodX, it.y - lodZ), it.x, it.y, typeId));
       this.status.lodSkipped += list.length - keptFb.length;
+      {
+        const keptSet = new Set(keptFb);
+        for (const it of list) {
+          const p = bindingOffsetPosition(typeId, it.x, it.y);
+          pushCand(typeId, p.x, p.z, keptSet.has(it));
+        }
+      }
       if (keptFb.length === 0) {
         this.status.fallback.push(typeId);
         this.status.fallbackInstances += list.length; // Trefferquote = Budget-Auswahl
@@ -1339,7 +1436,7 @@ export class PropFieldGltf {
       // Probe-Vertrag (m11-render3d-propsgltf-instancing K1): Name für die
       // Per-Typ-Draw-Call-Attribution des Probes — verhaltensneutral.
       mesh.name = `propfb:${typeId}`;
-      this.group.add(mesh);
+      group.add(mesh);
     this.propMeshes.push(mesh);
       this.status.fallback.push(typeId);
       this.status.fallbackInstances += list.length; // Budget-Auswahl (Trefferquote)
@@ -1376,6 +1473,7 @@ export class PropFieldGltf {
     }
     for (const extra of EXTRAS) loadRecipes.push(extra.name);
     const inflight = startGlbLoads(loadRecipes);
+    const tGlb0 = clock();
     for (const [typeId, list] of [...chosenByType.entries()].sort()) {
       const binding = resolvePropBinding(typeId);
       if (binding.kind !== "glb") continue;
@@ -1407,7 +1505,11 @@ export class PropFieldGltf {
           silLegacy.push({ geo: fb.geo, matrices: this.setInstanceMatrices(mesh, list, 1) });
           mesh.instanceMatrix.needsUpdate = true;
           mesh.name = `propfb:${typeId}`; // Probe-Vertrag (K1), s. o.
-          this.group.add(mesh);
+          for (const it of list) {
+            const p = bindingOffsetPosition(typeId, it.x, it.y);
+            pushCand(typeId, p.x, p.z, true); // Ladefehler-Pfad: kein LOD (Bestand)
+          }
+          group.add(mesh);
     this.propMeshes.push(mesh);
           this.status.fallback.push(typeId);
           this.status.fallbackInstances += list.length;
@@ -1416,12 +1518,16 @@ export class PropFieldGltf {
       }
       // Normierung auf heightM des Worldgen-Rezepts (Instanz-Scale kommt obendrauf).
       const heightM = HEIGHT_M[typeId] ?? 1;
-      const geo = asset.geo.clone();
-      const s = heightM / asset.sizeY;
-      geo.scale(s, s, s);
-      geo.computeBoundingBox();
-      const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
-      geo.translate(0, -minY, 0); // Ursprung am Fuß
+      let geo = this.geoCache.get(typeId);
+      if (!geo) {
+        geo = asset.geo.clone();
+        const s = heightM / asset.sizeY;
+        geo.scale(s, s, s);
+        geo.computeBoundingBox();
+        const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
+        geo.translate(0, -minY, 0); // Ursprung am Fuß
+        this.geoCache.set(typeId, geo);
+      }
       // Zielbild-Farben je Typ (Lane m11-render3d-requisiten-farben-zielbild):
       // Stein grau-beige / Holz braun als helle Multiplikatoren auf die dunkle
       // GLB-Albedo, Leuchtpilze türkis + Emissive (Effekt-Licht, Dom Punkt 4).
@@ -1443,7 +1549,7 @@ export class PropFieldGltf {
         silLegacy.push({ geo, matrices: this.setInstanceMatrices(mesh, list, 1) });
         mesh.instanceMatrix.needsUpdate = true;
         mesh.name = `prop:${typeId}`; // Probe-Vertrag (K1), s. o.
-        this.group.add(mesh);
+        group.add(mesh);
         this.propMeshes.push(mesh);
         this.status.glbInstances += list.length;
         this.status.loaded.push(`${binding.recipe}(${list.length}×, h=${asset.sizeY.toFixed(2)}→${heightM}m)`);
@@ -1461,8 +1567,15 @@ export class PropFieldGltf {
       // K1 (diese Lane): Anker-LOD VOR dem Bake — die ausgedünnten Instanzen
       // fehlen in Registry, Bake-Geometrie, Schatten-Pass UND Sil-Rim
       // (dreifache Wirkung ohne zusätzlichen Draw-Call).
-      const kept = list.filter((it) => this.lodKeep(Math.hypot(it.x - cx, it.y - cz), it.x, it.y, typeId));
+      const kept = list.filter((it) => this.lodKeep(Math.hypot(it.x - lodX, it.y - lodZ), it.x, it.y, typeId));
       this.status.lodSkipped += list.length - kept.length;
+      {
+        const keptSet = new Set(kept);
+        for (const it of list) {
+          const p = bindingOffsetPosition(typeId, it.x, it.y);
+          pushCand(typeId, p.x, p.z, keptSet.has(it));
+        }
+      }
       if (kept.length === 0) {
         this.status.loaded.push(`${binding.recipe}(${list.length}× LOD-ausgedünnt)`);
         this.status.glbInstances += list.length;
@@ -1478,7 +1591,7 @@ export class PropFieldGltf {
       const bakeMatrices = this.setInstanceMatrices(mesh, kept, 1);
       mesh.instanceMatrix.needsUpdate = true;
       mesh.name = `prop:${typeId}`; // Probe-Vertrag (K1), s. o.
-      this.group.add(mesh);
+      group.add(mesh);
       this.propMeshes.push(mesh);
       bakeEntries.push({
         key: typeId, shadow: false, geo, matrices: bakeMatrices,
@@ -1499,6 +1612,7 @@ export class PropFieldGltf {
       }
     }
 
+    tGlb = clock() - tGlb0;
     // 5) Proto-Extras (Baum/Laternenpfahl) an deterministischen Ring-Positionen
     //    — Load läuft über den geteilten Inflight-Pool (4a), Verbrauch bleibt
     //    deterministisch in Extra-Reihenfolge.
@@ -1514,19 +1628,27 @@ export class PropFieldGltf {
           : placeInstances(extra.count, extra.rMin, extra.rMax, extra.seed, cx, cz);
         // K1: Anker-LOD (gleiche Regel wie Worldgen-Typen, Struktur-Typen exempt).
         const spots = spotsAlle.filter((sp) =>
-          this.lodKeep(Math.hypot(sp.x - cx, sp.z - cz), sp.x, sp.z, extra.name));
+          this.lodKeep(Math.hypot(sp.x - lodX, sp.z - lodZ), sp.x, sp.z, extra.name));
         this.status.lodSkipped += spotsAlle.length - spots.length;
+        {
+          const spotSet = new Set(spots);
+          for (const sp of spotsAlle) pushCand(extra.name, sp.x, sp.z, spotSet.has(sp));
+        }
         if (spots.length === 0) {
           this.status.glbInstances += spotsAlle.length;
           this.status.loaded.push(`${extra.name}(${spotsAlle.length}× LOD-ausgedünnt)`);
           continue;
         }
-        const geo = asset.geo.clone();
-        const s = extra.targetHeight / asset.sizeY;
-        geo.scale(s, s, s);
-        geo.computeBoundingBox();
-        const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
-        geo.translate(0, -minY, 0);
+        let geo = this.geoCache.get(`extra:${extra.name}`);
+        if (!geo) {
+          geo = asset.geo.clone();
+          const s = extra.targetHeight / asset.sizeY;
+          geo.scale(s, s, s);
+          geo.computeBoundingBox();
+          const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
+          geo.translate(0, -minY, 0);
+          this.geoCache.set(`extra:${extra.name}`, geo);
+        }
         const typ = propZielTyp(extra.name); // Extras: Rezeptname als Key
         // K1 (w2): Extras werden GEBACKEN (Shadow-Split via extra.shadow) —
         // unsichtbare Registry-Instanz liefert die Matrizen für
@@ -1553,7 +1675,7 @@ export class PropFieldGltf {
         }
         mesh.instanceMatrix.needsUpdate = true;
         mesh.name = `propextra:${extra.name}`; // Probe-Vertrag (K1), s. o.
-        this.group.add(mesh);
+        group.add(mesh);
         this.propMeshes.push(mesh);
         bakeEntries.push({
           key: extra.name, shadow: extra.shadow, geo, matrices: bakeMatrices,
@@ -1584,6 +1706,7 @@ export class PropFieldGltf {
     // Browser-Pfad (Canvas). Node-Tests laden keine GLBs → bakeEntries leer →
     // alter Pfad (attach je InstancedMesh), bitgleich zum Vorher-Stand.
     let staticSil: THREE.BufferGeometry | null = null;
+    const tBake0 = clock();
     if (bakeEntries.length > 0 && typeof document !== "undefined") {
       // Plan NUR über Typen mit realen Worldgen-Instanzen — die moor_geroell_*
       // -Bindungen ziehen ihre Instanzen über den Wandfuß-Extra-Pfad
@@ -1609,7 +1732,7 @@ export class PropFieldGltf {
         const ring: THREE.Matrix4[] = []; // ≤ Rim-Grenze: nur Rim
         const fern: THREE.Matrix4[] = []; // Rest: solid, ohne Rim/Schatten
         for (const m of e.matrices) {
-          const d = Math.hypot(m.elements[12] - cx, m.elements[14] - cz);
+          const d = Math.hypot(m.elements[12] - lodX, m.elements[14] - lodZ);
           if (propShadowSichtbar(d)) nah.push(m);
           else if (propRimSichtbar(d)) ring.push(m);
           else fern.push(m);
@@ -1645,7 +1768,7 @@ export class PropFieldGltf {
         }));
         silInstances += s.matrices.length;
       }
-      const atlasTex = new Map<number, THREE.CanvasTexture>();
+      const atlasTex = this.atlasTexCache; // Rebuild: 4096²-Repaint vermeiden
       for (const g of propBakeGroups(bakePlan)) {
         const id = `${g.atlas}:${g.shadow ? "shadow" : "solid"}`;
         const slot = partsByGroup.get(id);
@@ -1707,7 +1830,8 @@ export class PropFieldGltf {
         mesh.receiveShadow = true;
         mesh.frustumCulled = false; // v1-Lektion: Requisiten verschwinden nie
         mesh.name = `propbake:atlas${g.atlas}:${g.shadow ? "shadow" : "solid"}`;
-        this.group.add(mesh);
+        mesh.userData.lfDisposeGeometry = true; // Rebuild: gebackene Buffer freigeben
+        group.add(mesh);
       }
       // K2: EIN statisches Sil-Rim über alle gebackenen Teile (inkl. Pilz/
       // Fallback) — attachStatic (eliteRim.ts, additive Ergänzung K2 der
@@ -1720,6 +1844,7 @@ export class PropFieldGltf {
         console.error("[props-gltf] Sil-Merge fehlgeschlagen — Fallback auf attach je InstancedMesh");
       }
     }
+    tBake = clock() - tBake0;
 
     this.status.ready = true;
 
@@ -1735,13 +1860,14 @@ export class PropFieldGltf {
     // anker-nah, Fenster-/Metrik-Daten des Probes). Die KANTE zeichnet der
     // Sil-Layer (Inverted-Hull entlang der echten Silhouette, 1:1 an allen
     // Requisiten-Meshes — auch > 256 Instanzen, kein Capacity-Limit).
-    this.moonRim = createMoonRim(this.group, {
+    this.moonRim = createMoonRim(group, {
       distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
       capacity: MOON_RIM_BIND_CAPACITY,
       visual: false,
     });
-    this.moonRimBind = fillMoonRimFromGroup(this.moonRim, this.group, cx, cz);
-    this.moonRimSil = createMoonRimSil(this.group, {
+    const tRim0 = clock();
+    this.moonRimBind = fillMoonRimFromGroup(this.moonRim, group, lodX, lodZ);
+    this.moonRimSil = createMoonRimSil(group, {
       distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
     });
     if (staticSil) {
@@ -1751,16 +1877,126 @@ export class PropFieldGltf {
       for (const mesh of this.propMeshes) this.moonRimSil.attach(mesh);
     }
 
+    this.lodAnchorStatus.parts = {
+      glb: Math.round(tGlb), bake: Math.round(tBake),
+      rim: Math.round(clock() - tRim0), total: Math.round(clock() - tBuild),
+    };
+    this.installGroup(group);
     return this.status;
   }
 
   /**
    * Frame-Update des Mond-Rims (allokationsfrei, Muster eliteRim.ts): NACH dem
    * Kamera-Update rufen — uCamPos/distanceFade lesen die Kameraposition.
+   * K1 (diese Lane): treibt zugleich den mitwandernden LOD-Anker (16-m-Zelle,
+   * Rebuild nur beim Zellwechsel — nie je Frame).
    */
   updateMoonRim(camera: THREE.Camera): void {
     if (this.moonRim) this.moonRim.update(camera);
     if (this.moonRimSil) this.moonRimSil.update(camera);
+    this.stepFollowAnchor();
+  }
+
+  /** A/B-Schalter des Follow-Ankers (Vorher-Messung = false; Default true). */
+  setLodFollowEnabled(v: boolean): boolean {
+    this.lodAnchorStatus.follow = v;
+    return this.lodAnchorStatus.follow;
+  }
+
+  /** Mess-Hook: Ring-Quote [r0, r1) um (x, z) aus der Build-Kandidatenliste. */
+  lodRingQuote(x: number, z: number, r0 = 45, r1 = 60): { cand: number; kept: number; quote: number | null } {
+    return propLodRingQuote(this.status.lodCandidates, x, z, r0, r1);
+  }
+
+  /** Status für den nächsten Build leeren — Array-Identitäten bleiben erhalten. */
+  private resetStatusForBuild(): void {
+    const s = this.status;
+    s.ready = false;
+    s.failedLoads = 0;
+    s.loaded.length = 0;
+    s.failed.length = 0;
+    s.fallback.length = 0;
+    s.samples.length = 0;
+    for (const k of Object.keys(s.instances)) delete s.instances[k];
+    s.glbInstances = 0;
+    s.fallbackInstances = 0;
+    s.budgetSkipped = 0;
+    s.lodSkipped = 0;
+    s.lodCandidates.length = 0;
+    this.propMeshes.length = 0;
+    this.staticSilInstances = 0;
+    this.moonRimBind = { total: 0, bound: 0, props: 0 };
+  }
+
+  /** Atomarer Tausch der Build-Gruppe (alte GPU-Ressourcen freigeben, Atlas-
+   *  Texturen bleiben im Cache — der 4096²-Repaint wäre der teuerste Teil). */
+  private installGroup(next: THREE.Group): void {
+    const keep = new Set<THREE.Texture>(this.atlasTexCache.values());
+    const old = this.group.children.slice();
+    for (const o of old) this.group.remove(o);
+    for (const o of old) disposePropsGraph(o, keep);
+    for (const o of next.children.slice()) {
+      next.remove(o);
+      this.group.add(o);
+    }
+  }
+
+  /**
+   * K1: Follow-Anker prüfen. Der Spieler kommt aus dem bestehenden Beleg-Hook
+   * `__lf3d.sight.player()` (dieselbe Quelle wie post.ts/__lf3d.simSource;
+   * Mock- UND Bind-Pfad). Abtastung alle 8 Frames genügt: die Zelle ist 16 m
+   * groß, ein Zellwechsel kann nicht zwischen zwei Frames „verloren" gehen.
+   * Ohne Hook (Node-Tests, Headless ohne Entry) passiert nichts.
+   */
+  private stepFollowAnchor(): void {
+    if (!this.lodAnchorStatus.follow) return;
+    if ((this.followCounter++ & 7) !== 0) return;
+    this.lodAnchorStatus.checks++;
+    const host = (globalThis as unknown as {
+      __lf3d?: { sight?: { player?: () => { x: number; z: number } } };
+    }).__lf3d;
+    const p = host?.sight?.player?.();
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return;
+    if (!propLodAnkerTick(this.lodStand, p.x, p.z)) return;
+    this.lodAnchorStatus.cellChanges++;
+    this.lodAnchorStatus.zelleX = this.lodStand.zelleX;
+    this.lodAnchorStatus.zelleZ = this.lodStand.zelleZ;
+    this.requestRebuild(p.x, p.z);
+  }
+
+  /** Rebuild einreihen: läuft höchstens einer gleichzeitig; der jüngste
+   *  Zellwechsel gewinnt (kein Frame-Rebuild, max 1 je 16 m). */
+  private requestRebuild(x: number, z: number): void {
+    if (!this.built || this.rebuilding) {
+      this.pendingAnchor = { x, z };
+      return;
+    }
+    this.rebuilding = true;
+    this.lodAnchorStatus.busy = true;
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    this.build(this.placeX, this.placeZ, x, z).then(() => {
+      const dt = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
+      this.lodAnchorStatus.rebuilds++;
+      this.lodAnchorStatus.lastRebuildMs = Math.round(dt * 100) / 100;
+      this.lodAnchorStatus.totalRebuildMs += dt;
+      if (dt > this.lodAnchorStatus.maxRebuildMs) this.lodAnchorStatus.maxRebuildMs = Math.round(dt * 100) / 100;
+      this.lodAnchorStatus.x = x;
+      this.lodAnchorStatus.z = z;
+    }).catch((e) => {
+      this.lodAnchorStatus.skipped++;
+      console.error("[props-gltf] Follow-Rebuild-Fehler:", e);
+    }).finally(() => {
+      this.rebuilding = false;
+      this.lodAnchorStatus.busy = false;
+      this.flushPendingRebuild();
+    });
+  }
+
+  private flushPendingRebuild(): void {
+    const p = this.pendingAnchor;
+    if (!p || this.rebuilding) return;
+    this.pendingAnchor = null;
+    this.requestRebuild(p.x, p.z);
   }
 
   /** Instanz-Matrizen: Weltposition (x, heightNearest, y), Drehung rotDeg, Skalierung.

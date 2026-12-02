@@ -1087,6 +1087,95 @@ export function propShadowSichtbar(distM: number): boolean {
   return Number.isNaN(distM) ? true : distM <= PROP_SHADOW_NAH_M;
 }
 
+// --- Mitwandernder LOD-Anker (K1, Lane m11-render3d-props-lod-anker) ---------
+//
+// Befund der Vorgänger-Lane (docs/lanes/m11-render3d-propsgltf-distanz-lod.md,
+// offener Punkt 1): der Anker-LOD dünnt relativ zur BUILD-POSE aus. Läuft der
+// Spieler 45 m+ hinaus, liegt der 45–60-m-Ring um IHN großteils jenseits der
+// Anker-Bänder (Quote 0,25 ab 60 m, 0 ab 90 m) — die Streuung um den Spieler
+// wird dünner als am Start, im Extremfall verschwinden Instanzen im Nahband.
+//
+// Hebel: der LOD-/Cull-Anker wandert mit dem Spieler in 16-m-Zellen
+// (`floor(pos / 16 m)`). Der Rebuild passiert NUR beim Zellwechsel (~1× je
+// 16 m statt je Frame) — kein Frame-Rebuild. Die deterministische Streuung
+// (placeProps + Seed) und die Budget-Auswahl bleiben am BUILD-Anker; nur die
+// Ausdünnungs-Referenz (und die Schatten-/Rim-Bänder) folgen dem Spieler.
+// Damit ist der 45–60-m-Ring um den Spieler immer ~0,40 (statt 1,0/0,6/0,4/
+// 0,25/0 je nach Anker-Distanz).
+
+/** Kantenlänge der Follow-Zelle (m). */
+export const PROP_LOD_ANKER_ZELLE_M = 16;
+
+/** Rein: Zellenindex einer Weltkoordinate im 16-m-Raster (floor). */
+export function propLodAnkerZelle(v: number): number {
+  if (!Number.isFinite(v)) return 0;
+  return Math.floor(v / PROP_LOD_ANKER_ZELLE_M);
+}
+
+/** Zustand des Follow-Ankers (reiner Zähler, kein three/DOM). */
+export interface PropLodAnkerStand {
+  zelleX: number;
+  zelleZ: number;
+  rebuilds: number;
+}
+
+export function propLodAnkerStart(x: number, z: number): PropLodAnkerStand {
+  return { zelleX: propLodAnkerZelle(x), zelleZ: propLodAnkerZelle(z), rebuilds: 0 };
+}
+
+/**
+ * Rein: Tick des Follow-Ankers. true = ZELLWECHSEL → genau EIN Rebuild nötig;
+ * gleiche Zelle bleibt 0. Mutiert nur den Zähler/Zellstand, nie Weltzustand.
+ * 1000 Ticks in derselben Zelle ⇒ 0 Rebuilds (Vertrag K1-Test).
+ */
+export function propLodAnkerTick(stand: PropLodAnkerStand, x: number, z: number): boolean {
+  const zx = propLodAnkerZelle(x);
+  const zz = propLodAnkerZelle(z);
+  if (zx === stand.zelleX && zz === stand.zelleZ) return false;
+  stand.zelleX = zx;
+  stand.zelleZ = zz;
+  stand.rebuilds++;
+  return true;
+}
+
+/**
+ * Kandidat der Anker-LOD-Auswahl (je Instanz: Weltposition + behalten?).
+ * Wird beim Build mitgeschrieben (PropsStatus.lodCandidates) — Mess-SSOT für
+ * die Ring-Quote, damit die Abnahme NICHT den Build nachbauen muss (die
+ * Budget-Auswahl ist nicht trivial reproduzierbar).
+ */
+export interface PropLodCandidate {
+  key: string;
+  x: number;
+  z: number;
+  kept: boolean;
+}
+
+/**
+ * Rein: Instanz-Quote im Distanzring [r0, r1) um (x, z) — behaltene /
+ * Kandidaten. STRUKTUR-Typen (Zäune/Mauern) sind per Vertrag vom LOD
+ * ausgenommen und zählen nicht mit (sie würden die Quote künstlich heben).
+ * quote = null, wenn der Ring keine Kandidaten enthält.
+ */
+export function propLodRingQuote(
+  candidates: readonly PropLodCandidate[],
+  x: number,
+  z: number,
+  r0 = PROP_LOD_MITTE_M,
+  r1 = PROP_CULL_FERN_BAND_UNTERGRENZE_M,
+): { cand: number; kept: number; quote: number | null } {
+  let cand = 0;
+  let kept = 0;
+  for (const c of candidates) {
+    if (propLodStruktur(c.key)) continue;
+    const d = Math.hypot(c.x - x, c.z - z);
+    if (d < r0 || d >= r1) continue;
+    cand++;
+    if (c.kept) kept++;
+  }
+  return { cand, kept, quote: cand > 0 ? kept / cand : null };
+}
+
 
 /**
  * Einstieg eines InstancedMesh in den Cull (SSOT-Kennung): applyPropsNight-
