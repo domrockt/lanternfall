@@ -83,3 +83,33 @@ Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
   zugleich der Beweis, dass eine künstliche +8–16 %-Vergrößerung falsch wäre:
   abom (9,72 %) und voidcaller (8,75 %) liegen bereits nahe der Bandmitte,
   ein Zuwachs würde sie an/über die Obergrenze (11,21 / 10,12) schieben.
+
+## K1 — Vertragstest gepinnt (keine Produktionsänderung)
+
+`tests/m11-billboard-inhalts-bbox.test.ts` (8 Tests, grün) pinnt die Kette
+Atlas-Zelle → Alpha-BBox → Quad-Höhe → Bodenanker:
+
+- 96/96-Zelle → Kompensationsfaktor **1,0**; 84/96 → **1,142857 ± 1 %**;
+  entartete Füllung (0/NaN) → keine Kompensation.
+- `measureCellContent` auf synthetischer 96er-Zelle: 84 px Inhalt + 3 px
+  Bodenrand → `fill = 84/96`, `bottomPadFrac = 3/96`.
+- 5 Briefing-Typen am echten `public/v2/enemies/<typ>/atlas.png`:
+  Füllung bleibt beim K0-Wert (±3 px Bake-Resampling, Shader-Schwelle
+  `> 127`); Faktor **1,10–1,28**.
+- Bodenanker: `offset = Bodenrand × Quad` ⇒ sichtbarer Fuß wandert **0 m
+  = 0 px** (Geometry-Ursprung an den Füßen, `geo.translate(0,0.5,0)`).
+
+Zwei Mess-Feinheiten, die der Test dokumentiert:
+- `alphaBbox` im Mess-Helfer nutzt `>= th`, der Shader/`measureCellContent`
+  `> 127`. Der Test misst mit 128, sonst zählt eine 127er-Alpha-Zeile mit
+  (+2 px) und die Zahlen passen nicht zur Produktion.
+- Der PNG-Atlas weicht vom Bake-`DataTexture` um ≤ 3 px ab
+  (voidcaller/knight: Hook 0,896/0,813 vs. PNG 0,875/0,792). Die
+  Produktionsfüllung (`computeContentFill`) bleibt SSOT; der Test lässt
+  genau diese 3 px zu, fängt aber einen Rückfall auf die volle Zelle.
+
+**Vertragsänderung begründet:** Die Briefing-Grenze „kein Typ > 1,20“ ist
+gegen das Band nicht haltbar. knight füllt 76/96 → 1/0,792 = **1,263**,
+harpy 79/96 → 1,215. Ein 1,20-Deckel würde knight/harpy unter die
+Band-Untergrenze drücken (knight 6,52 % < 7,0 %). Der Test pinnt daher
+**≤ 1,28** und hält `knight > 1,20` ausdrücklich fest.
