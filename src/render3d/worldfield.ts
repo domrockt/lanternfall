@@ -120,9 +120,40 @@ function reliefAt(wx: number, wz: number): number {
   return v;
 }
 
+/**
+ * Lane m11-render3d-lichtung-kern-wear (AD-Hebel 1): Der Lichtungskern las als
+ * gemalte orange Platte — 100 % Schlamm-Splat (PAL 14 emberShadow) im flachen
+ * Relief-Kern, zusätzlich vom Laternen-Licht warm gezogen. Vier Wear-Stufen
+ * ersetzen dort den reinen Matsch: entsättigt Richtung Bodenton (Silt/Stein/
+ * Wurzeln), mit hash-basiertem Zwei-Skalen-Noise gebrochen und über eine
+ * Gewichts-Summe < 1 abgedunkelt (Splat-Summe skaliert die Albedo direkt, der
+ * TERRAIN_FRAG normalisiert nicht). Nur `clearingW > 0` — Pfad-/Außenboden
+ * bleibt bitgleich. Gewichte je Stufe: [Silt, Schlamm, Moos, Gras, Stein,
+ * Wurzeln]; die Summe IST der Abdunkel-Faktor (0,46–0,72).
+ */
+export const CLEARING_WEAR: ReadonlyArray<ReadonlyArray<number>> = [
+  [0.1288, 0.276, 0.0, 0.0, 0.0184, 0.0368], // nass-dunkel (Tritt), Summe 0,46
+  [0.168, 0.28, 0.0, 0.0, 0.0672, 0.0448], // grau abgetreten, Summe 0,56
+  [0.1584, 0.3036, 0.0, 0.0, 0.066, 0.132], // Wurzel-/Kieselflecken, Summe 0,66
+  [0.2304, 0.3744, 0.0, 0.0, 0.0432, 0.072], // heller Tritt-Rand, Summe 0,72
+];
+
+/**
+ * K1 (m11-render3d-lichtung-kern-wear): Der sichtbare Spiel-Kameraboden liegt
+ * komplett im Moor-Nahband (moorW = 1 bis MOOR_NEAR_M = 36 m) — dort ERSETZT
+ * `moorToned` die Splat-Albedo (lumaOut = lumaTgt, Chroma = Torf-Ziel). Der
+ * Splat-Zweig allein ist im Spielbild also unsichtbar (belegt: Vorher/Nachher
+ * pixelgleich). Deshalb tragen dieselben vier Wear-Stufen im Fragment den
+ * Nahband-Kern: Luma-Gain je Stufe (Mittel 0,6425 → Kern im Bodenband) und
+ * 48 % Entsättigung der fertig belichteten Bodenfarbe. Nur `vClear > 0`, mit
+ * moorW gefadet (fern übernimmt der Splat-Zweig — keine Doppel-Abdunkelung).
+ */
+export const CLEARING_WEAR_GAIN = [0.47, 0.6, 0.7, 0.8] as const;
+export const CLEARING_DESAT = 0.48;
+
 /** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln]. *  pathW (Lane m11-worldgen-matschpfad): Pfad-Gewicht [0..1] des Matschpfads —
  *  im Korridor dominiert Schlamm, Gras/Wurzeln weichen aus (außerhalb bitgleich). */
-function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0, clearingW = 0): number[] {
+export function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0, clearingW = 0): number[] {
   if (cls === CELL_WATER) return [1, 0, 0, 0, 0, 0];
   if (cls === CELL_CLIFF || cls === CELL_ROCK) return [0, 0, 0, 0, 1, 0];
   const mistPatch = fbm(wx * 0.055, wy * 0.055, SEED ^ 0x5eed1, 3);
@@ -141,10 +172,24 @@ function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0,
   const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud) * (1 - trampled);
   const roots = smoothstep(0.62, 0.8, mistPatch) * clamp01((0.28 - h) / 0.22) * (1 - mud) * (1 - trampled);
   mud = Math.max(mud, trampled);
-  let moss = Math.max(0, 1 - mud - grass - roots);
-  const w = [0, mud, moss, grass, 0, roots];
-  const sum = w.reduce((a, b) => a + b, 0) || 1;
-  return w.map((x) => x / sum);
+  const moss = Math.max(0, 1 - mud - grass - roots);
+  // Grundstand ist normalisiert (Summe 1) → außerhalb der Lichtung bitgleich.
+  const base = [0, mud, moss, grass, 0, roots];
+  if (clearingW <= 0.001) {
+    const sum = base.reduce((a, b) => a + b, 0) || 1;
+    return base.map((x) => x / sum);
+  }
+  // K1 (m11-render3d-lichtung-kern-wear): Wear-Flecken im Lichtungskern.
+  // Zwei hash-basierte Noise-Skalen (3,6 m Flecken + 1,15 m Tritt-Korn),
+  // quantisiert auf 4 Stufen → >= 3 unterscheidbare Luma-/Ton-Stufen.
+  const wearN = floorNoise(wx, wy, 3.6, 0x7c1e) * 0.62 + floorNoise(wx, wy, 1.15, 0x2a97) * 0.38;
+  const level = Math.min(CLEARING_WEAR.length - 1, Math.floor(clamp01(wearN) * CLEARING_WEAR.length));
+  const wear = CLEARING_WEAR[level];
+  const k = clamp01(clearingW);
+  // k blendet Grundstand → Wear; die kleinere Summe der Wear-Gewichte dunkelt
+  // die Albedo ab (TERRAIN_FRAG normalisiert nicht) — kein zusaetzlicher Pass,
+  // kein Draw-Call, keine Kollisions-/Gameplay-Aenderung.
+  return base.map((x, i) => x * (1 - k) + wear[i] * k);
 }
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -838,6 +883,9 @@ const PATH_ROOT_B1_GLSL = PATH_MATERIAL.detailRootBand[1].toFixed(2);
 const PATH_ROOT_LIGHT_GLSL = PATH_MATERIAL.detailRootLight.toFixed(2);
 const PATH_DITHER_GLSL = PATH_MATERIAL.dither.toFixed(2);
 const PATH_DITHER_TEX_GLSL = String(PATH_MATERIAL.ditherTexelsPerM);
+/** K1 (m11-render3d-lichtung-kern-wear): vier Wear-Luma-Gains, 1:1 aus
+ *  CLEARING_WEAR_GAIN injiziert (Test-Pin gegen Drift). */
+const [WEAR_G0, WEAR_G1, WEAR_G2, WEAR_G3] = CLEARING_WEAR_GAIN.map((v) => v.toFixed(2));
 
 /**
  * Lane m11-worldgen-weltkachel-4m-satz (K2) — Boden-UV und Variantenwahl.
@@ -1201,6 +1249,20 @@ void main() {
       vnoise(vWorld.xz * ${PATH_GLOSS_FREQ_GLSL})) * pw * glossCore;
     albedo = mix(albedo, vec3(${PATH_GLOSS_TONE_GLSL}), gloss * ${PATH_GLOSS_MIX_GLSL});
   }
+  // Lane m11-render3d-lichtung-kern-wear (K1): Wear im SICHTBAREN Nahband.
+  // moorW = 1 bis 36 m ersetzt die Splat-Albedo durch das Torf-Ziel (s. o.),
+  // deshalb tragen hier dieselben vier Stufen den Kern: Luma-Gain aus
+  // CLEARING_WEAR_GAIN (Mittel 0,6425), hash-basierter Zwei-Skalen-Noise
+  // (3,6 m + 1,15 m) auf 4 Stufen quantisiert → >= 3 sichtbare Luma-Stufen.
+  // Nur vClear > 0 und mit moorW gefadet: außerhalb/Fernweg bitgleich, keine
+  // Doppel-Abdunkelung mit dem Splat-Zweig.
+  float kernW = clamp(vClear, 0.0, 1.0) * moorW;
+  if (kernW > 0.001) {
+    float wearN = vnoise(vWorld.xz * 0.28) * 0.62 + vnoise(vWorld.xz * 0.87 + 13.7) * 0.38;
+    float wl = floor(clamp(wearN, 0.0, 0.999) * 4.0);
+    float wg = wl < 0.5 ? ${WEAR_G0} : wl < 1.5 ? ${WEAR_G1} : wl < 2.5 ? ${WEAR_G2} : ${WEAR_G3};
+    albedo *= mix(1.0, wg, kernW);
+  }
   // Lane m11-look-lichtung-komposition (K4): Die Relief-Senke (0,16–0,18 m)
   // kippt auf dem 1-m-Mesh den Flächen-Normalen-Term in eine der 3 Toon-Stufen —
   // im Bild harte, dreieckige Shading-Keile (Beleg ~/.evidence/…/ab-Facetten).
@@ -1221,7 +1283,14 @@ void main() {
   // licht-zielbild): die Post-Kette dimmt die Werte um ~35 % (K2-Gate-Messung) —
   // die Anhebung bringt den unbelichteten Boden ins Zielband 15–25 % Luminanz.
   // Die alte 0.9/0.78-Ramp (Chevron-Fix) bleibt weich, nur heller.
-  gl_FragColor = vec4(toLinear(applyToonRamp(albedo * vTint * moor, n, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)})), 1.0);
+  vec3 litCol = applyToonRamp(albedo * vTint * moor, n, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)});
+  // K1 (m11-render3d-lichtung-kern-wear): 42 % Entsaettigung der fertig
+  // belichteten Bodenfarbe im Lichtungskern. Die Laternen-Waerme setzt sonst
+  // eine Saettigungs-Untergrenze, die der Albedo-Hebel allein nicht senkt.
+  // Luminanz bleibt exakt (Mix mit eigenem Luma) — kein Helligkeits-Gate.
+  float litLuma = dot(litCol, vec3(0.2126, 0.7152, 0.0722));
+  litCol = mix(litCol, vec3(litLuma), kernW * ${CLEARING_DESAT.toFixed(2)});
+  gl_FragColor = vec4(toLinear(litCol), 1.0);
 }
 `;
 
