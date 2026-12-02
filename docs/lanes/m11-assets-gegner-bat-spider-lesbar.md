@@ -262,3 +262,20 @@ md5 bat `f0235b26…`, spider `1bab8a96…`); die Zahlen oben sind der Beleg, wa
   gerenderten Rumpf-Malerei („zwei Stile in einem Sprite"). Nötig ist ein **Re-Forge mit
   Gliedmaßen im Modell** (asset-smith, Karte #32280) plus die **Palette-/1-px-Ink-Kontur-Karte**
   (systemisch, AD-Empfehlung) — nicht weitere Sheet-Nachbesserung.
+
+### Restpunkte der Lane (dokumentiert, bewusst NICHT nachgebaut)
+
+Supervisor-Abschluss 2026-12-02: Lane endet hier mit AD-FAIL, Rest als Karten statt Weiterbau.
+
+1. **Gliedmaßen im Modell statt als Linien** → Karte **#34766** (asset-smith, verweist auf #32280).
+   Abnahme dort: bat-Flügel 3 Werte + Pose, spider 6 Beine mit Knie und Wertordnung Kern<Mitte<Kante,
+   altes Bündel in Zeile 1/3 weg, AD ≥ 3,5 je Typ, ASTC-Rebake + 0 „veraltet".
+2. **Palette + 1-px-Ink-Kontur systemisch** → Karte **#34767**. Befund: bat 7 663 / spider 3 977 Farben,
+   2,5 % / 0,8 % exakt palettentreu; `hardenSheet` allein macht dünne Glieder zu weißen Stäben
+   (Testlauf-Belege `r2-hardalpha-*.png`), Tonwahl/Kontur müssen mit.
+3. **Nicht mehr rekonstruiert (Zahlen stehen oben):** `e1_schraeg_kreuz` (Seiten-Ext 4,5,6,6, Sicht: Zaun)
+   und der hardenSheet-Lauf (Teil-Alpha → 0, Töne → 8) — Werkzeugstände wurden zurückgenommen,
+   Sheets bleiben auf dem K2-Stand md5 `f0235b26…` (bat) / `1bab8a96…` (spider).
+4. **Belege zu Runde 2** (repo-extern, `~/games/.evidence/m11-assets-gegner-bat-spider-lesbar/`):
+   `r2-variants.json` (Messwerte d4 vs e1), `r2-variants-d4-vs-e1-3x.png`, `r2-hardalpha-{bat,spider}-3x.png`,
+   `r2-sheet-runde2-verworfen-3x.png`, dazu K3: `ingame-astc-640x360.*`, `ingame-astc-1280x720.*`.

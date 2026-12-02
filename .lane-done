@@ -1,0 +1,29 @@
+Lane m11-assets-gegner-bat-spider-lesbar (Versuch 2) — ABGESCHLOSSEN MIT AD-FAIL.
+Dieses .lane-done heißt "Lane-Job beendet", NICHT "Kunst abgenommen": Gate G6 ist verletzt
+(bat 3,0/5, spider 2,5/5 bei geforderten >= 3,5). Details: docs/lanes/m11-assets-gegner-bat-spider-lesbar.md, K4.
+
+Commits (Branch m11-assets-gegner-bat-spider-lesbar):
+  1d9831824  #34657 K0 Ist-Beleg (Probe-Skript + Basiszahlen atlas-vorher/ingame-vorher)
+  28ef4af45  #34658 K1 bat-Fluegel trennbar: 1/16 -> 14/16 Facings, Atlas-Median 51,4
+  ddae24e80  #34659 K2 spider-Seite: 6 Beine je Zelle, Aspect 0,44-0,68 -> 0,88-1,32, Median 49,9
+  51565dce8  #34660 K3 Re-Bake ASTC 4x4 (checksum 3079868645), live bei 640x360 + 1280x720, 0 "veraltet"
+  2f1f59ed2  #34661 K4 Abnahme-Doku + Test tests/m11-gegner-bat-spider-lesbar.test.ts (12 gruen) + Shots
+  ce459cc79  #34661 Board-Finalstand + Folgekarten
+
+Erreicht: Werteband (Atlas 51,4 / 49,9; in-game bat 57,7), G2 14/16, G3-Zeichnung (6 Beine je Seite),
+G4 Technik (96-px-Zellen, heightM, harte Zelle, ASTC live, 0 JS-Fehler), G5 tsc/build/npm test 6157 gruen.
+Nicht erreicht: G6 AD >= 3,5 (bat 3,0 / spider 2,5).
+
+Verworfen und zurueckgenommen (Belege repo-extern): Stick-Cage (Versuch 1), d4 "Draehte", e1 "Zaun"
+(Seiten-Ext 4,5,6,6, Sichtpruefung), hardenSheet (Binaer-Alpha + 8 Toene -> Beine werden weisse Staeben).
+Sheets bleiben auf dem von AD bewerteten K2-Stand: bat md5 f0235b267fcf14216fe97253cae1617d,
+spider md5 1bab8a9620ae50e778eeee5aa2a6c5ab.
+
+Offene Karten: #34766 (Re-Forge Gliedmassen im Modell, asset-smith, Bezug #32280),
+#34767 (Paletten-Snap + 1-px-Ink-Kontur fuer alle Gegner-Sheets).
+
+Belege: ~/games/.evidence/m11-assets-gegner-bat-spider-lesbar/
+(atlas-vorher.json, ingame-vorher.json, ingame-nachher.json, ingame-astc-640x360/1280x720.{json,png},
+sheetfix-*.json, r2-variants.json, r2-variants-d4-vs-e1-3x.png, r2-hardalpha-{bat,spider}-3x.png,
+r2-sheet-runde2-verworfen-3x.png, abnahme-shots.json).
+Abnahme-Bilder in git: shots/abnahme/m11-gegner-bat-spider-*.png.
