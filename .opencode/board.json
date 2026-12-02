@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35217,
+  "next": 35218,
   "cards": [
     {
       "id": 1,
@@ -57584,27 +57584,43 @@
       "id": 35213,
       "title": "m11-render3d-gras-optik-r2 K1: Probe-Kopie mit R/B-Metrik + Baseline",
       "description": "Kopie scripts/m11-gras-optik-r2-probe.mjs der FROZEN m11-gras-optik-probe.mjs (nicht anfassen), Evidence-Pfad .evidence/m11-render3d-gras-optik-r2, neue Metrik R/B-Quotient auf Graspixeln innen (60-150px) vs aussen (>=240px). Abnahme: 3 Laeufe 640x360, 0 JS-Fehler, gueltiger Renderer, Vorher-Tabelle (green/edge/steps/luma/lantern luma-diff/R-B innen/aussen/calls/tris) im JSON + Lane-Doku committet, BEVOR grass.ts geaendert wird.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T02:23:45Z",
           "by": "build",
           "text": "todo → doing: K1 Probe-Kopie + Baseline startet"
+        },
+        {
+          "at": "2026-12-02T02:27:48Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig, Commit b70fa1c94. Probe-Kopie mit R/B-Metrik, 3 Baseline-Laeufe 640x360 (Mesa RPL-S, 0 JS-Fehler): green 10,4-10,6, edge 7,5, steps 5-6, Luma-Diff 12,0-12,7, R/B innen 1,437-1,457 / aussen 1,004-1,008, calls 34, Tris 695k, Instanzen 3750. Belege shots/abnahme/m11-gras-optik-r2-base-* + .evidence."
         }
       ],
       "created": "2026-12-02T02:23:45Z",
-      "updated": "2026-12-02T02:23:45Z"
+      "updated": "2026-12-02T02:27:48Z"
     },
     {
       "id": 35214,
       "title": "m11-render3d-gras-optik-r2 K2: Warmton-Grundton + Dichtemaske/Archetypen + Fuss-Gradient",
       "description": "grass.ts: (1) Hue des Grundtons (k<0.83) im Laternenpool Richtung PAL[19]/[20], Spitzen (k>=0.83) unveraendert, Gain so, dass Luma-Diff >=12.1 bleibt; (2) grobe 4-8m-Dichtemaske 0.4-1.0 + 2-3 Silhouetten-Archetypen (Patch-weise Variante), Instanzen 3752 +-15%, calls<=36, tris +<=2%; (3) Fuss k<0.14 als Gradient (dark bleibt, keine flachen Keile). Abnahme: Probe-Lauf 3 Posen, R/B innen >1.05 / aussen <=1.00, green 10-14, edge>=5.5, steps>=5, Luma-Diff>=12.1, 0 JS-Fehler; Messung + Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T02:27:48Z",
+          "by": "build",
+          "text": "todo → doing: K2 Hebel startet: Warmton-Grundton, Dichtemaske/Archetypen, Fuss-Gradient"
+        },
+        {
+          "at": "2026-12-02T02:40:42Z",
+          "by": "build",
+          "text": "K2 Zwischenstand committet (28924947a): Warmton-Grundton r1,18/g1,03/b0,82, Dichtemaske 0,4-1,0 + 3 Archetypen, Fuss-Gradient. Probe 3 Laeufe: R/B innen 1,499-1,561 / aussen 0,981-0,993, Luma-Diff 12,8-15,5, green 10,1 (jeder), calls 34-35, Tris +0,14 %, Instanzen 3771. Supervisor-Steer: Stand gesichert; max 3 weitere Tuning-Iterationen, danach AD/Teil-PASS."
+        }
+      ],
       "created": "2026-12-02T02:23:45Z",
-      "updated": "2026-12-02T02:23:45Z"
+      "updated": "2026-12-02T02:40:42Z"
     },
     {
       "id": 35215,
@@ -57620,11 +57636,27 @@
       "id": 35216,
       "title": "m11-render3d-gras-optik-r2 K4: AD-Abnahme 3 Azimut-Crops + Doku + .lane-done",
       "description": "art-director-Abnahme auf 3 Azimut-Crops (3x-Nearest) gegen ZIELBILD mit Teilnoten, Gate AD >=4.0/5, bei 3.8-3.9 ehrlich Teil-PASS. Abnahme: docs/lanes/m11-render3d-gras-optik-r2.md mit Vorher/Nachher-Tabelle, Resthebeln und Kartenstatus; shots/abnahme/m11-gras-optik-r2-*; .lane-done committet; Teamchat-Kurzbericht an argus.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T02:51:05Z",
+          "by": "build",
+          "text": "todo → doing: K4 AD-Abnahme + Doku + .lane-done startet"
+        }
+      ],
+      "created": "2026-12-02T02:23:45Z",
+      "updated": "2026-12-02T02:51:05Z"
+    },
+    {
+      "id": 35217,
+      "title": "m11-render3d-gras-optik-r2 K5: AD-Must-fix A/B — Fusszeilen + archetypgebundene Skalierung + Dichte-Lesbarkeit",
+      "description": "AD-R1 (3,5/5) must-fix: (A) Fusszeilen in buildGrassTextureData an hMin koppeln (max(1, round(hMin*0,18))), Breiten 1-px-Stufe (baseW+1/baseW), h 0,14-0,22, GRASS_FOOT_DARK 0,76, FOOT_BAND 0,12-0,30 — kein schwarzer Stamm; (B) makeTuft archetypgebunden (breit 1,15-1,38, hoch 0,95-1,08, mittel 1,02-1,22, scaleY +-5%); (C) Dichte lesbar: GRASS_CLUMP_MAX 22, CLUSTER_RADIUS_MAX 0,9 m, weniger Anker (Divisor 11) — 4-8-m-Flecken sichtbar. Abnahme: Probe 3 Laeufe + 3 Azimut, green 10-14 jeder Lauf, R/B innen >1,05 / aussen <=1,00 (p0), Luma-Diff >=12,1, Instanzen 3752 +-15%, calls<=36, Tris +<=2%, 0 JS-Fehler, Tests+build gruen, AD-R2 auf 3 Azimut-Crops.",
       "column": "todo",
       "assignee": "env-artist",
       "notes": [],
-      "created": "2026-12-02T02:23:45Z",
-      "updated": "2026-12-02T02:23:45Z"
+      "created": "2026-12-02T03:05:40Z",
+      "updated": "2026-12-02T03:05:40Z"
     }
   ]
 }

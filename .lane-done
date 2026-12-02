@@ -1,0 +1,8 @@
+Lane m11-render3d-gras-optik-r2 — Gras-Optik R2 (2026-12-02)
+AD-R2 3,7/5 FAIL (Gate 4,0; R1 3,5 -> R2 3,7): Fuss verankert + Dichtemaske 4,0, aber Archetypen nur skaliert (Kontur gleich) und Fuss als Rechteck-Platte/Posten.
+Warmton statt Helligkeit: R/B auf Gras innen 1,447-1,455 / aussen 0,988-0,993 (vorher 1,44 / 1,005), Luma-Diff 12,4/12,1/11,9; kein Gain/Amber-Spitzen-Weg.
+Hebel: 6-m-Dichtemaske 0,4-1,0 (Ablehnungs-Sampling), 3 patchweise Silhouetten, Fusszeilen max(1,hMin*0,18) + Fuss-Gradient [0,12,0,30]/0,76.
+Gates: green 10,6-10,7 (p0) / Azimut 10,7-12,8; edge 7,7; steps 6; Calls 34-35; Tris +0,0-0,4 %; Instanzen 3768-3775; fpsMin 60/58,4/60 (flock, Mesa RPL-S); 0 JS-Fehler; build/tsc rc=0, 6310 Tests gruen.
+Offen (R3): Fuss trapezen, Archetyp-KONTUR statt Skalierung, Halmspitzen >=2 px verbunden, Sub-2-px-Tufts cullen; GIF-Beleg Kameralauf fehlt.
+Karten #35213-#35217; Doku docs/lanes/m11-render3d-gras-optik-r2.md; Belege shots/abnahme/m11-gras-optik-r2-* + ~/games/.evidence/m11-render3d-gras-optik-r2/.
+Merge-Bitte: nur src/render3d/grass.ts + tests/m11-gras-optik-r2.test.ts + Probe + Doku/Shots; post.ts/lights.ts/textures.ts unberuehrt.

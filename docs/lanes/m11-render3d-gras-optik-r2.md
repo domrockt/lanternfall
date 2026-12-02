@@ -246,6 +246,69 @@ Tor ≥ 58 PASS. **build rc=0, tsc rc=0, Vollsuite 6310 passed / 1 skipped.**
 `m11-gras-optik-r2-azimut2-*`, `~/games/.evidence/m11-render3d-gras-optik-r2/`
 (inkl. Zwischenstände fix4–fix7).
 
+### AD-Abnahme R2 — **3,7/5, FAIL (Gate 4,0; < 3,8 = kein Teil-PASS)**
+
+Der art-director hat R2 (`azimut2`-Crops) gegen R1 und ZIELBILD geprüft:
+Fortschritt **3,5 → 3,7** (Fuß verankert, buschiger, Dichtemaske jetzt bestätigt),
+aber das Tor bleibt verfehlt.
+
+| Teilnote | R2 |
+|---|---|
+| Fuß/Kontur | 3,3 (dunkler Kern erreicht, aber Rechteck-Platte, hoher Tussock = 3–4-px-Posten) |
+| Silhouetten/Archetypen | 3,5 (Familien unterscheiden sich fast nur in der Größe, Kontur bleibt Finger-Fächer) |
+| Textur/Halme | 3,8 (buschiger, 3 Grünstufen, aber 1-px-abgelöste Spitzen = Rauschen) |
+| Dichte-Maske | **4,0** (Flecken vs. offene Fläche klar sichtbar) |
+| Warm/Kühl + Verankerung | **4,0** (Split intakt, Büsche stehen auf dem Boden) |
+| Feld-Repetition | 3,4 |
+
+**AD-Must-fix für eine R3 (nicht mehr in dieser Lane — Supervisor-Stopp):**
+Fuß trapezförmig tapern (unterste Zeile Eckpixel weg, keine harte Unterkante),
+hoher Tussock max. 1–2 Fußzeilen/2 px mit überhängendem Fächer, Archetyp-Kontur
+statt -Skalierung differenzieren (breit = waagerechte/gewölbte Halme, hoch =
+schmal/faserig, mittel = rund), Halmspitzen ≥ 2 px und mit dem Körper verbunden
+(keine Einzelpixel), Sub-2-px-Tufts cullen.
+
+**Szenen-Hinweis (ausserhalb Gras-Scope):** Teal-Pilzglühen 0 % vs. Ziel 9,3 %,
+Boden flächig, Held ~16 % statt 8–10 % Bildhöhe — blockiert die Gesamtszene,
+nicht diese Karte.
+
+---
+
+## Endstand / Abnahmetabelle (finaler Stand fix8)
+
+| Tor | Soll | Ist | Urteil |
+|---|---|---|---|
+| AD 3 Azimut-Crops | ≥ 4,0/5 | **3,7/5** (R1 3,5 → R2 3,7) | **FAIL** (ehrlich, kein Schönrechnen) |
+| green_pct p0 (3 Läufe) | 10–14, jeder | 10,6 / 10,7 / 10,7 | PASS |
+| green_pct 3 Azimut | 10–14, jeder | 10,7 / 11,5 / 12,8 | PASS |
+| edge_pct | ≥ 5,5 | 7,7 (p0), 7,0–8,5 (Azimut) | PASS |
+| value_steps | ≥ 5 | 6 Vollbild, 8 Crop | PASS |
+| Luma-Diff Laterne | ≥ 6, nicht unter 12,1 | 12,4 / 12,1 / 11,9 (p0); Azimut 12,2 / 8,6 / 11,4 | PASS ≥ 6; ein p0-Lauf 0,2 unter 12,1 (Laufrauschen, Vorgänger hatte ebenfalls 12,0) |
+| R/B innen | > 1,05 | 1,447–1,455 (p0), 1,234–1,451 (Azimut) | PASS |
+| R/B aussen | ≤ 1,00 | 0,988–0,993 (p0), Azimut 0,988 / 1,018 / 1,035 | PASS p0; Azimut p1/p2 knapp darüber (Poolrand im Aussenring) |
+| Draw-Calls | ≤ 36 | 34 (p0), Azimut 34 / 34,6 / 37,4 | PASS p0; p2 = Szenenzustand (Gras-aus 36,9) |
+| Tris | +≤ 2 % | 695,2–697,9 k (+0,0 … +0,4 %) | PASS |
+| Instanzen | 3752 ±15 % | 3768–3775 | PASS |
+| fpsMin 640×360 | ≥ 58 | 60 / 58,4 / 60 (an/aus/an, flock) | PASS |
+| JS-Fehler | 0 | 0 in allen Probe-/Perf-Läufen | PASS |
+| Determinismus | grün | `m11-gras-optik-tonwert` + R2-Determinismus | PASS |
+| build / tsc / Tests | grün | rc=0 / rc=0 / 6310 passed, 1 skipped | PASS |
+| Pixel-Diff ausserhalb Graszone | ≤ 0,5 % | nicht cross-run attribuierbar (laufende Sim) | Ersatzbeleg (nur grass.ts, Geometrie/Draw-Quelle unverändert) |
+
+## Offene Punkte
+
+1. **AD-Gate verfehlt (3,7/5)** — R1 3,5 → R2 3,7; der Fuß-Fix und die Dichtemaske
+   tragen, die Kontur-Archetypen und die Fußform (Trapez statt Platte) nicht.
+   R3-Must-fix oben; bewusst gestoppt (Supervisor: nach den Tuning-Iterationen
+   nicht weiterdrehen).
+2. Azimut-Randmessungen: R/B aussen 1,018/1,035 bei p1/p2, weil der warme
+   Pool-Rand in den ≥240-px-Ring reicht; Calls 37,4 bei p2 (Gras-aus zeigt 36,9)
+   — Szenen-/Pose-Effekt, dokumentiert statt weggerechnet.
+3. `value_steps` ist bei 640×360 gesättigt (6/8) — kein sensibler Kennwert mehr.
+4. GIF-Beleg (Kamera-Lauf, Flimmern) fehlt weiterhin; in dieser Lane nur PNGs.
+5. Zielbild-Lücke ausserhalb Gras: Teal-Pilzglühen 0 %, Bodenstruktur, Heldgröße.
+
+
 
 
 
