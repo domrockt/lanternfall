@@ -126,19 +126,42 @@ dieser Lane).
 ## K3 — Abnahme: Zahlen-Gates + Sichtprüfung
 
 **Sichtbelege (in git, `shots/abnahme/`):**
-- `m11-props-lod-anker-game-m240-1280.png` — Spielansicht 1280×720 nach 240 m (Follow AN, Gras an).
-- `m11-props-lod-anker-fern-vorher-1280.png` / `…-fern-follow-1280.png` — Requisiten-only
-  (Gras aus) an derselben 240-m-Pose, Vorher (Anker = Spawn) vs. Nachher (Follow).
-- `m11-props-lod-anker-ab-2x.png` (VORHER | NACHHER, 2× nearest) und
-  `…-ab-4x.png` (4× Detail um den Spieler).
-- `m11-props-lod-anker-nah-follow-1280.png` — Nahband am Start (Gras aus).
 
-Sichtprüfung (eigene, vor dem AD): beide Stände sind lochfrei, keine schwebenden
-Requisiten, keine Pop-Kanten; im Nachher stehen relativ zum Spieler mehr kleine
-Steine/Pilze/Hölzer als im Vorher (das Vorher-Bild verliert die Requisiten im
-Spieler-Umfeld, weil der Anker am Spawn steht). Die Gras-Ebene ist LOD-unabhängig und
-dominiert die Spielansicht — der Unterschied ist im Spielbild dezent, in den
-Requisiten-only-Bildern klar.
+Diskriminierendes A/B liegt an der Pose, wo der Defekt saß (160 m: K0 hatte dort
+10 Kandidaten ≤ 8 m, **0 behalten**):
+
+- `m11-props-lod-anker-m160-vorher-1280.png` / `…-m160-follow-1280.png` — Requisiten-only
+  (Gras aus), 160 m, Follow AUS (Anker = Spawn) vs. AN. SSOT derselben Läufe:
+  `near25` 11/22 (**0,500**) → 22/22 (**1,000**), `nah8` 0/9 → 9/9.
+- `m11-props-lod-anker-ab160-2x.png` (VORHER | NACHHER, 2× nearest, Spieler-Mitte) und
+  `…-ab160-4x.png` (4× Detail): im Vorher fehlen **drei Fels-Requisiten direkt neben dem
+  Spieler** (linke Hälfte Boden leer), im Nachher stehen sie.
+- `m11-props-lod-anker-ecke224-vorher-1280.png` / `…-ecke224-follow-1280.png` — Feldecke
+  224 m: `near25` 6/16 → 16/16, `nah8` 2/2 in beiden (das 8-m-Gate war dort erfüllt).
+- `m11-props-lod-anker-nah-follow-1280.png` — Nahband am Start (Gras aus).
+- `m11-props-lod-anker-game-m240-1280.png` — Spielansicht 1280×720 nach 240 m mit Gras.
+- `m11-props-lod-anker-fern-vorher-1280.png` / `…-fern-follow-1280.png` /
+  `…-ab-2x.png` / `…-ab-4x.png` — A/B an der 240-m-Pose. **Ehrlich: dort (fast) nicht
+  diskriminierend.** Bei 240 m liegt der Spieler nur ~48 m vom Build-Anker entfernt, also
+  in einem LOD-Band, in dem AUS und AN fast dieselben Requisiten behalten (`near25`
+  0,944 → 1,000); das Bildpaar zeigt praktisch keinen Unterschied und ist **nicht** der
+  Beleg für den Fix. Der Beleg sind die 160-m- und Feldecken-Bilder oben.
+
+Sichtprüfung (eigene): in den 160-m-/224-m-Paaren sind beide Stände lochfrei, keine
+schwebenden Requisiten, keine Pop-Kanten, Palette/Licht unverändert; der Unterschied ist
+genau die vom Follow-Anker wiederhergestellte Dichte im Spieler-Umfeld. Die Gras-Ebene
+ist LOD-unabhängig und dominiert die Spielansicht — in der Spielansicht ist der
+Unterschied dezent, in den Requisiten-only-Bildern klar.
+
+**Reproduktion des A/B-Belegs** (Werkzeug liegt nicht im Repo, weil die Lane nur die
+gelisteten Dateien beansprucht): Node-Skript mit Playwright, das je Lauf
+`?mock=1&probe=1` öffnet, GLBs aus `~/games/.assetforge/done/*-<name>-*/<name>.glb` routet,
+`propsReady` abwartet, `setResolution(1280,720)` + `sight.setCamera("game")` setzt, für
+„Vorher" vorher `__lf3dProps.setLodFollowEnabled(false)` ruft, dann
+`sight.setPose(x,z)`, 40 Frames wartet, auf `lodAnchorStatus.busy === false` pollt,
+`grass.setVisible(false)` setzt und `canvas.toDataURL()` schreibt; die SSOT-Zahlen
+(`nah8`, `near25`, `lodRingQuote`) werden **im selben Lauf** vor dem Screenshot gelesen
+und stehen in `props-lod-anker-k2-ssot.json` bzw. im Kommando-Log.
 
 | Gate | Soll | Ist | Verdict |
 |---|---|---|---|
