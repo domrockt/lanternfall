@@ -147,22 +147,51 @@ export interface ToonBandUniforms {
   uBandLanternCol: { value: THREE.Vector3 };
   /** x = Radius (m), y = Flicker-Gain des Laternen-Terms. */
   uBandLanternParams: { value: THREE.Vector2 };
+  /** K1 (m11-render3d-props-band-ab-zertifizierung): 1 = Dither an
+   *  (ausgelieferter Default, bitgleich zum Stand des Dither-Commits),
+   *  0 = Dither aus. Nur fuer das Same-Frame-A/B der Probe — kein Zeitterm,
+   *  keine Spielmechanik; wird ausschliesslich ueber `setPropBandDither`
+   *  bzw. den Mess-Hook `globalThis.__lf3dBandDither` veraendert. */
+  uBandDither: { value: number };
 }
 
 const bandUniforms: ToonBandUniforms = {
   uBandLanternPos: { value: new THREE.Vector3(0, 1.7, 0) },
   uBandLanternCol: { value: new THREE.Vector3(...TOON_LANTERN_COLOR) },
   uBandLanternParams: { value: new THREE.Vector2(TOON_POOL_RADIUS_M, 1) },
+  uBandDither: { value: 1 },
 };
 
 export function toonBandUniforms(): ToonBandUniforms {
   return bandUniforms;
 }
 
+/** Schaltet den Prop-Band-Dither (0/1) um. Default 1 = unveraendertes
+ *  Auslieferungsverhalten. Fuer das Same-Frame-A/B (Lane
+ *  m11-render3d-props-band-ab-zertifizierung K1): derselbe Frame wird mit
+ *  Dither an und aus gerendert, Kamera/Pose/Seed/dt bleiben identisch. */
+export function setPropBandDither(on: boolean): number {
+  bandUniforms.uBandDither.value = on ? 1 : 0;
+  return bandUniforms.uBandDither.value;
+}
+
+export function propBandDitherEnabled(): boolean {
+  return bandUniforms.uBandDither.value !== 0;
+}
+
+// Mess-Hook (Muster `__lf3d.grass.setVisible`): NUR Probe/Abnahme, kein
+// Spielverhalten. Der Default bleibt an; erst die Probe schaltet fuer den
+// zweiten Pass auf 0 und danach wieder auf 1.
+(globalThis as unknown as Record<string, unknown>).__lf3dBandDither = {
+  set: (on: boolean) => setPropBandDither(on === true),
+  get: () => bandUniforms.uBandDither.value,
+};
+
 const BAND_GLSL = /* glsl */`
 uniform vec3 uBandLanternPos;
 uniform vec3 uBandLanternCol;
 uniform vec2 uBandLanternParams; // x = Radius (m), y = Gain
+uniform float uBandDither;       // 1 = Dither an (Default), 0 = aus (A/B-Messung)
 varying vec3 vLFWorld;
 float lfBand3(float v, float a, float b, float c){ return v > c ? 1.0 : (v > b ? 0.62 : (v > a ? 0.32 : 0.0)); }
 // K1 (m11-render3d-props-band-dither): Bayer-4x4-Kanten-Dither (wie der Pool).
@@ -192,7 +221,7 @@ const BAND_FRAG = /* glsl */`
     // Distanz. Nur Pixel, deren Bandschwelle in Reichweite des Offsets liegt,
     // wechseln die Stufe (glatte Flaechen/Bandstufe 0 bleiben unveraendert).
     float lfDitherM = (lfPropBayer4(vLFWorld.xz * ${PROP_BAND_DITHER_CELLS_PER_M.toFixed(1)}) - 0.5)
-                      * ${(2 * PROP_BAND_DITHER_M).toFixed(3)};
+                      * ${(2 * PROP_BAND_DITHER_M).toFixed(3)} * uBandDither;
     float lfDist = length(lfToL) + lfDitherM;
     float lfAtt = clamp(1.0 - lfDist / max(uBandLanternParams.x, 1e-3), 0.0, 1.0);
     float lfLd = clamp(dot(lfN, lfToL / max(lfDist, 1e-3)) * 0.8 + 0.2, 0.0, 1.0);
@@ -218,6 +247,7 @@ export function applyToonBands(mat: THREE.Material, u: ToonBandUniforms = bandUn
     shader.uniforms.uBandLanternPos = u.uBandLanternPos;
     shader.uniforms.uBandLanternCol = u.uBandLanternCol;
     shader.uniforms.uBandLanternParams = u.uBandLanternParams;
+    shader.uniforms.uBandDither = u.uBandDither;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vLFWorld;")
       .replace(
