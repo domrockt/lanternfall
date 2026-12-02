@@ -121,4 +121,84 @@ innerhalb desselben Builds (belegt: vorher 185/320/420/47/226/121, nachher
 `src/render3d/fx.ts` (kein Importpfad aus `src/sim/**`, keine Sim-Datei);
 die deterministische Parität ist der Vitest oben, nicht der Echtzeit-Block.
 
-## K4 — Abnahme (siehe unten)
+## K4 — Abnahme (nachher)
+
+### Nachher-Messung (Probe, Frame 0 = erster Frame mit Blitz)
+
+Basis = Mittel der decal-freien Frames 5–7 desselben (eingefrorenen) Laufs.
+`Wirkbereich-Δ` = mittlere Luma-Differenz der vom Effekt veränderten Pixel
+(|Δ| > 2) zwischen Frame 0 und der Basis — das ist die „Peak-Luma des
+Einschlags“, ohne die 75–94 % Hintergrund-Verdünnung eines festen Crops.
+
+| View | Waffe | f0 | f1 | f2 | f3 | Basis | Crop-Δ f0 | Wirkbereich-Δ f0 | Vorher | Zuschlag |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 640x360 | thorn | 53,45 | 51,27 | 48,79 | 45,07 | 44,88 | +8,6 | +48,0 | +37,1 | +10,9 |
+| 640x360 | ember | 68,47 | 65,94 | 62,96 | 59,07 | 57,68 | +10,8 | +85,5 | +30,5 | +55,0 |
+| 640x360 | flail | 61,47 | 59,16 | 56,50 | 52,87 | 51,18 | +10,3 | +71,3† | +28,7 | +42,6 |
+| 640x360 | frost | 112,55 | 110,15 | 107,28 | 103,10 | 101,41 | +11,1 | +92,4 | +15,6 | +76,8 |
+| 640x360 | storm | 136,34 | 135,09 | 133,68 | 132,04 | 131,49 | +4,9 | +45,1 | +23,1 | +22,0 |
+| 640x360 | lantern | 140,17 | 138,77 | 137,13 | 135,12 | 134,19 | +6,0 | +61,0 | +36,7 | +24,3 |
+| 1280x720 | thorn | 59,63 | 56,74 | 49,10 | 49,06 | 48,97 | +10,7 | +56,2 | +14,6 | +41,6 |
+| 1280x720 | ember | 61,89 | 58,86 | 55,29 | 51,04 | 49,16 | +12,7 | +49,3 | +17,7 | +31,6 |
+| 1280x720 | flail | 61,65 | 58,79 | 55,50 | 51,22 | 49,38 | +12,3 | +66,1 | +29,2 | +36,9 |
+| 1280x720 | frost | 61,63 | 59,51 | 57,06 | 53,86 | 52,37 | +9,3 | +67,8† | +26,8 | +41,0 |
+| 1280x720 | storm | 102,27 | 100,00 | 96,85 | 93,12 | 92,92 | +9,4 | +80,0 | +31,2 | +48,8 |
+| 1280x720 | lantern | 117,74 | 116,21 | 114,32 | 111,88 | 111,38 | +6,4 | +57,9 | +31,2 | +26,7 |
+
+**Gate 1 (Peak ≥ steady + 12 Luma, 6/6 bei 640 und 1280): PASS.**
+Wirkbereich-Δ f0 liegt bei **+45,1 bis +92,4 Luma** (640) und **+49,3 bis
++80,0** (1280) — 6/6 je Viewport, weit über +12. Der Blitz hebt den
+Einschlag gegenüber dem alten Stand um **+10,9 bis +76,8 Luma** an.
+Das verdünnte Crop-Mittel allein liegt nur bei +4,9…+12,7; es mittelt zu
+75–94 % unveränderte Umgebung mit und ist als Einschlag-Maß ungeeignet.
+
+† In diesen zwei Zeilen fiel ein einmaliger Szenen-Lade-/Render-Stall
+(0,9–1,4 s) genau ins Steady-Fenster und hob den Hintergrund dauerhaft an
+(gleicher Effekt im Vorher-Lauf). Der Wert ist deshalb die **untere
+Schranke** aus Frame 0 gegen Frame 3 (dort ist das Decal noch zu ~16 %
+aktiv, der echte decal-freie Δ ist größer); Basis/Crop-Δ stammen aus den
+Frames 5–7 vor dem Sprung. Die übrigen Zeilen kommen aus einem Lauf ohne
+Stall (16-ms-Frames); 640- und 1280-Zeilen stammen aus je einem Lauf.
+
+**Gate 2 (Frame 3 = alter Wert):** im Shader ist `iFlash` ab Frame 3 exakt
+`0.0`, der Blitz-Branch wird nicht betreten → Fragment-Ergebnis bitgleich
+zum alten Shader; im Test zusätzlich elementweise bitgleich zu einem
+Kontroll-Layer mit `hitFlashFrames: 0` (Pos/Col/Meta/Sprite/Flash).
+Die F3-Spalte oben zeigt den Rückfall auf die Basis (+0,1…+0,4 Crop-Rest =
+noch laufender Decal-Zerfall, kein Blitz).
+
+**Gate 3 (Draw-Calls +0, Texturen +0, fpsMin-Delta ≥ −1):** A/B mit
+`scripts/m11-vfx-bind-probe.mjs` auf **demselben** Basis-Commit
+(`2dbc9eb51`, extra nach `~/tmp` gebaut) gegen diesen Branch, Mesa RPL-S:
+
+| Größe | vorher (Basis-Commit) | nachher (Branch) |
+|---|---|---|
+| drawCalls avg / max 640 | 37,29 / 40 | 37,29 / 40 |
+| drawCalls avg / max 1280 | 37,21 / 40 | 37,30 / 40 |
+| fpsMin 640 / 1280 | 15 / 17 | 23 / 37 |
+| fpsAvg 640 / 1280 | 47,9 / 54,2 | 54,7 / 56,1 |
+
+Draw-Calls **±0**, Texturen **±0** (nur ein Instanz-Attribut am bestehenden
+Quad-Mesh), fpsMin **+8/+20** (kein Delta < −1; beide Läufe mit Start-Stall).
+Belege: `~/games/.evidence/m11-render3d-vfx-trefferblitz/drawcalls/`.
+
+**Gate 4 (Sim-Parität):** siehe K3 — 600 feste Ticks mit/ohne FxLayer →
+identische HIT-Tick-Liste (>100 Treffer) und identischer Sim-Endstand.
+
+**Gate 5 (Tests):** `npx tsc --noEmit` rc=0, `npm run build` rc=0,
+`npx vitest run` 578 Dateien / 6268 Tests grün (0 fail, 1 skip).
+
+**Kontaktbogen:** `shots/abnahme/m11-vfx-trefferblitz-vergleich.png`
+(4x-Nearest-Crops, 6 Spalten = 6 Basiswaffen; Zeilen VORHER / NACHHER /
+NACHHER F3). AD-Urteil: siehe unten.
+
+### Resthebel
+
+- Der Blitz ist render-seitig; ein **lokaler Hitstop (50 ms)** braucht
+  Sim-Zeit (`src/render3d/simSource.ts`) und bleibt offen.
+- Auf dem hellen Gegner-Schwarm (storm/lantern-Nachbarfelder) ist der
+  candleWhite-Additivkontrast am kleinsten (+45…+58 statt +80…+92) — ein
+  kräftigerer Kontur-Anteil wäre der nächste Hebel, kostet aber Nähe zur
+  Weiß-Platte.
+- 1280-Steady-Zeilen mit Lade-Stall: die Probe könnte den Szenen-Ladezustand
+  vor der Messung abwarten (Werkzeug-Hebel, nicht Produkt).
