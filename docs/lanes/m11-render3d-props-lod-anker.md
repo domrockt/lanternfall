@@ -87,9 +87,41 @@ Instanzen sinkt mit der Anker-Distanz (das ist der Fehler, kein Gewinn).
   gleiche Zelle = 0, Zufallsstrom (Salz/Hash/Quoten) bitgleich gepinnt, Ring-Quote-SSOT,
   Integration über `updateMoonRim` (1 Rebuild je 16 m, A/B-Schalter).
 
-## K2 — Nachmessung
+## K2 — Nachmessung (Follow AUS = Vorher, Follow AN = Nachher, SELBER Build)
 
-_folgt_
+Belege: `~/games/.evidence/m11-render3d-props-lod-anker/`
+`props-lod-anker-after.json` (eingefrorene Lane-Probe, dieselben Stationen),
+`props-lod-anker-k2-ssot.json` (A/B über `__lf3dProps.lodRingQuote` +
+`status.lodCandidates`, 4 Stationen + 16 Zwischenproben à 16 m),
+`props-lod-anker-k2-m240-follow-1280.png`, `…-k2-start-1280.png`.
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler.
+
+Hinweis zur eingefrorenen Vorgänger-Probe `scripts/m11-propsgltf-lod-probe.mjs`: sie kann den
+Spieler unter `?sim=bind` nicht teleportieren (setPose bewegt dort nur die Kamera). Die
+Stationen wurden deshalb mit der Lane-Probe `scripts/m11-props-lod-anker-probe.mjs` gefahren
+(Start 0 m · 120 m · Feldecke 224 m · 240 m, Mock-Pfad, Props-/Bake-/Render-Pfad identisch);
+die Ring-Quote kommt aus der Build-SSOT.
+
+**Aggregat über 16 Proben à 16 m (Follow AUS vs. AN):**
+
+| Messgröße | Vorher (AUS) | Nachher (AN) | Bewertung |
+|---|---|---|---|
+| Ring 45–60 m, Mittel (n = 317 Kandidaten) | 0,558 | 0,409 | Gate „≥ Start − 0,05" hält in BEIDEN Läufen (Start 0,176) — **nicht diskriminierend**, weil der Startring von Struktur-Zäunen (exempt) dominiert und die Quote steigen kann, wenn ein Teil des Rings näher am Anker liegt. |
+| Ring 45–60 m, Minimum | **0,176** | **0,241** | Nachher nie schlechter als der Startwert. |
+| **Nahband 0–25 m um den Spieler** (diskriminierend) | Mittel **0,695**, Minimum **0,389** | **1,000 in 16/16 Proben** | Der Fix hält die Streuung um den Spieler vollständig. |
+| Nahband ≤ 8 m (behalten/Kandidaten) | an der Feldecke **2/3** (1 Instanz im 8-m-Ring ausgedünnt) | **3/3** | Gate Diff 0 erfüllt. |
+| Draw-Calls (4 Stationen) | 36/33/33/33 | 36/33/33/33 | +0, PASS. |
+| Tris (Stationen) | 422 884 / 406 744 / 406 294 / 406 300 | 451 634 / 255 847 / 238 250 / 254 156 | Start ±Messrauschen (Sway-Phase, gleicher Build ohne Rebuild), ab 120 m **−37 bis −41 %**; eingefrorene Vorher-Probe: Start 451 662 → m240 436 522 vs. **254 156** (−42 %). Kein Anstieg. |
+| fpsMin | 59,52 (Start/m240) | 59,52 (Start/m240) | nicht schlechter. |
+| Behaltene Props feldweit | 176 konstant | 131–139 (Dichte wandert mit dem Spieler) | erwünscht: Nahband 1,0 statt Ferne volle Dichte. |
+
+**Rebuild-Kosten (ehrlich):** 1 Rebuild je 16-m-Zelle (3 Rebuilds über die 4 Stationen,
+`busy`-Guard verhindert Überlappung). Erste Messung 155–255 ms; mit Geometrie-Cache
+(Klon+Scale je Typ nur beim ersten Build) und Atlas-Textur-Cache **110–126 ms** pro Rebuild
+(Phasen: GLB-Teil 58–84 ms, Bake 33–43 ms, Rim ~0 ms). Das ist ein sichtbarer Einzel-Hitch
+alle ~16 m — innerhalb der Gates (fpsMin unverändert, weil gemessen nach dem Rebuild), aber
+als **offener Punkt** notiert: inkrementeller/in-Band-Bake wäre der nächste Hebel (nicht in
+dieser Lane).
 
 ## K3 — Doku + AD
 

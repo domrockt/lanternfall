@@ -1266,8 +1266,10 @@ export class PropFieldGltf {
    */
   readonly lodAnchorStatus = {
     x: 0, z: 0, zelleX: 0, zelleZ: 0,
-    follow: true, rebuilds: 0, skipped: 0, cellChanges: 0,
+    follow: true, busy: false, rebuilds: 0, skipped: 0, cellChanges: 0,
     lastRebuildMs: 0, totalRebuildMs: 0, maxRebuildMs: 0, checks: 0,
+    /** Grobe Build-Phasen des LETZTEN Builds (ms, Diagnose — kein Verhalten). */
+    parts: { glb: 0, bake: 0, rim: 0, total: 0 },
   };
   /** Build-Anker (Streuung + Budget-Auswahl) — bleibt über Rebuilds konstant. */
   private placeX = 0;
@@ -1280,6 +1282,9 @@ export class PropFieldGltf {
   private followCounter = 0;
   /** Atlas-Texturen überleben Rebuilds (4096²-Repaint wäre der teuerste Teil). */
   private readonly atlasTexCache = new Map<number, THREE.CanvasTexture>();
+  /** Normierte Requisiten-Geometrien je Typ/Extra — Klon+Scale nur beim ersten
+   *  Build (der Rebuild ist sonst von Geometrie-Kopien dominiert). */
+  private readonly geoCache = new Map<string, THREE.BufferGeometry>();
   /**
    * Mond-Rim-Ebene (Lane m11-render3d-mond-rim-bind K1/K7): wird im Build nach
    * allen Requisiten-Meshes erzeugt und aus deren silhouettennahen Y-Slab-
@@ -1351,6 +1356,10 @@ export class PropFieldGltf {
     // cx/cz = BUILD-Anker (Streuung + Budget, konstant) · lodX/lodZ = Follow-Anker
     // (Ausdünnungs-/Schatten-/Rim-Referenz, wandert je 16-m-Zelle).
     this.resetStatusForBuild();
+    const clock = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const tBuild = clock();
+    let tGlb = 0;
+    let tBake = 0;
     const group = new THREE.Group();
     const lodDump = this.status.lodCandidates;
     const pushCand = (key: string, x: number, z: number, kept: boolean): void => {
@@ -1464,6 +1473,7 @@ export class PropFieldGltf {
     }
     for (const extra of EXTRAS) loadRecipes.push(extra.name);
     const inflight = startGlbLoads(loadRecipes);
+    const tGlb0 = clock();
     for (const [typeId, list] of [...chosenByType.entries()].sort()) {
       const binding = resolvePropBinding(typeId);
       if (binding.kind !== "glb") continue;
@@ -1508,12 +1518,16 @@ export class PropFieldGltf {
       }
       // Normierung auf heightM des Worldgen-Rezepts (Instanz-Scale kommt obendrauf).
       const heightM = HEIGHT_M[typeId] ?? 1;
-      const geo = asset.geo.clone();
-      const s = heightM / asset.sizeY;
-      geo.scale(s, s, s);
-      geo.computeBoundingBox();
-      const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
-      geo.translate(0, -minY, 0); // Ursprung am Fuß
+      let geo = this.geoCache.get(typeId);
+      if (!geo) {
+        geo = asset.geo.clone();
+        const s = heightM / asset.sizeY;
+        geo.scale(s, s, s);
+        geo.computeBoundingBox();
+        const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
+        geo.translate(0, -minY, 0); // Ursprung am Fuß
+        this.geoCache.set(typeId, geo);
+      }
       // Zielbild-Farben je Typ (Lane m11-render3d-requisiten-farben-zielbild):
       // Stein grau-beige / Holz braun als helle Multiplikatoren auf die dunkle
       // GLB-Albedo, Leuchtpilze türkis + Emissive (Effekt-Licht, Dom Punkt 4).
@@ -1598,6 +1612,7 @@ export class PropFieldGltf {
       }
     }
 
+    tGlb = clock() - tGlb0;
     // 5) Proto-Extras (Baum/Laternenpfahl) an deterministischen Ring-Positionen
     //    — Load läuft über den geteilten Inflight-Pool (4a), Verbrauch bleibt
     //    deterministisch in Extra-Reihenfolge.
@@ -1624,12 +1639,16 @@ export class PropFieldGltf {
           this.status.loaded.push(`${extra.name}(${spotsAlle.length}× LOD-ausgedünnt)`);
           continue;
         }
-        const geo = asset.geo.clone();
-        const s = extra.targetHeight / asset.sizeY;
-        geo.scale(s, s, s);
-        geo.computeBoundingBox();
-        const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
-        geo.translate(0, -minY, 0);
+        let geo = this.geoCache.get(`extra:${extra.name}`);
+        if (!geo) {
+          geo = asset.geo.clone();
+          const s = extra.targetHeight / asset.sizeY;
+          geo.scale(s, s, s);
+          geo.computeBoundingBox();
+          const minY = geo.boundingBox ? geo.boundingBox.min.y : 0;
+          geo.translate(0, -minY, 0);
+          this.geoCache.set(`extra:${extra.name}`, geo);
+        }
         const typ = propZielTyp(extra.name); // Extras: Rezeptname als Key
         // K1 (w2): Extras werden GEBACKEN (Shadow-Split via extra.shadow) —
         // unsichtbare Registry-Instanz liefert die Matrizen für
@@ -1687,6 +1706,7 @@ export class PropFieldGltf {
     // Browser-Pfad (Canvas). Node-Tests laden keine GLBs → bakeEntries leer →
     // alter Pfad (attach je InstancedMesh), bitgleich zum Vorher-Stand.
     let staticSil: THREE.BufferGeometry | null = null;
+    const tBake0 = clock();
     if (bakeEntries.length > 0 && typeof document !== "undefined") {
       // Plan NUR über Typen mit realen Worldgen-Instanzen — die moor_geroell_*
       // -Bindungen ziehen ihre Instanzen über den Wandfuß-Extra-Pfad
@@ -1824,6 +1844,7 @@ export class PropFieldGltf {
         console.error("[props-gltf] Sil-Merge fehlgeschlagen — Fallback auf attach je InstancedMesh");
       }
     }
+    tBake = clock() - tBake0;
 
     this.status.ready = true;
 
@@ -1844,6 +1865,7 @@ export class PropFieldGltf {
       capacity: MOON_RIM_BIND_CAPACITY,
       visual: false,
     });
+    const tRim0 = clock();
     this.moonRimBind = fillMoonRimFromGroup(this.moonRim, group, lodX, lodZ);
     this.moonRimSil = createMoonRimSil(group, {
       distanceFade: MOON_RIM_BIND_DISTANCE_FADE,
@@ -1855,6 +1877,10 @@ export class PropFieldGltf {
       for (const mesh of this.propMeshes) this.moonRimSil.attach(mesh);
     }
 
+    this.lodAnchorStatus.parts = {
+      glb: Math.round(tGlb), bake: Math.round(tBake),
+      rim: Math.round(clock() - tRim0), total: Math.round(clock() - tBuild),
+    };
     this.installGroup(group);
     return this.status;
   }
@@ -1946,6 +1972,7 @@ export class PropFieldGltf {
       return;
     }
     this.rebuilding = true;
+    this.lodAnchorStatus.busy = true;
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     this.build(this.placeX, this.placeZ, x, z).then(() => {
       const dt = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
@@ -1960,6 +1987,7 @@ export class PropFieldGltf {
       console.error("[props-gltf] Follow-Rebuild-Fehler:", e);
     }).finally(() => {
       this.rebuilding = false;
+      this.lodAnchorStatus.busy = false;
       this.flushPendingRebuild();
     });
   }
