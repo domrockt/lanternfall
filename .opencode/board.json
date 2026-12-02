@@ -60490,16 +60490,21 @@
       "id": 36558,
       "title": "m11-render3d-water-pfadkanten-organisch K3 (optional) Dash-Jitter",
       "description": "Unregelmaessiger Dash-Abstand bei gleicher Dash-Anzahl und Gesamtdeckung; Parallel-Paar-Anteil sinkt messbar. Faellt bei Budget weg -> Resthebel in Doku, kein .lane-done-Blocker.",
-      "column": "backlog",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T10:14:44Z",
           "by": "build",
           "text": "backlog → backlog: K3 Dash-Jitter: Resthebel, in Doku dokumentiert (kein Blocker)."
+        },
+        {
+          "at": "2026-12-02T10:20:45Z",
+          "by": "build",
+          "text": "backlog → done: K3 entfaellt (optional, Budget): Dash-Jitter bewusst nicht gebaut, als Resthebel in der Lane-Doku (K3-Abschnitt) mit eigenem Hebel/Metrik dokumentiert, kein .lane-done-Blocker laut Briefing. Commit 60d773541."
         }
       ],
       "created": "2026-12-02T09:34:38Z",
-      "updated": "2026-12-02T10:14:44Z"
+      "updated": "2026-12-02T10:20:45Z"
     }
   ]
 }
