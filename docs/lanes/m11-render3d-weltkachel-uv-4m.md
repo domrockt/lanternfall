@@ -95,3 +95,51 @@ Der VORHER-Lauf zeigt die 1-m-Serie auch im Bild: `…-orthoAlbedo32ppm.png`
 | G5 | Textur-Budget | ≤ **24 MB** Basis (Mips separat) |
 | G6 | Technik | 0 JS-Fehler, Renderer Mesa, `npx vitest run`, `npx tsc --noEmit`, `npm run build` rc=0 |
 | G7 | Sicht | art-director **≥ 4/5**: Wiederholung nicht mehr sichtbar, Kachelkorn/Detailniveau unverändert |
+
+---
+
+## K1 SHADER-FLIP — Vorhanden-Nachweis + UV-Audit (keine Code-Änderung)
+
+Der Flip ist auf main vorhanden (siehe K0). Diese Karte belegt, dass **nur** die
+Bodenkachel-UV auf 4 m steht und keine andere `vWorld`-Nutzung eine 1-m-Periode
+annimmt, die mitgezogen werden müsste.
+
+### Ist-Stand `GROUND_UV_GLSL` (`src/render3d/worldfield.ts:853-862`)
+
+```glsl
+vec2 uvW = abs(nFace.y) > 0.5 ? vWorld.xz
+         : (abs(nFace.x) > 0.5 ? vWorld.zy : vWorld.xy);
+vec2 groundCell = floor(uvW / 4.0);
+float cellHash = fract(sin(dot(groundCell, vec2(127.1, 311.7))) * 43758.5453);
+float variantIdx = floor(cellHash * 3.999);
+vec2 variantOff = vec2(mod(variantIdx, 2.0), floor(variantIdx * 0.5)) * 0.5;
+vec2 uv = uvW * 0.1250 + variantOff;
+```
+
+* Weltperiode **4 m** (`floor(uvW / 4.0)`), Quadrant **0,5 der 1024²-Textur**
+  = 512 px = **128 Texel/m** (Faktor `0.1250 = 0.5/4`; der im Briefing genannte
+  „0,25-Faktor“ gilt nur für eine 4-m-Kachel als Ganztextur — der 2×2-Pack
+  braucht 0,5 je 4 m).
+* Variantenwahl **deterministisch** aus der 4-m-Zelle (Hash der Zellkoordinaten),
+  kein `rand()`/Zeit/Frame-Input.
+* 6 Sampler `uT0..uT5`, **6** `texture2D(uT0..5, uv)` — unverändert.
+
+### Audit aller `vWorld`-Nutzungen im Fragment (`grep -n vWorld worldfield.ts`)
+
+| Nutzung | Periode? | Bewertung |
+|---|---|---|
+| `uvW`/`uv` (Z. 854-861) | 4 m | **der geänderte Bodenkachel-Pfad** |
+| `vnoise(vWorld.xz * f)` Pfad/Moor/Pool/Wasser (Z. 938-1224) | keine (kontinuierliches Rauschen, feste Frequenz) | **nicht angetastet** — Pfad-/Decal-Optik bleibt wie vorher |
+| `vRock`-Pfad `uvBase = uRock/ROCK_TILE` (Z. 1017-1023) | eigene Fels-Kachel | **nicht angetastet** |
+| Ufer-Nässe `vWorld.y`, `moorDist`, `formMul` (Z. 933-1104) | keine | nicht angetastet |
+| `vWorld` in `applyToonRamp*` (Licht/Fog) | keine | nicht angetastet |
+
+**Ergebnis:** Nur die Bodenkachel-UV trägt eine Weltperiode; alle anderen
+`vWorld`-Terme sind kontinuierlich bzw. eigene Kachelsätze. Es gibt keinen
+zweiten 1-m-Faktor, der mitgezogen werden müsste. Pick-/Pfad-/Decal-UVs bleiben
+unverändert (Briefing-Randfall: Decal-Pfad unangetastet → kein offener Punkt).
+
+**Kein Produktcode-Diff in dieser Karte** — der Flip kam mit `5b100d2af` auf
+main; ein erneuter Umbau wäre ein Duplikat. Diese Lane liefert den Nachweis,
+den Vertragstest und die unabhängige Nachmessung.
+
