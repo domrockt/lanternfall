@@ -217,3 +217,55 @@ sind grün, `flat_run` liegt mit 14,2–14,8 knapp unter der 15-%-Grenze, die No
 und Hebel 3 (dunkle Palette-Stufe) neu bewerten. Die A/B-Messung dieser Lane
 (`~/games/.evidence/m11-look-lut-reaktivierung/`, 37/37 Draw-Calls, derselbe Frame)
 ist die Baseline dafür; es ist **keine** neuer LUT-Bau nötig.
+
+---
+
+## K4 — Abnahme, Entscheidung, offene Punkte
+
+### Gates des Briefings (messbar)
+
+| Gate | Soll | Ist (`?lut=1`) | Urteil |
+|---|---|---|---|
+| `palette_pct` | 100 | 100,0 (3 Seeds) | **PASS** |
+| `value_steps` | ≥ 4 | 5 | **PASS** |
+| `luma_mean` | 30–48 | 34,2–34,3 | **PASS** |
+| `warm_pct` | 4–12 | 6,4–6,5 | **PASS** |
+| `flat_run_pct` | ≤ 15 | 14,2–14,8 | **PASS** (knapp; Vorbild 3,2) |
+| Kein 4×4-Gitter (Dither 0,01) | sichtbar keins | 4×-Crop geprüft, nur Bildrauschen | **PASS** |
+| Rot bleibt rot (Rot-Anteil ≥ Vorher − 2 pp) | ≥ −2 pp | 0,19 % → 1,53 % (+1,34 pp); Blut-Band 39 px = 0,0042 % | **PASS** |
+| Draw-Calls | +0 | 37/37 (A/B), Tablet 36/40,1/40,4 vs. 36/40,2/40,6 | **PASS** |
+| fpsMin Tablet | ≤ 2 unter `?lut=0` | m25 36,5 vs. 37,1; burst 37,4 vs. 35,9 | **PASS** |
+| 0 JS-Fehler | 0 | 0 in allen Proben | **PASS** |
+| build / tsc / Tests | grün | rc=0 / rc=0 / 6 338 grün (1 skipped) | **PASS** |
+| **AD-Urteil** | **≥ 4/5** | **3/5 FAIL** | **FAIL** |
+
+### Entscheidung
+
+**Default bleibt `?lut=0`** (Ist-Stand unverändert; `resolveLutEnabled` verlangt `lut=1`).
+Kein Code-, Palette- oder `post.ts`-Eingriff in dieser Lane. Der LUT-Bau ist auf der neuen
+Basis messbar richtig (alle Zahlen-Gates grün, `focal_ratio` 1,21 = Vorbild), aber der
+AD verweigert die Freigabe wegen Pool-Fläche (15,1 % flache 8×8-Blöcke vs. 3,2 %),
+fehlender dunkler Maroon-Stufe (÷5,7) und grünem 1-px-Konfetti im Lichtpool.
+Die Hebelliste mit `Datei:Zeile` steht in K2 — sie liegt außerhalb dieser Lane
+(post.ts, materials.ts, grass.ts, palette.ts).
+
+### Vorher/Nachher in einer Zeile
+
+`?lut=0` luma 33,4 / palette 0 / flat 0,0 / warm 2,5 → `?lut=1` luma 34,2 / palette 100 /
+flat 15,1 / warm 6,6; Pixel-Diff 99,9986 % auf demselben 900-Frame-Zustand,
+Determinismus-Kontrolle 0,00 %, 37/37 Draw-Calls, 0 JS-Fehler.
+
+### Offene Punkte
+
+1. AD-Hebel 1 (Dither/Grain im Pool) und 3 (dunkle Palette-Stufe) — K2-Hebelliste, fremde Claims.
+2. Veralteter `post.ts:1375`-Kommentar („Default an") — beim nächsten `post.ts`-Job.
+3. Gegner-Lesbarkeit im Abnahmeframe (beide A/B-Bilder) — Scene-/Spawn-Karte, nicht LUT.
+4. Der LUT-Bleibt über `?lut=1` erreichbar; ein Flip ist reine Vertragsänderung
+   (`resolveLutEnabled` + die Pins in `tests/m11-look-lut-default-aus.test.ts`),
+   sobald der AD ≥ 4/5 gibt.
+
+### Belege (außerhalb git)
+
+`~/games/.evidence/m11-look-lut-reaktivierung/`: `ab-*.png` + `ab.json` (deterministischer
+A/B, 900 Frames), `lut0-seed*/lut1-seed*` (3 Seeds, lookmetrics), `perf/m11-perf-endgame-burst-lut{0,0b,1}.json`
+(Tablet 2560×1600), `base-lut0-seed90210*.png`. In git: `shots/abnahme/m11-look-lut-reaktivierung-ab.png`.
