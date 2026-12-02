@@ -583,6 +583,58 @@ export function billboardClassDarkLift(
   return Math.min(f, Math.max(1, cap));
 }
 
+// ── Klassenspezifischer Nacht-Kontrast (Lane m11-render3d-horror-nacht-kontrast, K1) ──
+// AD-Befund (m11-assets-enforced-sheets-bind, 20:1xZ): der horror-Koerper
+// kollabiert nachts auf EINE Wertstufe (#1B212D, 39k px) und ist von der
+// Pond-Flaeche nicht zu trennen — Ursache sind die SHEET-Farben selbst: das
+// Forge-Sheet nutzt exakt die Pond-Paletten-Indizes 3/4 (#17202e/#1e2a3a,
+// siehe public/v2/enemies/horror/sheet.json palette_out) und der Shader-Rim
+// ist derselbe. Deshalb hier ein KLASSEN-Tabellen-Hebel: nur horror bekommt
+// eine zusaetzliche Koerper-Wertstufe, alle anderen Klassen exakt Faktor 1,0
+// (Multiplikation mit 1,0 = bitgleich, kein Byte-Diff).
+//
+// Zielwert aus der Palette, nicht gedreht: die naechste Stufe UEBER dem
+// hellsten Pond-Ton #1e2a3a (Luma 40,6/255) ist #2a3547 (55,0/255) — das ist
+// die "+1 Wertstufe", die den Koerper sicher aus dem Wasserband hebt.
+// Faktor aus der Post-Kette (GRADE_CONTRAST 1,25 um 0,5, post.ts):
+//   Ist  #1B212D  -> l = ((0,128+0,125)/1,25)^2,2 = 0,0297 (linear, inkl. Licht)
+//   Ziel #2a3547  -> l = ((0,216+0,125)/1,25)^2,2 = 0,0574
+//   Faktor = 0,0574 / 0,0297 ≈ 1,93 -> 1,9 (keine Hand-Iteration)
+/** SSOT: zusaetzlicher Koerper-Lift je KLASSE (linear, multiplikativ).
+ *  Nur hier eingetragene Klassen weichen von 1,0 ab; alles andere ist
+ *  bytegleich. Neue Eintraege nur mit Messbeleg (Lane-Doku). */
+export const BILLBOARD_NIGHT_CLASS_LIFT: Readonly<Record<string, number>> = { horror: 1.9 };
+/** Default fuer alle nicht gelisteten Klassen — MUSS 1,0 bleiben (Bytegleich-
+ *  Vertrag, Test pinnt das). */
+export const BILLBOARD_NIGHT_CLASS_LIFT_DEFAULT = 1;
+/** Luma-Knie (linear, vor Rim/Pools): unter LO wird der Koerper voll geliftet,
+ *  ueber HI bleibt das Pixel unangetastet. Damit steigen die Augen-/Akzent-
+ *  Pixel (#b8303f/#e4574d/#ff8a6b) NICHT mit in den Neon-Bereich.
+ *  Herleitung: horror-Koerper liegt nacht bei lfBaseLuma ≈ 0,009 (Palette 3/4,
+ *  Mond-Toon), die Sheet-Akzente bei ≈ 0,03…0,13 (Licht × Albedo). */
+export const BILLBOARD_NIGHT_CLASS_KNEE_LO = 0.06;
+export const BILLBOARD_NIGHT_CLASS_KNEE_HI = 0.14;
+
+/** Rein (Test K1): Tabellen-Lookup — unbekannte Klasse/kein Eintrag ⇒ 1,0. */
+export function billboardNightClassLift(classId: string | null | undefined): number {
+  if (!classId) return BILLBOARD_NIGHT_CLASS_LIFT_DEFAULT;
+  const v = BILLBOARD_NIGHT_CLASS_LIFT[classId];
+  return Number.isFinite(v) && (v as number) > 0 ? (v as number) : BILLBOARD_NIGHT_CLASS_LIFT_DEFAULT;
+}
+
+/**
+ * Rein (Test K1): GLSL-Spiegel von `mix(1.0, lift, 1.0 - smoothstep(LO,HI,luma))`.
+ * Fuer lift = 1 exakt 1 (jede Klasse ausser horror bytegleich), fuer luma ≥ HI
+ * exakt 1 (helle Pixel/Akzente unveraendert).
+ */
+export function billboardNightClassBodyLift(baseLuma: number, classLift: number): number {
+  if (!(classLift > 1) || !Number.isFinite(baseLuma)) return 1;
+  const t = Math.min(1, Math.max(0,
+    (baseLuma - BILLBOARD_NIGHT_CLASS_KNEE_LO) / (BILLBOARD_NIGHT_CLASS_KNEE_HI - BILLBOARD_NIGHT_CLASS_KNEE_LO)));
+  const knee = 1 - t * t * (3 - 2 * t);
+  return 1 + (classLift - 1) * knee;
+}
+
 /**
  * Mittel der Albedo-Luma eines Atlas-Blocks (8-bit-sRGB-Luma 0..1, nur
  * Alpha-Pixel) — Grundlage der Klassen-Klassifikation. Einmal beim Atlas-Bau
@@ -1005,6 +1057,7 @@ uniform vec4 uPilzLights[${PILZ_LIGHT_COUNT}]; // xyz Position, w Faktor (0..1) 
 uniform float uPilzRadius;
 uniform float uClassLuma[${BILLBOARD_CLASS_LUMA_MAX}]; // Albedo-Luma je Atlas-Block (0..1 sRGB)
 uniform float uClassThresh; // Schwelle dunkel/hell aus der Verteilung (2-Means log)
+uniform float uNightClassLift[${BILLBOARD_CLASS_LUMA_MAX}]; // Nacht-Koerper-Lift je Block (1,0 = bytegleich)
 varying vec2 vUv;
 varying vec3 vData; // block, frame, facing
 varying float vNdcY; // Screen-Y in NDC (diese Lane K2: DOF-Randband-Spiegel)
@@ -1082,6 +1135,14 @@ void main() {
   // G4-Sicherung (greift im Messband nicht): kein Pixel ueber 140/255 linear.
   lfDarkLift = min(lfDarkLift, max(1.0, ${BILLBOARD_CLASS_LIFT_CEIL_LUMA.toFixed(4)} / max(lfBaseLuma, 0.0001)));
   col *= lfDarkLift;
+  // Nacht-Kontrast je Klasse (Lane m11-render3d-horror-nacht-kontrast, K1):
+  // Tabelle BILLBOARD_NIGHT_CLASS_LIFT als SSOT. Fuer jede Klasse ausser horror
+  // ist der Block-Wert exakt 1.0 => mix(1,1,knee) = 1 => col bytegleich.
+  // Das Luma-Knie haelt Akzent-Pixel (Augen) aus dem Lift: Koerper (lfBaseLuma
+  // ~0,009) voll, Akzente (>= 0.14) gar nicht, dazwischen weich.
+  float lfNightLift = uNightClassLift[int(clamp(block + 0.5, 0.0, ${(BILLBOARD_CLASS_LUMA_MAX - 1).toFixed(1)}))];
+  float lfNightKnee = 1.0 - smoothstep(${BILLBOARD_NIGHT_CLASS_KNEE_LO.toFixed(2)}, ${BILLBOARD_NIGHT_CLASS_KNEE_HI.toFixed(2)}, lfBaseLuma);
+  col *= mix(1.0, lfNightLift, lfNightKnee);
   // AD-Runde 2 (K4): der fruehere Laternen-MINDEST-Lift (Ziel 0,05 linear,
   // also sRGB 61) ist durch den Klassen-Lift (Ziel 77…88) abgeloest — er wuerde
   // den Koerper im Laternenkreis ueber den Zielkorridor schieben (0,089 + 0,038
@@ -1298,6 +1359,8 @@ export class BillboardLayer {
   private classAlbedoByBlock: number[] = [];
   /** K1 (h4): datengetriebene Schwelle dunkel/hell (2-Means log); 0 = kein Lift. */
   private classAlbedoThreshold = 0;
+  /** K1 (Nacht-Kontrast): Lift je Atlas-Block (1,0 = bytegleich). */
+  private nightLiftByBlock: number[] = [];
   /** K4b: Flieger/Schweber je Block (Rezept-Animation procFlyFlap/procHover). */
   private hoverByBlock: boolean[] = [];
   /** K2 (Kante): zuletzt auf den harten Sampler gebrachte Atlas-Textur —
@@ -1311,6 +1374,7 @@ export class BillboardLayer {
     this.lastHardenedTexture = this.atlas.texture;
     this.atlasStatus = this.atlas.status;
     this.computeContentFill();
+    this.computeNightLift(); // K1 (Nacht-Kontrast): Tabellen-Lift je Block
     // Debug-/Probe-Hook (m11-render3d-billboard-probe.mjs liest den Status)
     this.publishAtlasHook();
 
@@ -1350,6 +1414,8 @@ export class BillboardLayer {
         // computeContentFill; 0-Werte = unbekannt → kein Lift).
         uClassLuma: { value: this.classLumaUniformValues() },
         uClassThresh: { value: this.classAlbedoThreshold },
+        // K1 (Nacht-Kontrast): Lift je Block; Default 1,0 = bytegleich.
+        uNightClassLift: { value: this.nightLiftUniformValues() },
       },
     });
     // vWorld-Varying für Laterne: über onBeforeCompile nachrüsten
@@ -1407,6 +1473,9 @@ export class BillboardLayer {
       // K1 (h4): Klassen-Albedo + datengetriebene Schwelle (Probe/Test/AD-Beleg).
       classAlbedoForType: (type: number) => this.classAlbedoByBlock[this.atlas.blockForType(type)] ?? 0,
       classAlbedoThreshold: () => this.classAlbedoThreshold,
+      // K1 (Nacht-Kontrast): Tabellen-Lift je Typ/Block (Probe + Test).
+      nightLiftForType: (type: number) => this.nightLiftByBlock[this.atlas.blockForType(type)] ?? BILLBOARD_NIGHT_CLASS_LIFT_DEFAULT,
+      nightLiftForBlock: (block: number) => this.nightLiftByBlock[block] ?? BILLBOARD_NIGHT_CLASS_LIFT_DEFAULT,
       groundOffsetForType: (type: number) =>
         this.groundOffsetFor(type, this.billboardHeightFor(type)),
     };
@@ -1531,6 +1600,26 @@ export class BillboardLayer {
     return out;
   }
 
+  /** K1 (Nacht-Kontrast): Lift je Block aus der SSOT-Tabelle. Muss nach jedem
+   *  Atlas-(Re-)Build laufen, weil sich Block-Indizes verschieben koennen. */
+  private computeNightLift(): void {
+    const blocks = this.atlas.status.blocks;
+    const arr: number[] = new Array(blocks * blocks).fill(BILLBOARD_NIGHT_CLASS_LIFT_DEFAULT);
+    for (let t = 0; t < TYPE_CLASS_IDS.length; t++) {
+      if (!this.atlas.isRealType(t)) continue;
+      arr[this.atlas.blockForType(t)] = billboardNightClassLift(TYPE_CLASS_IDS[t]);
+    }
+    this.nightLiftByBlock = arr;
+  }
+
+  /** K1 (Nacht-Kontrast): Uniform-Array (Länge MAX, Rest = Default 1,0). */
+  private nightLiftUniformValues(): Float32Array {
+    const out = new Float32Array(BILLBOARD_CLASS_LUMA_MAX).fill(BILLBOARD_NIGHT_CLASS_LIFT_DEFAULT);
+    const n = Math.min(out.length, this.nightLiftByBlock.length);
+    for (let i = 0; i < n; i++) out[i] = this.nightLiftByBlock[i];
+    return out;
+  }
+
   /** K1 (h4): nach einem Atlas-Rebuild (Sheets) die Klassen-Uniforms live
    *  nachziehen — gleiches Objekt, keine Material-Neuanlage. */
   private syncClassLumaUniforms(): void {
@@ -1540,6 +1629,11 @@ export class BillboardLayer {
     const n = Math.min(arr.length, this.classAlbedoByBlock.length);
     for (let i = 0; i < n; i++) arr[i] = this.classAlbedoByBlock[i];
     mat.uniforms.uClassThresh.value = this.classAlbedoThreshold;
+    // K1 (Nacht-Kontrast): Lift-Array nach demselben Rebuild mitziehen.
+    const night = mat.uniforms.uNightClassLift.value as Float32Array;
+    night.fill(BILLBOARD_NIGHT_CLASS_LIFT_DEFAULT);
+    const nn = Math.min(night.length, this.nightLiftByBlock.length);
+    for (let i = 0; i < nn; i++) night[i] = this.nightLiftByBlock[i];
   }
 
   /** K4b: je Block true, wenn die Klasse ein Flieger/Schweber ist (Rezept-
@@ -1672,6 +1766,7 @@ export class BillboardLayer {
     this.lastHardenedTexture = this.atlas.texture;
     this.atlasStatus = this.atlas.status;
     this.computeContentFill(); // K2: neue Sheet-Blöcke → neue Füllhöhen
+    this.computeNightLift(); // K1 (Nacht-Kontrast): neue Bloecke → neuer Lift
     this.syncClassLumaUniforms(); // K1 (h4): neue Bloecke → neue Albedo-Grenze
     this.sheetsReady = true;
     const mat = this.mesh.material as THREE.ShaderMaterial;
