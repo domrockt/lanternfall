@@ -26,7 +26,7 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { decodePng, encodePngRgba } from "./m11-sheet-hardalpha.mjs";
 import {
-  readCell, writeCell, alphaMask, cellBBox, components, opening, luma,
+  readCell, writeCell, alphaMask, cellBBox, components, opening, dilate, luma,
   typeMetrics, typeGates, extremityStats,
 } from "./m11-gegner-bat-spider-probe.mjs";
 
@@ -321,75 +321,275 @@ function batSideWing(cell) {
 }
 
 // ══ spider ═════════════════════════════════════════════════════════════════
-const LEG_BASE = [34, 39, 51];
-const LEG_HI = [104, 110, 124];
+/** Grabspinnen-Grundton (aus den vorhandenen Beinpixeln der Frontzelle). */
+const LEG_BASE = [35, 40, 53];
+const LEG_HI = [84, 90, 106];
+const LEG_DARK = [22, 25, 34];
 
 /** Bein-Satz auf einer Seite (side=-1 links, +1 rechts). */
-function spiderLegsSide(cell, side, spec) {
+function spiderLegsSide(cell, side, spec, groundY) {
   const mask = alphaMask(cell);
   const bb = cellBBox(mask);
   const cb = cellBBox(opening(mask, 6));
   if (!cb.n) return 0;
-  const ground = Math.min(CELL - 3, bb.y1);
+  const ground = Math.min(CELL - 3, groundY ?? bb.y1);
   let painted = 0;
   for (const s of spec) {
     const hipX = Math.round(side < 0 ? cb.x0 + 1 : cb.x1 - 1);
     const hipY = Math.round(cb.y0 + cb.h * s.hip);
-    const kneeX = Math.round(hipX + side * s.kx);
-    const kneeY = Math.round(hipY + s.ky);
-    const footX = Math.round(kneeX + side * s.fx);
-    const footY = Math.round(Math.min(ground, kneeY + s.fy));
-    painted += limb(cell, mask, [[hipX, hipY], [kneeX, kneeY]], LEG_BASE, LEG_HI);
-    painted += limb(cell, alphaMask(cell), [[kneeX, kneeY], [footX, footY]], LEG_BASE, LEG_HI);
+    const kneeX = Math.round(hipX + side * s.dx);
+    const kneeY = Math.round(hipY + (s.dy ?? -2));
+    const footX = Math.round(kneeX + side * (s.fx ?? 2));
+    const footY = Math.round(Math.min(ground, ground - (s.lift ?? 0)));
+    painted += limb3(cell, mask, [[hipX, hipY], [kneeX, kneeY]], 3);
+    painted += limb3(cell, alphaMask(cell), [[kneeX, kneeY], [footX, footY]], 2);
   }
   return painted;
 }
 
-/** Seitenansicht (Zeilen 1/3): 4 nahe Beine links + 3 ferne rechts. */
-function spiderSideLegs(cell) {
-  const near = [
-    { hip: 0.34, kx: 9, ky: -7, fx: 2, fy: 26 },
-    { hip: 0.46, kx: 13, ky: -5, fx: 2, fy: 22 },
-    { hip: 0.58, kx: 17, ky: -3, fx: 2, fy: 18 },
-    { hip: 0.70, kx: 20, ky: -1, fx: 1, fy: 14 },
-  ];
-  const far = [
-    { hip: 0.36, kx: 8, ky: -6, fx: 2, fy: 24 },
-    { hip: 0.50, kx: 12, ky: -4, fx: 2, fy: 20 },
-    { hip: 0.64, kx: 16, ky: -2, fx: 1, fy: 16 },
-  ];
-  const a = spiderLegsSide(cell, -1, near);
-  const b = spiderLegsSide(cell, 1, far);
-  return { near: a, far: b };
+/** Mehrstufiges Glied (Kern, 1-px Lichtkante oben, 1-px Schatten unten). */
+function limb3(cell, mask, pts, width) {
+  const len = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]) || 1;
+  let nx = -(pts[pts.length - 1][1] - pts[0][1]) / len;
+  let ny = (pts[pts.length - 1][0] - pts[0][0]) / len;
+  if (ny > 0) { nx = -nx; ny = -ny; }
+  let painted = 0;
+  for (let k = 0; k < pts.length - 1; k++) {
+    for (const [cx, cy] of linePts(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1])) {
+      for (let w = 0; w < width; w++) {
+        const x = Math.round(cx + nx * w);
+        const y = Math.round(cy + ny * w);
+        if (x < 1 || y < 1 || x >= CELL - 1 || y >= CELL - 1) continue;
+        const i = y * CELL + x;
+        if (mask[i]) continue;
+        const rgb = w === 0 ? LEG_HI : (w === width - 1 && width > 2 ? LEG_DARK : LEG_BASE);
+        setPxRGB(cell, i, rgb);
+        painted++;
+      }
+    }
+  }
+  return painted;
 }
 
-/** Zeilen 0/2: nur wenn < 6 Extremitaeten, ein Hinterbein je Seite ergaenzen. */
-function spiderFillLegs(cell, minWant = 7) {
+/** Seitenansicht: alte Bein-/Flap-Reste unterhalb 42 % entfernen und einen
+ *  sauberen 8-Bein-Satz zeichnen (4 nah links, 4 fern rechts). */
+/** Bein-Varianten (Suchlauf --variants): Winkel/Laenge/Knie als Zahlenliste.
+ *  Erste Variante mit >= 6 Bein-Komponenten in allen 12 Zellen + lesbarem
+ *  Bild gewinnt; danach keine Mikro-Edits mehr. */
+const LEG_VARIANTS = [
+  {
+    name: "d1_sechs_abgesetzt",
+    detach: true,
+    erase: true,
+    near: [
+      { hip: 0.58, dx: 7, dy: -10, fx: 4, lift: 0 },
+      { hip: 0.70, dx: 11, dy: -8, fx: 6, lift: 2 },
+      { hip: 0.82, dx: 15, dy: -6, fx: 8, lift: 0 },
+    ],
+    far: [
+      { hip: 0.61, dx: 7, dy: -9, fx: 4, lift: 2 },
+      { hip: 0.73, dx: 11, dy: -7, fx: 6, lift: 0 },
+      { hip: 0.85, dx: 15, dy: -5, fx: 8, lift: 2 },
+    ],
+  },
+  {
+    name: "d2_acht_abgesetzt",
+    detach: true,
+    erase: true,
+    near: [
+      { hip: 0.52, dx: 6, dy: -11, fx: 3, lift: 0 },
+      { hip: 0.62, dx: 10, dy: -9, fx: 5, lift: 2 },
+      { hip: 0.72, dx: 14, dy: -7, fx: 7, lift: 0 },
+      { hip: 0.82, dx: 18, dy: -5, fx: 9, lift: 2 },
+    ],
+    far: [
+      { hip: 0.56, dx: 6, dy: -10, fx: 3, lift: 2 },
+      { hip: 0.68, dx: 10, dy: -8, fx: 5, lift: 0 },
+      { hip: 0.80, dx: 14, dy: -6, fx: 7, lift: 2 },
+    ],
+  },
+  {
+    name: "d3_sechs_hoch",
+    detach: true,
+    erase: true,
+    near: [
+      { hip: 0.54, dx: 9, dy: -13, fx: 5, lift: 0 },
+      { hip: 0.68, dx: 13, dy: -10, fx: 7, lift: 2 },
+      { hip: 0.82, dx: 17, dy: -7, fx: 9, lift: 0 },
+    ],
+    far: [
+      { hip: 0.58, dx: 9, dy: -12, fx: 5, lift: 2 },
+      { hip: 0.72, dx: 13, dy: -9, fx: 7, lift: 0 },
+      { hip: 0.86, dx: 17, dy: -6, fx: 9, lift: 2 },
+    ],
+  },
+  {
+    name: "d4_sechs_kurz",
+    detach: true,
+    erase: true,
+    near: [
+      { hip: 0.58, dx: 4, dy: -9, fx: 3, lift: 0 },
+      { hip: 0.70, dx: 10, dy: -7, fx: 3, lift: 2 },
+      { hip: 0.82, dx: 16, dy: -5, fx: 3, lift: 0 },
+    ],
+    far: [
+      { hip: 0.61, dx: 4, dy: -8, fx: 3, lift: 2 },
+      { hip: 0.73, dx: 10, dy: -6, fx: 3, lift: 0 },
+      { hip: 0.85, dx: 16, dy: -4, fx: 3, lift: 2 },
+    ],
+  },
+];
+
+
+function eraseOldLimbs(cell) {
+  const mask = alphaMask(cell);
+  const core = opening(mask, 6);
+  const cb = cellBBox(core);
+  if (!cb.n) return 0;
+  const keep = dilate(core, 3);
+  const yFrom = Math.round(cb.y0 + 0.46 * cb.h);
+  let removed = 0;
+  for (let y = yFrom; y < CELL; y++) {
+    for (let x = 0; x < CELL; x++) {
+      const i = y * CELL + x;
+      if (!mask[i] || keep[i]) continue;
+      cell[i * 4 + 3] = 0;
+      removed++;
+    }
+  }
+  return removed;
+}
+
+function spiderSideLegs(cell, col = 0, spec = null) {
+  const removed = eraseOldLimbs(cell);
+  const mask = alphaMask(cell);
+  const core = opening(mask, 6);
+  const cb = cellBBox(core);
+  if (!cb.n) return { removed, near: 0, far: 0 };
+  const bb = cellBBox(mask);
+  const ground = bb.y1;
+  const alt = (col % 2) * 2;
+  const v = spec ?? LEG_VARIANTS[0];
+  const near = v.near.map((s, i) => ({ ...s, lift: i % 2 ? 0 : alt }));
+  const far = v.far.map((s, i) => ({ ...s, lift: i % 2 ? alt : 0 }));
+  const a = spiderLegsSide(cell, -1, near, ground);
+  const b = spiderLegsSide(cell, 1, far, ground);
+  return { removed, near: a, far: b, ground };
+}
+
+/** Rumpfrand in Zeile y auf einer Seite (side=-1 links, +1 rechts). */
+function bodyEdgeX(mask, y, side) {
+  if (side < 0) {
+    for (let x = 0; x < CELL; x++) if (mask[y * CELL + x]) return x;
+    return -1;
+  }
+  for (let x = CELL - 1; x >= 0; x--) if (mask[y * CELL + x]) return x;
+  return -1;
+}
+
+/** Bein 1 px vor dem Rumpfrand (eigene Komponente, sichtbarer Spalt). */
+function detachedLegAt(cell, side, s, ground) {
   const mask = alphaMask(cell);
   const cb = cellBBox(opening(mask, 6));
+  if (!cb.n) return 0;
+  const hipY = Math.round(cb.y0 + cb.h * s.hip);
+  const edge = bodyEdgeX(mask, hipY, side);
+  if (edge < 0) return 0;
+  const hipX = edge + side * 1;
+  const kneeX = hipX + side * s.dx;
+  const kneeY = hipY + s.dy;
+  const footX = kneeX + side * s.fx;
+  const footY = Math.min(ground, ground - (s.lift ?? 0));
+  return limb3(cell, alphaMask(cell), [[hipX, hipY], [kneeX, kneeY]], 3)
+    + limb3(cell, alphaMask(cell), [[kneeX, kneeY], [footX, footY]], 2);
+}
+
+function spiderSideLegsDetached(cell, col, v) {
+  // Rumpfrand EINMAL je Bein aus der unveraenderten Maske lesen — sonst
+  // wandert der Anker auf die zuvor gezeichneten Beine (Leiter-Effekt).
+  const mask = alphaMask(cell);
   const bb = cellBBox(mask);
+  const cb = cellBBox(opening(mask, 6));
+  if (!cb.n) return { legs: 0 };
+  const ground = bb.y1;
+  const plan = [];
+  for (const [side, list] of [[-1, v.near], [1, v.far]]) {
+    for (const s of list) {
+      const hipY = Math.round(cb.y0 + cb.h * s.hip);
+      const edge = bodyEdgeX(mask, hipY, side);
+      if (edge < 0) continue;
+      plan.push({ side, hippX: edge + side * 1, hipY, ...s, lift: s.lift ?? 0 });
+    }
+  }
+  let legs = 0;
+  for (const p of plan) {
+    const kneeX = p.hippX + p.side * p.dx;
+    const kneeY = p.hipY + p.dy;
+    const footX = kneeX + p.side * p.fx;
+    const footY = Math.min(ground, ground - p.lift);
+    legs += limb3(cell, alphaMask(cell), [[p.hippX, p.hipY], [kneeX, kneeY]], 3);
+    legs += limb3(cell, alphaMask(cell), [[kneeX, kneeY], [footX, footY]], 3);
+  }
+  return { legs, near: v.near.length, far: v.far.length };
+}
+
+/** Produktions-Pfad K2: alte Gliedmassen weg, 6 abgesetzte Beine (Variante
+ *  d4 aus dem Suchlauf --variants: 3 nah + 3 fern, 6-px-Teilung, 3-px-Strich). */
+function spiderSideVariant(cell, col) {
+  eraseOldLimbs(cell);
+  const v = LEG_VARIANTS.find((x) => x.name === "d4_sechs_kurz") ?? LEG_VARIANTS[0];
+  return spiderSideLegsDetached(cell, col, v);
+}
+
+/** Zeilen 0/2 (Front/Ruecken): nur wo < 6 Extremitaeten, ein fer nes Bein
+ *  je Seite 1 px abgesetzt ergaenzen (Hinterbein lugt hinter dem Rumpf vor). */
+function spiderFillLegs(cell, col = 0) {
+  const mask = alphaMask(cell);
+  const bb = cellBBox(mask);
+  const cb = cellBBox(opening(mask, 6));
   if (!cb.n) return { before: 0, after: 0, added: 0 };
-  let before = extremityStats(mask, 3).extremityComponents;
-  let added = 0;
-  const near = [
-    { hip: 0.40, kx: 10, ky: -8, fx: 2, fy: 22 },
-    { hip: 0.72, kx: 16, ky: -1, fx: 1, fy: 10 },
-    { hip: 0.56, kx: 20, ky: -4, fx: 2, fy: 16 },
-  ];
+  const before = extremityStats(mask, 3).extremityComponents;
   let after = before;
-  for (const s of near) {
-    if (after >= minWant || added >= 2) break;
+  let added = 0;
+  const cand = [
+    { side: -1, hip: 0.52, dx: 5, dy: -6, fx: 4, lift: 0 },
+    { side: 1, hip: 0.52, dx: 5, dy: -6, fx: 4, lift: 0 },
+    { side: -1, hip: 0.70, dx: 8, dy: -4, fx: 5, lift: 0 },
+    { side: 1, hip: 0.70, dx: 8, dy: -4, fx: 5, lift: 0 },
+  ];
+  const ground = bb.y1;
+  for (const s of cand) {
+    if (after >= 7 || added >= 2) break;
     const probe = new Uint8ClampedArray(cell);
-    spiderLegsSide(probe, -1, [s]);
+    detachedLegAt(probe, s.side, s, ground);
     const ext = extremityStats(alphaMask(probe), 3).extremityComponents;
     if (ext > after) {
-      spiderLegsSide(cell, -1, [s]);
+      detachedLegAt(cell, s.side, s, ground);
       after = ext;
       added++;
     }
   }
   return { before, after, added };
 }
+
+/** Bein 1 px vor dem Rumpf beginnend (eigene Komponente, "fernes" Bein). */
+function detachedLeg(cell, side, s) {
+  const mask = alphaMask(cell);
+  const bb = cellBBox(mask);
+  const cb = cellBBox(opening(mask, 6));
+  if (!cb.n) return 0;
+  const ground = Math.min(CELL - 3, bb.y1);
+  const hipX = Math.round((side < 0 ? bb.x0 : bb.x1) + side * 1);
+  const hipY = Math.round(cb.y0 + cb.h * s.hip);
+  const kneeX = Math.round(hipX + side * s.dx);
+  const kneeY = Math.round(hipY + s.dy);
+  const footX = Math.round(kneeX + side * s.fx);
+  const footY = Math.round(Math.min(ground, ground - (s.lift ?? 0)));
+  const m = alphaMask(cell);
+  return limb3(cell, m, [[hipX, hipY], [kneeX, kneeY]], 3)
+    + limb3(cell, alphaMask(cell), [[kneeX, kneeY], [footX, footY]], 2);
+}
+
 
 // ══ Pipeline ═══════════════════════════════════════════════════════════════
 function fixType(type) {
@@ -405,7 +605,7 @@ function fixType(type) {
       if (type === "bat") {
         info = row === 1 ? batSideWing(cell) : batToneSeparation(cell);
       } else {
-        info = row === 1 ? spiderSideLegs(cell) : spiderFillLegs(cell);
+        info = row === 1 ? spiderSideVariant(cell, col) : spiderFillLegs(cell, col);
       }
       writeCell(img, row, col, cell);
       rows.push({ row, col, ...info });
@@ -468,6 +668,53 @@ function fixType(type) {
     })),
     rows,
   };
+}
+
+
+// ── Suchlauf: alle Bein-Varianten in EINEM Lauf rendern und messen ─────────
+if (has("variants")) {
+  const basePath = arg("baseline", resolve(SCRATCH, "base/spider.png"));
+  const baseBuf = readFileSync(basePath);
+  const outDir = resolve(SCRATCH, "sweep");
+  mkdirSync(outDir, { recursive: true });
+  const res = {};
+  for (const v of LEG_VARIANTS) {
+    const img = decodePng(Buffer.from(baseBuf));
+    for (let col = 0; col < 4; col++) {
+      const cell = readCell(img, 1, col);
+      if (v.erase) eraseOldLimbs(cell);
+      if (v.detach) {
+        spiderSideLegsDetached(cell, col, v);
+      } else {
+        spiderSideLegs(cell, col, v);
+      }
+      writeCell(img, 1, col, cell);
+    }
+    for (let col = 0; col < 4; col++) {
+      const src = readCell(img, 1, col);
+      const dst = new Uint8ClampedArray(CELL * CELL * 4);
+      for (let y = 0; y < CELL; y++) {
+        for (let x = 0; x < CELL; x++) {
+          const si = (y * CELL + x) * 4;
+          const di = (y * CELL + (CELL - 1 - x)) * 4;
+          dst.set(src.subarray(si, si + 4), di);
+        }
+      }
+      writeCell(img, 3, col, dst);
+    }
+    const m = typeMetrics(img);
+    const rows = {};
+    for (const c of m.cells) {
+      if (c.empty) continue;
+      rows[`${c.row}/${c.col}`] = { ext: c.extremities, asp: c.bbox.aspect, med: c.luma.median };
+    }
+    const sideExt = Object.entries(rows).filter(([k]) => k.startsWith("1/")).map(([, c]) => c.ext);
+    res[v.name] = { sideExt, minSideExt: Math.min(...sideExt), atlas: m.atlas, cells: rows };
+    writeFileSync(resolve(outDir, `${v.name}.png`), encodePngRgba(img.width, img.height, img.rgba));
+  }
+  writeFileSync(resolve(outDir, "variants.json"), JSON.stringify(res, null, 1));
+  console.log(JSON.stringify(Object.fromEntries(Object.entries(res).map(([k, v]) => [k, { sideExt: v.sideExt, minSideExt: v.minSideExt, atlas: v.atlas }])), null, 1));
+  process.exit(0);
 }
 
 const types = (arg("type", "both") === "both" ? ["bat", "spider"] : [arg("type", "bat")]);

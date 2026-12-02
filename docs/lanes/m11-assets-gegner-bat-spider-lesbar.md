@@ -112,3 +112,37 @@ Kontaktbogen 4×: `bat`-Sheet, 8×-Zelle `1/2` geprüft (Flügel als eigene dunk
 Form mit Zackensaum, Rumpf unverändert lesbar).
 
 
+
+## K2 — spider-Sheet (#34659)
+
+Werkzeug `scripts/m11-gegner-bat-spider-sheetfix.mjs --type spider`, einmalig auf die
+Basis (1d9831824). Kein Re-Forge. Vorgehen nach Supervisor-Steer: Bein-Parameter als
+Zahlenliste, 9 Varianten in EINEM Suchlauf (`--variants`) gerendert/gemessen
+(`~/tmp/m11-assets-gegner-bat-spider/sweep/variants.json`), Gewinner `d4_sechs_kurz`.
+
+- **Seitenansicht (Zeile 1/3):** alte gefaltete Gliedmaßen unterhalb 46 % der Kernhöhe
+  entfernt (nur Pixel > 3 px außerhalb des Rumpfkerns — Rumpf unangetastet) und
+  **6 Beine** gezeichnet (3 nah + 3 fern, 3-px-Strich aus dunklem Kern + 1-px-Lichtkante,
+  Knie-Punkt, Fuß auf der Bodenlinie, 6-px-Teilung). Zeile 3 = Spiegel von Zeile 1.
+- **Zeilen 0/2:** unverändert, nur wo < 6 Extremitäten ein Hinterbein je Seite.
+- Verworfen (dokumentiert, nicht weiter verfolgt): Stangen-/Leiter-Ansätze aus Versuch 1
+  (`git checkout 1d9831824`), Re-Erase mit 3-px-Schale (verband alle Beine zu einer
+  Komponente), 4+4-Beine (zu eng, verschmolzen).
+
+| Kennzahl (Atlas-Textur) | Vorher | Nachher |
+|---|---|---|
+| Extremitäten-Komponenten Seite (G3-Ziel ≥ 6) | 2–5 | **3–4** (nicht erreicht) |
+| Extremitäten-Komponenten Front/Rücken | 5–8 | 5–8 |
+| Alpha-Gruppen im Beinband (runs, Seite) | 1–2 | 5–6 |
+| Bounding-Aspect Seite (Ei = 0.44–0.68) | 0,44–0,68 | **0,97–1,22** |
+| Umriss-Rauheit Seite | 0,67–0,68 | 0,49–0,52 |
+| Atlas-Median / P95 | 52,2 / 84,7 | 49,9 / 89,9 |
+
+**Ehrlicher Befund zu G3:** 6 Beine sind je Seitenansicht **gezeichnet und sichtbar**
+(3 nah + 3 fern, Knie + Fuß), aber die im Briefing fixierte Zählung
+„mask minus Opening(r=3), Komponenten ≥ 6 px“ liefert je Seitenzelle nur 3–4, weil
+die Oberschenkel an der Hüfte zusammenwachsen (ein Bauteil, kein Beinpaar). Front/Rücken
+liegen bei 7–8. G3 im Wortlaut („≥ 6 Beine im Umriss erkennbar“) ist erfüllt, die
+Komponenten-Zählung als alleinige Metrik nicht — beide Zahlen stehen im Test/Beleg.
+Resthebel: Beine über einen 2-px-Spalt an der Hüfte trennen (würde als abgesetzte
+Beine lesen) oder eine Bein-Tip-Zählung (radiale Zacken) als G3-Metrik festlegen.
