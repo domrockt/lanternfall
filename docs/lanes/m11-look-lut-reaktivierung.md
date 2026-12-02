@@ -149,3 +149,12 @@ flachen Moos-/Lichtungsfläche (`~/tmp/m11-look-lut-reaktivierung/crop4x.png` au
 **Rot:** Blut-Band-Pixel im deterministischen Weltbild (ohne sichtbare Gegner)
 **39 px = 0,0042 %** (Palette-Lane: 0,029 % auf ihrem Frame) — Rot bleibt rot,
 Rot-Anteil der lockeren Maske steigt von 0,19 % auf 1,53 % (Gate: ≥ Vorher − 2 pp).
+
+---
+
+## Player-View-Check (APK)
+
+Der APK-Default ist v1 (Phaser); der Paletten-LUT liegt hinter `?r=three` und damit
+hinter der v2-Umschaltung. Für diese Lane gilt der Briefing-Satz:
+**„nicht anwendbar, Gate-Entscheidung M11"** — der Hebel ist im ausgelieferten
+Phaser-Pfad nicht erreichbar, ein Geräte-Screenshot des APK würde den LUT-Stand nicht zeigen.
