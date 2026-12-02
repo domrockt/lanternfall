@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34963,
+  "next": 34969,
   "cards": [
     {
       "id": 1,
@@ -56831,6 +56831,72 @@
       "notes": [],
       "created": "2026-12-02T01:05:05Z",
       "updated": "2026-12-02T01:05:05Z"
+    },
+    {
+      "id": 34963,
+      "title": "m11-render3d-helligkeit-h5-rim-gerichtet K0: Probe-Kopie + VORHER-Messung + vorher-JSON",
+      "description": "Probe scripts/m11-helligkeit-h5-rim-probe.mjs aus h4-Probe (gleiche Kameras/Staende/Seeds). VORHER-Lauf + ~/games/.evidence JSON committen. Probe nach max 2 Edits einfrieren. Abnahme: Probe laeuft, 0 JS-Fehler, vorher-JSON vorhanden; Produktionscode in K0 unberuehrt.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T01:18:27Z",
+          "by": "build",
+          "text": "todo → doing: Lane-Start; Probe-Kopie aus h4 + VORHER-Lauf (Zeitbox 20 min)."
+        }
+      ],
+      "created": "2026-12-02T01:18:24Z",
+      "updated": "2026-12-02T01:18:27Z"
+    },
+    {
+      "id": 34964,
+      "title": "m11-render3d-helligkeit-h5-rim-gerichtet K1: Gerichteter Saum (warm Richtung Laterne, kalt Steel Schattenseite)",
+      "description": "billboards.ts: Saumfarbe richtungsabhaengig (Lichtseite ~#c8875a, Schattenseite Steel). Abnahme: Shader enthaelt Richtungsgewicht, Test pinnt Formel, build/tsc gruen; Messwert dEdge/Koerper-Ring in K4.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-02T01:18:24Z",
+      "updated": "2026-12-02T01:18:24Z"
+    },
+    {
+      "id": 34965,
+      "title": "m11-render3d-helligkeit-h5-rim-gerichtet K2: Saum-Entsaettigung + witchling-Grenze 1,02",
+      "description": "Cool-Fill ins Neutralgrau (kein Lila/Rosa bei treant/bat); BILLBOARD_CLASS_THRESHOLD_SPAN 0,12 -> 0,02 (witchling-Gate exakt 0). Abnahme: Test pinnt Span 0,02 + Steel-Farbe entsaettigt; keine Klassen-Albedo-Aenderung.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-02T01:18:24Z",
+      "updated": "2026-12-02T01:18:24Z"
+    },
+    {
+      "id": 34966,
+      "title": "m11-render3d-helligkeit-h5-rim-gerichtet K3: Belegbild Zielmassstab >=10 dunkle Gegner + helle Klasse vor/nach",
+      "description": "Frame mit >=10 dunklen Gegnern im Laternenkreis (Gegner 6-8 % Bildhoehe, Held 8-10 %) + Vorher/Nachher einer hellen Klasse (skeleton/wisp). Abnahme: PNG unter shots/abnahme/m11-helligkeit-h5-*, Gegnerzahl im Bild nachgezaehlt.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-02T01:18:24Z",
+      "updated": "2026-12-02T01:18:24Z"
+    },
+    {
+      "id": 34967,
+      "title": "m11-render3d-helligkeit-h5-rim-gerichtet K4: NACHHER 1280x720 + 2560x1600 + AD-Abnahme",
+      "description": "Nachher-Probe beide Aufloesungen (je eigener Prozess, timeout 240); Gates bodyMed<=ringMed+25 und <=110, innerStd, neue R1 (dEdge>=8 belichtet / Koerper-Ring>=8 unbelichtet >=80 %), helle Klassen bytegleich. AD >=4/5. Abnahme: JSON + AD-Urteil in Lane-Doku.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-02T01:18:24Z",
+      "updated": "2026-12-02T01:18:24Z"
+    },
+    {
+      "id": 34968,
+      "title": "m11-render3d-helligkeit-h5-rim-gerichtet K5: Doku + .lane-done",
+      "description": "Lane-Doku docs/lanes/m11-render3d-helligkeit-h5-rim-gerichtet.md mit Zahlen vorher/nachher, offene Punkte; .lane-done. Abnahme: build/tsc/test gruen, Board Karten review/done, Doku committed.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-02T01:18:24Z",
+      "updated": "2026-12-02T01:18:24Z"
     }
   ]
 }
