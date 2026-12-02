@@ -71,7 +71,18 @@ export interface GroundFxSet {
 export const GROUND_FX_SETS: Readonly<Record<string, GroundFxSet>> = {
   "frost-nova": { id: "frost-nova", frames: 7, hold: [1, 1, 1, 1, 1, 1, 1], fps: 20, worldRadiusPx: 60 },
   "flail-swing": { id: "flail-swing", frames: 4, hold: [1, 3, 1, 1], fps: 20, worldRadiusPx: 57 },
+  // K2: additives Funkenband derselben Sichel (nur F1 trägt Pixel, Rezept-Notiz
+  // „führende Kante boneLight + Funkenband flameBright additiv nur hier").
+  "flail-swing-light": { id: "flail-swing-light", frames: 4, hold: [1, 3, 1, 1], fps: 20, worldRadiusPx: 57 },
 };
+
+/** Darstellungs-Stil einer Decal-Ebene (Decal = Alpha-Test, Licht = additiv). */
+export interface GroundFxStyle {
+  /** true = additive Licht-Ebene (Styleguide §5 Ebene 3) statt Alpha-Test-Decals. */
+  readonly additive?: boolean;
+  /** renderOrder der Ebene (Default -10 = unter den Billboards). */
+  readonly renderOrder?: number;
+}
 
 /** Gesamtdauer eines Decal-Sets (s) — Summe der hold-Ticks / fps. */
 export function groundFxDurationS(set: GroundFxSet): number {
@@ -189,15 +200,18 @@ export class GroundFxLayer {
   private readonly mesh: THREE.Mesh;
   private readonly material: THREE.ShaderMaterial;
   private readonly atlas: GroundFxAtlas;
+  /** Additive Licht-Ebene (K2) statt Alpha-Test-Decall (K1). */
+  private readonly additive: boolean;
   /** Erster Atlas-Tile je Set-Id (Konstruktor-Zeit, kein Hot-Path-Scan). */
   private readonly tileBase: Record<string, number> = {};
   private time = 0;
   private cursor = 0;
   private textureReady = false;
 
-  constructor(atlas: GroundFxAtlas) {
+  constructor(atlas: GroundFxAtlas, style: GroundFxStyle = {}) {
     this.atlas = atlas;
-    this.group.name = "ground-fx";
+    this.additive = style.additive === true;
+    this.group.name = this.additive ? "ground-fx-light" : "ground-fx";
     for (const set of Object.values(GROUND_FX_SETS)) {
       this.tileBase[set.id] = atlas.tileOf(`${set.id}-f0`);
     }
@@ -255,17 +269,20 @@ export class GroundFxLayer {
       transparent: true,
       depthWrite: false,
       depthTest: true,
+      // Additive Licht-Ebene (K2) oder Alpha-Test-Decall (K1).
+      blending: this.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       // Alpha-Test + flache Lage: keine Sortierung nötig, kein Z-Fighting.
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
       side: THREE.DoubleSide,
     });
-    this.material.name = "ground-fx-material";
+    this.material.name = this.additive ? "ground-fx-light-material" : "ground-fx-material";
     this.mesh = new THREE.Mesh(geo, this.material);
-    this.mesh.name = "ground-fx";
-    // Vor den transparenten Billboards zeichnen (Gegner/Held liegen darüber).
-    this.mesh.renderOrder = -10;
+    this.mesh.name = this.additive ? "ground-fx-light" : "ground-fx";
+    // Vor den transparenten Billboards zeichnen (Gegner/Held liegen darüber);
+    // das Lichtband liegt eine Stufe über dem Decal, unter den Billboards.
+    this.mesh.renderOrder = style.renderOrder ?? -10;
     this.mesh.frustumCulled = false;
     this.group.add(this.mesh);
   }
@@ -356,7 +373,9 @@ void main() {
     this.frameData[s * 2] = 0;
     this.frameData[s * 2 + 1] = 0;
     this.alphaData[s] = 0;
-    this.metrics.kind = req.set.id === "frost-nova" ? 1 : req.set.id === "flail-swing" ? 2 : 0;
+    this.metrics.kind = req.set.id === "frost-nova" ? 1
+      : req.set.id === "flail-swing" ? 2
+      : req.set.id === "flail-swing-light" ? 3 : 0;
     this.metrics.radiusPx = +groundFxVisibleRadiusPx(req.halfExtentM, req.set.worldRadiusPx).toFixed(2);
     this.metrics.frame = 0;
     return true;

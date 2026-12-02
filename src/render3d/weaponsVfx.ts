@@ -434,10 +434,20 @@ export interface WeaponVfxSpriteSet {
 export interface WeaponVfxGroundSpec {
   readonly set: GroundFxSet;
   readonly kick: boolean;
+  /**
+   * Additive Licht-Ebene (Styleguide §5 Ebene 3): eigenes Flipbook, das parallel
+   * zum Decal in der additiven Quad-Gruppe läuft (`*-light-*`, Briefing K2).
+   * Frost hat KEIN Licht (Rezept-Notiz: „KEIN additives Element, kein Licht").
+   */
+  readonly light?: GroundFxSet;
 }
 
 export const WEAPON_VFX_GROUND: Readonly<Record<string, WeaponVfxGroundSpec>> = {
   frost: { set: GROUND_FX_SETS["frost-nova"], kick: false },
+  // K2: die Sichel ist +x-orientiert (Bogen −110…+100°) und liegt als
+  // Bodensichel in Blickrichtung (Rotation kommt aus dem Mündungsversatz in
+  // fx.ts.spawnGroundWeaponFx); Funkenband flameBright nur in F1 (Licht-Ebene).
+  flail: { set: GROUND_FX_SETS["flail-swing"], kick: true, light: GROUND_FX_SETS["flail-swing-light"] },
 };
 
 /** Stufen-Radius (px) aus dem SSOT `src/data/weapons.ts`; 0 = keine Daten. */
@@ -483,7 +493,7 @@ export function weaponVfxGroundLookup(id: string, radiusPx: number): { radiusPx:
 export const WEAPON_VFX_SPRITES: Readonly<Record<string, WeaponVfxSpriteSet>> = {
   // Waffen ×6 (Haupt-Sprite je Schuss; einschlag-Arten bleiben ungebunden):
   ember: { base: "ember-projektil", frames: 4 },
-  flail: { base: "flail-kugel", frames: 1 },
+  flail: { base: "flail-swing", frames: 4 },
   frost: { base: "frost-nova", frames: 7 },
   thorn: { base: "thorn-projektil", frames: 1 },
   storm: { base: "storm-blitz", frames: 4 },
@@ -497,10 +507,20 @@ export const WEAPON_VFX_SPRITES: Readonly<Record<string, WeaponVfxSpriteSet>> = 
   soul_beacon: { base: "soul-beacon-seele", frames: 6 },
 };
 
+/**
+ * Zusatz-Sprite-Sets im FX-Atlas, die zu KEINER Waffen-Signatur gehören
+ * (K2 dieser Lane: additives Funkenband des Kettenflegels). Getrennt von
+ * `WEAPON_VFX_SPRITES`, damit der 12-Signaturen-Vertrag (Pläne, Tests) stabil
+ * bleibt; die Tiles hängen hinten an der Waffen-/Evo-Tabelle.
+ */
+export const FX_EXTRA_SPRITE_SETS: readonly WeaponVfxSpriteSet[] = [
+  { base: "flail-swing-light", frames: 4 },
+];
+
 /** Anzahl gebundener Flipbook-Frames gesamt (Atlas-Belegung, Test/Probe). */
-export const WEAPON_VFX_SPRITE_FRAMES_TOTAL = Object.values(WEAPON_VFX_SPRITES).reduce(
-  (sum, s) => sum + s.frames, 0,
-);
+export const WEAPON_VFX_SPRITE_FRAMES_TOTAL =
+  Object.values(WEAPON_VFX_SPRITES).reduce((sum, s) => sum + s.frames, 0)
+  + FX_EXTRA_SPRITE_SETS.reduce((sum, s) => sum + s.frames, 0);
 
 /** Sprite-Set-Zugriff mit `null`-Default (Konstruktor-Zeit, kein Hot-Path). */
 export function weaponVfxSpriteSet(id: string): WeaponVfxSpriteSet | null {

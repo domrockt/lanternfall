@@ -966,6 +966,7 @@ export const FX_NON_ATLAS_SOURCES = Object.freeze({
   "frost-nova-ring-f5": "abgeloester Frost-Sticker (ersetzt durch frost-nova-f5 im Atlas)",
   "frost-nova-ring-f6": "abgeloester Frost-Sticker (ersetzt durch frost-nova-f6 im Atlas)",
   "frost-nova-ring-f7": "abgeloester Frost-Sticker (kein Nachfolger: neues Set hat 7 Frames)",
+  "flail-kugel-f0": "abgeloester Flegel-Kugel-Glow (ersetzt durch flail-swing-f0..3 im Atlas)",
   "flail-schwung-f0": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",
   "flail-schwung-f1": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",
   "flail-schwung-f2": "Schwung-Flipbook der Waffe (Satelliten-/Zweit-Art, kein Atlas-Tile)",

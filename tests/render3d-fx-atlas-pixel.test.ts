@@ -129,6 +129,20 @@ const BEFORE_BBOX: Readonly<Record<string, readonly [number, number, number, num
 
 const NAMES = Object.keys(BEFORE_BBOX).sort();
 
+/**
+ * Zusatz-Frames der Boden-Decal-Bindung (Lane m11-render3d-vfx-bind-frost-
+ * flegel, #34635/#34636): frost-nova (7), flail-swing (4) und das additive
+ * Funkenband flail-swing-light (4). Sie sind Teil des FX-Atlas (loadFxSpriteAtlas
+ * lädt sie wie die Waffen-Sprites), aber NICHT Teil des eingefrorenen
+ * 84er-Rebake-Vertrags oben — der bleibt unverändert gültig.
+ */
+const BIND_EXTRA: readonly string[] = [
+  "frost-nova-f0", "frost-nova-f1", "frost-nova-f2", "frost-nova-f3",
+  "frost-nova-f4", "frost-nova-f5", "frost-nova-f6",
+  "flail-swing-f0", "flail-swing-f1", "flail-swing-f2", "flail-swing-f3",
+  "flail-swing-light-f0", "flail-swing-light-f1", "flail-swing-light-f2", "flail-swing-light-f3",
+];
+
 /** Minimaler PNG-Decoder für RGBA8 non-interlaced (Format der FX-Sprites). */
 function decodePng(path: string): { w: number; h: number; rgba: Uint8Array } {
   const d = readFileSync(path);
@@ -230,9 +244,14 @@ function stats(rgba: Uint8Array, w: number, h: number): SpriteStats {
   };
 }
 
-describe("m11-fx-atlas-pixel — 84 FX-Sprites spielgerecht gerastert", () => {  it("genau die 84 Vertrags-Dateien liegen vor (keine gelöscht/umbenannt/neu)", () => {
+describe("m11-fx-atlas-pixel — 84 FX-Sprites spielgerecht gerastert", () => {  it("genau die Vertrags-Dateien liegen vor (keine gelöscht/umbenannt/neu)", () => {
     const onDisk = readdirSync(DIR).filter((f: string) => f.endsWith(".png")).sort();
-    expect(onDisk).toEqual(NAMES.map((n) => `${n}.png`));
+    // Vertragsänderung 2026-12-02 (Lane m11-render3d-vfx-bind-frost-flegel,
+    // #34635/#34636, Auftrag Dom/Claude): Frostnova und Kettenflegel bekommen
+    // gebackene Rezept-Sets (Boden-Decals). Deren Frames liegen zusätzlich in
+    // public/v2/fx und werden EXPLIZIT aufgelistet — kein stilles „alles
+    // erlaubt": die Gleichheit der Liste bleibt scharf.
+    expect(onDisk).toEqual([...NAMES, ...BIND_EXTRA].sort().map((n) => `${n}.png`));
     expect(NAMES).toHaveLength(84);
   });
 

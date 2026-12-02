@@ -65,7 +65,7 @@ import { SIM_EVENT, SIM_WEAPON_ID, SIM_WEAPON_ID_BY_ID, type SimEvent, type SimE
 import { chestGlowPhase } from "../sim/systems-chest";
 import { heightNearest } from "./worldfield";
 import { GroundFxLayer, GROUND_FX_ANCHOR_MAX_M, GROUND_FX_BACKSWING_DELAY_S, groundFxHalfExtentM } from "./groundFx";
-import type { WeaponVfxPlan } from "./weaponsVfx";
+import type { WeaponVfxPlan, WeaponVfxSpriteSet } from "./weaponsVfx";
 import {
   WEAPON_FX_KIND,
   WEAPON_VFX_SPRITES,
@@ -75,6 +75,7 @@ import {
   weaponVfxGroundLookup,
   weaponVfxKuehlChroma,
   weaponVfxSpriteModColor,
+  FX_EXTRA_SPRITE_SETS,
 } from "./weaponsVfx";
 
 /**
@@ -258,6 +259,15 @@ export function fxSpriteTiles(): readonly FxSpriteTileRef[] {
   const out: FxSpriteTileRef[] = [];
   let tile = 0;
   for (const set of Object.values(WEAPON_VFX_SPRITES)) {
+    for (let f = 0; f < set.frames; f++) {
+      out.push({ name: `${set.base}-f${f}`, tile: tile++ });
+    }
+  }
+  // Zusatz-Sets ohne Waffen-Signatur (K2 dieser Lane): die additive Licht-Ebene
+  // des Flegels (`flail-swing-light-f0..3`) liegt im selben Atlas, ist aber
+  // kein Waffen-Plan — eigene Liste, damit `WEAPON_VFX_SPRITES` (= 12 Signa-
+  // turen, Test-Pin) unverändert bleibt.
+  for (const set of FX_EXTRA_SPRITE_SETS) {
     for (let f = 0; f < set.frames; f++) {
       out.push({ name: `${set.base}-f${f}`, tile: tile++ });
     }
@@ -741,6 +751,8 @@ export interface FxMetrics {
    * Radius in px (Gate gegen den Hitbox-SSOT) und Frame-Index.
    */
   groundLive: number;
+  /** Lebende Slots der additiven Licht-Ebene (K2). */
+  groundLightLive: number;
   groundDropped: number;
   groundKind: number;
   groundRadiusPx: number;
@@ -1228,6 +1240,7 @@ export class FxLayer implements SimEventHandler {
     capSkippedQuads: 0,
     capSkippedRings: 0,
     groundLive: 0,
+    groundLightLive: 0,
     groundDropped: 0,
     groundKind: 0,
     groundRadiusPx: 0,
@@ -1248,6 +1261,17 @@ export class FxLayer implements SimEventHandler {
     cols: FX_SPRITE_ATLAS_TILES,
     rows: FX_SPRITE_ATLAS_ROWS,
   });
+  /**
+   * Additive Licht-Ebene der Bodendecals (K2): gleiches Atlas-/Gitter-Muster,
+   * eigene Slots, `AdditiveBlending` und renderOrder eine Stufe über dem Decal
+   * (Styleguide §5 Ebene 3). Zweiter Draw-Call — Budget „+≤2" ist damit
+   * ausgeschöpft (Decal + Licht).
+   */
+  readonly groundLight = new GroundFxLayer({
+    tileOf: (name) => FX_SPRITE_TILE_BY_NAME.get(name) ?? -1,
+    cols: FX_SPRITE_ATLAS_TILES,
+    rows: FX_SPRITE_ATLAS_ROWS,
+  }, { additive: true, renderOrder: -9 });
 
   private readonly ring: SimEventRing;
   private readonly levelUpAnchor: { x: number; z: number } | null;
@@ -1299,7 +1323,7 @@ export class FxLayer implements SimEventHandler {
     this.quadMesh = buildQuadMesh(FX_QUAD_CAPACITY);
     this.ringMesh = buildRingMesh(FX_RING_CAPACITY);
     this.spriteAtlas = loadFxSpriteAtlas();
-    this.group.add(this.quadMesh.mesh, this.ringMesh.mesh, this.ground.group);
+    this.group.add(this.quadMesh.mesh, this.ringMesh.mesh, this.ground.group, this.groundLight.group);
     scene.add(this.group);
     const quads: FxQuadSlot[] = new Array(FX_QUAD_CAPACITY);
     for (let i = 0; i < FX_QUAD_CAPACITY; i++) {
@@ -1528,6 +1552,20 @@ export class FxLayer implements SimEventHandler {
         mirror: true, delayS: GROUND_FX_BACKSWING_DELAY_S,
       });
     }
+    // Additive Licht-Ebene (K2): gleiches Flipbook-Timing, gleiche Lage/Rotation,
+    // eigener Draw-Call (Funkenband flameBright, Styleguide §5 Ebene 3).
+    if (spec.light) {
+      const lightHalf = groundFxHalfExtentM(spec.light.worldRadiusPx, look.radiusPx);
+      this.groundLight.spawn({
+        x: cx, z: cz, halfExtentM: lightHalf, rotationRad: rot, set: spec.light, kick: spec.kick,
+      });
+      if (look.backswing) {
+        this.groundLight.spawn({
+          x: cx, z: cz, halfExtentM: lightHalf, rotationRad: rot, set: spec.light,
+          mirror: true, delayS: GROUND_FX_BACKSWING_DELAY_S,
+        });
+      }
+    }
   }
 
   /** Quad-Slot befüllen (Hilfsmethode, auch nur aus onSimEvent). */
@@ -1649,14 +1687,17 @@ export class FxLayer implements SimEventHandler {
       this.spriteReady = true;
       // Boden-Decals hängen am selben Atlas (K1): erst jetzt rendern.
       this.ground.setAtlasTexture(this.spriteAtlas.texture);
+      this.groundLight.setAtlasTexture(this.spriteAtlas.texture);
     }
 
     this.updateQuads(dt);
     this.updateRings(dt);
-    // Boden-Decals (K1): eigener Draw-Call, eigene Zeitachse (hold-Ticks).
+    // Boden-Decals (K1/K2): eigener Draw-Call, eigene Zeitachse (hold-Ticks).
     this.ground.update(dt);
+    this.groundLight.update(dt);
     this.metrics.groundLive = this.ground.metrics.live;
-    this.metrics.groundDropped = this.ground.metrics.dropped;
+    this.metrics.groundLightLive = this.groundLight.metrics.live;
+    this.metrics.groundDropped = this.ground.metrics.dropped + this.groundLight.metrics.dropped;
     this.metrics.groundKind = this.ground.metrics.kind;
     this.metrics.groundRadiusPx = this.ground.metrics.radiusPx;
     this.metrics.groundFrame = this.ground.metrics.frame;
