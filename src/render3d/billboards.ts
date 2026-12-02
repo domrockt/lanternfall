@@ -206,6 +206,41 @@ export const BILLBOARD_RIM_EDGE_M = 0.6;
 export const BILLBOARD_RIM_STRENGTH = 0.12;
 /** Kühle Rim-Farbe (paleMist-Mond, PAL 9 — nur gelesen aus lights.ts). */
 export const BILLBOARD_RIM_COLOR: Readonly<[number, number, number]> = [0.55, 0.68, 1.0];
+
+// ── Gerichteter Saum (Lane m11-render3d-helligkeit-h5-rim-gerichtet, K1/K2) ──
+// AD-Runde 2 (PASS 4/5) hat drei Saum-Abzüge hinterlassen: (a) der Saum ist
+// rundum gleich hell (auch Schattenseite), (b) im Laternenkreis nimmt der Körper
+// kein warmes Licht an, (c) der Cool-Fill wird bei treant/bat lila-rosa.
+// K1: der Saum bekommt eine RICHTUNG. Die Laternenrichtung ist bereits als
+// uLantern-Uniform vorhanden; sie wird über die Kamera-Rechts-Achse
+// (viewMatrix[0], drei.js-Builtin) in die Sprite-X-Achse projiziert und mit der
+// Alpha-Bevel-Normale n.xy der Kante verglichen. Lichtseite warm ~#c8875a,
+// Schattenseite kalter Steel-Saum. Der Warm-Anteil klingt ausserhalb des
+// Laternenkreises aus (kein Warm-Saum im Mondlicht).
+/** Warmer Saum auf der Lichtseite: #c8875a (200/135/90 sRGB) → linear. */
+export const BILLBOARD_RIM_WARM_COLOR: Readonly<[number, number, number]> = [0.586, 0.247, 0.101];
+/** Abstand (m) ausserhalb des Laternenkreises, über den der Warm-Anteil des
+ *  Saums auf 0 ausklingt (kalter Saum bleibt). */
+export const BILLBOARD_RIM_WARM_FADE_M = 1.2;
+
+/**
+ * Rein (Test K1): Gewicht des warmen Saums 0..1 aus der Bevel-Normalen der
+ * Kante (sprite-x/y) und der Laternenrichtung in Sprite-Achsen
+ * (`lightX` = horizontale Laternenrichtung · Kamera-Rechts, `lightY` = Höhe).
+ * 0 = Schattenseite (Steel), 1 = klar beleuchtete Kante. `near` = 1 innerhalb
+ * des Laternenkreises, 0 nach dem Fade → ausserhalb exakt 0.
+ */
+export function billboardRimWarmWeight(
+  nx: number, ny: number, lightX: number, lightY: number, near: number,
+): number {
+  const len = Math.hypot(lightX, lightY);
+  if (!(len > 1e-6)) return 0;
+  const dot = (nx * lightX + ny * lightY) / len;
+  const side = Math.min(1, Math.max(0, dot * 0.5 + 0.5));
+  const t = Math.min(1, Math.max(0, (side - 0.45) / 0.4));
+  const sm = t * t * (3 - 2 * t);
+  return sm * Math.min(1, Math.max(0, near));
+}
 /** Toon-Stufen (§6.2, hart gepinnt — Test-K3). */
 export const BILLBOARD_TOON_STEPS = 3;
 
@@ -1217,9 +1252,26 @@ void main() {
   // luma-gekoppelt statt rimF-gekoppelt — greift auch IM Laternenkreis, wo der
   // Rim oben exakt 0 ist. 1-2 Texel; ab lfBaseLuma >= HI exakt 0 (helle Klassen),
   // im Uebergang nur ein abklingender 1-Texel-Ring (AD-R2: +1,1 Luma im Mittel).
+  // Gerichteter Saum (diese Lane K1): Lichtseite warm ~#c8875a, Schattenseite
+  // kalter Steel-Saum. Laternenrichtung horizontal auf die Kamera-Rechts-Achse
+  // projiziert (viewMatrix[0] = Welt-Rechts; Sprite-x = Kamera-Rechts), Höhe aus
+  // d.y. Bevel-Normale n.xy = Sprite-Achse. Ausserhalb des Laternenkreises klingt
+  // der Warm-Anteil aus (near), es bleibt der Steel-Saum.
+  vec2 lfDirH = d.xz / max(length(d.xz), 1e-4);
+  vec3 lfCamRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+  float lfLightX = dot(lfDirH, lfCamRight.xz);
+  float lfLightY = clamp(d.y / max(length(d), 1e-3), -0.5, 0.5);
+  float lfSide = clamp(dot(n.xy, normalize(vec2(lfLightX, lfLightY) + vec2(1e-5))) * 0.5 + 0.5, 0.0, 1.0);
+  float lfWarmT = clamp((lfSide - 0.45) / 0.40, 0.0, 1.0);
+  float lfWarmW = (lfWarmT * lfWarmT * (3.0 - 2.0 * lfWarmT))
+    * (1.0 - smoothstep(${BILLBOARD_LANTERN_RADIUS}, ${(BILLBOARD_LANTERN_RADIUS + BILLBOARD_RIM_WARM_FADE_M).toFixed(2)}, distH));
+  vec3 lfRimCol = mix(
+    vec3(${BILLBOARD_RIM_COLOR.map((v) => v.toFixed(3)).join(", ")}),
+    vec3(${BILLBOARD_RIM_WARM_COLOR.map((v) => v.toFixed(3)).join(", ")}),
+    lfWarmW);
   float lfDarkEdge = 1.0 - smoothstep(${BILLBOARD_DARK_EDGE_LUMA_LO.toFixed(3)}, ${BILLBOARD_DARK_EDGE_LUMA_HI.toFixed(3)}, lfBaseLuma);
   col += lfDarkEdge * max(isEdge, ${BILLBOARD_DARK_EDGE_RING2.toFixed(2)} * isEdge2)
-    * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_DARK_EDGE_STRENGTH.toFixed(3)};
+    * lfRimCol * ${BILLBOARD_DARK_EDGE_STRENGTH.toFixed(3)};
 
   // Türkis Licht-Pools (diese Lane K2): dieselben Pool-Uniforms wie der
   // Terrain-Pool (lights.ts WISP_GLSL/PILZ_GLSL — referenzgeteilt über
