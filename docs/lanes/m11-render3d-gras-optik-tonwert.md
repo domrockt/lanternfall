@@ -96,6 +96,10 @@ Nur Fragment-Shader (kein Draw-Call, kein zweites Material):
 **Gate:** Luma-Differenz **12,1–12,6 ≥ 6** ✅ (Vorgaenger 7,1–7,6). green
 10,4–10,5 %, calls 35, Tris −0,05 %.
 
+**Zweite Quelle fuer „warm innen / kuehl aussen"** (RGB-Mittel, gruene Pixel,
+base-r1 → k3-r1): Rot-Blau-Abstand innen 13,7 → **14,4**, aussen 6,4 → **0,4** —
+die Trennung warm/kuehl waechst von 7,3 auf **14,0**.
+
 ---
 
 ## K3 — Wind/Hoehe je Cluster (#34920, Commit 9c34aac59)
@@ -146,7 +150,7 @@ Laternen-Diff 13,3 / 10,1 / 6,1.
 
 | Tor | Soll | Ist | Urteil |
 |---|---|---|---|
-| green_pct | 10–14 %, nicht unter K0 (11,6) | 10,5–10,8 (K1–K3), Azimut 9,9/10,8/12,2 | **PASS mit Rand** — ein Lauf 9,9 (Rauschen: gleicher Build 2× 10,5–10,6); 5 von 6 Laeufen ≥ 10 |
+| green_pct | 10–14 %, nicht unter K0 (11,6) | 10,5–10,8 (K1–K3), Azimut 9,9/10,8/12,2 | **TEIL-PASS** — Korridor 10–14 in 5 von 6 Laeufen, aber unter K0 und ein Lauf 9,9 |
 | edge_pct | ≥ 5,5 % | 6,4–8,2 % | **PASS** |
 | value_steps | ≥ 5 | Crop 7–8 | **PASS** (Befund: Kennwert bei 640 gesaettigt, s. K1) |
 | Luma-Gradient Laterne/Aussen | ≥ 6 | 12,1–12,6 (base 7,1–7,6) | **PASS** |
@@ -156,7 +160,48 @@ Laternen-Diff 13,3 / 10,1 / 6,1.
 | JS-Fehler | 0 | 0 (alle Laeufe) | **PASS** |
 | build / tsc / Tests | gruen | build rc=0, tsc rc=0, 6227/6228 (1 skipped) | **PASS** |
 | Pixel-Diff ausserhalb Graszone | ≤ 0,5 % | **nicht messbar** (s. u.) | Ersatzbeleg |
-| art-director 3 Azimut-Crops | ≥ 3,8/5 | s. AD-Abschnitt | s. u. |
+| art-director 3 Azimut-Crops | ≥ 3,8/5 | **3,7/5 — Teil-PASS (Gate verfehlt)** | **Teil-PASS**, s. AD-Abschnitt |
+
+---
+
+## AD-Abnahme (art-director, R1, 3 Azimut-Crops)
+
+**Gesamt 3,7/5 — Teil-PASS, Gate 3,8 verfehlt.** (Wie im Briefing vorgesehen bei
+3,5–3,7 ehrlich als Teil-PASS dokumentiert, nicht schoengerechnet.) Geprueft wurden
+die drei 3×-Crops + Zusatzzoom, VORHER-Crop, gestapelter Vergleich, voller Frame,
+ZIELBILD und Lookdev-`stage6` (Skill `scene-review-vs-target`).
+
+| Crop | Note | Kern |
+|---|---|---|
+| p0 Anker | 3,7 | Horste lesen erstmals als Gras (dunkler Fuss, 4 Werte, spitze Silhouette); hellste Horste am Poolrand bleiben Limette |
+| p1 Flaechenblick | 3,6 | gleich grosse, gleichmaessig gesetzte Horste = Punktmuster; warme Antwort am schwaechsten (nur ueber Luma) |
+| p2 Top-Down | 3,7 | bester Azimut: Horste links vom Helden oliv/warm; Laternen-Diff hier nur 6,1 |
+
+**Von 3,5 auf 3,7:** der „flache Teppich" ist auf Cluster-Ebene behoben (dunkler
+Fuss), die zwei Farb-Klagen („zu hell/kuehl", „Pool nicht warm") nur halb —
+die Laterne wirkt als Helligkeit, nicht als warme Farbe.
+
+**Verworfener Zwischenversuch (dokumentiert, nicht schoengerechnet):** AD-Hebel
+„Gain 2,1 → 1,4–1,5 + Amber-Tint aufs obere Band" wurde gebaut und gemessen:
+`GRASS_LANTERN_GAIN 1,5`, Amber-Mix 0,35 auf `k > 0,45`. Ergebnis (Probe k2b-r1):
+Crop-green **6,7 %** (Amber-Tips fallen aus der Gruen-Klassifikation), Laternen-
+Luma-Diff **1,9** — **beide Abnahmetore gerissen**. Der Versuch wurde revertiert
+(Code = K3-Stand); Belege: `~/games/.evidence/m11-render3d-gras-optik-tonwert/
+m11-gras-optik-k2b-summary.json`. Lehre: warmer Farbton an der Spitze und die
+Tore `green_pct ≥ 10` (absolute Gruenschwelle) + `Luma-Diff ≥ 6` beissen sich;
+der naechste Versuch muss den Warmton messbar machen, ohne die Gruen-Maske zu
+verlassen (z. B. nur Grundton-Hue Richtung 28/29, Spitzen unveraendert).
+
+**Resthebel (AD, als Folgekarte #34922 in backlog):**
+1. Warmton statt Helligkeit (Gain runter, Hue der Spitze Richtung `PAL[19]/[20]`)
+   — mit R/B-Quotient auf beleuchtetem Gras gemessen, nicht Luma.
+2. Wiederhol-Muster: 8/m², clump 4–16 → Punktmuster; grobe 4–8-m-Dichtemaske
+   (0,4–1,0) + 2–3 Silhouetten-Archetypen.
+3. Fussform: `GRASS_FOOT_DARK 0,68` bei `k < 0,14` ergibt im 9×-Zoom flache dunkle
+   Balken (p1 Mitte) — Fuss nach unten 1 px breiter, keine horizontale Abschlussreihe.
+4. Laternen-Metrik sampelt Gras 60–150 px (eher Aussenband) und misst nur Luma,
+   nicht den Farbton (auch fuer p2: Diff 6,1).
+5. Sway (0,55–1,45) ist nur per Code/Test belegt, kein Frame-Beleg (GIF fehlt).
 
 **Pixel-Diff ausserhalb der Graszone — Befund:** Cross-Run nicht attribuierbar.
 Zwei Laeufe desselben Builds unterscheiden sich durch die laufende Sim bereits um
@@ -166,12 +211,18 @@ nur `src/render3d/grass.ts` geaendert, Draw-Calls/Tris identisch, Post-Pfad
 (`post.ts`) unberuehrt.
 
 **Offene Punkte:**
-1. `green_pct` liegt nach der Abdunklung ~1 pp unter K0 (10,5 vs 11,6). Das ist
+1. **AD-Gate verfehlt (3,7 statt 3,8)** — Teil-PASS, Resthebel in #34922. Die
+   zwei Farb-Klagen des AD sind nur halb geloest; der „Teppich" ist auf
+   Cluster-Ebene weg.
+2. `green_pct` liegt nach der Abdunklung ~1 pp unter K0 (10,5 vs 11,6), und ein
+   Azimut-Lauf (p0) misst **9,9** — damit ist das Briefing-Tor „nicht unter K0
+   (11,6)" **nicht** erfuellt und der Korridor 10–14 in 5 von 6 Laeufen. Das ist
    teils Klassifikations-Artefakt (absolute Schwelle `g > r+8` faellt bei dunklen
    Halmen aus), teils echte Abdunklung. Wenn das naechste AD-Urteil „zu dunkel"
    sagt, ist der Hebel `GRASS_TONE_MIN` (0,85) bzw. `GRASS_FOOT_DARK` (0,68).
-2. `value_steps` ist bei 640×360 als Tor gesaettigt (Baseline 8) — fuer weitere
+3. `value_steps` ist bei 640×360 als Tor gesaettigt (Baseline 8) — fuer weitere
    Tonwert-Arbeit ein Crop-/Histogramm-Mass (p10/p90, dark-Anteil) verwenden.
-3. Messwerkzeug `scripts/m11-gras-optik-probe.mjs` ist vom Supervisor eingefroren
+4. Messwerkzeug `scripts/m11-gras-optik-probe.mjs` ist vom Supervisor eingefroren
    (6 Edits); es misst Laternen-Gradient und Crop-Spreizung, aber keinen
-   In-Run-A/B-Pixeldiff (Gras an/aus am selben Frame).
+   In-Run-A/B-Pixeldiff (Gras an/aus am selben Frame) und keinen Farbton (R/B)
+   auf beleuchtetem Gras.

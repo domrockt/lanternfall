@@ -1,0 +1,16 @@
+Lane m11-render3d-gras-optik-tonwert — Gras-Optik (Tonwert, Lichtantwort, Wind/Hoehe)
+Karten #34917-#34921 done, Folge #34922 backlog. Commits: d4d036edd (K0), 9191c7302 (K1),
+8ec960582 (K2), 9c34aac59 (K3), 9b38f1a55 (K4 Teil 1) + K4-Abschluss (Test+Doku+Abnahme). Nur src/render3d/grass.ts geaendert.
+
+Messung 640x360 Default-Pfad (Probe scripts/m11-gras-optik-probe.mjs, Mesa Intel RPL-S, 0 JS-Fehler):
+- K0 Baseline: green 11,6-11,7 %, edge 7,9-8,0 %, luma 55,5, steps 6-7; 1280-Kreuzcheck green 12,2 /
+  edge 7,6 = Vorgaenger reproduziert.
+- K1 Tonwert: aTone je Instanz (Hash) + 5. dunkle Fuss-Stufe + tiefere Rampen -> green 10,5-10,8,
+  Crop-steps 8, dark-Anteil 25->28 %.
+- K2 Laterne: innen x2,1 + warm (1,22/1,02/0,74), aussen kuehl (0,86/0,94/1,05) -> Luma-Diff
+  Laternenzone/Aussen 12,1-12,6 (vorher 7,1-7,6); R-B-Trennung 7,3 -> 14,0.
+- K3 Wind/Hoehe: aSway 0,55-1,45 + Hoehenfaktor 0,90-1,10 -> Draw-Calls 35,1 (base 35,0), Tris +-0 %.
+- K4: fpsMin 59-60 @640x360 (flock), build + 6227/6228 Tests gruen (10 neue Tests).
+- AD: 3,7/5 auf 3 Azimut-Crops = Teil-PASS (Gate 3,8 verfehlt; Amber-Spitzen-Versuch riss
+  green_pct 6,7 / Luma-Diff 1,9 -> revertiert, als Lehre dokumentiert).
+Offen: green_pct ~1 pp unter K0 (p0-Lauf 9,9 %), Warmton/Muster -> #34922.

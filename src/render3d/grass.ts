@@ -97,7 +97,7 @@ export function grassRng(seed: number): () => number {
 export const GRASS_TONE_MIN = 0.85;
 export const GRASS_TONE_MAX = 1.18;
 /** Dunkelster Fuss-Ton unter der Rampe (Faktor auf `uRamp[0]`): die neue,
- *  unterste der fuenf Tonstufen (Halm-Fuss < k 0,16). */
+ *  unterste der fuenf Tonstufen (Halm-Fuss k < 0,14). */
 export const GRASS_FOOT_DARK = 0.68;
 
 /** Deterministischer Tonwert 0..1 je Instanz aus der Weltzelle (1/8 m). */
