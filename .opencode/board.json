@@ -57129,10 +57129,15 @@
           "at": "2026-12-02T02:44:39Z",
           "by": "build",
           "text": "AD-R2 3,5/5 -> Hebel umgesetzt: POOL_CHROMA_R 260/720 (eigene Maske) + DESAT 0,35 (HSV-Messung). Pool-Sat 79,1/68,6/79 -> 63,0/54,3/63,3 (Ziel 56,4), warm 5,7-8,4, Draw +0, 0 JS-Fehler, 21/21; Commit 457e65ef0. AD-R3 laeuft."
+        },
+        {
+          "at": "2026-12-02T03:01:14Z",
+          "by": "build",
+          "text": "Reviewer-FAIL abgearbeitet (K1b): Instanz-Weltposition fuer Props-Baender (instanceMatrix), patchTerrainBandsSource getestet + Gain-Check, Saettigungs-Messformel in der Doku (reproduzierbar: vorher 77,9/76,2/77,2 -> r6 62,0/61,1/62,1; Zielbild 53,6 mit derselben Formel). 23/23 Tests, build rc=0; Commit f5e8e848f. AD-R3 wartet."
         }
       ],
       "created": "2026-12-02T02:06:32Z",
-      "updated": "2026-12-02T02:44:39Z"
+      "updated": "2026-12-02T03:01:14Z"
     },
     {
       "id": 35112,
