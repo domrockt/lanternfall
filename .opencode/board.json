@@ -57652,27 +57652,38 @@
       "id": 35196,
       "title": "m11-assets-gegner-kontur-speckle K3: Atlas-Rebake + sheet/manifest",
       "description": "Nach Merge von m11-assets-gegner-bat-spider-lesbar: node scripts/m11-atlas-ktx2-bake.mjs backt atlas-combined.{json,ktx2} aus den 5 geaenderten Sheets; FNV-Stale-Guard meldet nicht stale, ASTC live gebunden. sheet.json-Slots unveraendert, Manifest-Sheets-Zahl korrekt. Abnahme: grep-Konsistenz atlas-combined <-> Einzelatlanten = 0 Abweichungen, 0 404/JS-Fehler, kein RGBA8-Fallback (~28 MB) im Default-Pfad.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T02:54:27Z",
           "by": "build",
           "text": "todo → doing: Start: atlas-combined Rebake + ASTC/Manifest pruefen. Blocker merge-m11-assets-gegner-bat-spider-lesbar ist gemergt (59ab2d5f4)."
+        },
+        {
+          "at": "2026-12-02T03:04:59Z",
+          "by": "build",
+          "text": "doing → review: K3 Commit ad938d083: Atlas-Rebake, ASTC 4x4 live (7.078.048 B statt 28.311.552 B), FNV-Guard gueltig, 0 404/0 JS, Manifest 27 Sheets 0 Hash-Abweichung."
         }
       ],
       "created": "2026-12-02T02:31:17Z",
-      "updated": "2026-12-02T02:54:27Z"
+      "updated": "2026-12-02T03:04:59Z"
     },
     {
       "id": 35197,
       "title": "m11-assets-gegner-kontur-speckle K4: NACHHER-Messung + Ingame-Beleg",
       "description": "Probe erneut (nachher.json): alle K1/K2-Grenzen; Ingame-Shots 640x360 und 1280x720, 8 Facings, 0 JS-Fehler, Draw-Calls +0. Abnahme: skeleton<=12/banshee<=8/cultist<=6/harpy<=5, golem Halo-Inseln 0, Albedo-Median +-2, BBox/Pixel +-2%, Belege unter shots/abnahme/m11-gegner-kontur-*.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T03:04:59Z",
+          "by": "build",
+          "text": "todo → doing: Start: NACHHER-Probe + Ingame 640/1280 + 8 Facings."
+        }
+      ],
       "created": "2026-12-02T02:31:17Z",
-      "updated": "2026-12-02T02:31:17Z"
+      "updated": "2026-12-02T03:04:59Z"
     },
     {
       "id": 35198,

@@ -151,7 +151,36 @@ unveraendert (nicht geschrieben). Belege:
 
 ## K4 — NACHHER + Ingame (#35197)
 
-_offen_
+`node scripts/m11-gegner-kontur-probe.mjs --tag nachher` (0,6 s, kein flock).
+
+| Typ | hellster Ton | Kontur-Chroma | Lichtkante isoliert vor -> nach | Golem-Halo | Inseln (0,0) | Innen-Median | Mittel |
+|---|---|---|---|---|---|---|---|
+| skeleton | #fffffe | 0,004 | 6,9 % -> **0,5 %** | 0 | 67 -> **5** | 216,3 = | +0,24 |
+| banshee | #ffffff | 0,000 | 8,5 % -> **0,5 %** | 0 | 32 -> **0** | 207,0 = | +0,72 |
+| cultist | #dce4de | 0,031 | 7,8 % -> **0,5 %** | 0 | 21 -> **1** | 100,2 = | +0,83 |
+| harpy | #f5e6c3 | 0,196 | 8,0 % -> **1,2 %** | 0 | 11 -> **2** | 116,8 = | +1,66 |
+| golem | #b69279 | **0,239** | 6,0 % -> **0** | 1562 -> **0** | 1 -> **0** | 110,4 = | -0,82 |
+
+Alle Briefing-Grenzen erfuellt (skeleton <=12, banshee <=8, cultist <=6,
+harpy <=5, golem-Halo 0). Alpha-BBox und Pixelzahl je Frame bitgleich
+(`refine-write.json`: alphaIn == alphaOut je Typ; Probe `alphaPixels`).
+Beleg: `~/games/.evidence/m11-assets-gegner-kontur-speckle/nachher.json`.
+
+**Ingame** (`ingame.json` + `ingame-astc.json`, dist nach dem K3-Rebake):
+* 640x360 und 1280x720, Renderer Mesa RPL-S (kein SwiftShader), **0 JS-Fehler**,
+  `sheetsReady true`, 34 Klassen, Atlas 2304²/6 Bloecke.
+* Default-Pfad bindet **ASTC** (`isCompressedTexture true`,
+  "[sprites] ASTC-Atlas gebunden (4x4) …"); 0 Fehlermeldungen.
+* Draw-Calls: der Gegner-Atlas ist **eine InstancedMesh** (count 1024, sichtbar)
+  — die Aenderung betrifft nur Texelfarben, keine Geometrie/Materialien, also
+  +0 Draw-Calls. Die gemessenen Frame-`calls` der lebenden Szene schwanken
+  ohnehin 33-41 (FX/HUD), taugen nicht als A/B-Gate; Beleg ist die unveraenderte
+  Mesh-/Material-Struktur (`ingame-astc.json`: geometries 31, textures 41).
+
+Belege in git (`shots/abnahme/`):
+`m11-gegner-kontur-paar-4x.png` (je Typ vorher|nachher, 4x, Zelle dir0/frame0),
+`m11-gegner-kontur-facings-8.png` (5 Klassen x 8 Facings, 3x),
+`m11-gegner-kontur-ingame-640x360.png`, `m11-gegner-kontur-ingame-1280x720.png`.
 
 ## K5 — Doku/Test/.lane-done (#35198)
 
