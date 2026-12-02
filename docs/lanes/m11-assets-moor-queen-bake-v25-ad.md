@@ -83,6 +83,10 @@ Geometrie/Frames, unabhängig aus dem gelieferten Atlas nachgemessen
 *Karte #37065 abgeschlossen: Rebase war durch den Rest-Merge erledigt (No-op), Vertrag
 verifiziert — tsc/build rc=0, 605 Dateien / 6 556 Tests grün, keine Assertion gelockert.*
 
+*Karte #37066 abgeschlossen: genau ein Probe-Lauf, `pass=true`, 0,893×/1,983×,
+0 JS-Fehler; Geometrie/Frames unabhängig am Atlas nachgemessen (64/64 distinkt,
+Kopffreiheit 14 px, Spread 3 px, Hop-Luft 8 px).*
+
 ## Bake-Stände v21 / v25 (Doku-Nachtrag, weil v25 in der Lane fehlte)
 
 ### v21 (`caab4ae01`) — Sockelschnitt 3 % über `BASE_BAND`
