@@ -170,6 +170,7 @@ und `-kante-{640,1280}-4x.png`).
 | Determinismus | bitgleich | 2× `frameAt(7.25)` je Größe bitgleich (alle Läufe) | ✓ |
 | Tests / tsc / build | grün | 6521 Tests (601 Dateien) grün, 1 skipped; `tsc --noEmit` rc=0; `npm run build` rc=0 | ✓ |
 | Bestehende Wasser-Pins | grün | `render3d-water-ufer-w2` 10/10, `render3d-water-look` unverändert, `render3d-water-mondpfad` 6/6 | ✓ |
+| Bestehende Probes | rc=0 | `m11-render3d-water-probe.mjs` + `m11-water-mondpfad-probe.mjs` rc=0, `errors: []`, iGPU Mesa | ✓ |
 
 **Offen (Karte #36556 blocked):** das Schilf-Gate „Schattenseite ±2 Luma“ ist mit dem
 eingefrorenen Werkzeug nicht belegbar (Begründung + Resthebel in K2). Der Code ist additiv
