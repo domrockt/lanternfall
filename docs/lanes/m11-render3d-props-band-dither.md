@@ -285,3 +285,42 @@ und `ab-k1-{1280x720,640x360}-summary.json`.
 A/B-Crops 4x (git): `shots/abnahme/m11-props-band-ab-1280x720-crop4x.png`,
 `shots/abnahme/m11-props-band-ab-640x360-crop4x.png` (links Dither an,
 rechts aus).
+
+### K2 — Entscheidung mit Zahl: Dither VERWORFEN und zurueckgebaut
+
+Tor (vor der Messung fixiert): behalten nur, wenn der Dither die Plateau-
+Laenge an der Bandkante senkt (`median_px`, `p90_px`, Anteil >= 4 px) und das
+A/B-Delta **ausserhalb des Rauschbands ±0,6 pp** liegt, ohne Nebenwirkung.
+
+Ist (gleiche Tabelle wie K1, Entscheidungsspalte):
+
+| Kriterium | 1280 | 640 | Urteil |
+|---|---|---|---|
+| Bandkante `median_px` (an/aus) | 1 / 1 → Delta **0** | 1 / 1 → Delta **0** | nicht gesenkt |
+| Bandkante `p90_px` | 3 / 3 → Delta **0** | 2 / 2 → Delta **0** | nicht gesenkt |
+| Bandkante `share_ge4_pct` | 3,2 / 3,2 → **0,0 pp** | 0,0 / 0,0 → **0,0 pp** | nicht ausserhalb ±0,6 pp |
+| NEAR `share_ge4_pct` | 0,8 / 1,0 → -0,2 pp | 2,8 / 2,8 → 0,0 pp | innerhalb Rauschband |
+| Kern-Luma | +0,16 | 0 | PASS (±3) |
+| `warm_pct` | +0,5 pp | 0 | PASS (±1 pp) |
+| Draw-Calls (A/B) | 58 / 58 | 58 / 58 | +0 (nur Uniform) |
+| JS-Fehler / Renderer | 0 / Mesa Intel ANGLE | 0 / dito | PASS |
+
+Der sichtbare Dither-Effekt im eingeschwungenen Frame ist **1 272 px =
+0,14 %** (RMSE 0,0088 %); das Abschalten des ganzen Laternen-Bandterms
+aendert nur **987 px**. Der Bandterm ist an der dokumentierten Pose ein
+duenner Saum — der Dither verschiebt dessen Schwelle, aber die Plateau-
+Metrik bleibt in beiden Aufloesungen **exakt unveraendert**. Damit ist das
+K2-Tor nicht erfuellt: **kein zertifizierbarer Nutzen, Dither verworfen.**
+
+**Rueckbau (sauber):** `src/render3d/materials.ts` ist wieder exakt der
+`main`-Stand (kein `PROP_BAND_DITHER_*`, kein `propBandBayer4`/
+`propBandDitherOffset`/`lanternBandTermDithered`, kein `uBandDither`, kein
+`__lf3dBandDither`-Hook). Der Testvertrag
+`tests/m11-props-band-dither.test.ts` pinnt jetzt den Endstand: genau EIN
+Laternen-Bandterm, genau EIN `opaque_fragment`-Patch, keine Dither-Helfer/
+kein Dither-Uniform, Idempotenz, Nicht-Toon unangetastet. Das ist **keine
+Assertion-Abschwaechung**, sondern die Vertragsaenderung zu K2: der alte Test
+pinnte ein Feature, das die Messung als wirkungslos verworfen hat (Belege K1).
+Die A/B-Probe bleibt als Werkzeug im Repo; auf dem Endstand fehlt der
+Mess-Hook und sie bricht mit klarer Meldung ab — sie misst bewusst den
+verworfenen Branch-Stand (Commit e1681e682) und ist kein Spielpfad.
