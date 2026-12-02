@@ -250,3 +250,27 @@ Mock-Pose innerhalb der 5,4 m nur Boden/Gras liegt und die sichtbaren MeshToon-P
 
 **Player-view-check:** gemessen ist der echte v2-Renderpfad (Spiel-Kamera); APK-Default bleibt
 bis M11-gate Phaser-v1 (v2 hinter `?r=three`) — unverändert gegenüber der Vorgänger-Doku.
+
+---
+
+## Versuch 2 — Abschluss-Abgleich (02.12. 03:30Z, ohne neues Tuning)
+
+Der Runner hat die Lane nach `.lane-done` erneut aufgenommen, weil der Branch drei
+Board-/Doku-Commits hinter dem Merge-Tip hatte. Abgleich gegen main (`9ebf7c51a`):
+
+- **Merge belegt:** `72dd85bd7` (fast-path) enthält die K-Arbeit; `32d58dd00` (K3 + `.lane-done`)
+  ist ancestor von main, Kontroll-Shots `9ebf7c51a`.
+- **In main nachgeprüft:** `src/render3d/post.ts` hat `BAND_EDGE_KEEP = 0.20`,
+  `POOL_CHROMA_DESAT = 0.35`, `POOL_CHROMA_R = 260/720`; Test
+  `tests/m11-look-toon-lichtbaender.test.ts` vorhanden; AD-PASS 4/5 steht in dieser Doku (Z. 217).
+- **Gates am Lane-Tip neu:** `npx tsc --noEmit` rc=0, `npx vitest run tests/m11-look-toon-lichtbaender.test.ts`
+  23/23 grün. Produktdateien (`post.ts`, `lights.ts`, `materials.ts`, Test) sind **bitgleich zu main**
+  (`git diff main HEAD -- …` leer) — dieser Lauf ändert keine Optik.
+- **Board main:** #35320–#35322 sind `done`; #35323 (K3, umnummeriert aus #35113) stand nach dem
+  Merge noch auf `todo`. Das Board-Plugin verlangt zum Schließen einen Commit mit exakt `#35323`
+  auf main — dieser Doku-Commit ist er; nach dem Merge kann #35323 → `done`.
+- **Folgekarten auf main nachgezogen:** #35364 (Pool-Außenkante 10–15 px, lane #35114) und
+  #35365 (Props-Band-Sichtbeleg, lane #35115), beide `backlog` / env-artist. Nötig, weil beim Merge
+  das main-Board behalten wird und die Lane-Karten sonst verloren wären.
+- **Offen (bewusst nicht in dieser Lane):** #35364 und #35365 sind eigene Folge-Aufträge; der
+  äußere Kantenhebel ist laut AD Dunst/DoF (nicht Bloom) und braucht ein eigenes A/B + AD ≥ 4/5.
