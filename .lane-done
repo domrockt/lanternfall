@@ -1,0 +1,9 @@
+Lane m11-render3d-gras-fernband-varianten-8 — Gras-Fernband: 4 -> 8 Textur-Varianten (Karten #36488-#36491)
+Hebel: src/render3d/grass.ts GRASS_VARIANTS 4->8 (4 neue eigene Kronenformen), Shader-Atlas 1/GRASS_VARIANTS, uniforme Hash-Zuteilung. 16 Silhouetten mit Spiegelung, 0 neue Draw-Calls.
+Wiederholung (Fernsicht 6-30 m, 640x360, ?sim=bind, Mesa RPL-S): near_repeat 30,86 % -> 6,39 % (-79 %); acf_rep 0,0577 -> 0,0523 (im Rauschen, ACF misst Halmgroesse).
+Gates: green 11,2 (10-14), edge 11,1, value_steps 5, spikes 0, foot_rect 0, Varianten 8/8 verschieden (min. Masken-Diff 17 px), gleichverteilt.
+Budget: Draw-Calls 33,5 (+0), Tris 411 064 (+0,07 %), Textur 4 096 -> 8 192 B (+4 KB); fpsMin 60/60 (flock, grass-off 57,1), 0 JS-Fehler.
+Tests: Suite 6506 gruen, tsc+build gruen; R2-Pin variants.size 4->GRASS_VARIANTS begruendet (requests.md, Commit 447de1dec).
+AD art-director: 4,0/5 PASS (knapp) fuer den Gras-Spielerblick 640x360 + 1280x720; Befund: Fernband-Wiederholung sichtbar besser.
+Offen (nicht blockierend, in Doku): 1-2-px-Nadelflecken im Fernband (+26 % Komponenten <=2 px), Cluster-Rhythmus-Rest, Zwillinge/Flip-Tint-Kopplung; Metrik bei 8x2 gesaettigt (1/16 = 6,25 %).
+Belege: ~/games/.evidence/m11-render3d-gras-fernband-varianten-8/ ; Abnahme-Bilder shots/abnahme/m11-gras-fernband-8-*.
