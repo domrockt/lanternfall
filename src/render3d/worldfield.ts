@@ -127,9 +127,10 @@ function reliefAt(wx: number, wz: number): number {
  * ersetzen dort den reinen Matsch: entsättigt Richtung Bodenton (Silt/Stein/
  * Wurzeln), mit hash-basiertem Zwei-Skalen-Noise gebrochen und über eine
  * Gewichts-Summe < 1 abgedunkelt (Splat-Summe skaliert die Albedo direkt, der
- * TERRAIN_FRAG normalisiert nicht). Nur `clearingW > 0` — Pfad-/Außenboden
- * bleibt bitgleich. Gewichte je Stufe: [Silt, Schlamm, Moos, Gras, Stein,
- * Wurzeln]; die Summe IST der Abdunkel-Faktor (0,46–0,72).
+ * TERRAIN_FRAG normalisiert nicht). `clearingW` ist der REINE Lichtungsanteil
+ * (aClearCore, ohne Pfad) — Pfad-/Außenboden bleibt bitgleich. Gewichte je
+ * Stufe: [Silt, Schlamm, Moos, Gras, Stein, Wurzeln]; die Summe IST der
+ * Abdunkel-Faktor (0,46–0,72).
  */
 export const CLEARING_WEAR: ReadonlyArray<ReadonlyArray<number>> = [
   [0.1288, 0.276, 0.0, 0.0, 0.0184, 0.0368], // nass-dunkel (Tritt), Summe 0,46
@@ -145,11 +146,15 @@ export const CLEARING_WEAR: ReadonlyArray<ReadonlyArray<number>> = [
  * Splat-Zweig allein ist im Spielbild also unsichtbar (belegt: Vorher/Nachher
  * pixelgleich). Deshalb tragen dieselben vier Wear-Stufen im Fragment den
  * Nahband-Kern: Luma-Gain je Stufe (Mittel 0,6425 → Kern im Bodenband) und
- * 48 % Entsättigung der fertig belichteten Bodenfarbe. Nur `vClear > 0`, mit
+ * 48 % Entsättigung der fertig belichteten Bodenfarbe. Nur `vClearCore > 0`, mit
  * moorW gefadet (fern übernimmt der Splat-Zweig — keine Doppel-Abdunkelung).
  */
 export const CLEARING_WEAR_GAIN = [0.47, 0.6, 0.7, 0.8] as const;
 export const CLEARING_DESAT = 0.48;
+/** Shader-Noise des sichtbaren Nahband-Wear (Weltfrequenz 1/m, Salt, Mix) —
+ *  eine Quelle für GLSL-Injektion und Test-Pin. Der CPU-Splat-Zweig nutzt
+ *  bewusst floorNoise(3,6 m/1,15 m) (andere Domäne/Auflösung). */
+export const CLEARING_WEAR_SHADER = { f1: 0.28, f2: 0.87, salt: 13.7, mix: 0.62 } as const;
 
 /** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln]. *  pathW (Lane m11-worldgen-matschpfad): Pfad-Gewicht [0..1] des Matschpfads —
  *  im Korridor dominiert Schlamm, Gras/Wurzeln weichen aus (außerhalb bitgleich). */
@@ -773,6 +778,10 @@ attribute vec4 aW0; // Silt, Schlamm, Moos, Gras
 attribute vec2 aW1; // Stein, Wurzeln
 attribute float aPath; // Lane m11-worldgen-matschpfad: Pfad-Gewicht [0..1]
 attribute float aClear; // Lane m11-look-lichtung-komposition: Matsch-Gewicht Lichtung/Pfad [0..1]
+// Lane m11-render3d-lichtung-kern-wear (K1-Review-Fix): NUR Lichtung (ohne
+// Pfadanteil) — Wear/Desat darf das geprüfte Matschpfad-Material außerhalb
+// der Lichtungen nicht mit abdunkeln (aClear = max(Lichtung, Pfad)).
+attribute float aClearCore;
 attribute float aTint;
 attribute vec3 aRock; // Lane m11-render3d-fels-wiring: (role, topY, contactY)
 varying vec3 vWorld;
@@ -780,6 +789,7 @@ varying vec4 vW0;
 varying vec2 vW1;
 varying float vPath;
 varying float vClear;
+varying float vClearCore;
 varying float vTint;
 varying vec3 vRock;
 void main() {
@@ -788,6 +798,7 @@ void main() {
   vW1 = aW1;
   vPath = aPath;
   vClear = aClear;
+  vClearCore = aClearCore;
   vTint = aTint;
   vRock = aRock;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -915,6 +926,7 @@ varying vec4 vW0;
 varying vec2 vW1;
 varying float vPath; // Lane m11-worldgen-matschpfad
 varying float vClear; // Lane m11-look-lichtung-komposition: Matsch-Gewicht Lichtung/Pfad
+varying float vClearCore; // Lane m11-render3d-lichtung-kern-wear: NUR Lichtung (ohne Pfad)
 varying float vTint;
 varying vec3 vRock; // Lane m11-render3d-fels-wiring: (role, topY, contactY)
 uniform sampler2D uT0; // Silt
@@ -1256,9 +1268,10 @@ void main() {
   // (3,6 m + 1,15 m) auf 4 Stufen quantisiert → >= 3 sichtbare Luma-Stufen.
   // Nur vClear > 0 und mit moorW gefadet: außerhalb/Fernweg bitgleich, keine
   // Doppel-Abdunkelung mit dem Splat-Zweig.
-  float kernW = clamp(vClear, 0.0, 1.0) * moorW;
+  float kernW = clamp(vClearCore, 0.0, 1.0) * moorW;
   if (kernW > 0.001) {
-    float wearN = vnoise(vWorld.xz * 0.28) * 0.62 + vnoise(vWorld.xz * 0.87 + 13.7) * 0.38;
+    float wearN = vnoise(vWorld.xz * ${CLEARING_WEAR_SHADER.f1.toFixed(2)}) * ${CLEARING_WEAR_SHADER.mix.toFixed(2)}
+                + vnoise(vWorld.xz * ${CLEARING_WEAR_SHADER.f2.toFixed(2)} + ${CLEARING_WEAR_SHADER.salt.toFixed(1)}) * ${(1 - CLEARING_WEAR_SHADER.mix).toFixed(2)};
     float wl = floor(clamp(wearN, 0.0, 0.999) * 4.0);
     float wg = wl < 0.5 ? ${WEAR_G0} : wl < 1.5 ? ${WEAR_G1} : wl < 2.5 ? ${WEAR_G2} : ${WEAR_G3};
     albedo *= mix(1.0, wg, kernW);
@@ -2694,6 +2707,8 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   const w1 = new Float32Array(cells * 6 * 2);
   const wpath = new Float32Array(cells * 6); // Lane m11-worldgen-matschpfad: aPath
   const wclear = new Float32Array(cells * 6); // Lane m11-look-lichtung-komposition: aClear
+  // Lane m11-render3d-lichtung-kern-wear: aClearCore = NUR Lichtungsanteil.
+  const wcore = new Float32Array(cells * 6);
   const tint = new Float32Array(cells * 6);
   let p = 0;
   const put = (x: number, y: number, z: number, cls: number) => {
@@ -2702,13 +2717,19 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
     // (Mesh und Kollisions-/Prop-Höhe dürfen nicht auseinanderlaufen).
     const rh = COMPOSITION.relief(x, z);
     const cw = COMPOSITION.weight(x, z);
+    // K1-Review-Fix: Wear/Desat nur im ECHTEN Lichtungskern, nicht auf dem
+    // Matschpfad außerhalb (der Pfad hat sein eigenes abgenommenes Material).
+    // Formel identisch zu weight()s cw-Zweig (clearing.ts:265), nur ohne
+    // max(..., pathWeight).
+    const cc = 1 - smoothstep(-0.2, 1.2, COMPOSITION.clearingDistance(x, z));
     const yh = y - rh;
-    const w = splatWeights(yh, cls, x, z, pw, cw);
+    const w = splatWeights(yh, cls, x, z, pw, cc);
     pos[p * 3] = x; pos[p * 3 + 1] = yh; pos[p * 3 + 2] = z;
     w0[p * 4] = w[0]; w0[p * 4 + 1] = w[1]; w0[p * 4 + 2] = w[2]; w0[p * 4 + 3] = w[3];
     w1[p * 2] = w[4]; w1[p * 2 + 1] = w[5];
     wpath[p] = pw;
     wclear[p] = cw; // K4: Blend-Gewicht der Normalen-Glättung in Lichtung/Pfad
+    wcore[p] = cc; // K1: Wear/Desat nur Lichtung
     tint[p] = 0.88 + 0.22 * fbm(x * 0.02, z * 0.02, SEED ^ 0x1234, 2);
     p++;
   };
@@ -2744,6 +2765,7 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   g.setAttribute("aW1", new THREE.BufferAttribute(w1, 2));
   g.setAttribute("aPath", new THREE.BufferAttribute(wpath, 1)); // Lane m11-worldgen-matschpfad
   g.setAttribute("aClear", new THREE.BufferAttribute(wclear, 1)); // Lane m11-look-lichtung-komposition
+  g.setAttribute("aClearCore", new THREE.BufferAttribute(wcore, 1)); // Lane m11-render3d-lichtung-kern-wear
   g.setAttribute("aTint", new THREE.BufferAttribute(tint, 1));
   // Lane m11-render3d-fels-wiring: Boden hat KEINE Fels-Rolle (role = 0) —
   // der Boden-Pfad im TERRAIN_FRAG bleibt bitgleich (ERHALT-Pin).
