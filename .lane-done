@@ -1,0 +1,14 @@
+Lane m11-render3d-ufer-wasserseite-r2 — S-Ufer: weiche 1–2-px-Kontur statt hellem Band
+Karten #37038-#37042, Commits 465c67c57, 1b2ef6152, da40d0c6b, ee16f1ef8, b9a5a33ee + K4-Commit.
+Fix (src/render3d/water.ts): RIM_FADE_M 0,016 m + RIM_PEAK_MIX 0,17 — Rim-Amplitude smoothstep
+von der Landkante auf 0 (statt binärem Gate mit mix 0,85). Gate/Mix-Zeile/RIM_MIX unverändert.
+Vorher -> Nachher (Default ?r=three, Seed 1234, Nacht T=7,25 s, iGPU Mesa RPL-S, kein SwiftShader):
+- Bandbreite 2 px @640 / 3-4 px @1280  ->  1 px / 1-2 px
+- Luma-Exzess 0,348-0,393 (4,3-4,9 Stufen) -> 0,038-0,076 (0,5-0,9 Stufe; Gate 0,0806 = 1 Stufe)
+- Plateau-Treads 1 (2-4 px breit) -> 0; rohe harte Spruenge 2/2 -> 2 @640 (2. = Ufer-Silhouette) / 1 @1280
+- Landbasis Δ 0,000 (6/6), Hoehen-/Masken-Hash f2379a9c/5a05995d identisch, Draw 5->5, Fernfeld 0 Diff-Pixel
+- npm run build rc 0, npm test 605 Dateien / 6557 Tests gruen, Determinismus 2x bitgleich
+- art-director: 4,0/5 @640 und 4,0/5 @1280 -> PASS (Tor >= 4,0). Optional-Hebel (Fade 0,028 / Peak 0,21)
+  bewusst nicht genommen: verletzen Band- bzw. Helligkeits-Gate (Doku K4).
+Rest (nicht diese Lane): Probe-zoom4x-Altdefekt (Bögen aus Vollbildern), Terrain-Shelf zu dunkel (groundtex/Saum).
+Doku: docs/lanes/m11-render3d-ufer-wasserseite-r2.md; Belege ~/games/.evidence/m11-render3d-ufer-wasserseite-r2/.

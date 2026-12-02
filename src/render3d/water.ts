@@ -663,7 +663,8 @@ export function shoreWetAt(waterBlend: number, notch = 0): number {
  * m11-render3d-ufer-wasserseite-r2): stetiger smoothstep-Abfall von
  * RIM_PEAK_MIX an der Landkante (edgeDist = 0) auf 0 bei RIM_FADE_M; an Land 0.
  * Kein Plateau: jede Zwischen-Distanz hat einen eigenen Mix-Wert, der Verlauf
- * ist monoton und stetig (max. Nachbar-Delta RIM_PEAK_MIX/8 pro 1/8 Fade).
+ * ist monoton und stetig (max. Nachbar-Delta ~RIM_PEAK_MIX/8 pro 1/8 Fade;
+ * smoothstep-Steigung max. 1,5, also < RIM_PEAK_MIX · 0,2 pro 1/8-Schritt).
  * Formelgleich zum Fragment-Shader (`rimT`/`rim *=`), damit der Test die
  * Kontur-Eigenschaft ohne GPU pinnen kann.
  */
