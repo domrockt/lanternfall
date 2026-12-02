@@ -54,15 +54,14 @@ describe("K1: Saum-Stärke je Klasse", () => {
     expect(0.09 * billboardRimClassGain("crow")).toBe(0.09);
   });
 
-  it("Warm-Farbe ist die AD-Nachbesserung (heller), Steel-Terme/Lift unangetastet", () => {
-    // AD-Nachbesserung 1 dieser Lane: #c8875a ([0,586/0,247/0,101]) war bei 1:1
-    // luma-schwächer als der Steel-Saum → [0,78/0,33/0,13] (+33 % Luma).
-    expect(BILLBOARD_RIM_WARM_COLOR[0]).toBeCloseTo(0.78, 3);
-    expect(BILLBOARD_RIM_WARM_COLOR[1]).toBeCloseTo(0.33, 3);
-    expect(BILLBOARD_RIM_WARM_COLOR[2]).toBeCloseTo(0.13, 3);
+  it("Stärken und Lift bleiben unangetastet (Farbe: siehe h5-rim-Test)", () => {
+    // Reviewer-NIT 5 (Vorlane): die Warm-Farbe war doppelt gepinnt. Der
+    // Farb-Pin steht jetzt nur in tests/render3d-helligkeit-h5-rim.test.ts;
+    // hier bleibt der Erhalt-Vertrag der Stärken.
     expect(BILLBOARD_CLASS_DARK_FACTOR).toBe(3.2);
     expect(BILLBOARD_RIM_STRENGTH).toBe(0.12);
     expect(BILLBOARD_NIGHT_RIM_STRENGTH).toBe(0.06);
+    expect(BILLBOARD_RIM_WARM_COLOR[0]).toBeGreaterThan(BILLBOARD_RIM_WARM_COLOR[1]);
   });
 });
 

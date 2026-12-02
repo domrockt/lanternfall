@@ -169,3 +169,43 @@ Sichtbeleg: `~/games/.evidence/m11-render3d-h5-warm-saum-r2/vergleich/`
 `r2-before-after-8f-3x.png` (8 Facings, oben K0 / unten K2).
 
 Commit `…K2`.
+
+## K3 — Messdefinition + Reviewer-Antwort + AD-Gate (#36236)
+
+### 640x360-Tor ehrlich gestellt
+
+Die Roh-Probe zählt **jedes** helle Randpixel (`≥ Körper-Median + 3/255`) als
+Saum. Bei 45–57-px-Figuren sind 33–75 % davon helle Blatt-/Moos-Textur, nicht
+Saum — deshalb sind die Roh-Schattenanteile (35–40 %) **kein** Produktbefund,
+sondern eine Werkzeug-Grenze. Verbindlich ist die **isolierte Messung**
+(`A` vs. `A0`, `uRimClassGain=0`): sie zählt nur Pixel, die der Körper-Saum
+tatsächlich schreibt. Beide Zahlen stehen in jeder Tabelle; das Roh-Delta wird
+weiter berichtet (Kontinuität zur Vorlane), aber nicht als Tor benutzt.
+
+| Messung treant | 1280x720 | 640x360 | Tor |
+|---|---|---|---|
+| iso ΔLuma (Lichtseite) | 32,70 → **41,39** | 35,32 → **42,57** | +30 % → **+26,6 % / +20,5 %** (Sättigung, s. K2) |
+| iso Schatten-Anteil | 1,84 % → **1,75 %** | 3,32 % → **3,97 %** | ≤ 10 % **PASS** |
+| iso Kappen r−b | −5,89 → **+22,77** | −6,00 → **+18,50** | ≥ +18 **PASS** |
+| iso Gesamt r−b | +22,5 → **+44,7** | +22,1 → **+46,2** | warm **PASS** |
+| Roh ΔLuma (Werkzeug-Grenze) | 30,28 → 34,76 | 16,25 → 28,79 | nur Bericht |
+| Roh Schatten (Werkzeug-Grenze) | 30,2 % → 35,4 % | 39,2 % → 36,1 % | nur Bericht |
+| Draw-Calls | 34 → 34 | 33 → 33 | +0 **PASS** |
+| 2-Frame-Diff | 0,0 → 0,0 | 0,0 → 0,0 | ≤ K0 **PASS** |
+| Renderer / JS-Fehler | Intel-Mesa / 0 | Intel-Mesa / 0 | **PASS** |
+
+### Reviewer-Punkte 1–7 (Diff `a54a706b7..HEAD` der Vorlane)
+
+| # | Befund | Antwort in r2 |
+|---|---|---|
+| 1 KRITISCH | Mond-Key zusätzlich mit der Laternen-Maske gegated → Mond-Rim auf der Mondkante 0 | **behoben**: Term endet auf `… * 0.10;` (`billboards.ts:1359`), gerichtet bleibt er über `lfKeySide`/`uMoonDir`; Test verbietet `* 0.10 * lfRimMask;` |
+| 2 | Doku „ausserhalb exakt 1,0" falsch, Totband fehlt | **behoben**: `lfCapBand = smoothstep(0.005, 0.02, abs(lfLightX))` (`billboards.ts:1341`), Kommentarblock neu geschrieben (kein „exakt 1,0" mehr) |
+| 3 | `billboardRimSideMask` unbenutzt und rechnet anders als GLSL | **behoben**: spiegelt jetzt exakt die Shader-Formel (positional, Totband, Guard, Fuß-Fade; `billboards.ts:295-320`), neuer Test `|lightX| ≈ 0`; Shader bleibt die Wahrheit, die Funktion ist die geprüfte Referenz |
+| 4 | „Kontrollklassen bytegleich"-Pin suggeriert Unverändertheit | **präzisiert**: Pin gilt nur für den Klassen-Gain (`x*1.0 === x`, Test), die Richtungsmaske gilt bewusst für alle Klassen; Ist-Werte je Auflösung in K0/K2 ausgewiesen (crow 14,92 → 12,69; bogzombie 23,09 → 23,18) |
+| 5 NIT | veraltete Zahlen/Kommentare (0,25/0,75; #e09a5c; Farbe doppelt gepinnt) | **behoben**: `BILLBOARD_RIM_CAP_LO/HI` (0,85/0,98) ersatzlos entfernt, Farbkommentar auf sRGB `#e69c66` korrigiert, doppelter Farb-Pin aus `tests/m11-h5-warm-saum.test.ts` entfernt (nur noch h5-rim) |
+| 6 | Probe erkennt „Saum" als jedes helle Randpixel | **behoben als Werkzeug**: isolierte Messung (`A` vs `A0`) als eigenes Werkzeug in `~/games/.evidence/m11-render3d-h5-warm-saum-r2/iso/iso-probe.mjs` + Doku; Roh-Probe nur noch Kontinuitäts-Metrik |
+| 7 | Doku „Δ 0,00" = Lichtseiten-Metrik, Schattenseite verändert | **behoben**: Kennzahlen heißen jetzt „iso ΔLuma Lichtseite" und „iso Schatten-Anteil" getrennt; beide Splits (Sprite-Mitte/Iso-Schwerpunkt) stehen im JSON |
+
+### AD-Abnahme (8 Facings + 6x-Zoom gegen ZIELBILD)
+
+Siehe Abschnitt „K3 AD-Urteil" unten.

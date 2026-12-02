@@ -219,7 +219,7 @@ export const BILLBOARD_RIM_COLOR: Readonly<[number, number, number]> = [0.55, 0.
 // Laternenkreises aus (kein Warm-Saum im Mondlicht).
 /** Warmer Saum auf der Lichtseite: AD-Nachbesserung 1 dieser Lane —
  *  #c8875a linear [0,586/0,247/0,101] war bei 1:1 luma-schwächer als der
- *  Steel-Saum; jetzt ~#e09a5c-Aequivalent [0,78/0,33/0,13] (Luma 0,411 vs
+ *  Steel-Saum; jetzt linear [0,78/0,33/0,13] = sRGB ~#e69c66 (Luma 0,411 vs
  *  0,309, +33 %) → der Saum liest auf der Lichtseite als Licht. */
 export const BILLBOARD_RIM_WARM_COLOR: Readonly<[number, number, number]> = [0.78, 0.33, 0.13];
 /** Kalter Steel-Saum der Schattenseite: #93a0ad, entsättigt ins Neutralgrau
@@ -248,21 +248,20 @@ export function billboardRimWarmWeight(
   const sm = t * t * (3 - 2 * t);
   return sm * Math.min(1, Math.max(0, near));
 }
-// ── Saum-Stärke je Klasse + Richtungsmaske (Lane m11-render3d-h5-warm-saum-treant) ──
-// AD-Nachbesserungen 1+2 der Vorlane (PASS 4,1/5, "Warm-Anteil bei 1:1 nicht
+// ── Saum-Stärke je Klasse + Richtungsmaske (Lanes warm-saum-treant + r2) ──
+// AD-Nachbesserungen der Vorlane (PASS 4,1/5, "Warm-Anteil bei 1:1 nicht
 // ablesbar, Treant in allen Ständen rundum Steel"):
-//  (1) Stärke wird ein KLASSEN-Parameter statt global. Default exakt 1,0 ⇒
-//      jede nicht gelistete Klasse multipliziert mit 1,0 (bytegleich in float:
-//      x*1.0 === x). Nur `treant` bekommt einen eigenen Wert, damit die
-//      Lichtkanten-Luma sichtbar über dem Steel-Saum liegt (AD-Ziel ≥ +30 %
-//      ΔLuma auf der Lichtseite), ohne die Kontrollklassen anzufassen.
-//  (2) Der Saum bekommt eine RICHTUNGSMASKE: nur die Lichtseite trägt Saum
-//      (Schattenseite/Innenkanten frei). Bei flachen Bevel-Normalen
-//      (|n.y| < 0,25, z. B. treant-Kappen) liefert n.xy keine Richtung — dort
-//      richtet die Sprite-x-Lage gegen die horizontale Laternenrichtung
-//      (AD-Punkt 2: "Warm-Anteil über lfLightY/Position statt n.xy").
-//      Ausserhalb des Laternenkreises bleibt der Bestand exakt 1,0 (die
-//      Nacht-Silhouetten-Kante dort ist ein eigener, gepinnter Vertrag).
+//  (1) Stärke ist ein KLASSEN-Parameter statt global. Default exakt 1,0 ⇒
+//      x*1.0 === x (nur der Körper-Saum; die Richtungsmaske gilt fuer alle
+//      Klassen). Nur `treant` bekommt einen eigenen Wert.
+//  (2) Der Saum ist POSITIONAL gerichtet: lfRimSideCap = Sprite-x gegen die
+//      horizontale Laternenrichtung (das liest der AD als "Licht kommt von der
+//      Laterne", auch bei gespiegelten Facings). Die Bevel-Normale entscheidet
+//      nur im Totband |lfLightX| < 0,02. Frueher stand hier das invertierte
+//      Kappenfenster (|n.y| > 0,85), das die Normale auf den SEITENkanten
+//      aktivierte — behoben in r2.
+//      Die Maske multipliziert Basis-, Nachtkontur- und Koerper-Saum; der
+//      Mond-Key haengt NICHT daran (eigene Richtung ueber uMoonDir).
 /** Gain des Körper-Saums je Klasse (SSOT). Fehlende Klasse ⇒ exakt 1,0.
  *  r2: 1,45 → 1,75 (gemessen, kein Hand-Loop): 1,75 liefert iso ΔLuma 42,4;
  *  ein Schritt auf 1,85 brachte 42,3 (Post-Kurve saettigt, kein Gewinn) und
