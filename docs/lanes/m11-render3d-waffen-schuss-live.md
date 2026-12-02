@@ -203,10 +203,50 @@ Messung (`?sim=bind&combat=player&simBuild=flail:8`, 1280x720):
 **A/B-Beleg:** A-spawn zeigt eine helle Sichel um den Helden; B-spawn-off (Boden-Ebenen via
 `setGroundVisible(false)`) zeigt exakt diese Sichel NICHT. Das Decal wird also gezeichnet —
 die AD-Aussage „gar nicht gezeichnet" ist widerlegt, der Fehler ist Form/Kontrast/Dauer.
-120 ms nach dem Spawn (A-mid) ist praktisch nichts mehr sichtbar: lesbar ist nur Frame 0
-(weiße Glas-Sichel ohne Flegelkopf/Kette), danach fällt das Decal unter den Bodenkontrast.
-Damit ist der AD-Befund „Dunkler Stahl auf dunklem Torf" als **Lesbarkeitsfenster ≈ 1 Frame**
-praezisiert (nicht als fehlender Draw).
+
+**Korrektur (art-director, Runde 3):** Der erste Zwischenstand dieses Laufs behauptete „lesbar
+nur Frame 0 / +120 ms nichts mehr". Das war ein Messfehler: der Screenshot selbst kostet ~0,35 s,
+`A-mid` lag bei Tick 114 statt 88 = **+0,48 s** und damit 183 ms NACH dem Decal-Ende (6 Frames
+à 20 fps, hold [1,3,1,1] = 0,30 s; `groundFx.ts:73`). Das Decal ist 0,3 s da — das Problem ist
+nicht die Dauer, sondern dass es als Waffe nicht lesbar ist (20 texel/m statt 32, orange
+Lichtband in Moor-Hue, Pivot unter dem Helden).
+
+### K3-Fortsetzung — flail: Kette/Kopf zusätzlich zum Decal (AD-Hebel, nur `main.ts`)
+
+Umsetzung (`src/render3d/main.ts`): Plan-Klon `flailChainPlan` = `weaponVfxPlan("flail")` ohne
+`ground`, ohne `sprite` (das Sprite hängt an `quads[0]` und wäre eine zweite Sichel in der Luft),
+mit den drei Satelliten-Quads aus `SHOT_QUAD_SPECS.flail`. Die Bausteine liegen als WELT-`dx/dz`
+vor (`fx.ts:1489`), deshalb werden die Offsets je Schuss in Schussrichtung gesetzt (0,25 / 0,50 /
+0,75 m, Höhe 0,35 / 0,70 / 1,00 m) und der Klon gespawned — additiv zum Boden-Decal, kein neues
+Asset, kein Balance-Touch. Beide Schuss-Pfade (Projektil-Treffer und Fire-Event) rufen ihn.
+
+Beleg (frame-genau, `canvas.toDataURL` im Frame; `?probe=1`):
+`~/games/.evidence/m11-render3d-waffen-schuss-live/frames/` — `chain.png` (3 aktive Quads +
+Decal-F0), `decalF1.png` (Frame 1 des Decals), `kette-vs-folge.png` (2x-Crop-Paar).
+`quads()` liefert `kind=100`, Größen 0,72/0,72/1,32 m; `spawnsByWeapon` bleibt **1 je Schuss**
+(Kette wird separat gezählt: `chainSpawns()`), d. h. kein Doppel-Schuss-Sprite.
+
+Nachmessung mit der Lane-Probe (`--tag k3-nachher`, Belege im Evidence-Ordner):
+`PASS true`, 6/6 Waffen, `spawns == shots` je Waffe (flail 11/11), 0 JS-Fehler,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`.
+
+**Wirkung:** Die Kette/Kopf-Quads sind sichtbar und richtungskorrekt, lesen aber als blasse
+Glow-Kette (prozedurale Ring-/Radial-Masken; `flail-kugel-f0.png` liegt nicht im FX-Atlas).
+AD-Schätzung für genau diesen Hebel: **3,5–3,8** — Gate 4,0 bleibt FAIL.
+
+### AD-Runde 3 (art-director, 2026-12-02) — FAIL, Ø 3,2/5
+
+| Waffe | Note | Kern des Befunds |
+|---|---|---|
+| ember | 4,0 | gerichtete Klinge + Funken, warm-dunkel von lantern getrennt |
+| flail | **2,0** | oranges Boden-Lichtband (Moor-Hue) + 6-px-Bogen, kein Kopf/Kette im Bild, 20 texel/m |
+| frost | 3,4 | Nova-Ring klar, aber ausgefressenes Weiß, 1-px-Kontur, Jaggies |
+| thorn | 3,4 | Fächer erkennbar, bone auf braun = Kontrast arm, Dither an den Spitzen |
+| storm | 3,5 | Blitz eindeutig, aber pastell/milchig, kein harter Kern |
+| lantern | 3,0 | Flammente ohne Lampenkörper, dieselbe Feuersprache wie ember |
+
+**Ø 3,2 → Gate (≥ 4,0) FAIL.** Mit ausschließlich lane-eigenen Dateien (`main.ts`/`simSource.ts`)
+ist laut AD höchstens Ø ≈ 3,5 erreichbar — der Rest braucht fremde Dateien/Assets (Liste unten).
 
 ### Verdrahtung vs. Sichtbarkeit (Abgrenzung)
 
@@ -214,3 +254,36 @@ Die Fire-Event-Verdrahtung ist belegt und korrekt: 6/6 Waffen spawnen einen Schu
 (spawnsByWeapon, 20-s-Default-Build), genau 1 je Cooldown, Calls +0. Die AD-Karte
 „liest sich als eigene Form" bleibt bei flail 0/1 (und ember/lantern Grenzfall) FAIL —
 deshalb **kein `.lane-done`**, Karte #36196 blocked. Folgehebel (Datei:Zeile) oben.
+
+---
+
+## Endstand dieser Lane (Fortsetzung 2026-12-02) — blocked, KEIN `.lane-done`
+
+Erreicht: K0 (Luecke 4/6 belegt) · K1 (Fire-Event + Drain, 6/6 Spawns, 0 Doppel, Calls +0) ·
+K2 (Nachmessung PASS) · K3-Fortsetzung (A/B-Beleg flail-Decal, Kette/Kopf-Billboard gebaut,
+AD-Runde 3 = Ø 3,2 FAIL). **Abnahme-Gate AD ≥ 4,0 ist mit den Lane-Dateien nicht erreichbar.**
+
+**Merge-Empfehlung:** Branch enthält keinen Regress (Tests grün, Draw-Calls +0, Sim bitgleich,
+kein neues Asset) und verbessert flail sichtbar (2,0 → ~3,6). Empfehlung: als Basis für den
+Folge-Job mitnehmen (Branch erben) statt verwerfen.
+
+**Folge-Job (Fremddateien, Priorität; AD-Hebelliste):**
+1. `src/render3d/fx.ts:1449-1456` — ground-Early-Return: Decal UND Quads parallel spawnen;
+   `:1494` Sprite-Bindung je Quad-Index (nicht nur `i===0`); `:283-310` `flail-kugel` in die
+   Atlas-Basis-Liste. *Höchster Hebel: löst flail strukturell.*
+2. `src/render3d/weaponsVfx.ts:450` (flail-Lichtband aus der Moor-Hue), `:83` Shot-Basis 24 px,
+   `:597-605` Sprite-Scale, `:572-580` Unlit/Modulator (storm-Kern, thorn-Sättigung).
+3. `src/render3d/groundFx.ts:115-119` Halbextent/texel-Dichte (19,4 → ≥ 32 texel/m),
+   `:73` hold, Anker-Snap `fx.ts:1537-1548` erst ab d > 0,5·Radius.
+4. Sprite-Rebakes (`public/v2/fx/`): `frost-nova-f0..6` (3 Schattierungsstufen + 1-px-Kontur),
+   `lantern-orb-f0` (echte Laterne statt Flammente), `thorn-projektil-f0` (Kontur/Sättigung).
+
+**Resthinweis:** Die 4 dunklen Scheiben rechts des Helden im Messbild sind NICHT die Waffe
+(`quadN=0` vor dem Fix, auch bei `setGroundVisible(false)` vorhanden) — vermutlich Props; der
+AD empfiehlt, sie im Effektbereich zu prüfen/abzudunkeln (nicht Teil dieser Lane).
+
+**Verifikation dieser Runde:** `npm run build` rc=0; `npx vitest run tests/render3d-waffen-schuss-live.test.ts` 4/4;
+Probe `--tag k3-nachher` PASS (6/6, spawns==shots, 0 JS-Fehler). Der volle `npx vitest run` zeigte unter
+598 parallelen Workern 10 Last-Flakes in fremden Dateien (terrain, hazard-tex-cap, bossmirror, moor-nahband,
+groundtex, hit-evo-atlas, simsource-elite, worldfield-water, pool-wasch, weltkachel); dieselben 11 Dateien
+seriell (`--no-file-parallelism`) = 107/107 gruen → keine Regression dieser Lane.
