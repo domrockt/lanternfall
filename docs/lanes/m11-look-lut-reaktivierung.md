@@ -260,7 +260,7 @@ Determinismus-Kontrolle 0,00 %, 37/37 Draw-Calls, 0 JS-Fehler.
 1. AD-Hebel 1 (Dither/Grain im Pool) und 3 (dunkle Palette-Stufe) — K2-Hebelliste, fremde Claims.
 2. Veralteter `post.ts:1375`-Kommentar („Default an") — beim nächsten `post.ts`-Job.
 3. Gegner-Lesbarkeit im Abnahmeframe (beide A/B-Bilder) — Scene-/Spawn-Karte, nicht LUT.
-4. Der LUT-Bleibt über `?lut=1` erreichbar; ein Flip ist reine Vertragsänderung
+4. Der LUT bleibt über `?lut=1` erreichbar; ein Flip ist reine Vertragsänderung
    (`resolveLutEnabled` + die Pins in `tests/m11-look-lut-default-aus.test.ts`),
    sobald der AD ≥ 4/5 gibt.
 

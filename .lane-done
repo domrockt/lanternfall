@@ -1,0 +1,8 @@
+Lane m11-look-lut-reaktivierung (Hebel 3, Reaktivierung auf der neuen Basis) — Entscheidung: Default bleibt ?lut=0.
+K0 Basis (?lut=0, 3 Seeds): luma 33,0/33,4/33,4 (Band 30-48), flat_run 0,0, edge 7,7-8,1 (vorher 1,2), value_steps 5 — Hebel 1/2 als Vorfahren belegt (70b82638c, 72dd85bd7).
+K1 A/B derselbe Frame (900 synth. Frames, Seed 90210): Diff lut0/lut1 99,9986 %, Determinismus-Kontrolle 0,00 %, Default ≡ lut0 bitgleich.
+K1 lut1: palette 100, luma 34,2-34,3, steps 5, warm 6,4-6,5, flat_run 14,2-14,8, focal 1,20-1,21 (= Vorbild), Rot 0,19 -> 1,53 %, Blut-Leck 39 px (0,0042 %).
+K3 Tablet 2560x1600: m25 fpsMin 36,5 (lut1) vs 37,1 (lut0 Wdh.), burst 37,4 vs 35,9, Draw-Calls +0, 0 JS-Fehler; build/tsc rc=0, 6338/6339 Tests gruen.
+K2 AD (art-director, scene-review-vs-target, Vorbild Lookdev Stufe 3): 3/5 FAIL — Pool 15,1 % flache Bloecke vs 3,2, helle Roststufe x3,1 / dunkle Maroon-Stufe /5,7, gruenes 1-px-Konfetti im Pool.
+Folge: Default bleibt ?lut=0 (kein Code-/Palette-/post.ts-Eingriff). Hebelliste Datei:Zeile in K2 der Lane-Doku (post.ts:1310/1322-1324, materials.ts:85/56, grass.ts:199-200, palette.ts:36-45).
+Belege: ~/games/.evidence/m11-look-lut-reaktivierung/ (ab-JSON+PNGs, 3 Seeds, perf) und shots/abnahme/m11-look-lut-reaktivierung-ab.png.
