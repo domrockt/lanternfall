@@ -122,3 +122,41 @@ nach dem Fix rendert das Herz 75 px hoch × **65 px breit** (Silhouette mit
 31 px hoch rendert — ererbte Schwelle der Vorlane, **keine Regression dieser
 Lane** (Werte vorher = nachher). Das Briefing-G6 (Gem 0 px Diff, Herz-Seite
 > 0) ist erfüllt.
+
+## K4 — Tests, Doku, Abschluss
+
+`tests/m11-pickups-herz-optik.test.ts` (10 Tests) pinnt die Gates mechanisch
+gegen die **gezeichnete** Zelle 3 (Canvas-Stub über `makePickupAtlasTexture`,
+Muster `tests/fx-light-pickups-chest.test.ts`), nicht gegen die Render-BBox:
+
+- Zellgeometrie: 32er-Zelle, 5 Zellen, Herz = Zelle 3, Höhe 0,9 m, alle Pixel
+  im 16er-Fenster (x 0..15).
+- G1: Kerbe ≥ 2 Texel in der obersten Körperzeile, in der zweiten Zeile sitzt
+  nur `flameBright`; unterste Silhouetten-Zeile ≤ 4 Texel und monoton schmaler.
+- G2: 0 `flameBright` über dem Körper, obere Flamme 1 Zeile × max. 2 Texel.
+- G3: 0 `flameBright` unter dem Körper, Spitze ≤ 4 Texel.
+- G4: Körper 12 Texel breit, 12–15 hoch, Silhouette mit Halo 14 breit / 16 hoch.
+- G5: 0 freistehende FX-Komponenten (4er-Nachbarschaft), max. Chebyshev-Abstand
+  Halo→Körper ≤ 1 Texel, Halo vorhanden; genau 1 `lanternWhite`-Glint, von
+  Körperpixeln umgeben.
+- Palette: alle Pixel in `PAL`, 0 Fremdfarben; 3 Toon-Stufen im Körper.
+- Kosten: 5 Zellen im Atlas, Herz ≤ 200 `fillRect` (kein Aufblähen).
+
+Zusätzlich pinnen zwei fremde Testdateien den neuen Shader-Stand
+(Vertragsänderung dokumentiert, Farbmenge-Assertion unverändert):
+`tests/fx-light-pickups-chest.test.ts` (580 Ops, sha256 `d743d0c0…`) und
+`tests/render3d-pickups-sparkle-tor.test.ts` (Sparkle-Discard gilt für alle
+Zellen außer der Herz-Zelle 3).
+
+### Belege (`~/games/.evidence/m11-render3d-pickups-herz-optik/`)
+
+- `profile-before.{json,png}` / `profile-after.{json,png}` — Zeilenprofil der
+  Zelle 3 vor/nach (`scripts/m11-pickups-herz-probe.mjs`)
+- `facing/probe-before.json`, `facing/probe-after.json` — 3D-Probe
+  (`scripts/m11-pickups-facing-probe-lane.mjs`), 0 JS-Fehler, Renderer
+  `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+- `cell-heart-12x.png`, `cell-heart-3x.png` — Zelle 12×/3× nearest
+- `facing/pickups-after-heart-{0,45,90}.png` + Kontaktbogen
+
+Abnahme-Bilder im Repo: `shots/abnahme/m11-pickups-herz-{0,45,90}.png`,
+`…-kontaktbogen.png`, `…-cell-12x.png`, `…-facing-after.json`.
