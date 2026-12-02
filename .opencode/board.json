@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 37018,
+  "next": 37058,
   "cards": [
     {
       "id": 1,
@@ -60799,10 +60799,15 @@
           "at": "2026-12-02T10:20:16Z",
           "by": "build",
           "text": "lane #36423, nach Merge 66f7da54f offen (Bake-Hebel 1-3); Ghost-Bake v9/Stash separat"
+        },
+        {
+          "at": "2026-12-02T10:34:42Z",
+          "by": "build",
+          "text": "Rest-Merge d1aee86f4: Bake v20/v21/v25 (AD-Hebel 1+2: Hop=Translation, Kamera-fit, Sockelschnitt/Clipping, Zonen-Recolor, 1-px-Ink-Kontur, Speckfilter) liegt jetzt in main; Atlas sha256 d209dffe…, 0,893x/1,982x, 0 JS-Fehler. KEINE AD-Abnahme (AD 3,0/5 auf v8, Budget-Close) — Re-Urteil auf v25 steht aus; offene AD-Punkte (Trennink Krone, Frame-4-Hop, Rauschen) bleiben."
         }
       ],
       "created": "2026-12-02T10:20:05Z",
-      "updated": "2026-12-02T10:20:16Z"
+      "updated": "2026-12-02T10:34:42Z"
     },
     {
       "id": 36965,
