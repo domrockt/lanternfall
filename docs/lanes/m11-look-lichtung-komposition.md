@@ -175,7 +175,7 @@ Ursache ist der absichtliche Weltstand-Wechsel (Cluster-Platzierung + Relief-In-
 
 | Testdatei | Pin | Soll nach Re-Baseline |
 |---|---|---|
-| `m11-decal-lichtterm` | „worldfield.ts nicht im Branch-Diff“ (Claim-Guard) | Guard um diese Lane erweitern (worldfield.ts ist der echte Hebel-Ort, `terrain.ts` ist toter Code) |
+| `m11-decal-lichtterm` | „worldfield.ts nicht im Branch-Diff“ (Claim-Guard) | **auf main schon erledigt** (Lane `m11-tests-decal-lichtterm-scope`, Merge 23:30: der Diff-Guard wertet nur noch auf Branches mit `decal-lichtterm` aus). Rot nur, weil dieser Branch vor jenem Merge abzweigt — erledigt sich beim Rebase. |
 | `render3d-bodenhoehe-heightnearest` | `heightNearest ≡ Rasterhöhe` | `≡ Rasterhöhe − relief()` |
 | `render3d-worldfield-nan-halt` | „bitgleich auf dem 1-m-Gitter“ | dieselbe Relief-Korrektur |
 | `render3d-boss-stage` | Boss-y am Anker (Δ ≈ 7e-9) | Toleranz statt `toBe` |
