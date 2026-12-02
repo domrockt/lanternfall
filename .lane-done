@@ -1,0 +1,11 @@
+Lane m11-render3d-winter-aura-paritaet — Bind-Sim zurück auf v1-Semantik (K0-K4, Commits 0fb767430..HEAD)
+
+Ergebnis (Belege ~/games/.evidence/m11-render3d-winter-aura-paritaet/):
+- K1 Frost-Slow: 2,10 s -> 1,4000 s bei Sanduhr L5 (448/448 Treffer im 1,4-s-Band, vorher 0 %); Freeze 1,65 s unverändert (skaliert weiter). Hebel: src/render3d/simSource.ts:2445 `hitEnemyDirect` (v1 CombatSystem.ts:605).
+- K2 eternal_winter: frost-Puls (1,5167 s / 54 Schaden) -> Dauer-Aura (0,4000 s / 15 Schaden / 100 % aktiv; v1 updateWinter). Hebel: simSource.ts:2315 `stepWinterAura` + Dispatch in `stepCombat` (:1913).
+- K3 playerOrbState: 3 Charakterwechsel 0->1->2 -> 0->0->0; lantern-Build 3 -> 1 Eintrag (nur Orb-Waffen). Kein Spielverhalten.
+- K4 Paritäts-Diff (Seed 90210, 360 s, kael/flail): Kills 152=152, Bosse 0=0, Truhen 0=0, Level/XP 11/14, Zustands-Hash 3790831381 bitgleich.
+- Browser 3D-Entry (/render3d/, 640x360, 180 s): fpsMin 56,97 (K0 49,31), Median 60, 0 JS-Fehler, Renderer ANGLE Intel RPL-S (gültig).
+- Abnahme-Shots: shots/abnahme/m11-winter-aura-{frost,winter-aura}-{640x360,1280x720}.png (Eisring/Aura-Ring sichtbar).
+- Grün: tsc rc=0, build rc=0, vitest 590 Dateien / 6389 Tests. Doku: docs/lanes/m11-render3d-winter-aura-paritaet.md.
+- Werkzeug-Befund: die eingefrorene Probe misst im Browser "/" (Phaser-Titelszene); gültige Browser-Zahlen auf /render3d/ dokumentiert.

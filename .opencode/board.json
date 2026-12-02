@@ -58810,52 +58810,106 @@
       "id": 35505,
       "title": "m11-render3d-winter-aura-paritaet K0: Baseline messen (?sim=bind&combat=player, 180 s, flock)",
       "description": "Abnahme: Probe scripts/m11-winter-aura-probe.mjs laeuft 180 s (640x360, flock) und schreibt ~/games/.evidence/m11-render3d-winter-aura-paritaet/vorher.json mit Frost-Slow-Dauer/Treffer, Aura-Aktiv-Anteil, Schaden je Tick, playerOrbState.size, fpsMin, JS-Fehler, Renderer-String (SwiftShader ungueltig). Kein Produktions-Edit (ausser Mess-Hook falls noetig, vorher dokumentiert). Beleg in Lane-Doku.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T04:23:43Z",
           "by": "build",
           "text": "todo → doing: Kartenannahme: K0 Baseline, Probe bauen + 180-s-Lauf unter flock."
+        },
+        {
+          "at": "2026-12-02T04:38:31Z",
+          "by": "build",
+          "text": "K0 fertig: Baseline in ~/games/.evidence/m11-render3d-winter-aura-paritaet/vorher.json. Slow 1,4 s (ohne) / 2,10 s (Sanduhr L5, 0 % im Band), Aura-Tick 1,5167 s / 54 Schaden / 0 % aktiv, orbState 0→1→2→2 (bzw. 3 bei 1 Orb-Waffe), fpsMin 59,84, 0 JS-Fehler, Renderer Intel RPL-S. Probe vom Supervisor eingefroren (laeuft)."
+        },
+        {
+          "at": "2026-12-02T04:38:59Z",
+          "by": "build",
+          "text": "doing → review: K0 committed 0fb767430. Baseline-Beleg: ~/games/.evidence/.../vorher.json"
         }
       ],
       "created": "2026-12-02T04:23:40Z",
-      "updated": "2026-12-02T04:23:43Z"
+      "updated": "2026-12-02T04:38:59Z"
     },
     {
       "id": 35506,
       "title": "m11-render3d-winter-aura-paritaet K1: Frost-Slow zurueck auf v1-Literal 1,4 s",
       "description": "Abnahme: hitEnemyDirect setzt slowTimer auf FROST_SLOW_TIME_S (1,4 s) ohne effectiveDuration; freeze skaliert weiter. Test pinnt Slow=1,4 s unabhaengig von durationPct/Evo-Slow, Freeze-Faktor bleibt. Alter Vertragstest m11-waffen-dauer-mods (Briefing #34741) wird mit Begruendung auf neues Soll gedreht + dispatch/requests.md-Zeile.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T04:38:59Z",
+          "by": "build",
+          "text": "todo → doing: K1: Frost-Slow zurueck auf v1-Literal 1,4 s (hitEnemyDirect) + Tests."
+        },
+        {
+          "at": "2026-12-02T04:44:11Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 63a6618dd. Slow 1,4 s in L0/L1/L5 (448/448 im Band), Freeze 1,65 s unveraendert; tsc/build gruen, vitest 6381 gruen + 2 bekannte 5-s-Timeouts (isoliert gruen)."
+        }
+      ],
       "created": "2026-12-02T04:23:40Z",
-      "updated": "2026-12-02T04:23:40Z"
+      "updated": "2026-12-02T04:44:11Z"
     },
     {
       "id": 35507,
       "title": "m11-render3d-winter-aura-paritaet K2: eternal_winter als Dauer-Aura (v1 updateWinter)",
       "description": "Abnahme: im Spielerpfad laeuft eternal_winter als Aura (Radius, 0,4-s-Tick, Schaden=round(damage*0,28), slow=Stufe, slowTimer 1,0 s, freeze 0,18 s) statt frost-Puls; Messung: Aura wirkt in >=90 % der Kampf-Ticks mit Zielen, Tick-Kadenz 0,4 s +/-1 Tick, Tick-Schaden +/-10 % der v1-Tabelle. Bot-Pfad bitgleich.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T04:44:11Z",
+          "by": "build",
+          "text": "todo → doing: K2: eternal_winter als Dauer-Aura (0,4-s-Tick) statt frost-Puls, Bot bitgleich."
+        },
+        {
+          "at": "2026-12-02T04:54:49Z",
+          "by": "build",
+          "text": "doing → review: K2 committed 0572b8b50. Aura: 450 Events/180 s, Schaden 15, Kadenz 0,4000 s, aktiv 100 %; Bot bitgleich (keine Aura-Zaehler). tsc/build gruen, vitest 6385 gruen + 1 bekannter 5-s-Timeout (isoliert gruen)."
+        }
+      ],
       "created": "2026-12-02T04:23:40Z",
-      "updated": "2026-12-02T04:23:40Z"
+      "updated": "2026-12-02T04:54:49Z"
     },
     {
       "id": 35508,
       "title": "m11-render3d-winter-aura-paritaet K3: playerOrbState-Cleanup",
       "description": "Abnahme: playerOrbState haelt nur noch Eintraege fuer aktive Orb-Waffen (lantern/soul_beacon); nach 3 setPlayerCharacter-Wechseln ist die Map nicht groesser als die Zahl aktiver Orb-Waffen (vorher monoton wachsend, max 6). Guard-Test in tests/m11-winter-aura-paritaet.test.ts; Paritaets-Diff leer.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T04:54:49Z",
+          "by": "build",
+          "text": "todo → doing: K3: playerOrbState-Cleanup auf aktive Orb-Waffen + Guard-Test."
+        },
+        {
+          "at": "2026-12-02T05:01:33Z",
+          "by": "build",
+          "text": "doing → review: K3 committed 2dca57dfd. Guard: 3 Wechsel ohne Orb-Waffe 0->0->0->0 (vorher 0->1->2), lantern-Build 1 Eintrag + Timer ueberlebt, soul_beacon zaehlt. vitest 6389 gruen, build/tsc gruen."
+        }
+      ],
       "created": "2026-12-02T04:23:40Z",
-      "updated": "2026-12-02T04:23:40Z"
+      "updated": "2026-12-02T05:01:33Z"
     },
     {
       "id": 35509,
       "title": "m11-render3d-winter-aura-paritaet K4: Nachmessung, Abnahme-Shots, Lane-Doku",
       "description": "Abnahme: gleiche Probe --tag nachher, Vergleichstabelle K0/K4 in docs/lanes/m11-render3d-winter-aura-paritaet.md, Abnahme-Shots 640x360 + 1280x720 (Frost-Standbild, Winter-Aura) in shots/abnahme/, Paritaets-Diff ?sim=bind K0/K4 (Boss-/Truhen-/Todes-Zaehler identisch), fpsMin >= K0-1, 0 JS-Fehler, tsc/build/vitest gruen, .lane-done.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T05:01:33Z",
+          "by": "build",
+          "text": "todo → doing: K4: Nachmessung, Paritaets-Diff, Abnahme-Shots 640/1280, Lane-Doku, .lane-done."
+        },
+        {
+          "at": "2026-12-02T05:47:31Z",
+          "by": "build",
+          "text": "doing → review: K4 committed 4cc79fc8b. Paritaets-Diff bitgleich (Kills 152, Hash 3790831381), Browser fpsMin 56,97 (K0 49,31), 0 JS-Fehler, Shots 640/1280 fuer Frost+Winter-Aura, tsc/build/vitest 6389 gruen. .lane-done folgt."
+        }
+      ],
       "created": "2026-12-02T04:23:40Z",
-      "updated": "2026-12-02T04:23:40Z"
+      "updated": "2026-12-02T05:47:31Z"
     }
   ]
 }
