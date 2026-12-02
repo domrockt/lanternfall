@@ -26,6 +26,7 @@ import { FxLayer } from "./fx";
 // Lane m11-render3d-weapon-vfx-live K2: gemalte Schuss-/Signatur-Sprites am
 // ECHTEN Waffenfeuer der Bind-Quelle (plan-getriebener Vertrag, fx.ts-Kopf).
 import { WEAPON_VFX_IDS, weaponVfxPlan } from "./weaponsVfx";
+import type { WeaponVfxPlan, WeaponVfxQuadSpec } from "./weaponsVfx";
 import { SimEventsBridge } from "./simEventsBridge";
 import { SimEventRing, SIM_EVENT, type SimEvent, type SimEventHandler } from "../sim/events";
 import { pxToM } from "../sim/units";
@@ -1575,6 +1576,42 @@ export function createRenderer(options: RendererOptions = {}): void {
     : null;
   let weaponVfxSpawns = 0;
   let weaponVfxSkipped = 0;
+  /** K1: Renderer-Spawns je Waffe (Beleg; `spawns()` bleibt die Summe). */
+  const weaponVfxSpawnsByWeapon: Record<string, number> = {};
+
+  /**
+   * K3-Fortsetzung (AD-Empfehlung 2026-12-02): `flail` rendert nur das
+   * Boden-Decal — `fx.spawnWeaponFx` kehrt bei `plan.ground` zurueck
+   * (`fx.ts:1449`), die Kette/Kopf-Quads aus `SHOT_QUAD_SPECS.flail` wurden
+   * nie gezeichnet (AD 2,0/5). Zusaetzlich zum Decal spawnen wir deshalb einen
+   * Plan-Klon OHNE `ground` und OHNE `sprite` (das Sprite haengt an quads[0]
+   * und waere eine zweite Sichel in der Luft) — drei prozedurale Glow-Quads
+   * = Kette + Flegelkopf. Kein neues Asset, kein Balance-Touch.
+   * Die Bausteine liegen als WELT-dx/dz vor (`fx.ts:1489`), deshalb werden sie
+   * je Schuss in Schussrichtung gedreht (Mutation vor dem Spawn; writeQuad
+   * kopiert die Werte sofort → kein Frame-Allokat).
+   */
+  type MutableQuad = { -readonly [K in keyof WeaponVfxQuadSpec]: WeaponVfxQuadSpec[K] };
+  const flailChainPlan: WeaponVfxPlan | null = (() => {
+    const base = weaponVfxPlan("flail");
+    if (!base || !base.ground) return null;
+    const chain = base.quads.slice(1); // [Ring, Ring, Kopf-Radial]
+    if (chain.length < 3) return null;
+    const quads = chain.map((q) => ({ ...q, dx: 0, dz: 0 })) as MutableQuad[];
+    return { ...base, ground: null, sprite: null, quads } as WeaponVfxPlan;
+  })();
+  let weaponVfxChainSpawns = 0;
+  /** Kette/Kopf je Schuss in Schussrichtung setzen und den Klon spawnen. */
+  function spawnFlailChain(dirX: number, dirY: number, x: number, z: number, salt: number): void {
+    if (!flailChainPlan) return;
+    const q = flailChainPlan.quads as readonly MutableQuad[];
+    // Quads: Kettenglied 0,25 m / 0,50 m, Kopf 0,75 m voraus (Spec-Offsets).
+    if (q[0]) { q[0].dx = dirX * 0.25; q[0].dz = dirY * 0.25; }
+    if (q[1]) { q[1].dx = dirX * 0.5; q[1].dz = dirY * 0.5; }
+    if (q[2]) { q[2].dx = dirX * 0.75; q[2].dz = dirY * 0.75; }
+    fx.spawnWeaponFx(flailChainPlan, x, z, salt);
+    weaponVfxChainSpawns++;
+  }
 
   // Evo-Signaturen (K4c/R2): NUR EINE gleichzeitig lesbare Signatur (AD-Befund:
   // alle 6 im 2,6-m-Fächer stapelten sich zu einer Wasch-Schliere). Ein
@@ -1614,8 +1651,33 @@ export function createRenderer(options: RendererOptions = {}): void {
         const mz = sim.playerZ + (s.vy / vlen) * LIVE_SHOT_MUZZLE_OFFSET_M;
         // Seed-Salt deterministisch aus dem Projektilslot (Muster zielszene i+1).
         fx.spawnWeaponFx(plan, mx, mz, s.slot + 1);
+        if (s.weaponId === "flail") spawnFlailChain(s.vx / vlen, s.vy / vlen, mx, mz, s.slot + 1);
         weaponVfxSpawns++;
+        weaponVfxSpawnsByWeapon[s.weaponId] = (weaponVfxSpawnsByWeapon[s.weaponId] ?? 0) + 1;
       }
+    }
+    // K1 (Lane m11-render3d-waffen-schuss-live): Direkt-Schüsse OHNE Treffer
+    // (flail/frost) tragen keinen Sicht-Schuss im Pool — die Bind-Quelle legt
+    // dafür ein tick-gestempeltes Fire-Event ab (simSource.pushMissedShotEvent).
+    // EIN Drain je Frame, gleiche Mündungs-Formel wie oben, gleiche Signatur.
+    if (bindSource) {
+      const events = bindSource.fireEvents;
+      for (let i = 0; i < events.length; i++) {
+        const ev = events[i];
+        const plan = weaponVfxPlan(ev.weaponId);
+        if (!plan) {
+          weaponVfxSkipped++;
+          continue;
+        }
+        const mx = sim.playerX + ev.dirX * LIVE_SHOT_MUZZLE_OFFSET_M;
+        const mz = sim.playerZ + ev.dirY * LIVE_SHOT_MUZZLE_OFFSET_M;
+        fx.spawnWeaponFx(plan, mx, mz, (ev.tick % 97) + 1);
+        if (ev.weaponId === "flail") spawnFlailChain(ev.dirX, ev.dirY, mx, mz, (ev.tick % 97) + 2);
+        weaponVfxSpawns++;
+        weaponVfxSpawnsByWeapon[ev.weaponId] = (weaponVfxSpawnsByWeapon[ev.weaponId] ?? 0) + 1;
+      }
+      // Drain: die Events sind je Frame frisch (Sim pusht im Tick-Pfad).
+      events.length = 0;
     }
     // Evo-Signaturen: der Bot-Build führt die 6 Evolutionswaffen (K1/AD-Befund);
     // Fächer rechts des Spielers wie die m25-Referenz. R2: genau EINE Signatur
@@ -2450,6 +2512,28 @@ export function createRenderer(options: RendererOptions = {}): void {
     weaponVfx: {
       enabled: () => fxWeaponEnabled,
       spawns: () => weaponVfxSpawns,
+      /** K3: zusaetzliche Kette/Kopf-Billboards (flail) — Schuss-Sprite bleibt 1 je Schuss. */
+      chainSpawns: () => weaponVfxChainSpawns,
+      /** K1: Renderer-Spawns je Waffe (Beleg K2, exakt statt Frame-Sampler). */
+      spawnsByWeapon: () => ({ ...weaponVfxSpawnsByWeapon }),
+      /**
+       * K3-Beleg (Fortsetzung): Boden-Decal-Telemetrie von `fx.ground` /
+       * `fx.groundLight` (flail/frost laufen NICHT über den Billboard-Zweig).
+       * Nur Mess-Hook — `metrics` ist das Live-Objekt der GroundFxLayer.
+       */
+      groundMetrics: () => ({
+        decal: { ...fx.ground.metrics },
+        light: { ...fx.groundLight.metrics },
+      }),
+      /**
+       * A/B am SELBEN Frame (K3): schaltet beide Boden-Ebenen sichtbar/unsichtbar.
+       * Default sichtbar — kein Spielverhalten, nur Mess-Hook.
+       */
+      setGroundVisible: (v: boolean) => {
+        fx.ground.group.visible = v;
+        fx.groundLight.group.visible = v;
+        return fx.ground.group.visible;
+      },
       skipped: () => weaponVfxSkipped,
       evoSpawns: () => liveEvoSpawns,
       evoIds: () => [...LIVE_EVO_SIGNATURE_IDS],
@@ -2465,8 +2549,10 @@ export function createRenderer(options: RendererOptions = {}): void {
         .filter((q): q is NonNullable<typeof q> => q !== null),
       resetCounters: () => {
         weaponVfxSpawns = 0;
+        weaponVfxChainSpawns = 0;
         weaponVfxSkipped = 0;
         liveEvoSpawns = 0;
+        for (const id of Object.keys(weaponVfxSpawnsByWeapon)) delete weaponVfxSpawnsByWeapon[id];
       },
     },
   };

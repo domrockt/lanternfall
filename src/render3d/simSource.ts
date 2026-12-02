@@ -227,6 +227,12 @@ const MAX_PROJECTILES = 512;
  * (SIM_TICK_STEP 1/60), kurz genug, dass er nie eine Trefferbahn wird.
  */
 const SHOT_VISUAL_LIFE_S = 0.1;
+/**
+ * Obergrenze der Fire-Events zwischen zwei Renderer-Drains (K1): der Frame
+ * drainiert je Frame, mehr als 64 Schüsse/Frame gibt es im Spiel nicht — der
+ * Deckel verhindert unbegrenztes Wachstum in Headless-Läufen ohne Consumer.
+ */
+const FIRE_EVENT_CAP = 64;
 /** Boss-Treffer-Radius (px) — Bind-Interim (v1: sprite-basierte Boss-Rects). */
 const BOSS_HIT_RADIUS_PX = 16;
 /** v1-Basis-Aufsammelradius (px), × Charm-Mod (siehe pickupRadiusPx). */
@@ -523,6 +529,27 @@ interface BindProjectile {
    * sonst keinen Schuss-Effekt (AD-Befund 1/5).
    */
   visual: boolean;
+}
+
+/**
+ * Ein Schuss-Event einer DIREKT-Waffe OHNE Treffer (K1, Lane
+ * m11-render3d-waffen-schuss-live). flail/frost feuern timer-gebunden, treffen
+ * aber nur im Radius; ohne Treffer legt `spawnShotVisual()` keinen Sicht-Schuss
+ * an und der Live-Renderer (der nur Projektile liest) zeigt NICHTS. Dieses
+ * tick-gestempelte Event schliesst genau die Luecke: `main.ts`
+ * (`feedLiveWeaponVfx`) drainiert es und spawnt `weaponVfxPlan(weaponId)`.
+ *
+ * MIT Treffer bleibt der bestehende Sicht-Schuss-Pfad (Projektil-Pool) — es
+ * entsteht also genau EIN Sprite je Schuss, nie zwei.
+ */
+export interface BindFireEvent {
+  /** Sim-Tick des Schusses (deterministisch, Beleg/Pin). */
+  tick: number;
+  /** Basis-Waffen-Id (`weaponVfxPlan`-Schluessel). */
+  weaponId: string;
+  /** Blickrichtung als Einheitsvektor (v1-Pixel-Raster, x/y). */
+  dirX: number;
+  dirY: number;
 }
 
 /** Beleg-Spiegel des Run-Ends (K3) — Quelle für `__lf3d.simSource.result()`. */
@@ -935,6 +962,13 @@ export class SimBindSource implements SimSource {
   private readonly levelUpRng: SeededRng;
   /** 6 Evo-Waffen (L8-Basis + Passiv-Mods), Feuertimer je Waffe. */
   private readonly weapons: BindWeapon[] = [];
+  /**
+   * Sim-Tick des letzten Sicht-Schusses je Waffe (K1). Der Treffer-Pfad und das
+   * Fehlschuss-Fire-Event teilen sich EIN Fenster je Cooldown, damit ein
+   * Retry-Fenster (Fehlschuss -> Treffer im selben Cooldown) kein zweites
+   * Sprite erzeugt (Doppel-Sprite-Verbot der Karte).
+   */
+  private readonly lastShotVisualTick = new Map<string, number>();
   /** Projektil-Pool (Kapazität MAX_PROJECTILES, Slots werden wiederverwendet). */
   private readonly projectiles: BindProjectile[] = [];
   /** Truhen-Director (Chest-Records, Vertrag systems-chest). */
@@ -1009,6 +1043,12 @@ export class SimBindSource implements SimSource {
   chestsOpenedCount = 0;
   /** Beleg: Öffnungs-/Annahme-Momente (tick-stempelt, K3-Test + K4-Probe). */
   readonly chestOpenEvents: BindChestOpenEvent[] = [];
+  /**
+   * Schuss-Events der Direkt-Waffen OHNE Treffer (K1, FIFO, Deckel
+   * FIRE_EVENT_CAP). Consumer `main.ts` drainiert je Frame; ohne Consumer
+   * bleibt der Deckel die Speichergrenze (kein Wachstum).
+   */
+  readonly fireEvents: BindFireEvent[] = [];
   /** Beleg: angenommene Evolutionen (id + Annahme-Tick). */
   readonly evolutionsAccepted: BindEvolutionAccepted[] = [];
   /** Geöffnete Chest-Director-Slots (parallel zu chestDirector, kein Re-Open). */
@@ -2508,7 +2548,13 @@ export class SimBindSource implements SimSource {
       if (behavior === "thorn") return this.fireThornFan(w);
       if (behavior && DIRECT_HIT_WEAPON_BEHAVIORS.has(behavior)) {
         const n = this.fireDirectWeapon(w, behavior);
-        if (n > 0) this.spawnShotVisual(w);
+        // K1 (Lane m11-render3d-waffen-schuss-live): der Schwung/Puls IST der
+        // Schuss. Mit Treffer trägt der bestehende Sicht-Schuss (Projektil-Pool
+        // -> main.ts-Tracker) den Sprite; OHNE Treffer gab es bisher gar keinen
+        // (K0: flail/frost 0 Sprites in 10 s Default-Lauf). Dann feuert ein
+        // tick-gestempeltes Fire-Event, das main.ts drainiert. EIN Sprite je
+        // Cooldown-Fenster (kein Doppel), Gameplay unverändert.
+        this.emitDirectShotVisual(w, n > 0);
         return n;
       }
     }
@@ -2657,6 +2703,45 @@ export class SimBindSource implements SimSource {
     p.hitBoss = -1;
     p.active = true;
     p.visual = true;
+  }
+
+  /**
+   * K1: EIN Sicht-Schuss je Cooldown-Fenster für flail/frost. Mit Treffer ->
+   * bestehender Pool-Eintrag (`spawnShotVisual`); ohne Treffer -> Fire-Event
+   * (`pushMissedShotEvent`). Ein Folgetreffer im Retry-Fenster (Timer bleibt 0,
+   * weil `fireWeapon` ohne Treffer < 1 liefert) spawnt KEIN zweites Sprite —
+   * nur der Radius wird aktualisiert (Boden-Decal).
+   */
+  private emitDirectShotVisual(w: BindWeapon, hasHit: boolean): void {
+    const now = this.tick.value;
+    const cooldownTicks = Math.max(1, Math.round(w.cooldown / SIM_TICK_STEP));
+    const last = this.lastShotVisualTick.get(w.weaponId);
+    if (last !== undefined && now - last < cooldownTicks) {
+      setLiveWeaponRadiusPx(w.weaponId, w.radius);
+      return;
+    }
+    this.lastShotVisualTick.set(w.weaponId, now);
+    if (hasHit) this.spawnShotVisual(w);
+    else this.pushMissedShotEvent(w);
+  }
+
+  /**
+   * K1: Schuss-Event für einen Direkt-Schuss OHNE Treffer (flail/frost).
+   * Setzt den Live-Radius für Boden-Decals (gleicher SSOT wie
+   * `spawnShotVisual`) und legt das tick-gestempelte Event ab; `main.ts`
+   * spawnt daraus `weaponVfxPlan(weaponId)`. Kein Schaden, kein RNG, kein
+   * Pool-Eintrag — reine Anzeige.
+   */
+  private pushMissedShotEvent(w: BindWeapon): void {
+    setLiveWeaponRadiusPx(w.weaponId, w.radius);
+    const angle = Math.atan2(this.lookY, this.lookX);
+    if (this.fireEvents.length >= FIRE_EVENT_CAP) this.fireEvents.shift();
+    this.fireEvents.push({
+      tick: this.tick.value,
+      weaponId: w.weaponId,
+      dirX: Math.cos(angle),
+      dirY: Math.sin(angle),
+    });
   }
 
   /**
