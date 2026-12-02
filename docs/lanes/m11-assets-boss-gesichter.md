@@ -108,6 +108,55 @@ bei `coven_priesterin` sitzt der Stempel in den dunklen Augenhöhlen des Forge-R
 hellen Wollfläche (dunkle Fassung gibt den nötigen Kontrast). Gesicht bleibt in beiden
 Fällen eine Fläche mit 3 Wertstufen (Töne 12–22 statt vorher 9–24).
 
+## K2 — Rezepte + Test (#35527)
+
+- `assets/recipes/bosses/pale_shepherd.json` und `coven_priesterin.json`: neues Feld
+  `_face-note` beschreibt Gesicht (3 Wertstufen mit Palettennamen) und Augenstempel
+  (4×3 px, Profil 3×3, `emberShadow`-Fassung, `lantern`/`amber`-Iris,
+  `lanternWhite`-Kern, Bake-Kommando). Die Rezepte bleiben damit die reproduzierbare
+  Quelle des Fixes; `px`-Werte und Zellmaße sind unverändert (coven 96, Atlas 128).
+- `tests/m11-boss-gesichter.test.ts` (16 Tests, grün) pinnt:
+  1. Manifest-Zellraster (128 px, 8×8, 8 fps, Atlas 1024²),
+  2. Bytegleichheit beider Atlanten (sha256) → Bake reproduzierbar,
+  3. nur Palettenfarben auf opaken Pixeln,
+  4. Silhouette je Richtung exakt wie K0 (opake px + BBox, schärfer als ±2 %),
+  5. Augen: in 5/5 Gesichts-Richtungen Peak ≥ 240 warm, ≥ 3 dunkle Fassungspixel,
+     Stempel vollständig deckend und innerhalb der Gesichtsbox,
+  6. Gesichtsfläche ≥ 3 Paletten-Wertstufen,
+  7. Rückansichten d3/d4/d5 bytegleich zum K0-Original (Zeilen-sha256),
+  8. fremde Boss-Atlanten + `atlas-combined.*` bytegleich (sha256),
+  9. `_face-note` in beiden Rezepten vorhanden.
+- Mitlaufend grün: `tests/coven-recipes.test.ts` (22 Tests mit Atlas-Zelltest).
+
+## K3 — Belege und Abnahme (#35528)
+
+- Abnahme-Bilder in git: `shots/abnahme/m11-boss-gesichter-pale-kontakt-4x.png`,
+  `…-coven-kontakt-4x.png` (8 Facings, 4×), `…-pale-vorher-nachher.png`,
+  `…-coven-vorher-nachher.png` (VORHER|NACHHER, 2×) und
+  `…-augen-16x.png` (Augenstempel 16×, pale d0/d1 + coven d0/d1).
+- Mess-Belege außerhalb git: `~/games/.evidence/m11-assets-boss-gesichter/`
+  (`vorher-atlas.json`, `vorher-measure.json`, `k1-paint.json`, `anchors.json`,
+  `nachher-render.json`, 4×-Crops je Richtung).
+- `npx tsc --noEmit` rc=0, `npm run build` rc=0, `npx vitest run` grün (siehe `.lane-done`).
+
+### Offene Punkte (bewusst nicht nachgebaut, Supervisor-Abschlussbudget)
+
+1. **In-Game-Render-Beleg fehlt.** `scripts/m11-boss-gesichter-probe.mjs render` ist im
+   eingefrorenen Stand defekt (drei Ursachen oben, Werkzeug-Befund). Der mit der Probe
+   erzeugte Belegsatz (`nachher-render-*.png`, 1280×720, Renderer
+   `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`) ist vorhanden, aber
+   **falsch gerahmt** (Kamera zeigt den Rumpf, Augenbox außerhalb des Frames) — er taugt
+   nur als Renderer-/Fehler-Beleg (0 JS-Fehler außer dem bekannten Boss-Ladepfad), nicht
+   als Peak-Messung. Nötig: Freigabe der Probe durch den Lead (Fixpunkte oben, je 1 Zeile).
+2. **AD-Urteil ≥ 3,5/5 nicht von mir zertifiziert.** Die Kontaktbögen liegen in
+   `shots/abnahme/`; die Änderung ist im 16×-Crop deutlich (dunkle Fassung + weißer Kern),
+   im 2×-Vorher/Nachher-Vergleich erwartungsgemäß subtil (4×3 px auf 128-px-Zelle).
+   Das Urteil gehört zur Kontrolle (art-director), nicht zur Maker-Lane.
+3. **Briefing-Ziel „Augen-Peak in 6/8 Facings“ ist mit diesem Asset nicht erreichbar:**
+   d3/d4/d5 sind Rückansichten ohne Gesicht (Forge-Quelle). Erreicht sind **5/5
+   Gesichts-Richtungen**; ein Gesicht auf der Rückseite wäre ein Fehler, kein Tor.
+
+
 ### Werkzeug-Befund (fremde Probe, nicht repariert)
 
 `m11-boss-gesichter-probe.mjs render` ist im eingefrorenen Stand nicht lauffähig
@@ -126,5 +175,6 @@ Fixpunkte (für die Werkzeug-Freigabe durch den Lead, je 1 Zeile):
 `/node_modules/three/build/three.module.js` statt `"three"`; in `project()`
 `(0.5 - p[1]/cell) * h` statt `(1 - p[1]/cell) * h`; `if (a && a.face && !wide)`;
 Cluster-Deckel im Nahbild auf Fläche skalieren statt 12 px.
-Die Render-Belege dieser Lane stammen aus der **echten Spielszene** (`?r=three`, siehe K3),
-nicht aus dieser Probe.
+Ein Render-Beleg aus der echten Spielszene (`?r=three`) wurde NICHT erzeugt
+(Abschlussbudget); siehe offener Punkt 1 — der Belegsatz aus dieser Probe ist falsch
+gerahmt und taugt nur als Renderer-/Fehler-Beleg.
