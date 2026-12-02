@@ -60254,10 +60254,15 @@
           "at": "2026-12-02T09:10:55Z",
           "by": "build",
           "text": "todo → doing: K0 Baseline: Probe bauen, Ist-Zahlen Fernband, Produktionsdateien tabu."
+        },
+        {
+          "at": "2026-12-02T09:33:24Z",
+          "by": "build",
+          "text": "Supervisor 09:2xZ: Probe nach 2 Edits eingefroren (chmod a-w) — bestätigt, keine weiteren Probe-Edits; K0-Befund ist committed, K3 nutzt dieselbe Probe unverändert."
         }
       ],
       "created": "2026-12-02T09:10:43Z",
-      "updated": "2026-12-02T09:10:55Z"
+      "updated": "2026-12-02T09:33:24Z"
     },
     {
       "id": 36489,
@@ -60284,27 +60289,38 @@
       "id": 36490,
       "title": "m11-render3d-gras-fernband-varianten-8 K2: Tests/Vertrag auf 8 Varianten",
       "description": "tests/m11-gras-optik-r3.test.ts: harte Pins (4, [0,1,2,3]) auf 8 heben, neue Varianten 4-7 in alle Metrik-Schleifen, Kern-Gates unveraendert. Abnahme: npx vitest run tests/m11-gras-optik-r3.test.ts gruen, Vollsuite gruen, tsc/build gruen.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T09:25:25Z",
           "by": "build",
           "text": "todo → doing: K2: r3-Vertrag auf 8 Varianten (Spitzen-Schleife, paarweise Verschiedenheit, Form-Signaturen)."
+        },
+        {
+          "at": "2026-12-02T09:27:38Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: Vollsuite 6506 Tests grün, tsc/build grün, commit 9924ad745. Neue Gates: 8 Varianten, Signatur eindeutig, paarweise Diff >= 6 px, Histogramm je Variante 0,7..1,3 x 1/8."
         }
       ],
       "created": "2026-12-02T09:10:43Z",
-      "updated": "2026-12-02T09:25:25Z"
+      "updated": "2026-12-02T09:27:38Z"
     },
     {
       "id": 36491,
       "title": "m11-render3d-gras-fernband-varianten-8 K3: Nachmessung + AD + Doku",
       "description": "Gleiche Probe/Zahlen wie K0 (kein Skript-Tuning), Spielerblick 1280x720 + 640x360 gleiche Kamera/Posen, art-director AD >= 4,0. Abnahme: Wiederholungs-Kennzahl strikt besser als K0, green_pct 10-14, Draw-Calls +0, Tris +<=2%, Texturspeicher +<=16 KB, fpsMin nicht schlechter, 0 JS-Fehler; Doku mit Vorher/Nachher-Tabelle; .lane-done nur bei allen gruenen Gates.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T09:27:38Z",
+          "by": "build",
+          "text": "todo → doing: K3: Nachmessung 3x 640x360 + 1280x720, fps unter flock, AD-Abnahme, Doku, Abnahme-Bilder, .lane-done."
+        }
+      ],
       "created": "2026-12-02T09:10:43Z",
-      "updated": "2026-12-02T09:10:43Z"
+      "updated": "2026-12-02T09:27:38Z"
     }
   ]
 }

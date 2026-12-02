@@ -1100,6 +1100,10 @@ export class GrassField {
       // Vorliebe fuer dieselbe Silhouette. Vorher lag die Zuteilung patchweise
       // ueber 3 Archetypen (30,9 % Nachbarn mit identischer Silhouette); die
       // Groessen-Familie bleibt ueber GRASS_TUFT_SCALE/Archetyp erhalten.
+      // Offen (AD-Befund, nicht sichtbar): Bueschel eines Clusters koennen
+      // dieselbe 1/8-m-Zelle treffen (Zwillinge) — 1/16-m-Salz getestet:
+      // near_repeat 6,4 -> 7,3 %, green 11,2 -> 10,8, kein Gewinn, daher
+      // bleibt das gemessene 1/8-m-Salz; Hebel fuer eine Folgelane.
       const salt = grassHash(Math.round(t.x * 8), Math.round(t.z * 8), this.seed ^ 0x2545f491);
       this.variants[n] = salt % GRASS_VARIANTS;
       this.tones[n] = grassToneAt(t.x, t.z, this.seed);
