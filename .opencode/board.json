@@ -56869,10 +56869,15 @@
           "at": "2026-12-02T01:44:01Z",
           "by": "build",
           "text": "doing → review: K1 committed fa449bb4d: billboardRimWarmWeight + lfRimCol (warm #c8875a Lichtseite, kalt Schatten, Fade 2,45-3,65m). Pins gruen, tsc rc=0."
+        },
+        {
+          "at": "2026-12-02T02:25:26Z",
+          "by": "build",
+          "text": "review → review: Commit fa449bb4d. AD-Runde: gerichteter Saum technisch da (6x sichtbar), bei 1:1 nicht lesbar; lila/rosa weg. Nicht blockierend."
         }
       ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:44:01Z"
+      "updated": "2026-12-02T02:25:26Z"
     },
     {
       "id": 34965,
@@ -56885,32 +56890,42 @@
           "at": "2026-12-02T01:44:02Z",
           "by": "build",
           "text": "todo → review: K2 committed 75e141ff3: Steel #93a0ad (Chroma 0,13), Span 0,02. Vertragsaenderung im h4-Test begruendet (Lead setzt 1,02). Faktor 3,2 unveraendert."
+        },
+        {
+          "at": "2026-12-02T02:25:26Z",
+          "by": "build",
+          "text": "review → review: Commit 75e141ff3. Steel-Saum + 1,02x-Grenze; AD 4,5/5 fuer Farbkippen, witchling bodyMed 50->43 nicht mehr flach."
         }
       ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:44:02Z"
+      "updated": "2026-12-02T02:25:26Z"
     },
     {
       "id": 34966,
       "title": "m11-render3d-helligkeit-h5-rim-gerichtet K3: Belegbild Zielmassstab >=10 dunkle Gegner + helle Klasse vor/nach",
       "description": "Frame mit >=10 dunklen Gegnern im Laternenkreis (Gegner 6-8 % Bildhoehe, Held 8-10 %) + Vorher/Nachher einer hellen Klasse (skeleton/wisp). Abnahme: PNG unter shots/abnahme/m11-helligkeit-h5-*, Gegnerzahl im Bild nachgezaehlt.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T01:44:02Z",
           "by": "build",
           "text": "todo → doing: K3: build + Beleg-Lauf (12 dunkle Gegner + skeleton) auf dem Fix-Stand"
+        },
+        {
+          "at": "2026-12-02T02:25:26Z",
+          "by": "build",
+          "text": "doing → review: Commit 0d6a77b4a. 12 dunkle Gegner im Kreis, 10 im 6-8%-Band, Held 8,46%; skeleton vor/nach. AD: Groessenband ok."
         }
       ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:44:02Z"
+      "updated": "2026-12-02T02:25:26Z"
     },
     {
       "id": 34967,
       "title": "m11-render3d-helligkeit-h5-rim-gerichtet K4: NACHHER 1280x720 + 2560x1600 + AD-Abnahme",
       "description": "Nachher-Probe beide Aufloesungen (je eigener Prozess, timeout 240); Gates bodyMed<=ringMed+25 und <=110, innerStd, neue R1 (dEdge>=8 belichtet / Koerper-Ring>=8 unbelichtet >=80 %), helle Klassen bytegleich. AD >=4/5. Abnahme: JSON + AD-Urteil in Lane-Doku.",
-      "column": "doing",
+      "column": "blocked",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -56922,20 +56937,31 @@
           "at": "2026-12-02T01:59:24Z",
           "by": "build",
           "text": "Messung komplett: 1280+2560, 0 JS-Fehler, Szene 56,79/56,47. R1-NEU 75/112=67,0% (<80%) = BLOCKED (Vorher 69,6%, Saum aendert Koerper nicht). AD-Korridor dunkel 112/112 PASS. innerStd/helle-Gate wegen belegter Lauf-Bistabilitaet nicht entscheidbar (nachher2 gleicher Code: |bodyMed| Median 0,79/Max 21,6). Probe-Gates-Feld Werkzeugfehler (albedo undefined), Gates aus JSON nachgerechnet. Kein billboards.ts-Edit mehr."
+        },
+        {
+          "at": "2026-12-02T02:25:26Z",
+          "by": "build",
+          "text": "doing → blocked: BLOCKED R1-NEU: 75/112=67,0% (<80%, Vorher 69,6%) - Saum ist Kanten-, R1 Koerper-Hebel. AD PASS 4,1/5; AD-Korridor dunkel 112/112; 0 JS-Fehler; beide Resos gemessen. innerStd/helle nicht entscheidbar (Lauf-Bistabilitaet belegt). Kein Shader-Dreh mehr."
         }
       ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:59:24Z"
+      "updated": "2026-12-02T02:25:26Z"
     },
     {
       "id": 34968,
       "title": "m11-render3d-helligkeit-h5-rim-gerichtet K5: Doku + .lane-done",
       "description": "Lane-Doku docs/lanes/m11-render3d-helligkeit-h5-rim-gerichtet.md mit Zahlen vorher/nachher, offene Punkte; .lane-done. Abnahme: build/tsc/test gruen, Board Karten review/done, Doku committed.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T02:25:26Z",
+          "by": "build",
+          "text": "todo → review: Commit e0261aa6c. Doku + .lane-done. build/tsc/vitest 6240 gruen."
+        }
+      ],
       "created": "2026-12-02T01:18:24Z",
-      "updated": "2026-12-02T01:18:24Z"
+      "updated": "2026-12-02T02:25:26Z"
     },
     {
       "id": 34969,
