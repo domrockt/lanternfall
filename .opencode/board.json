@@ -57081,27 +57081,43 @@
       "id": 34995,
       "title": "m11-render3d-thorn-storm-radius-ssot K2 Sim liest SSOT-Radius",
       "description": "fireThornFan/spawnProjectile: thorn_storm nimmt den Trefferradius aus w.radius (effectiveRadius) statt Spec-Literal; THORN_STORM_SPEC.radius entfernen bzw. deprecated. Abnahme: 10-s-Probe Trefferzahl exakt = K0 (bitgleich), grep 'radius: 5' im thorn-Pfad = 0, build/tsc gruen.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T01:39:15Z",
           "by": "build",
           "text": "todo → doing: K2 start: fireThornFan/spawnProjectile liest w.radius, Spec-Literal entfernen, 10-s-Probe bitgleich"
+        },
+        {
+          "at": "2026-12-02T01:43:26Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: THORN_STORM_SPEC ohne radius, spawnProjectile p.radius = spec?.radius ?? w.radius. 10-s-Probe Default bitgleich 125 Treffer, p.radius 5; Hourglass L5 125→150, p.radius 7.5 (Flaechen-Mod erreicht Treffer jetzt). grep 'radius: 5' im Sim = 0. Fremdtest m11-waffen-dauer-mods auf neues Soll (radius 5 je Stufe) umgestellt, 10/10 gruen. Commit 196a75d00."
         }
       ],
       "created": "2026-12-02T01:29:25Z",
-      "updated": "2026-12-02T01:39:15Z"
+      "updated": "2026-12-02T01:43:26Z"
     },
     {
       "id": 34996,
       "title": "m11-render3d-thorn-storm-radius-ssot K3 Test + Doku + .lane-done",
       "description": "tests/thorn-storm-radius-ssot.test.ts pinnt (a) Radius je Stufe aus Tabelle, (b) kein radius:5-Literal im Sim-Pfad, (c) Paritaets-Trefferzahl gegen K0. Doku Vorher/Nachher + .lane-done. Abnahme: neue Tests gruen, volle Suite + build gruen, Doku mit Zahlen, genau ein Commit.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T01:43:26Z",
+          "by": "build",
+          "text": "todo → doing: K3 start: Paritaets-Test + Doku + .lane-done"
+        },
+        {
+          "at": "2026-12-02T01:52:50Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: tests/thorn-storm-radius-ssot.test.ts (7 Tests: Guard, radius je Stufe, Paritaets-Pin 125, Spec ohne radius), 2 Fremd-Tests begruendet auf neues Soll, Doku + Abnahmetabelle, .lane-done. Suite 578 Dateien/6258 Tests gruen, build rc=0. Commit 842c96ef2."
+        }
+      ],
       "created": "2026-12-02T01:29:25Z",
-      "updated": "2026-12-02T01:29:25Z"
+      "updated": "2026-12-02T01:52:50Z"
     }
   ]
 }

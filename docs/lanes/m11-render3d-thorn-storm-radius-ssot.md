@@ -128,3 +128,49 @@ Determinismus nachher: 125 / 125 (`equal = true`).
   thorn_storm-Trefferradius gar nicht (Spec-Literal). Genau diese stille Umgehung der Tabelle ist
   der Lane-Anlass; der Flaechen-Mod wirkt jetzt wie bei jeder anderen Waffe. Der Default-Pfad (die
   Abnahme-Basis) ist davon nicht betroffen.
+
+---
+
+## K3 Test + Abnahme
+
+`tests/thorn-storm-radius-ssot.test.ts` — **7 Tests, gruen**:
+1. Guard: jede `implemented` Projektil-Evo (ember/thorn-Basis) fuehrt `radius > 0` auf jeder Stufe
+   (Selbstschutz: Menge ist genau `["phoenix","thorn_storm"]`).
+2. `thorn_storm` fuehrt 5 px in allen 8 Stufen.
+3. `phoenix` fuehrt 8 px in allen 8 Stufen (deklarativ, bitgleich).
+4. Basis-`thorn` bleibt ohne Tabellenradius (`src/data/weapons.ts` nicht Claim).
+5. Paritaetsaufbau 1:1 zur Probe: `w.radius = p.radius = Tabellenradius` (Default kael).
+6. **10-s-Trefferzahl `=== 125`** — exakt die K0-Baseline, keine Toleranz.
+7. `THORN_STORM_SPEC` traegt kein `radius`-Feld mehr (keine zweite Wahrheit); `THORN_SPEC.radius = 4`
+   (Basis) gepinnt.
+
+Der Paritaets-Test laeuft in ~0,3 s (Node-Sim-Ticks, kein Browser/flock).
+
+**Zweite Vertragsanpassung (begruendet):** `tests/render3d-waffenparitaet-v1.test.ts` baute ein
+synthetisches thorn_storm-Schwert mit `radius: 8` und erwartete den Spec-Radius 5. Nach K2 gilt
+`p.radius = w.radius`; das Test-Schwert traegt jetzt den Tabellenwert **5** — die Zusicherung
+(`q.radius === 5`, v1 fireThornStorm) bleibt unveraendert. 25/25 Tests der Datei gruen.
+Beide Fremddateien sind Testdateien; Produktionscode ausserhalb des Claims wurde **nicht** angefasst.
+
+### Abnahme-Tabelle (Briefing)
+
+| Kriterium | Beleg | Status |
+|---|---|---|
+| 10-s-Probe Trefferzahl/Treffer-pro-Sekunde exakt wie K0 | `vorher.json` 125 / 12,5 s; `nachher.json` 125 / 12,5 s (Default); Test `=== 125` | **PASS** |
+| `grep -c "radius: 5" src/render3d/simSource.ts` = 0 (thorn-Pfad) | `grep -c` = 0 (auch Kommentar ohne Literal) | **PASS** |
+| Guard rot, wenn Evo-Stufe ohne Radius dazukommt | Guard-Test 1 (Selbstschutz + je Stufe) | **PASS** |
+| Draw-Calls/FPS unveraendert (kein Render-Eingriff) | Diff enthaelt keine Renderdatei (`weaponsVfx/fx/billboards/post/main` unberuehrt); Sim-Radius ist kein Draw-Call-Treiber | **PASS (nicht neu gemessen, kein Renderpfad im Diff)** |
+| build/tsc/volle Testsuite gruen | `npm run build` rc=0; `npx vitest run` 578 Dateien, 6258 Tests gruen, 1 skipped | **PASS** |
+| Keine Datei ausserhalb `area` geaendert | 2 Testdateien (Contract-Update oben) + Claim-Dateien; kein Produktions-Fremdcode | **PASS (begruendet)** |
+| `evolution-weapons.ts`-Werte ausser `radius` unangetastet | Diff: 16 Zeilen, je `radius`-Feld + 3 Kommentarzeilen | **PASS** |
+
+### Offene Punkte (bewusst, nicht erfunden)
+
+- **Basis-`thorn`:** Trefferradius 4 px liegt weiter in `THORN_SPEC` (`simSource.ts:261`), weil die
+  Basis-Tabelle `src/data/weapons.ts` nicht Claim dieser Lane ist. Soll derselbe SSOT-Weg dort
+  laufen → Folgekarte mit `src/data/weapons.ts` im Claim (dann `THORN_SPEC.radius` entfernen).
+- **Hourglass/Aria-Flaechenboni:** wirken jetzt auf den thorn_storm-Trefferradius (125 → 150 Treffer
+  in der Probe). Das ist die gewollte Folge der SSOT-Anbindung, keine Regression des Default-Pfads;
+  Balance-Auswirkung ist klein (nur Builds mit areaPct > 0) und nicht neu getunt.
+- **Probe-Werkzeug eingefroren:** `scripts/m11-thorn-radius-probe.mjs` ist nach der 2-Edit-Regel
+  schreibgeschuetzt (Supervisor). Es laeuft unveraendert; kein weiterer Tuning-Bedarf.

@@ -17,6 +17,8 @@ import { describe, expect, it } from "vitest";
 import { EVOLUTIONS } from "../src/data/evolutions";
 import { EVOLUTION_WEAPONS } from "../src/data/evolution-weapons";
 import { WEAPONS } from "../src/data/weapons";
+import { createSimBindSource, THORN_SPEC, THORN_STORM_SPEC } from "../src/render3d/simSource";
+import { setGameView } from "../src/config";
 
 /** Basiswaffen, deren Stufen als Projektil spawnen (fireWeapon-Dispatch). */
 const PROJECTILE_BASE_WEAPONS = new Set(["ember", "thorn"]);
@@ -60,5 +62,88 @@ describe("thorn_storm Radius-SSOT", () => {
     // liegt weiter im Sim-Spec. Der Test haelt den Ist-Stand fest, damit ein
     // spaeterer Umbau die Basiswaffe bewusst mitnimmt.
     expect(WEAPONS.thorn.levels.every((l) => l.radius === undefined)).toBe(true);
+  });
+});
+
+/** Sicht der Probe auf die privaten Bind-Felder (Muster m11-waffen-dauer-mods). */
+interface ProbeEnemy {
+  uid: number; x: number; y: number; vx: number; vy: number; hp: number; alive: boolean;
+}
+interface ProbeSource {
+  px: number; py: number;
+  entities: ProbeEnemy[];
+  projectiles: { active: boolean; visual: boolean; radius: number }[];
+  weapons: { id: string; radius: number }[];
+  stepTick(alpha?: number): void;
+  spawnAt(id: string, x: number, y: number): void;
+  addHitSink(sink: { onSimHit(): void }): boolean;
+}
+
+/**
+ * K0-Paritaetsaufbau (scripts/m11-thorn-radius-probe.mjs, 1:1): Default-Charakter
+ * (kael), keine Passives, thorn_storm L8, 12 stehende Gegner im 56-px-Ring,
+ * 600 Ticks = 10 s. Treffer ueber den HIT-Sink (ueberlebte Treffer).
+ */
+function tenSecondHits(): { hits: number; projectileRadius: number | null; weaponRadius: number } {
+  setGameView(640, 360, 1);
+  const src = createSimBindSource(101, { combat: "player" });
+  let build = { weapons: [{ id: "thorn_storm", level: 8, timer: 0 }], passives: [] as { id: string; level: number }[] };
+  src.chestRewardTarget = { getBuild: () => build, setBuild: (b) => { build = b as typeof build; } };
+  src.stepTick();
+  const p = src as unknown as ProbeSource;
+  p.entities.length = 0;
+  const uids = new Set<number>();
+  const base = new Map<number, { x: number; y: number }>();
+  for (let i = 0; i < 12; i++) {
+    const a = (Math.PI * 2 * i) / 12;
+    p.spawnAt("bogzombie", p.px + Math.cos(a) * 56, p.py + Math.sin(a) * 56);
+    const e = p.entities[p.entities.length - 1];
+    e.hp = 1e9;
+    uids.add(e.uid);
+    base.set(e.uid, { x: e.x, y: e.y });
+  }
+  let hits = 0;
+  src.addHitSink({ onSimHit() { hits++; } });
+  let projectileRadius: number | null = null;
+  for (let t = 0; t < 600; t++) {
+    for (let i = p.entities.length - 1; i >= 0; i--) {
+      const e = p.entities[i];
+      if (!uids.has(e.uid)) { p.entities.splice(i, 1); continue; }
+      const b = base.get(e.uid)!;
+      e.x = b.x; e.y = b.y; e.vx = 0; e.vy = 0; e.hp = 1e9; e.alive = true;
+    }
+    p.stepTick();
+    if (projectileRadius === null) {
+      const shot = p.projectiles.find((q) => q.active && !q.visual);
+      if (shot) projectileRadius = shot.radius;
+    }
+  }
+  return {
+    hits,
+    projectileRadius,
+    weaponRadius: p.weapons.find((w) => w.id === "thorn_storm")!.radius,
+  };
+}
+
+describe("thorn_storm Radius-Paritaet (K0/K2)", () => {
+  it("Sim liest den Tabellenradius: w.radius = 5 und p.radius = 5 (Default, kael)", () => {
+    const r = tenSecondHits();
+    const tableLevel8 = EVOLUTION_WEAPONS.thorn_storm!.levels[7];
+    expect(r.weaponRadius).toBe(tableLevel8.radius);
+    expect(r.projectileRadius).toBe(tableLevel8.radius);
+  });
+
+  it("10-s-Trefferzahl bitgleich zur K0-Baseline (125, keine Toleranz)", () => {
+    // Baseline: ~/games/.evidence/m11-render3d-thorn-storm-radius-ssot/vorher.json
+    expect(tenSecondHits().hits).toBe(125);
+  }, 30000);
+
+  it("kein radius-Literal im thorn-Pfad: THORN_STORM_SPEC traegt nur Flugdaten", () => {
+    // K2: der Spez-Radius ist entfernt (keine zweite Wahrheit). Der Treffer-
+    // radius kommt ausschliesslich aus der Evo-Tabelle via w.radius.
+    expect("radius" in THORN_STORM_SPEC).toBe(false);
+    expect(THORN_STORM_SPEC.life).toBe(1.5);
+    // Basis-thorn behaelt den v1-Radius 4 (src/data/weapons.ts ist nicht Claim).
+    expect(THORN_SPEC.radius).toBe(4);
   });
 });

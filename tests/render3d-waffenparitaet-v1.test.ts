@@ -473,7 +473,11 @@ describe("K6: Evolutions-Formen folgen der v1", () => {
     const behind = placeEnemy(src, -200, 0);
     const w: BindWeaponView & { speed: number; pierce: number } = {
       id: "thorn_storm", weaponId: "thorn", damage: 22, cooldown: 0.6, count: 12,
-      radius: 8, timer: 0, slow: 0, freeze: 0, speed: 260, pierce: 999,
+      // Radius-SSOT (Lane m11-render3d-thorn-storm-radius-ssot K2): der Treffer-
+      // radius kommt aus w.radius (Evo-Tabelle 5 px), nicht mehr aus einem
+      // Spec-Literal. Das synthetische Test-Schwert traegt deshalb den
+      // Tabellenwert; die Zusicherung unten (5 px, v1 fireThornStorm) bleibt.
+      radius: 5, timer: 0, slow: 0, freeze: 0, speed: 260, pierce: 999,
     };
     expect(p.fireThornFan(w)).toBe(12);
     const active = p.projectiles.filter((q) => q.active);

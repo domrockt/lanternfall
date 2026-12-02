@@ -1,0 +1,15 @@
+Lane m11-render3d-thorn-storm-radius-ssot — Trefferradius als SSOT (Evo-Tabelle), 4 Karten/4 Commits.
+
+Anlass: Offener Punkt 2 aus m11-render3d-waffen-dauer-mods (thorn_storm ohne radius in der Tabelle,
+Sim-Literal THORN_STORM_SPEC.radius = 5).
+- K0 (#34993): Ist-Radius je Stufe (alle ohne Feld, effektiv 5 px) + 10-s-Baseline = 125 Treffer,
+  p.radius 5, w.radius 8; Hourglass L5: w.radius 12, p.radius weiter 5 (Luecke belegt).
+- K1 (#34994): radius 5 in allen 8 thorn_storm-Stufen; phoenix deklarativ radius 8 (vorher Default
+  PROJECTILE_RADIUS_PX, bitgleich); Guard-Test fuer jede Projektil-Evo.
+- K2 (#34995): THORN_STORM_SPEC.radius entfernt, spawnProjectile p.radius = spec?.radius ?? w.radius.
+  Probe nachher: 125 Treffer (bitgleich), p.radius 5, w.radius 5; Hourglass L5 125->150 (gewollt).
+  grep "radius: 5" in simSource.ts = 0.
+- K3 (#34996): tests/thorn-storm-radius-ssot.test.ts (7 Tests inkl. Paritaets-Pin 125),
+  Vertragsanpassung in 2 Fremd-Tests begruendet, Doku + Abnahmetabelle.
+Suite: 578 Dateien / 6258 Tests gruen, build rc=0. Kein Renderpfad im Diff (Draw-Calls/FPS unberuehrt).
+Offen: Basis-thorn-Radius 4 liegt weiter in THORN_SPEC (src/data/weapons.ts nicht Claim) -> Folgekarte.
