@@ -108,5 +108,23 @@ unverändert. Fremd-Verträge (toon-Lichtbänder, Band-Warp) unberührt grün.
 2. `materials.ts` (`applyToonBands`, Props) hat dieselbe harte Bandschwelle; an
    Props ist sie klein, aber bei nahen Requisiten sichtbar. Kein Fix in dieser
    Lane (fremde Datei) — Kandidat für eine eigene Karte.
-3. Der 2-Frame-Diff-Rohwert über den ganzen Crop ist animtionsdominiert; ein
+3. Der 2-Frame-Diff-Rohwert über den ganzen Crop ist animationsdominiert; ein
    künftiges Gate sollte die Vegetation im Messfenster ausblenden.
+4. AD-Kann (4,2/5): 2:1-Alternation im äußeren Saumdrittel (tonal gerampte Kante)
+   und die 1–2 Spray-Pixel rechts bei 640 — Kandidaten für eine Folgekarte, kein Muss.
+
+## Art-Director-Abnahme (K3)
+
+**PASS, 4,2 / 5** (Gate 4,0). Belege: `shots/abnahme/m11-laternenpool-kontur-kante-1280.png`
+(5x, VORHER/NACHHER, gleicher deterministischer Frame) und
+`shots/abnahme/m11-laternenpool-kontur-640.png` (640 native, 4x, Default-Pfad).
+
+- Befund AD: „Vorher klar die Treppe — lange gleichfarbige Plateaus (4–8 px) mit
+  hartem 1-px-Sprung … nachher dieselbe Kontur, aber mit unregelmäßigem 1–2-px-Dither-Saum;
+  die Silhouette des Pools bleibt exakt dieselbe."
+- Ringe bleiben als eigene Toon-Stufe lesbar (kein Verwaschen, kein neuer Look).
+- 640: Saum liest als 1–3-px-Strichpunktel-Ring; **kein** Schachbrett/Gitter über
+  der Fläche, kein Filmkorn.
+- Muss-neu: —. Optional (nicht blockierend, nicht gebaut): (a) 2:1-Alternation im
+  äußeren Saumdrittel für ein tonal geramptes Lesen, (b) 1–2 „Spray"-Warmpixel an
+  der rechten Kante bei 640 (~x560/y430 im Crop).
