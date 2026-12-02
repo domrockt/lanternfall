@@ -19,6 +19,13 @@
   4,
   "mirror(2)"
  ],
+ "sheetfix": {
+  "lane": "m11-assets-gegner-bat-spider-lesbar",
+  "karte": "#34658 K1",
+  "werkzeug": "scripts/m11-gegner-bat-spider-sheetfix.mjs --type bat (einmalig auf die Basis)",
+  "art": "nur Pixelfarben/Alpha INNERHALB der 96px-Zellen; Zellraster 4x4, framesSource/dirsSource und Zeile 3 = Spiegel von Zeile 1 unveraendert",
+  "hebel": "Zeilen 0/2: Membran eine Wertstufe dunkler (>= 8 Luma unter Rumpf). Zeile 1/3 (Seite): aufgefalteter Fluegel als eigene Alpha-Form am Ruecken (>= 2 Alpha-Gruppen im Band 45-75 %, ~15 Luma dunkler als der Rumpf); Fluegel-Streben + 1px Lichtkante auf dem Aussenbogen."
+ },
  "herleitung": "8x8-Kontaktbogen des Forge-Figuren-Jobs 20261130-152455-bat-e1b7 (Nachbesserung w2, Lane m11-assets-gegner-nachbesserung-w2 K2 — Rezept-Hebel je AD-FAIL der Ursprungs-Lane, siehe docs/lanes/m11-assets-gegner-nachbesserung-w2.md), Zelle mit 16px-Inset gecroppt, Richtungen in Zeilen [0,2,4]+mirror(2), Frames in Spalten [0,2,4,6], 128px-Zwischenableitung, LANCZOS auf 96px-Zellen (384er-Atlas) — Konvention REBIND/m11-atlas-cell96 unverändert. QA: Forge setzt bei Kreatur-Jobs profile_eye_ok=None (Automatik unzuverlaessig) — Vision-Check/AD-Abnahme in K3 der Lane-Doku; pin_share_pct im result.json des Jobs. ZELLFRAMING (m11-assets-zellframing-rest-a): Zellen neu aus derselben Quelle (sheet.json.quelle: bat_albedo.png) abgeleitet, aber mit GEMEINSAMEM quadratischem Crop-Fenster aus der Union-Bbox aller 16 Zellen + 4px Rand ({\"x0\":-13,\"y0\":-13,\"side\":308} in Quell-Zell-Koordinaten, Lanczos, Zeile 3 = Spiegel von Zeile 1) statt festem Inset je Zelle — Figur beruehrt keine Zellkante mehr (Probe 0/16 TOP/BOT), Zell-Layout cellPx 96 / 4x4 und Richtungs-/Frame-Konvention unveraendert.",
  "worldHeightHinweis": "SSOT = SHEET_CLASSES/HEIGHT_BY_CLASS (Rezept-heightM bat-prop.json), Lane m11-render3d-gegner-klassen-bind-rest",
  "quelle": {

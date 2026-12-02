@@ -85,3 +85,30 @@ angehoben, dass beide Quellen im/nahe am Band bleiben (Atlas-Median-Ziel
 60–72, in-game ≥ 45, P95 ≤ 200). G1 wird nach K3 in **beiden** Quellen
 berichtet, nicht schöngerechnet.
 
+## K1 — bat-Sheet (#34658)
+
+Werkzeug `scripts/m11-gegner-bat-spider-sheetfix.mjs --type bat` (Produkt-Werkzeug,
+kein Re-Forge, kein Rezept-Bake; einmalig auf die Basis angewendet, die verworfenen
+Zwischenstände aus Versuch 1 sind mit `git checkout 1d9831824 -- …/bat/atlas.png`
+entfernt). Hebel:
+
+- **Zeilen 0/2 (Front/Rücken):** die vorhandene dunkle Membranfläche eine
+  Wertstufe unter den Rumpf ziehen (Ziel Rumpf-Median − 15). Kein Neuzeichnen.
+- **Zeile 1/3 (Seitenansicht):** dort lag die gefaltete Flügelmembran flach am
+  Rumpf (keine eigene Alpha-Gruppe). Aufgefalteter Flügel am Rücken als eigene
+  Form gezeichnet (Polygon aus der Kern-Bbox, ~10 px breit, 4–6 px Luft zum
+  Rumpf im Messband 45–75 %, 3 Finger-Streben dunkler, 1-px-Lichtkante auf dem
+  Außenbogen). Zeile 3 bleibt der exakte Spiegel von Zeile 1.
+
+| Kennzahl (Probe `typeMetrics`, Atlas-Textur) | Vorher | Nachher |
+|---|---|---|
+| Flügel-Facings trennbar (G2: runs ≥ 2 **und** Saum ≥ 8 Luma dunkler) | **1/16** | **14/16** |
+| Zeile 1/3 runs (Alpha-Gruppen) | 1, 1, 1, 1 | 3, 3, 2, 2 |
+| Zeile 1/3 Saum-Delta (Luma) | 22,4 / 14,7 / 18,4 | 40,3 / 40,6 / 38,8 |
+| Atlas-Median / P95 | 53,1 / 83,8 | 51,4 / 83,8 |
+
+Beleg-JSON: `~/games/.evidence/m11-assets-gegner-bat-spider-lesbar/sheetfix-*.json`,
+Kontaktbogen 4×: `bat`-Sheet, 8×-Zelle `1/2` geprüft (Flügel als eigene dunkle
+Form mit Zackensaum, Rumpf unverändert lesbar).
+
+
