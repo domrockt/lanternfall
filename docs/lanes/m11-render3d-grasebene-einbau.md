@@ -191,7 +191,7 @@ Backlog-Karte #34792.
 
 **Ergebnis:** Die Gras-Ebene ist im Default-Pfad eingebaut (vorher 0 Referenzen
 in `main.ts`, im APK/Render3d-Entry unsichtbar). Sichtbarer Hebel: green_pct
-1,5–3,2 % → 12,2–12,7 %, edge_pct 2,5 → 7,9 %; +1 Draw-Call, keine FPS-Kosten.
+1,5–3,2 % → 12,0–12,3 %, edge_pct 2,5 → 7,2 %; +1 Draw-Call, keine FPS-Kosten.
 
 **Offene Punkte / Rest:**
 1. **A/B-Freeze der Probe defekt:** `frame(now)` bekommt die Zeit als

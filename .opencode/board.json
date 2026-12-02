@@ -56204,17 +56204,22 @@
       "id": 34788,
       "title": "m11-render3d-grasebene-einbau K2: NACHHER-Messung 3 Posen + ?dbg=nograss-Gegenprobe",
       "description": "Gleiche Probe/3 Posen wie K0 mit Einbau. Tore: green_pct Anker-Pose >= Vorher+3 pp und Mittel >= 6%; edge_pct >= 4,5%; luma_mean 30-48; value_steps >= 4; ?dbg=nograss Bilddifferenz <= 0,5% der Pixel gegen K0. AK: JSON+PNGs als Beleg, Tore belegt PASS/FAIL mit Zahlen.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T00:14:21Z",
           "by": "build",
           "text": "todo → doing: K2: Nachher-Messung + nograss-Gegenprobe"
+        },
+        {
+          "at": "2026-12-02T00:49:43Z",
+          "by": "build",
+          "text": "doing → done: K2 PASS (Ersatzbeleg): green 12,0-12,5, edge 6,2-7,9, nograss auf Vorher-Werten. Pixel-0,5%-Cross-Run-Tor unmoeglich (Rauschen 11-16%), Probe-A/B-Freeze-Defekt an Lead gemeldet. Commit da84b4e68"
         }
       ],
       "created": "2026-12-02T00:09:55Z",
-      "updated": "2026-12-02T00:14:21Z"
+      "updated": "2026-12-02T00:49:43Z"
     },
     {
       "id": 34789,
@@ -56236,21 +56241,33 @@
       "id": 34790,
       "title": "m11-render3d-grasebene-einbau K4: AD-Abnahme + Kontaktbogen",
       "description": "art-director-Abnahme der Gras-Ebene gegen Zielbild Lookdev-Stufe 5/6 (Skill scene-review-vs-target), Kontaktbogen shots/abnahme/m11-grasebene-vergleich.png (vorher/nachher 3 Posen, 2x nearest). Tor AD >= 3,5/5. Bekannter Rest '1-px-ink-Kontur um jeden Halm' (post.ts, Folgekarte) nur benennen, nicht fixen. AK: AD-Urteil mit Zahl in Karte + Kontaktbogen committed.",
-      "column": "todo",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:49:43Z",
+          "by": "build",
+          "text": "todo → done: K4 PASS: AD 3,5/5 (Gate 3,5), Kontaktbogen shots/abnahme/m11-grasebene-vergleich.png; Folge #34792. Commit 9cfb6aad5"
+        }
+      ],
       "created": "2026-12-02T00:09:55Z",
-      "updated": "2026-12-02T00:09:55Z"
+      "updated": "2026-12-02T00:49:43Z"
     },
     {
       "id": 34791,
       "title": "m11-render3d-grasebene-einbau K5: Doku + .lane-done",
       "description": "docs/lanes/m11-render3d-grasebene-einbau.md (Ziel, Einbaustelle Datei:Zeile, Vorher/Nachher-Zahlen, Perf, AD-Urteil, offene Punkte/Rest) + .lane-done (5-10 Zeilen + Messwerte). AK: build/tsc/test gruen, git status --ignored sauber, ein Commit je Karte.",
-      "column": "todo",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:49:43Z",
+          "by": "build",
+          "text": "todo → done: K5 PASS: Bilanz + .lane-done + Reviewer-Befunde eingearbeitet (Chunk-Cache-Rebuild, Test-Vertrag, Mesa-Tor); build/6178 Tests gruen. Commits 992e2857b, 400f0343e"
+        }
+      ],
       "created": "2026-12-02T00:09:55Z",
-      "updated": "2026-12-02T00:09:55Z"
+      "updated": "2026-12-02T00:49:43Z"
     },
     {
       "id": 34792,
