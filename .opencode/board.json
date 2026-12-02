@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34766,
+  "next": 34768,
   "cards": [
     {
       "id": 1,
@@ -55621,31 +55621,60 @@
       "id": 34660,
       "title": "m11-assets-gegner-bat-spider-lesbar K3 Re-Bake + ASTC-Bindung",
       "description": "node scripts/m11-atlas-ktx2-bake.mjs: atlas-combined.json + .ktx2 neu, Beleg edge/blocks/compressedBytes + Checksumme, im Spiel 0 Zeilen 'ASTC-Atlas veraltet', compressed.format=ASTC. Aggregate-Pins nur mit Begruendung nachziehen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T01:25:54Z",
           "by": "build",
           "text": "todo → doing: K3: Re-Bake ASTC aus den gefixten Sheets + Bindungsbeleg."
+        },
+        {
+          "at": "2026-12-02T02:08:46Z",
+          "by": "build",
+          "text": "doing → review: K3 Beleg: ASTC 4x4 live bei 640x360 UND 1280x720, compressed.format=ASTC (7.078.048 B statt 28.311.552 B), 0 Zeilen 'ASTC-Atlas veraltet', Renderer RPL-S, 0 JS-Fehler. Bake checksum 3079868645. Commit 51565dce8."
         }
       ],
       "created": "2026-12-01T23:32:18Z",
-      "updated": "2026-12-02T01:25:54Z"
+      "updated": "2026-12-02T02:08:46Z"
     },
     {
       "id": 34661,
       "title": "m11-assets-gegner-bat-spider-lesbar K4 AD-Abnahme, Test-Pins, Doku, .lane-done",
       "description": "8-Facing-Kontaktbogen + In-Game-640-Shot (shots/abnahme/m11-gegner-bat-spider-*.png), art-director >=3,5/5 fuer bat UND spider, Vorher/Nachher-Tabelle in der Lane-Doku, tests/m11-gegner-bat-spider-lesbar.test.ts pinnt G1-G3 mechanisch, tsc/build/npm test gruen, .lane-done.",
-      "column": "doing",
+      "column": "blocked",
       "notes": [
         {
           "at": "2026-12-02T01:42:42Z",
           "by": "build",
           "text": "todo → doing: K4: AD-Abnahme laeuft, Test tests/m11-gegner-bat-spider-lesbar.test.ts (12 Tests gruen), tsc 0, npm test 6157 gruen, ASTC-Belege 640/1280."
+        },
+        {
+          "at": "2026-12-02T02:08:46Z",
+          "by": "build",
+          "text": "doing → blocked: AD-Urteil FAIL: bat 3,0/5, spider 2,5/5 (Gate G6 verlangt >=3,5). Drei Zeichen-Ansätze + Haertung belegt verworfen (Zaun/Draht/weisse Staebe), Zahlen in der Lane-Doku. K1-K3 bleiben erreicht (Fluegel 14/16, 6 Beine je Seite, Werteband, ASTC live), AD-Abnahme nicht. Root Cause: KI-Render-Rumpf vs. programmatische Glieder -> Re-Forge (#32280) + Palette/Ink-Karte noetig. Commit 2f1f59ed2. Kein .lane-done."
         }
       ],
       "created": "2026-12-01T23:32:18Z",
-      "updated": "2026-12-02T01:42:42Z"
+      "updated": "2026-12-02T02:08:46Z"
+    },
+    {
+      "id": 34766,
+      "title": "m11-gegner-bat-spider-r3 Folge: Gliedmassen im Modell (Re-Forge statt Sheet-Nachbesserung)",
+      "description": "K3 der Lane m11-assets-gegner-bat-spider-lesbar ist FAIL (bat 3,0 / spider 2,5, Gate >=3,5): drei programmatische Zeichen-Runden (Stick-Cage, Draht, Zaun) und hardenSheet wurden verworfen, weil Fluegel/Beine als Linien gegen den weich gerenderten KI-Rumpf stehen. Abnahme: bat-Fluegel mit 3 Werten + Pose in den Seitenframes, spider 6 Beine mit Knie/Wertordnung (Kern<Mitte<Kante) im Rezept/Modell gebacken, altes Gliedmassen-Buendel in Zeile 1/3 weg; AD >=3,5 je Typ, ASTC-Rebake + 0 'ASTC-Atlas veraltet'. Belege: docs/lanes/m11-assets-gegner-bat-spider-lesbar.md (K4).",
+      "column": "backlog",
+      "assignee": "asset-smith",
+      "notes": [],
+      "created": "2026-12-02T02:09:05Z",
+      "updated": "2026-12-02T02:09:05Z"
+    },
+    {
+      "id": 34767,
+      "title": "m11-gegner-sheets-palette-ink: 1-px-Tintenkontur + Paletten-Snap fuer alle Gegner-Sheets",
+      "description": "AD-Befund K4 (m11-assets-gegner-bat-spider-lesbar): die Gegner-Atlanten sind Lanczos-Renders — bat 7663 / spider 3977 Farben, nur 2,5 % / 0,8 % exakte Palettenfarben, keine 1-px-Tintenkontur (Rand-Ring-Median 28/39). Abnahme: je Zelle <=8 Palettenfarben UND 1-px-Ink-Kontur nach ART.md, Teil-Alpha 0, Raster/heightM unveraendert, Determinismus 2x bitgleich, AD-Stichprobe 3 Typen >=4/5, ASTC-Rebake gruen. Vorbild: scripts/m11-sheet-hardalpha.mjs (Lane m11-assets-gegner-sheet-hardalpha); Achtung: reine Haertung macht duenne Glieder zu weissen Staeben -> Kontur/Tonwahl mitpruefen.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T02:09:05Z",
+      "updated": "2026-12-02T02:09:05Z"
     }
   ]
 }
