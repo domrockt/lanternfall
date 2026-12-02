@@ -61,3 +61,64 @@ laut Briefing **nicht** als Gate brauchbar — hier nur als Ist-Nachweis geführ
 Ist-Stand gegen die Gates: **G2 FAIL** (Deckel-Leiste 8 Texel), **G5 FAIL**
 (5 freie Halo-Blöcke), G3/G4 formal PASS (G3 aber ohne echte Spitze: die
 unterste Zeile ist ein 4-px-glow-Band). G1/G8 offen (Sicht).
+
+## K1 — Herz-Körper umzeichnen (`drawHeart`, Commit 4259db433)
+
+Silhouette jetzt als explizite Spans je Reihe statt Breitenleiter: Lappen-
+spitzen y0 (`[2,4]` + `[7,9]`, Kerbe 2 Texel), volle Breite y2..y7, Taper
+y8..y13 auf einen 2-Texel-Punkt. Deckel-Leiste und Bodenband sind entfernt,
+die Flamme sitzt als **1 Zeile × 2 Texel `flameBright` im Kerbengrund**.
+Zellgeometrie unverändert (Fenster x 0..15, `ox = 96`, Höhe 0,9 m).
+
+## K2 — Halo anliegend (Commit ee5ea714a)
+
+Der Halo wird nicht mehr als Liste von Hand gesetzt, sondern aus der
+**Körpermaske** generiert (4er-Nachbarschaft, Konkavität „Kerbe“ über die
+Zeilen-Min/Max-Spanne ausgespart). Ergebnis: 0 freistehende FX-Komponenten,
+max. Abstand Halo→Körper 1 Texel (vorher 5 Blöcke / 3 Texel). Rim-Glint
+`lanternWhite` 1 Texel auf dem Körper; Schattenseite des Rings zwei
+Palettenschritte tiefer (`flame` statt `glow`).
+
+## K3 — Messung + Sichtfix (Commit 659887a74)
+
+### Sichtbefund aus den AD-Crops (0/45/90°), der in keiner Metrik auftauchte
+
+Der **Rim-Glint war ein Loch**: die Pickup-Shader-Regel
+`sparkle = step(0.94, c.r) * step(0.8, c.b)` erkennt `lanternWhite`
+(1,000/0,973/0,902) als Sparkle und verwirft den Pixel in **~70 % der Frames**
+(`blink < 0.5`). Im gerenderten Herz war an der Glint-Position ein
+1-Texel-Loch in Hintergrundfarbe zu sehen (alle drei Azimut-Crops, 5×-Zoom).
+Fix: `if (cell != 3.0 && sparkle > 0.5 && blink < 0.5) discard;` — die
+Gem-Zellen 0..2 und Elite (4) blinken unverändert, das Herz behält seinen
+stehenden Glint. Zusätzlich entfernt: die 2 diagonalen Innen-`glow`-Texel
+(lasen im 3D-Render als zwei freistehende gelbe Blöcke „Konfetti“) und der
+2×2-`emberOrange`-Glasblock (las als brauner Fleck/Fremdkörper) — ersetzt
+durch ein 1-Texel-`emberOrange`-Streiflicht auf der unteren linken Flanke.
+
+### Nachher-Profil (`profile-after.json`, Zelle 3, 16er-Fenster)
+
+| Größe | Vorher (K0) | Nachher (K3) | Gate |
+|---|---|---|---|
+| Deckel `flameBright` | 2 Zeilen, max. 8 Texel (37 px Leiste) | **1 Zeile, 2 Texel** (Flamme im Kerbengrund) | G2 PASS |
+| Bodenring | 1 Zeile + 4-px-glow-Band | **0 Zeilen**, Spitze 2 Texel | G3 PASS |
+| Körper-BBox | 11 × 12 Texel | **12 × 14 Texel** (56,3 px in Probe) | G4 PASS |
+| Silhouetten-BBox | 16 hoch, 12 breit (Halo lose) | 16 hoch, **14 breit**, 0 freie Blöcke | G4/G5 PASS |
+| Halo | 5 freie Blöcke, Abstand 3 Texel | **0 Blöcke, max. 1 Texel** | G5 PASS |
+| Palette | 7 Farben, 0 fremd | 8 Farben, **0 fremd** (`onlyPalette: true`) | Nachweis |
+
+Zum Vergleich mit dem Briefing-G4 („Körperbreite ~57 px statt 75“): die 12
+Texel Körperbreite sind im Probe-Render **56,3 px**. Die alten 75 px waren die
+**Halo-BBox des Sprites** (75 × 74 px gerendert, Halo blähte die Messung auf);
+nach dem Fix rendert das Herz 75 px hoch × **65 px breit** (Silhouette mit
+1-px-Halo), der Körper allein 56,3 px.
+
+### G6 Kamerafacing (eigene Kopie `scripts/m11-pickups-facing-probe-lane.mjs`)
+
+`comparison`: `gem_dH_0 = 0`, `gem_dH_45 = 0`, `heart_dH_0 = 0`,
+`heart_dH_45 = 0`, Gem-Seitenhöhe 100 %, Herz-Seitenhöhe 75 px (100 %),
+`calls 1→1`, `textures 1→1`, p95 identisch, Fingerprint identisch.
+**Ehrliche Grenze:** das mitkopierte Gate `G4_frontalVisible` (Gem **und** Herz
+≥ 60 px) ist im *Vorher- und Nachher-Lauf* `false`, weil der kleine Gem nur
+31 px hoch rendert — ererbte Schwelle der Vorlane, **keine Regression dieser
+Lane** (Werte vorher = nachher). Das Briefing-G6 (Gem 0 px Diff, Herz-Seite
+> 0) ist erfüllt.
