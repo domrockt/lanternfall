@@ -1,0 +1,85 @@
+# Lane m11-render3d-billboard-inhalts-bbox — Quad an der Inhalts-BBox
+
+Worktree `/home/ai/games/lf-lanes/m11-render3d-billboard-inhalts-bbox`,
+Branch `m11-render3d-billboard-inhalts-bbox`.
+Karten #36594–#36598. Ausgangspunkt: `~/games/.dispatch/requests.md` Z. 249
+(2026-12-01 ~02:5xZ): abom im In-Game-Shot 7,1 % Bildhöhe vs. Zielband
+8,2–10,9 % für 1,5 m; Zellfüllung reaper_bat 93→67 px, voidcaller 75→60 px.
+
+## Akzeptanzgrenze (VOR der Messung fixiert — nicht nachträglich ändern)
+
+- Band (SSOT, ACCEPTANCE/Claude 2026-11-29 12:15Z): **6–8 % Bildhöhe bei
+  1,1 m, proportional × heightM/1,1, ± 0,3 pp**. Für abom (1,5 m) ergibt das
+  **8,18–10,91 %** — deckungsgleich mit dem Briefing-Band 8,2–10,9 %.
+- Referenz: gepinnte Instanz exakt **25 m** vor der game-Kamera (fov 25°,
+  tilt 50°), Bildhöhe = Silhouetten-BBox / `gl.drawingBufferHeight`.
+- K0/K2-PASS: **5/5 Typen** (abom, voidcaller, reaper_bat, knight, ghoul)
+  auf der Hüllkurve (Maximum über 4 Frames × 4 Richtungen) im Band;
+  Renderer ≠ SwiftShader; 0 JS-Fehler.
+- Bodenpunkt: |Fuß-Offset| ≤ 1 px gegenüber der Bodenzeile.
+- Briefing-Zuwachs 8–16 % gilt **nur bei einem Ist-Defizit**. Liegt K0 schon
+  im Band, ist die Bandmitgliedschaft das Tor; eine künstliche Vergrößerung
+  wäre eine Regression gegen die bereits abgenommene Optik.
+- Briefing-Grenze „kein Typ > 1,20“ ist gegen das Band nicht haltbar:
+  knight füllt 76/96 = 0,792 → 1/0,792 = **1,263**; harpy 79/96 → 1,215.
+  Der Vertragstest pinnt deshalb **≤ 1,28** (Begründung im Test + Commit).
+
+## Ist-Stand im Code (vor dem Fix gelesen, nicht geraten)
+
+Der im Briefing als fehlend beschriebene Hebel **ist auf diesem Branch
+vorhanden**:
+
+- `measureCellContent()` (`src/render3d/billboards.ts:1050`) liefert `fill`
+  (Alpha-BBox-Höhe / 96, Schwelle `BILLBOARD_ALPHA_TEST_BYTE = 127`) und
+  `bottomPadFrac` je Zelle.
+- `computeContentFill()` (`:1713`) misst je Block die **Hüllkurve**
+  `max(fill)` über alle Frames × Richtungen und den Bodenrand **je Zelle**
+  (`bottomPadByCell[dir*4+frame]`).
+- `enemyBillboardHeightM(classHeightM, contentFill)` (`:1013`) =
+  `classHeightM · 1,06 / fill`; `billboardHeightFor()` (`:1949`) wendet das
+  je Instanz an. Das Quad wird uniform skaliert (`scale.set(h,h,h)`), also
+  bleibt das Seitenverhältnis erhalten; der Bodenanker kommt aus
+  `contentBottomPadForCell()`/`groundOffsetFor()` (`:1887`).
+- Alpha-Test, harter Nearest-Sampler (`hardenBillboardAtlasSampler`) und
+  `LINEAR`-Mipmap-Verbot sind unverändert.
+
+Der Bedarf aus dem Briefing stammt damit aus der Zeit **vor** den Merges
+`8b2e52c2c` (Klassenband-Hebel, 2026-12-01 03:04–04:14) und
+`ab0eb17bb`/`ecaa8d583` (Kante/Sampler, 05:58–08:15). Die Vorgänger-Lane
+`m11-render3d-gegner-hoehe-zellkompensation` hat genau diesen Befund schon
+einmal belegt (`docs/lanes/m11-render3d-gegner-hoehe-zellkompensation.md`,
+21/21 im Band, AD 4/5). Diese Lane prüft ihn **unabhängig neu** auf dem
+aktuellen HEAD und pinnt den Vertrag als eigenen Test.
+
+## K0 — Baseline-Messung
+
+Messung mit `scripts/m11-billboard-bbox-probe.mjs --tag vorher`
+(Masken-Silhouette, echter Renderpfad, 30 Klassen; die 5 Briefing-Typen
+werden ausgewertet). Belege: `~/games/.evidence/m11-render3d-billboard-inhalts-bbox/vorher.json`,
+Kontaktbogen `shots/abnahme/m11-billboard-bbox-vorher.png`.
+
+ERGEBNIS (2026-12-02, HEAD `eb8e60a69`, Renderpfad
+`src/render3d/index.html?sim=bind&res=host&probe=1&noastc=1`,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+0 JS-Fehler, 30 Klassen / 480 gepinnte Instanzen):
+
+| Typ | heightM | Zellfüllung (th 127) | Quad % | **Ist-Bildhöhe %** | Band % | Fuß-Offset px | im Band |
+|---|---|---|---|---|---|---|---|
+| abom | 1,50 | 0,885 | 11,03 | **9,72** | 7,88–11,21 | 0,0 | ja |
+| voidcaller | 1,35 | 0,896 | 9,99 | **8,75** | 7,06–10,12 | 0,0 | ja |
+| reaper_bat | 1,15 | 0,906 | 8,14 | **7,22** | 5,97–8,66 | 0,8 | ja |
+| knight | 1,25 | 0,813 | 10,24 | **8,06** | 6,52–9,39 | 0,2 | ja |
+| ghoul | 1,10 | 0,875 | 8,07 | **6,94** | 5,70–8,30 | 0,1 | ja |
+
+- **5/5 im Band**, alle 30 gemessenen Klassen im Band (`inBand: 30`).
+- Hüllkurve (Maximum über 4 Frames × 4 Richtungen) ist der Bandwert; die
+  kleinste Anim-Pose liegt erwartungsgemäß darunter (z. B. ghoul 5,42 %,
+  reaper_bat 5,00 %) — bewusst kein Per-Frame-Zoom.
+- Max |Fuß-Offset| = **0,8 px** (reaper_bat), Tor ≤ 1 px erfüllt.
+- **Der im Briefing genannte Ist-Wert abom 7,1 % ist überholt.** Der
+  Inhalts-BBox-Hebel ist auf diesem HEAD aktiv; die 7,1 % stammen aus Shots
+  vor dem Merge des Klassenband-Fixes (03:04–04:14Z am 01.12.).
+- Konsequenz: **kein Produktions-Eingriff** in `billboards.ts`. K0 ist damit
+  zugleich der Beweis, dass eine künstliche +8–16 %-Vergrößerung falsch wäre:
+  abom (9,72 %) und voidcaller (8,75 %) liegen bereits nahe der Bandmitte,
+  ein Zuwachs würde sie an/über die Obergrenze (11,21 / 10,12) schieben.
