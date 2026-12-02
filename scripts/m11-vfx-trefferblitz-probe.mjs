@@ -212,6 +212,10 @@ async function sampleWeapon(page, weapon) {
         dtMs: lastT ? +(now - lastT).toFixed(1) : null,
         mean: r.mean,
         max: r.max,
+        // Draw-Calls des GERADE gerenderten Frames (renderer.info nach dem
+        // Render) — Gate "Blitz kostet +0 Draw-Calls" am SELBEN Frame
+        // (f0 mit Blitz vs f3 ohne, identische Szene).
+        calls: window.__lf3d.info.render.calls,
         hitQuadAge: hitQuads.length ? +hitQuads[0].age.toFixed(3) : null,
         png: r.png,
       });
@@ -226,12 +230,14 @@ async function sampleWeapon(page, weapon) {
     const steadyMean = steady.length
       ? +(steady.reduce((a, b) => a + b.mean, 0) / steady.length).toFixed(2)
       : null;
+    const callsF0 = frames[0]?.calls ?? null;
     return {
       weapon,
       target: { screen: { x: +target.screen.x.toFixed(1), y: +target.screen.y.toFixed(1) }, distM: target.distM, tile },
       frames: frames.map((f) => ({
-        frame: f.frame, dtMs: f.dtMs, mean: f.mean, max: f.max, hitQuadAge: f.hitQuadAge,
+        frame: f.frame, dtMs: f.dtMs, mean: f.mean, max: f.max, calls: f.calls, hitQuadAge: f.hitQuadAge,
       })),
+      callsAtFlash: { f0: callsF0, f3: frames[3]?.calls ?? null, steady: frames[12]?.calls ?? null },
       steady: { frames: steady.length, mean: steadyMean, max: steady.length ? Math.max(...steady.map((s) => s.max)) : null },
       pngs: { f0: frames[0]?.png ?? null, f3: frames[3]?.png ?? null, steady: frames[12]?.png ?? null },
       enemies: src.enemyCount?.() ?? -1,

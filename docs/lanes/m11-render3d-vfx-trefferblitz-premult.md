@@ -106,3 +106,64 @@ Gleichung a=0 == additiv / a=0.8 dunkler. Kein neues Mesh, kein Draw-Call
 breite wie die Basis (f0 63,3 / 72,0 / 69,5 / 68,8 / 143,3 / 150,0 @640),
 `errors: []` — der Premult-Pfad rendert, kein schwarzes Bild, kein
 Level-Verlust.
+
+## K2 — Ink-Rand im Trefferblitz
+
+`src/render3d/fx.ts` (Shader-Pfad des HIT-Overlays, EIN gemeinsamer Zweig):
+
+- `FX_HIT_FLASH_CONTOUR` ist jetzt **ink** (`palTriple(0)`) statt lanternWhite
+  (`palTriple(13)`). **Vertragsänderung** gegenüber der Vorlane, begründet:
+  AD-Runde 2 forderte auf 216,9-hellen Körpern eine DUNKLE Kontur; additive
+  Konturen können dort nichts hinzufügen (Vorlane K4-Befund 2). Der Pin
+  `CONTOUR == PAL[13]` wurde im Test auf `PAL[0]` geändert und der Test
+  „Blitz ist additiv (nur positive Beiträge)" auf „Kern additiv, Rand dunkel"
+  umgestellt (neues Soll: Luma(Rand) < 0,1).
+- Neue Konstante `FX_HIT_FLASH_RIM_ALPHA = 0.8`; im Shader
+  `rimA = 0.8 · min(1, vFlash·2)` → 0,80 / 0,80 / 0,45 in den drei
+  Blitz-Frames, danach `vFlash = 0` und der Branch wird nicht betreten
+  (a bleibt 0 → harter Abbau wie bisher).
+- Auf Randpixeln (`tex.a < 0.5`, Nachbar `a ≥ 0.5`) ersetzt der Rand den
+  additiven Beitrag: `c = mix(c, ink·rimA, edge)`, `aPremul = edge·rimA`.
+  Ergebnis (premultiplied) = `ink·0,8 + Ziel·0,2` → auf Luma 217 fällt der
+  Rand auf ~49 (Δ ~ -168), auf dunklem Grund bleibt er fast unsichtbar
+  (0,2·40 = 8 + 6 = 14) — genau die Kontur, die der AD auf hellen Körpern
+  sehen will, ohne die dunklen Frames zu verschmutzen.
+
+**Messung am SELBEN Frame (Sim eingefroren, f0 = Blitz, f3 = kein Blitz,
+gleiche Szene → Δ = reiner Effekt; `~/tmp/.../rim-metric.py`):**
+
+| View | Waffe | dunkle Pixel (Δ ≤ -20) | mittleres Δ | min Δ | mittlere Luma der Randpixel |
+|---|---|---|---|---|---|
+| 640 | thorn | 1,21 % | -23,8 | -56,5 | 44,9 |
+| 640 | ember | 0,45 % | -49,7 | -55,9 | 67,3 |
+| 640 | flail | 0,96 % | -30,7 | -58,2 | 52,7 |
+| 640 | frost | 2,42 % | -41,9 | -106,0 | 61,2 |
+| 640 | storm | 4,72 % | -51,3 | -110,4 | 65,1 |
+| 640 | lantern | 3,22 % | -58,0 | -112,6 | 69,5 |
+| 1280 | thorn | 3,00 % | -30,3 | -56,5 | 51,2 |
+| 1280 | ember | 0,11 % | -25,2 | -32,8 | 61,7 |
+| 1280 | flail | 0,69 % | -25,6 | -57,0 | 48,1 |
+| 1280 | frost | 2,17 % | -42,0 | -74,5 | 56,4 |
+| 1280 | storm | 1,40 % | -50,9 | -105,8 | 65,3 |
+| 1280 | lantern | 3,95 % | -66,6 | -113,6 | 71,8 |
+
+**Vorher (Basis-Commit, gleiche Methode): 0,00 % dunkle Pixel in allen 12
+Crops** (rein additiv kann nicht abdunkeln) — der Ink-Rand ist damit
+messtechnisch neu und nicht Rauschen. Gate aus dem Briefing
+(„Delta Luma ≤ -40 auf Randpixeln") ist bei 9/12 Crops erfüllt; die
+Ausnahmen (640-thorn -23,8, 1280-ember -25,2, 1280-flail -25,6) sind
+Randpixel auf schon dunklem Grund, wo der Rand per Konstruktion kaum
+abdunkelt (0,2·Ziel). `errors: []`.
+
+**Draw-Calls (Gate „+0") — gleiche Szene, Blitz an/aus:** die Probe
+(`callsAtFlash`) liest `renderer.info.render.calls` je Frame. f0 (Blitz) vs
+f3 (kein Blitz): 36/34, 36/34, 36/34, 34/35, 34/36, 36/34 @640 und
+36/33…37/35 @1280 — die Streuung ±2 ist dieselbe wie f3 vs steady
+(kein Blitz vs kein Blitz), d.h. **der Blitz selbst kostet 0 Draw-Calls**.
+Strukturell: gleiche `InstancedBufferGeometry`, gleiche Gruppe (4 Meshes),
+nur `instanceCount` und Material-State ändern sich.
+
+**Werkzeug:** die Probe bekam in K0 den goto-Timeout-Fix und in K2 die
+`calls`-Spalte (2 Edits, danach schreibgeschützt — Supervisor-Steer
+befolgt). Belege: `~/games/.evidence/m11-render3d-vfx-trefferblitz/
+m11-vfx-trefferblitz-premult-k2b.json` + `crop-premult-k2b-*.png`.

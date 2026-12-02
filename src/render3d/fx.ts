@@ -633,7 +633,20 @@ export function hitFlashLevel(remaining: number, frames = FX_HIT_FLASH_FRAMES): 
 
 /** Blitzfarbe (additiv) + Kontur — Palette-SSOT, keine neuen Farbwerte. */
 export const FX_HIT_FLASH_COLOR = palTriple(12); // candleWhite
-export const FX_HIT_FLASH_CONTOUR = palTriple(13); // lanternWhite (Rim)
+/**
+ * Konturfarbe des Blitzes (Lane premult K2): **ink**, nicht mehr lanternWhite.
+ * Grund (AD-Runde 2, Befund 2): der Blitz-Peak (Luma 216,9) liegt auf dem
+ * Deckel des Bildes, additive Konturen koennen auf einer 216,9-hellen
+ * Knochenwand nichts hinzufuegen — der AD fordert dort eine DUNKLE 1-px-
+ * Kontur. Premultiplied-Blending (K1) macht das ohne zweiten Pass moeglich.
+ */
+export const FX_HIT_FLASH_CONTOUR = palTriple(0); // ink
+/**
+ * Deckkraft des Ink-Rands (premultiplied): Ergebnis auf hellem Koerper =
+ * ink·0,8 + Ziel·0,2 -> Luma ~49 statt 217 (Delta ~-168). Voll deckend (1,0)
+ * wuerde als schwarzer Sticker lesen; 0,8 haelt die Pixelkante weich.
+ */
+export const FX_HIT_FLASH_RIM_ALPHA = 0.8;
 
 const DEATH_COLOR = palTriple(17); // emberOrange — verlöschende Glut
 const CHEST_COLOR = palTriple(21); // lantern — warmes Truhen-Glow
@@ -1005,6 +1018,9 @@ void main() {
   // Prozeduraler Pfad (Pin fx-shapes: diese Zeile ist exakt gepinnt und bleibt
   // UNVERÄNDERT — Sim-Events, Satelliten und Fallback rendern sie weiter).
   vec3 c = glowChroma(vCol.rgb) * vCol.a * m * flick;
+  // Ausgabe-Alpha (premultiplied): 0 = rein additiv (alle bisherigen Pfade),
+  // >0 nur der Ink-Rand des Trefferblitzes (K2).
+  float aPremul = 0.0;
   if (vSprite.w > 0.5) {
     // Sprite-Pfad (Lane m11-render3d-fx-sprites-bind K2): gebackenes Effekt-
     // Sprite aus dem Runtime-Atlas ÜBERSCHREIBT den Masken-Beitrag. Flipbook:
@@ -1048,14 +1064,21 @@ void main() {
       n = max(n, texture2D(uAtlas, uv - vec2(tu, tv)).a);
       n = max(n, texture2D(uAtlas, uv - vec2(tu, -tv)).a);
       float edge = (1.0 - step(0.5, tex.a)) * step(0.5, n);
-      c += vec3(${FX_HIT_FLASH_CONTOUR[0].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[1].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[2].toFixed(4)})
-        * (vFlash * 1.0 * edge);
+      // Ink-Rand (Lane premult K2): PREMULTIPLIED dunkel statt additiv hell.
+      // rimA haelt die ersten zwei Frames voll (0,8) und faellt im dritten mit
+      // (min(1, vFlash*2) -> 0,8 / 0,8 / 0,45); Frame 3 hat vFlash = 0 und
+      // betritt den Branch nicht (harter Abbau, a bleibt 0).
+      float rimA = ${FX_HIT_FLASH_RIM_ALPHA.toFixed(2)} * min(1.0, vFlash * 2.0);
+      // Auf Randpixeln ersetzt der Rand den additiven Beitrag (kein heller
+      // Saum uebrig), Farbe ist bereits mit alpha vorverrechnet (premultiplied).
+      c = mix(c, vec3(${FX_HIT_FLASH_CONTOUR[0].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[1].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[2].toFixed(4)}) * rimA, edge);
+      aPremul = edge * rimA;
     }
   }
   // Premultiplied-Blending (Lane premult K1): Beitrag = c·1 + Ziel·(1-a).
   // a = 0 -> exakt der alte additive Beitrag (c + Ziel), bitgleich; nur der
   // Ink-Rand (K2) setzt a > 0 und kann damit ABDUNKELN (Additiv kann das nie).
-  gl_FragColor = vec4(c, 0.0);
+  gl_FragColor = vec4(c, aPremul);
 }
 `;
 

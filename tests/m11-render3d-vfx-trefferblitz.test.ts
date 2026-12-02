@@ -25,6 +25,7 @@ import {
   FX_HIT_FLASH_COLOR,
   FX_HIT_FLASH_CONTOUR,
   FX_HIT_FLASH_FRAMES,
+  FX_HIT_FLASH_RIM_ALPHA,
   FX_HIT_FLASH_LEVELS,
   FX_QUAD_CAPACITY,
   FxLayer,
@@ -108,8 +109,8 @@ describe("K2 (a) — Frame-Takt: 0..2 an, 3 aus", () => {
   });
 });
 
-describe("K2 (b) — additiv + Palette-SSOT", () => {
-  it("Blitz- und Konturfarbe sind die Palettenwerte candleWhite/boneLight", () => {
+describe("K2 (b) — Palette-SSOT: Kern candleWhite, Rand ink", () => {
+  it("Blitzfarbe ist candleWhite, Randfarbe ink (AD-Muss: dunkle Kontur)", () => {
     const norm = (hex: number) => [
       ((hex >> 16) & 0xff) / 255,
       ((hex >> 8) & 0xff) / 255,
@@ -117,15 +118,23 @@ describe("K2 (b) — additiv + Palette-SSOT", () => {
     ];
     // PAL ist das 32-Farben-Paletten-Array des Spiels (SSOT).
     expect(FX_HIT_FLASH_COLOR).toEqual(norm(PAL[12])); // candleWhite
-    expect(FX_HIT_FLASH_CONTOUR).toEqual(norm(PAL[13])); // lanternWhite (Rim)
+    // Vertragsaenderung Lane premult K2 (begruendet im Commit): die Vorlane
+    // pinnte hier lanternWhite (PAL[13]) — additiv. Der AD hat in Runde 2
+    // eine DUNKLE Kontur auf 216,9-hellen Koerpern gefordert; additive
+    // Konturen koennen dort nichts hinzufuegen. Neues Soll: ink (PAL[0]).
+    expect(FX_HIT_FLASH_CONTOUR).toEqual(norm(PAL[0])); // ink
+    expect(FX_HIT_FLASH_RIM_ALPHA).toBeCloseTo(0.8, 6);
   });
 
-  it("Blitz ist additiv (nur positive Beitraege, kein Dunkelwert)", () => {
+  it("Blitzkern additiv, Rand dunkel (Premultiplied, kein Additiv-Wert)", () => {
     for (const level of FX_HIT_FLASH_LEVELS) expect(level).toBeGreaterThan(0);
-    for (const c of [...FX_HIT_FLASH_COLOR, ...FX_HIT_FLASH_CONTOUR]) {
+    for (const c of FX_HIT_FLASH_COLOR) {
       expect(c).toBeGreaterThan(0);
       expect(c).toBeLessThanOrEqual(1);
     }
+    // ink: dunkelster Palettenton -> Luma < 0.1 (Additiv haette > 0.9).
+    const luma = (rgb: readonly number[]) => 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+    expect(luma(FX_HIT_FLASH_CONTOUR)).toBeLessThan(0.1);
   });
 });
 
@@ -295,8 +304,12 @@ describe("K1 (premult) — Blend-State des Quad-Materials", () => {
   it("normaler Pfad gibt alpha = 0 aus (bitgleich additiv)", () => {
     const { fx } = makeLayer();
     const frag = quadMaterial(fx).fragmentShader;
-    expect(frag).toContain("gl_FragColor = vec4(c, 0.0)");
-    expect(frag).not.toContain("gl_FragColor = vec4(c, 1.0)");
+    expect(frag).toContain("float aPremul = 0.0;");
+    expect(frag).toContain("gl_FragColor = vec4(c, aPremul)");
+    // a wird NUR im Blitz-Branch (vFlash > 0) gesetzt (Deklaration bleibt 0).
+    const beforeFlash = frag.slice(0, frag.indexOf("if (vFlash > 0.0)"));
+    expect(beforeFlash).toContain("float aPremul = 0.0;");
+    expect(beforeFlash).not.toContain("aPremul = edge");
   });
 
   it("Blend-Gleichung: a=0 ist exakt additiv, a>0 dunkelt ab", () => {
