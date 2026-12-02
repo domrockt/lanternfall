@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35436,
+  "next": 35437,
   "cards": [
     {
       "id": 1,
@@ -58568,6 +58568,15 @@
       ],
       "created": "2026-12-02T04:01:02Z",
       "updated": "2026-12-02T04:55:49Z"
+    },
+    {
+      "id": 35436,
+      "title": "m11-render3d-gras-optik-r4 K1: Kronen-Zackenkamm + Fuss-Monotonie (AD 3,7 -> 4,0)",
+      "description": "AD-Hebel aus m11-render3d-gras-optik-r3 (docs/lanes/m11-render3d-gras-optik-r3.md, AD-Abnahme K4): (1) Krone aufbrechen — keine durchgehende >=3-px-Zeile oben, je 2-3 getrennte 2-px-Inseln auf VERSCHIEDENEN Zeilen (Hoehenversatz >=2 px, Luecke >=2 Texel), 1-px-Zaehne auf 2 px; (2) Fuss 3-px-Trapez ohne 2-Zinken-Luecke, G-Band monoton (kein dunkel-hell-dunkel); (3) Feld: Hoehen-/Rotations-Jitter >= +-25 % gegen 12-px-Hecken; Cull-Schwelle 2->3 px. Datei: src/render3d/grass.ts + Probe/Test aus R3 wiederverwenden (Baseline: single_px_spikes 0, foot_rect 0, green 13,0-13,1, AD 3,7). Definition of Ready: AD-Note >= 4,0 auf 3 Azimut-Crops + Nahband, Masken-Test 'keine Zeile > 2 px in den obersten 2 Zeilen', green 10-14, Calls <= 36.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T05:32:12Z",
+      "updated": "2026-12-02T05:32:12Z"
     }
   ]
 }

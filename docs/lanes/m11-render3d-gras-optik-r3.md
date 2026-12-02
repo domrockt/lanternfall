@@ -274,3 +274,45 @@ hoben `green_pct` um ~1,2 pp (gemessen, fix1/fix2).
 **Cull-Annahme:** `grassTuftScreenHeightPx()` rechnet mit 360 px logischer
 Hoehe — das Projekt rendert v2 nie unter 640×360 logisch (Android-Regel), die
 Regel ist damit aufloesungsunabhaengig konservativ.
+
+---
+
+## AD-Abnahme K4 — **3,7/5, Tor 4,0 verfehlt (FAIL, kein Fortschritt gegen R2)**
+
+Der art-director hat die 3 Azimut-Crops (`final-azimut-r1-p0/p1/p2-crop3x`) +
+den Nahband-Crop (`final-nahband-6x`), die R2-Crops als Vergleich und die
+Textur-Maske 16× geprueft (eigene Texel-Auslesung, Skill `scene-review-vs-target`).
+
+| Bild | Note | Kern |
+|---|---|---|
+| p0 | 3,7 | farblich richtig, gut lesbar; groesster Nahbusch = 12-px-Flachdeckel ueber geradem Koerper, Fuss in zwei 1-px-Zinken |
+| p1 | 3,6 | dichtester Blick, viele Bueschel lesen als Kisten mit geraden Seiten/Unterkante |
+| p2 | 3,8 | bester Blick: verjuengte Kronen, 2-px-Spitzen, klare Wertstufen — aber auch 8–9-px-Deckel |
+| Nahband 6× | 3,4 | Deckel flach, Krone mit 1-px-Zaehnen, Fuss zwei Zacken mit Luecke |
+
+**Gesamt 3,7/5 — FAIL.** AD-Kernsatz: „R3 tauscht Nadel-Rauschen gegen
+Heckenscheibe — die Texturmetriken sind gruen, das Bild ist es nicht."
+
+**Die 5 Must-fix-Punkte (AD-Urteil, einzeln):**
+
+| # | Punkt | Urteil | Beleg des AD |
+|---|---|---|---|
+| 1 | Fuss-Trapez | **TEILWEISE** | Trapez in der Textur (4/6, 1/2, 3/5, 1/3) und `foot_rect_share` 0 stimmen; aber Var. 0 endet in einer 4-px-durchgehenden Zeile, im Bild zwei 1-px-Zinken mit 2-px-Luecke |
+| 2 | Tussock max 1–2 Zeilen / 2 px + ueberhaengender Faecher | **TEILWEISE** | Fuss 1–2 px erfuellt; der Faecher haengt nicht ueber — Var. 1 ist eine geschlossene Keule (Krone 4 px durchgehend) |
+| 3 | Archetyp-Kontur | **TEILWEISE** | „mittel/rund" gut; „breit" = flache 9-px-Deckelzeile statt gewoelbt; „hoch" nicht faserig (Keule); im Bild fast nur Groessenunterschied |
+| 4 | Spitzen >= 2 px / keine 1-px-Einzelpixel | **NICHT erfuellt (Buchstabe)** | keine ABGELOESTEN Spitzen mehr (14 → 0 stimmt), aber 1-px-Zaehne/Luecken in der Krone (Var. 0 y09 x10, Var. 3 y09 x9; Bild p0 y236) und 8–12-px-Slabs statt 2-px-Spitzen |
+| 5 | Sub-2-px-Tufts cullen | **NICHT erfuellt (Spielpose)** | Schwelle 2 px greift bei ~4,4 px kleinstem Tuft nicht; im 6×-Zoom stehen 1–2-px-Bueschel im Fernband |
+
+**AD-Hebel fuer eine R4 (nicht mehr in dieser Lane — Supervisor-Stopp):**
+1. **Krone aufbrechen:** keine durchgehende >= 3-px-Zeile oben; je 2–3 getrennte
+   2-px-Inseln auf **verschiedenen Zeilen** (Hoehenversatz >= 2 px, Luecke >= 2 Texel);
+   1-px-Zaehne auf 2 px verbreitern oder entfernen. Ziel: Zackenkamm statt Deckplatte.
+2. **Fuss + Platzierung:** Fusszeile als 3-px-Trapez ohne 2-Zinken-Luecke, G-Band
+   monoton (kein dunkel–hell–dunkel), im Feld mehr Hoehen-/Rotations-Jitter (>= ±25 %),
+   sonst verschmelzen zwei Bueschel zur 12-px-Hecke.
+
+**Bewertung dieser Lane (ehrlich):** technisch sind alle R3-Ziele messbar erreicht
+(`single_px_spikes` 14 → **0**, `foot_rect_share` 1,0 → **0,0**, 2-px-Spitzen in der
+Textur, Cull-Regel, 13 Vertragstests, Perf/Farb-/Dichte-Gates gruen) — der
+AD-Gesamteindruck bleibt aber bei **3,7/5** (R2 3,7), weil die Kronenform im Bild
+noch als Deckel liest. Kein Teil-PASS, keine Schoenrechnung.

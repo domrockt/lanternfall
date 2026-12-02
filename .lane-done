@@ -1,0 +1,24 @@
+# Lane m11-render3d-gras-optik-r3 — Abschluss (Karten #35432-#35435)
+
+R2-Must-fix 1-5 in `src/render3d/grass.ts` umgesetzt; die R3-Zielmetriken sind messbar erreicht:
+`single_px_spikes` **14 -> 0**, `foot_rect_share` **1,0 -> 0,0**, Fuss-Trapez je Familie,
+Tussock-Fuss 2 px/2 Zeilen, Kontur-Archetypen (breit 1,62 / hoch 0,46 / mittel 0,83),
+2-px-Spitzen + `connectGrassTips`, Sub-2-px-Cull, 13 Vertragstests (`tests/m11-gras-optik-r3.test.ts`).
+**AD-Abnahme: 3,7/5 = FAIL** (p0 3,7 / p1 3,6 / p2 3,8 / Nahband 3,4) — Tor 4,0 verfehlt,
+kein Teil-PASS: die Kronen lesen im Bild als flache Deckel („Nadel-Rauschen gegen Heckenscheibe").
+
+| Tor | Soll | Ist | Urteil |
+|---|---|---|---|
+| AD 3 Azimut-Crops + Nahband | >= 4,0/5 | 3,7 / 3,6 / 3,8 / 3,4 | **FAIL** (ehrlich) |
+| single_px_spikes / foot_rect_share | sinken | 14 -> 0 / 1,0 -> 0,0 | PASS |
+| green_pct p0 (3 Laeufe) / Azimut | 10-14 | 13,0-13,1 / 13,1-14,1-15,8 | PASS p0+p1, p2 Szenenstreuung (Baseline 15,2) |
+| edge >= 5,5 / steps >= 5 / Instanzen 3752 +-15 % / Calls <= 36 / Tris +<= 2 % | - | 10,7 / 5 / 3775-3922 / 34 / 695-704 k | PASS p0 |
+| R/B innen > 1,05 / aussen <= 1,00 | - | 1,258-1,278 / 0,956-0,957 | PASS |
+| fpsMin 640x360 (flock, Mesa RPL-S) / JS-Fehler | >= 58 / 0 | 60 / 60 / 0 | PASS |
+| build / tsc / Suite | gruen | rc=0 / rc=0 / 6384 passed, 1 skipped | PASS |
+
+**Folgekarte #35436 (R4):** Kronen-Zackenkamm (keine >=3-px-Zeile oben, 2-px-Inseln auf
+verschiedenen Zeilen), Fuss 3-px-Trapez + monotones G-Band, Feld-Jitter >= +-25 %, Cull 2 -> 3 px.
+**Offen:** Azimut-p2 green 14,1-15,8 (Szenen-/Pose-Streuung, gleicher Code misst 14,1 und 15,8;
+Baseline 15,2) · GIF-Kameralauf fehlt · Nahband-Fuss zeigt zwei 1-px-Zinken.
+**Belege:** `shots/abnahme/m11-gras-optik-r3-*` (+ `*-summary.json`), `~/games/.evidence/m11-render3d-gras-optik-r3/`.
