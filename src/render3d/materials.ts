@@ -41,6 +41,145 @@ export function toonGradientMap(): THREE.DataTexture {
   return tex;
 }
 
+// --- Toon-Lichtbaender (Lane m11-look-toon-lichtbaender, Hebel 2) -----------
+
+/**
+ * Toon-Lichtbänder — 1:1 der Hebel 2 der Lookdev-Leiter
+ * (`~/games/.lookdev/lookdev.js` LIGHT_GLSL `lightAt`/`band3`, Stufe 2).
+ *
+ * Warum: die 15-m-Scheibe kam aus dem Laternen-PointLight auf den
+ * MeshToonMaterial-Kacheln (K0: warm_pct 16,9 %, mit Post +11,4 pp). Der
+ * Lookdev-Lichtpool ist stattdessen ein PRODUKT aus Abstand und NdotL, das
+ * danach in 3 harte Stufen quantisiert wird → drei konzentrische Ringe, die
+ * vom Relief gebrochen werden. Boden und Props teilen sich diese Uniforms.
+ */
+export const TOON_BAND_THRESHOLDS = [0.05, 0.2, 0.42] as const;
+export const TOON_BAND_LEVELS = [0, 0.32, 0.62, 1] as const;
+export const TOON_MOON_THRESHOLDS = [0.25, 0.55, 0.78] as const;
+/** Laternen-Lichtpool im Spiel (m) — Lookdev-Wert, kein 12/15-m-Flutlicht. */
+export const TOON_POOL_RADIUS_M = 5.4;
+/** Laternen-Farbe auf neutralem Albedo (Lookdev uLCol[0]). */
+export const TOON_LANTERN_COLOR = [2.5, 1.55, 0.55] as const;
+/** Mond-Ambient (Lookdev uAmb) — kühles Nacht-Grundlicht. */
+export const TOON_AMBIENT = [0.1, 0.12, 0.19] as const;
+/** Verstärkung des Band-Terms im Boden-Licht. Historie: worldfield 2,1 →
+ *  1,95 (Iteration 2 der Vorgänger-Lane, warm_pct-Gate). AD-R3 (02:xxZ) hat
+ *  gemessen, dass der Poolkern 8–14 Luma unter dem Zielbild liegt und der
+ *  nächste Hebel genau dieser Gain ist: **2,45** (Kern 64–74 → 73–77, Ziel 78;
+ *  Mittelband 56–62, Ziel 59). Die Ringe bleiben (0/0,32/0,62/1,0); der
+ *  warm_pct-Korridor ist per AD-Entscheidung jetzt 3–6 (Zielbild 3,3).
+ *  Messung: docs/lanes/m11-look-toon-lichtbaender-rest.md K1c. */
+export const TOON_POOL_GAIN = 2.45;
+/** Wie stark die Ringfarbe in die Laternen-Wärme kippt (worldfield 1,4 →
+ *  1,25): die äußeren Ringe bleiben torfig statt orange-gesättigt. */
+export const TOON_POOL_TINT_GAIN = 1.25;
+
+/** Rein/testbar: 4-stufige Quantisierung (Lookdev `band3`, Stufe 2). */
+export function band3(v: number, a: number, b: number, c: number): number {
+  return v > c ? 1 : v > b ? 0.62 : v > a ? 0.32 : 0;
+}
+
+/** Rein/testbar: Laternen-Lichtpool-Term des Lookdevs
+ *  `band3(att² · (0.35 + 0.65·NdotL))`, att = 1−d/R (geklemmt).
+ *  0 außerhalb des Radius, 3 Ringe innerhalb (Test pinnt die Stufen). */
+export function lanternBandTerm(dist: number, ndl: number, radius: number = TOON_POOL_RADIUS_M): number {
+  const att = Math.min(1, Math.max(0, 1 - dist / radius));
+  const l = att * att * (0.35 + 0.65 * Math.min(1, Math.max(0, ndl)));
+  return band3(l, TOON_BAND_THRESHOLDS[0], TOON_BAND_THRESHOLDS[1], TOON_BAND_THRESHOLDS[2]);
+}
+
+/** Rein/testbar: Mond-Band (Lookdev `band3(NdotL·0.5+0.5)`, Schwellen 0.25/0.55/0.78). */
+export function moonBandTerm(ndl: number): number {
+  const v = Math.min(1, Math.max(0, ndl * 0.5 + 0.5));
+  return band3(v, TOON_MOON_THRESHOLDS[0], TOON_MOON_THRESHOLDS[1], TOON_MOON_THRESHOLDS[2]);
+}
+
+/** Geteilte Uniforms der Toon-Bänderung (LightsRig befüllt sie je Frame —
+ *  Referenz-geteilt, 0 Allokationen; Test pinnt die Referenz). */
+export interface ToonBandUniforms {
+  uBandLanternPos: { value: THREE.Vector3 };
+  uBandLanternCol: { value: THREE.Vector3 };
+  /** x = Radius (m), y = Flicker-Gain des Laternen-Terms. */
+  uBandLanternParams: { value: THREE.Vector2 };
+}
+
+const bandUniforms: ToonBandUniforms = {
+  uBandLanternPos: { value: new THREE.Vector3(0, 1.7, 0) },
+  uBandLanternCol: { value: new THREE.Vector3(...TOON_LANTERN_COLOR) },
+  uBandLanternParams: { value: new THREE.Vector2(TOON_POOL_RADIUS_M, 1) },
+};
+
+export function toonBandUniforms(): ToonBandUniforms {
+  return bandUniforms;
+}
+
+const BAND_GLSL = /* glsl */`
+uniform vec3 uBandLanternPos;
+uniform vec3 uBandLanternCol;
+uniform vec2 uBandLanternParams; // x = Radius (m), y = Gain
+varying vec3 vLFWorld;
+float lfBand3(float v, float a, float b, float c){ return v > c ? 1.0 : (v > b ? 0.62 : (v > a ? 0.32 : 0.0)); }
+`;
+
+/** Injektion der Bänder nach der Fertigstellung der Farbe: der Mond bleibt der
+ *  3-stufigen Toon-Rampe (toonGradientMap) überlassen, die Laterne kommt als
+ *  eigener quantisierter Term OBEN drauf (Lookdev-Reihenfolge ambient+moon+lantern). */
+const BAND_FRAG = /* glsl */`
+  {
+    vec3 lfN = normalize((vec4(normalize(normal), 0.0) * viewMatrix).xyz);
+    vec3 lfToL = uBandLanternPos - vLFWorld;
+    float lfDist = length(lfToL);
+    float lfAtt = clamp(1.0 - lfDist / max(uBandLanternParams.x, 1e-3), 0.0, 1.0);
+    float lfLd = clamp(dot(lfN, lfToL / max(lfDist, 1e-3)) * 0.8 + 0.2, 0.0, 1.0);
+    float lfBand = lfBand3(lfAtt * lfAtt * (0.35 + 0.65 * lfLd), ${TOON_BAND_THRESHOLDS[0].toFixed(2)}, ${TOON_BAND_THRESHOLDS[1].toFixed(2)}, ${TOON_BAND_THRESHOLDS[2].toFixed(2)});
+    gl_FragColor.rgb += diffuseColor.rgb * uBandLanternCol * lfBand * uBandLanternParams.y;
+  }`;
+
+/**
+ * Patcht ein MeshToonMaterial (Boden/Props/Bosse — alles mit toonGradientMap)
+ * EINMALIG mit den Toon-Lichtbändern. Die Standard-Licht-Schleife (Mond,
+ * Schatten, Akzent-Lichter) bleibt unangetastet; nur der breite glatte
+ * Laternen-Anteil des PointLights wird in lights.ts auf den Pool-Radius
+ * geklemmt. Rückgabe true = gepatcht (false = kein Toon-Material/zu oft).
+ */
+export function applyToonBands(mat: THREE.Material, u: ToonBandUniforms = bandUniforms): boolean {
+  const toon = mat as THREE.MeshToonMaterial;
+  if (!(toon as unknown as { isMeshToonMaterial?: boolean }).isMeshToonMaterial) return false;
+  if (mat.userData.lfToonBands) return false; // idempotent
+  mat.userData.lfToonBands = true;
+  const prev = toon.onBeforeCompile;
+  toon.onBeforeCompile = (shader, renderer) => {
+    if (prev) prev.call(toon, shader, renderer);
+    shader.uniforms.uBandLanternPos = u.uBandLanternPos;
+    shader.uniforms.uBandLanternCol = u.uBandLanternCol;
+    shader.uniforms.uBandLanternParams = u.uBandLanternParams;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vLFWorld;")
+      .replace(
+        "#include <project_vertex>",
+        [
+          "#include <project_vertex>",
+          // Instanz-Weltposition (Reviewer-Befund 02:50Z): `transformed` ist an
+          // dieser Stelle VOR der Instanz-Matrix (three r0.187 project_vertex:
+          // `mvPosition = instanceMatrix * mvPosition` passiert erst IM Include).
+          // Ohne den Zweig wäre vLFWorld für JEDE Instanz der Mesh-Ursprung —
+          // die Bänder träfen die Props nicht, und nahe am Ursprung leuchteten
+          // alle Instanzen eines Typs gleichzeitig (Sprung statt Pool).
+          "  vec4 lfWorld4 = vec4(transformed, 1.0);",
+          "#ifdef USE_INSTANCING",
+          "  lfWorld4 = instanceMatrix * lfWorld4;",
+          "#endif",
+          "  vLFWorld = (modelMatrix * lfWorld4).xyz;",
+        ].join("\n"),
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\n${BAND_GLSL}`)
+      .replace("#include <opaque_fragment>", `#include <opaque_fragment>${BAND_FRAG}`);
+  };
+  toon.needsUpdate = true;
+  return true;
+}
+
 // --- Laterne-Reaktion (Lane m11-render3d-player-light, K3) ------------------
 
 /** Geteilte Laterne-Uniforms (K3): von LightsRig befüllt (Referenz-geteilt —

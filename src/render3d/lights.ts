@@ -40,7 +40,7 @@
  */
 import * as THREE from "three";
 import { PAL, C } from "../palette";
-import { applyLanternReaction, LF_VWORLD_DECL_RE, type LanternUniforms } from "./materials";
+import { applyLanternReaction, LF_VWORLD_DECL_RE, applyToonBands, toonBandUniforms, TOON_POOL_RADIUS_M, TOON_BAND_THRESHOLDS, TOON_MOON_THRESHOLDS, TOON_POOL_GAIN, TOON_POOL_TINT_GAIN, type LanternUniforms, type ToonBandUniforms } from "./materials";
 import { PROP_PILZ_EMISSIVE } from "./props";
 import { FX_LIGHT_V2 } from "./fxLights";
 import {
@@ -148,9 +148,14 @@ export const LANTERN_HEIGHT = 1.7;
 /** Basis-Intensität des PointLights (vorher 2,8 — ging im Nacht-Exposure-Stand
  *  unter, K1-Vorher dieser Lane). Decay 1,8 → 1,6: der Pool erreicht den Boden
  *  unter dem Held noch klar (Requisiten-Reaktion). */
-const LANTERN_INTENSITY = 4.5;
-const LANTERN_DIST = 15;
-const LANTERN_DECAY = 1.6;
+const LANTERN_INTENSITY = 1.6;
+/** Lane m11-look-toon-lichtbaender (Hebel 2): der glatte 15-m-Kreis ist der
+ *  Ursache-Kanal der „riesigen weichen Orange-Scheibe" (K0). Das PointLight
+ *  bleibt als Grundfüllung INNERHALB des Lichtpools; die Lichtstruktur kommt
+ *  aus den gequantelten Toon-Bändern (materials.ts applyToonBands,
+ *  TOON_POOL_RADIUS_M = 5,4 m, Lookdev `lightAt`). */
+const LANTERN_DIST = TOON_POOL_RADIUS_M;
+const LANTERN_DECAY = 2;
 /** Flacker-Frequency der Laterne (vorher 7 Hz @ ±0,14). */
 const LANTERN_FLICKER_HZ = 7;
 const LANTERN_FLICKER_AMP = 0.16;
@@ -899,6 +904,70 @@ export const BIOME_GROUND = [PAL[28], PAL[2], PAL[1]] as const; // mossNight / n
  *  0,63 × PAL 30, entsättigt-kühl, exakte Palette-Farbe. (Test-Pin.) */
 export const MOOR_MARSH_NIGHT = PAL[29]; // mossDark
 
+/**
+ * Rein/testbar (Reviewer-Befund 02:50Z): ersetzt die vier GLSL-Anker des
+ * WorldField-`TERRAIN_FRAG` durch das quantisierte Laternen-Band und die
+ * Mond-Bänder. `null` = mindestens ein Anker fehlt → es wird bewusst NICHTS
+ * gepatcht (kein halber Shader). Der Test pinnt Anker, Ersetzungen (inkl.
+ * Gain 1,95 statt 2,1) und den Ein-`main`-Vertrag, damit eine worldfield-Änderung
+ * nicht still den Boden-Pool abschaltet.
+ */
+export function patchTerrainBandsSource(src: string): string | null {
+  const MOON_ANCHOR = "float ramp = d > 0.35 ? 1.0 : (d > 0.05 ? mid : low);";
+  const POOL_ANCHOR = "pow(clamp(lant, 0.0, 1.0), LANTERN_SHAPE)";
+  const WARM_ANCHOR = "clamp(lant * 1.4, 0.0, 1.0)";
+  const TERM_ANCHOR = "float lanternTerm(vec3 world) {";
+  if (!src.includes(MOON_ANCHOR) || !src.includes(POOL_ANCHOR) || !src.includes(TERM_ANCHOR)
+    || !src.includes(WARM_ANCHOR)) return null;
+
+  const helper = /* glsl */`
+// Hebel 2 (m11-look-toon-lichtbaender): 3 harte Ringe statt weichem Disc.
+float lfToonBand3(float v, float a, float b, float c){ return v > c ? 1.0 : (v > b ? 0.62 : (v > a ? 0.32 : 0.0)); }
+float lfToonHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float lfToonNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lfToonHash(i), lfToonHash(i + vec2(1.0, 0.0)), f.x),
+             mix(lfToonHash(i + vec2(0.0, 1.0)), lfToonHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+float lfToonPool(vec3 world, vec3 n){
+  vec3 toL = uLanternPos - world;
+  float dh = length(toL.xz);
+  // AD-Korrektur 2 (Note 3/5, K3): die Isophoten waren perfekte Kreise
+  // (Airbrush-Scheibe). Zwei Weltraum-Noise-Loben verformen den Radius
+  // organisch (grosse 2,5-m-Loben + 0,35-m-Jitter) — die Ringkanten brechen
+  // damit wie an Relief, ohne dass die Ringstruktur verloren geht.
+  float warp = (lfToonNoise(world.xz * 0.4) - 0.5) * 0.95
+             + (lfToonHash(floor(world.xz * 3.0)) - 0.5) * 0.3;
+  dh = max(0.0, dh + warp);
+  float att = clamp(1.0 - dh / ${TOON_POOL_RADIUS_M.toFixed(2)}, 0.0, 1.0);
+  float ndl = clamp(dot(n, normalize(toL)) * 0.8 + 0.2, 0.0, 1.0);
+  return lfToonBand3(att * att * (0.35 + 0.65 * ndl), ${TOON_BAND_THRESHOLDS[0].toFixed(2)}, ${TOON_BAND_THRESHOLDS[1].toFixed(2)}, ${TOON_BAND_THRESHOLDS[2].toFixed(2)});
+}
+`;
+
+  let out = src.replace(TERM_ANCHOR, `${helper}${TERM_ANCHOR}`);
+  // Mond: 3 Baender (Lookdev band3(NdotL*0.5+0.5)), Boden = Ambient-Niveau.
+  out = out.split(MOON_ANCHOR).join(
+    "float lfMoonB = lfToonBand3(clamp(d * 0.5 + 0.5, 0.0, 1.0), "
+    + `${TOON_MOON_THRESHOLDS[0].toFixed(2)}, ${TOON_MOON_THRESHOLDS[1].toFixed(2)}, ${TOON_MOON_THRESHOLDS[2].toFixed(2)});`
+    + " float ramp = 0.32 + 0.68 * lfMoonB;",
+  );
+  out = out.split(POOL_ANCHOR).join("lfToonPool(world, n)");
+  // Iteration 2 (Gate warm_pct 4-12): Band-Gain 2,1 -> 1,95, Ringfarbe
+  // 1,4 -> 1,25 (Material-Konstanten, Test-Pin).
+  out = out.split(`mix(1.0, LANTERN_MULT, lfToonPool(world, n))`)
+    .join(`mix(1.0, ${TOON_POOL_GAIN.toFixed(2)}, lfToonPool(world, n))`);
+  out = out.split(WARM_ANCHOR)
+    .join(`clamp(lfToonPool(world, n) * ${TOON_POOL_TINT_GAIN.toFixed(2)}, 0.0, 1.0)`);
+  // Verifikation: kein Anchor mehr uebrig, Band-Term vorhanden, Gain ersetzt,
+  // Genau EIN main. (Reviewer: der Gain-Ersatz war ungeprueft — driftet der
+  // Zwischenstring, fiel der Shader still auf den verworfenen Gain 2,1 zurueck.)
+  const ok = !out.includes(MOON_ANCHOR) && !out.includes(POOL_ANCHOR) && !out.includes(WARM_ANCHOR)
+    && !out.includes("mix(1.0, LANTERN_MULT, lfToonPool(world, n))")
+    && out.includes("lfToonPool(world, n)")
+    && out.includes(`mix(1.0, ${TOON_POOL_GAIN.toFixed(2)}, lfToonPool(world, n))`)
+    && out.split("void main()").length === src.split("void main()").length;
+  return ok ? out : null;
+}
+
 export class LightsRig {
   readonly moon: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
@@ -941,6 +1010,14 @@ export class LightsRig {
   fireflyActiveCount = 0;
   /** K3-Beleg: wie viele Materialien mit der Laterne-Reaktion gepatcht sind. */
   lanternReactionCount = 0;
+  /** Hebel 2 (m11-look-toon-lichtbaender): wie viele MeshToonMaterialien die
+   *  gequantelten Lichtbänder tragen (Boden/Props/Bosse). */
+  toonBandCount = 0;
+  /** Hebel 2: wie viele WorldField-Terrain-Shader (Boden) Ringe + Mond-Bänder
+   *  tragen — der eigentliche Traeger des Lichtpools (K0-Befund). */
+  terrainBandCount = 0;
+  /** Geteilte Band-Uniforms (Referenz an jeden gepatchten Toon-Shader). */
+  readonly toonBands: ToonBandUniforms = toonBandUniforms();
   /** K1 (pilz-punktlicht): ≤ 3 echte Punktlichter an Leuchtpilz-Clustern. */
   readonly pilzLights: THREE.PointLight[] = [];
   private readonly pilzUniforms: PilzUniforms = {
@@ -1191,6 +1268,11 @@ export class LightsRig {
     // Position + Flacker-Gain in die geteilten Uniforms (Referenz-geteilt).
     this.lanternUniforms.uLanternPos.value.copy(this.lantern.position);
     this.lanternUniforms.uLanternParams.value.x = LANTERN_REACTION_GAIN * (1 + flicker);
+
+    // Hebel 2: dieselbe Position/Flacker in die geteilten Band-Uniforms der
+    // Toon-Materialien (Boden/Props) — ein Schreibvorgang, alle Shader folgen.
+    this.toonBands.uBandLanternPos.value.copy(this.lantern.position);
+    this.toonBands.uBandLanternParams.value.y = 1 + flicker;
 
     // Akzent-Lichter flackern mit Phase (kein Synchron-Flirren), Basis ACCENT_INTENSITY
     for (let i = 0; i < this.accents.length; i++) {
@@ -1495,6 +1577,13 @@ export class LightsRig {
     this.sceneRef.traverse((o) => {
       if (isLanternPostMesh(o)) postMeshes.push(o as THREE.InstancedMesh);
       else if (isPilzMesh(o)) pilzMeshes.push(o as THREE.InstancedMesh);
+      // Hebel 2 (look-toon): Toon-Materialien (Boden/Props/Bosse) auf die
+      // gequantelten Laternen-Lichtbänder patchen.
+      this.patchToonBandsOf((o as THREE.Mesh).material);
+      // Hebel 2: WorldField-Terrain (Boden) auf Ringe + Mond-Bänder patchen.
+      if (!Array.isArray((o as THREE.Mesh).material) && (o as THREE.Mesh).material) {
+        this.patchTerrainBands((o as THREE.Mesh).material as THREE.Material);
+      }
       // Welt-Materials: geteilte Mood-Uniforms auf Moor-Stimmung ziehen (einmalig)
       const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
       if (mat && mat.uniforms) {
@@ -1596,6 +1685,12 @@ export class LightsRig {
     if (this.patchTick % MATERIAL_PATCH_INTERVAL_FRAMES !== 1) return;
     this.sceneRef.traverse((o) => {
       const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+      // Hebel 2 (look-toon): Bänder auch für Materialien, die erst nach dem
+      // Bind-Fenster auftauchen (Chunks/Props streamen nach).
+      this.patchToonBandsOf((o as THREE.Mesh).material);
+      if (!Array.isArray((o as THREE.Mesh).material) && (o as THREE.Mesh).material) {
+        this.patchTerrainBands((o as THREE.Mesh).material as THREE.Material);
+      }
       if (mat && mat.uniforms) {
         if (this.patchLanternReaction(mat)) this.lanternReactionCount++;
         // K3 (glow-punktlicht): Streulicht der Glühwürmchen-Punktlichter in
@@ -1722,6 +1817,52 @@ export class LightsRig {
    * Saubere Fix-Stelle wäre materials.ts (fremder Claim) — Bedarf ist in
    * /home/ai/games/.dispatch/requests.md eingetragen.
    */
+  /** Hebel 2 (m11-look-toon-lichtbaender): patcht das/die Material(ien) eines
+   *  Meshes auf die gequantelten Toon-Lichtbänder (MeshToonMaterial — Boden,
+   *  Props, Bosse). Idempotent über mat.userData.lfToonBands. */
+  private patchToonBandsOf(mat: THREE.Material | THREE.Material[] | undefined): void {
+    if (!mat) return;
+    if (Array.isArray(mat)) {
+      for (const m of mat) if (applyToonBands(m, this.toonBands)) this.toonBandCount++;
+      return;
+    }
+    if (applyToonBands(mat, this.toonBands)) this.toonBandCount++;
+  }
+
+  /**
+   * Hebel 2 (m11-look-toon-lichtbaender): gequantelte Lichtbänder im
+   * WORLD-TERRAIN-Shader (worldfield.ts TERRAIN_FRAG).
+   *
+   * Warum hier und nicht in worldfield.ts: der Boden des Spiels ist kein
+   * MeshToonMaterial mehr, sondern der WorldField-Shader — und der erzeugt den
+   * grossen weichen Kreis mit `lanternTerm` (R 2,45 m, quadratischer Ease-out,
+   * LANTERN_MULT 2,1) + `warm`-Tint. Genau der ist die „riesige weiche
+   * Orange-Scheibe" (K0-Nachmessung: PointLight- und MeshToon-Aenderungen
+   * liessen warm_pct bei 16,7-18,5 % — der Shader-Term war unberuehrt).
+   * worldfield.ts ist fremd beansprucht; der Licht-Patch in lights.ts ist im
+   * Briefing als Fix-Stelle genannt („bzw. der Licht-Patch in lights.ts").
+   *
+   * Ersetzt werden NUR zwei GLSL-Ausdruecke in den drei applyToonRamp-Varianten:
+   *  - `pow(clamp(lant,0,1), LANTERN_SHAPE)` → `lfToonPool(world, n)`
+   *    (att² · (0.35 + 0.65·NdotL) in 3 harten Stufen 0.05/0.20/0.42)
+   *  - `clamp(lant * 1.4, 0, 1)` → derselbe Band-Term (Ringfarbe steppt mit)
+   *  - `d > 0.35 ? 1.0 : (d > 0.05 ? mid : low)` → Mond in 3 Bändern
+   *    (Schwellen 0.25/0.55/0.78 auf NdotL·0.5+0.5, Boden 0.32 wie Ambient)
+   * Anchors muessen ALLE greifen, sonst kein Patch (kein halber Shader).
+   * Idempotent ueber mat.userData.lfToonTerrainBands.
+   */
+  private patchTerrainBands(mat: THREE.Material): boolean {    const sm = mat as THREE.ShaderMaterial;
+    if (!(sm as unknown as { isShaderMaterial?: boolean }).isShaderMaterial || !sm.fragmentShader) return false;
+    if (mat.userData.lfToonTerrainBands) return false;
+    const out = patchTerrainBandsSource(sm.fragmentShader);
+    if (!out) return false;
+    sm.fragmentShader = out;
+    sm.needsUpdate = true;
+    mat.userData.lfToonTerrainBands = true;
+    this.terrainBandCount++;
+    return true;
+  }
+
   private patchLanternReaction(mat: THREE.Material): boolean {
     if (mat.userData.lfLanternRejected) return false;
     const sm = mat as THREE.ShaderMaterial;

@@ -950,6 +950,70 @@ export function bloomPoolMask(distY: number, on = true): number {
   return 1 - (t * t * (3 - 2 * t));
 }
 
+/** Toon-Band-Kanten (Resthebel der Vorgänger-Lane m11-look-toon-lichtbaender,
+ * AD-R2: „die Kantenweichheit von 20–40 px stammt NICHT aus dem Band-Shader
+ * (der quantisiert hart), sondern aus der Post-Kette (Bloom + DoF)").
+ *
+ * DoF ist im Fokus-Band um die Bildmitte exakt 0 (Pool liegt dort) — der
+ * Weichzeichner der Bandkanten ist der BLOOM: Bright-Pass auf 1/4 Auflösung
+ * + zwei 5-Tap-Gauss-Pässe ≈ 13–26 px bei 1280. Diese zweite Maske dämpft
+ * NUR das Bloom-Additiv im Laternen-Radius (BAND_EDGE_R = 5,4 m ≡ 187 px/720,
+ * deckungsgleich mit TOON_POOL_RADIUS_M in materials.ts). Szene, DoF, Grade,
+ * LUT bleiben unberührt; außerhalb R ist die Maske 0 und `uBloomMaskOn = 0`
+ * (`?bloommask=0`) schaltet sie mit der bestehenden Pool-Maske ab → A/B im
+ * selben Build, außerhalb des Pools bitgleich.
+ *
+ * KEEP einmal festgelegt (kein Suchlauf): ein Rest Glanz bleibt, die
+ * Stufenkante selbst kommt aus dem Szene-RT und wird nicht mehr überstrahlt.
+ * Runde 1 (0,45) nahm nur den sichtbaren Glanzrand, die Kanten blieben weich
+ * (A/B-Crop 2x) → Runde 2 stellt 0,20: der Bloom trägt an den Bandkanten nur
+ * noch 1/5 bei. Bewertet an A/B-Crops + warm_pct-Gate, nicht per Augenmaß-Loop. */
+export const BAND_EDGE_R = 187 / 720;
+export const BAND_EDGE_KEEP = 0.2;
+export const BAND_EDGE_R_IN = BAND_EDGE_R * 0.92;
+
+/** TS-Spiegel der Band-Maske: 1 im Laternen-Radius, Fade 0,92·R…R, 0 außen.
+ * on=false → 0 (bitgleich zum Stand ohne den Hebel). */
+export function bandEdgeMask(distY: number, on = true): number {
+  if (!on) return 0;
+  const t = Math.min(1, Math.max(0, (distY - BAND_EDGE_R_IN) / (BAND_EDGE_R - BAND_EDGE_R_IN)));
+  return 1 - (t * t * (3 - 2 * t));
+}
+
+/** Pool-Farbe: Laterne statt Feuer (AD-R2-Befund der Vorgänger-Lane: „Farbe:
+ * Pool liest ‚Feuer' statt ‚Laterne'"). Die Laternenfarbe selbst ist im
+ * Briefing fixiert (2,5/1,55/0,55 → materials.ts TOON_LANTERN_COLOR, Test-Pin)
+ * und der Warm-Tint des Bodens sitzt im fremd beanspruchten worldfield.ts —
+ * der verfügbare Hebel ist der Composite: im Laternen-Radius wird die Sättigung
+ * der WARMEN Pixel (r > b) luma-erhaltend um DESAT zurückgenommen. Zielwert ist
+ * die gemessene Sättigung des Zielbilds (Lookdev Stufe 2: 56 %).
+ *
+ * Radius EIGENE Maske (AD-R3-Befund, belegt): die erste Runde hing an
+ * `bandEdgeMask` (R = 187 px), die Sättigungsmessung läuft aber bis r < 260 px —
+ * die äußere Warmzone (≈ 48 % der Poolfläche) blieb unentsättigt, gemessen
+ * 66 % statt der erwarteten ~57 % (Rechnung 0,5·79·0,73 + 0,5·79 ≈ 68).
+ * POOL_CHROMA_R = 260/720 (≈ 7,5 m Bildradius) mit Fade 0,85…1,0 deckt die
+ * gemessene Warmzone. DESAT 0,38: die HSV-Sättigung reagiert sublinear
+ * (gemessen: 0,27 senkt den Kern 83,9 → 69,5 % = −14,4 pp); für die Ziel-Differenz
+ * −21 pp gegen das Zielbild (80 → 56 %) folgt 0,27·21/14,4 ≈ 0,39; gewählt 0,35,
+ * weil 0,38 in Pose p1 das vorbestehende warm_pct-Gate 4–12 auf 3,5 drückt.
+ * aus dieser Messung abgeleitet, kein Suchlauf. */
+export const POOL_CHROMA_DESAT = 0.35;
+export const POOL_CHROMA_R = 260 / 720;
+export const POOL_CHROMA_R_IN = POOL_CHROMA_R * 0.85;
+
+/** TS-Spiegel der Farb-Maske: 1 im Warm-Pool, Fade 0,85·R…R, 0 außen. */
+export function poolChromaMask(distY: number, on = true): number {
+  if (!on) return 0;
+  const t = Math.min(1, Math.max(0, (distY - POOL_CHROMA_R_IN) / (POOL_CHROMA_R - POOL_CHROMA_R_IN)));
+  return 1 - (t * t * (3 - 2 * t));
+}
+
+/** TS-Spiegel: Farb-Anteil, der auf den Luma-Grauwert gezogen wird. */
+export function poolChromaMix(distY: number, warm = 1, on = true): number {
+  return POOL_CHROMA_DESAT * warm * poolChromaMask(distY, on);
+}
+
 const FULLSCREEN_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -1068,6 +1132,13 @@ void main() {
   float poolD = length((vUv - uPoolCenter) * vec2(uTexel.y / uTexel.x, 1.0));
   float poolMask = (1.0 - smoothstep(${BLOOM_POOL_R_IN.toFixed(5)}, ${BLOOM_POOL_R_OUT.toFixed(5)}, poolD)) * uBloomMaskOn;
   bloomAdd *= mix(vec3(1.0), vec3(uBloomPoolKeep), poolMask);
+  // Toon-Band-Kanten (Resthebel, Konstanten-Kommentar bei BAND_EDGE_R): der
+  // Bloom-Schleier überstrahlt die harten Stufenkanten des Boden-Shaders. Die
+  // Maske dämpft NUR bloomAdd im Laternen-Radius — die Szene behält die
+  // quantisierten Stufen 0/0,32/0,62/1,0 unverändert, nur ihre Kante wird
+  // nicht mehr weichgezeichnet. uBloomMaskOn = 0 ⇒ kein Term (bitgleich).
+  float bandMask = (1.0 - smoothstep(${BAND_EDGE_R_IN.toFixed(5)}, ${BAND_EDGE_R.toFixed(5)}, poolD)) * uBloomMaskOn;
+  bloomAdd *= mix(vec3(1.0), vec3(${BAND_EDGE_KEEP.toFixed(2)}), bandMask);
   color += bloomAdd;
 
   // Truhen-Closeup-Belichtungsband (K2 dieser Lane, Kommentar bei CHEST_EXPO):
@@ -1228,6 +1299,15 @@ ${ENCODE_GLSL}
 
   // Körnung (K3, Severity "niedrig" fehlte): Dither gegen Banding in dunklen
   // Moor-Verläufen — luminanz-gewichtet (nur Schatten), animiert, 0 Allokationen.
+  // Davor Pool-Farbe (Kommentar bei POOL_CHROMA_DESAT): nach ALLEN Chroma-
+  // Hebeln (Glow-Floor/Kühl-Lese-Floor) und vor Körnung/LUT wird die Sättigung
+  // der warmen Pixel im Warm-Pool-Radius (POOL_CHROMA_R, eigene Maske — NICHT
+  // der Band-Radius, AD-R3) luma-erhaltend zurückgenommen — „Feuer" (68–80 %)
+  // → Zielbild-Sättigung (56 %). uBloomMaskOn = 0 ⇒ kein Term.
+  float pcMask = (1.0 - smoothstep(${POOL_CHROMA_R_IN.toFixed(5)}, ${POOL_CHROMA_R.toFixed(5)}, poolD)) * uBloomMaskOn;
+  float pcWarm = smoothstep(0.02, 0.10, color.r - color.b) * pcMask;
+  float pcLuma = dot(color, vec3(0.299, 0.587, 0.114));
+  color = mix(color, vec3(pcLuma), ${POOL_CHROMA_DESAT.toFixed(2)} * pcWarm);
   float luma = dot(color, vec3(0.299, 0.587, 0.114));
   float g = (hash12(vUv * vec2(640.0, 360.0) + fract(uTime * 0.731) * 61.7) - 0.5) * uGrain;
   color += g * (1.0 - luma);
