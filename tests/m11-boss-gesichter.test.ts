@@ -126,7 +126,7 @@ const FREMDE_ATLANTEN: ReadonlyArray<[string, string]> = [
   ["public/v2/bosses/hollow_king/atlas.png", "7effd598a9b356fa50005c80d54bec4f33d61f2bccc6c0a64cd89c40bd7efeff"],
   // 2026-12-02: moor_queen ist ausgetauscht (Lane m11-assets-moor-queen-bruecke K2: forge-Atlas
   // 8×8×128 statt v1-Brücke) — Hash-Pin auf den neuen Atlas gezogen, übrige 8 Hashes unverändert.
-  ["public/v2/bosses/moor_queen/atlas.png", "627e1a522f0eb2bd49e36fd91a2ab51d339da67d3c4f57d172ed3732dc9e12b0"],
+  ["public/v2/bosses/moor_queen/atlas.png", "0e7f21a075d5104efcb6f6fe242e336ece444fd9e487198f677baccf5984738f"],
   ["public/v2/bosses/coven/atlas.png", "1d6fe980d2661730cb9cc262c38a647b24a6c47611c5558c5126cf1bb9abff89"],
   ["public/v2/bosses/coven/coven_akolyth1/atlas.png", "dd2890b05bd8efca6b38e9c1fc4a61290ee0d4bf5efa5b1dccc0ec908dd1535e"],
   ["public/v2/bosses/coven/coven_akolyth2/atlas.png", "36212d12f871d2cd57537533010430a95ec97bf0a94ccdd52fa4ea48482ca27a"],
