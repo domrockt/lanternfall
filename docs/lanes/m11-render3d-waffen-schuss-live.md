@@ -94,3 +94,61 @@ und 0 Events; Wechsel-Test 10 s: Summe = Schüsse, nie beide Pfade im selben Tic
 Tick. Bestehende Vertraege gruen (u. a. `render3d-waffenparitaet-v1` K7: „ohne Treffer kein
 Sicht-Schuss" bleibt wahr — der Miss-Pfad nutzt das Fire-Event, nicht den Pool).
 
+
+## K2 NACHHER — 6/6 sichtbar, 0 Doppel, Calls +0
+
+Belege: `~/games/.evidence/m11-render3d-waffen-schuss-live/nachher.json`,
+`…/m25-vorher.json`, `…/m25-nachher.json`. Kontaktbogen (Arbeitsbeleg):
+`~/tmp/m11-render3d-waffen-schuss-live/k0-nachher/kontaktbogen.png`.
+
+Messseite (Default-Build, alle 6 Waffen L8, **20 s**; storm braucht Ziele in der v1-Zielbox,
+bei 10 s je nach Wellenlage 0–2 Schüsse — K0: 1, erster Nachher-Lauf: 0, deshalb 20 s):
+
+| Waffe | `spawnsByWeapon` (20 s) | K0 (10 s) |
+|---|---|---|
+| ember | 12 | 4 (real) |
+| flail | **24** | **0** |
+| frost | **11** | **0** |
+| thorn | 189 | 84 (real) |
+| storm | 3 | 1 |
+| lantern | 10 | 4 |
+
+**6/6 Waffen mit sichtbarem Schuss** (Gate `>= 1`), Renderer-Spawns gesamt 249.
+Flail-Kadenz 24/20 s ≈ Cooldown L8 (0,8 s) → genau ein Sprite je Schuss, kein Tick-Spam.
+Frost 11/20 s ≈ Cooldown.
+
+Bildseite (je Waffe ein 10-s-Zyklus mit 8 gepinnten Zielen, NUR diese Waffe im Build):
+
+| Waffe | Schüsse | Renderer-Spawns | Doppel? |
+|---|---|---|---|
+| ember | 60 | 60 | nein |
+| flail | 11 | 11 | nein |
+| frost | 4 | 4 | nein |
+| thorn | 91 | 91 | nein |
+| storm | 6 | 6 | nein |
+| lantern | 4 | 4 | nein |
+
+`spawnsForWeapon == shots` fuer alle 6 → **keine Doppel-Sprites (exakt 1 Sprite je Schuss)**.
+0 JS-Fehler in allen Laeufen, Renderer = `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`
+(keine SwiftShader/llvmpipe-Belege).
+
+Draw-Calls im M25-Fenster (Bot-Entry `?sim=bind&probe=1&res=host&combat=bot`, 780x360@3,
+Sim-Tick auf 25:00 = Tick 90 000 gespult, 611/612 Gegner mit god-HP, `__lf3d.info.render.calls`
+ueber 8 Samples à 200 ms):
+
+| Stand | Calls-Serie | Mittel | Median | Spanne |
+|---|---|---|---|---|
+| vorher (Commit 142ed0813) | 39,38,39,37,40,40,39,38 | **38,75** | 39 | 37–40 |
+| nachher | 40,40,40,40,39,37,37,37 | **38,75** | 40 | 37–40 |
+
+**Calls +0** (Mittel identisch 38,75, gleiche Spanne; Median ±1 = Verteilung, kein Draw-Call-Zuwachs:
+Quads sind instanziiert, Boden-Decals je Ebene EIN Mesh). Beide Laeufe Renderer-String iGPU, 0 JS-Fehler.
+
+Probe-Korrektur (dokumentiert): der erste Nachher-Lauf beendete die 10-s-Bildseite nach ~1,2 s
+(Screenshot-Versuche wurden von der Wartezeit abgezogen) — 1 Schuss je Waffe war die Folge. Die
+Zeitmessung ist jetzt ab Seitenstart; die 6/6-Zahlen oben sind aus dem korrigierten Lauf.
+
+### Abnahme-Status K2
+
+6/6 sichtbar (Default-Build, Zahl) PASS · 0 Doppel (spawns==shots je Waffe) PASS ·
+0 JS-Fehler PASS · Calls +0 PASS. AD-Urteil folgt in K3.

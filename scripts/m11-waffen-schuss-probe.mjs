@@ -45,8 +45,17 @@ const argOf = (name, fallback) => {
 const TAG = String(argOf("tag", "vorher"));
 const OUT = String(argOf("out", join(homedir(), "games/.evidence/m11-render3d-waffen-schuss-live", `${TAG}.json`)));
 const SHOTS_DIR = String(argOf("shots-dir", join(homedir(), "tmp/m11-render3d-waffen-schuss-live", `k0-${TAG}`)));
+/** K2: nur das M25-Draw-Call-Fenster messen (Bot-Entry, 300 Gegner). */
+const M25_ONLY = process.argv.includes("--m25");
 
 const RUN_S = 10;
+/**
+ * Default-Build-Fenster der Messseite (alle 6 Waffen): 20 s. storm feuert nur
+ * mit Zielen in der v1-Zielbox (|dx|<290, |dy|<190 px) — bei 10 s ist das je
+ * nach Wellenlage 0–2 Schüsse (K0: 1, Lauf 2: 0). Der 10-s-Zyklus JE Waffe
+ * (Bildseite) bleibt unveraendert.
+ */
+const MEASURE_S = 20;
 const VIEW = { w: 1280, h: 720 };
 const WEAPON_IDS = ["ember", "flail", "frost", "thorn", "storm", "lantern"];
 const BUILD_ALL = WEAPON_IDS.map((id) => `${id}:8`).join(",");
@@ -59,6 +68,7 @@ const result = {
   tag: TAG,
   at: new Date().toISOString(),
   runSeconds: RUN_S,
+  measureSeconds: MEASURE_S,
   view: VIEW,
   build: BUILD_ALL,
   seed: 90210,
@@ -173,6 +183,57 @@ async function main() {
   });
   const jsErrors = [];
   try {
+    // ── (0) K2: Draw-Calls im M25-Fenster (Bot-Entry, 780x360@3) ───────────
+    if (M25_ONLY) {
+      const page = await browser.newPage({ viewport: { width: 780, height: 360 }, deviceScaleFactor: 3 });
+      page.on("pageerror", (e) => jsErrors.push(String(e)));
+      page.on("console", (m) => { if (m.type() === "error") jsErrors.push(m.text()); });
+      await page.goto(`http://127.0.0.1:${srv.port}/render3d/index.html?sim=bind&probe=1&res=host&combat=bot`);
+      await page.waitForFunction(() => window.__lf3d && window.__lf3dSimBind && window.__lf3d.weaponVfx);
+      const rendererString = await page.evaluate(() => window.__lf3d.rendererString);
+      const warm = await page.evaluate(async () => {
+        const src = window.__lf3dSimBind.source;
+        const targetTick = 25 * 60 * 60; // M25
+        let ticks = 0;
+        while (src.tickNow() < targetTick) {
+          for (let i = 0; i < 600; i++) { src.stepTick(); ticks++; }
+          await new Promise((r) => requestAnimationFrame(() => r(null)));
+        }
+        // Debug-Schwarm (AGENTS: Gegner nachspawnen, god mode), damit das
+        // M25-Fenster dicht ist; reine Mess-Inszenierung.
+        const before = src.entities.length;
+        const mix = ["skeleton", "bogzombie", "mudling", "bat"];
+        let injected = 0;
+        while (src.enemyCount() < 300 && injected < 600) {
+          if (typeof src.spawnOnRing === "function") src.spawnOnRing(mix[injected % mix.length]);
+          else src.debugSpawnEnemyNearPlayer(mix[injected % mix.length], 1, injected + 1);
+          injected++;
+        }
+        for (let i = 0; i < src.entities.length; i++) src.entities[i].hp = 1e9;
+        await new Promise((r) => requestAnimationFrame(() => r(null)));
+        return { ticks, tick: src.tickNow(), enemies: src.enemyCount(), injected, added: src.entities.length - before };
+      });
+      await page.waitForTimeout(1200); // Frame-Loop einlaufen
+      const calls = [];
+      for (let i = 0; i < 8; i++) {
+        await page.waitForTimeout(200);
+        calls.push(await page.evaluate(() => window.__lf3d.info.render.calls));
+      }
+      result.m25 = {
+        ran: true,
+        viewport: "780x360@3",
+        rendererString,
+        rendererValid: rendererValid(rendererString),
+        warm,
+        calls,
+        callsMedian: calls.slice().sort((a, b) => a - b)[Math.floor(calls.length / 2)],
+        jsErrors,
+      };
+      log(`M25 calls ${JSON.stringify(calls)} Median ${result.m25.callsMedian} | Renderer ${rendererString} | ${warm.enemies} Gegner @ tick ${warm.tick}`);
+      result.measure.ran = false;
+      result.shots.ran = false;
+      result.pass = result.m25.rendererValid && jsErrors.length === 0;
+    } else {
     // ── (1) Messseite: alle 6 Waffen, echter Default-Lauf ohne Pinning ─────
     {
       const page = await browser.newPage({ viewport: { width: VIEW.w, height: VIEW.h }, deviceScaleFactor: 1 });
@@ -184,7 +245,7 @@ async function main() {
       result.browser.rendererValid = rendererValid(result.browser.rendererString);
       await page.evaluate(INSTRUMENT);
       const t0 = Date.now();
-      await page.waitForTimeout(RUN_S * 1000);
+      await page.waitForTimeout(MEASURE_S * 1000);
       const m = await page.evaluate(() => {
         const st = window.__schuss;
         return {
@@ -217,6 +278,7 @@ async function main() {
       await page.waitForFunction(() => window.__lf3d && window.__lf3dSimBind && window.__lf3d.weaponVfx);
       await page.evaluate(INSTRUMENT);
       const pinned = await page.evaluate(PIN_SETUP);
+      const pageStart = Date.now();
       await page.waitForTimeout(1200); // Build/Welle hochfahren
       let shot = null;
       for (let attempt = 0; attempt < 6 && !shot; attempt++) {
@@ -232,7 +294,8 @@ async function main() {
         await page.screenshot({ path: file });
         shot = file;
       }
-      await page.waitForTimeout(Math.max(0, RUN_S * 1000 - 1200 - 6 * 2200));
+      // Rest des 10-s-Zyklus abwarten (Screenshot-Versuche zaehlen mit).
+      await page.waitForTimeout(Math.max(0, RUN_S * 1000 - (Date.now() - pageStart)));
       const m = await page.evaluate(() => {
         const st = window.__schuss;
         return {
@@ -273,6 +336,7 @@ async function main() {
       result.shots.contactSheet = sheet;
       log(`Kontaktbogen ${sheet}`);
     }
+    }
   } finally {
     await browser.close();
     srv.stop();
@@ -301,6 +365,8 @@ async function main() {
     spawnsConsistent,
     clean,
   };
+  // M25-Modus misst nur Draw-Calls (keine Schuss-Gates).
+  if (M25_ONLY) result.pass = Boolean(result.m25?.ran) && result.m25.rendererValid && result.m25.jsErrors.length === 0;
 
   mkdirSync(resolve(OUT, ".."), { recursive: true });
   writeFileSync(OUT, `${JSON.stringify(result, null, 2)}\n`);
