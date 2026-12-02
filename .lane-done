@@ -1,0 +1,6 @@
+Lane m11-look-toon-lichtbaender-rest — AD 4/5 PASS (scene-review-vs-target, Zielbild Lookdev Stufe 2).
+K0: Vorgänger-Branch d62ecc3a3 auf main 61d6fd67b rebased (nur board.json-Konflikt), Diff = 6 Lane-Dateien; tsc/build rc=0, 16/16.
+K1: post.ts-Resthebel — BAND_EDGE_KEEP 0,20 (Bloom-Schleier im Laternen-Radius 5,4 m), POOL_CHROMA_R 260/720 + DESAT 0,35, TOON_POOL_GAIN 1,95->2,45 (AD-R3-Hebel, ein Wert/eine Messung).
+Zahlen: Pool-Sättigung 77,9/76,2/77,2 -> 61,1/59,2/61,3 % (Ziel 53,6), Poolkern 68,2 -> 78,7, focal 1,34 -> 1,47, warm_pct 10,5/8,3/8,1 (Korridor 4-12), Draw-Calls +0, 0 JS-Fehler, 640x360 gruen.
+Reviewer-FAIL abgearbeitet: instanceMatrix im Vertex-Patch (Props-Baender), patchTerrainBandsSource getestet + Gain-Check, Saettigungs-Messformel dokumentiert; 23/23 Lane-Tests, build rc=0.
+Offen als eigene Karten: Aussenkanten 10-15 px (Dunst/DoF, nicht Bloom), Props-Band-Sichtbeleg. Merge: Branch 60+ Commits hinter main -> Merge-Job muss rebasen; Board-Karten #35110-#35113.

@@ -211,3 +211,39 @@ durch zwei Test-Pins belegt; ein benannter Prop-Crop als SICHT-Beleg fehlt, weil
 Mock-Pose innerhalb der 5,4 m nur Boden/Gras liegt und die sichtbaren MeshToon-Props
 (Holzbank, Amphore, Planke) außerhalb des Radius stehen. Das ist ein offener Beleg-Punkt
 (für die Abnahme nicht blockierend, weil der AD-Hebel die Boden-Helligkeit ist).
+
+---
+
+## K3 — AD-Abnahme (#35113) — **PASS, 4/5**
+
+**Skill scene-review-vs-target, Zielbild `~/games/.lookdev/shots/lookdev-stage2.png`:**
+
+| Runde | Note | Kernaussage |
+|---|---|---|
+| R1 (Vorgänger-Lane) | 3/5 | Ringe da, aber Airbrush-Scheibe |
+| R2 (Vorgänger-Lane) | 3,5/5 | Isophoten gebrochen; offen: harte Kanten + Farbe |
+| R3 (diese Lane, r6) | 3,5/5 | Farbe sitzt (61,7 % vs. 53,6 %), Boden-Bänder hart; Poolkern 8–14 Luma zu dunkel → Hebel Gain |
+| **R4 (diese Lane, r7)** | **4/5 PASS** | drei harte Stufen (Azimut 120°: 95/70/50/26), Held als Silhouette im hellen Kern, Laterne 242 ohne Ausbrennen, `focal_ratio` 1,47 |
+
+**Gate-Urteile (AD, final):** (i) 3 gebrochene Bänder mit harten Stufenkanten **PASS**;
+(ii) Held/Laterne hellster Fokus **PASS**; (iii) Pool liest Laterne statt Feuer **PASS**
+(Per-Luma-Sättigung 40,9/56,1/62,0 vs. Ziel 44,5/55,4/56,9 — untere Bänder schon unter dem Ziel);
+(iv) HD-2D-Pixel-Look **PASS mit Auflage** (Außenkanten 10–15 px weich → eigene Karte).
+
+**AD-Entscheidungen (final, übernommen):**
+1. Der in R3 vorgeschlagene `warm_pct`-Korridor 3–6 ist **verworfen**; es bleibt **4–12**
+   (r7: 10,5/8,3/8,1 ✔). Kein weiteres Entsättigen, kein weiterer Tuning-Lauf.
+2. Props-Bänder: Sichtbeleg in dieser Pose nicht führbar (kein Prop im 5,4-m-Radius) —
+   Instancing-Fix gilt als Code + 2 Test-Pins; Sichtbeleg als eigene Evidenz-Karte.
+3. `TOON_POOL_GAIN = 2,45` ist der Stand der Abnahme (Test-Pin).
+
+**Offene Punkte → eigene Karten (nicht diese Lane):**
+- Außenkanten-Weichheit 10–15 px: `?bloommask=0` und Default sind gleich weich ⇒ nicht Bloom,
+  sondern Dunst/DoF/Szene → Karte „Dunst/DoF-Außenkante".
+- Props-Band-Sichtbeleg (Pose mit Bank/Amphore im Radius, 1 Crop mit zwei Stufen) → Evidenz-Karte
+  `m11-look-toon-lichtbaender-rest-props-beleg`.
+- Branch liegt 60+ Commits hinter main: Merge-Job rebased; Board-Karten #35110–#35113 per
+  `board_add` ergänzen, main-Board behalten.
+
+**Player-view-check:** gemessen ist der echte v2-Renderpfad (Spiel-Kamera); APK-Default bleibt
+bis M11-gate Phaser-v1 (v2 hinter `?r=three`) — unverändert gegenüber der Vorgänger-Doku.
