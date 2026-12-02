@@ -71,3 +71,60 @@ Determinismus: Lauf 1 = 125, Lauf 2 = 125 (`determinism.equal = true`).
 Hinweis: der Default-Pfad hat `areaPct = 0` (kael hat keinen Flaechen-Mod) — deshalb bleibt der
 Projektil-Radius nach dem Umbau bei 5 und die Trefferzahl muss **exakt 125** bleiben (Bitgleich-Pin).
 Die Hourglass-Zeile ist der Beleg der SSOT-Luecke, nicht das Paritaets-Kriterium.
+
+---
+
+## K1 Datentabelle — radius je Stufe + Guard
+
+`src/data/evolution-weapons.ts`:
+- `thorn_storm` Stufen 1–8: `radius: 5` ergaenzt (übrige Werte byte-gleich, Diff-Review: nur
+  `radius`-Felder + Kommentar).
+- `phoenix` Stufen 1–8: `radius: 8` ergaenzt — **deklarativ, bitgleich**: `spawnProjectile`
+  nahm fuer phoenix (Spec `undefined`) bisher `w.radius`, und `w.radius` war der Default
+  `PROJECTILE_RADIUS_PX = 8` (`simSource.ts:197`), weil die Tabelle kein Feld hatte. Der explizite
+  Wert 8 ist genau dieser Default (`effectiveRadius(8) = 8` ohne areaPct) und macht die stille
+  Default-Wahrheit sichtbar. Kein Verhalten geaendert.
+- `thorn` (Basis) bleibt ohne Radius: `src/data/weapons.ts` ist nicht Claim dieser Lane; der
+  v1-Wert 4 liegt weiter in `THORN_SPEC` (`simSource.ts:261`). Als Rest dokumentiert (K3).
+
+**Guard (`tests/thorn-storm-radius-ssot.test.ts`, 4 Tests):** jede `implemented` Evolution mit
+Projektil-Basiswaffe (`ember`/`thorn` — die Behaviors, die in `spawnProjectile` muenden) muss auf
+**jeder** Stufe `radius > 0` fuehren; Selbstschutz `toEqual(["phoenix","thorn_storm"])`, damit der
+Guard nicht leer laeuft. Dazu: thorn_storm = 5 je Stufe, phoenix = 8 je Stufe, Basis-thorn
+unberuehrt.
+
+**Vertragsaenderung (begruendet):** `tests/m11-waffen-dauer-mods.test.ts` pinnte die Luecke
+ausdruecklich (`OFFENER PUNKT (SSOT-Luecke) … radius toBeUndefined()`). Genau diesen Vertrag
+schliesst diese Lane; der Test wurde minimal auf das neue Soll umgestellt (`radius === 5` je Stufe).
+Der alte Vertrag stammt aus `docs/lanes/m11-render3d-waffen-dauer-mods.md` (Offener Punkt 2 =
+Auftrag dieser Lane). Alle 10 Tests der Datei bleiben gruen.
+
+---
+
+## K2 Sim liest SSOT — `w.radius` statt Spec-Literal
+
+**Aenderung (`src/render3d/simSource.ts`):**
+- `THORN_STORM_SPEC` traegt nur noch Flugdaten (`homing: false`, `life: 1.5`) — `radius: 5` ist weg.
+- `spawnProjectile`-Spec-Typ: `radius` optional; `p.radius = spec?.radius ?? w.radius`.
+  - thorn_storm: kein Spec-Radius → **`w.radius`** = `effectiveRadius(Tabellenradius, agg)`.
+  - thorn (Basis): `spec.radius = 4` unveraendert (Tabelle ausserhalb des Claims).
+  - ember/phoenix: keine Spec → `w.radius` (unveraendert).
+- `grep -c "radius: 5" src/render3d/simSource.ts` = **0** (auch im Kommentar vermieden).
+
+**Nachher-Probe (`nachher.json`, gleiche 10 s, gleicher Aufbau):**
+
+| Variante | hits vorher | hits nachher | `p.radius` vorher | `p.radius` nachher | `w.radius` vorher | `w.radius` nachher |
+|---|---|---|---|---|---|---|
+| Default (kael, keine Passives) | **125** | **125** | 5 | 5 | 8 | **5** |
+| Hourglass L5 (+50 % Flaeche) | 125 | **150** | 5 | **7,5** | 12 | 7,5 |
+
+Determinismus nachher: 125 / 125 (`equal = true`).
+
+**Bewertung:**
+- Default-Pfad **bitgleich** (125 Treffer exakt, `p.radius` 5) — Paritaets-Kriterium erfuellt.
+- `w.radius` springt sichtbar von 8 (falscher Default) auf 5 (Tabellenwert). Das Projektil benutzte
+  schon vorher 5; nur die abgeleitete Groesse ist jetzt korrekt.
+- Hourglass L5 aendert sich **absichtlich** (125 → 150): vorher erreichte der Flaechen-Bonus den
+  thorn_storm-Trefferradius gar nicht (Spec-Literal). Genau diese stille Umgehung der Tabelle ist
+  der Lane-Anlass; der Flaechen-Mod wirkt jetzt wie bei jeder anderen Waffe. Der Default-Pfad (die
+  Abnahme-Basis) ist davon nicht betroffen.

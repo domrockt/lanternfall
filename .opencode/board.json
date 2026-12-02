@@ -57060,27 +57060,38 @@
       "id": 34994,
       "title": "m11-render3d-thorn-storm-radius-ssot K1 radius in Evo-Tabelle + Guard",
       "description": "radius:5 in jede thorn_storm-Stufe in src/data/evolution-weapons.ts (nur radius, andere Werte unangetastet). Guard-Test: jede implemented Evo mit Projektil-Behavior fuehrt radius. Abnahme: grep zeigt 8x radius:5 bei thorn_storm, Test rot wenn eine Stufe ohne radius, tsc gruen, Diff nur radius-Zeilen.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T01:36:16Z",
           "by": "build",
           "text": "todo → doing: K1 start: radius:5 in alle thorn_storm-Stufen + Guard-Test"
+        },
+        {
+          "at": "2026-12-02T01:39:15Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: radius:5 in allen 8 thorn_storm-Stufen, radius:8 deklarativ in phoenix (vorher Default PROJECTILE_RADIUS_PX=8, bitgleich). Guard tests/thorn-storm-radius-ssot.test.ts (4 gruen): jede implemented Projektil-Evo fuehrt radius je Stufe. Werte sonst unveraendert. Commit 84b04d84e."
         }
       ],
       "created": "2026-12-02T01:29:25Z",
-      "updated": "2026-12-02T01:36:16Z"
+      "updated": "2026-12-02T01:39:15Z"
     },
     {
       "id": 34995,
       "title": "m11-render3d-thorn-storm-radius-ssot K2 Sim liest SSOT-Radius",
       "description": "fireThornFan/spawnProjectile: thorn_storm nimmt den Trefferradius aus w.radius (effectiveRadius) statt Spec-Literal; THORN_STORM_SPEC.radius entfernen bzw. deprecated. Abnahme: 10-s-Probe Trefferzahl exakt = K0 (bitgleich), grep 'radius: 5' im thorn-Pfad = 0, build/tsc gruen.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T01:39:15Z",
+          "by": "build",
+          "text": "todo → doing: K2 start: fireThornFan/spawnProjectile liest w.radius, Spec-Literal entfernen, 10-s-Probe bitgleich"
+        }
+      ],
       "created": "2026-12-02T01:29:25Z",
-      "updated": "2026-12-02T01:29:25Z"
+      "updated": "2026-12-02T01:39:15Z"
     },
     {
       "id": 34996,
