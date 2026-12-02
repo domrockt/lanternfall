@@ -138,3 +138,19 @@ Kontaktbogen `shots/abnahme/m11-billboard-bbox-nachher.png`.
   abom (9,72 %) und voidcaller (8,75 %) liegen bereits auf Bandmitte; +10 %
   würde abom auf 10,69 % (nah an 11,21) und voidcaller auf 9,63 % schieben —
   eine Verschlechterung ohne Bedarf.
+
+## K3 — Regressionslauf
+
+- `npm test`: **602 Dateien / 6528 Tests grün**, 1 skipped, **0 fail**
+  (`~/tmp/m11-render3d-billboard-inhalts-bbox/k3-test.log`).
+  Enthalten: `tests/m11-billboard-inhalts-bbox.test.ts` (8/8) und die
+  bestehenden `tests/render3d-billboard-*`; `tests/m11-gras-optik-*` wurden
+  nicht angefasst.
+- `npm run build`: **rc=0** (`…/k3-build.log`).
+- Draw-Calls: **+0**, weil kein Produktionscode geändert wurde. Die Probe
+  platziert in beiden Läufen dieselben **30 Klassen** (480 Instanzen:
+  4 Frames × 4 Richtungen × 30); je Klasse 1 Billboard-Instanz wie zuvor.
+- Scope (`git diff --stat eb8e60a69..HEAD`): nur
+  `docs/lanes/…`, `scripts/m11-billboard-bbox-probe.mjs`,
+  `tests/m11-billboard-inhalts-bbox.test.ts`, 2 Abnahme-PNGs.
+  **0 Dateien unter `public/v2/**`**, keine Rezepte, keine Fremddateien.
