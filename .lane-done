@@ -1,0 +1,15 @@
+Lane m11-render3d-moos-chip-frame-r2 — Befund statt Fix (K0 widerlegt den AD-Hebel).
+
+K0 (main, deterministischer Einzelframe 1280x720 + 640x360, Seed WORLD_SEED=1234, Mesa Intel RPL-S):
+  moos_chip_share 0,0 % (0 Chip-Komponenten; straight_edge_share 0,04-0,40) — Moos ist organisch.
+  moss_luma_mean 49,1 | edge_soft_px 1,33-1,42 (Ziel <=2) | palette_pct 0,00 % (LUT default aus)
+  decalLuma ausserhalb Laterne +15,4/+16,6 (Gate +6 haelt), Draw-Calls 1, 0 JS-Fehler.
+Gegenprobe (echter Entry, A/B): __lf3d.grass.setVisible(false) entfernt ALLE gruenen Rechteck-Karten
+  -> die AD-Chips sind die Gras-Quads (grass.ts:819 crossGeometry) + heller 1-px-Alpha-Rand (Mip/Fog),
+  NICHT detail_moss_isle/detail_moss_fleck. Belege: ~/games/.evidence/m11-render3d-moos-chip-frame-r2/
+  (vor/vor640-probe.json, diag-on.png, diag-nograss.png, on/off-plate.png, vor-crop-*).
+Kein Produktionscode: densityAt-Hook und Moos-Kante bewusst verworfen (wuerden den Befund nicht adressieren).
+Offen: (1) Hebel grass.ts (Lane m11-render3d-gras-optik-r3) + post.ts ink-Kontur Backlog #34688,
+  Bedarf in .dispatch/requests.md 04:45Z; (2) K0-Probe eingefroren (Supervisor), 1-Zeilen-Defekt
+  (const info doppelt, Z.391) in der Lane-Doku dokumentiert; (3) palette_pct >= 2 % ohne LUT nicht erreichbar.
+details.ts bleibt frei fuer den R5-Patch der Lane m11-render3d-decal-kante-streuung.

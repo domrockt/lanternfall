@@ -58498,41 +58498,75 @@
       "id": 35452,
       "title": "m11-render3d-moos-chip-frame-r2 K0: Vorher-Messung (moos_chip_share, moss_luma_mean, palette_pct, edge_soft_px, Decal-Luma-Gate) + Baseline in Doku",
       "description": "Probe scripts/m11-moos-chip-probe.mjs EINMAL auf Ist-Stand (Einzelframe, 1280x720, dist 25/fov25/tilt50, Seed 1234). Abnahmekriterium: JSON unter ~/games/.evidence/m11-render3d-moos-chip-frame-r2/vor-probe.json + Tabelle in docs/lanes/m11-render3d-moos-chip-frame-r2.md, BEVOR Produktionscode geaendert wird. Renderer-String gueltig, 0 JS-Fehler.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:43:14Z",
+          "by": "build",
+          "text": "K0 gemessen (main, Einzelframe 1280+640, Seed 1234): moos_chip_share 0,0 % (0 Chip-Komponenten, straight_edge_share 0,04-0,40, edge_soft_px 1,33-1,42) -> Moos ist organisch, KEIN Chip. moss_luma_mean 49,1; palette_pct 0,00 % (LUT default aus); Decal-Luma +15,4/+16,6 ausserhalb Laterne. Gegenprobe im echten Entry: grass.setVisible(false) entfernt ALLE gruenen Rechteck-Karten -> Karten = Gras-Quads + ink-Kontur (post.ts), nicht detail_moss_*. Belege: ~/games/.evidence/m11-render3d-moos-chip-frame-r2/{vor,vor640}-probe.json + diag-on/diag-nograss + on/off-plate. Commit f2b0777. Probe eingefroren mit 1-Zeilen-Defekt (const info doppelt, Z.391) -> Fix dokumentiert."
+        },
+        {
+          "at": "2026-12-02T04:43:14Z",
+          "by": "build",
+          "text": "doing → review: Kontroll-Lesung: Zahlen + A/B im Commit f2b0777 und in docs/lanes/m11-render3d-moos-chip-frame-r2.md; 0 JS-Fehler, Renderer Mesa Intel (RPL-S)."
+        },
+        {
+          "at": "2026-12-02T04:46:00Z",
+          "by": "build",
+          "text": "review → done: K0 abgeschlossen (Commit 9ade6a7): moos_chip_share 0,0 % auf main, Moss organisch; AD-Karten = Gras-Quads (A/B grass.setVisible) + heller Alpha-Rand. Kein Produktionscode; details.ts frei. Befund/offene Punkte in docs/lanes/m11-render3d-moos-chip-frame-r2.md + requests.md 04:45Z."
+        }
+      ],
       "created": "2026-12-02T04:29:43Z",
-      "updated": "2026-12-02T04:29:43Z"
+      "updated": "2026-12-02T04:46:00Z"
     },
     {
       "id": 35453,
       "title": "m11-render3d-moos-chip-frame-r2 K1: densityAt-Hook in placeDetails (Lichtung/Pfad/Rand) fuer Moos",
       "description": "assets/world/detail-set.ts: optionaler densityAt(x,z,recipeId)-Hook deterministisch (hash, kein RNG-Zustand), ohne Hook bitgleich. src/render3d/details.ts: Moos-Dichte aus getComposition (weight/rim) so anschliessen, dass Moos in Pfad/Lichtung fast verschwindet und im Rim dicht bleibt; KEINE Prop-Platzierung aendern. Abnahme: Moos-Instanzen im Pfadkern <=5 %, Rim >= Ist; placeDetails bitgleich ohne Hook (Test), tsc/build gruen, 0 Draw-Call-Aenderung.",
-      "column": "todo",
+      "column": "blocked",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:43:14Z",
+          "by": "build",
+          "text": "todo → blocked: NICHT gebaut: K0 belegt Moos-Chip 0,0 % — der AD-Befund kommt von der Gras-Ebene (grass.setVisible(false) entfernt alle Karten) + ink-Kontur. Ziel-Dateien grass.ts/post.ts sind fremd; requests.md 04:45Z + Backlog #34688, Gras-Lane m11-render3d-gras-optik-r3 laeuft."
+        }
+      ],
       "created": "2026-12-02T04:29:43Z",
-      "updated": "2026-12-02T04:29:43Z"
+      "updated": "2026-12-02T04:43:14Z"
     },
     {
       "id": 35454,
       "title": "m11-render3d-moos-chip-frame-r2 K2: Moos-Kante/Wertstufe (Chip-Silhouette aufloesen, palette_pct anheben)",
       "description": "src/worldgen/preview/textures.ts paintMossBlob: durchgehender heller Oberkanten-Saum raus, Rand als gebrochener 1-2-px-Dither (Kontur nicht als geschlossener Rahmen), mehr Bodenlöcher/Wertanschluss; src/render3d/details.ts: Decal-Seam fuer Moos nicht aufhellen (kein Metall-Bevel), sondern zum Grundwert dithern. Abnahme: edge_soft_px <= 2, moos_chip_share -50 % relativ zu K0, palette_pct >= 2 %, Decal-Luma-Gate +6 bleibt, Atlas-Zelle als PNG-Beleg.",
-      "column": "todo",
+      "column": "blocked",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:43:14Z",
+          "by": "build",
+          "text": "todo → blocked: NICHT gebaut: Moos-Kante ist bereits organisch (edge_soft_px 1,33-1,42, Ziel <=2; straight_edge_share <0,40). Der helle Oberkanten-Saum ist im 12x-Crop ein gewoelbter Moos-Saum, kein Card-Highlight. Echter Hebel = post.ts ink-Kontur (#34688) + grass.ts."
+        }
+      ],
       "created": "2026-12-02T04:29:43Z",
-      "updated": "2026-12-02T04:29:43Z"
+      "updated": "2026-12-02T04:43:14Z"
     },
     {
       "id": 35455,
       "title": "m11-render3d-moos-chip-frame-r2 K3: Nachher-Messung + AD-Abnahme + Gates + Doku + .lane-done",
       "description": "Probe --label nach, Tabelle K0 vs K3, AD >= 3,8/5 auf 3 Crops (Lichtung/Rim/Pfad) per art-director, Decal-Luma-Gate der Vorgaenger-Lane (>=+6 Luma ausserhalb Laterne, +-1 innen), Draw-Calls +-0, Instanzen-Report, fpsMin >= 58 (640x360, flock, Renderer-String), 0 JS-Fehler, tsc/build/vitest gruen, ein Commit pro Karte, .lane-done.",
-      "column": "todo",
+      "column": "blocked",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:43:14Z",
+          "by": "build",
+          "text": "todo → blocked: K3 entfaellt ohne K1/K2-Produktcode. Abnahme-Belege dieser Lane: K0-Tabelle + A/B in docs/lanes/m11-render3d-moos-chip-frame-r2.md (Commit f2b0777); Kernzahlen per teamchat an argus; .lane-done mit Befund."
+        }
+      ],
       "created": "2026-12-02T04:29:43Z",
-      "updated": "2026-12-02T04:29:43Z"
+      "updated": "2026-12-02T04:43:14Z"
     }
   ]
 }
