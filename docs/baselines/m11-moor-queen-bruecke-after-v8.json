@@ -1,0 +1,88 @@
+{
+  "script": "scripts/m11-moor-queen-bruecke-probe.mjs",
+  "label": "after-final2",
+  "at": "2026-12-02T09:28:58.238Z",
+  "boss": "moor_queen",
+  "manifest": {
+    "source": "forge",
+    "cellPx": 128,
+    "cols": 8,
+    "rows": 8,
+    "framesPerDir": 8,
+    "job": "20261130-115630-moor-queen-85e3"
+  },
+  "sourceTexelPx": 128,
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "jsErrors": [],
+  "viewports": [
+    {
+      "viewport": "1280x720",
+      "resStage": "host",
+      "framebuffer": [
+        1280,
+        720
+      ],
+      "heightPctSamples": [
+        15.881,
+        15.879,
+        15.879,
+        15.876,
+        15.864
+      ],
+      "heightM": 2.5,
+      "camDistM": 25.78,
+      "quadHpx": 114.3,
+      "factorVsCell": 0.893,
+      "sourceTexelPx": 128,
+      "factorVsSourceTexel": 0.893,
+      "pixelBBox": {
+        "x0": 83,
+        "y0": 295,
+        "x1": 265,
+        "y1": 474,
+        "cx": 174,
+        "cy": 383,
+        "wPx": 183,
+        "hPx": 180,
+        "hPct": 25
+      },
+      "shot": "/home/ai/games/.evidence/m11-assets-moor-queen-bruecke/after-final2-1280x720.png"
+    },
+    {
+      "viewport": "2560x1600",
+      "resStage": "native",
+      "framebuffer": [
+        2560,
+        1600
+      ],
+      "heightPctSamples": [
+        15.878,
+        15.876,
+        15.865,
+        15.862,
+        15.859
+      ],
+      "heightM": 2.5,
+      "camDistM": 25.43,
+      "quadHpx": 253.8,
+      "factorVsCell": 1.983,
+      "sourceTexelPx": 128,
+      "factorVsSourceTexel": 1.983,
+      "pixelBBox": {
+        "x0": 247,
+        "y0": 654,
+        "x1": 634,
+        "y1": 1059,
+        "cx": 431,
+        "cy": 856,
+        "wPx": 388,
+        "hPx": 406,
+        "hPct": 25.37
+      },
+      "shot": "/home/ai/games/.evidence/m11-assets-moor-queen-bruecke/after-final2-2560x1600.png"
+    }
+  ],
+  "pass": true,
+  "visualJsErrors": []
+}

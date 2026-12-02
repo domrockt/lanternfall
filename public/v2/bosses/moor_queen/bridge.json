@@ -2,5 +2,5 @@
   "source": "v1-sprite",
   "reason": "B1",
   "replaceWith": "asset-forge",
-  "note": "B1: Kröte = breiter Vierbeiner, kein Biped-Rig. Neuschmieden sobald Tier-Rig in der Schmiede verfügbar — Austausch nur hier + Atlas-Datei."
+  "note": "FALLBACK, nicht mehr Default (seit 2026-12-02): Default ist boss.json mit source forge (Atlas 8x8x128 aus der Forge-GLB 20261130-115630-moor-queen-85e3). Diese Datei haelt die v1-Bruecke als Rueckfall bereit: fehlt der Forge-Atlas, laedt loadBossTextures den v1-Pfad (buildBridgeAtlas, ganzzahlig x2 nearest)."
 }

@@ -8,6 +8,10 @@
  * an src/**), damit ein späterer Austausch genau den dokumentierten Weg nehmen kann:
  *
  * - Brücke auf Disk: source "v1-sprite" 3×1-Grid, bridge.json B1/B3 (Schema)
+ *   2026-12-02: moor_queen ist ausgetauscht (source "forge", 8×8×128, Job
+ *   20261130-115630-moor-queen-85e3, lane m11-assets-moor-queen-bruecke K2);
+ *   gepinnt bleibt hier nur noch bell_golem (B3). Der Austausch-Mechanismus
+ *   selbst ist unverändert — moor_queen nimmt ihn jetzt real.
  * - Mechanismus: ein Austausch-Manifest (8 Richtungen × 8 Frames, px 96 = 768²) validiert
  *   unter validateManifest im v1-sprite-Schema-Vertrag (forge erfordert FORGE_JOBS-Eintrag)
  * - Atlas-Mathe: Loader-Zellursprung/-Zellgröße (place) bei 3×1 und 8×8-Grids
@@ -22,7 +26,12 @@ import {
 } from "../src/render3d/bosses";
 
 const BOSSES_DIR = new URL("../public/v2/bosses/", import.meta.url);
-const BRIDGED = ["moor_queen", "bell_golem"] as const;
+// 2026-12-02 (Lane m11-assets-moor-queen-bruecke, K2): moor_queen ist ausgetauscht —
+// source "forge", 8×8×128 aus der Forge-GLB 20261130-115630-moor-queen-85e3. Nur
+// bell_golem bleibt v1-Brücke (B3). Vertragsänderung begründet im Lane-Commit:
+// das alte Soll ("KEIN Schmiede-Austausch, moor_queen bleibt B1") ist durch das
+// Lane-Briefing abgelöst; der Austausch-Mechanismus bleibt unverändert gepinnt.
+const BRIDGED = ["bell_golem"] as const;
 
 function pngSize(p: string): { w: number; h: number } {
   const b = readFileSync(p);
@@ -95,16 +104,16 @@ describe("Austausch-Mechanismus (Logik-Vertrag, ohne Code-Edit an src/**)", () =
     expect(0 % m3.rows).toBe(0);
   });
 
-  it("Texturbudget: Ist-Summe 16 628 736 Byte ≤ 512 MB (Leitfaden-Gesamt-VRAM; Vorher-Lane-Gate 10 MB durch Zell-Re-Render 96→128, Bedarf 13:05Z, abgelöst)", () => {
-    // 3 Forge-Bosse (5 242 880 je, Albedo 1024² + Normal 512²) + 3 v1-Brücken (150 528 + 307 200 + 442 368).
-    // Gilt bis zur bell_golem-Folge-Karte (nach Merge m11-assets-bell-golem-advanced).
+  it("Texturbudget: Ist-Summe 21 721 088 Byte ≤ 512 MB (Leitfaden-Gesamt-VRAM; moor_queen 2026-12-02 ausgetauscht: +5 092 352 Byte)", () => {
+    // 3 Forge-Bosse (5 242 880 je, Albedo 1024² + Normal 512²) + moor_queen forge (5 242 880)
+    // + 2 v1-Brücken (bell_golem 307 200, coven 442 368). Vorher: 16 628 736 Byte.
     let bytes = 0;
     for (const id of ["moor_queen", "bone_lord", "pale_shepherd", "bell_golem", "coven", "hollow_king"]) {
       const m = JSON.parse(readFileSync(new URL(`${id}/boss.json`, BOSSES_DIR).pathname, "utf8"));
       const px = m.cols * m.cellPx * m.rows * m.cellPx;
       bytes += px * 4 + (m.hasNormal ? px : 0);
     }
-    expect(bytes).toBe(16_628_736);
+    expect(bytes).toBe(21_721_088);
     expect(bytes).toBeLessThanOrEqual(512 * 1024 * 1024);
   });
 
