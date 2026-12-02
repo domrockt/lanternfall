@@ -205,3 +205,31 @@ Raster (gedrehtes/hexagonales Gitter, Jitter ↓) erreichbar — also durch
 genau das Gegenteil des Ziels („keine Stempelreihe"). Die Entscheidung ist im
 Commit und hier begründet: Form-Streuung statt Gitter-Tuning; die
 Positions-Metrik bleibt als offener Punkt dokumentiert.
+
+## AD-R1 (02.12.) und zweiter Hebel-Satz
+
+**AD-Urteil R1: 3,0/5 FAIL** ("Hebel messtechnisch vorhanden, am Bild nicht
+wirksam"): (a) Stempelreihe 2/5 — Kiesel-Ovale bei 7x pixelgleich, K2 bei
+Spielgröße sub-pixel (0 geänderte Pixel im Kiesel-Cluster); (b) UI-Chips 2/5 —
+der Saum **dunkelte** nur den äußersten Pixel und erhöhte damit den Kontrast
+zur hellen Laternenfläche; (c) Pixel-Look 4/5; (d) Lesbarkeit 4/5.
+
+**Hebel nach AD (R2, in dieser Lane umgesetzt):**
+
+1. **Saum-Richtung umgedreht:** nicht mehr abdunkeln, sondern **zum Grund**
+   (in dieser Szene heller): Display-Luma **0,90 / 1,10** (linear 0,79/1,23),
+   also gut 10 % Stufenabstand (vorher 0,72/0,76 = unter der
+   Wahrnehmungsschwelle). Dither als **2×2-Blöcke**
+   (`floor(gl_FragCoord*0.5)`-Parität) statt Einzelpixel.
+2. **K2-Amplitude** von ±14 % auf **Squash 0,70–1,35 / Stretch 0,85–1,25** —
+   bei 3–6-px-Stempeln ist ±14 % < 1 px und kann die Wiederholung nicht
+   brechen (AD-Beleg: 0 geänderte Pixel).
+3. Nebenbefund AD: Nahband-Bandgrenze (9→14 m) prüfen — das Gate blendet nur
+   die Ferne, das 3–6-m-Nahband ist voll drin (Pose dist 4,5 m).
+
+Messung nach R2 (Probe `--tag nachher`): `binaryEdgeShare` 42,0 % (640) /
+43,2 % (1280) — **schlechter** als vor R2, weil die eingefrorene Metrik nur
+*Abdunklung* als Zwischenstufe zählt; bei einem Saum *zum hellen Grund* (der
+fachlich richtige Weg, siehe AD) wertet sie den Rand als „binär". Der
+Zwischenstufen-Begriff der Metrik ist damit für diese Szene nachweislich
+falsch gerichtet (Decals dunkler als Boden).

@@ -54,12 +54,13 @@ describe("(a) Saum-Formel — reiner JS-Spiegel des Shaders", () => {
     expect(decalSeamEdge(0, [0, 0, 0, 0])).toBe(false); // selbst schon ausgeschnitten
   });
 
-  it("Saum-Maske = Teil-Deckung (<0,98); Rand-Texel (0,502) und Grund (0) in, Vollton nicht", async () => {
-    const { decalSeamMask, DECAL_SEAM_COV_T } = await import("../src/render3d/details");
-    expect(DECAL_SEAM_COV_T).toBe(0.98);
-    expect(decalSeamMask(128 / 255)).toBe(true); // markierter Rand-Texel
-    expect(decalSeamMask(0.5)).toBe(true); // mip-gefiltertes Silhouettenband
-    expect(decalSeamMask(1)).toBe(false); // deckendes Inneres
+  it("Saum-Maske: Nachbar-Alpha unter 0,5 ist leer (Grund), ab 0,5 deckend", async () => {
+    const { decalSeamMask, DECAL_SEAM_NEIGHBOR_ALPHA_T } = await import("../src/render3d/details");
+    expect(DECAL_SEAM_NEIGHBOR_ALPHA_T).toBe(0.5);
+    expect(decalSeamMask(0)).toBe(true); // ausgeschnittener Nachbar
+    expect(decalSeamMask(0.4)).toBe(true); // mip-gefilterter Rand-Nachbar
+    expect(decalSeamMask(0.5)).toBe(false); // deckend
+    expect(decalSeamMask(1)).toBe(false);
   });
 
   it("2-Stufen-Dither: genau zwei Stufen, beide im Zwischenband der Display-Luma", async () => {
@@ -69,13 +70,13 @@ describe("(a) Saum-Formel — reiner JS-Spiegel des Shaders", () => {
     expect(t01).not.toBe(t00); // Nachbarpixel = andere Stufe
     expect(decalSeamTone(11, 11)).toBe(t00); // Paritaet (screen-fix, 2x2-Checker)
     expect(new Set([t00, t01])).toEqual(new Set([DECAL_SEAM_TONE_A, DECAL_SEAM_TONE_B]));
-    // Display-Luma = linear^(1/2,2) (Post-Encode): beide Stufen MUESSEN zwischen
-    // Decal-Ton und Grund liegen, sonst zaehlt die Kante weiter als "binaer".
-    for (const tone of [DECAL_SEAM_TONE_A, DECAL_SEAM_TONE_B]) {
-      const display = Math.pow(tone, 1 / 2.2);
-      expect(display).toBeGreaterThanOrEqual(0.25);
-      expect(display).toBeLessThanOrEqual(0.8);
-    }
+    // AD-R1: der Rand wandert ZUM GRUND (hier heller als das Decal). Beide
+    // Stufen muessen sichtbar getrennt sein (>= 8 % Display-Luma), sonst liest
+    // der Rand als einheitlicher Rim und nicht als 2-Stufen-Dither.
+    const dispA = Math.pow(DECAL_SEAM_TONE_A, 1 / 2.2);
+    const dispB = Math.pow(DECAL_SEAM_TONE_B, 1 / 2.2);
+    expect(dispA).toBeGreaterThanOrEqual(0.85); // nicht zurueck Richtung Schwarz
+    expect(dispB).toBeGreaterThanOrEqual(dispA * 1.08);
     expect(DECAL_SEAM_TONE_A).toBeLessThan(DECAL_SEAM_TONE_B);
   });
 
@@ -88,12 +89,14 @@ describe("(a) Saum-Formel — reiner JS-Spiegel des Shaders", () => {
   });
 
   it("Shader nutzt die Formel 1:1 (fertiger Shader-String) und haelt Pilzlicht/Halme/Ferne raus", async () => {
-    const { DETAIL_FRAG, DECAL_SEAM_COV_T } = await import("../src/render3d/details");
+    const { DETAIL_FRAG, DECAL_SEAM_NEIGHBOR_ALPHA_T } = await import("../src/render3d/details");
+    expect(DECAL_SEAM_NEIGHBOR_ALPHA_T).toBe(0.5);
     expect(DETAIL_FRAG).toContain("vec2 du = vec2(fwidth(vUv.x), 0.0);");
-    expect(DETAIL_FRAG).toContain("float isEdge = 1.0 - step(0.5, nMin);");
+    expect(DETAIL_FRAG).toContain("float isEdge = 1.0 - step(0.50, nMin);");
     expect(DETAIL_FRAG).toContain("float seamOn = nearBand * step(0.5, uFlat) * (1.0 - isMush);");
-    expect(DECAL_SEAM_COV_T).toBe(0.98);
-    expect(DETAIL_FRAG).toContain("mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0)");
+    expect(DETAIL_FRAG).toContain("floor(gl_FragCoord.x * 0.5) + floor(gl_FragCoord.y * 0.5)");
+
+    expect(DETAIL_FRAG).toContain("floor(gl_FragCoord.x * 0.5) + floor(gl_FragCoord.y * 0.5)");
 
     expect(DETAIL_FRAG).toContain("lit *= mix(1.0, seamTone, isEdge * seamOn);");
     // Der Saum greift NICHT auf Zeit/Rauschen zu (kein Flimmern):
@@ -154,7 +157,7 @@ describe("(b) Determinismus der Instanz-Transformation", () => {
       .filter((a) => a.length >= 50)
       .map((a) => Math.max(...a) / Math.min(...a));
     expect(spreads.length).toBeGreaterThan(0);
-    expect(Math.max(...spreads)).toBeGreaterThan(1.15);
+    expect(Math.max(...spreads)).toBeGreaterThan(1.35); // AD-R1: Amplitude wirksam
   });
 });
 

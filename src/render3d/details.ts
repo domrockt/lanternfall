@@ -591,18 +591,20 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
     const [wM, hM] = r
       ? detailDisplaySize(r.id, r.sizeM, d.scale)
       : (sizeFallback[d.sprite] ?? [0.5, 0.5]);
-    // K2 dieser Lane: Formvarianz fuer FLACHE Decals. Die Rotation kommt schon
-    // aus der Platzierung; hier kommen Anisotropie (Squash) und Groessen-
-    // Streuung aus hashR(Weltposition, neue Salze 9171/9172) dazu — identische
-    // Sprites lesen dann nicht mehr als Reihe gleicher Marker. Gleicher Seed
-    // ⇒ gleiches Bild. KEINE Spiegelung ueber negatives iPos.w: ein negatives
-    // Vorzeichen spiegelt im Shader auch die v-Achse und erzeugte im
-    // Kontaktbogen schwarze Platten (Befund K2). upright-Pfad unangetastet.
+    // K2 dieser Lane: Formvarianz fuer FLACHE Decals (Rotation kommt schon
+    // uniform aus der Platzierung). Anisotropie + Groessen-Streuung aus
+    // hashR(Weltposition, Salze 9171/9172) — identische Sprites lesen dann
+    // nicht mehr als Reihe gleicher Marker. Gleicher Seed ⇒ gleiches Bild.
+    // KEINE Spiegelung ueber negatives iPos.w: spiegelt im Shader auch die
+    // v-Achse und erzeugte schwarze Platten (Befund K2). upright unangetastet.
     let w = wM;
     let h = hM;
     if (!upright) {
-      w = wM * (0.82 + 0.34 * hashR(d.x | 0, d.y | 0, 9171));
-      h = hM * (0.92 + 0.16 * hashR(d.y | 0, d.x | 0, 9172));
+      // AD-R1: +-14 % ist bei 3-6-px-Stempeln sub-pixel (0 geaenderte Pixel im
+      // Kiesel-Cluster) — Amplitude auf 0,70..1,35 (Breite) bzw. 0,85..1,25
+      // (Hoehe) erhoeht, damit die Wiederholung geometrisch bricht.
+      w = wM * (0.70 + 0.65 * hashR(d.x | 0, d.y | 0, 9171));
+      h = hM * (0.85 + 0.40 * hashR(d.y | 0, d.x | 0, 9172));
     }
     // Schilf steht auf der Wasserlinie (Seegrund läge zu tief).
     const hgt = d.sprite === SPRITE_REED ? -0.06 : heightNearest(d.x, d.y);
@@ -743,18 +745,18 @@ export function decalMoonAmount(flat: boolean, moonDir: readonly [number, number
  *
  *  Nur flache Stempel (uFlat) und nur im Nahband (< 14 m): aufrechte Halme,
  *  Schilf, Pilzlicht (Sprite 6) und die Ferne bleiben bitgleich. */
-/* Die Werte sind LINEAR-Multiplikatoren auf die fertige Farbe; im Display-Luma
-   (v^(1/2,2), wie Post) entsprechen sie 0,76 bzw. 0,72 — beide ZWISCHEN
-   Decal-Ton und Grund und bewusst nah am Vollton: eine starke Daempfung
-   (0,30/0,475 = Display 0,58/0,72) machte duenne Decals (Riss/Rinne) zu
-   schwarzen Platten und die Kante zum harten Strich (im Kontaktbogen
-   sichtbar). Herleitung: 0,475^2,2 = 0,19 | 0,55^2,2 = 0,27. */
-export const DECAL_SEAM_TONE_A = 0.475;
-export const DECAL_SEAM_TONE_B = 0.55;
-/** Alpha-Schwelle: jedes Fragment mit Teil-Deckung (< 0,98) ist Saum. Bei
- *  Vergroesserung ist das der markierte 1-Texel-Ring, bei Verkleinerung das
- *  mip-gefilterte Silhouettenband (1-2 px). */
-export const DECAL_SEAM_COV_T = 0.98;
+/* AD-R1 (02.12.): der Saum dunkelte das Decal ab — in dieser Szene liegen die
+   Decals aber DUNKLER als der laternenhelle Boden, Abdunkeln erhoeht den
+   Kontrast ("Sticker") statt ihn zu loesen. Richtung daher umgedreht: der
+   Rand wandert ZUM GRUND (hier = heller). Die Werte sind LINEAR-
+   Multiplikatoren auf die fertige Farbe: Display-Luma 0,90 (A) und 1,10 (B) —
+   10 % Abstand, damit die zwei Stufen als Dither lesbar sind (AD: "0,72 vs
+   0,76 liegt unter der Wahrnehmungsschwelle"). 0,90^2,2 = 0,79 | 1,10^2,2 = 1,23. */
+export const DECAL_SEAM_TONE_A = 0.79;
+export const DECAL_SEAM_TONE_B = 1.23;
+/** Alpha-Schwelle fuer den 4-Nachbar-Test im Screen-Raum: ein Nachbar mit
+ *  Alpha < 0,5 ist leer (Atlas-Alpha ist 0/255, mip-gefiltert dazwischen). */
+export const DECAL_SEAM_NEIGHBOR_ALPHA_T = 0.5;
 /** Ab dieser Distanz (m) ist der Saum aus (smoothstep 9→14) — Mipmap-Ferne
  *  bleibt unberuehrt (dort ist der Atlas minifiziert, Alpha nicht mehr 0/1). */
 export const DECAL_SEAM_FADE_FROM_M = 9;
@@ -764,12 +766,12 @@ export const DECAL_SEAM_FADE_TO_M = 14;
  *  ein Fragment ist Rand, wenn es selbst deckend ist und mindestens ein
  *  4-Nachbar im Screen-Raum (fwidth-Schritt) Alpha < 0,5 hat. */
 export function decalSeamEdge(ownAlpha: number, neighborAlphas: readonly number[]): boolean {
-  return ownAlpha >= 0.5 && neighborAlphas.some((a) => a < 0.5);
+  return ownAlpha >= DECAL_SEAM_NEIGHBOR_ALPHA_T && neighborAlphas.some((a) => a < DECAL_SEAM_NEIGHBOR_ALPHA_T);
 }
 
-/** Reiner JS-Spiegel der Saum-Maske: Fragment mit Teil-Deckung (< 0,98). */
-export function decalSeamMask(alpha: number): boolean {
-  return alpha < DECAL_SEAM_COV_T;
+/** Reiner JS-Spiegel der Saum-Maske: Nachbar-Alpha unter der Schwelle = leer. */
+export function decalSeamMask(neighborAlpha: number): boolean {
+  return neighborAlpha < DECAL_SEAM_NEIGHBOR_ALPHA_T;
 }
 
 /** Reiner JS-Spiegel der 2-Stufen-Dither: Stufe aus der Pixelparität
@@ -868,12 +870,15 @@ void main() {
     vec2 uvW = clamp(vUv - du, vec2(u0, 0.0), vec2(u1, 1.0));
     float nMin = min(min(texture2D(uAtlas, uvN).a, texture2D(uAtlas, uvS).a),
                      min(texture2D(uAtlas, uvE).a, texture2D(uAtlas, uvW).a));
-    float isEdge = 1.0 - step(0.5, nMin);
+    float isEdge = 1.0 - step(${DECAL_SEAM_NEIGHBOR_ALPHA_T.toFixed(2)}, nMin);
     // Geordnete 2-Stufen-Dither auf dem Rand: die beiden Stufen sind zwei
     // benachbarte Zwischentoene (kein harter Sprung zum Grund, keine
     // flaechige Abdunklung) und wechseln im 2x2-Checker der Pixelparitaet.
+    // 2x2-BLOECKE statt Einzelpixel (AD-R1: bei 3-6-px-Stempeln ist ein
+    // Ein-Pixel-Checker unter der Wahrnehmungsschwelle; Bloecke lesen als
+    // Dither-Rand).
     float seamTone = mix(${DECAL_SEAM_TONE_A.toFixed(3)}, ${DECAL_SEAM_TONE_B.toFixed(3)},
-      mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0));
+      mod(floor(gl_FragCoord.x * 0.5) + floor(gl_FragCoord.y * 0.5), 2.0));
     lit *= mix(1.0, seamTone, isEdge * seamOn);
   }
   gl_FragColor = vec4(lit, 1.0);
