@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35173,
+  "next": 35217,
   "cards": [
     {
       "id": 1,
@@ -57579,6 +57579,52 @@
       ],
       "created": "2026-12-02T01:04:28Z",
       "updated": "2026-12-02T02:11:15Z"
+    },
+    {
+      "id": 35213,
+      "title": "m11-render3d-gras-optik-r2 K1: Probe-Kopie mit R/B-Metrik + Baseline",
+      "description": "Kopie scripts/m11-gras-optik-r2-probe.mjs der FROZEN m11-gras-optik-probe.mjs (nicht anfassen), Evidence-Pfad .evidence/m11-render3d-gras-optik-r2, neue Metrik R/B-Quotient auf Graspixeln innen (60-150px) vs aussen (>=240px). Abnahme: 3 Laeufe 640x360, 0 JS-Fehler, gueltiger Renderer, Vorher-Tabelle (green/edge/steps/luma/lantern luma-diff/R-B innen/aussen/calls/tris) im JSON + Lane-Doku committet, BEVOR grass.ts geaendert wird.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T02:23:45Z",
+          "by": "build",
+          "text": "todo → doing: K1 Probe-Kopie + Baseline startet"
+        }
+      ],
+      "created": "2026-12-02T02:23:45Z",
+      "updated": "2026-12-02T02:23:45Z"
+    },
+    {
+      "id": 35214,
+      "title": "m11-render3d-gras-optik-r2 K2: Warmton-Grundton + Dichtemaske/Archetypen + Fuss-Gradient",
+      "description": "grass.ts: (1) Hue des Grundtons (k<0.83) im Laternenpool Richtung PAL[19]/[20], Spitzen (k>=0.83) unveraendert, Gain so, dass Luma-Diff >=12.1 bleibt; (2) grobe 4-8m-Dichtemaske 0.4-1.0 + 2-3 Silhouetten-Archetypen (Patch-weise Variante), Instanzen 3752 +-15%, calls<=36, tris +<=2%; (3) Fuss k<0.14 als Gradient (dark bleibt, keine flachen Keile). Abnahme: Probe-Lauf 3 Posen, R/B innen >1.05 / aussen <=1.00, green 10-14, edge>=5.5, steps>=5, Luma-Diff>=12.1, 0 JS-Fehler; Messung + Commit.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T02:23:45Z",
+      "updated": "2026-12-02T02:23:45Z"
+    },
+    {
+      "id": 35215,
+      "title": "m11-render3d-gras-optik-r2 K3: Tests + harte Gates (fpsMin, Azimut, build)",
+      "description": "tests/m11-gras-optik-r2.test.ts: Warmton-Vorzeichen (R/B numerischer Zwilling innen > aussen, Grundton warm, Spitze unveraendert) und Dichtemaske-Grenzen (Faktor 0.4-1.0, deterministisch, mittlere Dichte ~konstant). Abnahme: neue Tests gruen, bestehende tonwert-Tests gruen, npx tsc rc=0, npm run build rc=0, fpsMin 640x360 >=58 unter flock, 3 Azimut-Crops (green/edge/steps/luma), 0 JS-Fehler, Draw-Calls<=36, Tris +<=2%, Determinismus-Test gruen.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T02:23:45Z",
+      "updated": "2026-12-02T02:23:45Z"
+    },
+    {
+      "id": 35216,
+      "title": "m11-render3d-gras-optik-r2 K4: AD-Abnahme 3 Azimut-Crops + Doku + .lane-done",
+      "description": "art-director-Abnahme auf 3 Azimut-Crops (3x-Nearest) gegen ZIELBILD mit Teilnoten, Gate AD >=4.0/5, bei 3.8-3.9 ehrlich Teil-PASS. Abnahme: docs/lanes/m11-render3d-gras-optik-r2.md mit Vorher/Nachher-Tabelle, Resthebeln und Kartenstatus; shots/abnahme/m11-gras-optik-r2-*; .lane-done committet; Teamchat-Kurzbericht an argus.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T02:23:45Z",
+      "updated": "2026-12-02T02:23:45Z"
     }
   ]
 }
