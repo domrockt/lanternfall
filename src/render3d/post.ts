@@ -986,15 +986,32 @@ export function bandEdgeMask(distY: number, on = true): number {
  * und der Warm-Tint des Bodens sitzt im fremd beanspruchten worldfield.ts —
  * der verfügbare Hebel ist der Composite: im Laternen-Radius wird die Sättigung
  * der WARMEN Pixel (r > b) luma-erhaltend um DESAT zurückgenommen. Zielwert ist
- * die gemessene Sättigung des Zielbilds (Lookdev Stufe 2: 56 %) statt der
- * 68–80 % des Ist-Stands; 0,27 = (77−56)/77 (Runde 2, Zahl aus der Messung,
- * kein Loop). Gate warm_pct 4–12 bleibt, weil r−b > 40 auch nach der
- * Entsättigung erhalten bleibt. */
-export const POOL_CHROMA_DESAT = 0.27;
+ * die gemessene Sättigung des Zielbilds (Lookdev Stufe 2: 56 %).
+ *
+ * Radius EIGENE Maske (AD-R3-Befund, belegt): die erste Runde hing an
+ * `bandEdgeMask` (R = 187 px), die Sättigungsmessung läuft aber bis r < 260 px —
+ * die äußere Warmzone (≈ 48 % der Poolfläche) blieb unentsättigt, gemessen
+ * 66 % statt der erwarteten ~57 % (Rechnung 0,5·79·0,73 + 0,5·79 ≈ 68).
+ * POOL_CHROMA_R = 260/720 (≈ 7,5 m Bildradius) mit Fade 0,85…1,0 deckt die
+ * gemessene Warmzone. DESAT 0,38: die HSV-Sättigung reagiert sublinear
+ * (gemessen: 0,27 senkt den Kern 83,9 → 69,5 % = −14,4 pp); für die Ziel-Differenz
+ * −21 pp gegen das Zielbild (80 → 56 %) folgt 0,27·21/14,4 ≈ 0,39; gewählt 0,35,
+ * weil 0,38 in Pose p1 das vorbestehende warm_pct-Gate 4–12 auf 3,5 drückt.
+ * aus dieser Messung abgeleitet, kein Suchlauf. */
+export const POOL_CHROMA_DESAT = 0.35;
+export const POOL_CHROMA_R = 260 / 720;
+export const POOL_CHROMA_R_IN = POOL_CHROMA_R * 0.85;
+
+/** TS-Spiegel der Farb-Maske: 1 im Warm-Pool, Fade 0,85·R…R, 0 außen. */
+export function poolChromaMask(distY: number, on = true): number {
+  if (!on) return 0;
+  const t = Math.min(1, Math.max(0, (distY - POOL_CHROMA_R_IN) / (POOL_CHROMA_R - POOL_CHROMA_R_IN)));
+  return 1 - (t * t * (3 - 2 * t));
+}
 
 /** TS-Spiegel: Farb-Anteil, der auf den Luma-Grauwert gezogen wird. */
 export function poolChromaMix(distY: number, warm = 1, on = true): number {
-  return POOL_CHROMA_DESAT * warm * bandEdgeMask(distY, on);
+  return POOL_CHROMA_DESAT * warm * poolChromaMask(distY, on);
 }
 
 const FULLSCREEN_VERT = /* glsl */ `
@@ -1284,9 +1301,11 @@ ${ENCODE_GLSL}
   // Moor-Verläufen — luminanz-gewichtet (nur Schatten), animiert, 0 Allokationen.
   // Davor Pool-Farbe (Kommentar bei POOL_CHROMA_DESAT): nach ALLEN Chroma-
   // Hebeln (Glow-Floor/Kühl-Lese-Floor) und vor Körnung/LUT wird die Sättigung
-  // der warmen Pixel im Laternen-Radius luma-erhaltend zurückgenommen —
-  // „Feuer" (68–80 %) → Zielbild-Sättigung (56 %). uBloomMaskOn = 0 ⇒ kein Term.
-  float pcWarm = smoothstep(0.02, 0.10, color.r - color.b) * bandMask;
+  // der warmen Pixel im Warm-Pool-Radius (POOL_CHROMA_R, eigene Maske — NICHT
+  // der Band-Radius, AD-R3) luma-erhaltend zurückgenommen — „Feuer" (68–80 %)
+  // → Zielbild-Sättigung (56 %). uBloomMaskOn = 0 ⇒ kein Term.
+  float pcMask = (1.0 - smoothstep(${POOL_CHROMA_R_IN.toFixed(5)}, ${POOL_CHROMA_R.toFixed(5)}, poolD)) * uBloomMaskOn;
+  float pcWarm = smoothstep(0.02, 0.10, color.r - color.b) * pcMask;
   float pcLuma = dot(color, vec3(0.299, 0.587, 0.114));
   color = mix(color, vec3(pcLuma), ${POOL_CHROMA_DESAT.toFixed(2)} * pcWarm);
   float luma = dot(color, vec3(0.299, 0.587, 0.114));

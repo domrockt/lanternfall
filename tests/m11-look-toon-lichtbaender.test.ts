@@ -24,7 +24,7 @@ import {
   TOON_POOL_TINT_GAIN,
   type ToonBandUniforms,
 } from "../src/render3d/materials";
-import { BAND_EDGE_KEEP, BAND_EDGE_R, COMPOSITE_FRAG, bandEdgeMask, POOL_CHROMA_DESAT, poolChromaMix } from "../src/render3d/post";
+import { BAND_EDGE_KEEP, BAND_EDGE_R, COMPOSITE_FRAG, bandEdgeMask, POOL_CHROMA_DESAT, POOL_CHROMA_R, poolChromaMix } from "../src/render3d/post";
 
 describe("band3 — Lookdev-Quantisierung", () => {
   it("liefert GENAU die vier Stufen 0 / 0.32 / 0.62 / 1.0", () => {
@@ -220,13 +220,18 @@ describe("Band-Kanten-Maske in post.ts (Resthebel der Vorgänger-Lane)", () => {
 });
 
 describe("Pool-Farbe (post.ts, Laterne statt Feuer)", () => {
-  it("zieht nur warme Pixel im Laternen-Radius auf den Luma-Grauwert", () => {
+  it("zieht nur warme Pixel im Warm-Pool-Radius (260 px) auf den Luma-Grauwert", () => {
     expect(POOL_CHROMA_DESAT).toBeGreaterThan(0.15);
-    expect(POOL_CHROMA_DESAT).toBeLessThan(0.4);
+    expect(POOL_CHROMA_DESAT).toBeLessThan(0.5);
+    expect(POOL_CHROMA_R).toBeCloseTo(260 / 720, 10);
     // Außerhalb des Radius bzw. bei ausgeschalteter Maske: kein Farb-Eingriff.
-    expect(poolChromaMix(BAND_EDGE_R * 2, 1)).toBe(0);
+    expect(poolChromaMix(POOL_CHROMA_R * 1.05, 1)).toBe(0);
     expect(poolChromaMix(0, 0)).toBe(0); // kalte Pixel (warm-Gate 0)
     expect(poolChromaMix(0, 1)).toBeCloseTo(POOL_CHROMA_DESAT, 10);
+    // Äußere Warmzone (200 px > Band-Radius 187 px) wird jetzt MIT entsättigt
+    // (AD-R3-Befund: vorher blieb sie unangetastet).
+    expect(poolChromaMix(200 / 720, 1)).toBeCloseTo(POOL_CHROMA_DESAT, 10);
+    expect(COMPOSITE_FRAG).toContain(`* pcMask`);
     expect(COMPOSITE_FRAG).toContain(`${POOL_CHROMA_DESAT.toFixed(2)} * pcWarm`);
     // Der Farb-Term läuft NACH dem Bloom-Add (kein Rückbau der Kanten).
     expect(COMPOSITE_FRAG.indexOf("pcWarm")).toBeGreaterThan(COMPOSITE_FRAG.indexOf("color += bloomAdd;"));

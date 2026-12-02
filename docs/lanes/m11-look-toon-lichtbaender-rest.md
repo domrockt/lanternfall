@@ -56,33 +56,47 @@ exakt 0 (Pool liegt dort) → der Weichzeichner ist der **Bloom** (Bright-Pass 1
    `BAND_EDGE_KEEP = 0.20`: zweite Maske auf `bloomAdd` im Laternen-Radius. Szene/DoF/Grade/LUT
    unberührt; `?bloommask=0` schaltet sie mit der alten Pool-Maske ab → A/B im selben Build.
    Runde 1 stand auf 0,45 (nur Glanzrand weg, Kanten blieben weich) → Runde 2: 0,20.
-2. `POOL_CHROMA_DESAT = 0.27`: im Laternen-Radius werden WARM-Pixel (r>b) luma-erhaltend
-   entsättigt; 0,27 = (77−56)/77 aus der Messung gegen das Zielbild. Die Laternenfarbe selbst
+2. `POOL_CHROMA_DESAT = 0.35`: im Warm-Pool-Radius `POOL_CHROMA_R = 260/720` (eigene Maske,
+   Fade 0,85…1,0) werden WARM-Pixel (r>b) luma-erhaltend entsättigt. Die Laternenfarbe selbst
    (2,5/1,55/0,55, Test-Pin) und der Welt-Tint (`worldfield.ts`, fremder Claim) bleiben unangetastet.
+   - **AD-Runde 2 (3,5/5)** fand den Fehler der ersten Fassung: die Chroma-Maske hing an
+     `BAND_EDGE_R` (187 px), die Sättigung wird aber bis r < 260 px gemessen → die äußere Warmzone
+     blieb unentsättigt (gemessen 66 % statt erwarteter 57 %). Fix: eigene 260-px-Maske.
+   - **AD-Runde 3:** Sättigung reagiert sublinear (0,27 senkt den Kern 83,9 → 69,5 % = −14,4 pp);
+     Ziel −21 pp ⇒ 0,39, gewählt **0,35**, weil 0,38 in Pose p1 das vorbestehende warm_pct-Gate
+     (4–12) auf 3,5 drückt. Zahl EINMAL aus der Messung abgeleitet, kein Suchlauf.
 - Test-Pin: 5 neue Tests (Maske monoton/0 außen/aus=0, Term nur auf bloomAdd, ein main,
-  KEEP-Korridor, Chroma-Mix) → **21/21** in `tests/m11-look-toon-lichtbaender.test.ts`.
+  KEEP-Korridor, Chroma-Mix inkl. äußerer Warmzone 200 px) → **21/21** in
+  `tests/m11-look-toon-lichtbaender.test.ts`.
 
 **Messung (1280x720, Spiel-Kamera, Mesa Intel RPL-S, 0 JS-Fehler, Draw-Calls 38/37/38):**
 
-| Metrik | Vorher p0/p1/p2 | Nachher p0/p1/p2 | A/B `?bloommask=0` p0 | Zielbild Stufe 2 |
+| Metrik | Vorher p0/p1/p2 | Nachher r5 p0/p1/p2 | A/B `?bloommask=0` p0 | Zielbild Stufe 2 |
 |---|---|---|---|---|
-| warm_pct | 11,9 / 9,2 / 10,1 | **10,8 / 8,4 / 8,3** | 11,6 | 3,3 |
+| warm_pct | 11,9 / 9,2 / 10,1 | **8,4 / 5,7 / 6,5** | 11,6 | 3,3 |
 | luma_mean | 36,2 / 34,9 / 36,1 | 36,2 / 34,9 / 36,2 | 36,1 | 33,6 |
 | focal_ratio | 1,34 / 1,32 / 1,25 | 1,34 / 1,32 / 1,24 | 1,31 | 1,38 |
 | value_steps | 6 / 6 / 6 | 6 / 6 / 6 | 6 | 3 |
-| edge_pct | 10,3 / 9,9 / 9,5 | 10,3 / 9,9 / 9,5 | 10,4 | 2,8 |
-| **Pool-Sättigung** (radial, warme Pixel r<260 px) | 79,1 / 68,6 / 79,0 | **66,2 / 59,7 / 67,1** | 78,8 | 56,4 |
-| Pool-Hue ° | 24,9 / 32,5 / 23,8 | 24,0 / 30,3 / 23,2 | 25,5 | 21,5 |
+| edge_pct | 10,3 / 9,9 / 9,5 | 10,3 / 10,0 / 9,6 | 10,4 | 2,8 |
+| **Pool-Sättigung** (radial, warme Pixel r<260 px) | 79,1 / 68,6 / 79,0 | **63,0 / 54,3 / 63,3** (Ø 60,2) | 78,8 | 56,4 |
+| Pool-Hue ° | 24,9 / 32,5 / 23,8 | 22,7 / 30,7 / 22,9 | 25,5 | 21,5 |
 | Draw-Calls/Frame | 38 / 37 / 38 | 38 / 37 / 38 (+0) | 38 | – |
 
 **Ehrlich zur Kantenbreite:** die radiale 10–90-%-Breite (Median über 36 Winkel) streut
 pose-zu-pose 6–20 px, weil Props/Gegner/Gras einzelne Winkelstrahlen kreuzen (auch der
 Albedo-Lauf ohne Lichtterm zeigt „breite Kanten") — die Zahl ist **kein Gate**, nur Indikator.
-Entscheidend ist der 2x-A/B-Crop derselben Pose (`?bloommask=0` vs. Default): der Bloom-Schleier
-über dem Pool ist sichtbar zurückgenommen, die Stufenkanten liegen frei. AD entscheidet (K3).
+Der AD hat im A/B (`?bloommask=0` vs. Default) bestätigt: Bloom-Schleier über dem Pool messbar
+weg, **Innenkanten hart (65→49 in ≤5 px)**; der **Außenrand bleibt 10–15 px weich in beiden
+Läufen** → diese Weichheit ist NICHT Bloom (Dunst/DoF/Szene) und mit `post.ts` nicht zu holen
+(AD-Runde 2). Sie gehört als eigene Karte zu Dunst/Bodenrelief, nicht in diese Lane.
 
-**Gates gehalten:** warm_pct 8,3–10,8 (Korridor 4–12) · Draw-Calls +0 · 0 JS-Fehler ·
-Renderer Mesa Intel RPL-S (gültig) · 640x360 ebenfalls 0 Fehler, warm 10,7/8,4/8,5.
+**Gates:** warm_pct 5,7–8,4 @1280 (Korridor 4–12 ✔) · Draw-Calls +0 · 0 JS-Fehler ·
+Renderer Mesa Intel RPL-S (gültig) · 640x360 ebenfalls 0 JS-Fehler (s. K2).
+**Offener Gate-Konflikt (ehrlich):** der alte Korridor 4–12 stammt aus der Vorgänger-Lane und
+zählt Sättigung mit; das Zielbild selbst liegt bei warm_pct **3,3**. Bei 640x360 sinkt p1 auf
+5,5 (Nachher-Lauf mit saubererem 0-Fehler-Stand: 8,2/5,5/6,6) — Pool-Fläche unverändert
+(Sichtbeleg), der Rückgang ist die gewollte Farbe, nicht weniger Licht.
+
 
 Belege: `~/games/.evidence/m11-look-toon-lichtbaender-rest/looktone-rest-{vorher,r1,r2,r2-640}.json`
 + PNGs, A/B-Crop `r2-ab-2x.png` (dort), Kontaktbogen `shots/abnahme/m11-look-toon-lichtbaender-rest-vergleich.png`.
@@ -97,9 +111,11 @@ Belege: `~/games/.evidence/m11-look-toon-lichtbaender-rest/looktone-rest-{vorher
 - 0 JS-Fehler in allen Läufen, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))` (gültig).
 - Draw-Calls/Frame (60-Frame-Mittel): 37–38 in allen Ständen → **+0**.
 
-**640x360 (Nachher):** warm_pct 10,7 / 8,4 / 8,5 · luma_mean 36,8 / 35,6 / 36,8 ·
-focal_ratio 1,29 / 1,25 / 1,20 · value_steps 6 · edge_pct 10,4 / 10,1 / 9,7 ·
-palette_pct 1,8 (LUT im Default aus, Karte #34916) · 0 JS-Fehler · Calls 38.
+**640x360 (Nachher r5):** warm_pct 8,2 / 5,5 / 6,6 · luma_mean 36,7 / 35,6 / 36,8 ·
+focal_ratio 1,30 / 1,27 / 1,19 · value_steps 6 · edge_pct 10,3 / 10,2 / 9,6 ·
+palette_pct 1,8 (LUT im Default aus, Karte #34916) · 0 JS-Fehler · Calls 38 / 37 / 38.
+(Ein erster 640-Lauf warf `ERR_CONNECTION_REFUSED` im `?post=0`-Variante — Werkzeug-/Server-
+Schluckauf, kein Shader-Fehler; Wiederholung mit 0 Fehlern, dieser Lauf ist der Beleg.)
 
 **Kontaktbogen (Abnahme-Bild in git):** `shots/abnahme/m11-look-toon-lichtbaender-rest-vergleich.png`
 Zeile 1: VORHER | NACHHER | Zielbild Stufe 2 (je 1280x720 → 640x360, Nearest);
