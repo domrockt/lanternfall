@@ -188,3 +188,35 @@ niemand ihn abnimmt.
    4-8-px-Defekt der Lane-Doku (offener Punkt 2 der Vorgaenger-Lane) ist an
    Requisiten NICHT reproduziert. Wenn Optik-Bedarf besteht, ist der Hebel
    nicht die Schwelle, sondern die *Sichtbarkeit* des Bandes (Gain/Tint).
+
+## Zertifizierungs-Lane m11-render3d-props-band-ab-zertifizierung (02.12.2026)
+
+Auftrag: den Stand dieses Branches (Dither-Commit `e1681e682`, Branch-Tip
+`80eeec207`) **zertifizierbar machen** — nicht neu erfinden, nicht am
+eingefrorenen Werkzeug (`scripts/m11-props-band-probe.mjs`) schrauben. Basis:
+dieser Branch wurde auf `main` rebased (Board-Konflikt mit main-Board geloest,
+Lane-Karten #36744–#36748 erhalten, Code unveraendert); `npx tsc --noEmit`
+rc=0, `tests/m11-props-band-dither.test.ts` 13/13 gruen, `npm run build` rc=0.
+
+### K0 — Belege gesichert, Baseline uebernommen (keine Produktionsdatei)
+
+Alle Vorgaenger-Belege bleiben liegen (nicht geloescht, nicht neu gemessen):
+
+| Beleg | Pfad |
+|---|---|
+| Vorher-Crops 4x (git) | `shots/abnahme/m11-props-band-vorher-1280x720-crop4x.png`, `…-640x360-crop4x.png` |
+| Nachher-Crops 4x (git) | `shots/abnahme/m11-props-band-nachher-1280x720-crop4x.png`, `…-640x360-crop4x.png` |
+| Vorher-/Nachher-JSONs + Rohbilder | `~/games/.evidence/m11-render3d-props-band-dither/propsband-{vorher,nachher,nachher2}-{1280x720,640x360}-{summary.json,ref.png,propsaus.png,crop4x.png}` |
+
+Pfad/Flags der Vorgaenger-Messung: `?res=host&mock=1` (Mock-Welt, Seed 1337),
+Frame eingefroren (rAF-Queue, dt = 0), Kamera `game`, Held versteckt,
+Default-Post/LUT; Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)`.
+
+**Uebernommene Baseline (Ist, Vorgaenger-K0):** `stairs.share_ge4_pct`
+**1,9 % (1280x720)** / **2,5 % (640x360)**, `median_px` 1 / 1, `p90_px` 2 / 2.
+FERN-Kontrolle 8–16 m: 2,4 / 3,0 % (Bandstufe 0, vom Dither nicht beruehrbar) —
+die Metrik ist damit bereits in der Baseline textur-/silhouettendominiert, die
+1,9/2,5 % sind **kein reiner Bandrand-Anteil**. Diese Zahlen sind die
+Referenz, gegen die K1/K2 messen; sie werden hier NICHT als Fix-Wirkung
+gewertet.
