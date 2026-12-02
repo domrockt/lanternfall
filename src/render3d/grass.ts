@@ -353,11 +353,11 @@ export const GRASS_FORMS: readonly GrassForm[] = [
     { root: 7, tip: 9, top: 7 },
     { root: 8, tip: 13, top: 5 },
   ], hMin: 5, hMax: 7 },
-  // 1 hoher Tussock: 2 ungleich hohe Faeden, weit gespreizt (Spanne 7, Hoehe 16).
+  // 1 hoher Tussock: 2 ungleich hohe Faeden, weit gespreizt (Spanne 7, Hoehe 12).
   { footW: 2, footRows: 2, crown: [
-    { root: 7, tip: 3, top: 11 },
-    { root: 7, tip: 8, top: 15 },
-  ], hMin: 11, hMax: 15 },
+    { root: 7, tip: 3, top: 8 },
+    { root: 7, tip: 8, top: 11 },
+  ], hMin: 8, hMax: 11 },
   // 2 mittlerer Horst: 4 Halme, hohe senkrechte Mitte, tiefe Raender (Spanne 12, Hoehe 12).
   { footW: 5, footRows: 2, crown: [
     { root: 5, tip: 2, top: 6 },
@@ -444,11 +444,18 @@ export function buildGrassTextureData(seed: number): Uint8Array {
         const want = Math.round(root + (tip - root) * t);
         if (want > x) x = Math.min(x + 1, want);
         else if (want < x) x = Math.max(x - 1, want);
-        // Harte Kante: 2-px-Saeule. Ein 1-px-Auslauf (AD-Wunsch „Spitze auf
-        // 1 px") ist durch das K3-Gate `single_px_spikes = 0` gesperrt — ein
-        // 1-px-Kopf ohne Pixel darueber und mit <= 1 Nachbarn IST die Metrik
-        // fuer eine Einzelspitze. Die Verjuengung passiert deshalb ueber die
-        // SPITZENSTUFE (Helligkeit) und den Hoehenversatz, nicht ueber die Breite.
+        // Spitzenkopf (AD-Urteil Form 2: „quadratischer Stumpf"): die oberste
+        // Zeile sitzt 1 Texel zur Halmneigung versetzt auf einem 3-px-Hals —
+        // der Kopf liest als schraege Spitze. Ein 1-px-Kopf ist durch das
+        // K3-Gate `single_px_spikes = 0` gesperrt (1-px-Kopf ohne Pixel
+        // darueber und mit <= 1 Nachbarn IST die Metrik der Einzelspitze);
+        // der 3-px-Hals stuetzt beide Kopfpixel, also 0 Spitzen.
+        // 2-px-Saeule ohne 1-px-Kopf: ein 1-px-Kopf ist durch das K3-Gate
+        // `single_px_spikes = 0` gesperrt (1-px-Kopf ohne Pixel darueber und
+        // mit <= 1 Nachbarn IST die Metrik der Einzelspitze). Ein schraeger
+        // 2-px-Kopf braeuchte einen 3-px-Hals — der verschmilzt mit dem
+        // Nachbarhalm zur Deckzeile (im Textur-Dump belegt: y6 [5,10]) und
+        // ist damit schlechter als der gerade Kopf.
         // Spitzenstufe (AD-Must-fix 3): oberste 2 Zeilen marshLight, Zeile
         // darunter mindestens marsh — der Kamm bleibt auch im Schatten lesbar.
         const rowK = 0.12 + 0.88 * Math.pow(y / f.hMax, 0.8);
@@ -754,12 +761,22 @@ const VERT = /* glsl */ `
   varying float vTint;
   varying float vTone;
   void main() {
-    // Atlas: jede Instanz sampelt ihre 16-px-Spalte (AD-R1: Varianten).
-    vUv = vec2((uv.x + aVariant) * ${(1 / 4).toFixed(4)}, uv.y);
-    vNormal = normalize(mat3(modelMatrix * instanceMatrix) * normal);
-    vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+    vec4 w0 = modelMatrix * instanceMatrix * vec4(position, 1.0);
+    // Instanz-Ursprung: Hash MUSS pro Instanz konstant sein. Mit w0.xz (Vertex-
+    // Position) kippte das Spiegel-Bit zwischen den Quad-Ecken und zerriss das
+    // Bueschel (belegt: form3-p0 green 7,6 statt 12,5, Streu-Pixel im Nahband).
+    vec3 origin = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     // Wind: Welt-Texel-Snap 1/32 m (Lookdev buildGrass) — keine Sub-Pixel-Schmiere.
-    float ph = fract(sin(dot(w.xz, vec2(12.9898, 78.233))) * 43758.5453);
+    float ph = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
+    // Stempel-Wiederholung (AD-Urteil Form 2): jede zweite Instanz wird
+    // deterministisch horizontal gespiegelt — aus 4 Textur-Varianten werden
+    // 8 Silhouetten ohne neues Asset, neues Material oder neuen Draw-Call.
+    float flipU = step(0.5, ph);
+    float uu = mix(uv.x, 1.0 - uv.x, flipU);
+    // Atlas: jede Instanz sampelt ihre 16-px-Spalte (AD-R1: Varianten).
+    vUv = vec2((uu + aVariant) * ${(1 / 4).toFixed(4)}, uv.y);
+    vNormal = normalize(mat3(modelMatrix * instanceMatrix) * normal);
+    vec4 w = w0;
     float sway = sin(uTime * 1.6 + w.x * 0.9 + w.z * 0.6 + ph * 6.283) * 0.06 * uv.y;
     // K3: Amplituden-Streuung je Instanz (0,55 … 1,45) — Gruppen wiegen
     // unterschiedlich im Wind, statt dass die ganze Wiese gleich wippt.
