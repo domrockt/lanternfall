@@ -1052,7 +1052,10 @@ void main() {
         * (vFlash * 1.0 * edge);
     }
   }
-  gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
+  // Premultiplied-Blending (Lane premult K1): Beitrag = c·1 + Ziel·(1-a).
+  // a = 0 -> exakt der alte additive Beitrag (c + Ziel), bitgleich; nur der
+  // Ink-Rand (K2) setzt a > 0 und kann damit ABDUNKELN (Additiv kann das nie).
+  gl_FragColor = vec4(c, 0.0);
 }
 `;
 
@@ -1254,7 +1257,17 @@ function buildQuadMesh(capacity: number): {
     fragmentShader: QUAD_FRAG,
     uniforms,
     transparent: true,
-    blending: THREE.AdditiveBlending,
+    // Premultiplied-Blending (Lane premult K1): Beitrag = src·1 + Ziel·(1-a).
+    // Der Shader gibt fuer ALLE bisherigen Pfade a = 0 aus -> identisch zum
+    // alten AdditiveBlending (src·1 + Ziel). Nur der Ink-Rand (K2) nutzt a>0
+    // und dunkelt damit helle Koerper ab, ohne zweiten Pass/Draw-Call.
+    // KEIN AdditiveBlending mehr: das kann per Definition nicht abdunkeln.
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     depthWrite: false,
   });
   const mesh = new THREE.Mesh(geo, mat);

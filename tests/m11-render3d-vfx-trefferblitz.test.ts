@@ -265,3 +265,48 @@ describe("K3 — Sim-Paritaet: das Overlay beruehrt die Sim nicht", () => {
     expect(mit.py).toBe(ohne.py);
   });
 });
+
+/**
+ * K1 (Lane m11-render3d-vfx-trefferblitz-premult): Blend-State des
+ * FX-Quad-Materials ist PREMULTIPLIED statt additiv. Vertrag:
+ *  (a) src=ONE, dst=ONE_MINUS_SRC_ALPHA (genau die Faktoren, mit denen
+ *      alpha=0 zum alten additiven Ergebnis wird),
+ *  (b) alle bisherigen Pfade geben alpha = 0 aus -> Beitrag = c·1 + Ziel·1,
+ *      bitgleich zum alten AdditiveBlending,
+ *  (c) die Blend-Gleichung macht damit BEIDE Richtungen moeglich: a=0 heller,
+ *      a>0 dunkler (Ink-Rand, K2) — ohne zweiten Pass und ohne Draw-Call.
+ */
+describe("K1 (premult) — Blend-State des Quad-Materials", () => {
+  function quadMaterial(fx: FxLayer): THREE.ShaderMaterial {
+    // Gruppe = Quad-Mesh, Ring-Mesh, Boden, Licht (Reihenfolge aus dem Konstruktor)
+    return (fx.group.children[0] as THREE.Mesh).material as THREE.ShaderMaterial;
+  }
+
+  it("Premultiplied-Faktoren statt AdditiveBlending", () => {
+    const { fx } = makeLayer();
+    const mat = quadMaterial(fx);
+    expect(mat.blending).toBe(THREE.CustomBlending);
+    expect(mat.blendEquation).toBe(THREE.AddEquation);
+    expect(mat.blendSrc).toBe(THREE.OneFactor);
+    expect(mat.blendDst).toBe(THREE.OneMinusSrcAlphaFactor);
+    expect(mat.blending).not.toBe(THREE.AdditiveBlending);
+  });
+
+  it("normaler Pfad gibt alpha = 0 aus (bitgleich additiv)", () => {
+    const { fx } = makeLayer();
+    const frag = quadMaterial(fx).fragmentShader;
+    expect(frag).toContain("gl_FragColor = vec4(c, 0.0)");
+    expect(frag).not.toContain("gl_FragColor = vec4(c, 1.0)");
+  });
+
+  it("Blend-Gleichung: a=0 ist exakt additiv, a>0 dunkelt ab", () => {
+    // Ausgabe = src·1 + Ziel·(1-a)  (blendSrc=ONE, blendDst=ONE_MINUS_SRC_ALPHA)
+    const out = (src: number, a: number, dst: number) => src + dst * (1 - a);
+    const c = 0.42;
+    const dst = 0.85;
+    expect(out(c, 0, dst)).toBeCloseTo(c + dst, 12); // additiv, bitgleich
+    // Ink-Rand (a=0.8) auf hellem Koerper: Ergebnis ist DUNKLER als das Ziel.
+    const ink = 0x06 / 255; // PAL[0] ink, R-Kanal (dunkelster Ton)
+    expect(out(ink * 0.8, 0.8, dst)).toBeLessThan(dst - 0.3);
+  });
+});
