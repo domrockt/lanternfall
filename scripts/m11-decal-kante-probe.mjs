@@ -205,17 +205,23 @@ function restoreAll() { setWidths(null); }
 // group.visible, weil WorldField/LightsRig eigene Objekte in die Szene haengen
 // (Laternen-Glow war im ersten Lauf als 253-Luma-Flaeche sichtbar -> Randmaske
 // mass den Bildschirmrand statt der Decal-Silhouette).
+const savedBackground = scene.background;
 const flatMeshes = flatLayers.map((l) => l.mesh);
+const keepVisible = new Set();
+for (const m of flatMeshes) { let o = m; while (o) { keepVisible.add(o); o = o.parent; } }
 const visSaved = new Map();
 function isolate(show) {
   if (show) {
     for (const [o, v] of visSaved) o.visible = v;
     visSaved.clear();
+    scene.background = savedBackground;
     return;
   }
+  // Der Himmel ist scene.background (lights.ts:1097, nightDeep) und deckt sonst
+  // den ganzen Frame: Maske = alles. Fuer die Kanten-Metrik aus.
+  scene.background = null;
   scene.traverse((o) => {
-    if (o === scene || o.isLight) return;
-    if (flatMeshes.includes(o)) return;
+    if (o.isLight || keepVisible.has(o)) return;
     if (!visSaved.has(o)) visSaved.set(o, o.visible);
     o.visible = false;
   });
@@ -441,11 +447,12 @@ window.__probeRun = async () => {
 
   // fpsMin 640: 90 Frames mit gl.finish
   const gl = renderer.getContext();
+  const syncPx = new Uint8Array(4);
   const frameMs = [];
   for (let i = 0; i < 90; i++) {
     const t0 = performance.now();
     renderFrame();
-    gl.finish();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPx); // echter Sync-Punkt
     frameMs.push(performance.now() - t0);
   }
   const sortedMs = [...frameMs].sort((a, b) => a - b);
