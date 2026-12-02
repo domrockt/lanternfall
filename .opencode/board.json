@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35173,
+  "next": 35199,
   "cards": [
     {
       "id": 1,
@@ -57579,6 +57579,72 @@
       ],
       "created": "2026-12-02T01:04:28Z",
       "updated": "2026-12-02T02:11:15Z"
+    },
+    {
+      "id": 35193,
+      "title": "m11-assets-gegner-kontur-speckle K0: Probe + VORHER-Messung",
+      "description": "scripts/m11-gegner-kontur-probe.mjs (ein Aufruf, eine Messung, max 2 Edits): je Klasse (skeleton,banshee,cultist,harpy,golem) isolierte Lichtkanten-Texel (AD-Metrik Farbinseln Zelle 0,0 + Treppen-Metrik), Chroma der Kontur (hellster Ton), Speckle-Inseln, Alpha-BBox/Pixelzahl je Frame, Albedo-Median. VORHER-JSON nach ~/games/.evidence/m11-assets-gegner-kontur-speckle/vorher.json committen. Abnahme: Probe laeuft <10 s, JSON nennt skeleton 67 / banshee 32 / cultist 21 / harpy 11 (AD-R2 reproduziert), 0 Produktionsdateien geaendert.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T02:34:52Z",
+          "by": "build",
+          "text": "VORHER-Messung: scripts/m11-gegner-kontur-probe.mjs reproduziert AD-R2 exakt (Inseln Zelle 0,0: skeleton 67 / banshee 32 / cultist 21 / harpy 11; golem Halo 1562 Randtexel mit chroma 0,325). Beleg ~/games/.evidence/m11-assets-gegner-kontur-speckle/vorher.json. 0 Produktionsdateien geaendert."
+        }
+      ],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T02:34:52Z"
+    },
+    {
+      "id": 35194,
+      "title": "m11-assets-gegner-kontur-speckle K1: Kontur-Ton neutral + Aussenkante",
+      "description": "scripts/m11-sheet-hardalpha.mjs: Lichtkante = hellster Ton mit Chroma<0,25; Richtung ueber UL-vs-DR-Leerquadrant (Aussenkante), Innenkanten keine; Treppen durchziehen. Neue Refine-Funktion auf bereits gehaerteten Sheets, Spiegel-Vertrag Zeile3=Spiegel(Zeile1) bleibt. Abnahme: Kontur-Chroma <0,25 in allen 5 Klassen (skeleton,banshee,cultist,harpy,golem), helle Randtexel -Inseln (Treppen) sinken, 0 Alpha-Aenderung, deterministisch + idempotent.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T02:31:17Z"
+    },
+    {
+      "id": 35195,
+      "title": "m11-assets-gegner-kontur-speckle K2: Speckle-Cleanup 2x2 innen",
+      "description": "2x2-Mehrheitsfilter nur fuer voll-opake 2x2-Bloecke im Flaecheninneren (kein Randtexel, Alpha unberuehrt, kein neuer Ton). Abnahme: AD-Farbinseln Zelle 0,0 skeleton 67-><=12, banshee 32-><=8, cultist 21-><=6, harpy 11-><=5; Alpha-BBox und Pixelzahl je Frame bitgleich; Palettenzahl <=8; idempotent.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T02:31:17Z"
+    },
+    {
+      "id": 35196,
+      "title": "m11-assets-gegner-kontur-speckle K3: Atlas-Rebake + sheet/manifest",
+      "description": "Nach Merge von m11-assets-gegner-bat-spider-lesbar: node scripts/m11-atlas-ktx2-bake.mjs backt atlas-combined.{json,ktx2} aus den 5 geaenderten Sheets; FNV-Stale-Guard meldet nicht stale, ASTC live gebunden. sheet.json-Slots unveraendert, Manifest-Sheets-Zahl korrekt. Abnahme: grep-Konsistenz atlas-combined <-> Einzelatlanten = 0 Abweichungen, 0 404/JS-Fehler, kein RGBA8-Fallback (~28 MB) im Default-Pfad.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T02:31:17Z"
+    },
+    {
+      "id": 35197,
+      "title": "m11-assets-gegner-kontur-speckle K4: NACHHER-Messung + Ingame-Beleg",
+      "description": "Probe erneut (nachher.json): alle K1/K2-Grenzen; Ingame-Shots 640x360 und 1280x720, 8 Facings, 0 JS-Fehler, Draw-Calls +0. Abnahme: skeleton<=12/banshee<=8/cultist<=6/harpy<=5, golem Halo-Inseln 0, Albedo-Median +-2, BBox/Pixel +-2%, Belege unter shots/abnahme/m11-gegner-kontur-*.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T02:31:17Z"
+    },
+    {
+      "id": 35198,
+      "title": "m11-assets-gegner-kontur-speckle K5: Doku + Test-Guard + .lane-done",
+      "description": "tests/m11-gegner-kontur-speckle.test.ts (Kontur-Chroma<0,25, Islands-Grenzen, Alpha bitgleich, Idempotenz) + docs/lanes/m11-assets-gegner-kontur-speckle.md mit Vorher/Nachher-Tabelle + AD>=3,5/5 + .lane-done. Abnahme: npx tsc --noEmit, npm test, npm run build gruen; ein Commit je Karte.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T02:31:17Z",
+      "updated": "2026-12-02T02:31:17Z"
     }
   ]
 }
