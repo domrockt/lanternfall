@@ -86,6 +86,31 @@ export function grassRng(seed: number): () => number {
   };
 }
 
+// --- Tonwert-Streuung (K1, Lane m11-render3d-gras-optik-tonwert) -------------
+
+/**
+ * Helligkeits-Streuung je Instanz: AD-Befund der Vorgaenger-Lane (3,5/5) war
+ * „flaechiger gruener Teppich" — bisher lag ueber der ganzen Wiese EIN
+ * Gruenton (nur der Wind-Phasen-Jitter variierte minimal). Jedes Bueschel
+ * bekommt jetzt einen deterministischen Tonwert aus seiner Weltzelle.
+ */
+export const GRASS_TONE_MIN = 0.85;
+export const GRASS_TONE_MAX = 1.18;
+/** Dunkelster Fuss-Ton unter der Rampe (Faktor auf `uRamp[0]`): die neue,
+ *  unterste der fuenf Tonstufen (Halm-Fuss < k 0,16). */
+export const GRASS_FOOT_DARK = 0.68;
+
+/** Deterministischer Tonwert 0..1 je Instanz aus der Weltzelle (1/8 m). */
+export function grassToneAt(x: number, z: number, seed: number): number {
+  return grassHash(Math.round(x * 8), Math.round(z * 8), seed ^ 0x51ed270b) / 4294967296;
+}
+
+/** Tonwert 0..1 -> Helligkeits-Multiplikator (Grenzen sind Test-Vertrag). */
+export function grassToneScale(tone: number): number {
+  const t = Math.min(1, Math.max(0, tone));
+  return GRASS_TONE_MIN + (GRASS_TONE_MAX - GRASS_TONE_MIN) * t;
+}
+
 // --- reine Shader-/Textur-Helfer (testbar ohne WebGL) -----------------------
 
 /**
@@ -386,10 +411,12 @@ export function grassWindowCells(
 const VERT = /* glsl */ `
   uniform float uTime;
   attribute float aVariant;      // 0..3 — Halm-Varianten im Atlas
+  attribute float aTone;         // 0..1 — Tonwert-Streuung je Instanz (K1)
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vNormal;
   varying float vTint;
+  varying float vTone;
   void main() {
     // Atlas: jede Instanz sampelt ihre 16-px-Spalte (AD-R1: Varianten).
     vUv = vec2((uv.x + aVariant) * ${(1 / 4).toFixed(4)}, uv.y);
@@ -400,6 +427,7 @@ const VERT = /* glsl */ `
     float sway = sin(uTime * 1.6 + w.x * 0.9 + w.z * 0.6 + ph * 6.283) * 0.06 * uv.y;
     w.x += floor(sway * 32.0) / 32.0;
     vTint = ph;
+    vTone = aTone;
     vWorld = w.xyz;
     gl_Position = projectionMatrix * viewMatrix * w;
   }
@@ -417,6 +445,7 @@ const FRAG = /* glsl */ `
   varying vec3 vWorld;
   varying vec3 vNormal;
   varying float vTint;
+  varying float vTone;
 
   // 3 harte Toon-Stufen (Lookdev band3) — dieselbe Bandung wie der Boden.
   float band3(float x, float a, float b, float c) {
@@ -427,8 +456,17 @@ const FRAG = /* glsl */ `
     vec4 tex = texture2D(uMap, vUv);
     if (tex.a < 0.5) discard;                    // Alpha-Test, kein Blend
     float k = tex.g;                             // Halm-Höhe 0..1 (je Halm, AD-R1)
-    vec3 alb = k < 0.18 ? uRamp[0] : (k < 0.45 ? uRamp[1] : (k < 0.8 ? uRamp[2] : uRamp[3]));
-    alb *= 0.92 + 0.16 * vTint;                  // gleicher Farbton, Wert-Jitter
+    // K1 (Tonwert-Streuung): FUENF Stufen statt vier — neuer dunkler Fuss
+    // (k < 0,14) plus die vier Lookdev-Rampen mit nach oben geschobenen
+    // Bändern (AD-Befund: „zwei Stufen zu hell/kühl", nur die obersten 17 %
+    // bleiben marshLight). Das gibt der Wiese Tiefe statt Teppich.
+    vec3 alb = k < 0.14 ? uRamp[0] * ${GRASS_FOOT_DARK.toFixed(2)}
+             : (k < 0.36 ? uRamp[0]
+             : (k < 0.56 ? uRamp[1]
+             : (k < 0.83 ? uRamp[2] : uRamp[3])));
+    // K1: Helligkeit je Instanz deterministisch gestreut (Hash aus der Zelle) —
+    // benachbarte Bueschel liegen sichtbar auf verschiedenen Tonwerten.
+    alb *= mix(${GRASS_TONE_MIN.toFixed(2)}, ${GRASS_TONE_MAX.toFixed(2)}, vTone) * (0.94 + 0.12 * vTint);
 
     // AD-R1: echte Ebenen-Normale -> die drei Quads bekommen UNTERSCHIEDLICHE
     // Toon-Bänder (Tiefe statt flacher Aufkleber). Etwas nach oben gemischt,
@@ -489,6 +527,8 @@ export class GrassField {
   private lastCellKey = "";
   private readonly variants: Float32Array;
   private readonly variantAttr: THREE.InstancedBufferAttribute;
+  private readonly tones: Float32Array;
+  private readonly toneAttr: THREE.InstancedBufferAttribute;
   private lastClearX = Number.NaN;
   private lastClearZ = Number.NaN;
   /** Anzahl der Prop-Anker beim letzten Fenster-Bau — das Array waechst im
@@ -553,6 +593,10 @@ export class GrassField {
     this.variants = new Float32Array(this.maxInstances);
     this.variantAttr = new THREE.InstancedBufferAttribute(this.variants, 1);
     geometry.setAttribute("aVariant", this.variantAttr);
+    // K1: Tonwert je Instanz (deterministisch aus der Weltzelle, s. grassToneAt).
+    this.tones = new Float32Array(this.maxInstances);
+    this.toneAttr = new THREE.InstancedBufferAttribute(this.tones, 1);
+    geometry.setAttribute("aTone", this.toneAttr);
     this.mesh = new THREE.InstancedMesh(geometry, this.material, this.maxInstances);
     this.mesh.name = "grass-mesh";
     this.mesh.frustumCulled = false; // Instanzfenster folgt der Kamera
@@ -649,6 +693,7 @@ export class GrassField {
       if (Math.hypot(t.x - cameraPos.x, t.z - cameraPos.z) < GRASS_LANTERN_CLEAR_R_M) continue;
       this.pos.set(t.x, heightNearest(t.x, t.z) - 0.02, t.z);
       this.variants[n] = grassHash(Math.round(t.x * 8), Math.round(t.z * 8), this.seed) % GRASS_VARIANTS;
+      this.tones[n] = grassToneAt(t.x, t.z, this.seed);
       this.quat.setFromAxisAngle(this.axisY, t.rot);
       this.scl.set(t.scaleXZ, t.scaleY, t.scaleXZ);
       this.matrix.compose(this.pos, this.quat, this.scl);
@@ -659,6 +704,7 @@ export class GrassField {
     this.mesh.count = n;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.variantAttr.needsUpdate = true;
+    this.toneAttr.needsUpdate = true;
   }
 }
 
