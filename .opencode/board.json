@@ -59523,25 +59523,36 @@
       "id": 36056,
       "title": "m11-render3d-weltkachel-uv-4m K2 Mess-Tor: rep(1 m) <= 0,27, Luma +-3, Calls +0, Kaltstart <= +200 ms, <=24 MB",
       "description": "Probe nachher; rep(1 m) <= 0,27, Luma-Mittel +-3 vs vorher, Draw-Calls nicht erhoeht, Kaltstart <= +200 ms, Textur <= 24 MB. Nachher-Screenshot. Rei sst das Tor -> Hebel nachziehen, nicht Tor senken.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T05:46:28Z",
           "by": "build",
           "text": "backlog → doing: K2: Nachher-Messung liegt vor (rep1m -0,1191/-0,2833, Luma 5,4459, Calls 6, Kaltstart 96,8 ms, 24 MB) — Werte/Bilder in Doku + Commit."
+        },
+        {
+          "at": "2026-12-02T05:47:35Z",
+          "by": "build",
+          "text": "doing → review: Commit a6e07a029. K2-Tor PASS: rep(1 m) -0,1191/-0,2833, Luma Delta -0,0044, Calls 6->6, Kaltstart 96,8 ms, 24,0 MB, Mesa, 0 Fehler."
         }
       ],
       "created": "2026-12-02T05:35:09Z",
-      "updated": "2026-12-02T05:46:28Z"
+      "updated": "2026-12-02T05:47:35Z"
     },
     {
       "id": 36057,
       "title": "m11-render3d-weltkachel-uv-4m K3 Test: Shader-Periode 4 m, Varianten deterministisch, Pack 1024x1024/6 Layer",
       "description": "tests/m11-render3d-weltkachel-uv4m.test.ts pinnt (a) Kachel-UV mit 4-m-Periode, (b) Variantenwahl deterministisch aus Weltkoordinaten, (c) Pack 1024^2 x 6 Layer. Kein GPU-Zwang. Abnahme: Test gruen.",
-      "column": "backlog",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T05:47:35Z",
+          "by": "build",
+          "text": "backlog → doing: K3: tests/m11-render3d-weltkachel-uv4m.test.ts — Shader-Periode 4 m, Varianten-Adressierung deterministisch, Pack 1024^2 x 6 Layer."
+        }
+      ],
       "created": "2026-12-02T05:35:09Z",
-      "updated": "2026-12-02T05:35:09Z"
+      "updated": "2026-12-02T05:47:35Z"
     },
     {
       "id": 36058,

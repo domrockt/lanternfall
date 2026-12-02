@@ -184,4 +184,29 @@ Luma ±0,004).
 
 Alle Gates G1–G5 sind **PASS**; G6/G7 folgen in K3/K4.
 
+---
+
+## K3 TEST — `tests/m11-render3d-weltkachel-uv4m.test.ts` (9/9 grün)
+
+Kein GPU-Zwang: der Test pinnt den Source-/Datenvertrag des exportierten
+`GROUND_UV_GLSL` bzw. der Kachelsatz-Exporte.
+
+| Gruppe | Fälle | Pin |
+|---|---|---|
+| (a) Shader-Periode | 5 | `floor(uvW / 4.0)`, `uvW * 0.1250 + variantOff`, 512 px/4 m = 128 Texel/m, **kein** `vec2 uv = abs(nFace.y)…`, kein `rand`/`uTime`, 6 Sampler / 6 `texture2D(uT0..5, uv)`, Block in `TERRAIN_FRAG_SRC` eingesetzt |
+| (b) Varianten-Adressierung | 3 | gleiche 4-m-Zelle → gleiche Variante (10 Wiederholungen), Indizes 0…3 über 41×41 Zellen, alle 4 Varianten erreichbar, Nachbarzelle teils gleich/teils anders (kein Schachbrett, keine Einfarbe) |
+| (c) Pack | 1 | `makeGroundTiles4mPacked()` = 6 × 1024² × 4 B = **24,0 MB**, `GROUND_TILE4M_PX*2 = 1024`, 4 Varianten, 6 Layer |
+
+Der Hash wird in TS mit **denselben Konstanten** nachgerechnet, die der GLSL-Block
+enthält (`127.1, 311.7`, `43758.5453`, `3.999`); die Testfälle (a) pinnen diese
+Literale zusätzlich direkt im Shader-String. Ändert jemand die Adressierung,
+wird der Test rot, ohne dass eine GPU nötig ist.
+
+```
+npx vitest run tests/m11-render3d-weltkachel-uv4m.test.ts
+Test Files  1 passed (1)
+     Tests  9 passed (9)
+```
+
+
 
