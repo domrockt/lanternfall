@@ -137,3 +137,30 @@ M11-gate der Spiel-Standard (`?r=three`).
 
 ---
 
+## K4 — AD-Abnahme + Kontaktbogen (#34790)
+
+**Kontaktbogen:** `shots/abnahme/m11-grasebene-vergleich.png` (oben VORHER,
+unten NACHHER, 3 Posen, Spiel-Kamera, 1280×720, Mesa Intel iGPU).
+
+**art-director-Urteil: PASS 3,5/5** (Gate ≥ 3,5), Skill `scene-review-vs-target`,
+Zielbild Lookdev-Stufe 5/6:
+
+> Nachtmoor … VORHER praktisch kahl, NACHHER ~12 % grüne Halmbüschel über die
+> ganze Lichtung verteilt. Das Gras ist hell-sattgrün … im 4x-Crop stehen kühle
+> grüne Blätter mitten in der orangen Lichtfläche. … Die Verdrahtung ist sauber
+> belegt … und das Bild ist unmissverständlich besser als VORHER. Note 4 nicht,
+> weil das Gras gegenüber dem abgenommenen Lookdev (stage5/6: kleines,
+> dunkel-olives Moospolster, warm getönt im Pool) deutlich größer (~0,6–0,7 m
+> statt ~0,4 m) und zwei Stufen heller ist und im Laternenlicht nicht warm wird.
+> Bekannter Rest, hier NICHT gefixt: 1-px-Ink-/Cyan-Kontur aus `post.ts` um
+> jeden Halm → Karte #34688.
+
+**ok:** Verdrahtung main.ts, +1 Draw-Call, Perf, A/B-Hook, deterministische
+Platzierung. **Nicht blockierend (Folgekarte):** Gras-Tonwert (Rampe
+`marsh`/`marshLight` senken), Halmhöhe ~0,5 → ~0,35 m, stärkere warme
+Lichtantwort im Pool, Aussparungsradius an den ~7 m breiten Lichtkern.
+`grass.ts`-Tuning war in dieser Lane ausdrücklich tabu (nur Verdrahtung) →
+Backlog-Karte #34792.
+
+---
+

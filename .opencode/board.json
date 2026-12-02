@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34792,
+  "next": 34793,
   "cards": [
     {
       "id": 1,
@@ -56162,47 +56162,75 @@
       "id": 34786,
       "title": "m11-render3d-grasebene-einbau K0: Probe-Kopie + VORHER-Messung (Default-Pfad)",
       "description": "scripts/m11-grasebene-einbau-probe.mjs aus Vorlane kopieren (3 Posen, 1280x720, Spiel-Kamera game, ECHTER Default-Pfad ohne Probe-Route, optional --nograss -> ?dbg=nograss). VORHER-Messung als JSON nach ~/games/.evidence/m11-render3d-grasebene-einbau/ + lookmetrics. Muss Vorlane-Werte reproduzieren (green_pct 1,5/2,1/3,2). AK: JSON+PNGs vorhanden, Renderer Mesa Intel (kein SwiftShader), 0 JS-Fehler, Probe eingefroren (max 2 Edits). Zeitbox 20 min.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T00:09:59Z",
           "by": "build",
           "text": "todo → doing: K0 gestartet: Probe-Kopie + VORHER-Messung"
+        },
+        {
+          "at": "2026-12-02T00:14:21Z",
+          "by": "build",
+          "text": "doing → done: K0 belegt: green 1,5/2,1/3,2 = Vorlane exakt, 34-35 Calls, kein grass-mesh, 0 JS-Fehler, Mesa Intel. Commit 287abf800"
         }
       ],
       "created": "2026-12-02T00:09:55Z",
-      "updated": "2026-12-02T00:09:59Z"
+      "updated": "2026-12-02T00:14:21Z"
     },
     {
       "id": 34787,
       "title": "m11-render3d-grasebene-einbau K1: Einbau der Gras-Ebene in main.ts + ?dbg=nograss",
       "description": "createGrassField({props: props.status.samples}) nach Props-Aufbau (scene.add(props.group) ~main.ts:1258) konstruieren, scene.add(grass.group); Debug-Flag ?dbg=nograss im nodetails-Block; Frame-Update grass.update(camera.position, tSec, lamp) neben details.update, lamp EINMAL vor dem Frame-Block alloziert (kein Literal je Frame). grass.ts nur bei belegter API-Luecke anfassen. AK: npx tsc --noEmit rc=0, build+Test gruen, 0 JS-Fehler im Spiel, Gras im Default-Pfad sichtbar (Screenshot).",
-      "column": "todo",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:14:21Z",
+          "by": "build",
+          "text": "todo → review: K1 Einbau: 4 Wiring-Tests, build+6177 Tests gruen, Default-Pfad 3752 Instanzen sichtbar, +1 Draw-Call, 0 JS-Fehler. Commit ae67cc251"
+        },
+        {
+          "at": "2026-12-02T00:21:48Z",
+          "by": "build",
+          "text": "review → done: K1 PASS: build+6177 Tests gruen, 4 Wiring-Tests, Default-Pfad zeigt 3752+ Instanzen, +1 Draw-Call, 0 JS-Fehler (Commit ae67cc251)"
+        }
+      ],
       "created": "2026-12-02T00:09:55Z",
-      "updated": "2026-12-02T00:09:55Z"
+      "updated": "2026-12-02T00:21:48Z"
     },
     {
       "id": 34788,
       "title": "m11-render3d-grasebene-einbau K2: NACHHER-Messung 3 Posen + ?dbg=nograss-Gegenprobe",
       "description": "Gleiche Probe/3 Posen wie K0 mit Einbau. Tore: green_pct Anker-Pose >= Vorher+3 pp und Mittel >= 6%; edge_pct >= 4,5%; luma_mean 30-48; value_steps >= 4; ?dbg=nograss Bilddifferenz <= 0,5% der Pixel gegen K0. AK: JSON+PNGs als Beleg, Tore belegt PASS/FAIL mit Zahlen.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:14:21Z",
+          "by": "build",
+          "text": "todo → doing: K2: Nachher-Messung + nograss-Gegenprobe"
+        }
+      ],
       "created": "2026-12-02T00:09:55Z",
-      "updated": "2026-12-02T00:09:55Z"
+      "updated": "2026-12-02T00:14:21Z"
     },
     {
       "id": 34789,
       "title": "m11-render3d-grasebene-einbau K3: Perf Draw-Calls + fpsMin unter flock",
       "description": "Draw-Calls/Frame aus Debug-Zeile/Probe: +1 erwartet, mehr = Befund begruenden. fpsMin 640x360 Vorher/Nachher im SELBEN Lauf unter flock /home/ai/games/.lf-perf.lock, Renderer-String mitschreiben (SwiftShader ungueltig). Tor: fpsMin hoechstens 2 unter Vorher. AK: Beleg JSON + Zahlen in Lane-Doku.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:21:48Z",
+          "by": "build",
+          "text": "todo → doing: K3: fpsMin 640x360 A/B unter flock"
+        }
+      ],
       "created": "2026-12-02T00:09:55Z",
-      "updated": "2026-12-02T00:09:55Z"
+      "updated": "2026-12-02T00:21:48Z"
     },
     {
       "id": 34790,
@@ -56223,6 +56251,16 @@
       "notes": [],
       "created": "2026-12-02T00:09:55Z",
       "updated": "2026-12-02T00:09:55Z"
+    },
+    {
+      "id": 34792,
+      "title": "m11-render3d-grasebene-einbau Folge: Gras-Tonwert/Halmhoehe + warme Lichtantwort (AD 3,5/5)",
+      "description": "Aus AD-Urteil K4 (PASS 3,5/5, Gate 3,5) der Lane m11-render3d-grasebene-einbau: Gras ist gegen Lookdev stage5/6 zu gross (~0,6-0,7 m statt ~0,4 m) und zwei Stufen zu hell/kuehl; im Laternenpool wird es nicht warm. Hebel in src/render3d/grass.ts: Rampe marsh/marshLight-Anteil senken (Grundton mossDark/mossNight), Bueschelhoehe GRASS_QUAD_M/scale ~0,5 -> ~0,35, Laternen-Mult im Pool staerker (warme Lichtantwort), GRASS_LANTERN_CLEAR_R_M an den ~7 m breiten Lichtkern. NICHT blockierend fuer die Einbau-Lane. Abnahme: 4x-Crop + green_pct/edge_pct in derselben Probe wie Lane-Doku, art-director >= 4/5 gegen stage5; 1-px-Ink-Kontur bleibt #34688 (post.ts).",
+      "column": "backlog",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-02T00:33:11Z",
+      "updated": "2026-12-02T00:33:11Z"
     }
   ]
 }
