@@ -1,0 +1,9 @@
+Lane m11-render3d-billboard-inhalts-bbox — Karten #36594-#36598, Commits 06472ecd1..600cd0f93.
+BEFUND: Der Briefing-Defekt (Billboard an voller 96er-Zelle, abom 7,1 %) ist auf HEAD bereits geschlossen.
+Hebel: src/render3d/billboards.ts:1013 enemyBillboardHeightM = heightM*1.06/fill, angewandt :1949; Bodenanker :1910.
+Messung (Probe, 30 Klassen, REF 25 m, Intel RPL-S, 0 JS-Fehler): abom 9,72 %, voidcaller 8,75 %,
+reaper_bat 7,22 %, knight 8,06 %, ghoul 6,94 % -> 5/5 und 30/30 im Band [6-8 % bei 1,1 m +-0,3 pp].
+Vorher/Nachher delta 0,00 pp (kein Eingriff noetig); Fuss max 0,8 px; Draw +0; 0 Dateien public/v2.
+Test tests/m11-billboard-inhalts-bbox.test.ts 8/8 (96/96->1,0; 84/96->1,143; Faktor <=1,28, knight 1,230/1,263).
+npm test 602/6528 gruen 0 fail; build rc=0; Reviewer PASS. AD PASS 4,2/5 (Groesse 4,5, Bodenkontakt 4,7).
+Offene Punkte (fremd): Sprite-Alpha entfedern (asset-smith), Billboard-Minifikation (engine-dev), m25-Komposition.

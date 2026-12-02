@@ -231,3 +231,25 @@ Explizite Aussagen des AD:
    andere Karte (Sicht/FX), nicht Größen-Lane.
 4. **centipede** `quadPct 18,34 %` bei 2,08 % Silhouette (unsichtbare
    Transparenzfläche ~132 px hoch) — mobiler Overdraw-Kandidat, nur gemeldet.
+
+## Abnahme-Übersicht
+
+| Kriterium | Ergebnis | Beleg |
+|---|---|---|
+| Vertragstest `m11-billboard-inhalts-bbox.test.ts` | 8/8 grün | `npx vitest run tests/m11-billboard-inhalts-bbox.test.ts` |
+| `npm test` | 602 Dateien / 6528 grün, 1 skipped, 0 fail | `~/tmp/…/k3-test.log` |
+| `npm run build` | rc=0 | `~/tmp/…/k3-build.log` |
+| Probe-JSON vorher/nachher, 5 Typen | 5/5 im Band, Δ 0,00 pp | `~/games/.evidence/…/vorher.json`, `nachher.json` |
+| Bodendelta | ≤ 0,8 px gemessen; Formel 0 m | `nachher.json` `feetOffPx`, K1-Test |
+| Draw-Calls | +0 (kein Produktionscode geändert) | `git diff eb8e60a69..HEAD -- src/` leer |
+| Instanzzahl | unverändert (30 Klassen / 480 Instanzen) | beide Probe-Läufe |
+| `public/v2/**` / Rezepte | 0 Änderungen | `git diff --name-only eb8e60a69..HEAD` |
+| art-director-Note | **4,2 / 5 PASS** (Gate 4,0) | K4-Abschnitt |
+| Reviewer | **PASS** (1 Doku-Rechnung korrigiert) | Commit `0337dfd41` |
+| `.lane-done` | gesetzt | Worktree-Wurzel |
+
+**Fazit:** Der im Briefing vermutete Defekt existiert auf diesem HEAD nicht
+mehr; der Inhalts-BBox-Hebel (`src/render3d/billboards.ts:1013`, angewandt in
+`:1949`) wurde durch die Merges am 01.12. 03:04–08:15 aktiv. Die Lane hat das
+unabhängig nachgewiesen, den Vertrag als Test gepinnt und die Sicht mit
+AD 4,2/5 abgenommen — **ohne** Produktionsänderung und ohne Re-Forge.
