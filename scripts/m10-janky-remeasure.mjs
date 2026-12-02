@@ -23,6 +23,7 @@
 //        [--minutes 10] [--secs 10] [--target 300] [--smoke]
 //
 // Nur Messung: keine Aenderungen an src/** oder tests/**.
+import { parseGfxinfo } from "./lf-device-gfxinfo.mjs";
 const BRIDGE = "http://172.17.0.1:5181";
 const CDP = "http://172.17.0.1:9333";
 const TELEMETRY = "http://10.10.50.185:5180/latest";
@@ -63,22 +64,13 @@ const deviceStatus = async () => {
   }
 };
 
+// gfxinfo-Parsing ausgelagert in scripts/lf-device-gfxinfo.mjs (Lane
+// m10-gfxinfo-parser-lib): identische Regexes zur bisherigen inline-Funktion,
+// Gegenprobe gegen archivierten Raw-Auszug (K1, siehe docs/lanes/m10-gfxinfo-parser-lib.md).
 const gfxinfo = async () => {
   const r = await bridgeFetch("/gfxinfo");
   const t = await r.text();
-  const num = (re) => {
-    const m = t.match(re);
-    return m ? Number(m[1]) : null;
-  };
-  return {
-    totalFrames: num(/Total frames rendered: (\d+)/),
-    jankyFrames: num(/Janky frames: (\d+)/),
-    p50: num(/50th percentile: (\d+)ms/),
-    p90: num(/90th percentile: (\d+)ms/),
-    p95: num(/95th percentile: (\d+)ms/),
-    p99: num(/99th percentile: (\d+)ms/),
-    raw: t.split("HISTOGRAM")[0],
-  };
+  return parseGfxinfo(t);
 };
 
 // --- CDP-Verbindung (WebView kann unter Volllast sterben -> Recovery) --------
