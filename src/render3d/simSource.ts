@@ -284,6 +284,13 @@ const THORN_STORM_PIERCE = 999;
 // Stop verhindert Sim-Schritte (main.ts ueberspringt `advance`), er skaliert
 // kein dt und bündelt keine Substeps — die Tickfolge bleibt bitgleich.
 
+let defaultHitStopEnabled = true;
+
+/** Entry-Default fuer kuenftige Quellen (?hitstop=0 setzt ihn VOR dem Bau). */
+export function setHitStopDefault(enabled: boolean): void {
+  defaultHitStopEnabled = enabled;
+}
+
 /** Dauer eines Impact-Stops (Boss/Elite/Evo-Einschlag): 60 ms. */
 export const HITSTOP_MS = 60;
 /** Kappung wie v1 (MAX_HITSTOP_SECONDS = 0,12 s). */
@@ -978,8 +985,10 @@ export class SimBindSource implements SimSource {
   constructor(seed = SIM_BIND_SEED, opts?: { combat?: boolean | BindCombatMode; hitStop?: boolean }) {
     this.seed = seed;
     this.rng = new SeededRng(seed);
-    // K1 (m11-render3d-hitstop-lokal): Default AN; Entry uebergibt ?hitstop=0.
-    this.hitStopEnabled = opts?.hitStop !== false;
+    // K1 (m11-render3d-hitstop-lokal): Default AN; Entry setzt bei ?hitstop=0
+    // den Modul-Default VOR dem Bau (setHitStopDefault), Tests/Proben koennen
+    // die Option explizit uebergeben.
+    this.hitStopEnabled = opts?.hitStop ?? defaultHitStopEnabled;
     // K2a: Modus-Auflösung. `true` == "bot", `false`/kein globaler Modus == aus;
     // ohne Opts gilt der globale Schalter (`enableBindCombat`, Default aus).
     const requested = opts?.combat;
@@ -1169,6 +1178,11 @@ export class SimBindSource implements SimSource {
    * Akkumulator). Frame-raten-unabhängig: gleiche dt-Summe → gleiche Ticks.
    */
   advance(dtSeconds: number): void {
+    // K2 (m11-render3d-hitstop-lokal): waehrend die Stop-Uhr laeuft, spielt die
+    // Quelle KEINE Ticks und sammelt auch kein dt an — die Sim-Zeit ist danach
+    // um die Freeze-Zeit versetzt, die Tickfolge bleibt identisch. Der
+    // rAF-Loop ruft advance unveraendert weiter auf (kein sleep/Blockieren).
+    if (this.hitStopEnabled && this.hitStopClock.activeMs(performance.now()) > 0) return;
     const ticks = this.clock.advance(dtSeconds);
     for (let t = 0; t < ticks; t++) {
       // Alpha-Vertrag (Review Befund 4): nur der LETZTE Tick des Frames hat

@@ -21,7 +21,7 @@
  */
 import * as THREE from "three";
 import { debugCreateMockSource, type SimSource } from "./mockSim";
-import { createSimBindSource, enableBindCombat, SimBindSource } from "./simSource";
+import { createSimBindSource, enableBindCombat, setHitStopDefault, SimBindSource } from "./simSource";
 import { FxLayer } from "./fx";
 // Lane m11-render3d-weapon-vfx-live K2: gemalte Schuss-/Signatur-Sprites am
 // ECHTEN Waffenfeuer der Bind-Quelle (plan-getriebener Vertrag, fx.ts-Kopf).
@@ -1764,13 +1764,10 @@ export function createRenderer(options: RendererOptions = {}): void {
     }
     // Quelle weiterspielen (K2): bei Injektion gehört der Spieler der Quelle
     // (echter Sim-Takt), der Mock-Fallback behält die Sicht-Hooks.
-    // K1/K2 (m11-render3d-hitstop-lokal): lokaler Impact-Stop. Solange die
-    // Stop-Uhr laeuft, werden KEINE Sim-Schritte gespielt (Render, Kamera,
-    // HUD und Partikel-Alterung laufen mit dt weiter); danach ist die Sim-Zeit
-    // um die Freeze-Zeit versetzt, die Tickfolge/-zahl bleibt identisch —
-    // bewusst kein dt-Skalieren und kein Substep-Bündeln (Determinismus).
-    const hitStopMs = bindSource ? bindSource.consumeHitStop(now) : 0;
-    if (!levelupPaused && hitStopMs <= 0) source.advance(dt);
+    // K2 (m11-render3d-hitstop-lokal): Den lokalen Impact-Stop kapselt die
+    // Quelle selbst (SimBindSource.advance spielt bei aktiver Stop-Uhr keine
+    // Ticks, kein dt-Nachholen) — Render/Kamera/HUD/Partikel laufen weiter.
+    if (!levelupPaused) source.advance(dt);
     if (injected) {
       // Spielerposition/-richtung kommt aus der Sim — nichts überschreiben.
     } else if (walk) {
@@ -2497,6 +2494,8 @@ if (typeof window !== "undefined") {
   // K2 (m11-render3d-hitstop-lokal): Default AN; ?hitstop=0 schaltet den
   // Trigger-Hook samt Stop-Uhr restlos ab (A/B und Tests).
   const hitStopEnabled = q.get("hitstop") !== "0";
+  // Vor dem Quellen-Bau setzen (createSimBindSource() bleibt unveraendert).
+  setHitStopDefault(hitStopEnabled);
   if (propProbe) {
     bootMoorQueenPropProbe();
   } else if (propProbeBellGolem) {
@@ -2512,6 +2511,6 @@ if (typeof window !== "undefined") {
     // one-shottete Tier-0 und ließ kaum Gegner ins Bild (K1-Probe).
     // Ausdrückliche Bot-Anforderung bleibt bitgleich: ?combat=bot. Aus: ?combat=0.
     if (simBind && q.get("combat") !== "0") enableBindCombat(q.get("combat") === "bot" ? "bot" : "player");
-    createRenderer(simBind ? { simSource: createSimBindSource(undefined, { hitStop: hitStopEnabled }) } : {});
+    createRenderer(simBind ? { simSource: createSimBindSource() } : {});
   }
 }
