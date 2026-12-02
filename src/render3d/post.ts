@@ -597,8 +597,7 @@ function resolveDofEnabled(): boolean {
 // (Kern-p95 216,9 / Deckelfläche ~0,6-0,7 im K1-Bild).
 export const REWARD_BAND = {
   /** UV-Radius = radiusScale × halbe projizierte Truhenhöhe. */
-  radiusScale: 1.15,
-  /** Weicher Rand: äusserer Anteil des Radius, in dem die Maske ausläuft. */
+  radiusScale: 1.15,  /** Weicher Rand: äusserer Anteil des Radius, in dem die Maske ausläuft. */
   softEdge: 0.35,
   /** Kontrast-Pivot (Grade-Mitte) und -Faktor im Band. */
   pivot: 0.5,
@@ -627,6 +626,60 @@ export const REWARD_BAND = {
   /** Screen-Marge: Truhe bis 25 % ausserhalb des Bildes wirkt noch (Glow-Rand). */
   screenMargin: 0.25,
 } as const;
+
+// ---------------------------------------------------------------------------
+// Weisspunkt-Schulter (Lane m11-render3d-post-truhen-kern-rest K1)
+// ---------------------------------------------------------------------------
+// Befund K0 (Belege ~/games/.evidence/m11-render3d-post-truhen-kern-rest/,
+// Probe scripts/m11-post-truhen-kern-probe.mjs, Renderer Mesa Intel RPL-S):
+// der Truhen-Kern liegt live auf dem Exposure-Deckel (255 × 0,85 = 216,9; im
+// selben Frame gemessen 214,5), die Referenz ohne Post zeigt denselben Pixel
+// bei 224,6-255. `?bloom=0`, `?lut=1` und `?encode=pow` ändern den Kern-Max
+// nicht; `?daynight=1799` (Exposure 1,20) hebt ihn an ⇒ die kappende Stufe ist
+// die Exposure-Multiplikation (post.ts:1213-1215), nicht Bloom/DoF/Encode.
+//
+// Hebel: EINZIG die Kanal-Verstaerkung im obersten Luma-Band (Schulter). Das
+// Gate startet bei lo (Truhen-Deckel/Flaeche liegt bei 0,6-0,78 und bleibt
+// damit bitgleich, Gate = 0) und ist ab hi voll; die Verstaerkung nimmt die
+// Exposure-Kompression dort zurueck (1/0,82 ≈ 1,22) und klemmt kanalweise auf
+// 1,0 = Weisspunkt. Mitten/Schatten: Term = 0 ⇒ bitgleich. Kein neues
+// Render-Target, keine Bloom-/DoF-/Grade-Aenderung.
+//
+// Werte EINMAL hergeleitet (kein Werteloop, K0-Zahlen): Kern live 0,841 Luma
+// (214,5) → mit Gate lo 0,78 / hi 0,86 ist w(0,841) = 0,86 ⇒ ×1,19 ⇒ 1,0
+// (Weisspunkt); 0,80 (204) → ×1,03 (bleibt); 0,72 (184, Truhen-Korpus) →
+// Gate 0 ⇒ unveraendert. Die fruehere Reward-Band-Loesung hob mit Pivot-Gain
+// die GANZE Truhenflaeche (AD-R1: „weich/flaechig"); diese Schulter trifft
+// nur das oberste Band.
+export const HIGHLIGHT_WHITE = {
+  /** Gate-Start (Luma, post-Split-Toning): darunter bitgleich. */
+  lo: 0.78,
+  /** Gate voll (Luma). */
+  hi: 0.86,
+  /** Kanal-Verstaerkung im vollen Gate (≈ 1 / NIGHT_EXPOSURE 0,85). */
+  gain: 1.22,
+} as const;
+
+/**
+ * TS-Spiegel der Weisspunkt-Schulter (GLSL-Block unten, gepinnt in
+ * tests/render3d-post-truhen-kern.test.ts). Kanal-Verstaerkung nur im obersten
+ * Luma-Band, kanalweise auf 1,0 geklemmt. Unterhalb `lo` ist das Ergebnis
+ * bitgleich zur Eingabe (Gate = 0).
+ */
+export function highlightWhite(
+  rgb: readonly [number, number, number],
+): [number, number, number] {
+  const l = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+  const t = Math.min(1, Math.max(0, (l - HIGHLIGHT_WHITE.lo) / (HIGHLIGHT_WHITE.hi - HIGHLIGHT_WHITE.lo)));
+  const w = t * t * (3 - 2 * t);
+  if (w <= 0) return [rgb[0], rgb[1], rgb[2]];
+  const g = 1 + (HIGHLIGHT_WHITE.gain - 1) * w;
+  return [
+    Math.min(1, rgb[0] * g),
+    Math.min(1, rgb[1] * g),
+    Math.min(1, rgb[2] * g),
+  ];
+}
 
 /**
  * Maske des Reward-Bands an einem UV-Abstand (0..1, px-runder Abstand in
@@ -1241,6 +1294,16 @@ ${ENCODE_GLSL}
   float stWarmK = smoothstep(0.50, 0.78, stLuma) * uSplit.y * (1.0 - lfPzGate);
   color *= mix(vec3(1.0), uSplitShadow, stShadowK);
   color *= mix(vec3(1.0), uSplitWarm, stWarmK);
+
+  // Weisspunkt-Schulter (K1 dieser Lane, Konstanten-Kommentar bei
+  // HIGHLIGHT_WHITE): die Exposure-Stufe komprimiert ALLE Lichter auf
+  // 255 × uExposure; im obersten Luma-Band wird die Kompression zurueckgenommen
+  // (Kanal-Gain, kanalweise 1,0 geklemmt = Weisspunkt). Unterhalb lo ist das
+  // Gate 0 ⇒ Mitten/Schatten bitgleich; Decke/Flaeche der Truhe (0,6-0,78)
+  // unveraendert, nur der emissive Kern erreicht 255.
+  float wpL = dot(color, vec3(0.299, 0.587, 0.114));
+  float wpW = smoothstep(${HIGHLIGHT_WHITE.lo.toFixed(2)}, ${HIGHLIGHT_WHITE.hi.toFixed(2)}, wpL);
+  color = mix(color, min(color * ${HIGHLIGHT_WHITE.gain.toFixed(2)}, vec3(1.0)), wpW);
 
   // Chroma-Floor dim-additiver Glows (Lane m11-render3d-post-dim-glow K2,
   // Konstanten-/Befund-Kommentar oben): nach ALLEN Desaturierungstermen
