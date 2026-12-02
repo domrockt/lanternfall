@@ -14,7 +14,7 @@ import { RUINS_SET } from "../../assets/world/ruins-set";
 // Lane m11-render3d-wisp-ruinen-anker K2 (#23724): lesender Konsum des props.ts-
 // Exports (Anker-Quelle „sichtbare Ruinen“) — propsGltf.ts bleibt DRAUSSEN.
 import { placeProps, ruinLandmarks, type RuinAnchor } from "../worldgen/props";
-import { makeSpriteAtlas, SPRITE_CELL, SPRITE_COUNT, SPRITE_GLOW, SPRITE_REED } from "../worldgen/preview/textures";
+import { makeSpriteAtlas, SPRITE_COUNT, SPRITE_GLOW, SPRITE_REED } from "../worldgen/preview/textures";
 import {
   FIELD,
   LANTERN_GROUND_RADIUS_M,
@@ -597,15 +597,8 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
     // — identische Sprites lesen dann nicht mehr als Reihe gleicher Marker.
     // Alles aus hashR(Weltposition, neue Salze), also gleicher Seed ⇒ gleiches
     // Bild; der upright-Pfad (Halme/Schilf/Pilzlicht) bleibt unangetastet.
-    let w = wM;
-    let h = hM;
-    if (!upright) {
-      const squash = 0.84 + 0.3 * hashR(d.x | 0, d.y | 0, 9171);
-      const stretch = 0.92 + 0.16 * hashR(d.y | 0, d.x | 0, 9172);
-      const mirror = hashR((d.x * 7) | 0, (d.y * 13) | 0, 9173) < 0.5 ? -1 : 1;
-      w = wM * squash * mirror;
-      h = hM * stretch;
-    }
+    const w = wM;
+    const h = hM;
     // Schilf steht auf der Wasserlinie (Seegrund läge zu tief).
     const hgt = d.sprite === SPRITE_REED ? -0.06 : heightNearest(d.x, d.y);
     data[p++] = d.x;
@@ -746,11 +739,13 @@ export function decalMoonAmount(flat: boolean, moonDir: readonly [number, number
  *  Nur flache Stempel (uFlat) und nur im Nahband (< 14 m): aufrechte Halme,
  *  Schilf, Pilzlicht (Sprite 6) und die Ferne bleiben bitgleich. */
 /* Die Werte sind LINEAR-Multiplikatoren auf die fertige Farbe; im Display-Luma
-   (v^(1/2,2), wie Post) entsprechen sie 0,58 bzw. 0,72 — also beide ZWISCHEN
-   Decal-Ton und Grund, nie Vollton und nie Grund (sonst bleibt die Kante
-   "binaer"). Herleitung: 0,58^2,2 = 0,30 | 0,72^2,2 = 0,475. */
-export const DECAL_SEAM_TONE_A = 0.3;
-export const DECAL_SEAM_TONE_B = 0.475;
+   (v^(1/2,2), wie Post) entsprechen sie 0,76 bzw. 0,72 — beide ZWISCHEN
+   Decal-Ton und Grund und bewusst nah am Vollton: eine starke Daempfung
+   (0,30/0,475 = Display 0,58/0,72) machte duenne Decals (Riss/Rinne) zu
+   schwarzen Platten und die Kante zum harten Strich (im Kontaktbogen
+   sichtbar). Herleitung: 0,475^2,2 = 0,19 | 0,55^2,2 = 0,27. */
+export const DECAL_SEAM_TONE_A = 0.475;
+export const DECAL_SEAM_TONE_B = 0.55;
 /** Alpha-Schwelle: jedes Fragment mit Teil-Deckung (< 0,98) ist Saum. Bei
  *  Vergroesserung ist das der markierte 1-Texel-Ring, bei Verkleinerung das
  *  mip-gefilterte Silhouettenband (1-2 px). */
@@ -761,9 +756,10 @@ export const DECAL_SEAM_FADE_FROM_M = 9;
 export const DECAL_SEAM_FADE_TO_M = 14;
 
 /** Reiner JS-Spiegel des GLSL-Rands (Test-Pin, gleiche Stufen wie im Shader):
- *  ein Texel ist Rand-Texel, wenn mindestens ein 4-Nachbar-Alpha < 0,5 ist. */
-export function decalSeamEdge(neighborAlphas: readonly number[]): boolean {
-  return neighborAlphas.some((a) => a < 0.5);
+ *  ein Fragment ist Rand, wenn es selbst deckend ist und mindestens ein
+ *  4-Nachbar im Screen-Raum (fwidth-Schritt) Alpha < 0,5 hat. */
+export function decalSeamEdge(ownAlpha: number, neighborAlphas: readonly number[]): boolean {
+  return ownAlpha >= 0.5 && neighborAlphas.some((a) => a < 0.5);
 }
 
 /** Reiner JS-Spiegel der Saum-Maske: Fragment mit Teil-Deckung (< 0,98). */
@@ -782,48 +778,6 @@ export function decalSeamTone(px: number, py: number): number {
 export function decalSeamNearBand(distM: number): number {
   const t = Math.min(1, Math.max(0, (distM - DECAL_SEAM_FADE_FROM_M) / (DECAL_SEAM_FADE_TO_M - DECAL_SEAM_FADE_FROM_M)));
   return 1 - t * t * (3 - 2 * t);
-}
-
-/**
- * Markiert die Rand-Texel aller Sprite-Zellen im Atlas-Alpha (K1): Alpha 0
- * bleibt 0 (ausgeschnitten), deckendes Alpha wird 128 an Texeln mit mindestens
- * einem leeren 4-Nachbarn INNERHALB der Zelle (Zellrand zaehlt als Rand).
- * Zwei Passes ueber einen Snapshot — nichts kaskadiert. Rein deterministisch
- * (Bildoperation ohne Zufall), laeuft EINMAL beim Bau der Detail-Ebene; im
- * Fragment kostet der Saum dadurch keinen zusaetzlichen Texturtap.
- * Rueckgabe: Anzahl markierter Texel (Probe/Test).
- */
-export function markDecalSeamAlpha(
-  data: Uint8Array,
-  width: number,
-  cellW: number,
-  cellH: number,
-  sprites: readonly number[],
-): number {
-  const src = Uint8Array.from(data);
-  let marked = 0;
-  for (const s of sprites) {
-    const ox = s * cellW;
-    for (let y = 0; y < cellH; y++) {
-      for (let x = 0; x < cellW; x++) {
-        const o = (y * width + ox + x) * 4 + 3;
-        if (src[o] < 128) continue;
-        let edge = x === 0 || x === cellW - 1 || y === 0 || y === cellH - 1;
-        if (!edge) {
-          edge =
-            src[(y * width + ox + x - 1) * 4 + 3] < 128 ||
-            src[(y * width + ox + x + 1) * 4 + 3] < 128 ||
-            src[((y - 1) * width + ox + x) * 4 + 3] < 128 ||
-            src[((y + 1) * width + ox + x) * 4 + 3] < 128;
-        }
-        if (edge) {
-          data[o] = 128;
-          marked++;
-        }
-      }
-    }
-  }
-  return marked;
 }
 
 export const DETAIL_FRAG = /* glsl */ `
@@ -885,26 +839,38 @@ void main() {
   vec3 moonTerm = vec3(${MOON_GROUND_TINT.map((v) => v.toFixed(2)).join(", ")})
     * (${DECAL_MOON_AMBIENT.toFixed(3)} + ${DECAL_MOON_DIFFUSE.toFixed(3)} * moonD)
     * upShare * lampMask * (1.0 - fog) * brightTaper * (1.0 - isMush);
-  // K1 dieser Lane: 1-Texel-Kantensaum als geordnete 2-Stufen-Dither.
-  // Rand-Texel tragen im Atlas-Alpha 128 (markDecalSeamAlpha, einmal beim Bau)
-  // — kein zusaetzlicher Texturtap im Fragment. Stufe = Paritaet der
-  // Sprite-Texelindizes (uv-fix, zeitunabhaengig, deterministisch). Gedithert
+  // K1 dieser Lane: 1-px-Kantensaum als geordnete 2-Stufen-Dither. Gedithert
   // wird die FERTIGE Farbe (nach Mond-Term), sonst hellt der additive Term den
   // dunkleren Rand wieder auf (gemessen: Rand blieb sonst bei 0,86 der
   // Innen-Luma = weiter "binaer"). Nur flache Stempel, nur Nahband, Pilzlicht
   // und Halme (uFlat=0) aus.
   vec3 lit = toLinear(col) + moonTerm;
-  // Rand-Maske aus der Deckung: der Atlas traegt an Rand-Texeln Alpha 128
-  // (markDecalSeamAlpha) — bei Vergroesserung ist das exakt der 1-Texel-Ring,
-  // bei Verkleinerung (Kiesel/Laub sind im Nahband ~3x minifiziert) das
-  // mip-gefilterte Silhouettenband (1-2 px). Stufe = Pixelparitaet der
+  // Rand-Maske in SCREEN-Raum: fwidth(vUv) ist EIN Pixel in Atlas-UV. Ein
+  // Texel-Ring waere bei den grossen Decals (Rinne 2,6 m) 3-4 px dick und bei
+  // den kleinen (Kiesel minifiziert) subpixel — beides falsch. Mit fwidth ist
+  // der Saum bei jeder Groesse genau 1 px. Stufe = Pixelparitaet der
   // gl_FragCoord (screen-fix): zwei feste Zwischentoene, Pixel-Look.
-  float seamMask = 1.0 - step(${DECAL_SEAM_COV_T.toFixed(2)}, c.a);
   float nearBand = 1.0 - smoothstep(${DECAL_SEAM_FADE_FROM_M.toFixed(1)}, ${DECAL_SEAM_FADE_TO_M.toFixed(1)}, dist);
-  float seamOn = seamMask * nearBand * step(0.5, uFlat) * (1.0 - isMush);
-  float seamTone = mix(${DECAL_SEAM_TONE_A.toFixed(2)}, ${DECAL_SEAM_TONE_B.toFixed(2)},
-    mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0));
-  lit *= mix(1.0, seamTone, seamOn);
+  float seamOn = nearBand * step(0.5, uFlat) * (1.0 - isMush);
+  if (seamOn > 0.01) {
+    float u0 = vSprite / ${SPRITE_COUNT}.0;
+    float u1 = (vSprite + 1.0) / ${SPRITE_COUNT}.0;
+    vec2 du = vec2(fwidth(vUv.x), 0.0);
+    vec2 dv = vec2(0.0, fwidth(vUv.y));
+    vec2 uvN = clamp(vUv + dv, vec2(u0, 0.0), vec2(u1, 1.0));
+    vec2 uvS = clamp(vUv - dv, vec2(u0, 0.0), vec2(u1, 1.0));
+    vec2 uvE = clamp(vUv + du, vec2(u0, 0.0), vec2(u1, 1.0));
+    vec2 uvW = clamp(vUv - du, vec2(u0, 0.0), vec2(u1, 1.0));
+    float nMin = min(min(texture2D(uAtlas, uvN).a, texture2D(uAtlas, uvS).a),
+                     min(texture2D(uAtlas, uvE).a, texture2D(uAtlas, uvW).a));
+    float isEdge = 1.0 - step(0.5, nMin);
+    // Geordnete 2-Stufen-Dither auf dem Rand: die beiden Stufen sind zwei
+    // benachbarte Zwischentoene (kein harter Sprung zum Grund, keine
+    // flaechige Abdunklung) und wechseln im 2x2-Checker der Pixelparitaet.
+    float seamTone = mix(${DECAL_SEAM_TONE_A.toFixed(3)}, ${DECAL_SEAM_TONE_B.toFixed(3)},
+      mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0));
+    lit *= mix(1.0, seamTone, isEdge * seamOn);
+  }
   gl_FragColor = vec4(lit, 1.0);
 }
 `;
@@ -1452,18 +1418,6 @@ export class DetailLayer {
   constructor() {
     this.mood = makeMoodUniforms();
     const atlas = makeSpriteAtlas();
-    // K1 (m11-render3d-decal-kante-streuung): Rand-Texel der FLACHEN Decals im
-    // Alpha markieren, bevor die Textur (und ihre Mip-Kette) entsteht — der
-    // Shader erkennt den Saum dann an c.a statt mit Nachbar-Taps. Nur die
-    // flachen Rezepte: Glow (5) speist die additiven Irrlichter, Gras/Schilf/
-    // Pilzlicht (0/3/6) sind aufrecht und bleiben unberuehrt.
-    markDecalSeamAlpha(
-      atlas.data,
-      atlas.width,
-      atlas.cell,
-      atlas.cell,
-      MOOR_DETAILS.details.filter((r) => !r.upright).map((r) => r.sprite),
-    );
     const atlasTex = new THREE.DataTexture(
       atlas.data, atlas.width, atlas.height, THREE.RGBAFormat, THREE.UnsignedByteType,
     );

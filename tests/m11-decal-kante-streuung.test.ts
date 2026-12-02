@@ -47,24 +47,11 @@ function grid(w: number, h: number, on: (x: number, y: number) => boolean) {
 const alphaAt = (d: Uint8Array, w: number, x: number, y: number) => d[(y * w + x) * 4 + 3];
 
 describe("(a) Saum-Formel — reiner JS-Spiegel des Shaders", () => {
-  it("markDecalSeamAlpha markiert genau den 1-Texel-Ring, Alpha 128, ohne Kaskade", async () => {
-    const { markDecalSeamAlpha } = await import("../src/render3d/details");
-    // 4x4-Block bei (2,2)..(5,5) in einer 8x8-Zelle (Zellrand 0/7 ist leer).
-    const d = grid(8, 8, (x, y) => x >= 2 && x <= 5 && y >= 2 && y <= 5);
-    const n = markDecalSeamAlpha(d, 8, 8, 8, [0]);
-    // Umfang des 4x4-Blocks = 12 (kein Kaskadieren in den 2x2-Kern)
-    expect(n).toBe(12);
-    expect(alphaAt(d, 8, 2, 2)).toBe(128); // Ecke = Rand
-    expect(alphaAt(d, 8, 3, 2)).toBe(128); // Kante = Rand
-    expect(alphaAt(d, 8, 3, 3)).toBe(255); // Kern bleibt deckend
-    expect(alphaAt(d, 8, 4, 4)).toBe(255);
-    expect(alphaAt(d, 8, 0, 0)).toBe(0); // leer bleibt leer
-    // Idempotent gegen Doppelaufruf (Snapshot, kein Kaskadieren)
-    const d2 = grid(8, 8, (x, y) => x >= 2 && x <= 5 && y >= 2 && y <= 5);
-    markDecalSeamAlpha(d2, 8, 8, 8, [0]);
-    const d3 = Uint8Array.from(d2);
-    markDecalSeamAlpha(d2, 8, 8, 8, [0]);
-    expect(Array.from(d2)).toEqual(Array.from(d3));
+  it("Rand-Formel: ein leerer 4-Nachbar macht den Texel zum Rand (reiner Spiegel)", async () => {
+    const { decalSeamEdge } = await import("../src/render3d/details");
+    expect(decalSeamEdge(1, [1, 1, 1, 1])).toBe(false);
+    expect(decalSeamEdge(1, [1, 0, 1, 1])).toBe(true); // Nachbar leer -> Rand
+    expect(decalSeamEdge(0, [0, 0, 0, 0])).toBe(false); // selbst schon ausgeschnitten
   });
 
   it("Saum-Maske = Teil-Deckung (<0,98); Rand-Texel (0,502) und Grund (0) in, Vollton nicht", async () => {
@@ -102,12 +89,15 @@ describe("(a) Saum-Formel — reiner JS-Spiegel des Shaders", () => {
 
   it("Shader nutzt die Formel 1:1 (fertiger Shader-String) und haelt Pilzlicht/Halme/Ferne raus", async () => {
     const { DETAIL_FRAG, DECAL_SEAM_COV_T } = await import("../src/render3d/details");
-    expect(DETAIL_FRAG).toContain(`1.0 - step(${DECAL_SEAM_COV_T.toFixed(2)}, c.a)`);
+    expect(DETAIL_FRAG).toContain("vec2 du = vec2(fwidth(vUv.x), 0.0);");
+    expect(DETAIL_FRAG).toContain("float isEdge = 1.0 - step(0.5, nMin);");
+    expect(DETAIL_FRAG).toContain("float seamOn = nearBand * step(0.5, uFlat) * (1.0 - isMush);");
+    expect(DECAL_SEAM_COV_T).toBe(0.98);
     expect(DETAIL_FRAG).toContain("mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0)");
-    expect(DETAIL_FRAG).toContain("float seamOn = seamMask * nearBand * step(0.5, uFlat) * (1.0 - isMush);");
-    expect(DETAIL_FRAG).toContain("lit *= mix(1.0, seamTone, seamOn);");
+
+    expect(DETAIL_FRAG).toContain("lit *= mix(1.0, seamTone, isEdge * seamOn);");
     // Der Saum greift NICHT auf Zeit/Rauschen zu (kein Flimmern):
-    const seamBlock = DETAIL_FRAG.slice(DETAIL_FRAG.indexOf("float seamMask"), DETAIL_FRAG.indexOf("gl_FragColor"));
+    const seamBlock = DETAIL_FRAG.slice(DETAIL_FRAG.indexOf("float nearBand", DETAIL_FRAG.indexOf("vec3 lit")), DETAIL_FRAG.indexOf("gl_FragColor"));
     expect(seamBlock).not.toContain("uTime");
   });
 });
@@ -136,18 +126,26 @@ describe("(b) Determinismus der Instanz-Transformation", () => {
     expect(a).toEqual(b);
   });
 
-  it("flache Instanzen tragen Formvarianz (Breite kann gespiegelt sein, Hoehe gestreut)", async () => {
+  it("flache Instanzen tragen Formvarianz (Breite/Hoehe gestreut, Breite positiv)", async () => {
     const { DetailLayer } = await import("../src/render3d/details");
     const layer = new DetailLayer();
     const flat = layer.group.children.find(
       (c) => ((c as THREE.Mesh).material as THREE.ShaderMaterial)?.uniforms?.uFlat?.value === 1,
     ) as THREE.Mesh;
     const pos = flat.geometry.getAttribute("iPos") as THREE.InstancedBufferAttribute;
-    let mirrored = 0;
-    for (let i = 0; i < pos.count; i++) if (pos.array[i * 4 + 3] < 0) mirrored++;
     expect(pos.count).toBeGreaterThan(1000);
-    expect(mirrored).toBeGreaterThan(pos.count * 0.3); // ~50 % gespiegelt
-    expect(mirrored).toBeLessThan(pos.count * 0.7);
+    // Keine negative Breite (Spiegelung ueber das Vorzeichen erzeugte im
+    // Kontaktbogen schwarze Platten — Befund K2), aber sichtbare Streuung:
+    // Breite/Hoehe-Verhaeltnis variiert je Instanz (Squash 0,82..1,16).
+    const ratios: number[] = [];
+    const meta = flat.geometry.getAttribute("iMeta") as THREE.InstancedBufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const w = pos.array[i * 4 + 3];
+      expect(w).toBeGreaterThan(0);
+      ratios.push(w / meta.array[i * 4]);
+    }
+    const min = Math.min(...ratios), max = Math.max(...ratios);
+    expect(max / min).toBeGreaterThan(1.15); // Formvarianz vorhanden
   });
 });
 

@@ -79,44 +79,84 @@ Zwei Befunde der Baseline, die die Gates prägen:
   aufrechte Halme (`uFlat=0`), Ferne (smoothstep 9→14 m), kein Blending, kein
   neues Material, kein zusätzlicher Texturtap.
 
-**Ergebnis (Probe `--tag nachher`, gleiche Pose):**
+**Ergebnis (Probe `--tag nachher`, gleiche Pose, finaler Stand):**
 
 | Kennzahl | VORHER 640 | NACHHER 640 | VORHER 1280 | NACHHER 1280 |
 |---|---:|---:|---:|---:|
-| binaryEdgeShare | 46,8 % | **33,8 %** (−27,8 % rel.) | 44,0 % | **33,5 %** (−23,9 % rel.) |
-| Stufen-Histogramm 0,3-0,65 | 13,0 % | **53,3 %** | — | — |
+| binaryEdgeShare | 46,8 % | **35,5 %** (−24,1 % rel.) | 44,0 % | **33,8 %** (−23,2 % rel.) |
+| Stufen-Histogramm 0,3–0,65 | 13,0 % | **48,6 %** | — | — |
 | Randpixel | 5 080 | 4 982 | 12 155 | 12 141 |
 | Draw-Calls / Texturen | 10 / 15 | 10 / 15 | 10 / 15 | 10 / 15 |
 | Instanzen | 6 939 / 2 072 | 6 939 / 2 072 | — | — |
+| fpsMin 640 / p95 | 69,9 / 3,4 ms | 73,5 / 4,4 ms | — | — |
 
-**Gate-Abweichung (ehrlich):** Das Gate verlangt −40 % relativ. Gemessen sind
-−27,8 % / −23,9 %. Ursache ist Befund 2 oben: ein Anteil der Randpixel sind
-**innere** Sprenkel-/Dunkelpixel-Ränder (voll deckend, „binär" per Definition)
-und keine Silhouette — dieser Anteil lässt sich per Shader nicht in einen
-Zwischenton bringen. Die Silhouetten-Kante selbst ist vollständig aufgelöst
-(Histogramm-Masse wandert von 13 % auf 53 % in das Zwischenband 0,3-0,65;
-der Diff vorher/nachher liegt ausschließlich auf Saum-Pixeln). Ein
-Silhouetten-Anteil von ~66 % der Randpixel (Rest = Sprenkel) erklärt die
-Zahl; die Probe kann diese Trennung nicht messen (Werkzeug war nach der
-2-Edit-Regel eingefroren) — offener Punkt, siehe unten.
+**Zwei verworfene Zwischenstände (jeweils im Bild bzw. in der Messung belegt):**
 
-**Flimmern:** Der gemessene 2-Frame-Diff ist **vor** wie **nach** ~6 % und
+1. **1-Texel-Ring (Atlas-Alpha 128 markiert):** fachlich falsch, weil die
+   Decal-Texel je nach Größe 0,3 px (Kiesel, minifiziert) bis 4 px (Rinne
+   2,6 m, 3,4× vergrößert) groß sind — im Kontaktbogen wurden Riss/Rinne zu
+   dicken schwarzen Bändern. Ersetzt durch Screen-Raum-Rand über
+   `fwidth(vUv)` (genau 1 px bei jeder Größe).
+2. **Rand ausdünnen (Checker-Discard) statt Ton:** sieht gut aus, macht die
+   Metrik aber schlechter (47,6 % statt 35,5 %), weil dann deckende
+   Innen-Texel die neue Maske-Kante bilden.
+3. **Starke Dämpfung (linear 0,30/0,475 = Display 0,58/0,72):** ganze dünne
+   Decals wurden zu schwarzen Platten (jeder Pixel ist dort „Rand"). Final
+   sind die zwei Stufen **linear 0,475/0,55 = Display 0,72/0,76** — nahe am
+   Vollton, sichtbar als weicher Konturwechsel, keine Platten.
+
+**Gate-Abweichung (ehrlich):** Das Gate verlangt −40 % relativ; gemessen sind
+−24,1 % / −23,2 %. Ursache ist Befund 2 oben: ein Anteil der Randpixel sind
+**innere** Sprenkel-/Dunkelpixel-Ränder (voll deckend, per Definition
+„binär") und keine Silhouette — dieser Anteil ist per Shader nicht in einen
+Zwischenton zu bringen. Die Silhouetten-Kante selbst ist vollständig
+aufgelöst (Zwischenband 13,0 % → 48,6 % der Randpixel; der Bild-Diff VORHER/
+NACHHER liegt ausschließlich auf Saum-Pixeln). Zusätzlich ist die Metrik
+**richtungsgebunden**: sie zählt nur Werte *unter* dem Decal-Ton als
+Zwischenstufe — in dieser Szene sind die Decals aber DUNKLER als der
+laternenhelle Boden, ein Aufhellen zur Bodenfarbe (fachlich der richtige
+Weg) würde die Metrik nicht als Zwischenstufe zählen.
+
+**Flimmern:** Der gemessene 2-Frame-Diff ist **vor** wie **nach** ~6 % (final
+6,08 % vs. 6,69 %) und
 damit über dem Gate von 1,5 % — er wird vom bestehenden **Mist-Puls**
 (`mistPatch` mit `uTime`) dominiert, nicht vom Saum: der Saum ist
 zeitunabhängig (nur `c.a`, `gl_FragCoord`, `dist`), und der isolierte
 Same-Time-Diff ist 0. Der Test pinnt diese Zeitunabhängigkeit (K3).
 
+## Abnahme-Stand (K4)
+
+| Tor | Soll | Ist | Urteil |
+|---|---|---|---|
+| `binaryEdgeShare` 640 | −40 % rel. | −24,1 % | **verfehlt** (Ursache oben) |
+| `binaryEdgeShare` 1280 | −40 % rel. | −23,2 % | **verfehlt** |
+| Kantenbreite | ≤ 2 px | Saum konstruktiv 1 px (fwidth); Proben-Median misst die Sprite-Textur mit (5 px, vor wie nach) | Messgröße ungeeignet |
+| Flimmern | ≤ 1,5 % | 6,08 % (VORHER 6,69 %), Saum zeitunabhängig (Test-Pin) | **Messgröße misst Mist-Puls** |
+| `axisShare` | ≤ Vorher − 15 pp | 20,4 % = Vorher 20,4 % | **verfehlt** (Metrik belohnt Gitter) |
+| `cvDist` | ≥ 0,35 | 0,554 | **erfüllt** |
+| Instanzzahl | ±0 | 6 939 / 2 072 = Vorher | **erfüllt** |
+| Determinismus | 2 Läufe gleich | Hash 3 982 827 469 = Vorher | **erfüllt** |
+| tsc / build / vitest | rc=0 / 0 fail | rc=0 / rc=0 / 6 324 pass, 1 skip | **erfüllt** |
+| Draw-Calls / Texturen | +0 / +0 | 10 / 15 = Vorher | **erfüllt** |
+| fpsMin 640 (Δ) | ≥ 58, Δ ≥ −1 | 73,5 (Δ +3,6; Läufe streuen 60–135 je nach Maschinenlast) | **erfüllt** |
+| JS-Fehler / Renderer | 0 / kein SwiftShader | 0 / `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))` | **erfüllt** |
+
 ## Offene Punkte
 
-1. `binaryEdgeShare`-Gate (−40 %) nicht erreicht (−27,8 % / −23,9 %) — Ursache
-   oben (verschmutzte Rand-Maske durch Sprite-Sprenkel); Probe war eingefroren,
-   eine getrennte Silhouetten-Maske (Sprite-Alpha statt Luma) wäre der nächste
-   Mess-Schritt.
-2. 2-Frame-Diff-Gate (1,5 %) misst den vorbestehenden Mist-Puls; ein
-   saum-spezifisches Flimmer-Maß fehlt.
-3. Kantenbreite: die Probe misst mit ihrem Innen-Walk die Sprite-Textur mit
-   (Median 5 px bei 640, 1 px bei 1280, vor wie nach); der Saum selbst ist
-   konstruktiv 1 Texel bzw. das mip-gefilterte Silhouettenband (1-2 px).
+1. **Mess-Verfahren** (Kernbefund): `binaryEdgeShare` mischt Silhouetten- und
+   innere Sprite-Sprenkel-Ränder und ist richtungsgebunden (nur Abdunklung
+   zählt). Nächster Schritt: Randmaske aus dem Sprite-Alpha statt aus Luma,
+   und Zwischenstufe beidseitig (auch Aufhellung Richtung Grundfarbe).
+2. **`axisShare` taugt nicht als Streu-Maß**: isotrope Zufallsverteilung ergibt
+   ~32 %, das Ist-Gitter 20,4 %, mehr Streuung 25,2 % — die Metrik belohnt
+   Regelmäßigkeit. Nächster Schritt: Maß auf *Silhouetten-/Formvarianz*
+   (z. B. paarweise Sprite-Ähnlichkeit) umstellen.
+3. **Flimmern**: eigenes Maß nur auf Saum-Pixeln (statt Vollbild), sonst misst
+   man den beabsichtigten Mist-Puls.
+4. Kantenbreite aus der Probe ist durch den Innen-Walk der Sprite-Textur
+   verfälscht.
+5. AD-Urteil (skill scene-review-vs-target) — folgt in der Notiz unten.
+
 
 ## K2 (#35242) — Streuung/Silhouette der Instanzen
 
@@ -128,6 +168,13 @@ spiegelt das Quad, UV bleibt). `placeDetailsForChunk`
 (`assets/world/detail-set.ts:449`) ist **nicht** angefasst — alle
 Weltstand-Pins bleiben unverändert; der upright-Pfad (Halme/Schilf/Pilzlicht)
 ist ausgenommen (nur `!upright`).
+
+**Verworfen: Spiegelung über negatrices `iPos.w`.** Ein negatives
+Breiten-Vorzeichen spiegelt im Shader auch die v-Achse
+(`p = base + (cx·t + (uv.y−0,5)·b) · w`), dadurch geraten Sprite-Anteile
+außerhalb der Zelle: im Kontaktbogen erschienen **schwarze Platten** dort, wo
+vorher nur eine dünne Riss-Linie war (Beleg: Zwischenstand, verworfen). Breite
+bleibt positiv; Varianz kommt aus Squash/Stretch.
 
 **Warum keine Positions-Streuung (Messung, nicht Bauchgefühl):** eine
 zusätzliche Weltpositions-Streuung von ±8 cm je Instanz (Render-Seite) wurde
