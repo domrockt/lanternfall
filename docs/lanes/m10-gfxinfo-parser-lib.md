@@ -73,3 +73,32 @@ Regeln für Briefings:
 Abnahme: `npx tsc --noEmit` rc=0; `npx vitest run tests/device-gfxinfo-lib.test.ts` 15/15;
 `npm run build` rc=0; `npm test` rc=0 (ganze Suite); Gegenprobe gegen archivierten
 Raw-Auszug identisch (Beleg oben). Offene Punkte: keine.
+
+## Merge nach main (2026-12-02)
+
+Vorpruefung: `git merge-base --is-ancestor m10-gfxinfo-parser-lib main` war rc=1;
+`git cat-file -e main:scripts/lf-device-gfxinfo.mjs` (bzw. Test/Doku) rc=128 — die Lib
+war nur auf der Lane. Rebase der 4 Lane-Commits auf `e40494a13` (nur `.opencode/board.json`
+kollidierte, dort main-Stand uebernommen; zwei reine Board-Commits fielen als leer weg),
+`.lane-done` entfernt (kein Artefakt im Repo), dann `git merge --no-ff` = **9e5089397**.
+Board-Karten als #35505-#35508 mit Notiz `lane #13639`-`#13642` nachgezogen.
+
+Nachweis auf main (nicht auf der Lane):
+
+| Pruefung | Ergebnis |
+|---|---|
+| `git merge-base --is-ancestor m10-gfxinfo-parser-lib main` | rc=0 |
+| `git show --stat 9e5089397` | nur `docs/lanes/…`, `scripts/lf-device-gfxinfo.mjs`, `.d.mts`, `scripts/m10-janky-remeasure.mjs`, `tests/device-gfxinfo-lib.test.ts` — **kein `src/**`** |
+| `npx tsc --noEmit` | rc=0 |
+| `npx vitest run tests/device-gfxinfo-lib.test.ts` | 15/15 gruen |
+| `npx vitest run` (ganze Suite) | 590 Dateien, 6395 gruen, 1 skipped, rc=0 |
+| `npm run build` | rc=0 |
+| `node --check scripts/m10-janky-remeasure.mjs` | rc=0 |
+| Offline-Rauchtest der Probe (echte Dumps aus `gegenprobe-k1.json` durch die gemergte Lib) | 23/23 PASS: 282961/8721 -> 284063/8821, Fenster 1102/100 = 9,07 %, Deadlines 16,7/11,1/8,3 ms, dumpsys 60/120 |
+| Kontroll-Shot `shots/merge-m10-gfxinfo-parser-lib-check.png` | Start ok, 0 JS-Fehler |
+
+Hinweis (ehrlich): `node scripts/m10-janky-remeasure.mjs --help` kennt kein `--help`;
+ohne Geraet wartet das Skript ~120 s in der CDP-Connect-Schleife und bricht dann mit dem
+CDP-Fehler ab. Das ist unveraendertes Bestandsverhalten (der Merge ersetzt nur die
+inline-Parsing-Funktion durch den Lib-Import) — kein Regressionspunkt dieser Lane, aber
+Kandidat fuer ein `--help`/`--dry-run` in einem Folge-Briefing.

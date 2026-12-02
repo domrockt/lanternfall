@@ -4,6 +4,8 @@ dist
 shots/*
 !shots/abnahme/
 !shots/merge-*-check-*
+# Merge m10-gfxinfo-parser-lib: Kontroll-Shot ohne Breiten-Suffix (Briefing-Pfad)
+!shots/merge-*-check.png*
 !shots/m11-render3d-hud-safe-banner-*
 # m11-render3d-post-tsec K4: Abnahme-Shots der tSec-Signatur (fallback/0/10/600) sind commit-Pflicht
 !shots/m11-post-tsec-*

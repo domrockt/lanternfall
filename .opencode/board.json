@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35505,
+  "next": 35510,
   "cards": [
     {
       "id": 1,
@@ -58805,6 +58805,96 @@
       "notes": [],
       "created": "2026-12-02T04:01:45Z",
       "updated": "2026-12-02T04:01:45Z"
+    },
+    {
+      "id": 35505,
+      "title": "m10-gfxinfo-parser-lib K1: remeasure-Skript prüfen + Parsing in Lib ziehen",
+      "description": "AC: scripts/m10-janky-remeasure.mjs nutzt eine extrahierbare Parsing-Funktion (inline gfxinfo()). Diese Methode wird in scripts/lf-device-gfxinfo.mjs extrahiert; remeasure-Skript auf die Lib umgestellt. Werte-Identität gegen archivierte Geraete-Dumps (Gegenprobe identisch, rc=0). (lane #13639)",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T04:26:28Z",
+          "by": "build",
+          "text": "lane #13639, Merge 9e5089397 nach main (Rebase auf e40494a13, ohne .lane-done). Abnahme: tsc/build/Tests rc=0."
+        }
+      ],
+      "created": "2026-12-02T04:26:13Z",
+      "updated": "2026-12-02T04:26:28Z"
+    },
+    {
+      "id": 35506,
+      "title": "m10-gfxinfo-parser-lib K2: parseGfxinfo + Deadline-Logik in scripts/lf-device-gfxinfo.mjs",
+      "description": "AC: parseGfxinfo(raw, opts) -> { totalFrames, jankyFrames, jankyPct (kumulativ), p50/p90/p95/p99, windowMeta }; diffGfxinfo(before, after) -> Fenster-jankyPct; jankyDeadlineMs(refreshHz) 8,3/11,1/16,7 ms; parseDumpsysRefreshRate(raw). (lane #13640)",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T04:26:28Z",
+          "by": "build",
+          "text": "lane #13640, Merge 9e5089397 nach main (Rebase auf e40494a13, ohne .lane-done). Abnahme: tsc/build/Tests rc=0."
+        }
+      ],
+      "created": "2026-12-02T04:26:13Z",
+      "updated": "2026-12-02T04:26:28Z"
+    },
+    {
+      "id": 35507,
+      "title": "m10-gfxinfo-parser-lib K3: tests/device-gfxinfo-lib.test.ts mit fixierten gfxinfo-Auszügen",
+      "description": "AC: Unit-Tests mit fixierten echten gfxinfo-Rohauszügen (bekannte Werte, Deadline-Wechsel 60/90/120 Hz). npx vitest run tests/device-gfxinfo-lib.test.ts grün (15/15). (lane #13641)",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T04:26:28Z",
+          "by": "build",
+          "text": "lane #13641, Merge 9e5089397 nach main (Rebase auf e40494a13, ohne .lane-done). Abnahme: tsc/build/Tests rc=0."
+        }
+      ],
+      "created": "2026-12-02T04:26:13Z",
+      "updated": "2026-12-02T04:26:28Z"
+    },
+    {
+      "id": 35508,
+      "title": "m10-gfxinfo-parser-lib K4: Lane-Doku mit Nutzungsmuster + .lane-done",
+      "description": "AC: docs/lanes/m10-gfxinfo-parser-lib.md mit Nutzungsmuster für künftige Perf-Job-Briefings (import, parseGfxinfo/diffGfxinfo/jankyDeadlineMs, Geräte-Sperre 409). (lane #13642)",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T04:26:28Z",
+          "by": "build",
+          "text": "lane #13642, Merge 9e5089397 nach main (Rebase auf e40494a13, ohne .lane-done). Abnahme: tsc/build/Tests rc=0."
+        }
+      ],
+      "created": "2026-12-02T04:26:13Z",
+      "updated": "2026-12-02T04:26:28Z"
+    },
+    {
+      "id": 35509,
+      "title": "Merge m10-gfxinfo-parser-lib nach main (Mess-Lib + Tests + remeasure umgestellt)",
+      "description": "AC: git merge-base --is-ancestor m10-gfxinfo-parser-lib main rc=0 + Merge-Commit im Log; tsc/build/vitest rc=0; keine Aenderung an src/** (git show --stat des Merge-Commits listet nur scripts/tests/docs); Probe-Skript --check rc=0 + Offline-Rauchtest auf echten Geraete-Dumps.",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T04:29:01Z",
+          "by": "build",
+          "text": "Merge 9e5089397 + Hygiene 3639a0eed. Belege auf main: merge-base --is-ancestor rc=0; Merge-Commit im Log; git diff 9e5089397^1..9e5089397 = nur docs/lanes, scripts/lf-device-gfxinfo.mjs/.d.mts, scripts/m10-janky-remeasure.mjs, tests/device-gfxinfo-lib.test.ts (0 Zeilen src/**); tsc rc=0; vitest run 590 Dateien/6395 gruen 1 skipped rc=0; device-gfxinfo-lib 15/15; npm run build rc=0; node --check rc=0; Offline-Rauchtest auf echten Geraete-Dumps 23/23 PASS (Fenster 1102/100 = 9,07 %); Kontroll-Shot shots/merge-m10-gfxinfo-parser-lib-check.png, 0 JS-Fehler. Vorpruefung war rc=1 + drei Dateien fehlten auf main (git cat-file -e rc=128). Lane-Karten als #35505-#35508 nachgezogen."
+        },
+        {
+          "at": "2026-12-02T04:29:10Z",
+          "by": "build",
+          "text": "doing → done: Commit 3639a0eed nennt #35509; Merge 9e5089397 ist ancestor von main."
+        },
+        {
+          "at": "2026-12-02T04:29:57Z",
+          "by": "build",
+          "text": "Nachtrag: der Board-/Doku-/Shot-Commit wurde nachtraeglich amended (Karte 35509=done jetzt im Board-Stand enthalten); maszgeblich sind Merge 9e5089397 und diese Karte, der Hygiene-Commit ist HEAD von main."
+        }
+      ],
+      "created": "2026-12-02T04:26:29Z",
+      "updated": "2026-12-02T04:29:57Z"
     }
   ]
 }
