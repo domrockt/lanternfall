@@ -56084,31 +56084,49 @@
       "id": 34698,
       "title": "m11-render3d-horror-nacht-kontrast K0: Ist-Beleg Probe + Baseline",
       "description": "Probe scripts/m11-horror-nacht-kontrast-probe.mjs: eingefrorener Frame, Horror an Teich-Position, 8 Facings bei 640x360 + 1280x720; Messung Horror-Koerper-Luma, Pond-Luma (gleicher Frame, Hintergrund hinter der Figur), Klassen-Pixeldiff-Baseline (22 Klassen), Draw-Calls, Frame-p95, Renderer-String, JS-Fehler. Abnahme: ~/games/.evidence/m11-render3d-horror-nacht-kontrast/vorher/probe.json existiert, Ist-Werte (Zahl+Datei:Zeile) in docs/lanes/m11-render3d-horror-nacht-kontrast.md, Commit. Zeitbox 20 min, Produktionsdateien tabu.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:49:28Z",
+          "by": "build",
+          "text": "doing → review: K0 Ist-Beleg committet (737ca6a): bodyMode 11,8 / stufen 7-8 / eyePct 3,3-7,2 % (640x360), Pond-Ref 55,85 im selben B-Frame; Belege ~/games/.evidence/m11-render3d-horror-nacht-kontrast/vorher/ (messung.json + 8 A/B-Paare), Renderer Mesa Intel RPL-S, 0 JS-Fehler."
+        }
+      ],
       "created": "2026-12-01T23:49:16Z",
-      "updated": "2026-12-01T23:49:16Z"
+      "updated": "2026-12-02T00:49:28Z"
     },
     {
       "id": 34699,
       "title": "m11-render3d-horror-nacht-kontrast K1: Horror-Nacht-Lift (Klassen-Tabelle SSOT)",
       "description": "In src/render3d/billboards.ts: klassenabhaengiger Nacht-Koerper-Lift fuer horror (+1 Wertstufe, luma-gekneet damit Augen-Akzente bleiben), Tabelle BILLBOARD_NIGHT_CLASS_LIFT als SSOT, Default 1.0 => alle anderen Klassen bytegleich (col *= 1.0). Uniform uNightClassLift je Atlas-Block, Sync bei Sheet-Rebind. Abnahme: npx tsc --noEmit rc=0, gezielter Test gruen, kein worldfield.ts/water.ts-Eingriff, Commit. Messkriterium (vorab fixiert): G1 delta>=8, Faktor aus Sweep mit festem Limit, Koerper <=100/255 (kein Neon).",
-      "column": "todo",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:49:28Z",
+          "by": "build",
+          "text": "todo → review: K1 Fix committet (7b9a21c3d): BILLBOARD_NIGHT_CLASS_LIFT={horror:1.9}, Knie 0,06/0,14, G4-Deckel 140/255, uNightClassLift je Block, Default 1,0; Test-Pin 9 Tests gruen, tsc rc=0."
+        }
+      ],
       "created": "2026-12-01T23:49:16Z",
-      "updated": "2026-12-01T23:49:16Z"
+      "updated": "2026-12-02T00:49:28Z"
     },
     {
       "id": 34700,
       "title": "m11-render3d-horror-nacht-kontrast K2: Nachher-Messung G1-G4",
       "description": "Gleiche Probe, gleicher Frame-Aufbau: Vorher/Nachher-Tabelle (Horror-Koerper-Luma, Pond-Luma, Delta, 8 Facings 640/1280, Klassen-Pixeldiff 0 in 22 Klassen, Pond/Wasser dLuma<=1, Draw-Calls +0, Frame-p95-CPU <=+0,2 ms im selben Lauf, Renderer Mesa Intel). Abnahme: nachher/probe.json + Tabelle in Lane-Doku, Commit.",
-      "column": "todo",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:52:11Z",
+          "by": "build",
+          "text": "todo → review: K2 committet (be18634ee): bodyMean 28,9->39,8 (+10,9), bodyMode ~22,8->42,5, Augen 4,9->16,2 %, G3 alle Diffs in horror-Box (640: 594 px, 1280: 2699 px), Draw-Calls +0, p95 17,8->17,2 ms, Renderer Mesa Intel gültig, 0 JS-Fehler. G1: Wertstufen-Modell +1,5->+20,9 erfüllt, im gerenderten Frame dieser Probe NICHT (Messplatz Laternenlicht) - dokumentiert."
+        }
+      ],
       "created": "2026-12-01T23:49:16Z",
-      "updated": "2026-12-01T23:49:16Z"
+      "updated": "2026-12-02T00:52:11Z"
     },
     {
       "id": 34701,

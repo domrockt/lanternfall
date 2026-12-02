@@ -132,3 +132,54 @@ durch das `mesh.visible`-Toggle der A/B-Messung (Culling), nicht durch den Lift.
 
 `npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test` 571 Dateien / 6182 Tests grün ·
 0 JS-Fehler in der Probe.
+
+## K3 — AD-Abnahme, Test, Doku, Abschluss
+
+### AD-Urteil (art-director, freies Urteil, Belege: `abnahme/kontaktbogen-sameframe-8-facings-640x360.png`)
+
+- **G2 PASS (6/8).** Als Kreatur lesbar: f0 (zwei Augen), f1, f3, f4, f5, f7 (Augenmarke);
+  f2 und f6 lesen sich als blaue Beule/Stein. f3/f5 nur als roter Schlitz am Rand (grenzwertig, zählt).
+- **G6: Note 3,5/5 → vom AD als FAIL gewertet** („besser als vorher, nicht auslieferungsreif;
+  kein Aufstieg zur Vorabnahme, die auch 3,5 war“). Damit ist die Zahl an der Gate-Grenze (≥ 3,5),
+  das Urteil aber kein PASS — keine Gate-Anpassung, Resthebel unten.
+- AD-Befund positiv: der spezifische Defekt ist weg — 11 statt 7 Wertstufen-Bins, Körpermittel
+  +7,6, `bodyMax` 116 < 140 (kein Neon/Washout), Augen bleiben über alle Lift-Faktoren ihre
+  eigene Tonstufe (Knie greift), klassen-scoped und andere Klassen bytegleich glaubhaft.
+- AD-Korrekturen an meinen Belegen (übernommen):
+  - `eyePct` ist ein **Luma-Proxy** (`r−b > 25`), kein Augenzähler — in f2 13,2 %, obwohl kein Auge sichtbar ist.
+    G2 stützt sich deshalb auf die Sichtprüfung des AD, nicht auf `eyePct`.
+  - Die Dateinamen `pair-<res>-default.png` / `pair-<res>-lift1.png` sind vertauscht
+    (`-default` zeigt den Lift, `-lift1` den ungelifteten Stand). Für G3 ist das unkritisch
+    (der Diff läuft zwischen genau diesen zwei Zuständen), für Nachnutzung aber verwirrend: Namen nicht übernehmen.
+  - Der „1280“-Kontaktbogen ist aus nativen 1280-Frames gebaut, zeigt die Zellen aber in
+    derselben Anzeigegröße wie bei 640 (kein Detailgewinn). Nativer Beleg = `nachher/horror-f*-1280x720-A.png`.
+
+### Zusatzbeleg Laufzeit (nach dem G4-Deckel-Build, `nachher/runtime-lift.json`)
+
+`?res=host&sim=bind`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`:
+30 echte Klassen gebunden, **genau eine** mit `nightLift ≠ 1` (`horror`, Block 30, 1,9),
+alle übrigen exakt 1,0; **0 JS-Fehler** (GLSL des Deckels kompiliert). Damit ist der
+Bytegleich-Vertrag auch zur Laufzeit belegt, nicht nur im Test.
+
+### Test
+
+`tests/m11-horror-nacht-kontrast.test.ts` (11 Tests): SSOT-Schlüssel/Default, Lookup,
+Knie-Monotonie, G4-Deckel der Spiegel-Funktion und **Shader-Vertrag** (Uniform-Name,
+`max(1.0, …)`-Klemmung, Knie-Grenzen aus der SSOT, Deckel gegen `lfBaseLuma * lfDarkLift`).
+
+### Offene Punkte / Resthebel (kein Shader-Hebel mehr)
+
+1. **Horror-Sheet** (AD: „muss neu“ für ≥ 4,0): Silhouette mit Gliedern/Anhängseln, Auge in
+   allen 8 Facings (f2/f6 ohne), 1-px-Kontur statt AA-Fransen, weniger Flecken im Körper.
+   → gehört in die Asset-/Schmiede-Kette (`public/v2/enemies/horror/*`), nicht in diese Lane.
+2. **G1 im gerenderten Frame nicht nachweisbar**: die Probe legt den Gegner an die tiefste
+   Feldstelle im 3–14-m-Ring, im Bild ist das die beleuchtete Uferstelle neben der Laterne,
+   Wasser ist nicht im Frame (Pond-Referenz 58–59 Luma). Für „trennbar von Wasser“ braucht es
+   einen 640er Frame mit dem Horror **im/am Teich auf der Dunkelseite** + ΔE/Hue-Abstand zu
+   echten Wasserpixeln. Der Faktor-Hebel selbst ist belegt (+10,9 Körper-Mittel, 7→11 Bins).
+3. **Probe-Werkzeug defekt/festgeschrieben**: `scripts/m11-horror-nacht-kontrast-probe.mjs`
+   (Commit 4c4608e) bricht beim ersten `page.screenshot` mit „Clipped area is either empty or
+   outside the resulting image“ ab (Clip aus `PLAN_FN`-Projektion leer); die Belege stammen aus
+   der weiterentwickelten Fassung des Vorversuchs (Messmethode im JSON-Header dokumentiert).
+   Die Datei ist durch den Supervisor `chmod a-w` gesperrt → Reparatur nur über den Lead.
+   Bitte beim Folge-Job (Punkt 2) mit freigeben.

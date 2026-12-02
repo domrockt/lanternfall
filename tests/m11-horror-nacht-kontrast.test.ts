@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BILLBOARD_CLASS_LIFT_CEIL_LUMA,
+  BILLBOARD_FRAG,
   BILLBOARD_NIGHT_CLASS_KNEE_HI,
   BILLBOARD_NIGHT_CLASS_KNEE_LO,
   BILLBOARD_NIGHT_CLASS_LIFT,
@@ -100,5 +101,22 @@ describe("billboardNightClassBodyLift (Shader-Spiegel)", () => {
     // Deckel hebt nie an (Faktor 1 bleibt 1) und akzeptiert Unendlich/0.
     expect(billboardNightClassBodyLift(0.001, 1, ceil)).toBe(1);
     expect(billboardNightClassBodyLift(0.001, lift, 0)).toBe(lift);
+  });
+});
+
+describe("Shader-Vertrag (der Shader ist das Produkt, nicht die Spiegel-Funktion)", () => {
+  it("nutzt die Klassen-Tabelle als Uniform und klemmt sie auf >= 1", () => {
+    expect(BILLBOARD_FRAG).toContain("uNightClassLift");
+    expect(BILLBOARD_FRAG).toContain("lfNightLift = max(1.0, uNightClassLift[");
+    // Knie-Grenzen kommen aus der SSOT, nicht handgetippt.
+    expect(BILLBOARD_FRAG).toContain(
+      `smoothstep(${BILLBOARD_NIGHT_CLASS_KNEE_LO.toFixed(2)}, ${BILLBOARD_NIGHT_CLASS_KNEE_HI.toFixed(2)}, lfBaseLuma)`,
+    );
+  });
+
+  it("haelt den G4-Deckel auch fuer den Nacht-Lift (col ist schon mit lfDarkLift skaliert)", () => {
+    expect(BILLBOARD_FRAG).toContain("lfNightHead = " + BILLBOARD_CLASS_LIFT_CEIL_LUMA.toFixed(4));
+    expect(BILLBOARD_FRAG).toContain("lfBaseLuma * lfDarkLift");
+    expect(BILLBOARD_FRAG).toContain("lfNightLift = min(lfNightLift, max(1.0, lfNightHead));");
   });
 });

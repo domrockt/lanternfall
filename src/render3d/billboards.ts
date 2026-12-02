@@ -626,12 +626,18 @@ export function billboardNightClassLift(classId: string | null | undefined): num
  * Rein (Test K1): GLSL-Spiegel von `mix(1.0, lift, 1.0 - smoothstep(LO,HI,luma))`.
  * Fuer lift = 1 exakt 1 (jede Klasse ausser horror bytegleich), fuer luma ≥ HI
  * exakt 1 (helle Pixel/Akzente unveraendert).
+ *
+ * `bodyLumaAfterClassLift` ist die Luma des Pixels NACH dem Klassen-Darklift —
+ * genau der Wert, den der Shader als `lfBaseLuma * lfDarkLift` in den Deckel
+ * einsetzt. `ceilingLuma` ist der absolute Kopfraum (140/255 linear); ohne
+ * Angabe (Unendlich) gilt nur das Knie.
  */
 export function billboardNightClassBodyLift(
-  baseLuma: number,
+  bodyLumaAfterClassLift: number,
   classLift: number,
   ceilingLuma = Number.POSITIVE_INFINITY,
 ): number {
+  const baseLuma = bodyLumaAfterClassLift;
   if (!(classLift > 1) || !Number.isFinite(baseLuma)) return 1;
   const t = Math.min(1, Math.max(0,
     (baseLuma - BILLBOARD_NIGHT_CLASS_KNEE_LO) / (BILLBOARD_NIGHT_CLASS_KNEE_HI - BILLBOARD_NIGHT_CLASS_KNEE_LO)));
@@ -1149,7 +1155,9 @@ void main() {
   // ist der Block-Wert exakt 1.0 => mix(1,1,knee) = 1 => col bytegleich.
   // Das Luma-Knie haelt Akzent-Pixel (Augen) aus dem Lift: Koerper (lfBaseLuma
   // ~0,009) voll, Akzente (>= 0.14) gar nicht, dazwischen weich.
-  float lfNightLift = uNightClassLift[int(clamp(block + 0.5, 0.0, ${(BILLBOARD_CLASS_LUMA_MAX - 1).toFixed(1)}))];
+  // max(1.0, …) schuetzt gegen einen Tabellenwert < 1 (Abdunkeln): Lift ist
+  // ausschliesslich positiv, nie eine Daempfung.
+  float lfNightLift = max(1.0, uNightClassLift[int(clamp(block + 0.5, 0.0, ${(BILLBOARD_CLASS_LUMA_MAX - 1).toFixed(1)}))]);
   float lfNightKnee = 1.0 - smoothstep(${BILLBOARD_NIGHT_CLASS_KNEE_LO.toFixed(2)}, ${BILLBOARD_NIGHT_CLASS_KNEE_HI.toFixed(2)}, lfBaseLuma);
   // G4-Sicherung wie beim Klassen-Darklift: Restkopffreiheit bis 140/255 linear
   // (col ist bereits mit lfDarkLift skaliert) — horror faellt damit nie ins Neon.
