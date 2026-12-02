@@ -39,7 +39,7 @@ const DIRS = 8;
 const FRAMES = 8;
 const HEIGHT_M = 2.5; // WORLD_HEIGHT_M.moor_queen
 const HOP_AMP = (RECIPE.hop_amp ?? 0.1) * HEIGHT_M; // 0,25 m
-const SQUASH = RECIPE.squash ?? 0.12;
+const SQUASH = 0.02; // AD-Bake-6: 0,12 erzeugte 29 % Groessen-Pumpen (BBox 99..128 px)
 /** Füllgrad wie bone_lord/hollow_king: Inhalt ~0,90 der Zelle (gemessen: bone_lord
  *  Medianhöhe 111 px bei 128 px Zelle; 0,84 ergab nur 95 px, weil Hop/Squash die
  *  Figur zusätzlich staucht). */
@@ -201,13 +201,18 @@ window.__bake = async (glbUrl) => {
   root.position.y-=box2.min.y;
   scene.add(root);
 
-  // Sockel-Abschnitt: die GLB bringt einen breiten Moos-Sockel mit. Der wird
-  // UNTER den Frame gelegt (BASE_BAND der Modellhöhe) statt mitzuskalieren — sonst
-  // wandert er als heller Fleck in jeder Zelle mit und drückt die Figur auf 67 %
-  // Zellhöhe (AD-Befund Bake 5). Der Fit rechnet auf die Körperhöhe.
+  // Sockel-Abschnitt (AD-Bake-6): der Moos-Sockel wird per Clipping-Ebene HART
+  // entfernt statt nur aus dem Bild geschoben — sonst schiebt er sich beim Hop ins
+  // Bild. Kamera deckt Körper + vollen Hub; keine Skalierung -> konstante BBox.
   const bodyH = H * (1 - BASE_BAND);
-  const fit = Math.max(bodyH / BODY_FILL, Math.max(size2.x, size2.z) / FIT);
-  const camY = H * BASE_BAND + fit / 2;
+  const fit = Math.max((bodyH + HOP) / BODY_FILL, Math.max(size2.x, size2.z) / FIT);
+  const cutY = H * BASE_BAND;
+  const clipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(cutY + 0.005));
+  renderer.localClippingEnabled = true;
+  root.traverse((o) => { if (o.isMesh) { o.material.clippingPlanes = [clipPlane]; } });
+  const camBottom = cutY - 0.02 * H;
+  const CUT_ROW = Math.floor(CELL - ((cutY - camBottom) / fit) * CELL);
+  const camY = camBottom + fit / 2;
   const cam = new THREE.OrthographicCamera(-fit / 2, fit / 2, fit / 2, -fit / 2, 0.1, 100);
   cam.position.set(0, camY, 10);
   cam.lookAt(0, camY, 0);
@@ -231,6 +236,7 @@ window.__bake = async (glbUrl) => {
       root.rotation.set(tilt, (d*2*Math.PI)/DIRS + hopYaw(f,d), 0);
       root.position.set(sway, lift, 0);
       root.scale.set(s*sxz, s*sy, s*sxz);
+      clipPlane.constant = -(cutY + lift + 0.005); // Sockel-Schnitt wandert mit
       renderer.render(scene,cam);
       actx.drawImage(renderer.domElement,f*CELL,d*CELL);
       const img=actx.getImageData(f*CELL,d*CELL,CELL,CELL);
@@ -244,31 +250,160 @@ window.__bake = async (glbUrl) => {
     }
   }
 
-  // Paletten-Snap (Alpha-Test bei 0.5, wie der Shader)
+  // Geometrie-Gate (AD-Bake-6): Hop ist Translation, kein Scale. BBox-Hoehe je
+  // Richtung konstant (Spread <= 6 px) und Kopf nie angeschnitten (y0 >= 4 px).
+  const boxByDir=[];
+  for(let d=0; d<DIRS; d++){
+    const hs=[], ys=[];
+    for(let f=0; f<FRAMES; f++){
+      const b=bboxes[f*DIRS+d].bbox; hs.push(b?b[3]:0); ys.push(b?b[1]:0);
+    }
+    boxByDir.push({dir:d, heights:hs, minH:Math.min(...hs), maxH:Math.max(...hs),
+                   spread:Math.max(...hs)-Math.min(...hs), minY:Math.min(...ys)});
+  }
+  const boxGateOk = boxByDir.every(r => r.spread <= 6 && r.minY >= 4);
+
+  // ---------- Paletten-Snap + Formgebung (AD-Bake-6/7) ----------
+  // Schritt 1: Snap auf die Familien-Filter (wie der Shader-Contract).
+  // Schritt 2: 3×3-Mehrheitsfilter auf den Palette-INDIZES — entfernt Einzelpixel
+  //            (AD: "Einzelpixel in Slate/Ink auf Robe/Saum").
+  // Schritt 3: Körper über eine feste 4-Stufen-Luminanz-Rampe schattieren
+  //            (mossNight→mossDark→marsh→moonlight), damit in-game Form entsteht
+  //            statt einer Flachfläche (AD-Hebel 2: Körper-Luma 31/255 war Grundniveau).
+  // Schritt 4: 1-px-Ink-Kontur innen an der Silhouette (AD: Trennink zum Grund).
   const aimg=actx.getImageData(0,0,albedo.width,albedo.height);
   const A=aimg.data;
+  const W=albedo.width, totalPx=W*albedo.height;
   const emissive=document.createElement("canvas");
   emissive.width=albedo.width; emissive.height=albedo.height;
   const ectx=emissive.getContext("2d");
   const eimg=ectx.createImageData(albedo.width,albedo.height);
   const E=eimg.data;
-  for(let i=0;i<A.length;i+=4){
-    const a=A[i+3]>127;
-    if(!a){ A[i]=0;A[i+1]=0;A[i+2]=0;A[i+3]=0; E[i+3]=0; continue; }
-    const py=Math.floor((i/4)/albedo.width)%CELL;
-    // Sockelband (letzte ~12 % der Zelle) = nur Moos+Nacht (Sockel-Rauschen);
-    // Körper/Mantel darüber wird normal gesnappt und eine Stufe heller gezogen.
+
+  const IDX=new Int16Array(totalPx).fill(-1);
+  const LUMA=new Float32Array(totalPx);
+  const CROWN=new Uint8Array(totalPx);
+  const SOLID=new Uint8Array(totalPx);
+  for(let i=0;i<totalPx;i++){
+    const o=i*4;
+    if(A[o+3]<=127){ IDX[i]=-1; continue; }
+    const px=i%W, py=Math.floor(i/W)%CELL;
+    // Die Schnittkante selbst mit 2 px abraeumen: beim Clipping entstehen offene
+    // Innenflaechen (Sockel-Querschnitt), die sonst als gruene Matte unter den
+    // Fuessen stehen bleiben (Beleg cell-v12).
+    if(py >= CUT_ROW - 3){ A[o+3]=0; IDX[i]=-1; continue; }
     const lower=py>=CELL*0.88, crown=py<CELL*CROWN_ZONE;
-    let pi=snapToPalette(Math.min(255,A[i]*EXPOSURE),Math.min(255,A[i+1]*EXPOSURE),Math.min(255,A[i+2]*EXPOSURE), lower, crown);
-    // Körper-Rampe eine Stufe heller (AD-Bake-5: meanLuma 93 vs 131-170 der PASS-Bosse;
-    // im Nacht-Shader stirbt mossNight/mossDark). Nur oberhalb der Zellmitte, nicht im
-    // Sockelband und nicht in der Kronen-Zone.
-    if(!lower && !crown && (pi===28 || pi===29)) pi+=2; // Moos 2 Stufen heller (Nacht-Shader pow 2.2)
-    else if(!lower && !crown && pi===30) pi=31;
+    CROWN[i]=crown?1:0;
+    SOLID[i]=1;
+    const r=Math.min(255,A[o]*EXPOSURE), g=Math.min(255,A[o+1]*EXPOSURE), b=Math.min(255,A[o+2]*EXPOSURE);
+    IDX[i]=snapToPalette(r,g,b,lower,crown);
+    LUMA[i]=0.2126*r+0.7152*g+0.0722*b; // Modell-Shading (wie es der Renderer sieht)
+  }
+
+  // 3×3-Mehrheitsfilter (nur Körper, nicht Krone/Sockel): der häufigste Index aus
+  // der 3×3-Nachbarschaft ersetzt Einzelpixel. Deterministisch, keine Allokation im Loop.
+  const IDX2=Int16Array.from(IDX);
+  const hist=new Int32Array(PAL.length);
+  for(let i=0;i<totalPx;i++){
+    if(IDX[i]<0 || CROWN[i]) continue;
+    const x0=i%W, y0=Math.floor(i/W);
+    hist.fill(0);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const X=x0+dx, Y=y0+dy;
+      if(X<0||Y<0||X>=W||Y>=albedo.height) continue;
+      const j=Y*W+X; if(IDX[j]>=0) hist[IDX[j]]++;
+    }
+    let best=IDX[i], bestN=hist[best];
+    for(let k=0;k<PAL.length;k++) if(hist[k]>bestN){ bestN=hist[k]; best=k; }
+    IDX2[i]=best;
+  }
+
+  // Schritt 3b: Zonen-Recolor. Die Forge-Textur ist ein UV-Noise-Atlas (Beleg
+  // mq-tex-view.png) — sie liefert keine Binnenform. Darum wird nach Höhe im
+  // Inhalts-BBox eingefärbt (Referenz bone_lord: Krone hell, Gesicht hell, Robe
+  // dunkel, Füsse dunkel) und die texturierte Helligkeit nur noch als 2-Stufen-
+  // Schattierung INNERHALB der Zone benutzt. Luma vorher 3×3 geglättet, sonst
+  // sägt das Textur-Rauschen die Stufenkante auf (AD: Einzelpixel-Rauschen).
+  const SL=new Float32Array(totalPx); // geglättete Luma
+  for(let i=0;i<totalPx;i++){
+    if(IDX2[i]<0) continue;
+    const x0=i%W, y0=Math.floor(i/W);
+    let sum=0, n=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const X=x0+dx, Y=y0+dy;
+      if(X<0||Y<0||X>=W||Y>=albedo.height) continue;
+      const j=Y*W+X; if(IDX[j]>=0){ sum+=LUMA[j]; n++; }
+    }
+    SL[i]=n?sum/n:0;
+  }
+  // Schwellen aus der Robe-Zone selbst (Form folgt dem Modell-Shading, keine
+  // horizontale Bänderung). Zonen: rel 0,31..0,90.
+  const lumaBody=[];
+  for(let d=0; d<DIRS; d++)for(let f=0; f<FRAMES; f++){
+    const b=bboxes[f*DIRS+d].bbox; if(!b) continue;
+    const [bx,by,bw,bh]=b;
+    for(let y=by; y<by+bh; y++){
+      const rel=(y-by)/bh; if(rel<0.31||rel>=0.90) continue;
+      for(let x=bx; x<bx+bw; x++){ const i=(d*CELL+y)*W+(f*CELL+x); if(SL[i]>0) lumaBody.push(SL[i]); }
+    }
+  }
+  lumaBody.sort((a,b)=>a-b);
+  const q=(f)=>lumaBody.length? lumaBody[Math.min(lumaBody.length-1, Math.floor(f*lumaBody.length))] : 0;
+  const tLo=q(0.35), tHi=q(0.80);
+  const bboxOf=(d,f)=>bboxes[f*DIRS+d].bbox; // push-Reihenfolge: for f { for d }
+  for(let d=0; d<DIRS; d++)for(let f=0; f<FRAMES; f++){
+    const b=bboxOf(d,f); if(!b) continue;
+    const [bx,by,bw,bh]=b;
+    for(let y=by; y<by+bh; y++)for(let x=bx; x<bx+bw; x++){
+      const i=(d*CELL+y)*W+(f*CELL+x); // Atlas: Zeile=Richtung, Spalte=Frame
+      if(IDX2[i]<0) continue;
+      const rel=(y-by)/bh;      // 0 = Krone, 1 = Füsse
+      const dark=SL[i]<tLo;
+      let pi;
+      // Der Boss-Shader rechnet pow(c,2.2)*light — nur helle Palette-Töne überleben.
+      // Deshalb ist die Robe MONDHELL (Palette 11/10) mit Moos (31/30) nur im
+      // Schatten; sonst ist in-game alles schwarz (v18: Körper-Luma 24 bei Grund 37).
+      if(rel<0.075)      pi = 20;              // Kronenzacken: Glut-Gold (emissiv)
+      else if(rel<0.105) pi = dark?18:19;      // Kronenband: dunkleres Gold
+      else if(rel<0.235) pi = dark?10:11;      // Gesicht: Mondlicht hell
+      else if(rel<0.31)  pi = dark?2:3;        // Kragen/Hals
+      else if(rel<0.90){                       // Robe: 3 Stufen im Modell-Shading
+        pi = SL[i]<tLo ? 30 : (SL[i]<tHi ? 31 : 10);
+      }
+      else               pi = SL[i]<tLo?28:29; // Füsse/Saum: dunkel
+      IDX2[i]=pi;
+    }
+  }
+
+  // 1-px-Ink-Kontur: nur Innenkante der Silhouette, jede Zelle separat.
+  const edge=1; // Ink #0a0e16
+  for(let i=0;i<totalPx;i++){
+    if(IDX2[i]<0) continue;
+    const x=i%W, y=Math.floor(i/W);
+    const cx=x%CELL, cyMod=y%CELL;
+    let border=false;
+    if(cx===0||cx===CELL-1||cyMod===0||cyMod===CELL-1) border=true;
+    else {
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const j=i+dy*W+dx;
+        if(j>=0&&j<totalPx&&IDX[j]<0){
+          // nur Kontur, wenn der Nachbar in DIESELBE Zelle gehört (keine Zellkanten)
+          if(Math.floor((x+dx)/CELL)===Math.floor(x/CELL) && Math.floor((y+dy)/CELL)===Math.floor(y/CELL)){ border=true; break; }
+        }
+      }
+    }
+    if(border) IDX2[i]=edge;
+  }
+
+  // Zurückschreiben
+  for(let i=0;i<totalPx;i++){
+    const o=i*4;
+    const pi=IDX2[i];
+    if(pi<0){ A[o]=0;A[o+1]=0;A[o+2]=0;A[o+3]=0; E[o+3]=0; continue; }
     const p=PAL[pi];
-    A[i]=p[0];A[i+1]=p[1];A[i+2]=p[2];A[i+3]=255;
-    if(GLOW.has(pi)){ E[i]=p[0];E[i+1]=p[1];E[i+2]=p[2];E[i+3]=255; }
-    else { E[i]=0;E[i+1]=0;E[i+2]=0;E[i+3]=0; }
+    A[o]=p[0];A[o+1]=p[1];A[o+2]=p[2];A[o+3]=255;
+    if(GLOW.has(pi)){ E[o]=p[0];E[o+1]=p[1];E[o+2]=p[2];E[o+3]=255; }
+    else { E[o]=0;E[o+1]=0;E[o+2]=0;E[o+3]=0; }
   }
   actx.putImageData(aimg,0,0);
   ectx.putImageData(eimg,0,0);
@@ -313,7 +448,7 @@ window.__bake = async (glbUrl) => {
 
   // Normal-Pass: view-space Normale (tangent-space-Ersatz für das Billboard),
   // danach 2×2-Box auf 512² (halbe Kantenlänge wie die PASS-Bosse).
-  root.traverse(o=>{ if(o.isMesh){ o.material=new THREE.MeshNormalMaterial(); } });
+  root.traverse(o=>{ if(o.isMesh){ o.material=new THREE.MeshNormalMaterial({clippingPlanes:[clipPlane]}); } });
   const ncan=document.createElement("canvas");
   ncan.width=DIRS*CELL; ncan.height=FRAMES*CELL;
   const nctx=ncan.getContext("2d");
@@ -329,6 +464,7 @@ window.__bake = async (glbUrl) => {
       root.rotation.set(tilt, (d*2*Math.PI)/DIRS + hopYaw(f,d), 0);
       root.position.set(sway, lift, 0);
       root.scale.set(s*sxz, s*sy, s*sxz);
+      clipPlane.constant = -(cutY + lift + 0.005); // Sockel-Schnitt wandert mit
       renderer.render(scene,cam);
       nctx.drawImage(renderer.domElement,f*CELL,d*CELL);
     }
@@ -360,7 +496,7 @@ window.__bake = async (glbUrl) => {
     albedo: albedo.toDataURL("image/png"),
     normal: nSmall.toDataURL("image/png"),
     emissive: eSmall.toDataURL("image/png"),
-    bboxes, frameDiffs, fit, size2: size2.toArray(),
+    bboxes, boxByDir, boxGateOk, frameDiffs, shadeSplit: [tLo,tHi], bodyPx: lumaBody.length, fit, size2: size2.toArray(),
   };
 };
 </script></body></html>`;
@@ -445,14 +581,18 @@ try {
     bytes,
     contentBoxPx: { medH: med(heights), minH: Math.min(...heights), maxH: Math.max(...heights), medW: med(widths) },
     frameGateOk: out.frameDiffs.every((r) => r.min >= 400),
+    boxGateOk: out.boxGateOk,
+    boxByDir: out.boxByDir,
     bboxes: out.bboxes,
   };
   writeFileSync(join(EVIDENCE, "bake.json"), JSON.stringify(bake, null, 1));
   const minDiff = Math.min(...out.frameDiffs.map((r) => r.min));
   log(`Bake fertig: atlas.png 1024², normal/emissive 512², Inhalt medH ${bake.contentBoxPx.medH} px`);
+  const boxSpread=Math.max(...out.boxByDir.map(r=>r.spread)), boxTop=Math.min(...out.boxByDir.map(r=>r.minY));
+  log(`Geometrie-Gate: Spread ${boxSpread} px (<=6), Kopffreiheit ${boxTop} px (>=4) -> ${bake.boxGateOk?"OK":"FAIL"}`);
   log(`Frame-Gate: min Nachbar-Diff ${minDiff} px (>= 400 noetig) -> ${bake.frameGateOk ? "OK" : "FAIL"}`);
   log(`Beleg: ${join(EVIDENCE, "bake.json")}`);
-  if (!bake.frameGateOk) process.exitCode = 2;
+  if (!bake.frameGateOk || !bake.boxGateOk) process.exitCode = 2;
 } finally {
   await browser.close();
   server.close();
