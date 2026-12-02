@@ -57964,11 +57964,17 @@
       "id": 35325,
       "title": "m11-render3d-post-truhen-kern-rest K1: Hebel — Highlight-Durchlass im Composite-Final",
       "description": "Genau EINE Stufe aus K0 oeffnen (Highlight-Schulter/Weisspunkt im Composite-Final), sodass emissive Kerne >=250 durchkommen, Mitten/Schatten unveraendert. Kein neuer Render-Target, keine Bloom-/DoF-Aenderung. AC: live 1280x720 Luma-Max >=250 und Anteil >250 >=1,0% (vorher 0,00%), Mittel-Delta <=3, Referenz (post=0) bleibt 255, npx tsc --noEmit rc=0.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T03:56:17Z",
+          "by": "build",
+          "text": "todo → doing: K1 Hebel gebaut: Weisspunkt-Schulter HIGHLIGHT_WHITE (lo 0,78/hi 0,86/gain 1,22) nach Split-Toning; nachher live 252 / 1,595 % >250 / Mittel +0,59."
+        }
+      ],
       "created": "2026-12-02T03:28:20Z",
-      "updated": "2026-12-02T03:28:20Z"
+      "updated": "2026-12-02T03:56:17Z"
     },
     {
       "id": 35326,
