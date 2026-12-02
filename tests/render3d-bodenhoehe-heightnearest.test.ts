@@ -22,6 +22,8 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { WATER_PLANE_Y, WorldField, heightNearest, FIELD } from "../src/render3d/worldfield";
 import { GRID } from "../src/worldgen/terrain";
+import { getComposition } from "../src/worldgen/clearing";
+import { FIELD_M } from "../src/render3d/worldfield";
 
 const K6_ANCHOR = { x: 7.222, z: 18.175 };
 
@@ -138,18 +140,23 @@ describe("bodenhoehe-heightnearest: Regressions-Pins", () => {
     expect(chunk.heights[gy * GRID + gx]).toBeGreaterThan(WATER_PLANE_Y);
   });
 
-  it("Land-Bitgleichheit: heightNearest ≡ Rasterhöhe für alle Punkte ≥ Wasserlinie (K1-Raster + Pilz-Repro)", () => {
+  it("Land-Soll: heightNearest ≡ Rasterhöhe − Relief (Lichtung/Pfad), sonst Wasserlinie", () => {
+    // Soll-Form (Lane m11-look-lichtung-komposition-r2 K2): die K3-Relief-Senke
+    // (Lichtung 0,18 m / Pfad 0,16 m, SSOT worldgen/clearing.ts) liegt seit dem
+    // Kompositions-Hebel auch auf heightNearest. Referenz = Rasterhöhe MINUS
+    // Relief aus dem SSOT-Modul (gleiche Feldparameter wie worldfield.ts:
+    // Seed 1234, Feld 128 m, Anker Feldmitte), darunter die Wasserlinie.
+    const RELIEF = getComposition({ seed: 1234, fieldM: FIELD_M, anchor: { x: FIELD_M / 2, z: FIELD_M / 2 } });
     const landPts: [number, number][] = [[7.222, 18.175], [48, 48], [64, 64], [10, 110], [120, 6], [33, 55]];
     for (const [x, z] of landPts) {
       const cx = Math.floor(x / 32);
       const cy = Math.floor(z / 32);
       const chunk = FIELD[cy * 4 + cx];
       const raw = chunk.heights[(Math.round(z) - chunk.cy * 32) * GRID + (Math.round(x) - chunk.cx * 32)];
-      if (raw >= WATER_PLANE_Y) {
-        expect(heightNearest(x, z)).toBe(raw);
-      } else {
-        expect(heightNearest(x, z)).toBe(WATER_PLANE_Y);
-      }
+      const erwartet = Math.max(WATER_PLANE_Y, raw - RELIEF.relief(Math.round(x), Math.round(z)));
+      // Toleranz 1e-6: der Relief-Cache in worldfield.ts ist Float32, die
+      // Referenz rechnet Float64 (Delta ~7e-9).
+      expect(heightNearest(x, z)).toBeCloseTo(erwartet, 6);
     }
   });
 

@@ -217,7 +217,11 @@ describe("bindingOffsetPosition — Determinismus (K4, 3 Seeds)", () => {
         }
       }
     }
-    expect(total).toBeGreaterThan(150);
+    // Re-Pin (K2 m11-look-lichtung-komposition-r2): die Kompositions-Streuung
+    // duennt Lichtung/Pfad gewollt aus -> weniger gerenderte Instanzen (gemessen
+    // 132, vorher >150). Vertrag bleibt: 0 Instanzen ausserhalb der Marge und
+    // die 4 Landmarks exakt an der placeProps-Basis.
+    expect(total).toBeGreaterThan(120);
     expect(ausserhalb).toBe(0); // Feldrand-Clamp im echten Build-Pfad
     expect(landmarkGeprueft).toBe(4); // 4 Landmarks exakt am details-Anker
     expect(status.ready).toBe(true);

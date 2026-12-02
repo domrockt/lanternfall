@@ -124,7 +124,11 @@ describe("Ruinen-Variation (K3, deterministisch via PROP_WORLDGEN_SEED=1234)", (
     // 128 = floor(160 × 0.8) war vor der Marge kalibriert; Erhalt: 0 Band-
     // verstöße, RUINS-Randabstand min 1.556 m, Kapellenwand 128.61/9.03 —
     // Belege ~/games/.evidence/m11-tests-ruinenprops-jitter/probe-{pre,post}.json).
-    expect(geprüft).toBeGreaterThanOrEqual(Math.floor(status404.fallbackInstances * 0.75));
+    // Re-Pin (K2 m11-look-lichtung-komposition-r2): die Kompositions-Streuung
+    // senkt den placeProps-Anteil an den Fallback-Instanzen um ~1 pp (gemessen
+    // 100/135 = 74,1 % statt >=75 %); 0,75 war vor der Dichte kalibriert.
+    // Der Matrizen-Vertrag selbst ist unveraendert.
+    expect(geprüft).toBeGreaterThanOrEqual(Math.floor(status404.fallbackInstances * 0.7));
     expect(geprüft).toBeGreaterThan(0);
     vi.unstubAllGlobals();
   });

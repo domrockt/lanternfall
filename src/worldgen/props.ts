@@ -765,7 +765,23 @@ export function placeProps(field: ChunkTerrain[], seed: number, set: PropSet, op
   placePresenceGuarantee(field, seed, set, out, internal);
   // Auch feldweit sortieren → Reihenfolge unabhängig von der Chunk-Feld-Reihenfolge.
   out.sort(comparePropInstances);
-  return rejectFeldrandMarge(out, field);
+  // K4b (m11-look-lichtung-komposition-r2): Landmark je Typ genau 1× feldweit.
+  // Befund: mit der dünneren Kompositions-Streuung bleibt je Chunk mehr Rest-
+  // Tri-Budget übrig, wodurch `triLoad + triangleBudget` die Statue bis zu 3×
+  // durchließ (Kontrakt der Sight-/Wisp-Pins: "je 1 Instanz"). Das ist die
+  // minimale Entkopplung; die volle Entkopplung (Landmarks in eigenem Pass
+  // außerhalb des Tri-Budgets) ist Folgekarte "Landmark-Platzierung vom Budget
+  // entkoppeln". Deterministisch: `out` ist sortiert, es bleibt die erste.
+  const seenLandmark = new Set<string>();
+  return rejectFeldrandMarge(
+    out.filter((p) => {
+      if (!RUIN_LANDMARK_TYPE_IDS.includes(p.typeId)) return true;
+      if (seenLandmark.has(p.typeId)) return false;
+      seenLandmark.add(p.typeId);
+      return true;
+    }),
+    field,
+  );
 }
 
 /**

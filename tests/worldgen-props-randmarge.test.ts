@@ -103,19 +103,23 @@ describe("worldgen placeProps — Feldrand-Marge 1,5 m (Lane m11-worldgen-props-
     const moor = kernCounts(placeProps(prodField(1234), 1234, MOOR_SET));
     const ruinen = kernCounts(placeProps(prodField(1234), 1234, RUINS_SET));
     expect(moor).toEqual({
-      moor_bush: 132,
-      moor_mushroom: 279,
-      moor_stone: 211,
+      moor_bush: 88,
+      moor_mushroom: 177,
+      moor_stone: 145,
     });
+    // Re-Pin (K2 m11-look-lichtung-komposition-r2): die Kompositions-Streuung
+    // aendert die Kernband-Verteilung GEWOLLT (Cluster + Randverdichtung, Lichtung/
+    // Pfad kahl) — Counts neu gemessen auf dieser Basis. Vertrag der Datei bleibt:
+    // 0 Instanzen im 1,5-m-Randband.
     expect(ruinen).toEqual({
-      ruin_chapel_wall: 5,
-      ruin_column: 43,
-      ruin_fence: 98,
+      ruin_chapel_wall: 11,
+      ruin_column: 46,
+      ruin_fence: 72,
       ruin_fallen_arch: 1,
-      ruin_grave: 125,
+      ruin_grave: 108,
       ruin_stairs: 1,
       ruin_statue: 1,
-      ruin_wall: 68,
+      ruin_wall: 51,
       ruin_well: 1,
     });
   });

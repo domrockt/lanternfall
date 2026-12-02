@@ -142,7 +142,11 @@ describe("K2/K3 Layer: Intro opt-in, Bindung unverändert", () => {
     expect(entry.mesh.position.x).toBeCloseTo(ax, 5);
     expect(entry.mesh.position.z).toBeCloseTo(az, 5);
     // Bodenkontakt schon im Spawn-Moment, Größe = Rise-Start
-    expect(entry.mesh.position.y).toBe(heightNearest(entry.mesh.position.x, entry.mesh.position.z));
+    // Toleranz statt Identitaet (K2 m11-look-lichtung-komposition-r2): die
+    // Relief-Senke macht die Hoehe ortsabhaengig; die Mesh-Position ist Float32,
+    // heightNearest rechnet Float64 -> Delta ~7e-9 (vorher: flaches Raster traf
+    // exakt). Vertrag bleibt: Bodenkontakt schon im Spawn-Moment.
+    expect(entry.mesh.position.y).toBeCloseTo(heightNearest(entry.mesh.position.x, entry.mesh.position.z), 5);
     const grow0 = entry.mesh.scale.x / entry.set.manifest.worldHeightM;
     expect(grow0).toBeCloseTo(BOSS_SPAWN_RISE_START, 10);
     // Intro-Mitte: gewachsen, noch nicht fertig
