@@ -278,12 +278,13 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
     ctx.fillRect(ox + x, y, w, 1);
   };
   const top = 5;
-  // Spans je Körperreihe (lokal x 0..11, y 0..13); Kerbe = Lücke x5..6 in y0/y1.
+  // Spans je Körperreihe (lokal x 0..11, y 0..13); Kerbe = Lücke x5..6 in y0..y2
+  // (3 Texel tief, K1/AD-Befund 1), Schulterlinie = erste vollbreite Zeile y3.
   const shape: readonly (readonly (readonly [number, number])[])[] = [
     [[2, 4], [7, 9]], // y0  Lappenspitzen (gerundet, 3 Texel)
     [[1, 4], [7, 10]], // y1  Lappen breiter
-    [[0, 5], [6, 11]], // y2  zusammen (Kerbe 2 Texel tief)
-    [[0, 11]], // y3
+    [[0, 4], [7, 11]], // y2  dritte Kerbenzeile (Lücke bleibt offen)
+    [[0, 11]], // y3  Schulterlinie (Kerbe zu)
     [[0, 11]], // y4
     [[0, 11]], // y5
     [[0, 11]], // y6
@@ -330,10 +331,10 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   // als zwei freistehende gelbe Bloecke ("Konfetti") im Koerper; das warme
   // Licht kommt jetzt aus Flamme (Kerbe) + Halo.
   P(X0 + 2, top + 1, white);
-  // Laternenflamme: 2 Texel flameBright IM Kerbengrund (y1) — sitzt zwischen
-  // den Lappen statt als Leiste darüber (AD-Befund 1).
-  P(X0 + 5, top + 1, flame);
-  P(X0 + 6, top + 1, flame);
+  // Laternenflamme: 1 Texel flameBright am GRUND der 3 Zeilen tiefen Kerbe —
+  // die frühere 2×1-Leiste auf Lappenhöhe las bei 3× wie ein Apfelstiel
+  // (AD-Befund 1).
+  P(X0 + 5, top + 2, flame);
   // Glow-Halo: genau 1 Texel ANLIEGEND an die echte Silhouette. Konkavitäten
   // (Kerbe) werden nicht gefüllt — dort liegt kein Halo-Pixel zwischen Körper.
   const halo = new Set<string>();

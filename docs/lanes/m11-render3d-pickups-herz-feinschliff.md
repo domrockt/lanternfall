@@ -72,6 +72,41 @@ gezeichnete Atlas-Zelle.
 - `logik60-base.json` — 60-s-Fingerprint der Pickup-Logik (Node, Stub-Textur)
 
 Abnahme-Bilder im Repo (`shots/abnahme/`):
-`m11-pickups-herz-feinschliff-before-heart-{0,45,90}.png`,
-`…-before-gem-{0,45,90}.png`, `…-before-kontaktbogen.png`,
-`…-before-3d.json` („before“ == K0-Baseline).
+`m11-pickups-herz-feinschliff-before-{heart,gem}-{0,45,90}.png`,
+`…-before-kontaktbogen.png`, `…-before-3d.json` („before“ == K0-Baseline).
+
+## K1 — Kerbe 3 Zeilen tief, Flamme 1 Texel am Kerbengrund (`drawHeart`)
+
+Änderung: Kerbenzeile y2 ist jetzt eine Lappenzeile (`[0,4]` + `[7,11]`)
+statt der ersten vollbreiten Zeile — die Kerbe ist damit **3 Körperzeilen
+tief** (y0..y2), die Schulterlinie wandert auf y3. Die Flamme ist **1 Texel**
+statt 2 und sitzt eine Zeile tiefer am Kerbengrund (`X0+5, top+2`). Die
+Körperhöhe bleibt 14 Texel (5 vollbreite Zeilen y3..y7), die Silhouette
+14 × 16 Texel — Zellgeometrie unverändert.
+
+| Größe | K0 | K1 | Gate |
+|---|---|---|---|
+| Kerbe | 2 Zeilen (y5, y6), Flamme 2 Texel in y6 | **3 Zeilen** (y5..y7), Flamme **1 Texel** in y7 | 3 Zeilen ✓, 1 Texel ✓ |
+| `flameBright` oberhalb der Schulterlinie | 0 | **0** (Flamme in der Kerbe, Zeile 7) | ✓ |
+| Körper-BBox | 12 × 14 (x 2..13, y 5..18) | **12 × 14** unverändert | ✓ |
+| Silhouette (mit Halo) | 14 × 16 | **14 × 16** unverändert | ✓ |
+| Halo | 39 FX, 0 frei, Abstand 1 | 38 FX, 0 frei, Abstand 1 | ✓ |
+| 3D Herz | 75 × 65 px, 0/45/90 identisch | **75 × 65 px**, 0/45/90 identisch | ✓ |
+| Atlas-Sequenz | 580 Ops, sha `d743d0c0…` | **577 Ops**, sha `38b8d9fe…` | Pin aktualisiert (FarbMENGE unverändert) |
+
+Row-Profile (Pixel je Silhouettenzeile, Zelle 3): 6 → 8 → 10 → **13** → 14 —
+die Kerbe öffnet sich über drei Zeilen und schließt erst in der Schulterzeile.
+
+Vertragsänderung dokumentiert: `tests/m11-pickups-herz-optik.test.ts` pinnte
+die alte Geometrie (2 Zeilen Tiefe, 2-Texel-Flamme in y6). Der Test prüft
+jetzt denselben Gate-Gedanken gegen den neuen, vom AD geforderten Kerbenvertrag
+(3 Zeilen offen, 1 Flamme + 1 leeres Texel im Grund, Schulterzeile zu).
+`tests/fx-light-pickups-chest.test.ts`: **nur** Ops-Zahl + Hash, Farbmenge
+unverändert.
+
+### Belege K1
+
+`~/games/.evidence/m11-render3d-pickups-herz-feinschliff/profile-after.{json,png}`,
+`3d-after.json`, `3d-after-kontaktbogen.png`; Repo:
+`shots/abnahme/m11-pickups-herz-feinschliff-after-*`.
+

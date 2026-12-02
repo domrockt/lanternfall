@@ -197,30 +197,36 @@ describe("Herz-Atlas-Zelle: Zellgeometrie und Atlas-Bindung unverändert", () =>
 });
 
 describe("G1 Silhouette: zwei Lappen, Kerbe, Spitze (kein Zwiebel-Umriss)", () => {
-  it("Kerbe: oberste Körperzeile hat eine ≥2 Texel breite Lücke; darunter sitzt NUR die Flamme", () => {
+  it("Kerbe: 3 Zeilen tief (y0..y2 offen), Flamme 1 Texel am Kerbengrund, darunter zu", () => {
     const top = p.body.minY;
-    const gapsIn = (y: number, isGap: (x: number) => boolean) => {
+    // Leere Texel innerhalb der Silhouetten-Spanne einer Zeile.
+    const rowGaps = (y: number) => {
       const row = p.rows[y];
       let gaps = 0;
-      let inside = false;
-      for (let x = row.x0; x <= row.x1; x++) {
-        if (!isGap(x)) {
-          inside = true;
-          continue;
-        }
-        if (inside) gaps++;
-      }
+      for (let x = row.x0; x <= row.x1; x++) if (grid[y][x] < 0) gaps++;
       return gaps;
     };
-    // Zeile 0 der Silhouette: echte Lücke zwischen den beiden Lappen.
-    const topGaps = gapsIn(top, (x) => grid[top][x] >= 0);
-    expect(topGaps, "Kerbe in der obersten Körperzeile").toBeGreaterThanOrEqual(2);
-    // Zeile 1: Lücke ist mit der Laternenflamme (flameBright, 2 Texel) gefüllt —
-    // Körperpixel dürfen dort nicht stehen, sonst wäre die Kerbe zu.
+    // Vertragsänderung K1 (Lane m11-render3d-pickups-herz-feinschliff, AD-Befund 1):
+    // die Kerbe ist jetzt 3 Körperzeilen tief und die Flamme ist 1 Texel breit
+    // und sitzt am GRUND der Kerbe. Vorher pinnte dieser Test 2 Zeilen Tiefe mit
+    // einer 2-Texel-Flamme, die die zweite Zeile komplett füllte — genau das las
+    // bei 3× wie ein Apfelstiel.
     const flame = PAL[19];
-    const secondGaps = gapsIn(top + 1, (x) => grid[top + 1][x] >= 0 && grid[top + 1][x] !== flame);
-    expect(secondGaps).toBeGreaterThanOrEqual(2);
-    expect(gapsIn(top + 1, (x) => grid[top + 1][x] >= 0)).toBe(0); // Leerraum komplett gefüllt
+    // Zeilen 0 und 1: echte Lücke zwischen den beiden Lappen (≥ 2 Texel).
+    expect(rowGaps(top), "Kerbenzeile 0").toBeGreaterThanOrEqual(2);
+    expect(rowGaps(top + 1), "Kerbenzeile 1").toBeGreaterThanOrEqual(2);
+    // Zeile 2: Kerbengrund = 1 Texel Flamme + genau 1 leeres Texel.
+    const base = p.rows[top + 2];
+    let flameAtBase = 0;
+    for (let x = base.x0; x <= base.x1; x++) if (grid[top + 2][x] === flame) flameAtBase++;
+    expect(flameAtBase).toBe(1);
+    expect(rowGaps(top + 2)).toBe(1);
+    // Zeile 3 (Schulterlinie): Kerbe geschlossen.
+    expect(rowGaps(top + 3)).toBe(0);
+    // Genau 1 Flammen-Texel im ganzen Herz (keine Leiste, kein Stiel).
+    let flamePx = 0;
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (grid[y][x] === flame) flamePx++;
+    expect(flamePx).toBe(1);
   });
 
   it("Spitze: unterste Silhouetten-Zeile ist ein Punkt (≤ 4 Texel), Körper wird nach unten schmaler", () => {
@@ -237,9 +243,11 @@ describe("G2 Deckel: ≤ 2 Texel, keine Leiste über die Lappen", () => {
     const cap = p.flameRows.filter((r) => r.y <= silMinY + 4);
     expect(cap.length).toBeLessThanOrEqual(2);
     for (const r of cap) expect(r.span).toBeLessThanOrEqual(2);
-    // Die Flamme sitzt IM Kerbengrund (zwischen den Lappen), nicht darüber.
+    // Die Flamme sitzt IM Grund der Kerbe (zwischen den Lappen), nicht darüber.
+    // K1-Vertrag: 1 Zeile, 1 Texel, eine Zeile tiefer als vorher (y7 statt y6).
     expect(cap.length).toBe(1);
-    expect(cap[0].y).toBe(6);
+    expect(cap[0].y).toBe(7);
+    expect(cap[0].span).toBe(1);
   });
 });
 
