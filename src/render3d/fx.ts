@@ -603,6 +603,38 @@ export function fxHitTintForSimWeapon(weaponId: number): [number, number, number
  * Tonstufen (202/225) im Frame getrennt, ohne den Treffer unsichtbar zu machen.
  */
 export const FX_HIT_SPRITE_GAIN = 0.62;
+
+/**
+ * Hit-Blitz-Overlay (Lane m11-render3d-vfx-trefferblitz-rest K2): der
+ * Einschlag-Decalsatz (HIT-Branch, EIN gemeinsamer Pfad fuer alle Waffen)
+ * bekommt in den ersten `FX_HIT_FLASH_FRAMES` RENDER-Frames einen additiven
+ * Weiss-Ramp auf der bestehenden Instanz plus eine 1-Texel-Kontur um die
+ * getroffene Silhouette — KEIN neues Mesh, KEINE neue Textur, KEIN neuer
+ * Draw-Call (Instanz-Attribut `iFlash`).
+ *
+ * Takt ist bewusst RENDER-Frames (nicht Sekunden): im Chaos (300+ Gegner,
+ * schwankende dt) soll der Blitz genau 3 sichtbare Frames stehen und dann
+ * HART auf 0 gehen (bitgleich zum alten Stand, kein Dauer-Flackern).
+ * Rampe faellt (hellster Frame zuerst), Werte in Shader-Kanal 0..1.
+ */
+export const FX_HIT_FLASH_FRAMES = 3;
+export const FX_HIT_FLASH_LEVELS: readonly number[] = [0.30, 0.20, 0.10];
+
+/**
+ * Flash-Staerke fuer einen Slot mit `remaining` Rest-Frames (0 = aus).
+ * Index 0 = erster Render-Frame (Peak), danach fallend. Ausserhalb des
+ * Fensters exakt 0 (kein Restlicht).
+ */
+export function hitFlashLevel(remaining: number, frames = FX_HIT_FLASH_FRAMES): number {
+  if (remaining <= 0) return 0;
+  const idx = frames - Math.min(frames, remaining);
+  return idx >= 0 && idx < FX_HIT_FLASH_LEVELS.length ? FX_HIT_FLASH_LEVELS[idx] : 0;
+}
+
+/** Blitzfarbe (additiv) + Kontur — Palette-SSOT, keine neuen Farbwerte. */
+export const FX_HIT_FLASH_COLOR = palTriple(12); // candleWhite
+export const FX_HIT_FLASH_CONTOUR = palTriple(11); // boneLight
+
 const DEATH_COLOR = palTriple(17); // emberOrange — verlöschende Glut
 const CHEST_COLOR = palTriple(21); // lantern — warmes Truhen-Glow
 const BOSS_RING_COLOR = palTriple(25); // crimson — Bossauftritt (Gefahr)
@@ -676,6 +708,13 @@ export interface FxQuadSlot {
    * (alle Waffen-/Evo-Sprites + der Masken-Fallback), HIT = 0,62.
    */
   spriteGain: number;
+  /**
+   * Verbleibende Hit-Blitz-Render-Frames (Lane m11-render3d-vfx-trefferblitz-
+   * rest K2): 0 = aus. Wird beim Spawn eines HIT-Slots gesetzt und im
+   * Frame-Update dekrementiert — RENDER-Frame-Takt, nicht Sekunden. Nur der
+   * Sprite-Pfad liest den Wert (Instanz-Attribut iFlash).
+   */
+  flashFrames: number;
 }
 
 /** Ein Bodenring-Effekt-Slot (Konstruktor-Objekt, wird wiederverwendet). */
@@ -725,6 +764,12 @@ export interface FxLayerOptions {
    * FX_MULTI_QUAD (true). Nur Probe/Test-Hebel — die Spiellogik liest sie nie.
    */
   multiQuad?: boolean;
+  /**
+   * Dauer des Hit-Blitzes in RENDER-Frames (Lane m11-render3d-vfx-trefferblitz-
+   * rest K2). Default FX_HIT_FLASH_FRAMES (3); 0 = Overlay aus (A/B, Test).
+   * Nur Mess-/Test-Hebel — die Spiellogik liest ihn nie.
+   */
+  hitFlashFrames?: number;
 }
 
 /** Zähler/Telemetrie der Ebene (Probe K3 + Test K4). */
@@ -769,6 +814,7 @@ attribute vec4 iPos;   // x, Boden-Y, z, Kantenlaenge (m)
 attribute vec4 iCol;   // r, g, b, Intensitaet
 attribute vec4 iMeta;  // age01, seed, form, variant
 attribute vec4 iSprite; // tile0, frames, reserviert, spriteFlag (0 = Maske)
+attribute float iFlash; // Hit-Blitz-Staerke 0..1 (0 = aus, Lane trefferblitz-rest)
 uniform vec3 uCamRight;
 uniform vec3 uCamUp;
 varying vec2 vP;
@@ -778,6 +824,7 @@ varying float vForm;
 varying float vVariant;
 varying float vAge01;
 varying vec4 vSprite;
+varying float vFlash;
 void main() {
   vP = vec2(position.x, position.y) * 2.0; // -1..1 ueber das Quad
   vCol = iCol;
@@ -786,6 +833,7 @@ void main() {
   vVariant = iMeta.w;
   vAge01 = iMeta.x;
   vSprite = iSprite;
+  vFlash = iFlash;
   vec3 p = iPos.xyz + uCamRight * position.x * iPos.w + uCamUp * position.y * iPos.w;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
@@ -851,6 +899,7 @@ varying float vForm;
 varying float vVariant;
 varying float vAge01;
 varying vec4 vSprite; // tile0, frames, reserviert, spriteFlag
+varying float vFlash; // Hit-Blitz 0..1 (0 = Pfad bitgleich zum alten Stand)
 ${MASK_SSTEP}
 /**
  * Glow-Chroma-Boost (FX_GLOW_CHROMA, Lane m11-render3d-fx-shapes K3): Sättigung
@@ -976,7 +1025,28 @@ void main() {
       (col + lo.x) * tu,
       1.0 - (row + 1.0 - lo.y) * tv
     );
-    c = texture2D(uAtlas, uv).rgb * vCol.rgb * vCol.a * flick;
+    vec4 tex = texture2D(uAtlas, uv);
+    c = tex.rgb * vCol.rgb * vCol.a * flick;
+    // Hit-Blitz (Lane m11-render3d-vfx-trefferblitz-rest K2): additiver
+    // Weiss-Ramp auf der BESTEHENDEN Decal-Instanz + 1-Texel-Kontur ausserhalb
+    // der Silhouette. vFlash ist 0 -> Branch wird nicht betreten, c bleibt
+    // BITGLEICH zum alten Stand (harter Abbau nach 3 Render-Frames).
+    if (vFlash > 0.0) {
+      c += vec3(${FX_HIT_FLASH_COLOR[0].toFixed(4)}, ${FX_HIT_FLASH_COLOR[1].toFixed(4)}, ${FX_HIT_FLASH_COLOR[2].toFixed(4)})
+        * (vFlash * tex.a);
+      float n = 0.0;
+      n = max(n, texture2D(uAtlas, uv + vec2(tu, 0.0)).a);
+      n = max(n, texture2D(uAtlas, uv - vec2(tu, 0.0)).a);
+      n = max(n, texture2D(uAtlas, uv + vec2(0.0, tv)).a);
+      n = max(n, texture2D(uAtlas, uv - vec2(0.0, tv)).a);
+      n = max(n, texture2D(uAtlas, uv + vec2(tu, tv)).a);
+      n = max(n, texture2D(uAtlas, uv + vec2(tu, -tv)).a);
+      n = max(n, texture2D(uAtlas, uv - vec2(tu, tv)).a);
+      n = max(n, texture2D(uAtlas, uv - vec2(tu, -tv)).a);
+      float edge = (1.0 - step(0.5, tex.a)) * step(0.5, n);
+      c += vec3(${FX_HIT_FLASH_CONTOUR[0].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[1].toFixed(4)}, ${FX_HIT_FLASH_CONTOUR[2].toFixed(4)})
+        * (vFlash * 0.8 * edge);
+    }
   }
   gl_FragColor = vec4(c, 1.0);     // AdditiveBlending: Beitrag = c
 }
@@ -1141,6 +1211,7 @@ function buildQuadMesh(capacity: number): {
   col: THREE.InstancedBufferAttribute;
   meta: THREE.InstancedBufferAttribute;
   sprite: THREE.InstancedBufferAttribute;
+  flash: THREE.InstancedBufferAttribute;
   geo: THREE.InstancedBufferGeometry;
   uniforms: Record<string, THREE.IUniform>;
 } {
@@ -1153,10 +1224,13 @@ function buildQuadMesh(capacity: number): {
   const col = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const meta = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const sprite = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  // Hit-Blitz: ein Float je Instanz (kein neuer Draw-Call; 0 = alter Stand).
+  const flash = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
   geo.setAttribute("iPos", pos);
   geo.setAttribute("iCol", col);
   geo.setAttribute("iMeta", meta);
   geo.setAttribute("iSprite", sprite);
+  geo.setAttribute("iFlash", flash);
   geo.instanceCount = 0;
   // Achtung (reviewer Sollte 1): index/position/uv sind DIESELBEN Attribute wie
   // in `base` — `base.dispose()` löscht deren GL-Buffer, aber three legt sie
@@ -1182,7 +1256,7 @@ function buildQuadMesh(capacity: number): {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 10; // nach der Welt zeichnen (additive Glows)
-  return { mesh, pos, col, meta, sprite, geo, uniforms };
+  return { mesh, pos, col, meta, sprite, flash, geo, uniforms };
 }
 
 /** Bodenring-Gruppe bauen (Konstruktor — alles vorallokiert). */
@@ -1284,6 +1358,8 @@ export class FxLayer implements SimEventHandler {
   private readonly lodFarM: number;
   private readonly lodMinAlpha: number;
   private readonly multiQuad: boolean;
+  /** Hit-Blitz-Dauer in Render-Frames (K2; 0 = aus). */
+  private readonly hitFlashFrames: number;
   private readonly bandCount: number;
   /** Distanzbaender (Konstruktor-Vorallokation — kein Alloc im Hot Path). */
   private readonly bandCounts: Int32Array;
@@ -1319,6 +1395,8 @@ export class FxLayer implements SimEventHandler {
     const minA = options.lodMinAlpha ?? FX_LOD.minAlpha;
     this.lodMinAlpha = Number.isFinite(minA) ? Math.min(1, Math.max(0, minA)) : FX_LOD.minAlpha;
     this.multiQuad = options.multiQuad ?? FX_MULTI_QUAD;
+    const flash = options.hitFlashFrames ?? FX_HIT_FLASH_FRAMES;
+    this.hitFlashFrames = Number.isFinite(flash) ? Math.max(0, Math.min(16, Math.floor(flash))) : FX_HIT_FLASH_FRAMES;
     this.bandCount = Math.min(FX_LOD.maxBands, Math.max(1, Math.ceil(this.lodFarM / FX_LOD.bandM)));
     this.bandCounts = new Int32Array(FX_LOD.maxBands);
     this.quadMesh = buildQuadMesh(FX_QUAD_CAPACITY);
@@ -1333,6 +1411,7 @@ export class FxLayer implements SimEventHandler {
         size: 0, age: 0, ttl: 0, r: 0, g: 0, b: 0, intensity: 0, effIntensity: 0, seed: 0,
         form: 0, variant: 0, dist2: 0, tintR: 0, tintG: 0, tintB: 0,
         spriteTile: -1, spriteFrames: 0, spriteModR: 0, spriteModG: 0, spriteModB: 0, spriteGain: 1,
+        flashFrames: 0,
       };
     }
     this.quads = quads;
@@ -1387,6 +1466,9 @@ export class FxLayer implements SimEventHandler {
       // Sprite-Pfad gedaempft (AD-Muss 1): der additive Peak darf die oberen
       // Tonstufen des 8-Ton-Tiles nicht zu einer Platte zuklaten.
       slot.spriteGain = FX_HIT_SPRITE_GAIN;
+      // Hit-Blitz (K2 dieser Lane): 3 Render-Frames additiv aufhellen. Gilt
+      // fuer JEDEN HIT-Slot — alle 6 Basiswaffen laufen durch diesen Zweig.
+      slot.flashFrames = this.hitFlashFrames;
       return;
     }
     if (event.kind === SIM_EVENT.DEATH) {
@@ -1602,6 +1684,7 @@ export class FxLayer implements SimEventHandler {
     slot.spriteTile = spriteTile;
     slot.spriteFrames = spriteFrames;
     slot.spriteGain = 1; // Sprite-Pfad ungedaempft; HIT-Zweig setzt den Wert danach
+    slot.flashFrames = 0; // Hit-Blitz nur im HIT-Zweig (Reuse ohne Restlicht)
     // Kern-Tint (Lane m11-render3d-fx-kern-sat K2): Spawn-Zeit, nicht Frame-
     // Zeit. Identität (tintSat 1 / hueDeg 0) schreibt das Triple BITGLEICH
     // (Sim-Events + ember); nur die Zielsignaturen von WEAPON_VFX_CORE_TINT
@@ -1651,6 +1734,13 @@ export class FxLayer implements SimEventHandler {
   /** Sprite-Instanz-Array (Lane m11-render3d-fx-sprites-bind K2, Test/Probe). */
   get quadSpriteArray(): Float32Array {
     return this.quadMesh.sprite.array as Float32Array;
+  }
+  /**
+   * Hit-Blitz-Instanz-Array (Lane m11-render3d-vfx-trefferblitz-rest K2,
+   * Test/Probe): ein Float je gerendertem Quad, 0 = kein Blitz.
+   */
+  get quadFlashArray(): Float32Array {
+    return this.quadMesh.flash.array as Float32Array;
   }
   get ringPosArray(): Float32Array {
     return this.ringMesh.pos.array as Float32Array;
@@ -1719,11 +1809,12 @@ export class FxLayer implements SimEventHandler {
    * `renderedQuads` zählt die tatsächlich geschriebenen Instanzen.
    */
   private updateQuads(dt: number): void {
-    const { pos, col, meta, sprite, geo } = this.quadMesh;
+    const { pos, col, meta, sprite, flash, geo } = this.quadMesh;
     const posArr = pos.array as Float32Array;
     const colArr = col.array as Float32Array;
     const metaArr = meta.array as Float32Array;
     const spriteArr = sprite.array as Float32Array;
+    const flashArr = flash.array as Float32Array;
     const spriteReady = this.spriteReady;
     const hasCam = this.hasCam;
     const nearM = this.lodNearM;
@@ -1843,6 +1934,11 @@ export class FxLayer implements SimEventHandler {
       spriteArr[live * 4 + 1] = s.spriteFrames;
       spriteArr[live * 4 + 2] = 0; // reserviert
       spriteArr[live * 4 + 3] = spriteReady && s.spriteTile >= 0 && s.spriteFrames > 0 ? 1 : 0;
+      // Hit-Blitz (K2): Render-Frame-Takt. Der Zaehler sinkt NUR, wenn der
+      // Slot wirklich geschrieben (gerendert) wird — LOD/Cap-Skip verbraucht
+      // keinen Blitz-Frame. Ab 0 exakt 0.0 -> Shader-Branch aus (bitgleich).
+      flashArr[live] = s.flashFrames > 0 ? hitFlashLevel(s.flashFrames, this.hitFlashFrames) : 0;
+      if (s.flashFrames > 0) s.flashFrames--;
       live++;
     }
     geo.instanceCount = live;
@@ -1852,6 +1948,7 @@ export class FxLayer implements SimEventHandler {
       col.needsUpdate = true;
       meta.needsUpdate = true;
       sprite.needsUpdate = true;
+      flash.needsUpdate = true;
     }
     this.metrics.liveQuads = activeCount;
     this.metrics.renderedQuads = live;
