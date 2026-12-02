@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36153,
+  "next": 36218,
   "cards": [
     {
       "id": 1,
@@ -59896,6 +59896,56 @@
       ],
       "created": "2026-12-02T05:21:41Z",
       "updated": "2026-12-02T05:54:29Z"
+    },
+    {
+      "id": 36213,
+      "title": "m11-render3d-vfx-trefferblitz-r7 K0: Branch-Recovery + Baseline (Probe r7-basis)",
+      "description": "Rebase 081b2db0e auf main, Konflikt nur board.json (main-Stand). Abnahme: tsc rc=0, 23 gezielte Tests gruen, build rc=0, Probe --tag r7-basis reproduziert R6-Band (f0/f3, 6 Waffen, 640/1280), Draw-Calls +-2-Rauschen, errors: []; before.json + Doku-Abschnitt committet VOR fx.ts-Aenderung. Zeitbox 15 min.",
+      "column": "doing",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T06:07:08Z",
+      "updated": "2026-12-02T06:07:08Z"
+    },
+    {
+      "id": 36214,
+      "title": "m11-render3d-vfx-trefferblitz-r7 K1: R7-Rezept — premult Kern mix(tint,ink,0.45) a=0,55 + fwidth-Rand 1 Bild-px",
+      "description": "Nur fx.ts Shader: Kern premultiplied mix(tint,ink,0.45) a=0.55 rampengebunden (0.55*min(1,vFlash/0.75)), Rand via fwidth(tex.a): dpx=(0.5-tex.a)/aa, rim=step(0,dpx)*(1-smoothstep(0.4,1.3,dpx)). Abnahme: dunkler Kern auf Knochen (Delta <= -40), Randbreite 0,8-1,2 Bild-px @640+1280, 43/49% Rand-ohne-Kern -> ~0%, kein neues Mesh/Draw-Call/Textur. 1 Probe-Lauf + Crop je Variante, max 2 Iterationen.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T06:07:08Z",
+      "updated": "2026-12-02T06:07:08Z"
+    },
+    {
+      "id": 36215,
+      "title": "m11-render3d-vfx-trefferblitz-r7 K2: Regressions-A/B + Vertraege vor AD",
+      "description": "Abnahme: Tod/Truhe/Waffen-VFX ohne Blitz dunkle Pixel 0,000% (nur additiv), Draw-Calls +0, Texturen +0, 0 JS-Fehler; render3d-fx-sprite-filter.test.ts (Ring additiv) gruen; Sim-Paritaet 600 Ticks ohne/mit FxLayer identisch.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T06:07:08Z",
+      "updated": "2026-12-02T06:07:08Z"
+    },
+    {
+      "id": 36216,
+      "title": "m11-render3d-vfx-trefferblitz-r7 K3: AD-Gate >= 3,8/5 auf 6x-Kontaktbogen",
+      "description": "art-director >= 3,8/5 (Ziel 4,0) auf 6-Waffen-Kontaktbogen f0/f3 640+1280. Kernsatz + Zahlen in Doku. Nach 2 R7-Varianten < 3,8: Stopp, Karte blocked, kein .lane-done.",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T06:07:08Z",
+      "updated": "2026-12-02T06:07:08Z"
+    },
+    {
+      "id": 36217,
+      "title": "m11-render3d-vfx-trefferblitz-r7 K4: Abschluss — Suite, Belege, Doku, .lane-done",
+      "description": "Volle Suite + tsc + build gruen; Probe-Belege + Kontaktbogen unter shots/abnahme/m11-vfx-trefferblitz-*; Doku mit Vorher/Nachher-Tabelle + AD-Note + offenen Punkten; .lane-done committen (nur bei AD-PASS).",
+      "column": "todo",
+      "assignee": "coder",
+      "notes": [],
+      "created": "2026-12-02T06:07:08Z",
+      "updated": "2026-12-02T06:07:08Z"
     }
   ]
 }

@@ -233,3 +233,88 @@ harter Abbau 4,6 / storm-lantern 2,7). Tor 3,8 verfehlt.
 - Die Probe sollte vor der Messung den Szenen-Ladezustand abwarten
   (Werkzeug-Hebel, nicht Produkt) — zwei Zeilen fielen einem 0,9-1,4-s-
   Ladestall zum Opfer (in der Tabelle markiert).
+
+# Lane m11-render3d-vfx-trefferblitz-r7 (R7)
+
+Auftrag: den blocked-Stand der Vorlane
+`m11-render3d-vfx-trefferblitz-premult` (Tip `081b2db0e`, AD-R6 3,7/5, Tor 3,8)
+über das AD-Tor bringen. K1 (Premultiplied-Blending) und K2 (Ink-Rand) sind dort
+fertig implementiert und gemessen; es fehlt der in `c541d9a4d` belegte
+**R7-Hebel**: Kern `mix(tint, ink, 0.45)` mit `a = 0,55` + `fwidth`-Rand von
+~1 Bild-px. Vorgeschichte/R6-Zahlen: `docs/lanes/m11-render3d-vfx-trefferblitz-premult.md`.
+
+Dateien (Disponent): `src/render3d/fx.ts`,
+`tests/m11-render3d-vfx-trefferblitz.test.ts`, `tests/render3d-fx-sprite-filter.test.ts`,
+`scripts/m11-vfx-trefferblitz-probe.mjs`, diese Doku,
+`shots/abnahme/m11-vfx-trefferblitz-*`, `.lane-done`.
+Belege (außerhalb git): `~/games/.evidence/m11-render3d-vfx-trefferblitz/`.
+
+## K0 — Branch-Recovery + Baseline
+
+`git reset --hard 081b2db0e` + `git rebase main` (`cab7e15ee`): 19 Lane-Commits,
+Konflikt nur `.opencode/board.json` (je Runde main-Stand genommen), Produktdateien
+konfliktfrei. Karten dieses Laufs: #36213 K0 · #36214 K1 · #36215 K2 · #36216 K3 ·
+#36217 K4 (reservierter Block).
+
+**Gates:** `npx tsc --noEmit` rc=0 · `npx vitest run
+tests/m11-render3d-vfx-trefferblitz.test.ts tests/render3d-fx-sprite-filter.test.ts`
+23/23 grün · `npm run build` rc=0.
+
+**Probe-Baseline** `--tag r7-basis` (Entry `?sim=bind&probe=1&res=host&combat=player`,
+40 Skelette, Sim eingefroren, EIN HIT; Renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` = gültig,
+`errors: []`). Crop-Mittel 56×56 @640 / 112×112 @1280, f0 = erster Blitz-Frame:
+
+| View | Waffe | f0 | f3 | steady | calls f0/f3/steady |
+|---|---|---|---|---|---|
+| 640x360 | thorn | 34,81 | 28,99 | 28,76 | 35/33/34 |
+| 640x360 | ember | 62,01 | 50,27 | 48,54 | 35/34/34 |
+| 640x360 | flail | 64,98 | 51,65 | 67,52* | 34/35/33 |
+| 640x360 | frost | 110,24 | 98,87 | 98,62 | 35/34/34 |
+| 640x360 | storm | 136,21 | 135,40 | 134,69 | 34/35/33 |
+| 640x360 | lantern | 147,12 | 146,07 | 145,07 | 35/34/34 |
+| 1280x720 | thorn | 43,97 | 38,38 | 38,16 | 34/34/33 |
+| 1280x720 | ember | 50,54 | 35,39 | 35,38 | 35/33/34 |
+| 1280x720 | flail | 61,86 | 47,83 | 45,28 | 35/34/34 |
+| 1280x720 | frost | 57,08 | 74,00* | 73,99* | 35/33/34 |
+| 1280x720 | storm | 101,91 | 93,64 | 91,73 | 35/34/34 |
+| 1280x720 | lantern | 136,95 | 137,12 | 136,36 | 36/35/35 |
+
+\* Szene-/Lade-Stall im Lauf (640-flail 804 ms nach Frame 10, 1280-frost 813 ms
+nach Frame 2) hebt den Hintergrund im Steady-Fenster — der f0/f3-Vergleich
+dieses einen Laufs ist unbrauchbar, das Delta-Bild (unten) ebenfalls; beide
+Zeilen sind in den Nachher-Tabellen mit † geführt.
+
+**R6-Metriken reproduziert** (`~/tmp/m11-render3d-vfx-trefferblitz-r7/metric.py`
+auf denselben Crops; `dark%` = Δ ≤ -20 f0−f3, `rimPx` = Breite des sehr dunklen
+Saums, `rimNoCore%` = Randpixel ohne Kern im 3-px-Umfeld,
+`nw200%` = Near-White-Anteil der f0-Crops):
+
+| View | Waffe | dark% | bright% | min Δ | rimPx | rimNoCore% | nw200% |
+|---|---|---|---|---|---|---|---|
+| 640 | thorn | 2,14 | 3,92 | -41,5 | 0,00 | – | 2,4 |
+| 640 | ember | 0,77 | 7,68 | -49,6 | 0,00 | – | 6,3 |
+| 640 | flail | 0,99 | 9,18 | -82,0 | 1,00 | 100 | 8,1 |
+| 640 | frost | 1,85 | 7,59 | -103,1 | 1,00 | 100 | 10,5 |
+| 640 | storm | 5,13 | 2,49 | -104,3 | 1,22 | 100 | 10,8 |
+| 640 | lantern | 3,54 | 2,58 | -116,0 | 1,64 | 100 | 15,8 |
+| 1280 | thorn | 2,38 | 3,39 | -57,5 | 0,00 | – | 2,4 |
+| 1280 | ember | 0,06 | 13,19 | -32,4 | 0,00 | – | 5,4 |
+| 1280 | flail | 0,81 | 10,48 | -69,1 | 1,12 | 100 | 7,1 |
+| 1280 | frost† | 35,55 | 8,59 | -242,5 | 2,88 | 97,9 | 4,3 |
+| 1280 | storm | 1,55 | 6,15 | -105,0 | 1,63 | 100 | 11,7 |
+| 1280 | lantern | 4,91 | 3,02 | -146,0 | 2,65 | 100 | 17,1 |
+
+Damit sind die drei AD-R6-Befunde **mechanisch nachgemessen**: (1) `rimNoCore`
+= 100 % (Randeffekt ohne sichtbaren Kern), (2) `rimPx` 1,0–2,65 Bild-px
+(subpixelig/schwankend, Ziel 0,8–1,2), (3) Kern hebt nur auf (`bright%` > 0,
+kein einziges Kernpixel mit Δ ≤ -40). Draw-Calls: f0/f3/steady streuen 33–36
+(±2 ohne Blitz, wie in R6 gemessen) → **Blitz kostet +0 Draw-Calls**.
+AD-R6-Urteil `3,7/5` (R1 3,1 · R2 3,4 · R6 3,7) ist damit der reproduzierte
+Ausgangswert: `~/games/.evidence/m11-render3d-vfx-trefferblitz/ad-urteil-r6.md`.
+
+**Abweichung (ehrlich, kein stilles Ummessen):** die absoluten Crop-Mittel
+liegen je Lauf bis ±20 Luma anders als die R6-Tabelle (Szene hängt an der
+Wanduhr; 640-thorn 34,8 statt 55,4) — die **Rangfolge und die Deltas** sind
+gleich, die Metriken oben sind es auch. Baseline-JSON:
+`~/games/.evidence/m11-render3d-vfx-trefferblitz/m11-vfx-trefferblitz-r7-basis.json`.
