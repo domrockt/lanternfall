@@ -100,3 +100,34 @@ unangetastet).
 (Streuung 0,07 pp über 4 Läufe), exakt der aus dem Code erwartete
 Tint-Faktor `(0,94+0,12·0,762)/(0,94+0,12·0,257) = 1,062`. Karte #36788
 damit abgeschlossen, Fix wird gebaut. Gate bleibt `|dluma| ≤ 1,0 %`.
+
+---
+
+## K1 — Fix: Tint vom Spiegel-Bit entkoppeln (#36789)
+
+**Produkt-Hebel (`src/render3d/grass.ts`):**
+- Neu `GRASS_TINT_MIX = 7.919` + reine Funktion
+  `grassTintFromPh(ph) = fract(ph · 7.919)` (exportiert, testbar).
+- VERT: `vTint = ph;` → `vTint = fract(ph * 7.919);`.
+- **Unverändert:** `ph` (Windphase), `float flipU = step(0.5, ph);`,
+  `uu = mix(uv.x, 1.0 - uv.x, flipU)`, Atlas-UV (`(uu + aVariant) * 1/8`),
+  Wind-Amplitude, `aVariant`-Zuteilung, Geometrie, Material-Uniforms.
+
+**Warum `fract(ph·k)` statt eines zweiten `sin`-Hashs:** `fract(ph·7,919)`
+läuft je Flip-Hälfte (ph < 0,5 / ≥ 0,5) rund vier Mal durch 0..1 und ist dort
+uniform — die Gleichverteilung gilt damit **unabhängig** von der
+Float32-Quantisierung des Shader-Hashs (K0-Befund: JS-Doubles reproduzieren
+`fract(sin(...)·43758)` nicht; ein zweiter Hash hätte dieselbe
+Nicht-Reproduzierbarkeit in den Test getragen). Kosten: eine Multiplikation,
+kein neuer Draw-Call, kein neues Attribut.
+
+**Messung nach dem Fix** (gleiche Probe, gleiche Pfade/Flags/Pose; 4 Läufe):
+
+| Viewport | Lauf | `dluma` vorher | `dluma` nachher | `mean_tint f0/f1` nachher |
+|---|---|---|---|---|
+| 640×360 | r1 | +5,665 % | **+0,116 %** | 0,4996 / 0,5240 |
+| 640×360 | r2 | +5,629 % | **+0,112 %** | 0,4990 / 0,5233 |
+| 1280×720 | r1 | +5,703 % | **+0,115 %** | 0,5029 / 0,5245 |
+| 1280×720 | r2 | +5,635 % | **+0,112 %** | 0,5031 / 0,5243 |
+
+→ `|dluma| ≤ 1,0 %` in beiden Viewports (**PASS**, Rest 0,11 %).
