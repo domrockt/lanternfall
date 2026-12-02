@@ -165,4 +165,69 @@ Draw-Calls 33 → 33, keine neuen Passes/Texturen; der Shader bekommt nur
 ~12 ALU-Zeilen dazu. Urteil: **keine messbare FPS-Regression** (Δ ≤ 0,1 % im
 zweiten Lauf), Belege `~/games/.evidence/…/perf/*.json`.
 
+## K4 — AD-Abnahme: **FAIL 3,5 / 5** (Ziel ≥ 3,8)
+
+Urteil des art-director (Belege: `shots/abnahme/m11-h5-warm-saum-{vergleich-8f-3x,zoom-6x}.png`,
+`~/games/.evidence/…/{vorher,nachher,iso-final}/`, ZIELBILD):
+
+| Kriterium | Note | Kern des Befunds |
+|---|---|---|
+| (a) Saum liest als Licht, nicht als Outline | 3,0 | Richtung da (Rand rechts Luma 42 vs. links 24), aber auf dem warmbraunen Stamm „warm auf warm" → hellere Kante, nicht erkennbar Laternenlicht |
+| (b) Treant klar wärmer als K0 | 3,0 | Nur Stamm/Fuß warm (r−b +18…+35); **Kappe** bleibt auf der Laternen­seite stahlblau (r−b +5…−17) |
+| (c) keine zweite Lichtquelle / Richtung = Laterne | 2,5 | Position stimmt (alle 8 Facings screen-rechts), aber kalter Kappensaum dort, wo das warme Licht steht; Mond steht NW → kaltes Licht an falscher Stelle. Zusätzlich Saum auf der **Fußunterseite** (f0, y 155–163) |
+| (d) Kontrollklassen unverändert | 4,0 | bei 1:1/8x praktisch identisch, Lichtseiten-ΔLuma 0,00 – aber **nicht bytegleich**: 106/127 px, max −32 Luma (K2 entfernt designbedingt ihren Schattenseiten-Saum) |
+| Qualitätslatte (Kontur/Palette/Stil) | 4,0 | 1–2 px Saum, kein Dither, keine neuen Jaggies, Palette konsistent |
+
+Ursache des Kappen-Befunds (technisch): `lfWarmW` hängt nur an `lfSide`
+(normalbasiert). Bei flachen Kappen-Normalen ist `n.xy ≈ 0` → `lfSide ≈ 0,5`
+→ `lfWarmW ≈ 0,04` → der Kappen-Saum fällt auf Steel zurück, obwohl die
+Position (Sprite-x) korrekt als Lichtseite erkannt ist. **Der Haupthebel ist
+also die Farbe, nicht die Richtung** — genau der eine Punkt, der laut AD
+„muss neu" ist.
+
+## K4b — Reviewer: **FAIL** (Diff `a54a706b7..HEAD`)
+
+| # | Befund | Bewertung |
+|---|---|---|
+| 1 KRITISCH | `billboards.ts:1333` Mond-Key wird zusätzlich mit der **Laternen**-Maske gegated (`lfKeySide` UND `lfRimMask`) → steht der Held auf der Mondschattenseite, ist der Mond-Rim auf der mondzugewandten Kante 0 (physikalisch invertiert) | **trifft zu**, war in der Doku als „bewusst" notiert, ist aber ein Regress: der Mond-Key war schon gerichtet |
+| 2 | Doku/Kommentar „ausserhalb des Laternenkreises exakt 1,0" ist falsch; Totband bei `\|lfLightX\| ≲ 0,01` (Kappenpfad liefert 0,5 → Maske 0, kein Rückfall auf Bevel) | **trifft zu** |
+| 3 | `billboardRimSideMask` wird von keinem Produktionspfad benutzt und rechnet anders als das GLSL (normalisiert vs. unnormalisiert, Guard fehlt) → die 5 K2-Tests pinnen eine Formel, die nie läuft | **trifft zu** (Funktion war für die Testbarkeit gedacht; Shader ist die Wahrheit) |
+| 4 | Der „Kontrollklassen bytegleich"-Pin ist trivial erfüllbar und suggeriert eine Unverändertheit, die fürs Bild nicht gilt | **trifft zu** (Wording/Test schwach; Messung zeigt 1280 Lichtseite Δ 0,00, Schattenseite verändert) |
+| 5 NIT | veraltete Zahlen in Kommentaren/Pins (0,25/0,75 vs. Konstanten 0,85/0,98), Farbkommentar „#e09a5c" vs. tatsächlich #E49C65, Warm-Farbe doppelt gepinnt | **trifft zu** |
+
+**Fazit dieser Lane: gemessen grün, visuell und im Review nicht abgenommen.**
+Kein Merge-Empfehlung ohne die Korrekturen unten.
+
+## Offene Punkte (bewusst nicht mehr gebaut — Abschlussbudget des Supervisors)
+
+Reihenfolge = Wirkung pro Aufwand. Alles als Karte #35590 im Backlog.
+
+1. **Kappensaum wärmen (der eine Hebel mit AD-Wirkung):** in
+   `src/render3d/billboards.ts` (~Z. 1345–1351) `lfWarmW` aus der *effektiven*
+   Seite speisen: `float lfWarmSide = mix(lfSide, lfRimSideCap, lfRimCap);`.
+   Erwartung: Kappen-r−b ≥ +18 auf der Lichtseite. Danach AD erneut.
+2. **Mond-Key entkoppeln (Reviewer KRITISCH):** `* lfRimMask` vom Mond-Term
+   entfernen oder die Maske aus `uMoonDir` speisen, wenn `rimF > 0`.
+3. **Totband + Fußunterseite:** bei `|lfLightX| ≲ 0,01` auf die Bevel-Normale
+   zurückfallen; Saum an abwärts gerichteten Normalen (`n.y < −0,2`) abschalten.
+4. **`billboardRimSideMask`** löschen oder exakt auf die GLSL-Formel ziehen
+   (inkl. Guard/Totband) + Test für `|lightX| ≈ 0`; K2-Tests dann ehrlich halten.
+5. **640x360-Tor:** Roh-Probe liefert für treant nur +19,1 % statt +30 %
+   (45-px-Figuren, Textur dominiert). Die isolierte Messung zeigt denselben
+   Effekt (+54 % ΔLuma, 5,9 % Schatten). Entweder Tor auf die isolierte
+   Messung umstellen oder größere Belegfigur.
+6. **Probe-Werkzeug:** `scripts/m11-h5-warm-saum-probe.mjs` erkennt „Saum" als
+   jedes helle Randpixel (33–75 % Texturanteil). Die isolierte Zusatzmessung
+   (`A vs. uRimClassGain=0`, `~/games/.evidence/…/iso-final/`) gehört in die
+   nächste Probe-Generation (braucht `uRimClassGain`, existiert erst ab K1).
+7. **Doku-Wording Kontrollen:** „Δ 0,00" = Lichtseiten-Metrik; Schattenseite
+   ist durch K2 verändert (106/127 px, max −32 Luma).
+
+**Was bleibt gültig:** K1 (Gain je Klasse, Default exakt 1,0) ist sauber
+verdrahtet und vom Reviewer ausdrücklich bestätigt; die Richtungsmaske
+funktioniert positional für alle 8 Facings; Renderer/0 JS-Fehler/Draw 33→33/
+2-Frame-Diff 0/FPS ohne Regression sind belegt. Der Fehler liegt in der
+**Farbe des Kappensaums** und in der **Übergatung des Mond-Terms**.
+
+
 
