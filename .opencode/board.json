@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34993,
+  "next": 35039,
   "cards": [
     {
       "id": 1,
@@ -57021,8 +57021,14 @@
       "id": 34991,
       "title": "m11-render3d-vfx-bind-frost-flegel K3 Treffer-Feedback (Flash/Hitstop/Kick)",
       "description": "Styleguide 2: Flegel-Treffer 50 ms candleWhite-Silhouette (deckend, nicht additiv), Frost-Treffer 1-px-boneLight-Umriss statt Vollflash, im fx.ts-Quad-Pfad (gleicher Mesh -> 0 zusaetzliche Draw-Calls, Deckel 40/Frames). Kick 1 px je Flegel-Schwung (Deckel-Alternative). Lokaler Hitstop 50 ms (Gegner-Animation) und Kamera-Kick brauchen Sim-/main.ts-Umbau -> als Resthebel mit Datei:Zeile dokumentieren. Abnahme: Tests fuer TTL 0.05 und Waffen-Zuordnung, Screenshot waehrend Treffer mit lebenden Gegnern, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T01:35:23+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34637, Merge branch m11-render3d-vfx-bind-frost-flegel (Nachzug, Karte schon vorhanden)"
+        }
+      ],
       "created": "2026-12-01T23:31:25Z",
       "updated": "2026-12-01T23:31:25Z"
     },
@@ -57030,8 +57036,14 @@
       "id": 34992,
       "title": "m11-render3d-vfx-bind-frost-flegel K4 NACHHER + Tests + Doku",
       "description": "Probe erneut (identische Gates wie K0): Draw-Calls <= +2, fpsMin >= K0-1, 0 JS-Fehler, 1280x720+640x360 Shots. Tests tests/render3d-vfx-bind-frost-flegel.test.ts: Frame-Reihenfolge/hold deterministisch, Radius = SSOT je Stufe L1/L4/L8 (+-1 px), Decal-RenderOrder/Gruppe unter Billboards, Atlas-Tiles eindeutig. Kontaktbogen shots/abnahme/m11-vfx-bind-vergleich.png (nachher-Shots vs ~/games/.vfx/out/*-ingame.gif). vfx-check und perf-check PASS, AD >=4/5 (scene-review-vs-target), docs/lanes + .lane-done. Abnahme: npm run build, tsc, npm test gruen; Belege in ~/games/.evidence.",
-      "column": "todo",
-      "notes": [],
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T01:35:23+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34638, Merge branch m11-render3d-vfx-bind-frost-flegel (Nachzug, Karte schon vorhanden)"
+        }
+      ],
       "created": "2026-12-01T23:31:25Z",
       "updated": "2026-12-01T23:31:25Z"
     }
