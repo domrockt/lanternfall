@@ -60385,7 +60385,7 @@
       "id": 36554,
       "title": "m11-render3d-water-pfadkanten-organisch K0 Baseline: Kanten-Geradheit + Schilf-Rim je Zahl",
       "description": "Neue Probe scripts/m11-water-pfadkanten-probe.mjs EINMAL bauen (Kopie des mondpfad-Probe-Harness), 640x360 + 1280x720, Seed dokumentiert. Pins: (a) edgeStraightFrac (Anteil Randpixel mit |Nachbarversatz|==0, Ist) + p95 Auslenkung; (b) Schilf Saum-Luma Mondseite vs Gegenseite (Ist). Belege nach ~/games/.evidence/m11-render3d-water-pfadkanten-organisch/. Abnahme: JSON mit beiden Zahlen + Renderer Mesa Intel, 2x bitgleich, 0 JS-Fehler, Vorher-Shots. Keine Produktionsdatei aendern.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T09:39:15Z",
@@ -60396,10 +60396,15 @@
           "at": "2026-12-02T09:44:55Z",
           "by": "build",
           "text": "doing → review: K0 PASS: Probe + Baseline-Zahlen (regularFrac 0,72/0,84; devP95 0,05-1,12 px; Schilf Mond-Gegen +0,003 Luma), 2x bitgleich, iGPU Mesa, 0 JS-Fehler. Commit 4a10e8b27."
+        },
+        {
+          "at": "2026-12-02T10:20:23Z",
+          "by": "build",
+          "text": "review → done: K0 accepted im Fortsetzungslauf: Baseline-Zahlen in Doku (regularFrac 0,717/0,841, devP95 0,05-1,1 px, Schilf Mond-Gegen +0,003 Luma = kein Rim), Probe 2x bitgleich, iGPU Mesa, Commit 4a10e8b27. Gate-Wiederpruefung: Tests 6521 gruen, build rc=0."
         }
       ],
       "created": "2026-12-02T09:34:38Z",
-      "updated": "2026-12-02T09:44:55Z"
+      "updated": "2026-12-02T10:20:23Z"
     },
     {
       "id": 36555,
