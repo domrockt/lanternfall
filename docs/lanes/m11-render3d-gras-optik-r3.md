@@ -78,3 +78,58 @@ Tris 695,3 / 695,9 / 704,4 k.
 **Belege:** `shots/abnahme/m11-gras-optik-r3-base-r1..r3(-crop3x).png`,
 `shots/abnahme/m11-gras-optik-r3-azimut-r1-p0..p2(-crop3x).png`,
 `~/games/.evidence/m11-render3d-gras-optik-r3/` (PNG + JSON + summary).
+
+---
+
+## K2 — Fuss-Trapez + Tussock-Fuss (#35433)
+
+`src/render3d/grass.ts` (`buildGrassTextureData`, sonst unveraendert):
+
+1. **Fuss-Trapez (Must-fix 1).** Der Fuss ist je Familie explizit statt aus
+   `hMin*0,18`/`baseW+1` abgeleitet (`footW`, `footRows`, `footX` zentriert). Die
+   **unterste Zeile verliert die Eckpixel** (2 px je Seite bei breiten Fuessen,
+   1 px bei 2-px-Fuessen), jede Zeile darueber behaelt `footW`. Damit laeuft der
+   Fuss als Trapez auf den Boden zu statt als Rechteck-Platte aufzukleben —
+   `foot_rect_share` 1,0 → **0,0**.
+2. **Tussock-Fuss (Must-fix 2).** Hoher Tussock (Variante 1) und mittlerer
+   Tussock (Variante 3): Fuss **2 px breit / 2 Zeilen** (Trapez 1 → 2 px) statt
+   3–4 px breiter, 2 Zeilen hoher Block; der Halmfaecher ist mit `baseW 3/4`
+   breiter als der Fuss und haengt damit ueber ihm (kein „Posten").
+   Breiter Horst: Fuss 8 → 6 px, 2 Zeilen (unten Eckpixel weg).
+
+**Messung (Probe `--label fix5 --runs 3`, 640×360, Mesa RPL-S, 0 JS-Fehler):**
+
+| Lauf | green | edge | steps | Luma-Diff | R/B innen | R/B aussen | Calls | Tris | Spitzen | foot_rect |
+|---|---|---|---|---|---|---|---|---|---|---|
+| fix5-r1 | 12,9 | 10,5 | 5 | 17,2 | 1,262 | 0,952 | 34 | 695 269 | 13 | 0 |
+| fix5-r2 | 12,9 | 10,5 | 5 | 16,8 | 1,271 | 0,951 | 34 | 695 201 | 13 | 0 |
+| fix5-r3 | 12,9 | 10,5 | 5 | 17,4 | 1,273 | 0,951 | 34 | 695 229 | 13 | 0 |
+
+**Azimut (3 Posen, `--label fix5-azimut`):** green 13,5 / 14,3 / 14,3 · edge
+10,4 / 10,9 / 10,6 · steps 5 / 5 / 5 · Luma-Diff 20,6 / 15,8 / 16,6 · R/B innen
+1,273 / 1,191 / 1,189 · aussen 0,952 / 0,953 / 0,953 · Calls 34,6 / 36 / 38,4 ·
+Tris 695,6–696,4 k · `foot_rect_share` 0 in jeder Pose.
+
+**Tor-Check K2:** `foot_rect_share` **1,0 → 0,0** ✅ · `single_px_spikes` 14 → **13**
+(leicht besser, echter Fix folgt in K3) · green_pct p0 **12,9** (10-14) ✅ ·
+edge 10,5 ✅ · steps 5 ✅ · Instanzen 3775-3922 (3752 ±15 %) ✅ · Calls 34 ✅ ·
+Tris 695,2 k (+0,0 %) ✅ · Luma-Diff 16,8-17,4 (Tor ≥ 6) ✅ · R/B innen > 1,05,
+aussen ≤ 1,00 in p0 ✅ · 0 JS-Fehler ✅.
+
+**Iterations-Notiz (ehrlich):** Der erste Versuch gab dem hohen/mittleren Tussock
+zusaetzlich einen 1-px-**Ueberhang** der Halmbasis ueber den Fuss
+(`r(-1, baseW)`) und senkte `footRows` auf 1. Messung: green 14,1-14,5 — **ueber**
+dem R2-Regressions-Tor 14. Ursache belegt per A/B (Overhang 1 → 0: green 14,2 →
+12,9, base2-Kontrolllauf 12,9-13,0). Der Ueberhang ist nicht noetig: der
+Halmfaecher (`baseW 3/4`) ist bereits breiter als der 2-px-Fuss, der Faecher
+haengt also ueber dem Fuss. Fusszeilen bleiben 2 (AD erlaubt 1-2), weil 1 Zeile
+die Halme eine Zeile frueher starten liess und die Flaechendeckung hob.
+
+**Sichtprüfung (8× Nahbeleg):** `~/tmp/…/nah-*.png` (nicht committet) —
+Basis zeigt am linken unteren Horst eine breite dunkle Sockel-Zeile, fix5 einen
+schmaleren, spitz zulaufenden Fuss. Bei 640×360 ist der Unterschied **subtil**
+(1 Zeile auf 0,5-m-Quads); der groessere Hebel fuer die AD-Note ist K3 (Kontur).
+
+**Belege:** `shots/abnahme/m11-gras-optik-r3-fix5-r1..r3(-crop3x).png`,
+`shots/abnahme/m11-gras-optik-r3-fix5-azimut-r1-p0..p2(-crop3x).png`,
+`~/games/.evidence/m11-render3d-gras-optik-r3/`.

@@ -298,11 +298,18 @@ export function buildGrassTextureData(seed: number): Uint8Array {
   // Horst) plus eine zweite Textur fuer den mittleren Archetyp. Welche Familie
   // eine Flaeche zeigt, entscheidet `grassArchetypeAt` (patchweise, s. update) —
   // vorher wechselten die Formen instanzweise und lasen als Punktmuster.
+  // R3/1+2 (AD-Must-fix): Fuss je Familie EXPLIZIT — `footW`/`footRows`/`overhang`.
+  // Vorher wuchs der Fuss mit `hMin*0,18` und `baseW+1` und las als 3–4-px-Posten
+  // (hoher Tussock) bzw. als gerade Rechteck-Platte (breiter Horst).
   const FORM = [
-    { baseW: 7, blades: 11, hMin: 5, hMax: 8, width: 3 }, // 0 breiter, niedriger Horst
-    { baseW: 3, blades: 6, hMin: 12, hMax: 15, width: 2 }, // 1 schmaler, hoher Tussock
-    { baseW: 5, blades: 8, hMin: 8, hMax: 12, width: 3 }, // 2 mittlerer Horst
-    { baseW: 4, blades: 6, hMin: 11, hMax: 15, width: 2 }, // 3 mittlerer Tussock (Variante 2)
+    // 0 breiter, niedriger Horst — Fuss 2 Zeilen, Trapez 6 -> 8 px (unten Eckpixel weg)
+    { baseW: 7, blades: 11, hMin: 5, hMax: 8, width: 3, footW: 8, footRows: 2, overhang: 0 },
+    // 1 schmaler, hoher Tussock — Fuss 2 px / 2 Zeilen (Trapez 1->2 px), Faecher haengt 1 px ueber
+    { baseW: 3, blades: 6, hMin: 12, hMax: 15, width: 2, footW: 2, footRows: 2, overhang: 0 },
+    // 2 mittlerer Horst — 2 Fusszeilen, Trapez 6 -> 4 px
+    { baseW: 5, blades: 8, hMin: 8, hMax: 12, width: 3, footW: 6, footRows: 2, overhang: 0 },
+    // 3 mittlerer Tussock (Variante 2) — Fuss 2 px / 2 Zeilen, Faecher ueberhaengt
+    { baseW: 4, blades: 6, hMin: 11, hMax: 15, width: 2, footW: 2, footRows: 2, overhang: 0 },
   ];
   for (let v = 0; v < GRASS_VARIANTS; v++) {
     const f = FORM[v];
@@ -319,22 +326,28 @@ export function buildGrassTextureData(seed: number): Uint8Array {
     };
     // R2/Fussform (AD-R2 A): Die Fusszeilen skalieren mit der Buschhoehe —
     // vorher waren es fix 3 Zeilen, bei Archetyp 0 (hMin 5) also 60 % der
-    // Hoehe = schwarzer Stamm. Jetzt max(1, hMin*0,18) Zeilen, Breite nur
-    // 1 px breiter als der Halmkranz, G 0,14 … 0,22 (dunkler Kern UNTER dem
-    // Fächer, nicht als Block davor).
-    const footRows = Math.max(1, Math.round(f.hMin * 0.18));
-    for (let y = 0; y < footRows; y++) {
-      const t = footRows > 1 ? y / (footRows - 1) : 1;
-      const w = y === 0 ? f.baseW + 1 : f.baseW;
+    // Hoehe = schwarzer Stamm. G 0,14 … 0,22 (dunkler Kern UNTER dem
+    // Faecher, nicht als Block davor).
+    // R3/1 (AD-Must-fix): Trapez statt Platte — die UNTERSTE Zeile verliert die
+    // Eckpixel (1 px je Seite, bei 2-px-Fuessen 1 px), der Fuss laeuft also
+    // spitz auf den Boden zu statt als Rechteck aufzukleben.
+    const footX = baseX + Math.round((f.baseW - f.footW) / 2);
+    for (let y = 0; y < f.footRows; y++) {
+      const t = f.footRows > 1 ? y / (f.footRows - 1) : 1;
+      const w = y === 0 ? Math.max(1, f.footW - (f.footW > 2 ? 2 : 1)) : f.footW;
+      const off = Math.floor((f.footW - w) / 2);
       const h = 0.14 + 0.08 * t;
-      for (let ww = 0; ww < w; ww++) px(baseX + ww, y, Math.round(255 * h));
+      for (let ww = 0; ww < w; ww++) px(footX + off + ww, y, Math.round(255 * h));
     }
     for (let b = 0; b < f.blades; b++) {
-      let x = baseX + r(0, f.baseW - 1);
+      // R3/2: schmale Familien ziehen den Faecher 1 px ueber den Fuss hinaus —
+      // der Fuss ist dann 2 px breit, darueber steht ein breiterer Faecher
+      // (kein Posten). `baseX >= 2` haelt den Ueberhang innerhalb der Kachel.
+      let x = baseX + r(-f.overhang, f.baseW - 1 + f.overhang);
       const height = r(f.hMin, f.hMax);
       const leanDir = rng() < 0.5 ? -1 : 1;
       let arms = 0;
-      for (let y = footRows; y < height; y++) {
+      for (let y = f.footRows; y < height; y++) {
         const t = height > 1 ? y / (height - 1) : 0;
         if (t > 0.55 && arms < 2 && rng() < 0.4) {
           // Lehnen: Zwischenpixel setzen (keine abgelösten Sprenkel)

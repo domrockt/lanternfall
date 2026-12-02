@@ -58498,25 +58498,36 @@
       "id": 35432,
       "title": "m11-render3d-gras-optik-r3 K1: Probe + VORHER-Messung (R2-Baseline + single_px_spikes/foot_rect_share)",
       "description": "Neue Probe scripts/m11-gras-optik-r3-probe.mjs auf Basis der R2-Probe; zusaetzlich single_px_spikes (1-px-Halmspitzen ohne 4-Nachbar-Bindung, aus der echten DataTexture der laufenden Szene) und foot_rect_share (Anteil der 4 Textur-Varianten mit gerader Unterkante). Abnahme: 1 Lauf p0 (3x) + 3 Azimut, JSON/PNG in ~/games/.evidence + shots/abnahme, Zahlen in docs/lanes/m11-render3d-gras-optik-r3.md, Renderer genannt, 0 JS-Fehler, commit. Produktionsdateien in K1 tabu.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T04:01:06Z",
           "by": "build",
           "text": "todo → doing: K1 angenommen: Probe-Kopie + Baseline-Messung (R2-Stand) inkl. single_px_spikes/foot_rect_share."
+        },
+        {
+          "at": "2026-12-02T04:09:31Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Probe + Baseline (single_px_spikes 14, foot_rect_share 1,0, green 13,0-13,3 p0), Commit 2e718583c. Belege shots/abnahme + ~/games/.evidence/m11-render3d-gras-optik-r3/."
         }
       ],
       "created": "2026-12-02T04:01:02Z",
-      "updated": "2026-12-02T04:01:06Z"
+      "updated": "2026-12-02T04:09:31Z"
     },
     {
       "id": 35433,
       "title": "m11-render3d-gras-optik-r3 K2: Fuss-Trapez + Tussock-Hoehe",
       "description": "AD-Must-fix 1+2 in src/render3d/grass.ts: Fuss trapezfoermig tapern (unterste Zeile Eckpixel weg, keine harte Unterkante) und hohen Tussock auf max 1-2 Fusszeilen / 2 px mit ueberhaengendem Faecher kuerzen. Abnahme: foot_rect_share sinkt messbar (Zahl in Doku), green_pct 10-14, edge>=5,5, steps>=5, Instanzen 3752+-15%, Calls<=36, Tris +<=2%; tsc/build/Tests gruen; 1 Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T04:09:31Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Fuss-Trapez + Tussock-Fuss (max 1-2 Zeilen/2 px, Faecher ueberhaengt)."
+        }
+      ],
       "created": "2026-12-02T04:01:02Z",
-      "updated": "2026-12-02T04:01:02Z"
+      "updated": "2026-12-02T04:09:31Z"
     },
     {
       "id": 35434,
