@@ -168,3 +168,29 @@ Hinweis `near_repeat`: Der Pin-Wert 6,39 % der Fernband-Lane zählte
 zufällig klassifiziert (K0), ist die Zahl nicht 1:1 vergleichbar. Diese Lane
 misst variant-only und vergleicht Vorher/Nachher identisch — die Zuteilung
 ist unverändert (Test pinnt `flipU`/UV).
+
+---
+
+## K3 — Sicht + Abnahme (#36791)
+
+**A/B aus DEMSELBEN eingefrorenen Frame** (Pfad `src/render3d/index.html?sim=bind`,
+Default mit Post, Spiel-Kamera, Pose p0): „after" = Branch-Stand,
+„before" = nur im Page-Speicher zurückgepatcht auf die alte Kopplung
+`vTint = ph`. Kein Cross-Run-Vergleich, damit Rauschen aus Sim/Props
+ausgeschlossen ist.
+
+**Bilder in `shots/abnahme/`:**
+- `m11-gras-tint-flip-before-640-post4x-crop.png` / `…-after-640-post4x-crop.png`
+  (640×360 nativ, 400×170-Fenster mittleres+fernes Band, 4× nearest)
+- `m11-gras-tint-flip-before-1280-post2x-crop.png` / `…-after-1280-post2x-crop.png`
+  (1280×720, 2× nearest)
+- Volle Frames: `~/games/.evidence/m11-render3d-gras-tint-flip-entkopplung/abnahme/`
+
+**Eigene Sicht (ehrlich):** Moor-Nacht-Spielerblick von oben, Laterne links mit
+warmem Pool, Held mittig, Wurzel-/Stein-Requisiten, Grasbüschel im Vorder- und
+Mittelband, zwei Gegner-Silhouetten. Vorher/Nachher sind global praktisch
+identisch (die Wirkung ist pro Halm ~6 %); im Nachher-Bild lesen die
+Nachbar-Büschel minimal gleichmäßiger getönt, keine neue Fleckigkeit, keine
+Nähte, Kronenform und Fernband-Mischung unverändert.
+
+*(AD-Urteil folgt unten.)*
