@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36554,
+  "next": 36574,
   "cards": [
     {
       "id": 1,
@@ -60385,46 +60385,61 @@
       "id": 36514,
       "title": "m11-render3d-props-lod-anker K0: Baseline VOR Code (3 Stationen, Quote im 45-60m-Ring)",
       "description": "Probe scripts/m11-propsgltf-lod-probe.mjs auf Ist-Stand: Instanz-Quote im 45-60-m-Ring an Start, nach 120 m, nach 240 m Lauf +X; Draw-Calls/Tris + renderer.info. Gate vorher fixieren: Ring-Quote >= Startwert-0,05, Calls +0, Nahband-Diff 0. Beleg: before.json + Kernzahlen in Doku. Abnahme: beides liegt vor. [lane #36153]",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T09:26:22Z",
           "by": "build",
           "text": "lane #36153, Merge ab87d7a09. Original: K0 belegt (ba442160f): before.json, Renderer RPL-S, 0 JS-Fehler, Props 175\u2192141 \u00fcber 240 m, bei 160 m 0 von 10 Kandidaten \u22648 m um den Spieler behalten."
+        },
+        {
+          "at": "2026-12-02T09:29:24Z",
+          "by": "build",
+          "text": "review \u2192 done: lane #36153, Merge ab87d7a09 (Branch in main, ancestry rc=0; build rc=0, Suite 6520 gr\u00fcn/1 skipped, Kontroll-Shots 960/1280 ohne JS-Fehler, Optik-Guard: Props-Crops AE 0)"
         }
       ],
       "created": "2026-12-02T09:26:10Z",
-      "updated": "2026-12-02T09:26:22Z"
+      "updated": "2026-12-02T09:29:24Z"
     },
     {
       "id": 36515,
       "title": "m11-render3d-props-lod-anker K1: Mitwandernder LOD-Anker (16-m-Zelle)",
       "description": "props.ts/propsGltf.ts: LOD-/Cull-Anker = floor(spielerPos/16m); Rebuild nur bei Zellwechsel, nie je Frame. Streuung (Seed) unveraendert. test tests/render3d-props-lod-anker.test.ts: Zellwechsel = genau 1 Rebuild, gleiche Zelle = 0 Rebuilds, Zufallsstrom bitgleich. Abnahme: npx tsc --noEmit + vitest gruen. [lane #36154]",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T09:26:22Z",
           "by": "build",
           "text": "lane #36154, Merge ab87d7a09. Original: 16-m-Zellanker, Rebuild nur bei Zellwechsel, status.lodCandidates + lodRingQuote; neuer Test 8/8, Alt-Tests 37/37, build rc=0."
+        },
+        {
+          "at": "2026-12-02T09:29:24Z",
+          "by": "build",
+          "text": "review \u2192 done: lane #36154, Merge ab87d7a09 (Branch in main, ancestry rc=0; build rc=0, Suite 6520 gr\u00fcn/1 skipped, Kontroll-Shots 960/1280 ohne JS-Fehler, Optik-Guard: Props-Crops AE 0)"
         }
       ],
       "created": "2026-12-02T09:26:10Z",
-      "updated": "2026-12-02T09:26:22Z"
+      "updated": "2026-12-02T09:29:24Z"
     },
     {
       "id": 36516,
       "title": "m11-render3d-props-lod-anker K2: Nachmessung + Sichtbeleg 240 m",
       "description": "Gleiche 3 Stationen wie K0. Gates: Ring-Quote konstant (>= Start-0,05), Calls nicht hoeher, Tris im M25-Fenster nicht hoeher, fpsMin nicht schlechter (Renderer-String im Beleg). Sichtbeleg 1280x720 nach 240 m: Streuung sichtbar, keine Loecher. Abnahme: Belege + Sichtbeleg vorhanden, Gates PASS. [lane #36155]",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T09:26:22Z",
           "by": "build",
           "text": "lane #36155, Merge ab87d7a09. Original: Nahband 0-25 m vorher min 0,389 \u2192 nachher 1,000 in 16/16; \u22648 m Diff 0; Calls 36/33/33/33 unver\u00e4ndert; Tris \u221237..\u221242 % ab 120 m; fpsMin 59,52 gleich; Rebuild 110-126 ms je 16 m."
+        },
+        {
+          "at": "2026-12-02T09:29:24Z",
+          "by": "build",
+          "text": "review \u2192 done: lane #36155, Merge ab87d7a09 (Branch in main, ancestry rc=0; build rc=0, Suite 6520 gr\u00fcn/1 skipped, Kontroll-Shots 960/1280 ohne JS-Fehler, Optik-Guard: Props-Crops AE 0)"
         }
       ],
       "created": "2026-12-02T09:26:10Z",
-      "updated": "2026-12-02T09:26:22Z"
+      "updated": "2026-12-02T09:29:24Z"
     },
     {
       "id": 36517,
