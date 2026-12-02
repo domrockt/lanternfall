@@ -234,7 +234,7 @@ describe("Pickup-Atlas Readback: gleiche Farbmenge wie vorher", () => {
     expect(colors.length).toBe(577);
     // Eingefrorener Lauf (m11-render3d-pickups-herz-feinschliff K1, 2026-12-02):
     expect(createHash("sha256").update(seq).digest("hex")).toBe(
-      "d1d76442601e0f369853191c6a7cf99335df5b9d113304a03e852158a73b9171",
+      "4a31e26d5006d09374e9f1daa086e082cab7dff3965fd019e8ae1f739f8c6259",
     );
   });
 

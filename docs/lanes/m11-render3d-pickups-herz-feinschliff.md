@@ -144,3 +144,34 @@ Die Assertion ist nicht abgeschwächt, nur um die faktisch neue Rolle ergänzt.
 `profile-after.{json,png}`, `3d-after.json` (Renderer gültig, 0 Fehler),
 Repo: `shots/abnahme/m11-pickups-herz-feinschliff-after-*`.
 
+## K3 — Schattierung: hotRed +2 Texel, Schattenband als 1-Texel-Stufe
+
+Zwei Hebel in der Körper-Schleife:
+
+1. Lichtkante: `hotRed` gilt zusätzlich in der Schulterzeile y3 für
+   `x ≤ rowStart+1` → **+2 Texel** (9 → 11). Die Lichtkante läuft damit als
+   1-Texel-Stufe weiter nach unten, statt an der Schulterlinie abzureißen.
+2. Schattenband: Breite `darkW = y ≤ 6 ? 2 : 1` statt konstant 2 →
+   die rechte Schattenkante springt in der Körpermitte um **1 Texel** zurück
+   (2-Texel-Spalte oben, 1 Texel unten). Vorher lief die Kante als gerade
+   2-Texel-Senkrechte durch — der AD las sie als aufgeklebte Platte.
+
+| Größe | K2 | K3 | Gate |
+|---|---|---|---|
+| `hotRed`-Texel (Körper) | 9 | **11** | +1–2 ✓ |
+| rechtes Schattenband | konstant 2 Texel | **2 → 1 Texel** (Stufe bei Körperzeile y7) | 1-Texel-Stufe ✓ |
+| Körper-BBox | 12 × 14 | **12 × 14** | ±1 px ✓ |
+| Silhouette (mit Halo) | 14 × 16 | **14 × 16** | unverändert ✓ |
+| Toon-Stufen im 3D-Crop | 4 (hot/crimson/blood/emberOrange) | **4** (+ Flamme) | ≥ 3 ✓ |
+| 3D Herz | 75 × 65 px | **75 × 65 px** | ✓ |
+| Atlas-Sequenz | 577 Ops, sha `d1d76442…` | **577 Ops**, sha `4a31e26d…` | Pin aktualisiert |
+
+Distinkte Farben im 4×-Crop (`convert -format %c -colors 16`): **9**
+(Körper: `#4D0306`, `#BF090D`, `#FF2014`, `#9C1603`; Flamme `#FF6207`;
+Halo `#FFFF78`, Glint `#FFFFD9`; Hintergrund + Kanten-Pixel).
+
+### Belege K3
+
+`profile-after.{json,png}`, `3d-after.json`, `3d-after-kontaktbogen.png`;
+Repo: `shots/abnahme/m11-pickups-herz-feinschliff-after-*`.
+

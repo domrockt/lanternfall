@@ -314,8 +314,14 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
         // (Glas von innen beleuchtet) — der frühere 2×2-Glasblock im Zentrum
         // las im 3D-Render als brauner Fleck/Fremdkoerper auf dem Herzen.
         if (y >= 9 && x === rowStart) c = mid;
-        if (x >= rowEnd - 1 || y >= 12) c = dark;
-        if (y <= 2 && x <= rowStart + 2) c = hot;
+        // Rechtes Schattenband: 2 Texel in der oberen Hälfte, ab y7 als
+        // 1-Texel-Stufe (K3/AD-Befund 3: die gerade 2-Texel-Spalte las als
+        // aufgeklebte Platte; die Stufe folgt der Lichtrichtung).
+        const darkW = y <= 6 ? 2 : 1;
+        if (x > rowEnd - darkW || y >= 12) c = dark;
+        // Lichtkante oben links, mit 1-Texel-Stufe in die Schulterzeile y3
+        // hinein (K3/AD-Befund 3: hotRed-Bereich 1–2 Texel größer).
+        if ((y <= 2 && x <= rowStart + 2) || (y === 3 && x <= rowStart + 1)) c = hot;
         P(X0 + x, top + y, c);
         filled.add(`${X0 + x},${top + y}`);
         bodyPx.add(`${X0 + x},${top + y}`);
