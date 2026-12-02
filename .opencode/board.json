@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34832,
+  "next": 34885,
   "cards": [
     {
       "id": 1,
@@ -56395,6 +56395,105 @@
       ],
       "created": "2026-12-02T00:00:30Z",
       "updated": "2026-12-02T00:19:10Z"
+    },
+    {
+      "id": 34880,
+      "title": "m11-render3d-pickups-herz-optik K0 VERIFY-FIRST: Ist-Probe (facing) + Cell-Zeilenprofil, Gates fixieren",
+      "description": "Abnahme: `node scripts/m11-pickups-facing-probe.mjs after` (Baseline) + eigene `scripts/m11-pickups-herz-probe.mjs` (Pixelprofil Herz-Cell: Breite je Zeile, Deckel-/Bodenringhoehe, Halo-Abstand, Koerperbreite) laufen, JSON+PNG nach ~/games/.evidence/m11-render3d-pickups-herz-optik/, Ist-Werte (Zahl+Einheit+Datei:Zeile) in docs/lanes/. Keine Produktionsdatei patchen. Zeitbox 20 min.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T00:20:40Z",
+          "by": "build",
+          "text": "doing → review: K0 committet c9ceb69b3: Ist-Profil (Deckel 2 Zeilen/8 Texel, 5 freie Halo-Bloecke, Koerper 11x12), Facing-Baseline Herz 75x74 px, Gates G1-G8 fixiert"
+        },
+        {
+          "at": "2026-12-02T00:45:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34614, Merge branch m11-render3d-pickups-herz-optik"
+        }
+      ],
+      "created": "2026-12-01T23:28:44Z",
+      "updated": "2026-12-02T00:20:40Z"
+    },
+    {
+      "id": 34881,
+      "title": "m11-render3d-pickups-herz-optik K1 Herz-Koerper umzeichnen (Lappen/Kerbe/Spitze)",
+      "description": "drawHeart: lesbare Herz-Silhouette (G1) mit 3 Toon-Stufen; Deckel flameBright <=2 Texel und nicht volle Breite (G2); Bodenring <=1 Texel, coneDown-Spitze bleibt Spitze (G3); Koerper ~12 Texel breit (G4); Zellgeometrie 16-Texel-Fenster/ox=96/Atlas-Cell 3 unveraendert. Abnahme: tsc rc=0, Herz-Probe zeigt G1-G4.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T23:44:37Z",
+          "by": "build",
+          "text": "todo → doing: Start: drawHeart neu (12x14 Koerper, Kerbe 2 Texel, Spitze, 4 Toon-Toene), Deckel = 1-Zeilen-Flamme in der Kerbe."
+        },
+        {
+          "at": "2026-12-02T00:20:40Z",
+          "by": "build",
+          "text": "doing → review: K1 committet 4259db433: echte Herz-Silhouette (Lappen/Kerbe/Spitze), Deckel-/Bodenband weg, 12 Texel breit (56,3 px); tsc+build rc=0"
+        },
+        {
+          "at": "2026-12-02T00:45:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34615, Merge branch m11-render3d-pickups-herz-optik"
+        }
+      ],
+      "created": "2026-12-01T23:28:44Z",
+      "updated": "2026-12-02T00:20:40Z"
+    },
+    {
+      "id": 34882,
+      "title": "m11-render3d-pickups-herz-optik K2 Halo anliegend 1 px um die echte Silhouette",
+      "description": "G5: 0 freistehende Halo-Bloecke, Pixel-Abstand Halo->Koerper <=1 px (per Flood/Distanz im Probe-JSON); Rim-Glints lanternWhite nur auf dem Koerper. Abnahme: Herz-Probe `haloDetachedBlocks==0`, tsc rc=0.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T00:20:40Z",
+          "by": "build",
+          "text": "todo → review: K2 committet ee5ea714a: Halo aus Koerpermaske, 0 freistehende Bloecke, max Abstand 1 Texel, Rim-Glint nur auf dem Koerper"
+        },
+        {
+          "at": "2026-12-02T00:45:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34616, Merge branch m11-render3d-pickups-herz-optik"
+        }
+      ],
+      "created": "2026-12-01T23:28:44Z",
+      "updated": "2026-12-02T00:20:40Z"
+    },
+    {
+      "id": 34883,
+      "title": "m11-render3d-pickups-herz-optik K3 Messung + AD-Abnahme (3 Azimut-Crops, G8 >=3.5/5)",
+      "description": "Facing-Probe after gegen Baseline (G6: Gem 0/45 0 px Diff, Herz 90 >0 +-1 px), Herz-Probe G1-G5 im JSON, 3 Azimut-Crops + Kontaktbogen nach shots/abnahme/m11-pickups-herz-*.png, art-director-Urteil einholen, Vorher/Nachher-Tabelle in die Doku.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T00:20:42Z",
+          "by": "build",
+          "text": "todo → doing: K3 Messung + AD: Probe after (G2/G3/G4/G5 gruen), Sichtfix gegen Sparkle-Loch, 3 Azimut-Crops + AD-Urteil laufen"
+        },
+        {
+          "at": "2026-12-02T00:45:49+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34883, Merge branch m11-render3d-pickups-herz-optik (doing-Karte der gemergten Lane)"
+        }
+      ],
+      "created": "2026-12-01T23:28:44Z",
+      "updated": "2026-12-02T00:20:42Z"
+    },
+    {
+      "id": 34884,
+      "title": "m11-render3d-pickups-herz-optik K4 Tests (Gates mechanisch) + Doku + .lane-done",
+      "description": "tests/m11-pickups-herz-optik.test.ts pinnt Deckel-/Bodenringhoehe, Halo-Abstand, Koerperbreite, Zell-Geometrie 16 Texel, Draw-Call-Farbrollen; npm test gruen, npm run build rc=0; Doku docs/lanes/m11-render3d-pickups-herz-optik.md + .lane-done mit Zahlen.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T23:28:44Z",
+      "updated": "2026-12-01T23:28:44Z"
     }
   ]
 }
