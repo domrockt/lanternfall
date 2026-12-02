@@ -50,4 +50,38 @@ Messdefinitionen (damit die Probe nicht nachträglich „passend" gemacht wird):
 
 ## K0 — Ist-Beleg (#34657)
 
-_offen — wird nach dem Probelauf gefüllt._
+Probe: `scripts/m11-gegner-bat-spider-probe.mjs` (Werkzeug, kein Produktcode):
+`--measure` liest die gebundene `atlas.png` je Typ (Alpha ≥ 128) und rechnet die
+oben fixierten Definitionen; `--ingame` misst den gerenderten Frame.
+Belege: `~/games/.evidence/m11-assets-gegner-bat-spider-lesbar/atlas-vorher.json`,
+`ingame-vorher.json`, `ingame-vorher-{bat,spider}.png`.
+
+**Renderer (gültig):** `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+— kein SwiftShader. 640×360 (lowRes 1280×720), `?sim=bind&res=host&noastc=1`.
+
+| Typ | Atlas-Median | P10 | P95 | Gate-Ist |
+|---|---|---|---|---|
+| bat | 53,1 | 27,0 | 83,8 | Flügel 1/16 Zellen trennbar (G2 braucht ≥ 6/8 Facings) |
+| spider | 52,2 | 27,2 | 84,7 | Beine 5/16 Zellen ≥ 6 Extremitäten, min 2 (G3 braucht ≥ 6 je Facing) |
+
+**In-Game (gepinnte Instanzen, 3 ON/OFF-Paare, Maske \|ΔLuma\| ≥ 5):**
+
+| Typ | Sprite-Median | P10 | P95 | Hintergrund-Median (Moor) | Rausch-Median | Sprite-Pixel |
+|---|---|---|---|---|---|---|
+| bat | 57,6 | 47,1 | 92,5 | 65,5 | 3,3 | 5107 |
+| spider | 60,9 | 50,8 | 77,2 | 63,8 | 3,2 | 3005 |
+
+Der Einzel-Frame-Diff des ersten Anlaufs war unbrauchbar (Nebel animiert:
+Rausch-Median 27,3, 84 % des Screens als „Sprite") — deshalb die gepaarten
+ON/OFF-Aufnahmen mit Bereichsfenster um die gepinnten Instanzen.
+
+**Wichtiger Befund für G1:** Am Messort (Laternenkreis/Preset `bind`) liegen
+beide Typen **im Zielband 45–58** (bat 57,6; spider 60,9 oben). Der AD-Wert
+31–34 stammt aus dessen eigenem Szenenbild (weiter vom Licht entfernt,
+Moor-Referenz 48–58) — die beiden Quellen messen verschiedene Lichtzonen,
+nicht verschiedene Sheets. Konsequenz für K1/K2: die **Zeichnung** ist der
+Defekt (Flügel nicht trennbar, Beine fehlen), die Werte werden nur so weit
+angehoben, dass beide Quellen im/nahe am Band bleiben (Atlas-Median-Ziel
+60–72, in-game ≥ 45, P95 ≤ 200). G1 wird nach K3 in **beiden** Quellen
+berichtet, nicht schöngerechnet.
+
