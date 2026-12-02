@@ -61,3 +61,74 @@ zusätzlicher Draw-Call**:
 - Debug-/Probe-Hooks `nightLiftForType/Block` für Messung und Test.
 - Test-Pin: `tests/m11-horror-nacht-kontrast.test.ts` (SSOT-Schlüssel, Default
   1.0, Knie-Monotonie, G4-Deckel, Unsinn-Eingaben) — 9 Tests grün.
+
+## K2 — Nachher-Messung (G1–G4)
+
+Aufbau identisch zu K0, 8 Facings, 640x360 und 1280x720, eingefrorener Frame.
+Belege: `~/games/.evidence/m11-render3d-horror-nacht-kontrast/nachher/`
+(`messung.json`, `horror-f0..f7-<res>-A/B.png`, Faktor-Sweep `…-fac1/1.5/2/2.6.png`,
+Bytegleich-Paar `pair-<res>-default/-lift1.png`).
+Renderer: `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` (gültig), 0 JS-Fehler.
+
+### Vorher/Nachher (640x360, Mittel über 8 Facings)
+
+| Größe | vorher | nachher | Δ |
+|---|---|---|---|
+| Körper-Mittel (bodyMean) | 28,9 | 39,8 | **+10,9** |
+| Körper-Modus-Wertstufe (bodyMode) | ~22,8 | ~42,5 | **+19,7** |
+| Wertstufen im Körper (≥2 % Fläche) | 7,25 | 9,5 | +2,3 |
+| Augenpixel-Anteil (eyePct) | 4,9 % | 16,2 % | **+11,3 pp** |
+| Facings mit Augen > 1 % | 8/8 | 8/8 (13,2–21,1 %) | – |
+
+1280x720 (nur nachher): bodyMean 36,0–43,2, eyePct 12,6–19,0 %, stufen 9–11.
+
+### G1 — Körper-Luma − Pond-Luma ≥ 8
+
+Zwei Messungen, ehrlich getrennt:
+
+1. **Farb-/Wertstufen-Modell** (das ist die Größe, aus der das Briefing „Ist ~1–2“ ableitet):
+   Körper `#1B212D` = Luma 32,6 gegen Pond dunkel `#17202e` = 31,1 → **+1,5 (Ist)**.
+   Nach Lift 1,9 landet die Körper-Wertstufe bei `#2a3547` = Luma 52,0 → **+20,9 (≥ 8 erfüllt)**.
+2. **Gerenderter Frame dieser Probe** (Maske A/B, Pond = Pixel hinter der Figur im selben
+   B-Frame): vorher −29,7 → nachher −18,3 (640) bzw. −19,0 (1280) → **Gate NICHT erfüllt**.
+   Grund ist der Messplatz, nicht der Hebel: die Probe legt den Gegner an die tiefste
+   Feldstelle im 3–14-m-Ring, die im Bild neben der Laterne auf beleuchtetem Boden liegt
+   (Pond-Referenz 58–59 Luma); Wasser ist im Frame nicht sichtbar. Die A/B-Differenz
+   verbessert sich um +11,3, das Vorzeichen bleibt aber negativ.
+   → **Resthebel/Forderung:** Probe muss den Gegner auf echte Wasserfläche + dunkle
+   Nachtseite setzen (siehe „Offene Punkte“), dann ist G1 im Frame nachweisbar.
+
+### G2 — ≥ 6/8 Facings als Kreatur lesbar
+
+AD-Urteil: siehe K3 (Kontaktbogen `kontaktbogen-sameframe-8-facings-640x360.png`).
+
+### G3 — andere Klassen bytegleich, Pond unverändert
+
+Bytegleich-Paar (horror + wolf im selben Frame, einmal Default 1,9, einmal alle
+Block-Lifte auf 1,0) — Pixeldiff, eigene Nachrechnung aus denselben PNGs:
+
+| Auflösung | Diff-Pixel | maxDiff | Diff-BBox | horror-Box | alle Diffs in horror-Box |
+|---|---|---|---|---|---|
+| 640x360 | 594 | 50 | 219,147 45x26 | 220,148 46x37 | **ja** |
+| 1280x720 | 2699 | 50 | 440,294 88x52 | 442,295 92x77 | **ja** |
+
+Alle Differenzen liegen vollständig im horror-Quad → die übrigen Klassen sind
+bytegleich (Multiplikation mit exakt 1,0). Pond/Wasser nutzt diesen Shader nicht
+und bleibt unverändert (keine Pixeldifferenz außerhalb der horror-Box).
+
+### G4 — Draw-Calls +0, p95 ≤ +0,2 ms
+
+| Auflösung | Draw-Calls Lift an/aus | Δ | Frame p50/p95/max (ms) |
+|---|---|---|---|
+| 640x360 vorher | 34 / 34 | 0 | 16,6 / 17,8 / 19,0 |
+| 640x360 nachher | 33 / 33 | 0 | 16,6 / 17,2 / 18,6 |
+| 1280x720 nachher | 35 / 31 | (4, Sichtbarkeits-Toggle/Culling) | 16,7 / 17,0 / 17,1 |
+
+Der Lift selbst erzeugt **keinen** zusätzlichen Draw-Call (33/33 im selben Frame);
+p95 sinkt sogar leicht (17,8 → 17,2 ms). Der 4er-Unterschied bei 1280 entsteht
+durch das `mesh.visible`-Toggle der A/B-Messung (Culling), nicht durch den Lift.
+
+### G5
+
+`npx tsc --noEmit` rc=0 · `npm run build` rc=0 · `npm test` 571 Dateien / 6182 Tests grün ·
+0 JS-Fehler in der Probe.
