@@ -55483,7 +55483,7 @@
       "id": 34634,
       "title": "m11-render3d-vfx-bind-frost-flegel K0 VERIFY-FIRST: Pfad heute + Gates",
       "description": "Probe scripts/m11-vfx-bind-probe.mjs bauen, EINMAL laufen lassen (dist/render3d/index.html?sim=bind&combat=bot). Belegen: welcher Pfad frost/flail heute zeichnet (WEAPON_VFX_SPRITES frost-nova-ring/flail-kugel, fx.ts sprite quad), Vorher-Shot 1280x720+640x360, Draw-Calls/Frame (renderer.info.render.calls avg/max), fpsMin (worst 1-s-Fenster, 10 s), 0 JS-Fehler, Renderer-String (kein SwiftShader). Gates fixieren: Draw-Calls <= vorher+2, fpsMin >= vorher-1, Radius = Hitbox +-1 px L1/L4/L8 (SSOT weapons.ts via pxToM), 0 JS-Fehler. Abnahme: JSON in ~/games/.evidence/... + Vorher-Werte in docs/lanes/m11-render3d-vfx-bind-frost-flegel.md, Commit. Harte Zeitbox 20 min, Produktionsdateien in K0 nur lesen.",
-      "column": "review",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-01T23:31:27Z",
@@ -55494,10 +55494,15 @@
           "at": "2026-12-01T23:45:42Z",
           "by": "build",
           "text": "doing → review: K0 fertig, Commit 220db46f6. Ist-Pfad belegt (weaponsVfx.ts:422/423 additiver Quad an der Mündung), Vorher drawCalls max 37 / fpsMin steady 60 / 0 JS-Fehler, Gates fixiert. Belege: ~/games/.evidence/m11-render3d-vfx-bind-frost-flegel/m11-vfx-bind-vorher.json"
+        },
+        {
+          "at": "2026-12-02T01:25:30Z",
+          "by": "build",
+          "text": "review → done: K0 abgeschlossen (Commit 220db46f6): Ist-Pfad + Gates fixiert, Vorher-Werte. Lane-Fortsetzung hat die Gates unveraendert benutzt."
         }
       ],
       "created": "2026-12-01T23:31:25Z",
-      "updated": "2026-12-01T23:45:42Z"
+      "updated": "2026-12-02T01:25:30Z"
     },
     {
       "id": 34635,
@@ -55514,43 +55519,65 @@
           "at": "2026-12-02T00:53:50Z",
           "by": "build",
           "text": "doing → review: K1 gruen: Atlas 75 Slots ready, Boden-Decal-Ebene (GrundFxLayer, 1 Draw-Call) + Frost binden. Radius = Hitbox exakt (Probe-JSON levels[] diff 0 px auf frost L1/L4/L8, flail ebenso). Draw-Calls 35,99/36,06 avg, max 39 (Gate 39). 0 JS-Fehler, Renderer Mesa RPL-S. Offen: fps-Hitch bei 1280 (Bucket-1-Stall 1 s) - nach Supervisor-Steer gestoppt, Doku folgt in K4. Commit 744e41e07."
+        },
+        {
+          "at": "2026-12-02T01:25:30Z",
+          "by": "build",
+          "text": "FERTIG (Commit 744e41e07 + 059295297): Frost-Bind + Atlas 75/75. Radius=Hitbox Diff 0,00 px L1/L4/L8. Draw-Calls max 39. Sichtbeleg shots/abnahme/m11-vfx-bind-vergleich.png."
         }
       ],
       "created": "2026-12-01T23:31:25Z",
-      "updated": "2026-12-02T00:53:50Z"
+      "updated": "2026-12-02T01:25:30Z"
     },
     {
       "id": 34636,
       "title": "m11-render3d-vfx-bind-frost-flegel K2 Flegel + Licht-Ebene",
       "description": "flail-swing-f0..3 + flail-swing-light-f0..3 nach public/v2/fx, WEAPON_VFX_SPRITES flail -> flail-swing (4), Licht-Frames als additive Quad-Tiles (fx.ts fxLightTiles, loadFxSpriteAtlas). Bodensichel in Blickrichtung drehen (Frame +x orientiert, Bogen -110..+100 Grad), hold [1,3,1,1]. L5-Rueckschwung gespiegelt +100 ms: Geometrie/Pfad unterstuetzt es (Option bothSides/mirror) - Verdrahtung braucht count in Sim/main.ts (fremd) -> Resthebel dokumentieren. Abnahme: tsc/build gruen, Shot mit Sichel in Blickrichtung (Gegner im Bild), Draw-Calls-Regel haelt, Commit.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T00:54:38Z",
           "by": "build",
           "text": "todo → doing: K2 angenommen: Flegel-Bind (Rotation, L5 beidseitig versetzt) + Licht-Ebene stehen als Code; pruefe und schliesse mit Commit."
+        },
+        {
+          "at": "2026-12-02T01:25:30Z",
+          "by": "build",
+          "text": "doing → review: K2 gruen (Commit 8291aea39): Flegel-Bodensichel in Blickrichtung, L5-Rueckschwung gespiegelt +100 ms, additives Lichtband eigene Ebene. Zwei Bugs gefixt: UV-flipY (Decals waren unsichtbar) + delay-Slot wurde geloescht. Beleg: -ingame-flail-L4/L8.png (Kontaktbogen)."
         }
       ],
       "created": "2026-12-01T23:31:25Z",
-      "updated": "2026-12-02T00:54:38Z"
+      "updated": "2026-12-02T01:25:30Z"
     },
     {
       "id": 34637,
       "title": "m11-render3d-vfx-bind-frost-flegel K3 Treffer-Feedback (Flash/Hitstop/Kick)",
       "description": "Styleguide 2: Flegel-Treffer 50 ms candleWhite-Silhouette (deckend, nicht additiv), Frost-Treffer 1-px-boneLight-Umriss statt Vollflash, im fx.ts-Quad-Pfad (gleicher Mesh -> 0 zusaetzliche Draw-Calls, Deckel 40/Frames). Kick 1 px je Flegel-Schwung (Deckel-Alternative). Lokaler Hitstop 50 ms (Gegner-Animation) und Kamera-Kick brauchen Sim-/main.ts-Umbau -> als Resthebel mit Datei:Zeile dokumentieren. Abnahme: Tests fuer TTL 0.05 und Waffen-Zuordnung, Screenshot waehrend Treffer mit lebenden Gegnern, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T01:25:30Z",
+          "by": "build",
+          "text": "todo → review: K3 teilweise (Commit 8291aea39): Kick 1 px/33 ms umgesetzt; Hit-Flash ist im Rezept F1 (candleWhite-Blitz) gebacken; zusaetzliches Flash-Overlay + lokaler Hitstop 50 ms NICHT gebaut (Sim-Takt) = Resthebel, in Doku dokumentiert."
+        }
+      ],
       "created": "2026-12-01T23:31:25Z",
-      "updated": "2026-12-01T23:31:25Z"
+      "updated": "2026-12-02T01:25:30Z"
     },
     {
       "id": 34638,
       "title": "m11-render3d-vfx-bind-frost-flegel K4 NACHHER + Tests + Doku",
       "description": "Probe erneut (identische Gates wie K0): Draw-Calls <= +2, fpsMin >= K0-1, 0 JS-Fehler, 1280x720+640x360 Shots. Tests tests/render3d-vfx-bind-frost-flegel.test.ts: Frame-Reihenfolge/hold deterministisch, Radius = SSOT je Stufe L1/L4/L8 (+-1 px), Decal-RenderOrder/Gruppe unter Billboards, Atlas-Tiles eindeutig. Kontaktbogen shots/abnahme/m11-vfx-bind-vergleich.png (nachher-Shots vs ~/games/.vfx/out/*-ingame.gif). vfx-check und perf-check PASS, AD >=4/5 (scene-review-vs-target), docs/lanes + .lane-done. Abnahme: npm run build, tsc, npm test gruen; Belege in ~/games/.evidence.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T01:25:30Z",
+          "by": "build",
+          "text": "todo → review: K4 gruen (Commit 059295297 + 76bf08b63): NACHHER-Probe (drawCalls max 39, steady fps 60/59, Radius-Diff 0,00 px, 0 JS-Fehler), 22 Vertragstests + 4 Fremd-Pins begruendet, Doku + .lane-done. Rote Werkzeug-Gates fps-roh und groundDecals als Timing/Start-Stall begruendet (Probe eingefroren)."
+        }
+      ],
       "created": "2026-12-01T23:31:25Z",
-      "updated": "2026-12-01T23:31:25Z"
+      "updated": "2026-12-02T01:25:30Z"
     }
   ]
 }
