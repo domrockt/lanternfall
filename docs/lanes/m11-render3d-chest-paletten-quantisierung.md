@@ -80,6 +80,12 @@ angefasst.
   (3 Stufen, Konvention `billboards.ts`) und Oeffnungs-Glow sind **harte
   Spruenge** in der Palette (`uRampUp`/`uRampDown`, nur innerhalb der
   Farbfamilie `CHEST_PAL_FAMILIES`). Kein `* light * tint` mehr.
+  **Grenze des Hebels:** das gilt fuer den Shader-**Output** (Atlas-Zelle und
+  Palette-Ausgabe sind palette-rein, gemessen 100 % / Δ0). Die Pixel im
+  **ausgelieferten Frame** sind es nicht — der Post-Pass (Exposure/Bloom/
+  Grade/Dither) verschiebt sie aus der Palette; im `after`-Lauf liegt kein
+  Truhen-Pixel ≤ 2 Kanalstufen an PAL (max. Delta 43–54, vorher ebenfalls 0 %).
+  Das ist der offene Punkt 1 (Post-LUT, fremde Lane), nicht dieser Hebel.
 - Bewusst **ohne** `varying vec3 vWorld`: an dieser Deklaration haengen die
   Weltlicht-Wraps aus `lights.ts` (Gluehwurm/Pilz/Irrlicht); sie
   multiplizieren die Truhe wieder mit Zwischentoene und Warm-Tint (im
@@ -139,7 +145,7 @@ Glow-Mix), nachher 0.
 | fpsMin-Delta | ≥ −1 | 59,5 fps (Phase burst) / 60 fps (Minute 25), 0 JS-Fehler, Renderer `Mesa Intel(R) Graphics (RPL-S)` | PASS (60-Hz-Cap) |
 | tsc / build | rc=0 | rc=0 | PASS |
 | Suite | 0 fail | 8/8 neue Tests, 64/64 Chest-Umfeld | PASS |
-| AD | ≥ 3,8/5 | siehe AD-Abschnitt | s. u. |
+| AD | ≥ 3,8/5 | **3,8 / 5 — PASS** (auf der Schwelle, kein Polster) | PASS |
 
 **Kontaktbogen:** `shots/abnahme/m11-chest-palette-vergleich.png` (VORHER |
 NACHHER, Closeup + Spielkamera, 1280, 4×/12× Nearest, gleiche Sim-Sekunde
@@ -171,6 +177,46 @@ Lauf: `npx vitest run tests/m11-chest-paletten-quantisierung.test.ts` →
 **8/8 gruen**; das bestehende Chest-Umfeld (stage, kern-geometrie,
 closeup-optik, live-optik) bleibt mit **64/64 gruen** (der Pixel-Pass laeuft
 nur in der GPU-Bake, die puren Teile sind unveraendert).
+
+## K5 — Art-Director-Abnahme
+
+Urteil: **Gesamt 3,8 / 5 = PASS** gegen das Tor 3,8 (kein Polster). Belege,
+die der AD selbst nachgemessen hat: Kontaktbogen, alle 1280/640-Views
+VORHER/NACHHER, Atlas-/Bild-Kennwerte, Scanline `1280 closeup y=490`
+(14 / 21 / 41 px flach — harte Plateaus auf Korpus und Eisenband, keine
+Interpolation) und Abstand jedes Truhen-Pixels zur 32er-Palette.
+
+| Kriterium | Note | Kern der Begruendung |
+|---|---|---|
+| (a) harte Pixelkanten statt Band/Verlauf | 4,0 | Korpus/Baender: harte Plateaus belegt; Abzug, weil die Deckelfront ueber dem Bloom ein 1–2-Kanal/px-Wash bleibt (harter Schritt nur im Atlas) |
+| (b) kein „angemalt/neon" | 3,5 | keine neue Farbwelt/kein Neon; Deckelfront ist im Closeup eine grosse einfarbig-hellbeige Platte (im Spiel 19×12 px unauffaellig) |
+| (c) Deckel „von oben beleuchtet" | 4,0 | Rim +30,6 ueber Korpus (vorher −15,5); Krone + Creme-Kante lesen als Auflicht |
+| (d) Belohnungs-Objekt bleibt lesbar | 4,0 | Goldband, Krone, Amber-Schloss mit Schluesselloch-Glow, Innenlicht/Halo lesbar; offen vs. geschlossen im 640-Standbild nur ueber den Halo unterscheidbar |
+| (e) Palette-Treue, keine neuen Farben | 3,5 | Atlas 100 % exakt, Shader gibt nur Palettenindizes aus; das Frame ist post-bedingt nicht palette-rein (offener Punkt 1) |
+
+Vom AD ausdruecklich bestaetigt: 1-px-Kontur (Seiten `emberShadow`, unten
+`ink`) ohne Doppelpixel/Einzelpixel-Rauschen, keine neuen Farbfamilien, kein
+neuer Draw-Call, 0 geclippte Weiss-Pixel, Truhe bleibt Truhe (+9,1 % Hoehe).
+
+**Vom AD benannte Nachbesserungen (nicht in dieser Karte gebaut):**
+
+1. Deckel-Front-Wash — Ursache ist der Post-Bloom, ein Chest-Fix ist nicht
+   moeglich → Post-/LUT-Lane (`src/render3d/post.ts` ist fremd geclaimt).
+2. Linke Deckelkante `src/render3d/chest.ts:865-870` malt 3 px `emberDark`;
+   bei Spielgroesse sind das ~25 % der linken Deckelseite und lesen als
+   zweite Kontur. Vorschlag 1–2 px `emberDark` bei `lx0+1..+2` (oder
+   `emberBrown`). Bewusst **nicht** in dieser Karte: eine Aenderung an der
+   gebackenen Zelle verschiebt die Luma-Werte und den Kontaktbogen, also
+   braucht sie einen eigenen Messlauf (Karte #35285 im backlog).
+3. Probe-Hygiene: die `open`-Views scheitern am Crop, und im `after`-Lauf
+   sind mehrere als `closed` gelabelte `live`-Views mit `slot.closed=false`
+   aufgenommen (Aufnahme-Label nicht an den echten Slot-State gebunden;
+   Rohdaten in `chest-palette-after.json`) — der offene Zustand ist damit nur
+   ueber Atlas + Sicht belegt, nicht ueber die Bildmessung. Gehoert in die
+   Mess-Lane zusammen mit den Defekten 1–3.
+4. Die ±6-Luma-Klausel bleibt als **selbstgemeldetes FAIL** in der Tabelle
+   stehen (kein Wegdiskutieren): sie ist auf dieser Baseline gegenlaeufig zur
+   Rim-Klausel. Entscheidung, ob sie Gate bleibt, liegt beim Lead/AD.
 
 ## Offene Punkte
 

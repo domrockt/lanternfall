@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35285,
+  "next": 35287,
   "cards": [
     {
       "id": 1,
@@ -57939,6 +57939,25 @@
       "notes": [],
       "created": "2026-12-02T02:43:13Z",
       "updated": "2026-12-02T02:43:13Z"
+    },
+    {
+      "id": 35285,
+      "title": "M11 chest: linke Deckelkante 3 px emberDark reduzieren",
+      "description": "AD-Befund aus Lane m11-render3d-chest-paletten-quantisierung (K5): src/render3d/chest.ts:865-870 malt 3 px emberDark bei lx0+2..+4; bei Spielgroesse (19x12 px) sind das ~25 % der linken Deckelseite und lesen als zweite Kontur. Abnahme: 1-2 px emberDark bei lx0+1..+2 (oder emberBrown), Kontaktbogen 12x ohne zweite Kontur, Luma-Flaechen neu gemessen (Probe-Lauf), Atlas weiter 100 % exakt, Tri-Budget 144/120 <= 224 unveraendert, AD >= 3,8.",
+      "column": "backlog",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T04:01:45Z",
+      "updated": "2026-12-02T04:01:45Z"
+    },
+    {
+      "id": 35286,
+      "title": "M11 chest-Palette: Probe-Crop + Slot-Label reparieren (Mess-Lane)",
+      "description": "Die eingefrorene Probe scripts/m11-chest-palette-probe.mjs hat 3 belegte Defekte: (1) open-Crop leer wegen tx=floor((cell+u)*128) statt floor(u*128); (2) post0 ist der lineare 8-bit-Scene-Buffer, Vergleich gegen PAL-Bytes braucht vorher den Encode; (3) Crop-Mapping per BBox statt 4 projizierter Ecken (Trapez). Zusaetzlich: live-Views sind nicht an den echten slot.closed-State gebunden (after-Lauf: closed-Label mit slot.closed=false). Abnahme: alle 16 Views liefern Stats ohne stats:-Fehler, Label == Slot-State, Bild-paletteExactPct reproduzierbar (2 Laeufe, Delta <= 2 Prozentpunkte).",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T04:01:45Z",
+      "updated": "2026-12-02T04:01:45Z"
     }
   ]
 }
