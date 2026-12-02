@@ -137,8 +137,9 @@ describe("Klassen-Gate", () => {
   it("dunkle Klasse = 1, helle Klasse = 0, Uebergang monoton", () => {
     expect(billboardClassLiftGate(0.2, thr)).toBe(1);
     expect(billboardClassLiftGate(0.9, thr)).toBe(0);
-    const g1 = billboardClassLiftGate(thr * 1.02, thr);
-    const g2 = billboardClassLiftGate(thr * 1.08, thr);
+    // Vertragsänderung h5 (K2): Übergang 1,00–1,02 × Schwelle (vorher 1,12).
+    const g1 = billboardClassLiftGate(thr * 1.005, thr);
+    const g2 = billboardClassLiftGate(thr * 1.015, thr);
     expect(g1).toBeGreaterThan(0);
     expect(g1).toBeLessThan(1);
     expect(g2).toBeLessThan(g1);
@@ -207,11 +208,14 @@ describe("Zielkorridor-Lift (AD-Runde 2)", () => {
     expect(billboardClassDarkLift(0.0302, 0.77, thr, 1)).toBe(1);
   });
 
-  it("Uebergangsklasse (witchling) bekommt nur den Gate-Anteil", () => {
-    const g = billboardClassLiftGate(thr * 1.05, thr);
+  it("Uebergangsklasse (1,01 x Schwelle) bekommt nur den Gate-Anteil", () => {
+    // Vertragsänderung Lane m11-render3d-helligkeit-h5-rim-gerichtet (K2,
+    // Lead-Entscheidung): der Übergang endet bei 1,02 × Schwelle statt 1,12,
+    // damit witchling (1,099 ×) exakt Gate 0 / Faktor 1,0 bekommt.
+    const g = billboardClassLiftGate(thr * 1.01, thr);
     expect(g).toBeGreaterThan(0);
     expect(g).toBeLessThan(1);
-    const f = billboardClassDarkLift(0.0302, thr * 1.05, thr);
+    const f = billboardClassDarkLift(0.0302, thr * 1.01, thr);
     expect(f).toBeGreaterThan(1);
     expect(f).toBeLessThan(BILLBOARD_CLASS_DARK_FACTOR);
     expect(f).toBeCloseTo(1 + (BILLBOARD_CLASS_DARK_FACTOR - 1) * g, 9);
