@@ -70,6 +70,29 @@ art-director-FAIL der Rim-Breiten-Lane.
 `…/vorher-1280x720.json` + `vorher-<auflösung>-S<n>{,-zoom4x,-wasseraus,-toonflach,-maske}.png`;
 Abnahme-Kontaktbögen `shots/abnahme/m11-ufer-wasserseite-r2-vorher-{640x360,1280x720}-kontaktbogen.png`.
 
+## K1 — Ursache: binäres RIM-Plateau im Wasser-Fragment-Shader
+
+**Fundstelle (Ist-Stand `src/render3d/water.ts`):**
+
+| Zeile | Term | Rolle |
+|---|---|---|
+| 1713–1717 | `float edgeDist = 1e3; … edgeDist = min(…)` | Achsenparalleler Abstand des Fragments zur landwärtigen **Zellkante** (nur 4-Nachbarschaft der Maske). |
+| **1754** | `float rim = myWater > 0.5 && edgeDist <= 0.017 ? 1.0 : 0.0;` | **Harter 1/0-Schalter**: alles im letzten 1,7 cm der Wasserzelle bekommt volle Kontur — ein Plateau ohne Verlauf; auf der Diagonale entstehen so die 1-px-Treppen (2 harte Sprünge im 8-px-Fenster). |
+| **1759** | `col = mix(col, uFoamCol, rim * 0.85);` | **Peak**: 85 % `paleMist` in **einem** Pixel. Messwert 0,677 Luma gegen Wasser 0,298 ⇒ Sprung **0,38 in 1 px** (der „gezeichnete Strich" des art-director). |
+| 1757–1758 | `wet` + `mix 0.25` | Schwaches feuchtes Vorband; im S1-Profil nicht als eigener Sprung sichtbar (Wasserbase = Nahbase ≈ 0,30). **Nicht** der Hebel. |
+| 1690–1723 | `foamDyn/edge/gaps/arc/foamBand` | Schaum-Sprenkel, an `edgeDist` gebunden und räumlich/dynamisch gated; im Profil nur sporadisch — **nicht** der 2-px-Plateau-Term. |
+
+**Beleg, dass es der Wasser-Term ist:** `wasserAus` (Wasser-Mesh versteckt) drückt den
+Peak an S1–S5 von 0,677–0,681 auf **0,064–0,276** (640) bzw. 0,075–0,379 (1280);
+`unlitWeiss`/`toonFlach` lässt den Peak **unverändert** (0,677 bei S1/S3). Also
+`water.ts`, nicht Terrain/Textur — deckungsgleich mit der Vorlane.
+
+**Warum „Plateau":** `rim` ist binär und wird mit dem konstanten Gain 0,85 gemischt —
+die Kontur hat keine Amplitude-Funktion der Uferdistanz. Der einzige Weg zu einem
+„ruhigen Helligkeitsverlauf" ist, **den Gain als stetige Funktion von `edgeDist`**
+zu führen (Peak an der Landkante, 0 an der Wasser-Kante), nicht die Gate-Breite erneut
+zu drehen (die ist bei 640 mit 2 px schon im Korridor).
+
 ### Werkzeug-Defekte der übernommenen Probe (fixiert, kein Tuning)
 
 Die Vorlage aus `fb089b095` maß nur 960×540 und hatte zwei Auflösungsabhängigkeiten; beide
