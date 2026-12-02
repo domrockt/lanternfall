@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35157,
+  "next": 35161,
   "cards": [
     {
       "id": 1,
@@ -57201,6 +57201,110 @@
       ],
       "created": "2026-12-02T02:08:08Z",
       "updated": "2026-12-02T02:10:19Z"
+    },
+    {
+      "id": 35157,
+      "title": "m11-render3d-thorn-storm-radius-ssot K0 Ist-Radius + Baseline-Probe",
+      "description": "Aufnahme (Verify-first, keine Produktionsdatei patchen): radius je thorn_storm-Stufe aus src/data/evolution-weapons.ts + THORN_STORM_SPEC/THORN_SPEC in simSource.ts als Tabelle in docs/lanes/m11-render3d-thorn-storm-radius-ssot.md. scripts/m11-thorn-radius-probe.mjs: 10 s thorn_storm im Default-Pfad, JSON (Trefferzahl, Treffer/s, Projektil-Radius) nach ~/games/.evidence/. Abnahme: Ist-Tabelle mit Datei:Zeile + baseline-JSON committet, Probe laeuft reproduzierbar (2 Laeufe gleiche Zahl).",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T01:29:28Z",
+          "by": "build",
+          "text": "todo → doing: K0 start: Ist-Radius + 10-s-Baseline-Probe (verify-first, Produktionscode tabu)"
+        },
+        {
+          "at": "2026-12-02T01:36:16Z",
+          "by": "build",
+          "text": "doing → review: K0 fertig: Ist-Radius je Stufe (alle ohne Feld, effektiv 5 px) + Baseline 10 s = 125 Treffer, p.radius 5, w.radius 8 (Hourglass L5: w.radius 12, p.radius weiter 5). Beleg ~/games/.evidence/m11-render3d-thorn-storm-radius-ssot/vorher.json. Commit 730c57b43."
+        },
+        {
+          "at": "2026-12-02T02:15:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34993, Merge branch m11-render3d-thorn-storm-radius-ssot"
+        }
+      ],
+      "created": "2026-12-02T01:29:25Z",
+      "updated": "2026-12-02T01:36:16Z"
+    },
+    {
+      "id": 35158,
+      "title": "m11-render3d-thorn-storm-radius-ssot K1 radius in Evo-Tabelle + Guard",
+      "description": "radius:5 in jede thorn_storm-Stufe in src/data/evolution-weapons.ts (nur radius, andere Werte unangetastet). Guard-Test: jede implemented Evo mit Projektil-Behavior fuehrt radius. Abnahme: grep zeigt 8x radius:5 bei thorn_storm, Test rot wenn eine Stufe ohne radius, tsc gruen, Diff nur radius-Zeilen.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T01:36:16Z",
+          "by": "build",
+          "text": "todo → doing: K1 start: radius:5 in alle thorn_storm-Stufen + Guard-Test"
+        },
+        {
+          "at": "2026-12-02T01:39:15Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: radius:5 in allen 8 thorn_storm-Stufen, radius:8 deklarativ in phoenix (vorher Default PROJECTILE_RADIUS_PX=8, bitgleich). Guard tests/thorn-storm-radius-ssot.test.ts (4 gruen): jede implemented Projektil-Evo fuehrt radius je Stufe. Werte sonst unveraendert. Commit 84b04d84e."
+        },
+        {
+          "at": "2026-12-02T02:15:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34994, Merge branch m11-render3d-thorn-storm-radius-ssot"
+        }
+      ],
+      "created": "2026-12-02T01:29:25Z",
+      "updated": "2026-12-02T01:39:15Z"
+    },
+    {
+      "id": 35159,
+      "title": "m11-render3d-thorn-storm-radius-ssot K2 Sim liest SSOT-Radius",
+      "description": "fireThornFan/spawnProjectile: thorn_storm nimmt den Trefferradius aus w.radius (effectiveRadius) statt Spec-Literal; THORN_STORM_SPEC.radius entfernen bzw. deprecated. Abnahme: 10-s-Probe Trefferzahl exakt = K0 (bitgleich), grep 'radius: 5' im thorn-Pfad = 0, build/tsc gruen.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T01:39:15Z",
+          "by": "build",
+          "text": "todo → doing: K2 start: fireThornFan/spawnProjectile liest w.radius, Spec-Literal entfernen, 10-s-Probe bitgleich"
+        },
+        {
+          "at": "2026-12-02T01:43:26Z",
+          "by": "build",
+          "text": "doing → review: K2 fertig: THORN_STORM_SPEC ohne radius, spawnProjectile p.radius = spec?.radius ?? w.radius. 10-s-Probe Default bitgleich 125 Treffer, p.radius 5; Hourglass L5 125→150, p.radius 7.5 (Flaechen-Mod erreicht Treffer jetzt). grep 'radius: 5' im Sim = 0. Fremdtest m11-waffen-dauer-mods auf neues Soll (radius 5 je Stufe) umgestellt, 10/10 gruen. Commit 196a75d00."
+        },
+        {
+          "at": "2026-12-02T02:15:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34995, Merge branch m11-render3d-thorn-storm-radius-ssot"
+        }
+      ],
+      "created": "2026-12-02T01:29:25Z",
+      "updated": "2026-12-02T01:43:26Z"
+    },
+    {
+      "id": 35160,
+      "title": "m11-render3d-thorn-storm-radius-ssot K3 Test + Doku + .lane-done",
+      "description": "tests/thorn-storm-radius-ssot.test.ts pinnt (a) Radius je Stufe aus Tabelle, (b) kein radius:5-Literal im Sim-Pfad, (c) Paritaets-Trefferzahl gegen K0. Doku Vorher/Nachher + .lane-done. Abnahme: neue Tests gruen, volle Suite + build gruen, Doku mit Zahlen, genau ein Commit.",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T01:43:26Z",
+          "by": "build",
+          "text": "todo → doing: K3 start: Paritaets-Test + Doku + .lane-done"
+        },
+        {
+          "at": "2026-12-02T01:52:50Z",
+          "by": "build",
+          "text": "doing → review: K3 fertig: tests/thorn-storm-radius-ssot.test.ts (7 Tests: Guard, radius je Stufe, Paritaets-Pin 125, Spec ohne radius), 2 Fremd-Tests begruendet auf neues Soll, Doku + Abnahmetabelle, .lane-done. Suite 578 Dateien/6258 Tests gruen, build rc=0. Commit 842c96ef2."
+        },
+        {
+          "at": "2026-12-02T02:15:48+00:00",
+          "by": "merge-fastpath",
+          "text": "lane #34996, Merge branch m11-render3d-thorn-storm-radius-ssot"
+        }
+      ],
+      "created": "2026-12-02T01:29:25Z",
+      "updated": "2026-12-02T01:52:50Z"
     }
   ]
 }

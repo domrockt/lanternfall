@@ -221,15 +221,16 @@ describe("K3 Evo-Level-Kurve: Bind-Rebuild liest EVOLUTION_WEAPONS statt Basis-L
     }
   });
 
-  it("OFFENER PUNKT (SSOT-Luecke): thorn_storm-Zeilen fuehren kein radius", () => {
-    // Die v1-Evo-Tabelle hat fuer thorn_storm nur damage/cooldown/count/pierce/
-    // speed/knockback — der Trefferradius kommt ausschliesslich aus
-    // THORN_STORM_SPEC (Projektil, 5 px). Das ist KEIN 0-Wert: dokumentiert in
-    // docs/lanes/m11-render3d-waffen-dauer-mods.md, nicht in der SSOT erfunden.
+  it("SSOT (Luecke geschlossen): thorn_storm-Zeilen fuehren radius", () => {
+    // Vertragsaenderung Lane m11-render3d-thorn-storm-radius-ssot (K2): die
+    // fruehere SSOT-Luecke ist geschlossen — der Trefferradius steht jetzt in
+    // der Evo-Tabelle (5 px je Stufe) und wird ueber w.radius gelesen;
+    // THORN_STORM_SPEC traegt nur noch Flugdaten (homing/life).
+    // Alter Vertrag: "expect(...radius).toBeUndefined()" + Spec-Radius > 0
+    // (docs/lanes/m11-render3d-waffen-dauer-mods.md, Offener Punkt 2).
     for (let level = 1; level <= 8; level++) {
-      expect(evoLevel("thorn_storm", level).radius, `Stufe ${level}`).toBeUndefined();
+      expect(evoLevel("thorn_storm", level).radius, `Stufe ${level}`).toBe(5);
     }
-    expect(THORN_STORM_SPEC.radius).toBeGreaterThan(0);
   });
 
   it("thorn_storm L8 ist NICHT die Basis-thorn-Kurve (L8 52/18/4 statt 28/7/4)", () => {

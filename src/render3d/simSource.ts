@@ -263,12 +263,15 @@ export const THORN_SPEC = Object.freeze({
 
 /**
  * thorn_storm (Evo) aus v1 `CombatSystem.fireThornStorm`: Leben 1,5 s,
- * Trefferradius 5 px, Pierce 999 (Dornenkranz durchschlaegt alles).
+ * Pierce 999 (Dornenkranz durchschlaegt alles). Der Trefferradius steht NICHT
+ * mehr hier, sondern in der Datentabelle `EVOLUTION_WEAPONS.thorn_storm`
+ * (Radius 5 px je Stufe) und kommt ueber `w.radius` (schon `effectiveRadius`
+ * mit areaPct) in `spawnProjectile` — eine Wahrheit, Lane
+ * m11-render3d-thorn-storm-radius-ssot K2.
  */
 export const THORN_STORM_SPEC = Object.freeze({
   homing: false,
   life: 1.5,
-  radius: 5,
 });
 
 /** v1 fireThornStorm: Pierce 999 (Kranz). */
@@ -2219,7 +2222,7 @@ export class SimBindSource implements SimSource {
     w: BindWeapon,
     angle: number,
     bossFocus: number | null,
-    spec?: { homing: boolean; life: number; radius: number },
+    spec?: { homing: boolean; life: number; radius?: number },
     aimMargin = 1,
   ): boolean {
     const p = this.takeProjectileSlot();
@@ -2231,7 +2234,11 @@ export class SimBindSource implements SimSource {
     // thorn/thorn_storm: Leben ist eine DAUER (v1 life: effectiveDuration(1.2, agg));
     // ember hat keine Spec → fester Projektil-Lebenswert, unveraendert.
     p.life = spec ? effectiveDuration(spec.life, this.playerAgg) : PROJECTILE_LIFE_S;
-    p.radius = spec ? spec.radius : w.radius;
+    // Radius-SSOT (K2): thorn_storm traegt keinen Spec-Radius mehr — der Wert
+    // kommt aus der Evo-Tabelle ueber `w.radius` (effectiveRadius inkl. areaPct).
+    // thorn (Basis) fuehrt seinen v1-Radius 4 weiter im THORN_SPEC (src/data/
+    // weapons.ts ist nicht Claim dieser Lane); ember hat keine Spec → w.radius.
+    p.radius = spec?.radius ?? w.radius;
     p.damage = w.damage;
     p.pierce = w.pierce;
     p.knockback = w.knockback;
