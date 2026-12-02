@@ -7,7 +7,10 @@ Frame −41,5 %, Schatten 6,7 %, AD 4,0/5), offener Punkt 1 der Vorgänger-Doku
 (Quote 0,25 ab 60 m vom Anker, 0 ab 90 m). Hebel: Anker wandert mit dem Spieler in 16-m-Zellen,
 Rebuild nur beim Zellwechsel (~1× je 16 m statt je Frame).
 
-**Board:** #36153 (K0) · #36154 (K1) · #36155 (K2) · #36156 (K3).
+**Board:** #36153 (K0) · #36154 (K1) · #36155 (K2) · #36156 (K3, **blocked**).
+**Lane-Stand 02.12.:** K0–K2 belegt und committet (K0 `ba442160f`, K1 `b7bb4d5e5`,
+K2 `866a232b3`); K3 **blocked** — AD 2,5/5 FAIL (Gate ≥ 4,0), Zahlen-Gates PASS.
+**Kein `.lane-done`**, Branch bleibt ungemergt (s. K3-AD unten).
 **Dateien (Disponent):** `src/render3d/props.ts`, `src/render3d/propsGltf.ts`,
 `tests/render3d-props-lod-anker.test.ts`, `scripts/m11-props-lod-anker-probe.mjs`, diese Doku,
 `shots/abnahme/m11-props-lod-anker-*`, `.lane-done`.
@@ -173,7 +176,55 @@ und stehen in `props-lod-anker-k2-ssot.json` bzw. im Kommando-Log.
 | Renderer | kein SwiftShader | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))` | **PASS** |
 | JS-Fehler | 0 | 0 | **PASS** |
 | Tests | grün (inkl. altem distanz-cull) | `npm test` 6477 grün, 1 skipped; neuer Test 8/8 | **PASS** |
-| art-director | ≥ 4,0/5 | _wird ergänzt_ | _offen_ |
+| art-director | ≥ 4,0/5 | **2,5/5** (Urteil s. K3-AD unten) | **FAIL** |
+
+### AD-Abnahme (art-director, K3) — **FAIL 2,5/5**
+
+Bewertet wurden `shots/abnahme/m11-props-lod-anker-m160-vorher/follow-1280.png`,
+`…-ecke224-vorher/follow-1280.png`, `…-ab160-2x.png`, `…-ab160-4x.png`,
+`…-game-m240-1280.png`.
+
+**Positiv (das eigentliche Kartenziel):** das LOD-Loch ist real geschlossen — „VORHER ist der
+Boden direkt um den Helden prop-frei, NACHHER stehen links ein Fels-Cluster und rechts zwei
+Findlinge"; an der Zellgrenze 224 m ändert sich nichts doppelt (kein Doppel-Setzen, kein
+Flackern im Standbild).
+
+**FAIL-Begründung:** „Der Nachher-Stand gewinnt Dichte, verliert aber Lokal-Lesbarkeit — nichts
+hiervon würde ich als fertig ausliefern." Must-fix des AD (alle betreffen das **bestehende
+Requisiten-Asset**, nicht die LOD-Auswahl):
+1. Fels-Skalierung: Cluster ≈1,4× Heldenhöhe (≈120 px vs. ≈85 px) → ≤0,6× Held, max. ein
+   großer Findling je ~40 m; zwei fast identische Silhouetten rechts (bei 160 m) variieren.
+2. Licht/Temperatur: Fels bleibt im warmen Laternenpool weiß-grau, ohne Warmanteil.
+3. Kontakt-/Wurfschatten unter jedem Fels (der Held hat einen, die Felse nicht).
+4. 1-px-Dunkelkontur + kühler Mond-Rim; Facettenstufen von 2–3 px auf 1 px.
+5. Streuung statt Klumpen (neu sichtbare Steine liegen als Haufen im ~16-m-Ring um den Spieler).
+
+**Einordnung (belegt, ohne Code-Änderung):** Punkt 1–4 sind Eigenschaften des gebundenen
+GLB/Welt-Skala und sahen vor dieser Lane genauso aus — die Startpose (`…-nah-follow-1280.png`)
+zeigt dieselben Steine unverändert; der Follow-Anker lässt sie nur stehen statt weg. Die Größe
+kommt aus der Welt-Skala (GLB wird in `propsGltf.ts:1519-1524` auf die Worldgen-`heightM`
+normalisiert; Fallback-Typ `props.ts:438` height 0,9; Gruppendichte `moor_stone`
+`src/worldgen/props.ts:303`), nicht aus der LOD-Auswahl. Punkt 5 ist **kein**
+Platzierungsfehler: die Instanzen stehen an ihren deterministischen Build-Positionen; dass sie
+im ~16-m-Ring um den Spieler liegen, ist die Absicht des Distanz-LOD (nah = volle Dichte).
+Der ZIELBILD-Abstand (keine Gegner/Grabsteine/Pilze im Probe-Frame, Wasser als Zweiton-Platte)
+ist Mess-Aufbau bzw. Nachbar-Lane, nicht diese Karte.
+
+**Folgekarte-Empfehlung (nicht in dieser Lane, fremde Dateien):** Requisiten-Findling-Optik
+(Skala ≤0,6× Held, Warm-Tint im Laternenpool, Kontaktschatten, 1-px-Kontur + Rim) als
+Asset-/Welt-Skala-Lane mit eigener AD-Runde; danach AD-Re-Abnahme dieser Bilder.
+
+**Konsequenz:** das Gate „AD ≥ 4,0" reißt → K3 **blocked**, **kein `.lane-done`**, kein Merge.
+Die Zahlen-Gates 1–8 der Tabelle bleiben PASS; der Fix ist inhaltlich belegt, aber die
+Gesamt-Optik ist nach AD-Latte nicht abnahmefähig (besser als vorher ist kein PASS).
+
+**KANN-Anmerkungen des AD (nicht blockierend, in dieser Lane nicht behoben):**
+- 16-m-Rebuild ohne Übergang: in Stills nicht prüfbar; ein Zellwechsel setzt die Gruppe in
+  einem Frame (Messwert: 110–126 ms je Zelle) → gestaffelt/0,2 s eingeblendet wäre der Hebel.
+- Das Belegpaar `ecke224` ist optisch schwach (nur 2 390 abweichende Pixel bei 1280×720; die
+  SSOT-Quote differiert trotzdem klar 6/16 → 16/16) — ein Cell-Wechsel-Paar-Shot fehlt.
+- Boden-Lichtpool-Kanten sind subpixel-geglättet statt auf das 1-px-Grid quantisiert
+  (Bestand, nicht durch diese Lane verursacht).
 
 **Offene Punkte (ehrlich, nicht blockierend):**
 1. **Rebuild-Hitch:** 110–126 ms je 16-m-Zelle (1 Rebuild, busy-Guard). Innerhalb der Gates,
