@@ -206,41 +206,62 @@ Rebase hat dadurch fremde Reverts mitgeschleppt (Löschung von
 (`git checkout main -- <pfad>`), Commit `a34092722`. Diff gegen main danach nur
 area-Dateien.
 
-### K1-Nachweis r2 — Messbasis hat sich verschoben (ehrlich)
+### K1-Nachweis r2 — Messbasis hat sich zweimal verschoben (ehrlich)
 
-Der grasebene-Merge hat die Bildbasis verändert: `green_pct` kommt jetzt aus der
-Gras-Ebene (72–88 % im Vollbild) statt aus den Requisiten. Die Vorher-Zahlen der
-alten Doku (A: green 10,1 / edge 4,4) sind damit **nicht mehr vergleichbar**; das
-Gate „green +2,5 pp / edge +1,0 pp gegen die Doku-Vorher-Zahlen" ist auf dem
-heutigen main nicht reproduzierbar (gleiche Probe, gleiche Posen: green **−2,2 pp**,
-edge **±0,0 pp**, weil die Lichtung in der Mitte grüne Requisiten wegnimmt,
-während die Gras-Ebene das Vollbild grün füllt).
+Nach dem Rebase auf `main` (4dc304e43) hat sich die Bildbasis gegenüber der alten
+Doku zweimal geändert: (1) grasebene-Merge (Gras-Ebene füllt den Boden, grün
+kommt aus dem Boden statt aus Requisiten), (2) LUT-/Kontrast-Merges (neue
+Farbgrade). Die Vorher-Zahlen der alten Doku (A: green 10,1 / edge 4,4) sind
+damit **nicht mehr vergleichbar**; das Gate „green +2,5 pp / edge +1,0 pp gegen
+die Doku-Vorher-Zahlen" ist auf dem heutigen main nicht reproduzierbar.
 
 Deshalb wie-for-wie gemessen: **derselbe Build-Stand, nur `worldfield.ts` +
 `worldgen/props.ts` auf main-Stand** (Hebel aus) gegen Lane-Stand (Hebel an),
 identische Probe/Posen/Renderer.
 
 Belege: `~/games/.evidence/m11-look-lichtung-r2/vorher-main-{probe.json,seedABC.png}`
-(Hebel aus) und `nachher-{probe.json,seedABC.png}` (Hebel an), Renderer
+(Hebel aus) und `nachher-final-{probe.json,seedABC.png}` (Hebel an), Renderer
 `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, 0 JS-Fehler.
 
-| Pose A, Region | Metrik | Hebel aus | Hebel an | Δ |
+| Pose / Region | Metrik | Hebel aus | Hebel an | Δ |
 |---|---|---|---|---|
-| Vollbild 1280×720 | green % | 74,8 | 72,6 | −2,2 |
-| Vollbild 1280×720 | edge % | 13,0 | 13,0 | ±0,0 |
-| Vollbild 1280×720 | flat_run % | 24,7 | 22,3 | −2,4 |
-| **Mitte 400×300** | **green %** | **43,0** | **31,3** | **−11,7** |
-| **Mitte 400×300** | **warm %** | **50,3** | **60,5** | **+10,2** |
-| **Mitte 400×300** | **flat_run %** | **32,9** | **22,3** | **−10,6** |
-| Mitte 400×300 | edge % | 13,5 | 14,4 | +0,9 |
+| A Vollbild 1280×720 | green % | 22,5 | 22,3 | −0,2 |
+| A Vollbild 1280×720 | edge % | 10,1 | 10,1 | ±0,0 |
+| A Mitte 400×300 | green % | 4,8 | 4,6 | −0,2 |
+| A Mitte 400×300 | warm % | 49,1 | 51,0 | +1,9 |
+| B Mitte 400×300 | green % | 18,2 | 17,5 | −0,7 |
 
-**Urteil K1:** der Hebel wirkt — in der Lichtungsmitte verschwindet die
-Vegetation messbar (green −11,7 pp), der Laternenpool liegt frei (warm +10,2 pp),
-die Fläche wird unruhiger statt flach (flat_run −10,6 pp). Im Vollbild ist er
-durch die Gras-Ebene maskiert; die alte „+2,5 pp green"-Zahl war ein Artefakt der
-alten (braunen) Bodenbasis, kein Hebelmaß.
+**Befund: `lookmetrics` sieht den Hebel auf dem heutigen main NICHT.** Zwei
+Gründe, beide belegt: (a) Pose A liegt am Spawn-Anker, dort leert schon der
+bestehende Vignetten-Freiranum (`VIGNETTE_FREE_M`) die Mitte — die Lichtung
+fügt dort nichts Sichtbares hinzu; (b) die Requisiten sind dunkelgrüne Karten,
+die die strenge `green_pct`-Definition (g dominant + Schwellen) nach dem neuen
+Farbgrade nicht mehr als „grün" zählt.
 
-Der Vertrag selbst ist deterministisch gepinnt (`tests/m11-look-lichtung.test.ts`,
+**Struktureller Nachweis (farbunabhängig, Seed 1234, gemessen über die echten
+Module `getComposition` + `placeProps`, MOOR_SET):**
+
+| Größe | Wert |
+|---|---|
+| Lichtungen / Pfadsegmente im 128-m-Feld | 7 / 18 |
+| Dichtefeld Kern (Lichtungsmitte) | 0,060 |
+| Dichtefeld Rim-Mittel (r+1…r+5) | 1,505 (≈ 25× Kern) |
+| **realisiert** Kern (Props/m²) | 0,009 |
+| **realisiert** Rim (Props/m²) | 0,014 |
+| realisiertes Verhältnis Rim/Kern | **1,52×** |
+| Relief Anker / fern | 0,180 m / 0,000 m |
+
+**Urteil K1:** der Mechanismus rechnet richtig (25× Wahrscheinlichkeitskontrast,
+0,18 m Senke, `heightNearest = Raster − relief` bitgenau, Zellmaske unverändert,
+7 Lichtungen + 18 Pfadsegmente deterministisch), aber **die Realisierung ist
+schwach**: von 25× Feldkontrast bleiben im `placeProps`-Ergebnis nur **1,52×**
+übrig. Engstelle ist nicht das Kompositions-Feld, sondern die Deckelung im
+Streu-Pfad (Rezept-Cap `PROP_DENSITY_CAP_FAKTOR` + `PROP_TRIANGLE_BUDGET_PER_CHUNK`
+je Chunk sättigen, bevor die Dichte greifen kann). Das erklärt das visuelle
+Urteil „flache Karten statt Rahmen" und ist der nächste Hebel (Rim-Bucket +
+Cap-Entkopplung), nicht ein Fehler des Feldes.
+
+Der Vertrag ist deterministisch gepinnt (`tests/m11-look-lichtung.test.ts`,
 13/13 grün): ≥3 Lichtungen im 25–42-m-Korridor, Start in einer Lichtung,
 Pfadnetz zu jeder Lichtung + Fokuspunkt, Randrahmen > 1,5× Lichtungsmitte,
 Lichtungsmitte < 0,3, Relief 0,15–0,20 m, Pfad 0,16 m,
