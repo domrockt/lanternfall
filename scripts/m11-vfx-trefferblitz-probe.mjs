@@ -93,21 +93,34 @@ const result = {
   errors: [],
 };
 
-/** Frame-genaue Luma-Aufnahme einer Waffe in einem Viewport. */
+/**
+ * Frame-genaue Luma-Aufnahme einer Waffe in einem Viewport.
+ *
+ * BEWUSST deterministisch: Szene wird eingefroren (`source.advance` no-op),
+ * dann wird EIN HIT ueber die oeffentliche Ring-API gepusht (derselbe Pfad,
+ * den die Sim-Bruecke nutzt: `ring.pushHit` -> fx.onSimEvent). Vorteil: der
+ * Hintergrund steht fuer alle Frames still -> Frame 0..N zeigen NUR den
+ * Decal-/Flash-Zerfall, Steady-State ist derselbe Frame ohne Decal.
+ * Kein Nachfeuern, keine Gegnerbewegung, keine Frame-Drift im Crop.
+ */
 async function sampleWeapon(page, weapon) {
-  return page.evaluate(async ({ weapon, level, spawnCount, cropHalf, maxFrames }) => {
+  return page.evaluate(async ({ weapon, spawnCount, cropHalf, framesToRead, viewW }) => {
     const src = window.__lf3dSimBind.source;
-    const build = { weapons: [{ id: weapon, level }], passives: [] };
-    src.playerBuild = build;
-    src.rebuildPlayerWeapons(build);
+    const SIM_WEAPON_ID = { thorn: 4, ember: 1, flail: 2, frost: 3, storm: 5, lantern: 6 };
+    // Keine Auto-Waffe: echte Sim-Treffer wuerden den Frame-Takt verrauschen.
+    const empty = { weapons: [], passives: [] };
+    src.playerBuild = empty;
+    src.rebuildPlayerWeapons(empty);
     const layer = window.__lf3dPowerups?.layer;
-    if (layer) layer.build = build;
+    if (layer) layer.build = empty;
     src.setPlayerInput(0, 0);
     window.__lf3dSimBind.debugSpawnEnemyNearPlayer("skeleton", spawnCount, 1337);
     for (let i = 0; i < src.entities.length; i++) {
       const e = src.entities[i];
       if (e && e.alive !== false) e.hp = 1e9;
     }
+    // 40 Ticks: Schwarm steht im Nahbereich (god mode, niemand stirbt).
+    for (let t = 0; t < 40; t++) src.stepTick();
 
     const canvas = document.querySelector("canvas");
     const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
@@ -158,74 +171,72 @@ async function sampleWeapon(page, weapon) {
       return { mean: +(sum / n).toFixed(2), max: +max.toFixed(1), px: n, png };
     }
 
-    const frames = [];
-    let steady = [];
-    let steadyPng = null;
-    let tile = null;
-    let quadrant = null;
-    let prevHits = 0;
-    let hitFrame = -1;
+    // Ziel: lebender Gegner, auf dem Schirm, 2..9 m vom Spieler.
+    const p = window.__lf3d.simSource.player();
+    let target = null;
+    for (let i = 0; i < src.entities.length; i++) {
+      const e = src.entities[i];
+      if (!e || e.alive === false) continue;
+      const wx = e.x / 32;
+      const wz = e.y / 32;
+      const d = Math.hypot(wx - p.x, wz - p.z);
+      if (d < 2 || d > 9) continue;
+      const s = window.__lf3d.projectToScreen(wx, wz, 0.9);
+      if (s.x < 36 || s.y < 36 || s.x > canvas.width - 36 || s.y > canvas.height - 36) continue;
+      target = { index: i, x: e.x, y: e.y, wx, wz, screen: s, distM: +d.toFixed(2) };
+      break;
+    }
+    if (!target) return { weapon, error: "kein Ziel im Bild" };
 
-    for (let f = 0; f < maxFrames; f++) {
+    // Szene einfrieren: ab jetzt bewegt sich nur die FX-Ebene.
+    const origAdvance = src.advance;
+    const hadOwn = Object.prototype.hasOwnProperty.call(src, "advance");
+    src.advance = () => {};
+    await raf();
+
+    // HIT ueber dieselbe Ring-API wie die Sim-Bruecke (Event x/y in v1-Pixel).
+    window.__lf3d.fx.ring.pushHit(4242, target.index, target.x, target.y, 20, SIM_WEAPON_ID[weapon]);
+
+    const frames = [];
+    let lastT = 0;
+    let tile = null;
+    for (let f = 0; f < framesToRead; f++) {
       await raf();
+      const now = performance.now();
+      const r = readCrop(target.screen.x, target.screen.y);
       const quads = window.__lf3d.weaponVfx?.quads?.() ?? [];
-      const hits = quads.filter((q) => q.kind === 2);
-      if (hitFrame < 0) {
-        if (hits.length > 0 && prevHits === 0) {
-          const q = hits[0];
-          const p = window.__lf3d.projectToScreen(q.x, q.z, 0.9);
-          if (p.x < 4 || p.y < 4 || p.x > canvas.width - 4 || p.y > canvas.height - 4) {
-            prevHits = hits.length;
-            continue; // Einschlag ausserhalb -> naechster isolierter Treffer
-          }
-          hitFrame = f;
-          tile = q.spriteTile;
-          quadrant = { x: +p.x.toFixed(1), y: +p.y.toFixed(1) };
-          const r = readCrop(p.x, p.y);
-          frames.push({ frame: 0, mean: r.mean, max: r.max, png: r.png });
-        }
-        prevHits = hits.length;
-        continue;
-      }
-      // Frames 1..3 nach dem Einschlag.
-      if (frames.length < 4) {
-        const r = readCrop(quadrant.x, quadrant.y);
-        frames.push({ frame: frames.length, mean: r.mean, max: r.max, png: r.png });
-        if (frames.length === 4) {
-          // Nachschuss stoppen: Steady-State ohne neuen HIT.
-          const empty = { weapons: [], passives: [] };
-          src.playerBuild = empty;
-          src.rebuildPlayerWeapons(empty);
-          if (layer) layer.build = empty;
-        }
-        continue;
-      }
-      // Steady-State: nur Frames ohne aktives HIT-Quad.
-      if (hits.length === 0 && steady.length < 6) {
-        const r = readCrop(quadrant.x, quadrant.y);
-        steady.push({ mean: r.mean, max: r.max });
-        if (!steadyPng) steadyPng = r.png;
-      }
-      if (steady.length >= 6) break;
+      const hitQuads = quads.filter((q) => q.kind === 2);
+      if (f === 0 && hitQuads.length) tile = hitQuads[0].spriteTile;
+      frames.push({
+        frame: f,
+        dtMs: lastT ? +(now - lastT).toFixed(1) : null,
+        mean: r.mean,
+        max: r.max,
+        hitQuadAge: hitQuads.length ? +hitQuads[0].age.toFixed(3) : null,
+        png: r.png,
+      });
+      lastT = now;
     }
 
+    // advance wieder anschliessen.
+    if (hadOwn) src.advance = origAdvance;
+    else delete src.advance;
+
+    const steady = frames.filter((f) => f.frame >= 10);
     const steadyMean = steady.length
       ? +(steady.reduce((a, b) => a + b.mean, 0) / steady.length).toFixed(2)
       : null;
-    const steadyMax = steady.length
-      ? +Math.max(...steady.map((s) => s.max)).toFixed(1)
-      : null;
     return {
       weapon,
-      hitFrame,
-      tile,
-      quadrant,
-      frames: frames.map((f) => ({ frame: f.frame, mean: f.mean, max: f.max })),
-      steady: { frames: steady.length, mean: steadyMean, max: steadyMax },
-      pngs: { f0: frames[0]?.png ?? null, steady: steadyPng },
+      target: { screen: { x: +target.screen.x.toFixed(1), y: +target.screen.y.toFixed(1) }, distM: target.distM, tile },
+      frames: frames.map((f) => ({
+        frame: f.frame, dtMs: f.dtMs, mean: f.mean, max: f.max, hitQuadAge: f.hitQuadAge,
+      })),
+      steady: { frames: steady.length, mean: steadyMean, max: steady.length ? Math.max(...steady.map((s) => s.max)) : null },
+      pngs: { f0: frames[0]?.png ?? null, f3: frames[3]?.png ?? null, steady: frames[12]?.png ?? null },
       enemies: src.enemyCount?.() ?? -1,
     };
-  }, { weapon, level: LEVEL, spawnCount: SPAWN, cropHalf: Math.round(28 * (page.viewportSize().width / 640)), maxFrames: MAX_FRAMES });
+  }, { weapon, spawnCount: SPAWN, cropHalf: Math.round(28 * (page.viewportSize().width / 640)), framesToRead: 16, viewW: page.viewportSize().width });
 }
 
 /** Sim-Paritaet: 600 feste Ticks je Waffe, HIT-Events gezaehlt + Tick-Hash. */
@@ -329,8 +340,8 @@ for (const v of result.views) {
       view: v.view,
       weapon: r.weapon,
       f0: f(0), f1: f(1), f2: f(2), f3: f(3), steady: r.steady.mean,
-      peak: Math.max(...r.frames.map((x) => x.mean)),
-      tile: r.tile,
+      peak: Math.max(...r.frames.filter((x) => x.frame <= 2).map((x) => x.mean)),
+      tile: r.target?.tile ?? null,
     });
   }
 }
