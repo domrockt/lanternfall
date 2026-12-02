@@ -329,3 +329,23 @@ Bake v20/v21/v25 + `LINEAR_ALBEDO_BOSSES`) waren stranded. Nachzug:
 - `.lane-done` ist nicht in main (Close-Merge `347ce7fca`); nichts zu entfernen.
 - Board: alle Lane-Karten existierten bereits aus dem Close-Merge
   (#36960–#36965) — keine Neuanlage nötig, keine `review`/`doing`-Karte offen.
+
+## Bake v31 + AD-Re-Urteil (Job m11-assets-moor-queen-bake-v25-ad, 2026-12-02)
+
+Nachtrag aus dem Folgejob (vollständige Doku: `docs/lanes/m11-assets-moor-queen-bake-v25-ad.md`).
+Der Nach-Budget-Stand (v20/v21/v25 + `LINEAR_ALBEDO_BOSSES`) stand nach dem Rest-Merge
+`d1aee86f4` bereits auf main; ein Rebase war ein No-op. Das fehlende AD-Urteil wurde
+nachgeholt und deckte einen echten Bake-Defekt auf:
+
+- **v31** (eine Iteration, `scripts/m11-moor-queen-bruecke-bake.mjs`): 1-px-Trennink
+  Krone/Gesicht (erste Gesichtszeile unter einer Kronenzeile = Ink; bei d0f0 jetzt
+  y=38 `#0a0e16` zwischen `#ef9130` und `#d9ddcd`) + Augenreihe `0,165·bh` → `0,135·bh`
+  (vorher traf sie den 3-px-Hals). Atlas sha256 `33e18a93…` / md5 `05ca203d`
+  (main hat noch v25 `d209dffe…` / `66ecd6bc`).
+- **Probe** `pass=true`: 0,893× @720p / 1,983× @1600p, 0 JS-Fehler, Intel RPL-S,
+  64/64 distinkte Frames, Kopffreiheit 14 px, Spread 3 px, Hop-Luft 8 px.
+- **AD: 4,0/5 PASS** (art-director; alle 4 Gates PASS), zweite unabhängige Sicht **4,1/5**.
+  Belege `shots/abnahme/m11-moor-queen-bake-v25-v31-*` (md5 `1be627…`, `84c92f…`, `043809…`).
+- **Beleg-Lehre:** `__lf3d.kamera.figures()` liefert für den Boss eine Projektion außerhalb
+  des Bilds — Live-Crops für Bosse über `bosses.layer().entries[].mesh.matrixWorld` +
+  `projectToScreen` bauen, sonst croppt man den Spieler.
