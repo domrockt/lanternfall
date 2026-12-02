@@ -1593,9 +1593,11 @@ export class PropFieldGltf {
       const bakeRectByKey = new Map<string, AtlasTileRect>();
       bakePlan.forEach((e, i) => bakeRectByKey.set(e.key, atlasTileRect(i)));
       const atlasSizePx = PROP_ATLAS_TILE_PX * PROP_ATLAS_TILES_PER_ROW;
-      /** K1/K2: Nahteil (≤ 30 m um den Anker) getrennt vom Fernteil — der
-       *  Nahteil wird ZUERST gemergt, damit der Schatten-Pass ihn als Prefix
-       *  per `setDrawRange` zeichnen kann (kein zusätzlicher Draw-Call). */
+      /** K1/K2: drei Distanz-Eimer um den Bau-Anker — `nah` (≤ 25 m,
+       *  PROP_SHADOW_NAH_M: Schatten-Prefix + Rim), `ring` (≤ 45 m,
+       *  PROP_RIM_NAH_M: nur Rim) und `fern`. Die Eimer werden in dieser
+       *  Reihenfolge gemergt, damit der Schatten-Pass den Nah-Prefix per
+       *  `setDrawRange` zeichnen kann (kein zusätzlicher Draw-Call). */
       const partsByGroup = new Map<string, { nah: THREE.BufferGeometry[]; ring: THREE.BufferGeometry[]; fern: THREE.BufferGeometry[] }>();
       const sourcesByAtlas = new Map<number, { rect: AtlasTileRect; image: CanvasImageSource | null }[]>();
       const silParts: THREE.BufferGeometry[] = [];

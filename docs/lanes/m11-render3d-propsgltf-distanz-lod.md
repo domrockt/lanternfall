@@ -126,6 +126,56 @@ Bush 6→2, Stone 8→2); der jeweils nächste Vertreter jedes Typs bleibt erhal
 Standbilder: `shots/abnahme/m11-propsgltf-lod-nachher-1280.png`, `…-nachher-640.png`,
 `…-nachher-overview.png`, Kontaktbogen `…-kontaktbogen-nahband.png` (VORHER|NACHHER, 2×).
 
+## K4 — Nachmessung + art-director-Abnahme
+
+Nachmessung: dieselben Werkzeuge, `--tag nachher` bzw. `surface-nachher.json` (Tabelle in K1).
+Alle Tore im selben Lauf: Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`, 0 JS-Fehler,
+fpsMin 59,88 (K0 59,52), Heap 25,3 MB (K0 25,2 → +0,4 %), Draw-Calls 34 (K0 35),
+Bestand/Trefferquote unverändert (`glbInstances` 199 / `fallbackInstances` 72 in beiden Läufen),
+`status.lodSkipped` zählt die ausgedünnten Instanzen separat.
+
+**art-director-Urteil: 4,0/5 → PASS** (≥ 3,8). Kernergebnis des Urteils (Belege
+`shots/abnahme/m11-propsgltf-lod-*`): keine Löcher, Zäune/Steinreihen/Grabringe durchgehend
+(Struktur-Ausnahme greift), Mittelgrund liest als dieselbe Welt (obere Bildhälfte: helle
+Platten/Kiesel ~20 → ~12, Trägerdichte kommt aus dem Farn-Layer), kein Band-/Gittermuster an
+den Quotengrenzen, Rim-Verlust ab 45 m unauffällig (ferne Platten flach, aber auf fast
+schwarzem Grund), keine schwebenden Requisiten ab 25 m ohne Mond-Schatten, kein sichtbarer
+Schattenring an der 25-m-Grenze. Abzug: A/B-PNGs sind nicht lichtgleich (Sim-Zeit/Kamera
+driften), und der Nachweis hängt an der Spawn-Pose — deshalb zusätzlich
+`shots/abnahme/m11-propsgltf-lod-gelaufen-1280.png` (Kamera-Pose 100/40 = 36 m+ vom Bau-Anker):
+Streuung intakt, keine Löcher, Strukturen vollständig.
+
+## Abnahme (Zahl + Einheit)
+
+| Kriterium | Soll | Ist | Verdict |
+|---|---|---|---|
+| Dreiecke M25 | ≤ −35 % (Zielband 40–60 %) | **−41,5 %** | PASS |
+| Draw-Calls | +0 (nicht mehr) | 35 → 34 | PASS |
+| Nahband ≤ 8 m Instanzen | Diff 0 | Diff 0 (30/30 Frames, strukturell garantiert) | PASS |
+| Schatten-Pass-Anteil | ≤ 10 % | **6,7 %** (vorher 16,9 %) | PASS |
+| fpsMin | +0 oder besser | 59,52 → 59,88 | PASS |
+| Heap | ±3 % | +0,4 % | PASS |
+| JS-Fehler / Renderer | 0 / Intel-Mesa | 0 / RPL-S (kein SwiftShader) | PASS |
+| art-director | ≥ 3,8/5, keine Pop-In/Löcher | **4,0/5** | PASS |
+| tsc / build / vitest | rc=0 / rc=0 / grün | 0 / 0 / 6396 grün (1 skipped) | PASS |
+
+## Offene Punkte (ehrlich, nicht blockierend)
+
+1. **Anker ist die Build-Pose.** Der LOD dünnt relativ zum Spawn-Anker (64/64) aus; läuft der
+   Spieler 45 m+ hinaus, ist die Streuung um ihn dünner als am Start (Quote 0,25 ab 60 m vom
+   Anker). Beleg `m11-propsgltf-lod-gelaufen-1280.png` zeigt: weiterhin Streuung, keine Löcher —
+   aber ein *mitwandernder* Anker wäre der nächste Hebel (Rebuild beim Passieren einer 16-m-Zelle,
+   ~1× je 16 m statt je Frame). Bedarf für eine Folgekarte, nicht in dieser Lane.
+2. **Messwerkzeug-Grenzen** von `scripts/m11-propsgltf-lod-probe.mjs` (eingefroren nach
+   2-Edit-Regel, an den Lead gemeldet): `renderer.info` per `setTimeout` trifft den Frame mittig
+   (Per-Kind-A/B unbrauchbar), Distanzbänder am Kamera-Auge statt am Spieler. Die Abnahme-Zahlen
+   stammen deshalb aus dem rAF-genauen A/B (`surface-*.json`, ~/tmp-Werkzeug, kein Deliverable).
+3. **A/B-Lichtgleichheit:** ein zeit-/posefixiertes Vorher-Bild braucht einen Sim-Freeze-Hook im
+   Entry (main.ts, fremder Claim) — als Bedarf notiert.
+4. Der Direkt-A/B „DirectionalLight ausblenden" ist auf diesem Stand kein gültiges Schatten-Maß
+   (Shader-Recompile ändert Calls); Schatten-Anteil ist als Differenz
+   `props-Delta − sichtbare Prop-Meshes` belegt, die Regel selbst per Prefix-Pin getestet.
+
 ## Messwerkzeug
 
 `scripts/m11-propsgltf-lod-probe.mjs` (Werkzeug, aus der Vorgänger-Lane kopiert):
