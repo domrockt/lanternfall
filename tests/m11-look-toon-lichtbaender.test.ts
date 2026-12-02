@@ -114,8 +114,8 @@ describe("Konstanten (Lookdev-Briefing)", () => {
     expect(TOON_AMBIENT).toEqual([0.1, 0.12, 0.19]);
   });
 
-  it("Pool-Gain/Tint sind die kalibrierten Iteration-2-Werte", () => {
-    expect(TOON_POOL_GAIN).toBe(1.95);
+  it("Pool-Gain (AD-R3: 2,45) / Tint sind die kalibrierten Werte", () => {
+    expect(TOON_POOL_GAIN).toBe(2.45);
     expect(TOON_POOL_TINT_GAIN).toBe(1.25);
   });
 
@@ -249,7 +249,7 @@ vec3 terrainLit(vec3 albedo, vec3 world, vec3 n) {
 void main() { gl_FragColor = vec4(terrainLit(vec3(1.0), vec3(0.0), vec3(0.0, 1.0, 0.0)), 1.0); }
 `;
 
-  it("ersetzt Pool, Mond und Ringfarbe und pinnt den kalibrierten Gain 1,95", () => {
+  it("ersetzt Pool, Mond und Ringfarbe und pinnt den kalibrierten Gain 2,45", () => {
     const out = patchTerrainBandsSource(TERRAIN_SRC);
     expect(out).not.toBeNull();
     const s = out as string;

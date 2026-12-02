@@ -176,3 +176,38 @@ Merge-Job muss das main-Board behalten und die Karten per `board_add` ergänzen.
 Zielbild (53,6). Weiter entsättigen würde das vorbestehende `warm_pct`-Gate (4–12) reißen — das
 Zielbild selbst liegt bei 3,3, der Korridor ist also nicht mit dem Zielbild vereinbar. Entscheidung
 darüber gehört zum AD-Urteil (K3), nicht in einen vierten Still-Tuning-Lauf.
+
+---
+
+## K1c — AD-R3-Hebel: Pool-Helligkeit (TOON_POOL_GAIN 1,95 → 2,45)
+
+Der AD hat in Runde 3 (3,5/5) genau EINEN nächsten Hebel benannt: `materials.ts`
+`TOON_POOL_GAIN` **1,95 → 2,45** — der Poolkern lag 8–14 Luma unter dem Zielbild. Der Wert
+ist EINMAL gesetzt und einmal gemessen (kein Suchlauf); Test-Pin in
+`tests/m11-look-toon-lichtbaender.test.ts` (`TOON_POOL_GAIN === 2.45`, `patchTerrainBandsSource`
+pinnt `mix(1.0, 2.45, …)`).
+
+**Messung (Annulli um die Bildmitte, p0, 1280x720):**
+
+| Zone | r6 | **r7** | Zielbild |
+|---|---|---|---|
+| Kern (r<80 px) | 68,2 | **78,7** (p1 70,0 / p2 80,2) | 60,4 |
+| Mitte (80–140) | 55,6 | **63,8** (58,8 / 66,0) | 45,2 |
+| Ring 3 (140–200) | 43,6 | 48,8 | 42,6 |
+| außen (200–260) | 38,9 | 41,6 | 41,2 |
+
+Die AD-Prognose („Kern 64–74 → 73–77, Ziel 78") ist damit **erfüllt**; `focal_ratio` steigt
+1,34 → 1,47 (Ziel 1,38), Sättigung bleibt 61,1/59,2/61,3 %, Draw-Calls +0, 0 JS-Fehler.
+
+**Ehrlicher Konflikt (an den AD zurückgegeben):** `warm_pct` steigt durch den Gain auf
+**10,5 / 8,3 / 8,1** — der vom AD in Runde 3 neu vorgeschlagene Korridor 3–6 wäre damit
+wieder verletzt, weil der Gain genau die warme Fläche vergrößert. Der alte Korridor 4–12
+ist erfüllt. Das Zielbild selbst hat warm_pct 3,3 bei einem KLEINEREN, aber helleren Pool:
+„heller" und „weniger warme Fläche" sind gegenläufig (Gain vs. Radius). Entscheidung liegt
+beim AD (K3); ohne sie kein vierter Still-Tuning-Lauf.
+
+**Props-Bänder (Reviewer/AD-Auflage) — Stand ehrlich:** der Instancing-Fix ist im Code und
+durch zwei Test-Pins belegt; ein benannter Prop-Crop als SICHT-Beleg fehlt, weil in dieser
+Mock-Pose innerhalb der 5,4 m nur Boden/Gras liegt und die sichtbaren MeshToon-Props
+(Holzbank, Amphore, Planke) außerhalb des Radius stehen. Das ist ein offener Beleg-Punkt
+(für die Abnahme nicht blockierend, weil der AD-Hebel die Boden-Helligkeit ist).

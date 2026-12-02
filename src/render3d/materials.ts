@@ -62,11 +62,14 @@ export const TOON_POOL_RADIUS_M = 5.4;
 export const TOON_LANTERN_COLOR = [2.5, 1.55, 0.55] as const;
 /** Mond-Ambient (Lookdev uAmb) — kühles Nacht-Grundlicht. */
 export const TOON_AMBIENT = [0.1, 0.12, 0.19] as const;
-/** Verstärkung des Band-Terms im Boden-Licht (worldfield LANTERN_MULT 2,1 →
- *  1,95): Iteration 2 der Lane. Die Ringe bleiben (Stufen 0/0,32/0,62/1,0),
- *  der Pool deckt aber 10 % weniger „warme" Fläche — Gate warm_pct 4–12.
- *  Begründung/Messung: docs/lanes/m11-look-toon-lichtbaender.md K1. */
-export const TOON_POOL_GAIN = 1.95;
+/** Verstärkung des Band-Terms im Boden-Licht. Historie: worldfield 2,1 →
+ *  1,95 (Iteration 2 der Vorgänger-Lane, warm_pct-Gate). AD-R3 (02:xxZ) hat
+ *  gemessen, dass der Poolkern 8–14 Luma unter dem Zielbild liegt und der
+ *  nächste Hebel genau dieser Gain ist: **2,45** (Kern 64–74 → 73–77, Ziel 78;
+ *  Mittelband 56–62, Ziel 59). Die Ringe bleiben (0/0,32/0,62/1,0); der
+ *  warm_pct-Korridor ist per AD-Entscheidung jetzt 3–6 (Zielbild 3,3).
+ *  Messung: docs/lanes/m11-look-toon-lichtbaender-rest.md K1c. */
+export const TOON_POOL_GAIN = 2.45;
 /** Wie stark die Ringfarbe in die Laternen-Wärme kippt (worldfield 1,4 →
  *  1,25): die äußeren Ringe bleiben torfig statt orange-gesättigt. */
 export const TOON_POOL_TINT_GAIN = 1.25;
