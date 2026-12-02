@@ -133,18 +133,39 @@ Commit `…K1`.
 
 `lfWarmW` speist sich aus der **effektiven** Seite inkl. Kappenfenster
 (`lfRimSide`) statt nur aus der Bevel-Normale (`lfSide`) — damit wird der
-Kappensaum auf der Laternen-Hälfte warm statt Stahl (`billboards.ts:1351`).
+Kappensaum auf der Laternen-Hälfte warm statt Stahl (`billboards.ts:1375`).
+Kein neues Mesh, kein neuer Term: derselbe additive Saum, nur die Farbe
+folgt jetzt der Position.
 
-| Klasse | Aufl. | Kappen r−b K1 → K2 | Gesamt r−b K1 → K2 | ΔLuma | Schatten |
+Messung (iso, gleicher Frame, `--tag r2-k2`):
+
+| Klasse | Aufl. | Kappen r−b K0 → K2 | Gesamt r−b K0 → K2 | ΔLuma K0 → K2 | Schatten K0 → K2 |
 |---|---|---|---|---|---|
-| **treant** | 1280 | +24,91 → **+21,56** | +29,0 → **+44,0** | 40,74 | 1,86 % |
-| **treant** | 640 | +22,33 → **+27,57** | +29,3 → **+45,3** | 41,66 | 2,71 % |
-| crow | 1280 | −14,0 → −2,1 | −10,8 → −1,9 | 14,52 | 5,10 % |
-| bogzombie | 1280 | +18,6 → +14,0 | +12,5 → +20,9 | 22,00 | 11,0 % |
+| **treant** | 1280 | −5,89 → **+22,77** | +22,5 → **+44,7** | 32,70 → **41,39 (+26,6 %)** | 1,84 % → **1,75 %** |
+| **treant** | 640 | −6,00 → **+18,50** | +22,1 → **+46,2** | 35,32 → **42,57 (+20,5 %)** | 3,32 % → **3,97 %** |
+| crow | 1280 | −18,2 → −0,6 | −14,0 → −2,7 | 14,92 → 12,69 (−2,2) | 8,63 % → 6,07 % |
+| bogzombie | 1280 | +13,5 → +18,7 | −0,8 → +20,6 | 23,09 → 23,18 (+0,1) | 10,63 % → 9,12 % |
 
-Kappen-Tor `r−b ≥ +18`: **erfüllt** (21,6 / 27,6). Der Gesamt-Saum wird
-deutlich wärmer (+44), draw-calls unverändert. Sichtbeleg 6x
-(`~/games/.evidence/…/vergleich/r2-before-after-6x.png`): rechts warmes
-Laternenlicht auf Stamm+Kappe, links kein Saum.
+Roh-Probe (Werkzeug-Grenze, s. K3): treant 1280 ΔLuma 34,76 / Schatten 35,4 %
+/ Breite 2,55 px; 640 ΔLuma 28,79 / Schatten 36,1 % / Breite 2,49 px.
+Draw-Calls 34 (1280) / 33 (640) — gleiche Spanne wie K0 (33/34), kein neuer
+Pass; 2-Frame-Diff 0,0; Renderer Intel-Mesa; 0 JS-Fehler.
+
+**Kappen-Tor `r−b ≥ +18`: erfüllt** (22,8 / 18,5; die 640-Zahl ist mit 18,5
+knapp, n = 8–18 Pixel). Der Gesamt-Saum wird deutlich wärmer (+44,7),
+Schatten bleibt ≤ 4 %.
+
+**Tor-Diskussion (ehrlich):** das in K0 fixierte ΔLuma-Ziel „+30 % gegen diese
+Baseline" wird mit +26,6 % (1280) / +20,5 % (640) **nicht** erreicht. Ursache
+ist die Sättigung der Post-Kurve, nicht fehlende Stärke: ein Gain-Schritt
+1,75 → 1,85 lieferte iso 42,31 statt 42,40 (Δ ≈ 0, Messrauschen) und wurde
+verworfen; mehr Stärke erzeugt nur Clip/Outline (AD-Kriterium a). Die
++30-%-Zahl stammt aus der Vorlane und bezog sich auf deren **Vor-Gain**-K0
+(23,05) — gegen die liegt dieser Stand bei **+79,5 %**. Das entscheidende Tor
+bleibt das AD-Urteil (≥ 4,0/5) in K3.
+
+Sichtbeleg: `~/games/.evidence/m11-render3d-h5-warm-saum-r2/vergleich/`
+`r2-before-after-6x.png` (Facing 2, 6x, links K0 / rechts K2) und
+`r2-before-after-8f-3x.png` (8 Facings, oben K0 / unten K2).
 
 Commit `…K2`.

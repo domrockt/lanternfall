@@ -264,9 +264,9 @@ export function billboardRimWarmWeight(
 //      Ausserhalb des Laternenkreises bleibt der Bestand exakt 1,0 (die
 //      Nacht-Silhouetten-Kante dort ist ein eigener, gepinnter Vertrag).
 /** Gain des Körper-Saums je Klasse (SSOT). Fehlende Klasse ⇒ exakt 1,0.
- *  r2: 1,45 → 1,75, weil die korrigierte Richtungsmaske die Schattenseite
- *  (~58 % → 1,7 % iso) entfernt und die Lichtseite den Luma-Verlust braucht
- *  (Ziel ΔLuma ≥ +30 % gegen die r2-Baseline: 32,7 → 42,5). */
+ *  r2: 1,45 → 1,75 (gemessen, kein Hand-Loop): 1,75 liefert iso ΔLuma 42,4;
+ *  ein Schritt auf 1,85 brachte 42,3 (Post-Kurve saettigt, kein Gewinn) und
+ *  wurde verworfen — 1,75 haelt den Saum 1-2 px statt Outline. */
 export const BILLBOARD_RIM_CLASS_GAIN: Readonly<Record<string, number>> = { treant: 1.75 };
 /** Default-Gain — MUSS 1,0 bleiben (Bytegleich-Vertrag für Kontrollklassen). */
 export const BILLBOARD_RIM_CLASS_GAIN_DEFAULT = 1;
@@ -1372,7 +1372,7 @@ void main() {
   // Seite inkl. Kappenfenster (lfRimSide) — vorher nur an lfSide, dadurch
   // blieb der Kappensaum mit n.xy ~ 0 auf Steel (r−b +5..-17). Der Warm-Anteil
   // klingt ausserhalb des Laternenkreises aus (Steel bleibt).
-  float lfWarmT = clamp((lfSide - 0.45) / 0.40, 0.0, 1.0);
+  float lfWarmT = clamp((lfRimSide - 0.45) / 0.40, 0.0, 1.0);
   float lfWarmW = (lfWarmT * lfWarmT * (3.0 - 2.0 * lfWarmT))
     * (1.0 - smoothstep(${BILLBOARD_LANTERN_RADIUS}, ${(BILLBOARD_LANTERN_RADIUS + BILLBOARD_RIM_WARM_FADE_M).toFixed(2)}, distH));
   vec3 lfRimCol = mix(
