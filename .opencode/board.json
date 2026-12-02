@@ -60824,43 +60824,71 @@
       "id": 36986,
       "title": "m11-render3d-lichtung-kern-wear K0: Baseline Kern-Saettigung/Luma (Probe neu)",
       "description": "Probe scripts/m11-lichtung-kern-probe.mjs NEU (deterministisch, Seed 1234, ?res=host&mock=1, Renderer-String + 0 JS-Fehler). 640x360 + 1280x720 Vollbild, Pose Anker-Lichtung. Kern-Rechteck Mitte, Referenz umgebendes Bodenband: HSV-S (Mittel/P95), Luma (Mittel/Median), Luma-Stufen. Abnahme: before.json mit beiden Viewports + gültigem Renderer + 0 JS-Fehler; Werte in Lane-Doku; KEINE Produkt-Edits.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T10:27:12Z",
           "by": "build",
           "text": "todo → doing: K0 gestartet: neue Probe schreiben, Baseline auf main messen, committen."
+        },
+        {
+          "at": "2026-12-02T10:44:15Z",
+          "by": "build",
+          "text": "doing → review: K0 committed 01ba602e6; Probe+Baseline 640/1280, Band, Draw 33; Nahband-Befund dokumentiert."
         }
       ],
       "created": "2026-12-02T10:27:11Z",
-      "updated": "2026-12-02T10:27:12Z"
+      "updated": "2026-12-02T10:44:15Z"
     },
     {
       "id": 36987,
       "title": "m11-render3d-lichtung-kern-wear K1: Matsch-Splat entsaettigen + Wear (worldfield.ts splatWeights)",
       "description": "Nur src/render3d/worldfield.ts splatWeights clearingW/trampled-Zweig: Mud Richtung Bodenton entsaettigen (Kern-S >= 30 % unter K0, Luma +-10 % des Bodenbands) und mit hash-basiertem Noise/Wear in >= 3 unterscheidbare Luma-Stufen brechen. Abnahme: Determinismus bitgleich, Draw-Calls +-0, keine Kollisions-/Gameplay-Aenderung, keine Gate-Abschwaechung.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T10:42:55Z",
+          "by": "build",
+          "text": "todo → doing: K1 Fix: splatWeights-Wear + Nahband-Wear/Desat in worldfield.ts, Nachher-Messung folgt."
+        },
+        {
+          "at": "2026-12-02T10:44:15Z",
+          "by": "build",
+          "text": "doing → review: K1 committed 6ba64f3c6; S 44,9->29,6 / 45,1->29,6 %, Luma 0,920/0,954, 6 Stufen, Draw 33."
+        }
+      ],
       "created": "2026-12-02T10:27:11Z",
-      "updated": "2026-12-02T10:27:11Z"
+      "updated": "2026-12-02T10:44:15Z"
     },
     {
       "id": 36988,
       "title": "m11-render3d-lichtung-kern-wear K2: Pin-Test + Verifikation",
       "description": "tests/m11-lichtung-kern-wear.test.ts: Determinismus bitgleich, Saettigungs-/Luma-Korridor, >= 3 Luma-Stufen, Draw-Call-Gleichstand. Abnahme: npm test 0 fail, npx tsc --noEmit rc=0, npm run build rc=0, Probe-Lauf EINMAL timeout 300 nach Fix.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T10:44:15Z",
+          "by": "build",
+          "text": "todo → review: K2 committed 5bc4381b2; 8/8 Pin-Tests, npm test 6545 pass, tsc/build rc=0."
+        }
+      ],
       "created": "2026-12-02T10:27:11Z",
-      "updated": "2026-12-02T10:27:11Z"
+      "updated": "2026-12-02T10:44:15Z"
     },
     {
       "id": 36989,
       "title": "m11-render3d-lichtung-kern-wear K3: AD-Abnahme >= 4,0/5",
       "description": "art-director auf LIVE-Vollbild 640/1280 mit Flaechenanteilen + md5 der Shots + zweite unabhaengige Benotung. Kriterium: Lichtung liest als abgetretener Boden, nicht als orange Platte. Abnahme AD >= 4,0/5; bei FAIL Karte blocked, Kernzahlen + naechster Hebel (Datei:Zeile), kein .lane-done, max. EINE Nachbesserung.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T10:44:15Z",
+          "by": "build",
+          "text": "todo → doing: K3: LIVE-Shots 640/1280 + md5 + Flaechenanteile, art-director >=4,0."
+        }
+      ],
       "created": "2026-12-02T10:27:11Z",
-      "updated": "2026-12-02T10:27:11Z"
+      "updated": "2026-12-02T10:44:15Z"
     },
     {
       "id": 36990,

@@ -90,9 +90,27 @@ Verifikation: `npx vitest run tests/m11-lichtung-kern-wear.test.ts` → 8/8 pass
 `npx tsc --noEmit` rc=0; `npm run build` rc=0. Probe-Lauf (K1-Nachher) genau
 einmal je Label mit `timeout 300`, Log nach `~/tmp/m11-lichtung-kern-probe-afterc.log`.
 
-## K3 — AD-Abnahme
+## K3 — AD-Abnahme (LIVE-Vollbild)
 
-_(offen — LIVE-Vollbild 640/1280 folgt)_
+LIVE-Shots (echte Sim, **LUT Default aus**, Entry
+`render3d/index.html?res=host&sim=bind`, Pose = Anker-Lichtung 64,64,
+Kamera `game`, 120 Frames):
+
+| Shot | md5 | Kern S | Kern Luma | Kern-Stufen | warm-Anteil Kern | Band Luma | Ratio |
+|---|---|---|---|---|---|---|---|
+| after 640 | `c07ff61a17412f4f0ed89c7ad78b240e` | 35,7 % | 15,3 % | 9 | 64,6 % | 11,1 % | 1,38 |
+| after 1280 | `2268c63a5ca50ce15cb4f53646793307` | 36,5 % | 15,3 % | 8 | 67,2 % | 10,8 % | 1,42 |
+| before 640 | `3b0dd838c8fcf55f4e6eee4829741bfc` | 44,0 % | 17,8 % | 7 | 70,0 % | — | — |
+| before 1280 | `375cc07d951db1d9591571b9f66efcae` | 40,1 % | 17,5 % | 5 | 58,7 % | — | — |
+
+Der LIVE-`warm`-Anteil enthält Laternenpfahl, Held und Gegner im Kernfenster —
+kein reiner Bodenwert; die belastbare Materialzahl ist das deterministische
+Mock-Paar oben (Kern S −34 %, Ratio 0,920/0,954, 6 Stufen, Draw 33 = 33).
+A/B-Beleg: `~/games/.evidence/m11-render3d-lichtung-kern-wear/vergleich-live-before-after-640.png`
+(links VORHER orange Platte, rechts NACHHER graubrauner abgetretener Boden mit
+sichtbaren Wear-Flecken), Mock-Paar `vergleich-mock-before-after-640.png`.
+
+AD-Urteil: _(zwei unabhängige art-director-Gutachten laufen)_
 
 ## K4 — Doku / Abschluss
 
