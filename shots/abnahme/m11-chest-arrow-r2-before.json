@@ -1,0 +1,593 @@
+{
+  "schema": "m11-chest-arrow-r2/v1",
+  "sampling": "POST_UPDATE",
+  "generatedAt": "2026-12-02T10:48:53.960Z",
+  "toleranceDeg": 5,
+  "marginPx": 24,
+  "hudBandBottomPx": 32,
+  "safeTopPx": 44,
+  "formats": [
+    {
+      "label": "640x360",
+      "internal": "640x360",
+      "webglRenderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "toleranceDeg": 5,
+      "safeTopPx": 44,
+      "cases": [
+        {
+          "id": "left",
+          "requested": {
+            "x": -820,
+            "y": 1000
+          },
+          "actualChest": {
+            "x": 48,
+            "y": 1000
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "right",
+          "requested": {
+            "x": 2880,
+            "y": 1000
+          },
+          "actualChest": {
+            "x": 2880,
+            "y": 1000
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "top",
+          "requested": {
+            "x": 1000,
+            "y": -680
+          },
+          "actualChest": {
+            "x": 1000,
+            "y": 48
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 20,
+          "edgeOk": true,
+          "hudOk": false,
+          "ok": false
+        },
+        {
+          "id": "bottom",
+          "requested": {
+            "x": 1000,
+            "y": 2740
+          },
+          "actualChest": {
+            "x": 1000,
+            "y": 2740
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "tl",
+          "requested": {
+            "x": -820,
+            "y": -680
+          },
+          "actualChest": {
+            "x": 48,
+            "y": 48
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 28.3,
+          "edgeOk": true,
+          "hudOk": false,
+          "ok": false
+        },
+        {
+          "id": "tr",
+          "requested": {
+            "x": 2880,
+            "y": -620
+          },
+          "actualChest": {
+            "x": 2880,
+            "y": 48
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0.04,
+          "maxPosErrPx": 41.5,
+          "edgeOk": true,
+          "hudOk": false,
+          "ok": false
+        },
+        {
+          "id": "bl",
+          "requested": {
+            "x": -820,
+            "y": 2800
+          },
+          "actualChest": {
+            "x": 48,
+            "y": 2800
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0.07,
+          "maxPosErrPx": 0.3,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "br",
+          "requested": {
+            "x": 2880,
+            "y": 2740
+          },
+          "actualChest": {
+            "x": 2880,
+            "y": 2740
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0.08,
+          "maxPosErrPx": 0.4,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "zoom1.14",
+          "requested": {
+            "x": 1314,
+            "y": 1000
+          },
+          "actualChest": {
+            "x": 1314,
+            "y": 1000
+          },
+          "visibleSamples": 12,
+          "samples": 12,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "disappear",
+          "requested": {
+            "x": 0,
+            "y": 0
+          },
+          "actualChest": {
+            "x": 0,
+            "y": 0
+          },
+          "visibleSamples": 1,
+          "samples": 14,
+          "maxAngleDeg": null,
+          "maxPosErrPx": null,
+          "edgeOk": true,
+          "hudOk": true,
+          "insideSamples": 6,
+          "visibleWhileInside": 0,
+          "ok": true
+        }
+      ],
+      "ok": false
+    },
+    {
+      "label": "780x360",
+      "internal": "780x360",
+      "webglRenderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "toleranceDeg": 5,
+      "safeTopPx": 44,
+      "cases": [
+        {
+          "id": "left",
+          "requested": {
+            "x": -890,
+            "y": 1000
+          },
+          "actualChest": {
+            "x": 48,
+            "y": 1000
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "right",
+          "requested": {
+            "x": 2950,
+            "y": 1000
+          },
+          "actualChest": {
+            "x": 2950,
+            "y": 1000
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "top",
+          "requested": {
+            "x": 1000,
+            "y": -680
+          },
+          "actualChest": {
+            "x": 1000,
+            "y": 48
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 20,
+          "edgeOk": true,
+          "hudOk": false,
+          "ok": false
+        },
+        {
+          "id": "bottom",
+          "requested": {
+            "x": 1000,
+            "y": 2740
+          },
+          "actualChest": {
+            "x": 1000,
+            "y": 2740
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "tl",
+          "requested": {
+            "x": -890,
+            "y": -680
+          },
+          "actualChest": {
+            "x": 48,
+            "y": 48
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 28.3,
+          "edgeOk": true,
+          "hudOk": false,
+          "ok": false
+        },
+        {
+          "id": "tr",
+          "requested": {
+            "x": 2950,
+            "y": -620
+          },
+          "actualChest": {
+            "x": 2950,
+            "y": 48
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0.03,
+          "maxPosErrPx": 42.1,
+          "edgeOk": true,
+          "hudOk": false,
+          "ok": false
+        },
+        {
+          "id": "bl",
+          "requested": {
+            "x": -890,
+            "y": 2800
+          },
+          "actualChest": {
+            "x": 48,
+            "y": 2800
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0.07,
+          "maxPosErrPx": 0.3,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "br",
+          "requested": {
+            "x": 2950,
+            "y": 2740
+          },
+          "actualChest": {
+            "x": 2950,
+            "y": 2740
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0.08,
+          "maxPosErrPx": 0.5,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "zoom1.14",
+          "requested": {
+            "x": 1400,
+            "y": 1000
+          },
+          "actualChest": {
+            "x": 1400,
+            "y": 1000
+          },
+          "visibleSamples": 12,
+          "samples": 12,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "disappear",
+          "requested": {
+            "x": 0,
+            "y": 0
+          },
+          "actualChest": {
+            "x": 0,
+            "y": 0
+          },
+          "visibleSamples": 1,
+          "samples": 14,
+          "maxAngleDeg": null,
+          "maxPosErrPx": null,
+          "edgeOk": true,
+          "hudOk": true,
+          "insideSamples": 6,
+          "visibleWhileInside": 0,
+          "ok": true
+        }
+      ],
+      "ok": false
+    },
+    {
+      "label": "1280x720",
+      "internal": "1280x720",
+      "webglRenderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "toleranceDeg": 5,
+      "safeTopPx": 44,
+      "cases": [
+        {
+          "id": "left",
+          "requested": {
+            "x": -820,
+            "y": 1000
+          },
+          "actualChest": {
+            "x": 48,
+            "y": 1000
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "right",
+          "requested": {
+            "x": 2880,
+            "y": 1000
+          },
+          "actualChest": {
+            "x": 2880,
+            "y": 1000
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "top",
+          "requested": {
+            "x": 1000,
+            "y": -680
+          },
+          "actualChest": {
+            "x": 1000,
+            "y": 48
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 20,
+          "edgeOk": true,
+          "hudOk": false,
+          "ok": false
+        },
+        {
+          "id": "bottom",
+          "requested": {
+            "x": 1000,
+            "y": 2740
+          },
+          "actualChest": {
+            "x": 1000,
+            "y": 2740
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "tl",
+          "requested": {
+            "x": -820,
+            "y": -680
+          },
+          "actualChest": {
+            "x": 48,
+            "y": 48
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 28.3,
+          "edgeOk": true,
+          "hudOk": false,
+          "ok": false
+        },
+        {
+          "id": "tr",
+          "requested": {
+            "x": 2880,
+            "y": -620
+          },
+          "actualChest": {
+            "x": 2880,
+            "y": 48
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0.04,
+          "maxPosErrPx": 40.7,
+          "edgeOk": true,
+          "hudOk": false,
+          "ok": false
+        },
+        {
+          "id": "bl",
+          "requested": {
+            "x": -820,
+            "y": 2800
+          },
+          "actualChest": {
+            "x": 48,
+            "y": 2800
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0.07,
+          "maxPosErrPx": 0.3,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "br",
+          "requested": {
+            "x": 2880,
+            "y": 2740
+          },
+          "actualChest": {
+            "x": 2880,
+            "y": 2740
+          },
+          "visibleSamples": 24,
+          "samples": 24,
+          "maxAngleDeg": 0.08,
+          "maxPosErrPx": 0.4,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "zoom1.14",
+          "requested": {
+            "x": 1314,
+            "y": 1000
+          },
+          "actualChest": {
+            "x": 1314,
+            "y": 1000
+          },
+          "visibleSamples": 12,
+          "samples": 12,
+          "maxAngleDeg": 0,
+          "maxPosErrPx": 0,
+          "edgeOk": true,
+          "hudOk": true,
+          "ok": true
+        },
+        {
+          "id": "disappear",
+          "requested": {
+            "x": 0,
+            "y": 0
+          },
+          "actualChest": {
+            "x": 0,
+            "y": 0
+          },
+          "visibleSamples": 1,
+          "samples": 14,
+          "maxAngleDeg": null,
+          "maxPosErrPx": null,
+          "edgeOk": true,
+          "hudOk": true,
+          "insideSamples": 6,
+          "visibleWhileInside": 0,
+          "ok": true
+        }
+      ],
+      "ok": false
+    }
+  ],
+  "verdict": {
+    "allCasesOk": false,
+    "jsErrors": 0,
+    "passed": false
+  },
+  "errors": []
+}
