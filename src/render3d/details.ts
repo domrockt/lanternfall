@@ -591,13 +591,28 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
     const [wM, hM] = r
       ? detailDisplaySize(r.id, r.sizeM, d.scale)
       : (sizeFallback[d.sprite] ?? [0.5, 0.5]);
+    // K2 dieser Lane: Instanz-Streuung fuer FLACHE Decals. Die Rotation kommt
+    // schon aus der Platzierung; hier kommen Formvarianz (Anisotropie),
+    // Groessen-Streuung, Spiegelung und ein kleiner Weltpositions-Offset dazu
+    // — identische Sprites lesen dann nicht mehr als Reihe gleicher Marker.
+    // Alles aus hashR(Weltposition, neue Salze), also gleicher Seed ⇒ gleiches
+    // Bild; der upright-Pfad (Halme/Schilf/Pilzlicht) bleibt unangetastet.
+    let w = wM;
+    let h = hM;
+    if (!upright) {
+      const squash = 0.84 + 0.3 * hashR(d.x | 0, d.y | 0, 9171);
+      const stretch = 0.92 + 0.16 * hashR(d.y | 0, d.x | 0, 9172);
+      const mirror = hashR((d.x * 7) | 0, (d.y * 13) | 0, 9173) < 0.5 ? -1 : 1;
+      w = wM * squash * mirror;
+      h = hM * stretch;
+    }
     // Schilf steht auf der Wasserlinie (Seegrund läge zu tief).
-    const h = d.sprite === SPRITE_REED ? -0.06 : heightNearest(d.x, d.y);
+    const hgt = d.sprite === SPRITE_REED ? -0.06 : heightNearest(d.x, d.y);
     data[p++] = d.x;
-    data[p++] = h;
+    data[p++] = hgt;
     data[p++] = d.y;
-    data[p++] = wM;
-    data[p++] = hM;
+    data[p++] = w;
+    data[p++] = h;
     data[p++] = d.sprite;
     data[p++] = (d.rotDeg * Math.PI) / 180;
     data[p++] = detailSwayPhase(d.x, d.y);

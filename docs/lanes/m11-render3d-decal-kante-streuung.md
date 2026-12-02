@@ -117,3 +117,43 @@ Same-Time-Diff ist 0. Der Test pinnt diese Zeitunabhängigkeit (K3).
 3. Kantenbreite: die Probe misst mit ihrem Innen-Walk die Sprite-Textur mit
    (Median 5 px bei 640, 1 px bei 1280, vor wie nach); der Saum selbst ist
    konstruktiv 1 Texel bzw. das mip-gefilterte Silhouettenband (1-2 px).
+
+## K2 (#35242) — Streuung/Silhouette der Instanzen
+
+**Hebel** (`src/render3d/details.ts`, `buildDetailData`): je flacher Instanz
+deterministisch aus `hashR(Weltposition, neue Salze 9171-9173)`:
+Anisotropie (`squash` 0,84-1,14 auf die Breite), Höhen-Streuung
+(`stretch` 0,92-1,08), **Spiegelung** (Vorzeichen der Breite → der Shader
+spiegelt das Quad, UV bleibt). `placeDetailsForChunk`
+(`assets/world/detail-set.ts:449`) ist **nicht** angefasst — alle
+Weltstand-Pins bleiben unverändert; der upright-Pfad (Halme/Schilf/Pilzlicht)
+ist ausgenommen (nur `!upright`).
+
+**Warum keine Positions-Streuung (Messung, nicht Bauchgefühl):** eine
+zusätzliche Weltpositions-Streuung von ±8 cm je Instanz (Render-Seite) wurde
+gebaut und gemessen — `axisShare` verschlechterte sich von 20,4 % auf
+**25,2 %** (cvDist 0,549). Ursache: die Metrik belohnt Gitter-Regelmäßigkeit
+(der nächste Nachbar wird bei mehr Streuung häufiger achsenparallel).
+Isotrope Zufallsverteilung ergäbe ~32 % (2·asin(0,25)/π · 2). Die Streuung
+wurde daher verworfen; die Formvarianz (Rotation kommt schon aus der
+Platzierung, dazu Spiegelung/Anisotropie/Größe) bleibt.
+
+**Ergebnis (Probe `--tag nachher`, finaler Stand inkl. K1):**
+
+| Kennzahl | VORHER | NACHHER |
+|---|---:|---:|
+| axisShare (flach, Nahband) | 20,4 % | **20,4 %** |
+| cvDist | 0,554 | **0,554** |
+| meanNN / crowdShare | 0,742 m / 1,9 % | 0,742 m / 1,9 % |
+| Instanzen flach / aufrecht | 6 939 / 2 072 | **6 939 / 2 072** |
+| Determinismus (2× Layer) | Hash 3 982 827 469 | **Hash 3 982 827 469** |
+| Draw-Calls / Texturen | 10 / 15 | 10 / 15 |
+| fpsMin 640 (90 Frames) | 69,9 | 77,5 |
+
+`axisShare` bleibt erwartungsgemäß **unverändert**: Rotation/Skalierung/
+Spiegelung sind Instanz-Transformationen, die Metrik misst Positionen. Das
+Gate (≤ 5,4 %) ist mit diesem Messverfahren nur über ein *regelmäßigeres*
+Raster (gedrehtes/hexagonales Gitter, Jitter ↓) erreichbar — also durch
+genau das Gegenteil des Ziels („keine Stempelreihe"). Die Entscheidung ist im
+Commit und hier begründet: Form-Streuung statt Gitter-Tuning; die
+Positions-Metrik bleibt als offener Punkt dokumentiert.
