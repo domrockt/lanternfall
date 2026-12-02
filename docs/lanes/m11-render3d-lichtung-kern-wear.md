@@ -85,6 +85,11 @@ Außenboden/Pfad bitgleich (Summe 1), Luma-Korridor ±10 % (Baseline-Verhältnis
 1,661), Sättigungs-Korridor ≥ 30 %, Draw-Vertrag (genau 6 Boden-Sampler,
 Wear nur über `vClear`), Splat-Sättigungsmodell.
 
+Verifikation: `npx vitest run tests/m11-lichtung-kern-wear.test.ts` → 8/8 pass;
+`npm test` → 604 Dateien, **6545 passed | 1 skipped (6546)**, 0 fail;
+`npx tsc --noEmit` rc=0; `npm run build` rc=0. Probe-Lauf (K1-Nachher) genau
+einmal je Label mit `timeout 300`, Log nach `~/tmp/m11-lichtung-kern-probe-afterc.log`.
+
 ## K3 — AD-Abnahme
 
 _(offen — LIVE-Vollbild 640/1280 folgt)_
