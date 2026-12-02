@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35659,
+  "next": 36009,
   "cards": [
     {
       "id": 1,
@@ -59209,6 +59209,150 @@
       ],
       "created": "2026-12-02T04:29:43Z",
       "updated": "2026-12-02T04:43:14Z"
+    },
+    {
+      "id": 36000,
+      "title": "m11-render3d-levelup-wahl-echt K0 VERIFY-FIRST: zwei Angebots-Quellen + Panel-Pause belegen",
+      "description": "Nur lesen/messen: belegen, dass Panel-Offers (hud.ts LevelupPanelFeed, SeededRng(levelupOfferSeed(level))) und Grant-Offers (powerups.ts consumeLevelUp, this.rng/offerSeed) NICHT identisch sind; Ist-Zustand Panel-Pause (Tick-Delta waehrend offenem Panel). Abnahme: Befund in docs/lanes + JSON-Beleg, keine Code-Aenderung. [lane #33039]",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T05:01:51Z",
+          "by": "build",
+          "text": "lane #33039, Merge ce59f052f"
+        }
+      ],
+      "created": "2026-12-02T05:01:46Z",
+      "updated": "2026-12-02T05:01:51Z"
+    },
+    {
+      "id": 36001,
+      "title": "m11-render3d-levelup-wahl-echt K1 powerups.ts: grantLevelUp(offers, index) API",
+      "description": "grantLevelUp(offers,index):boolean wendet offers[index] ueber bestehende applyOffer-Kette an, Bounds-Check, leer = stiller No-op. consumeLevelUp bleibt Bot-Pfad (Angebot 0, Signatur unveraendert). Abnahme: `npx tsc --noEmit` rc=0, bestehende pins gruen. [lane #33040]",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T05:01:51Z",
+          "by": "build",
+          "text": "lane #33040, Merge ce59f052f"
+        }
+      ],
+      "created": "2026-12-02T05:01:46Z",
+      "updated": "2026-12-02T05:01:51Z"
+    },
+    {
+      "id": 36002,
+      "title": "m11-render3d-levelup-wahl-echt K2 hud.ts: Pick-Vertrag + levelupCardRects/levelupCardIndexAt",
+      "description": "pick(index) gibt die beim Oeffnen gecachten offers (eine Quelle fuer Anzeige UND Grant) heraus; levelupCardRects(viewportW,viewportH) + levelupCardIndexAt(x,y) deterministisch ohne DOM (spiegelt LEVELUP_PANEL_CARD_*); Timeout 20 s unveraendert = Fallback Angebot 0. Abnahme: reine Funktionen testbar, tsc rc=0. [lane #33041]",
+      "column": "done",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T05:01:51Z",
+          "by": "build",
+          "text": "lane #33041, Merge ce59f052f"
+        }
+      ],
+      "created": "2026-12-02T05:01:46Z",
+      "updated": "2026-12-02T05:01:51Z"
+    },
+    {
+      "id": 36003,
+      "title": "m11-render3d-levelup-wahl-echt K3 main.ts: Spielermodus Verdrahtung (Panel pausiert Welt, Pick wendet offers[i] an)",
+      "description": "Bei combatMode==='player': LEVEL_UP puffert Panel-Offers, Sim haelt an (kein stepTick solange Panel offen), Panel-Uhr laeuft weiter (20-s-Fallback), pick(i) via Taste 1-3/Pfeile+Enter und pointerdown auf Canvas (levelupCardIndexAtClient, Low-Res-Koordinaten), wendet offers[i] an. Bot-Pfad bitgleich. Abnahme: tsc rc=0, Probe zeigt 3 verschiedene Picks im Build. [lane #33042]",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T05:01:51Z",
+          "by": "build",
+          "text": "lane #33042, Merge ce59f052f"
+        }
+      ],
+      "created": "2026-12-02T05:01:46Z",
+      "updated": "2026-12-02T05:01:51Z"
+    },
+    {
+      "id": 36004,
+      "title": "m11-render3d-levelup-wahl-echt K4 tests/render3d-levelup-wahl-echt.test.ts + Erhalt-Pins",
+      "description": "Pins: (a) grantLevelUp(offers,1) fuegt genau Angebot 1 hinzu (Waffe+Passiv), (b) OOB/leer = No-op, (c) levelupCardIndexAt trifft 3 Kartenmitten je 640x360/1280x720, ausserhalb -1, (d) Panel offen => Tick-Delta 0, nach Pick/Timeout weiter, (e) Bot-Pfad Sofort-Grant Angebot 0 bitgleich. Abnahme: `npx vitest run tests/render3d-levelup-wahl-echt.test.ts` gruen + bestehende Pins unveraendert gruen + npm run build rc=0. [lane #33043]",
+      "column": "done",
+      "assignee": "test-auditor",
+      "notes": [
+        {
+          "at": "2026-12-02T05:01:51Z",
+          "by": "build",
+          "text": "lane #33043, Merge ce59f052f"
+        }
+      ],
+      "created": "2026-12-02T05:01:46Z",
+      "updated": "2026-12-02T05:01:51Z"
+    },
+    {
+      "id": 36005,
+      "title": "m11-render3d-levelup-wahl-echt K5 Probe: 3 Level-Ups, 3 verschiedene Picks (Tastatur + Maus) im Build",
+      "description": "scripts/m11-levelup-wahl-echt-probe.mjs: Spielermodus, drei Level-Ups, Index 0/1/2 (mind. 1x Maus-Klick Kartenmitte, 1x Taste). JSON: Build-Signatur je Level, gewaehlt vs. angewendet, Tick-Delta=0 waehrend offen, Tick laeuft nach Pick, 0 JS-Fehler, Renderer-String. Shots 1280x720 + 640x360. Abnahme: JSON gewaehlt==angewendet fuer 3 verschiedene Indizes. [lane #33044]",
+      "column": "done",
+      "assignee": "playtester",
+      "notes": [
+        {
+          "at": "2026-12-02T05:01:51Z",
+          "by": "build",
+          "text": "lane #33044, Merge ce59f052f"
+        }
+      ],
+      "created": "2026-12-02T05:01:46Z",
+      "updated": "2026-12-02T05:01:51Z"
+    },
+    {
+      "id": 36006,
+      "title": "m11-render3d-levelup-wahl-echt K6 Doku + .lane-done",
+      "description": "docs/lanes/m11-render3d-levelup-wahl-echt.md mit Ist-Befund, SSOT-Entscheid, Karten, Messwerten, offenen Punkten + .lane-done. Abnahme: Doku nennt Befehle+Zahlen, .lane-done 5-10 Zeilen. [lane #33045]",
+      "column": "done",
+      "assignee": "coder",
+      "notes": [
+        {
+          "at": "2026-12-02T05:01:51Z",
+          "by": "build",
+          "text": "lane #33045, Merge ce59f052f"
+        }
+      ],
+      "created": "2026-12-02T05:01:46Z",
+      "updated": "2026-12-02T05:01:51Z"
+    },
+    {
+      "id": 36007,
+      "title": "m11-render3d-levelup-wahl-echt K3b Nachzug: gestaute Level-Ups (mehrere Stufen in EINEM Tick)",
+      "description": "begin() staut, wenn ein Panel offen ist (backlog), resume() eroeffnet die naechste Stufe mit dem dann aktuellen Build (Muster v1 pendingLevelUps-Kette). Beleg: grantXp(xpToNext(1)+xpToNext(2)) -> Panel L2 (pick flail 2) -> Panel L3 (pick hourglass 1), kein Level-Up verloren. Abnahme: Test gruen, Live-Check JSON, volle Suite gruen. [lane #33046]",
+      "column": "done",
+      "assignee": "gameplay-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T05:01:51Z",
+          "by": "build",
+          "text": "lane #33046, Merge ce59f052f"
+        }
+      ],
+      "created": "2026-12-02T05:01:46Z",
+      "updated": "2026-12-02T05:01:51Z"
+    },
+    {
+      "id": 36008,
+      "title": "m11-render3d-levelup-wahl-echt K3c Fix: Pointer→Content-Skalierung (/k) — Maus/Touch bei k=2 falsch",
+      "description": "Reviewer-Befund: pointerdown rechnet Client→Backing, prueft aber gegen Content-Rechtecke; bei ?res=native (2560x1600, k=2) trifft der Klick daneben (linke Dim-Flaeche liefert 0/1). Fix: reine Funktion levelupCardIndexAtClient(clientX,clientY,rect,canvasW,canvasH,count) mit /k, im Entry verdrahtet, gepinnt fuer k=1 UND k=2; Probe rechnet die Kartenmitte mit k und misst zusaetzlich native 2560x1600. Abnahme: Test k=2 gruen, Probe-Gate mousePick bei 1280/640/native, 0 JS-Fehler. [lane #33047]",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T05:01:51Z",
+          "by": "build",
+          "text": "lane #33047, Merge ce59f052f"
+        }
+      ],
+      "created": "2026-12-02T05:01:46Z",
+      "updated": "2026-12-02T05:01:51Z"
     }
   ]
 }
