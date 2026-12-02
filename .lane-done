@@ -1,0 +1,13 @@
+Lane m11-render3d-pickups-herz-feinschliff — Karten #34937-#34941 (5 Commits)
+Ziel: die drei vom AD benannten offenen Hebel der Vorlane bauen (Tor AD >= 3,8/5).
+Ergebnis: AD **3,8/5 PASS** (Silhouette 4,0 / Toon-Licht 3,9 / Halo-Kontur 3,0 /
+Lesbarkeit 4,3 / Palette 4,0), Urteil auf dem Stand vor dem AD-Restpunkt; Restpunkt 1
+(Halo-Naht) danach nach AD-Vorschlag umgesetzt (emberShadow in der Koerperkante, Ring
+geschlossen). K1 Kerbe 3 Zeilen tief + Flamme 1 Texel am Grund; K2 0 flame im
+Schattenhalb; K3 hotRed 8->10 Texel, Schattenband 2->1 Texel.
+Messwerte: Pickup-Logik bitgleich (60-s-Fingerprint sha eff23845…, 2 Herzen @38,067/42,433 s,
+10 Gems, 76 XP); 3D Herz 75x65 px bei 0/45/90; Draw-Calls 1, Texturen 1; Atlas 577 Ops
+sha 37402b28…; FPS 640x360 60,0/60,4, 0 JS-Fehler; build/tsc rc=0, Suite 576 Dateien /
+6226 Tests gruen. Belege: ~/games/.evidence/m11-render3d-pickups-herz-feinschliff/,
+shots/abnahme/m11-pickups-herz-feinschliff-*. Offen (Folgekarte, nicht blockierend):
+Halo-Diagonalen an 45°-Stufen, Glint dimmen, Schattenband-Stufe versetzen.
