@@ -1,0 +1,12 @@
+Lane m11-render3d-gras-ink-maske — #34688 (Gras aus der ink-Kontur) — FERTIG
+
+Befund: Der ink-Saum ist die Paletten-LUT des Composite-Passes (post.ts:1386-1389), kein
+Depth-/Objekt-Kontur-Pass. Die LUT ist seit m11-look-lut-default-aus (066f9ea8d) im Default AUS.
+Messung (gleiche Probe, 1280x720 + 640x360, 3 Posen, sim=bind, Mesa RPL-S, 0 JS-Fehler):
+  ink_px_grass2px  Default (lut=0): 0 / 0 / 0 (1280) und 0 / 0 / 0 (640)  -> Gate <=200 PASS
+  ink_px_grass2px  ?lut=1 (alt):    2138 / 2123 / 1522 (1280), 503 / 594 / 420 (640)
+AD-Bild vom 01.12. (LUT an) hatte 1231/777/889 - dieselbe Größenordnung, gleicher Schalter.
+Kein Produktcode geändert: ein post.ts-Eingriff wäre im Default bytegleich wirkungslos.
+Resthebel (dunkle Fuss-Rampe/Flanken) liegt in fremder grass.ts:775 -> #36078/#35155.
+AD: PASS 4/5 ("Kante gruen->Boden, nicht gruen->Schwarz"). tsc/build rc=0, 6422 Tests gruen.
+Probe: scripts/m11-gras-ink-probe.mjs (eingefroren), Belege ~/games/.evidence/m11-render3d-gras-ink-maske/.
