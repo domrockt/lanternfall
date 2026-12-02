@@ -57600,11 +57600,22 @@
       "id": 35194,
       "title": "m11-assets-gegner-kontur-speckle K1: Kontur-Ton neutral + Aussenkante",
       "description": "scripts/m11-sheet-hardalpha.mjs: Lichtkante = hellster Ton mit Chroma<0,25; Richtung ueber UL-vs-DR-Leerquadrant (Aussenkante), Innenkanten keine; Treppen durchziehen. Neue Refine-Funktion auf bereits gehaerteten Sheets, Spiegel-Vertrag Zeile3=Spiegel(Zeile1) bleibt. Abnahme: Kontur-Chroma <0,25 in allen 5 Klassen (skeleton,banshee,cultist,harpy,golem), helle Randtexel -Inseln (Treppen) sinken, 0 Alpha-Aenderung, deterministisch + idempotent.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "env-artist",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T02:35:51Z",
+          "by": "build",
+          "text": "todo → doing: Start: Kontur-Ton neutral + Richtung/Aussenkante im contourPass."
+        },
+        {
+          "at": "2026-12-02T02:45:06Z",
+          "by": "build",
+          "text": "K1: Lichtton=hellster neutraler (Golem #b2d481 0,325 -> #b69279 0,239), Richtung per UL/DR-Quadrant, Halo-Rest-Fix; isolierte Lichtkanten 6-8,5% -> 0,5-1,2%, Golem-Halo 1562->0; Alpha bitgleich, idem/det. Beleg refine-write.json + k1.json. 3 Nachbaratlanten (scarecrow/bogzombie/imp) fuer den Tool-Fixpunkt-Test nachgezogen."
+        }
+      ],
       "created": "2026-12-02T02:31:17Z",
-      "updated": "2026-12-02T02:31:17Z"
+      "updated": "2026-12-02T02:45:06Z"
     },
     {
       "id": 35195,

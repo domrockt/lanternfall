@@ -45,6 +45,7 @@ export const TYPES = [
 const REPO = resolve(new URL("..", import.meta.url).pathname);
 const SHEETS = "public/v2/enemies";
 const EVIDENCE = resolve(homedir(), "games/.evidence", LANE);
+const EVIDENCE_KONTUR = resolve(homedir(), "games/.evidence", "m11-assets-gegner-kontur-speckle");
 const TMP = resolve(homedir(), "tmp", LANE);
 
 
@@ -575,34 +576,100 @@ function nearestOpaqueLuma(rgba, width, ox, oy, cell, x, y) {
   return null;
 }
 
+/** Chroma eines Tons wie in der Probe: (max-min)/255. */
+export function toneChroma(c) {
+  return (Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])) / 255;
+}
+export const NEUTRAL_CHROMA_MAX = 0.25;
+
+/**
+ * Lichtkanten-Ton: hellster Palettenton mit Chroma < 0.25 (neutral).
+ * Vorlane nahm den global hellsten Ton — beim Golem das Moosgruen #b2d481
+ * (Chroma 0,325) -> gruener 1-px-Halo. Kein neutraler Ton vorhanden:
+ * Fallback auf den hellsten Ton (dann greift die Test-Grenze und meldet es).
+ */
+export function neutralLightTone(palette) {
+  let best = null, bl = -1;
+  for (const c of palette) {
+    if (toneChroma(c) >= NEUTRAL_CHROMA_MAX) continue;
+    const l = luma(c[0], c[1], c[2]);
+    if (l > bl + 1e-9) { best = c; bl = l; }
+  }
+  if (!best) {
+    for (const c of palette) {
+      const l = luma(c[0], c[1], c[2]);
+      if (l > bl) { best = c; bl = l; }
+    }
+  }
+  return best;
+}
+
 /**
  * 1-px-Kontur-Pass (AD-R1: dunkle Randtexte Cultist 53 % -> 9 %, Bogzombie
  * 63 % -> 23 %). Rein geometrisch und deterministisch, aus GAME.md ("Dunkle
- * Gegner: 1-px-Lichtkante oben-links"): ein Silhouetten-Texel bekommt
- *  - den DUNKELSTEN Palettenton, wenn nur auf der Schattenseite (rechts/unten)
- *    ein leerer Nachbar liegt,
- *  - den HELLSTEN, wenn nur oben-links ein leerer Nachbar liegt.
- * Beidseitig (Ecke) bleibt der Ton unveraendert — kein Zusatzton, keine
- * Doppelpixel, Silhouette unveraendert (Alpha wird nicht angefasst).
+ * Gegner: 1-px-Lichtkante oben-links").
+ *
+ * AD-R2-Folge (Lane m11-assets-gegner-kontur-speckle):
+ *  - Lichtkante = hellster NEUTRALER Ton (neutralLightTone), nicht global hellster.
+ *  - Richtung/Aussenkante: die Lichtkante sitzt nur dort, wo im 5x5-Fenster
+ *    der obere-linke Quadrant mehr leere Nachbarn hat als der untere-rechte
+ *    (Flaechennormale zeigt nach oben-links). Damit fallen Innenkanten
+ *    (Banshee-Armunterseite: leer unten-links, Arm oben-rechts) weg, und
+ *    Treppenstufen haengen zusammen (isolierte Lichtkanten 6-8 % -> <1 %).
+ *  - Dunkle Kante spiegelbildlich (DR-Quadrant ueberlegen).
+ * Treffer auf beiden Seiten (Ecke): Licht gewinnt — zieht die Stufe durch.
+ * Kein Zusatzton, keine Doppelpixel, Silhouette unveraendert (Alpha bleibt).
  */
 function contourPass(px, cell, palette) {
   if (palette.length < 2) return;
-  let di = 0, li = 0;
+  let di = 0;
   for (let i = 1; i < palette.length; i++) {
     if (luma(...palette[i]) < luma(...palette[di])) di = i;
-    if (luma(...palette[i]) > luma(...palette[li])) li = i;
   }
-  const dark = palette[di], light = palette[li];
+  const dark = palette[di], light = neutralLightTone(palette);
+  // Hellster Ton ueberhaupt; ist er NICHT neutral (Golem-Moos), darf er auf
+  // der Silhouette nicht stehen bleiben -> Halo-Rest (AD: "Halo-Inseln 0").
+  let bi = 0;
+  for (let i = 1; i < palette.length; i++) {
+    if (luma(...palette[i]) > luma(...palette[bi])) bi = i;
+  }
+  const bright = palette[bi];
+  const brightNonNeutral = toneChroma(bright) >= NEUTRAL_CHROMA_MAX;
+  const R = 2;
   const src = Buffer.from(px);
   const empty = (x, y) => x < 0 || y < 0 || x >= cell || y >= cell || src[(y * cell + x) * 4 + 3] === 0;
   for (let y = 0; y < cell; y++) {
     for (let x = 0; x < cell; x++) {
       const p = (y * cell + x) * 4;
       if (src[p + 3] !== 255) continue;
-      const shadow = empty(x + 1, y) || empty(x, y + 1);
-      const lit = empty(x - 1, y) || empty(x, y - 1);
-      if (shadow === lit) continue;
-      const t = shadow ? dark : light;
+      const l = empty(x - 1, y), u = empty(x, y - 1);
+      const r = empty(x + 1, y), d = empty(x, y + 1);
+      if (!l && !u && !r && !d) continue; // kein Randtexel
+      let ul = 0, dr = 0;
+      for (let dy = -R; dy <= 0; dy++) {
+        for (let dx = -R; dx <= 0; dx++) {
+          if (!dx && !dy) continue;
+          if (empty(x + dx, y + dy)) ul++;
+        }
+      }
+      for (let dy = 0; dy <= R; dy++) {
+        for (let dx = 0; dx <= R; dx++) {
+          if (!dx && !dy) continue;
+          if (empty(x + dx, y + dy)) dr++;
+        }
+      }
+      const lit = (l || u) && ul > dr;
+      const shadow = (r || d) && dr > ul;
+      if (!lit && !shadow) {
+        // Halo-Rest: Randtexel traegt noch den hellen NICHT-neutralen Ton
+        // (Golem-Moos) -> neutralen Konturton setzen, Richtung per Quadrant.
+        if (brightNonNeutral && src[p] === bright[0] && src[p + 1] === bright[1] && src[p + 2] === bright[2]) {
+          const t = ul >= dr ? light : dark;
+          px[p] = t[0]; px[p + 1] = t[1]; px[p + 2] = t[2];
+        }
+        continue;
+      }
+      const t = lit ? light : dark;
       px[p] = t[0]; px[p + 1] = t[1]; px[p + 2] = t[2];
     }
   }
@@ -840,7 +907,7 @@ function args() {
   const a = process.argv.slice(2);
   const has = (f) => a.includes(`--${f}`);
   const val = (f, d) => { const i = a.indexOf(`--${f}`); return i >= 0 ? a[i + 1] : d; };
-  return { measure: has("measure"), apply: has("apply"), write: has("write"), ingame: has("ingame"), astc: has("astc"), contacts: has("contacts"),
+  return { measure: has("measure"), apply: has("apply"), refine: has("refine"), write: has("write"), ingame: has("ingame"), astc: has("astc"), contacts: has("contacts"),
     base: val("base", "abeb0088"), tag: val("tag", "vorher"), types: val("types", "") };
 }
 
@@ -1022,6 +1089,71 @@ function runApply(write) {
   console.log(`\n${join(EVIDENCE, name)}`);
   console.log(`Soll: ${ok ? "PASS" : "FAIL"}${write ? "" : " (Dry-Run: nichts geschrieben)"}`);
   return ok ? 0 : 2;
+}
+
+/**
+ * Kontur-Refine auf bereits gehaerteten Sheets (Lane m11-assets-gegner-kontur-speckle).
+ * Anders als `--apply` setzt es KEINEN Rohstand voraus: Palette ist schon <= 8
+ * Toene (Idempotenz-Pfad von hardenSheet), Alpha ist binaer -> der Lauf
+ * berechnet nur die Kontur neu (neutraler Lichtton + Aussenkante, K1) und
+ * optional den Speckle-Filter (K2). Raster/Masse/Alpha/sheet.json unveraendert.
+ *
+ *   node scripts/m11-sheet-hardalpha.mjs --refine                 (Dry-Run)
+ *   node scripts/m11-sheet-hardalpha.mjs --refine --write         (schreibt atlas.png)
+ *   node scripts/m11-sheet-hardalpha.mjs --refine --write --types skeleton,banshee
+ */
+function runRefine(write) {
+  const dir = EVIDENCE_KONTUR;
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  const types = (args().types || "").split(",").filter(Boolean);
+  const use = types.length ? types : TYPES;
+  const report = {
+    lane: "m11-assets-gegner-kontur-speckle", mode: "refine", at: new Date().toISOString(),
+    write, neutralChromaMax: NEUTRAL_CHROMA_MAX, types: {},
+  };
+  for (const type of use) {
+    const s = loadSheet(type);
+    const before = measureAtlas(s.img.rgba, s.img.width, s.img.height, s.cell, s.cols, s.rows);
+    const hard = hardenSheet(s.img.rgba, s.img.width, s.img.height, s.cell, s.cols, s.rows);
+    const again = hardenSheet(s.img.rgba, s.img.width, s.img.height, s.cell, s.cols, s.rows);
+    const twice = hardenSheet(hard.rgba, s.img.width, s.img.height, s.cell, s.cols, s.rows);
+    const after = measureAtlas(hard.rgba, s.img.width, s.img.height, s.cell, s.cols, s.rows);
+    const png = encodePngRgba(s.img.width, s.img.height, hard.rgba);
+    let alphaIn = 0, alphaOut = 0;
+    for (let i = 3; i < s.img.rgba.length; i += 4) if (s.img.rgba[i] === 255) alphaIn++;
+    for (let i = 3; i < hard.rgba.length; i += 4) if (hard.rgba[i] === 255) alphaOut++;
+    const tones = hard.cells.map((c) => {
+      const t = neutralLightTone(c.palette);
+      return t ? { hex: `#${t.map((v) => v.toString(16).padStart(2, "0")).join("")}`, chroma: Math.round(toneChroma(t) * 1000) / 1000 } : null;
+    });
+    const maxChroma = Math.max(...tones.filter(Boolean).map((t) => t.chroma));
+    report.types[type] = {
+      inSha: s.sha256.slice(0, 12),
+      outSha12: createHash("sha256").update(png).digest("hex").slice(0, 12),
+      bytesIn: s.buf.length, bytesOut: png.length,
+      deterministic: Buffer.compare(hard.rgba, again.rgba) === 0,
+      pngStable: Buffer.compare(png, encodePngRgba(s.img.width, s.img.height, again.rgba)) === 0,
+      idempotent: Buffer.compare(twice.rgba, hard.rgba) === 0,
+      alphaIn, alphaOut, alphaEqual: alphaIn === alphaOut,
+      alphaCut: ALPHA_CUT,
+      tonesBefore: before.colorsPerCell.max, tonesAfter: after.colorsPerCell.max,
+      fillBefore: before.fill.type, fillAfter: after.fill.type,
+      lightTonePerCell: tones,
+      lightToneChromaMax: Math.round(maxChroma * 1000) / 1000,
+    };
+    const v = report.types[type];
+    v.ok = v.deterministic && v.pngStable && v.idempotent && v.alphaEqual && v.tonesAfter <= MAX_TONES && v.lightToneChromaMax < NEUTRAL_CHROMA_MAX;
+    if (write) writeFileSync(join(s.dir, "atlas.png"), png);
+    console.log(`${type.padEnd(9)} alpha ${alphaIn}->${alphaOut} ${v.alphaEqual ? "=" : "DIFF"} | Toene ${v.tonesBefore}->${v.tonesAfter}`
+      + ` | Lichtton-Chroma max ${v.lightToneChromaMax} | det=${v.deterministic} png=${v.pngStable} idem=${v.idempotent} | ${v.ok ? "ok" : "FAIL"}`);
+  }
+  const allOk = use.every((t) => report.types[t].ok);
+  report.verdictAll = { ok: allOk, write };
+  const out = join(dir, write ? "refine-write.json" : "refine-dryrun.json");
+  writeFileSync(out, JSON.stringify(report, null, 2));
+  console.log(`\n${out}`);
+  console.log(`Soll: ${allOk ? "PASS" : "FAIL"}${write ? "" : " (Dry-Run: nichts geschrieben)"}`);
+  return allOk ? 0 : 2;
 }
 
 /**
@@ -1444,6 +1576,7 @@ if (isCli) {
   try {
     if (modes.contacts) rc = runContacts(modes.base);
     else if (modes.ingame) rc = await runIngame(modes.astc);
+    else if (modes.refine) rc = runRefine(modes.write);
     else if (modes.apply) rc = runApply(modes.write);
     else rc = runMeasure(modes.tag);
   } catch (e) {
