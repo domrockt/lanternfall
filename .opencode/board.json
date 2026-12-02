@@ -59807,25 +59807,36 @@
       "id": 36129,
       "title": "m11-render3d-gras-kronen-r4 K0: Baseline VOR Code + Doku-Geruest (5 AD-Must-fix woertlich)",
       "description": "R3-Stand (main) mit bestehender Probe messen: 3 Azimut-Posen + Nahband-6x, green_pct, edge, single_px_spikes=0, foot_rect_share=0, Draw-Calls, fpsMin; als before.json/Summary in ~/games/.evidence ablegen und in docs/lanes/m11-render3d-gras-kronen-r4.md eintragen. Die 5 AD-Must-fix-Punkte aus R3-Doku Z.280-317 woertlich uebernehmen, keinen als erledigt markieren. Abnahme: Doku-Datei mit Vorher-Tabelle + 5 Punkten im Repo, Probe-Lauf 0 JS-Fehler, Renderer-String gueltig.",
-      "column": "doing",
+      "column": "done",
       "notes": [
         {
           "at": "2026-12-02T05:55:39Z",
           "by": "build",
           "text": "todo → doing: Start K0: Probe-Kopie auf r4-Pfade, Baseline 3 Azimut + Nahband messen."
+        },
+        {
+          "at": "2026-12-02T06:37:32Z",
+          "by": "build",
+          "text": "doing → done: Baseline gemessen und committed (165dbf3a3): p0 green 11,7/11,6/11,7, Azimut 11,7/14,7/16,8, spikes 0, foot_rect 0, Calls 33,5, fpsMin 59,9/60; 5 AD-Must-fix-Punkte woertlich in docs/lanes/m11-render3d-gras-kronen-r4.md; before.json in shots/abnahme."
         }
       ],
       "created": "2026-12-02T05:54:41Z",
-      "updated": "2026-12-02T05:55:39Z"
+      "updated": "2026-12-02T06:37:32Z"
     },
     {
       "id": 36130,
       "title": "m11-render3d-gras-kronen-r4 K1: Kronenform Variante 1 (Zackenkamm statt Deckel)",
       "description": "Kronen-Geometrie in src/render3d/grass.ts: keine durchgehende >=3-px-Zeile oben, je 2-3 getrennte 2-px-Inseln auf verschiedenen Zeilen (Hoehenversatz >=2 px, Luecke >=2 Texel), 1-px-Zaehne auf 2 px/entfernen; Fuss 3-px-Trapez ohne 2-Zinken-Luecke, G-Band monoton. Abnahme: single_px_spikes=0, foot_rect_share=0, 13 R3-Vertragstests gruen (nur mit Begruendung anpassen), tsc gruen, Commit + 3 Azimut-Crops + Nahband, AD-Zwischenurteil eingeholt.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T06:37:32Z",
+          "by": "build",
+          "text": "todo → doing: Form-Variante 1 gebaut (getrennte 2-px-Halme, Zackenkamm, G je Zeile) + 3 Azimut-Crops/Nahband, AD-Zwischenurteil laeuft."
+        }
+      ],
       "created": "2026-12-02T05:54:41Z",
-      "updated": "2026-12-02T05:54:41Z"
+      "updated": "2026-12-02T06:37:32Z"
     },
     {
       "id": 36131,
@@ -59849,10 +59860,16 @@
       "id": 36133,
       "title": "m11-render3d-gras-kronen-r4 K4: Doku + teamchat-Kernzahlen + .lane-done",
       "description": "docs/lanes/m11-render3d-gras-kronen-r4.md mit Vorher/Nachher-Tabelle, Hebeln (Datei:Zeile), AD-Noten je Bild; 3 Kernzahlen per teamchat an argus (<=800 Zeichen); .lane-done NUR wenn K2 (AD>=4,0) und K3 PASS, sonst blocked ohne .lane-done. Abnahme: Doku committed, teamchat-Post belegt, .lane-done-Inhalt 5-10 Zeilen.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T07:19:56Z",
+          "by": "build",
+          "text": "todo → doing: Abschluss: Doku-Tail, teamchat an argus, .lane-done."
+        }
+      ],
       "created": "2026-12-02T05:54:41Z",
-      "updated": "2026-12-02T05:54:41Z"
+      "updated": "2026-12-02T07:19:56Z"
     }
   ]
 }

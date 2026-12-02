@@ -1,0 +1,8 @@
+Lane m11-render3d-gras-kronen-r4 — Gras-Kronenform R4
+Karten #36129-#36133 (K0 Baseline, K1 Kronenform, K1b Form-Variante 2, K2/K3 AD-Gate + Nicht-Regression, K4 Abschluss).
+AD: R3 3,7 -> R4 4,0/5 PASS (Textur 4,1 / Nahband 4,0 / p0 3,9 / p1 3,9 / p2 4,1; art-director).
+Hebel src/render3d/grass.ts:326-373 (crown {root,tip,top}), 428-450 (2-Zeilen-Faecher + helle Spitzenstufe, G je Zeile), 418-427 (Fuss-Trapez), 762-776 (Instanz-Spiegelung = 8 Silhouetten).
+Metriken p0: green 11,6 (10-14), edge 11,3, steps 5, single_px_spikes 0, foot_rect_share 0, Draw-Calls 33,5 (+0), Tris +0,01 %, fpsMin 60/60 (flock, Mesa RPL-S), 0 JS-Fehler.
+Suite 6453 passed / 1 skipped, build+tsc rc=0, 13 R3-Vertragstests unveraendert gruen.
+Offen/nicht blockierend (AD): Fernband-Wiederholung der 8 Silhouetten; +-20 % Skalierung fuer eine der drei gleich breiten Bueschel in p0 oben links.
+Doku: docs/lanes/m11-render3d-gras-kronen-r4.md, Belege shots/abnahme/m11-gras-r4-*, Messungen ~/games/.evidence/m11-render3d-gras-kronen-r4/.

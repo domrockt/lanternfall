@@ -160,3 +160,105 @@ im Korridor 10–14.
 **Belege:** `shots/abnahme/m11-gras-r4-form2-azimut-r1-p0..p2(-crop3x).png`,
 `~/games/.evidence/m11-render3d-gras-kronen-r4/nahband6x-form2-azimut-r1-p0..p2.png`,
 `tex-form2-16x.png`, `m11-gras-r4-form2-azimut-summary.json`.
+
+**AD-Zwischenurteil Form-Variante 2: 3,9/5 — FAIL (Tor 4,0, Restweg ~0,1).**
+Kernsatz: „Form 2 hat die Heckenscheibe endgültig abgelöst — die Krone liest jetzt als
+Grasbüschel (3,9/5, FAIL nur knapp); offen ist nicht die Verjüngung, sondern die sichtbare
+Stempel-Wiederholung derselben 4 Silhouetten und die quadratischen, breiten Spitzenköpfe."
+Der AD hat ausdrücklich festgehalten: **1-px-Spitzen sind NICHT zwingend**, die 2-px-Spitze
+mit heller Spitzenstufe gilt als verjüngt; die Lane ist damit nicht blockiert.
+
+### K1b-Final (letzter erlaubter Anlauf, Auftrag des Supervisors)
+
+Gegen die zwei verbliebenen AD-Punkte, **keine neue Form-Variante**:
+1. **V1 gekürzt** (`grass.ts:356-360`): hoher Tussock 16 → **12 Zeilen** (R3-Testvertrag
+   verlangt `bounds height >= 12`, 3 Halme waeren mit 2-px-Spitzen breiter als die
+   Testgrenze 7 px → 2 Faeden bleiben).
+2. **Stempel-Wiederholung** (`grass.ts:762-776`): jede zweite Instanz wird deterministisch
+   horizontal gespiegelt → aus 4 Textur-Varianten werden **8 Silhouetten**, ohne Asset,
+   Material oder Draw-Call. Das Spiegel-Bit wird aus dem **Instanz-Ursprung** gehasht.
+3. **Spitzenkopf:** der schraege 2-px-Kopf auf 3-px-Hals wurde gebaut und wieder verworfen —
+   der Hals verschmilzt mit dem Nachbarhalm zur Deckzeile (Textur-Dump: V0 y6 `[5,10]`).
+   Es bleibt die helle 2-Zeilen-Spitzenstufe (`grass.ts:444-449`).
+
+**Bug-Lehre (belegt, wichtig fuer Nachfolger):** die erste Spiegel-Fassung hashte `w0.xz`
+(Vertex-Weltposition) statt des Instanz-Ursprungs. Das Bit kippte zwischen den Quad-Ecken,
+die Bueschel zerrissen: `green_pct` p0 **7,6** (statt 11,6) und Streu-Pixel im Nahband.
+Nach dem Fix auf den Instanz-Ursprung: p0 11,6, keine Naht an den gespiegelten Instanzen
+(AD-Nahband-Urteil 4,0).
+
+---
+
+## K2 — AD-Gate (#36132) — **PASS 4,0/5**
+
+**AD-Endurteil (art-director, Form 4 = Commit `4e521662a`):**
+
+| Bild | Note |
+|---|---|
+| Textur 16× | **4,1** — 12 Zeilen, 4 unterschiedliche Profile, 1-px-Treppen, kein Doppelpixel |
+| Nahband 6× p0 | **4,0** — dunkler Fuss → Mittelton → helle 2-Zeilen-Spitze, keine Naht an den gespiegelten Instanzen |
+| p0 crop3x | 3,9 — lesbar auf dunklem Grund, drei fast gleich breite Bueschel in einer Reihe |
+| p1 crop3x | 3,9 — Spiegelung traegt, grosse leere Bodenflaeche Mitte links (Fremd-Lane-Boden) |
+| p2 crop3x | 4,1 — dichteste/organischste Verteilung, beste Lesbarkeit |
+| **Gesamt** | **4,0 — PASS** (knapp) |
+
+AD-Kernsatz: „Form 4 (12 Zeilen, 8 Silhouetten via Instanz-Spiegelung, 2-px-Spitzenkopf)
+erreicht 4,0 = PASS, weil Kontur, Fuss/Spitzen-Stufung und Spiegel-Naht sauber sind; offen
+bleibt nur die Fernband-Wiederholung — nicht blockierend."
+Nicht-blockierende AD-Anmerkungen: im Fernband ist die Wiederholung der 8 Silhouetten noch
+erkennbar; eine der drei gleich breiten Bueschel in p0 oben links ±20 % skalieren (Platzierung).
+
+---
+
+## K3 — Nicht-Regression (#36132)
+
+**Finale Probe (`--label form4-azimut --poses 3 --runs 1`, Mesa RPL-S, 0 JS-Fehler):**
+
+| Pose | green | edge | steps | Crop green | Luma | Calls | Tris | Spitzen | foot_rect |
+|---|---|---|---|---|---|---|---|---|---|
+| p0 | 11,6 | 11,3 | 5 | 9,1 | 35,0 | 33,5 | 410 925 | 0 | 0 |
+| p1 | 13,9 | 10,7 | 5 | 14,4 | 37,5 | 34,0 | 411 071 | 0 | 0 |
+| p2 | 15,3 | 12,3 | 5 | 14,3 | 36,7 | 36,9 | 419 498 | 0 | 0 |
+
+**Vorher/Nachher (Anker p0-Serie):**
+
+| Groesse | Vorher (R3) | Nachher (Form 4) | Tor | Urteil |
+|---|---|---|---|---|
+| `single_px_spikes` | 0 | **0** | = 0 | PASS |
+| `foot_rect_share` | 0,0 | **0,0** | = 0 | PASS |
+| `green_pct` p0 | 11,6–11,7 | **11,6** | 10–14 | PASS |
+| `green_pct` p1 / p2 | 14,7 / 16,8 | 13,9 / 15,3 | (Anker p0) | Szene, wie Baseline |
+| `edge_pct` p0 | 10,8–10,9 | **11,3** | >= 5,5 | PASS (hoeher) |
+| `value_steps` (Vollbild) | 5 | **5** | >= 5 | PASS (Crop p2 = 4) |
+| Draw-Calls p0 | 33,5 | **33,5** | +0 | PASS |
+| Tris p0 | 410 881 | 410 925 | +<= 2 % | PASS (+0,01 %) |
+| fpsMin 640×360 (flock) | 59,9 / 60,0 | **60 / 60** | keine Regression | PASS |
+| 0 JS-Fehler | 0 | **0** | 0 | PASS |
+| build / tsc | gruen | **rc=0 / rc=0** | gruen | PASS |
+| Suite | 6453 / 1 skipped | **6453 passed / 1 skipped** (596 Dateien) | gruen | PASS |
+| 13 R3-Vertragstests | gruen | **13/13 gruen, Datei unveraendert** | gruen | PASS |
+
+**Perf-Beleg:** `~/games/.evidence/m11-render3d-gras-kronen-r4/perf-final/grasebene-perf.json`
+(grass-on 60 / 60, grass-off 58, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S),
+OpenGL ES 3.2)`).
+
+---
+
+## K4 — Abschluss (#36133)
+
+**Hebel (final, `src/render3d/grass.ts`):**
+- `326-373` — `GrassForm.crown` (`{root, tip, top}` je Halm) ersetzt `blades/spread/dome/width/tipRun`:
+  4 getrennte 2-px-Halme (Var. 0/2/3) bzw. 2 Faeden (Var. 1), Hoehenversatz >= 2 Zeilen,
+  Spitzen-Luecken 2–4 Texel, Wurzeln im Fuss.
+- `428-450` — Halmaufbau: 2-Zeilen-Faecher (max. 1 px Drift/Zeile), G-Band monoton je Zeile
+  (`y/hMax`, Exponent 0,8) plus eigene helle **Spitzenstufe** (oberste 2 Zeilen `k = 0,97`).
+- `418-427` — Fuss 3 px unten / 5 px oben, 2 Zeilen (Trapez), G an derselben Hoehenformel.
+- `762-776` — Instanz-Spiegelung (8 Silhouetten) mit Hash aus dem **Instanz-Ursprung**.
+
+**Offen / nicht blockierend (AD):** Fernband-Wiederholung der 8 Silhouetten noch erkennbar;
+±20 %-Skalierung fuer eine der drei gleich breiten Bueschel in p0 oben links; blockige
+2-px-Spitzenkoepfe (1-px-Kopf bleibt durch `single_px_spikes = 0` gesperrt).
+
+**Ehrlich:** der AD-PASS ist knapp (4,0, p0/p1 je 3,9, Textur/p2 4,1). Getragen wird er von
+der Texturvielfalt, der Fuss/Spitzen-Stufung und der Nahtfreiheit der Spiegelung; die
+Fernband-Wiederholung ist der naechste echte Hebel (mehr Textur-Varianten = neues Asset).
