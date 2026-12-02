@@ -591,14 +591,19 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
     const [wM, hM] = r
       ? detailDisplaySize(r.id, r.sizeM, d.scale)
       : (sizeFallback[d.sprite] ?? [0.5, 0.5]);
-    // K2 dieser Lane: Instanz-Streuung fuer FLACHE Decals. Die Rotation kommt
-    // schon aus der Platzierung; hier kommen Formvarianz (Anisotropie),
-    // Groessen-Streuung, Spiegelung und ein kleiner Weltpositions-Offset dazu
-    // — identische Sprites lesen dann nicht mehr als Reihe gleicher Marker.
-    // Alles aus hashR(Weltposition, neue Salze), also gleicher Seed ⇒ gleiches
-    // Bild; der upright-Pfad (Halme/Schilf/Pilzlicht) bleibt unangetastet.
-    const w = wM;
-    const h = hM;
+    // K2 dieser Lane: Formvarianz fuer FLACHE Decals. Die Rotation kommt schon
+    // aus der Platzierung; hier kommen Anisotropie (Squash) und Groessen-
+    // Streuung aus hashR(Weltposition, neue Salze 9171/9172) dazu — identische
+    // Sprites lesen dann nicht mehr als Reihe gleicher Marker. Gleicher Seed
+    // ⇒ gleiches Bild. KEINE Spiegelung ueber negatives iPos.w: ein negatives
+    // Vorzeichen spiegelt im Shader auch die v-Achse und erzeugte im
+    // Kontaktbogen schwarze Platten (Befund K2). upright-Pfad unangetastet.
+    let w = wM;
+    let h = hM;
+    if (!upright) {
+      w = wM * (0.82 + 0.34 * hashR(d.x | 0, d.y | 0, 9171));
+      h = hM * (0.92 + 0.16 * hashR(d.y | 0, d.x | 0, 9172));
+    }
     // Schilf steht auf der Wasserlinie (Seegrund läge zu tief).
     const hgt = d.sprite === SPRITE_REED ? -0.06 : heightNearest(d.x, d.y);
     data[p++] = d.x;

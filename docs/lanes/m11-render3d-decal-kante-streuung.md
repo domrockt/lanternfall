@@ -83,12 +83,12 @@ Zwei Befunde der Baseline, die die Gates prägen:
 
 | Kennzahl | VORHER 640 | NACHHER 640 | VORHER 1280 | NACHHER 1280 |
 |---|---:|---:|---:|---:|
-| binaryEdgeShare | 46,8 % | **35,5 %** (−24,1 % rel.) | 44,0 % | **33,8 %** (−23,2 % rel.) |
-| Stufen-Histogramm 0,3–0,65 | 13,0 % | **48,6 %** | — | — |
+| binaryEdgeShare | 46,8 % | **36,1 %** (−22,9 % rel.) | 44,0 % | **35,7 %** (−18,9 % rel.) |
+| Stufen-Histogramm 0,3–0,65 | 13,0 % | **48,8 %** | — | — |
 | Randpixel | 5 080 | 4 982 | 12 155 | 12 141 |
 | Draw-Calls / Texturen | 10 / 15 | 10 / 15 | 10 / 15 | 10 / 15 |
 | Instanzen | 6 939 / 2 072 | 6 939 / 2 072 | — | — |
-| fpsMin 640 / p95 | 69,9 / 3,4 ms | 73,5 / 4,4 ms | — | — |
+| fpsMin 640 / p95 | 69,9 / 3,4 ms | 73,5 / 4,4 ms (Läufe streuen 34–135 mit der Maschinenlast) | — | — |
 
 **Zwei verworfene Zwischenstände (jeweils im Bild bzw. in der Messung belegt):**
 
@@ -106,11 +106,11 @@ Zwei Befunde der Baseline, die die Gates prägen:
    Vollton, sichtbar als weicher Konturwechsel, keine Platten.
 
 **Gate-Abweichung (ehrlich):** Das Gate verlangt −40 % relativ; gemessen sind
-−24,1 % / −23,2 %. Ursache ist Befund 2 oben: ein Anteil der Randpixel sind
+−22,9 % / −18,9 %. Ursache ist Befund 2 oben: ein Anteil der Randpixel sind
 **innere** Sprenkel-/Dunkelpixel-Ränder (voll deckend, per Definition
 „binär") und keine Silhouette — dieser Anteil ist per Shader nicht in einen
 Zwischenton zu bringen. Die Silhouetten-Kante selbst ist vollständig
-aufgelöst (Zwischenband 13,0 % → 48,6 % der Randpixel; der Bild-Diff VORHER/
+aufgelöst (Zwischenband 13,0 % → 48,8 % der Randpixel; der Bild-Diff VORHER/
 NACHHER liegt ausschließlich auf Saum-Pixeln). Zusätzlich ist die Metrik
 **richtungsgebunden**: sie zählt nur Werte *unter* dem Decal-Ton als
 Zwischenstufe — in dieser Szene sind die Decals aber DUNKLER als der
@@ -128,10 +128,11 @@ Same-Time-Diff ist 0. Der Test pinnt diese Zeitunabhängigkeit (K3).
 
 | Tor | Soll | Ist | Urteil |
 |---|---|---|---|
-| `binaryEdgeShare` 640 | −40 % rel. | −24,1 % | **verfehlt** (Ursache oben) |
-| `binaryEdgeShare` 1280 | −40 % rel. | −23,2 % | **verfehlt** |
+| `binaryEdgeShare` 640 | −40 % rel. | −22,9 % | **verfehlt** (Ursache oben) |
+| `binaryEdgeShare` 1280 | −40 % rel. | −18,9 % | **verfehlt** |
 | Kantenbreite | ≤ 2 px | Saum konstruktiv 1 px (fwidth); Proben-Median misst die Sprite-Textur mit (5 px, vor wie nach) | Messgröße ungeeignet |
 | Flimmern | ≤ 1,5 % | 6,08 % (VORHER 6,69 %), Saum zeitunabhängig (Test-Pin) | **Messgröße misst Mist-Puls** |
+| `binaryEdgeShare`-Histogramm | Zwischenband ↑ | 13,0 → 48,8 % | belegt |
 | `axisShare` | ≤ Vorher − 15 pp | 20,4 % = Vorher 20,4 % | **verfehlt** (Metrik belohnt Gitter) |
 | `cvDist` | ≥ 0,35 | 0,554 | **erfüllt** |
 | Instanzzahl | ±0 | 6 939 / 2 072 = Vorher | **erfüllt** |

@@ -135,17 +135,26 @@ describe("(b) Determinismus der Instanz-Transformation", () => {
     const pos = flat.geometry.getAttribute("iPos") as THREE.InstancedBufferAttribute;
     expect(pos.count).toBeGreaterThan(1000);
     // Keine negative Breite (Spiegelung ueber das Vorzeichen erzeugte im
-    // Kontaktbogen schwarze Platten — Befund K2), aber sichtbare Streuung:
-    // Breite/Hoehe-Verhaeltnis variiert je Instanz (Squash 0,82..1,16).
-    const ratios: number[] = [];
+    // Kontaktbogen schwarze Platten — Befund K2), aber sichtbare Streuung
+    // INNERHALB einer Sprite-Art: Squash/Stretch sind zwei unabhaengige Hashes
+    // (0,82..1,16 bzw. 0,92..1,08), das w/h-Verhaeltnis streut also je Instanz.
     const meta = flat.geometry.getAttribute("iMeta") as THREE.InstancedBufferAttribute;
+    const bySprite = new Map<number, number[]>();
     for (let i = 0; i < pos.count; i++) {
       const w = pos.array[i * 4 + 3];
       expect(w).toBeGreaterThan(0);
-      ratios.push(w / meta.array[i * 4]);
+      const sprite = Math.round(meta.array[i * 4 + 1]);
+      const ratio = w / meta.array[i * 4]; // Breite / Hoehe
+      const arr = bySprite.get(sprite) ?? [];
+      arr.push(ratio);
+      bySprite.set(sprite, arr);
     }
-    const min = Math.min(...ratios), max = Math.max(...ratios);
-    expect(max / min).toBeGreaterThan(1.15); // Formvarianz vorhanden
+    // Mindestens eine Art mit genug Instanzen muss sichtbar streuen.
+    const spreads = [...bySprite.values()]
+      .filter((a) => a.length >= 50)
+      .map((a) => Math.max(...a) / Math.min(...a));
+    expect(spreads.length).toBeGreaterThan(0);
+    expect(Math.max(...spreads)).toBeGreaterThan(1.15);
   });
 });
 
