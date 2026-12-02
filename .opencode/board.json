@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36034,
+  "next": 36059,
   "cards": [
     {
       "id": 1,
@@ -59478,6 +59478,57 @@
       ],
       "created": "2026-12-02T04:57:41Z",
       "updated": "2026-12-02T05:07:20Z"
+    },
+    {
+      "id": 36054,
+      "title": "m11-render3d-weltkachel-uv-4m K0 Vorher-Beleg: rep(1/2/4 m), Luma, Calls, Kaltstart, Textur-MB + 1280-Shot",
+      "description": "Probe auf dem Pre-Flip-Stand (git worktree 69f72f661 + aktuelles Probe-Skript) einmal laufen lassen; Werte + Renderer + 0 JS-Fehler in Lane-Doku; Shot nach shots/abnahme/m11-weltkachel-uv4m-vorher-1280.png. Abnahme: JSON-Beleg mit rep(1 m) ~0,45, Renderer Mesa, 0 Fehler.",
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T05:35:33Z",
+          "by": "build",
+          "text": "backlog → doing: K0 gestartet: Pre-Flip-Worktree 69f72f661 + aktuelles Probe-Skript, ein Lauf."
+        }
+      ],
+      "created": "2026-12-02T05:35:09Z",
+      "updated": "2026-12-02T05:35:33Z"
+    },
+    {
+      "id": 36055,
+      "title": "m11-render3d-weltkachel-uv-4m K1 Shader-Flip: Kachelsampler 4-m-Pack, uv=Vorld/4, Varianten-Hash",
+      "description": "worldfield.ts: Bodenkachel-UV auf 4-m-Periode (vWorld.xz/4 bzw. 0.125-Faktor + 2x2-Variantenoffset), makeGroundTiles4mPacked als Sampler; Pick-/Decal-/Pfad-UVs pruefen. Abnahme: Source-Flip belegt (Commit oder Nachweis bereits auf main), 6 Sampler unveraendert, keine Fremd-UV geaendert.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T05:35:09Z",
+      "updated": "2026-12-02T05:35:09Z"
+    },
+    {
+      "id": 36056,
+      "title": "m11-render3d-weltkachel-uv-4m K2 Mess-Tor: rep(1 m) <= 0,27, Luma +-3, Calls +0, Kaltstart <= +200 ms, <=24 MB",
+      "description": "Probe nachher; rep(1 m) <= 0,27, Luma-Mittel +-3 vs vorher, Draw-Calls nicht erhoeht, Kaltstart <= +200 ms, Textur <= 24 MB. Nachher-Screenshot. Rei sst das Tor -> Hebel nachziehen, nicht Tor senken.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T05:35:09Z",
+      "updated": "2026-12-02T05:35:09Z"
+    },
+    {
+      "id": 36057,
+      "title": "m11-render3d-weltkachel-uv-4m K3 Test: Shader-Periode 4 m, Varianten deterministisch, Pack 1024x1024/6 Layer",
+      "description": "tests/m11-render3d-weltkachel-uv4m.test.ts pinnt (a) Kachel-UV mit 4-m-Periode, (b) Variantenwahl deterministisch aus Weltkoordinaten, (c) Pack 1024^2 x 6 Layer. Kein GPU-Zwang. Abnahme: Test gruen.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T05:35:09Z",
+      "updated": "2026-12-02T05:35:09Z"
+    },
+    {
+      "id": 36058,
+      "title": "m11-render3d-weltkachel-uv-4m K4 Abnahme: Suite, tsc, build, AD >= 4/5, Doku, .lane-done",
+      "description": "npx vitest run (Zahl), npx tsc --noEmit rc=0, npm run build rc=0, art-director >= 4/5 auf Nachher-Shot, docs/lanes/m11-render3d-weltkachel-uv-4m.md mit Vorher/Nachher-Tabelle, .lane-done.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T05:35:09Z",
+      "updated": "2026-12-02T05:35:09Z"
     }
   ]
 }
