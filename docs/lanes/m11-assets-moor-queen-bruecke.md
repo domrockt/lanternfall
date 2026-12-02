@@ -55,22 +55,30 @@ art-director-abgenommenen Forge-GLB `20261130-115630-moor-queen-85e3` (Prop der 
 
 - 8 Richtungen × 8 Frames, Zelle **128 px**, 1024², **Zeile = Richtung (d0 = zur
   Kamera), Spalte = Frame** — exakt die Konvention, die `bosses.ts:1221-1222`
-  (`col = (dir*8+frame)%8`, `row = dir`) erwartet.
-- Frames = Hop/Squash-Loop aus dem Rezept (`hop_amp 0,1` → 0,25 m, `squash 0,12`);
-  Füllgrad 0,90 der Zelle (Bone_lord-Median 111 px, hier 102 px Inhalt).
+  (`col = (dir*8+frame)%8`, `row = dir`) erwartet. Der erste Bake schrieb die Zelle
+  transponiert (x=dir, y=frame → in-game falsche Richtung/Frame-Paare); Fix in `7b461ba3f`.
+- Frames = Hop/Squash-Loop aus dem Rezept (`hop_amp 0,1` → 0,25 m, `squash 0,12`),
+  als **cos-Kurve über alle 8 Frames** (8 klar verschiedene Posen, kein 5-Frame-Stillstand
+  wie bei `max(0,sin)`) plus ±2,5° Gier-Wackeln; der Moos-Sockel liegt in einem
+  **Sockel-Band (11 % der Zellhöhe) unter dem Figuren-Frame**, die Figur füllt 0,90
+  der Zelle (Median 102 px, bone_lord 111 px).
 - Albedo: Paletten-Snap auf `src/palette.ts` mit **eingeschränkten Familien** (kein
   Knochen/Dunst/Stahl, untere Zellhälfte nur Moos+Nacht) — ohne diese Einschränkung
   entstanden weiße und rote Sprenkel auf Körper und Moos-Sockel (Bake 1/2, verworfen).
+  **Glut/Gold (PAL 18–22) ist nur in der Kronen-Zone (obere 34 %)** erlaubt; sonst
+  wurde die helle Bruststelle der GLB gelb-orange und glühte als Emissive-Maske
+  (Bake 3/4, verworfen).
 - Belichtungs-Lift 1,85 vor dem Snap (der Boss-Shader rechnet `pow(c,2.2)·light` und
   gibt ohne Gamma-Encode aus; ohne Lift rendert die Figur fast schwarz).
 - Normal-Pass (view-space, 2×2-Box → 512²) + Emissive-Maske (Glut/Gold-Familie → 512²).
 
-**Dateien (committet `018b0b2ed`):** `public/v2/bosses/moor_queen/atlas.png` (1024²),
-`atlas_normal.png` (512²), `atlas_emissive.png` (512²), `boss.json`
+**Dateien (committet `018b0b2ed`/`3c18147a0`):** `public/v2/bosses/moor_queen/atlas.png` (1024²,
+164 208 B), `atlas_normal.png` (512²), `atlas_emissive.png` (512²), `boss.json`
 (`source: "forge"`, cellPx 128, cols/rows 8, framesPerDir 8, job 85e3),
 `bridge.json` (v1-Brücke bleibt als Fallback-Datei, nicht mehr Default).
 Belege: `~/games/.evidence/m11-assets-moor-queen-bruecke/bake.json`,
-`after-atlas-kontakt-2x.png`, `after-normal-2x.png`, `after-kontakt-4bosse.png`.
+`ad-sheet-atlas2x.png`, `ad-vergleich-720p.png`, `ad-ingame-720p-crop4x.png`,
+`ad-ingame-1600p-crop2x.png`.
 
 ### AD-R1 (Bake v5) und Nachbesserungen (Bake v6)
 
@@ -90,30 +98,38 @@ Forge-Job, keine Shader-/Code-Änderung):
   Fit auf die Körperhöhe (`BODY_FILL 0,90`). Inhalt jetzt **114 px** (bone_lord 111).
 - **8 echte Posen:** `lift = HOP/2·(1−cos 2πf/8)` + Sway/Tilt mit sin-Phase (bricht
   die Hop-Symmetrie) + Gier-Wackeln ±2,5°. **Frame-Gate im Skript:** jedes
-  Nachbarpaar je Richtung ≥ 400 px Differenz — Ist **min 1306 px** (`frameGateOk`).
-- **Körper-Rampe +1 Stufe** (mossNight/mossDark → mossDark/marsh) außerhalb von
-  Sockelband und Kronen-Zone; Glut/Gold bleibt auf die Kronen-Zone beschränkt
-  (Bake v5 hatte einen orange glühenden Brustfleck, Beleg `after4-visual-*.png`).
+  Nachbarpaar je Richtung ≥ 400 px Differenz — Ist **min 1172 px** (`frameGateOk`).
+- **Körper-Rampe zwei Stufen heller** (mossNight/mossDark → marsh/marshLight), nur
+  im Körperband (Sockelband erst ab 0,88 Zellhöhe); Glut/Gold bleibt auf die
+  Kronen-Zone beschränkt (v5 hatte einen orange glühenden Brustfleck).
+  Grund: der Boss-Shader rechnet `pow(c,2.2)·light` ohne Gamma-Encode — Mid-Tone-Moos
+  (#3d5a38) rendert dort fast schwarz (Beleg `v7-visual-*.png` vs `v8-*.png`).
 
-Offen (nicht mehr im Lauf behoben, AD-Punkt 3): Kronenzacken lesen bei 0,893×
-als Goldfleck ohne 1-px-Trennink zum Gesicht; Mantel bleibt im Nachtbild dunkel
-(meanLuma jetzt ~110). Nächstes AD-Urteil auf v6 steht noch aus —
-der Bake ist reproduzierbar (gleiche Bytes bei Wiederholung).
+Stand v8 (`1987dc2f0`, Atlas-sha256 `627e1a5…`): Inhalt 114 px/128, 8 unterscheidbare
+Frames, Körper als marsh/marshLight lesbar. Sockel nur noch schmale Matte.
+
+Offen (AD-Punkt 3, nicht behoben): Kronenzacken lesen bei 0,893× als Goldfleck ohne
+1-px-Trennink zum Gesicht. AD-Re-Urteil auf v8 steht noch aus; der Bake ist
+reproduzierbar (gleiche Bytes bei Wiederholung).
+
+## K3 — Nachher-Messung (Karte #36301)
 
 
 
-Probe unverändert (`scripts/m11-moor-queen-bruecke-probe.mjs --label after-final`),
+
+Probe unverändert (`scripts/m11-moor-queen-bruecke-probe.mjs --label v8`),
 Pfade/Flags wie in K0:
 
 | Viewport | Pfad/Flags | quadHpx | Faktor/Zelle(128) | Faktor/Quelltexel | vorher (Quelltexel 56) |
 |---|---|---|---|---|---|
-| 1280×720 | `?sim=bind&res=host&probe=1` | 114,2 px | **0,892×** | 0,892× | 2,041× |
+| 1280×720 | `?sim=bind&res=host&probe=1` | 114,3 px | **0,893×** | 0,893× | 2,041× |
 | 2560×1600 | `?sim=bind&res=native&probe=1` | 253,8 px | **1,983×** | 1,983× | 4,532× |
 
 Beide Werte liegen im Korridor der PASS-Bosse (0,86–1,08× / 1,91–2,39×).
-Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, **0 JS-Fehler**.
-Belege: `after-final.json`, `after-final-1280x720.png`, `after-final-2560x1600.png`,
-`after-final-visual-moor_queen-*.png`.
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, **0 JS-Fehler**,
+`npm run build` rc=0.
+Belege: `v8.json`, `v8-1280x720.png`, `v8-2560x1600.png`,
+`v8-visual-moor_queen-*.png`.
 
 ## K2 — Manifest-Swap + Vertrags-Pins (Karte #36300) — BLOCKED an 1 fremden Zeile
 
@@ -144,19 +160,72 @@ Ist-Stand der Suite: **6 469–6 474 pass, 4 FAIL — alle 4 genau diese Ursache
 hazard-tex-cap / main-bossmirror / nah-fog / pool-wasch / terrain sind Parallel-Flakes
 fremder Lanes, in Einzelläufen grün und von diesem Branch nicht berührt).
 
-## Offene Punkte
+## Stand / Blocker (Ende dieses Laufs)
 
-1. **Test-Blocker K2 (fremde Datei):** `tests/bosses-v2-integrate.test.ts` läuft rot mit
-   genau einer Ursache — `validateManifest` (`src/render3d/bosses.ts:710`) verlangt
-   `job ∈ FORGE_JOBS`, und `FORGE_JOBS` (fremder Claim `m11-render3d-boss-kopf-r2`)
-   kennt die Job-ID nicht. Nötig ist **eine additive Zeile**
-   `moor_queen: "20261130-115630-moor-queen-85e3",`. Zeile steht in
-   `.dispatch/requests.md` (09:07Z). Laufzeit (`loadBossTextures`) ist davon
-   unabhängig — die Messung oben ist mit dem echten Manifest entstanden.
-2. **Schmiede offline:** der Job `20261202-070631-boss-moor-queen-b4cf` (Rezept
-   `move: hop`, `px 512`) hängt in `queue/`. Sobald der Worker wieder läuft, kann eine
-   Folgelane den Hop-Bake nachziehen (gleiches Skript, nur neue GLB + Job-ID in
-   `FORGE_JOBS`) — Ziel wäre eine Figur mit dem Rezept-Wording (plumpe Kröte statt
-   schlanker Königin).
-3. `render3d-boss-atlas-cell.test.ts` pinnt `moor_queen cellPx 112` (v1-Brücke) — beim
-   Merge prüfen und minimal auf 128 ziehen (fremder Pin, Begründung im Commit).
+- **K1 (#36299, review):** Atlas v8 committet (`1987dc2f0`), Probe grün
+  (0,893× / 1,983×, 0 JS-Fehler), Frame-Gate min 1172 px, Inhalt 114/128 px.
+- **K2 (#36300, blocked):** Swap + Vertrags-Pins fertig (`b7edc8db2`, `679992ad4`).
+  **Einzige** rote Ursache: `FORGE_JOBS` (`src/render3d/bosses.ts`) kennt die
+  Job-ID nicht (fremder Claim `m11-render3d-boss-kopf-r2`). Nötig ist **eine
+  additive Zeile** `moor_queen: "20261130-115630-moor-queen-85e3",`
+  (`.dispatch/requests.md` 09:07Z); Laufzeit (`loadBossTextures`) ist unabhängig.
+- **K3 (#36301, blocked):** Skalierungs-Korridor erfüllt, **AD-Tor verfehlt**
+  (3,0/5, Urteil unten) → `.lane-done` bewusst nicht als „grün" geschrieben.
+- **Schmiede offline:** Job `20261202-070631-boss-moor-queen-b4cf` (`move: hop`,
+  `px 512`) hängt in `queue/`; Re-Bake mit echter Hop-GLB ist der nächste Hebel.
+
+### Parallel-Lauf-Hinweis
+
+Zwischen 09:26 und 09:29 haben zwei Läufe gleichzeitig in diesem Worktree
+committet (`3c18147a0`, `1d24c2c25` vs. `2c7c30de0`, `1987dc2f0`). Der
+Atlas-Bake ist deterministisch (gleiche Bytes bei Wiederholung), aber die
+Test-Ausnahme aus `1d24c2c25` war ein Vertragsbruch und ist revertiert
+(`c7564df9d`): die Testdatei bleibt der Vertrag. Für die Fortsetzung: **ein**
+Lauf pro Worktree.
+
+## AD-Abnahme v8 (art-director, 2026-12-02) — **FAIL 3,0/5** (Tor ≥ 4,0)
+
+Gesehen: `ad-sheet-atlas2x.png`, `ad-vergleich-720p.png` (bone_lord | pale_shepherd |
+hollow_king | moor_queen, gleiche Probe-Kamera), `ad-ingame-720p-crop4x.png`,
+`ad-ingame-1600p-crop2x.png`, `before-kontakt.png`, `public/v2/bosses/moor_queen/atlas.png`.
+
+| Blick | Urteil | Befund |
+|---|---|---|
+| Sheet-Korn 2× | **PASS** | 1 Texel Korn über alle 64 Zellen, 20/20 Palettenfarben, keine ×2-Blöcke, Frames alle verschieden — die ×2-Brücke ist weg. |
+| 1× 720p | **FAIL** | Körper im Scene-Shot praktisch unsichtbar: Rumpf-Luma 8,8 vs. Grund 3,6, unterer Umhang 1,4; nur der Kopf bei 103. Panel-Luma moor_queen 6,5 / 0,93 % Fläche > Luma 90, PASS-Bosse 29–43 / 8–16 %. |
+| 1600p 2× | FAIL (gleicher Grund) | Korn und Skalierung sauber (2×2, keine Doppelpixel), aber derselbe Kontrastmangel; Silhouette unlesbar. |
+
+Zusätzlich am Atlas gemessen: nur **0,5–0,9 % des Konturrands sind `ink`** (keine 1-px-Kontur),
+**5,8–7,5 % Einzelpixel-Inseln** auf Umhang/Moossockel, Sockel flache Platte mit gerader Kante.
+Die 8 Frames lesen als **Größen-Puls** (Bbox 57×99 → 70×128); in f4 kleben Krone bei y=0 und
+Sockel bei y=127, also **beidseitig an der Zellkante abgeschnitten**.
+
+**Offene Korrekturen (als Karten/Notizen festgehalten, nicht mehr in dieser Lane gebaut):**
+1. 1-px-`ink`-Kontur um die Figur + Körper im Spiel ≥ 2 Palettenschritte über den Boden heben
+   (Messlatte: Panel-Luma ≥ ~25, Fläche > Luma 90 ≥ 8 % wie hollow_king).
+2. Frame 4 als echter Hop (Hüft-/Kniebewegung, Bodenkontakt, Figur wird nicht größer), in jedem
+   Frame ≥ 4 px Luft über Krone und unter Sockel — sonst Zellkanten-Beschnitt.
+3. Einzelpixel-Rauschen raus, Moossockel organisch statt Platte.
+
+## Endstand (Supervisor-Abschluss 2026-12-02)
+
+- **K1 (#36299, review):** Atlas v8 committet (`1987dc2f0`), Frame-Gate min 1172 px,
+  Inhalt 114/128 px. Bake reproduzierbar (`scripts/m11-moor-queen-bruecke-bake.mjs`).
+- **K2 (#36300, blocked):** Swap + Vertrags-Pins fertig (`b7edc8db2`, `679992ad4`).
+  **Einzige** rote Ursache: `FORGE_JOBS` (`src/render3d/bosses.ts`) kennt die Job-ID nicht;
+  Datei ist fremd-claimed (`m11-render3d-boss-kopf-r2`). Nötig ist **eine additive Zeile**
+  `moor_queen: "20261130-115630-moor-queen-85e3",` (`.dispatch/requests.md` 09:07Z).
+  Die zwischenzeitliche „Registry-Ausnahme" in den Tests wurde als Vertragsbruch revertiert
+  (`c7564df9d`) — Assertions werden nicht ans Ist-Verhalten angepasst.
+- **K3 (#36301, blocked):** Skalierungs-Korridor **erfüllt** (0,893× / 1,983×, 0 JS-Fehler,
+  Mesa Intel RPL-S), aber **AD-Tor 3,0/5 < 4,0** → Karte bleibt blocked, **`.lane-done` wurde
+  bewusst NICHT geschrieben** (Gate nicht erfüllt; ein `.lane-done` wäre ein Falschbericht).
+- **Schmiede offline:** Job `20261202-070631-boss-moor-queen-b4cf` (`move: hop`, px 512) liegt
+  in `queue/`; Re-Bake mit echter Hop-GLB ist der nächste Hebel, sobald der Worker läuft.
+
+### Was für die Folgelane zu tun ist
+
+1. `FORGE_JOBS`-Zeile ergänzen (fremde Lane/Lead): Tests werden damit grün, ohne Vertragsänderung.
+2. Bake-Hebel für AD-Punkt 1+2 (Kontur, Frame-4-Hop mit Luft) — Skript ist deterministisch und
+   in ≤ 2 Iterationen nachvollziehbar; danach Re-Urteil art-director.
+3. `bridge.json` bleibt als dokumentierter Fallback liegen (nicht Default).
