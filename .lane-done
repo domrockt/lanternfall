@@ -1,0 +1,36 @@
+Lane m11-render3d-chest-paletten-quantisierung — Truhe zeigt harte Palettenkanten
+statt interpolierter Toon-Rampen (AD-Befund 5 aus m11-render3d-chest-kern-geometrie).
+
+ERGEBNIS (gemessen, echter Build, Mesa Intel RPL-S, 0 JS-Fehler):
+1. Truhen-Atlas paletteExactPct 85,23 % (closed) / 91,16 % (open) -> 100 % / 100 %;
+   distinctColors 10/11 -> 9/11; maxNearestDelta 26 -> 0.
+2. Wertaufbau: Rim war 15,5 Luma UNTER dem Korpus (invertiert), jetzt +30,6
+   UEBER dem Korpus (159,4 vs 128,8 live 1280) — Gate "Rim >= Korpus + 20" PASS.
+   play 640x360 BBox 19x11 -> 19x12 (+9,1 %), geclippte Weiss-Pixel 12 -> 0.
+3. Tri-Budget unveraendert 144/120 (<=224), Draw-Calls +0, fpsMin 59,5 (burst) /
+   60 (Minute 25), Tests 6323 gruen (584 Dateien), tsc/build rc=0.
+4. AD-Abnahme: 3,8/5 = PASS gegen das Tor 3,8 (a 4,0 / b 3,5 / c 4,0 / d 4,0 /
+   e 3,5; Schwelle, kein Polster). Kontaktbogen
+   shots/abnahme/m11-chest-palette-vergleich.png.
+
+HEBEL: src/render3d/chest.ts — CHEST_PALETTE_RAMP (3 benachbarte PAL-Toene je
+Material), applyChestPaletteRamp (Pixel-Pass auf der Zelle, Auswahl ueber den
+Lambert-Term der Bake), CHEST_FRAG gibt nur noch Palettenindizes aus
+(uPalLin/uRampUp/uRampDown) statt pow(2.2)*light*tint; Lichtstufe je Instanz
+(aData.z) statt vWorld (Weltlicht-Wraps haetten Zwischentoene zurueckgebracht).
+
+OFFEN (in der Lane-Doku begruendet):
+- Bild-Gate "paletteExactPct >= 90 % im Crop" ist mit dem eingefrorenen
+  Messwerkzeug nicht belastbar (3 belegte Probe-Defekte: open-Crop leer,
+  post0 = linearer 8-bit-Buffer, BBox statt Trapez; zusaetzlich Slot-Label
+  nicht an den echten Zustand gebunden) und im Endbild post-bedingt 0 %
+  (Exposure/Bloom/Grade/Dither). Der Hebel dafuer ist der Paletten-LUT im Post
+  (fremde Lane m11-look-paletten-lut). Mess-Reparatur: Karte #35286 (backlog).
+- Luma-+-6-Klausel steht als selbstgemeldetes FAIL in der K4-Tabelle; sie ist
+  auf dieser Baseline gegenlaeufig zur Rim-Klausel (Korpus -35). Entscheidung
+  Lead/AD, ob sie Gate bleibt.
+- AD-Nachbesserung Deckelkante (chest.ts:865-870, 3 px emberDark) als Karte
+  #35285 im backlog: Aenderung an der gebackenen Zelle verschiebt Luma-Werte
+  und Kontaktbogen, braucht deshalb einen eigenen Messlauf.
+- Truhe reagiert bewusst nicht mehr auf Gluehwurm-/Pilz-/Irrlicht-Streuung
+  (Wraps haengen an vWorld und multiplizieren Zwischentoene).
