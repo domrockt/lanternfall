@@ -298,8 +298,11 @@ try {
     const page = await context.newPage();
     page.on("pageerror", (e) => result.errors.push(`pageerror(${view.name}): ${e}`));
     page.on("console", (m) => { if (m.type() === "error") result.errors.push(`console(${view.name}): ${m.text()}`); });
-    await page.goto(`${base}/render3d/index.html?sim=bind&probe=1&res=host&combat=player`, { waitUntil: "load" });
-    await page.waitForFunction(() => !!window.__lf3d && !!window.__lf3dSimBind, { timeout: 30000 });
+    // Werkzeug-Hebel (Lane premult, K0): "load" wartet auf alle Assets; unter Last
+    // lief das in einen 30-s-Timeout und riss den 1280-View mit ab. "domcontentloaded"
+    // + laengeres Warten auf die bereitgestellte API ist derselbe Messaufbau.
+    await page.goto(`${base}/render3d/index.html?sim=bind&probe=1&res=host&combat=player`, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.waitForFunction(() => !!window.__lf3d && !!window.__lf3dSimBind, { timeout: 90000 });
     if (!result.rendererString) {
       result.rendererString = await page.evaluate(() => window.__lf3d.rendererString);
       result.rendererValid = !/swiftshader|llvmpipe|software/i.test(String(result.rendererString));
