@@ -620,6 +620,20 @@ export const BAND_BLEND_END_MEAN = RIM_WET_HI_BASE + RIM_WET_HI_NOTCH * 0.5;
 export const RIM_MIX = 0.85;
 /** Mix-Gain des feuchten Vorbands (eine Stufe). */
 export const RIM_WET_MIX = 0.25;
+/**
+ * Kontur-Fade (m, Lane m11-render3d-ufer-wasserseite-r2): die Amplitude der
+ * Uferkontur fällt von der Landkante (edgeDist = 0) stetig auf 0 — 1–2 px
+ * Verlauf statt eines binären Plateaus. Bei 640/1280 (0,0099/0,00495 m/px) ist
+ * die 50-%-Breite 0,8/1,6 px.
+ */
+export const RIM_FADE_M = 0.016;
+/**
+ * Peak-Mix der Kontur (Anteil paleMist, Lane m11-render3d-ufer-wasserseite-r2):
+ * 0,17 statt RIM_MIX 0,85 ⇒ Luma-Exzess gegen die Wasserfläche
+ * 0,17 · (paleMist − fogBlue) = 0,057 ≤ 1 Helligkeitsstufe (0,0806 = Abstand
+ * fogBlue→fog der Paletten-Wasserrampe). RIM_MIX bleibt als Obergrenze gepinnt.
+ */
+export const RIM_PEAK_MIX = 0.17;
 
 /** Schwelle der geglätteten Wasser-Maske, ab der ein Fragment zum Saal zählt. */
 export function rimThreshold(): number {
@@ -642,6 +656,21 @@ export function shoreWetAt(waterBlend: number, notch = 0): number {
   const lo = RIM_WET_LO_BASE + RIM_WET_LO_NOTCH * notch;
   const hi = RIM_WET_HI_BASE + RIM_WET_HI_NOTCH * notch;
   return waterBlend >= lo && waterBlend < hi ? 1 : 0;
+}
+
+/**
+ * Kontur-Mix an der Uferkante (JS-Spiegel zum Shader-Term, Lane
+ * m11-render3d-ufer-wasserseite-r2): stetiger smoothstep-Abfall von
+ * RIM_PEAK_MIX an der Landkante (edgeDist = 0) auf 0 bei RIM_FADE_M; an Land 0.
+ * Kein Plateau: jede Zwischen-Distanz hat einen eigenen Mix-Wert, der Verlauf
+ * ist monoton und stetig (max. Nachbar-Delta RIM_PEAK_MIX/8 pro 1/8 Fade).
+ * Formelgleich zum Fragment-Shader (`rimT`/`rim *=`), damit der Test die
+ * Kontur-Eigenschaft ohne GPU pinnen kann.
+ */
+export function shoreRimMixAt(edgeDistM: number, waterCell: boolean): number {
+  if (!waterCell) return 0;
+  const t = clamp01(1 - edgeDistM / RIM_FADE_M);
+  return RIM_PEAK_MIX * t * t * (3 - 2 * t);
 }
 
 // ---------- Pilz-Spiegel: Kap-Ellipse + Stummel (Lane m11-render3d-water-ufer-w2, K4) ----
@@ -1752,6 +1781,13 @@ void main() {
   // 0,017 ist der einzige Wert mit S 3 px UND mp 1 px). RIM_MIX/RIM_LINE_*/
   // Ripple bleiben unverändert; außerhalb des Saums ändert sich kein Term.
   float rim = myWater > 0.5 && edgeDist <= 0.017 ? 1.0 : 0.0;
+  // K2 Lane m11-render3d-ufer-wasserseite-r2: das Gate ist nur noch die Maske;
+  // die AMPLITUDE fällt von der Landkante (edgeDist = 0) stetig auf 0 bei
+  // RIM_FADE_M (smoothstep) — 1–2-px-Verlauf statt Plateau, Peak 0,17 statt
+  // 0,85 (RIM_MIX bleibt Obergrenze). RIM_MIX/RIM_LINE_*/Ripple unverändert.
+  // JS-Spiegel: shoreRimMixAt.
+  float rimT = clamp(1.0 - edgeDist / ${RIM_FADE_M.toFixed(3)}, 0.0, 1.0);
+  rim *= rimT * rimT * (3.0 - 2.0 * rimT) * ${(RIM_PEAK_MIX / RIM_MIX).toFixed(4)};
   float wetLo = ${RIM_WET_LO_BASE.toFixed(2)} + ${RIM_WET_LO_NOTCH.toFixed(2)} * macro;
   float wetHi = ${RIM_WET_HI_BASE.toFixed(2)} + ${RIM_WET_HI_NOTCH.toFixed(2)} * macro;
   float wet = blend >= wetLo && blend < wetHi ? 1.0 : 0.0;
