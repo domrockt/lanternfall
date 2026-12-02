@@ -57,3 +57,51 @@ dieser Lane ist der heutige Lauf.
 
 **Belege:** `~/games/.evidence/m11-render3d-gras-optik-r2/m11-gras-optik-r2-base-*`
 und `shots/abnahme/m11-gras-optik-r2-base-*`.
+
+---
+
+## K2 — Hebel: Warmton-Grundton, Dichtemaske/Archetypen, Fuss-Gradient (#35214)
+
+`src/render3d/grass.ts` (nur diese Datei):
+
+1. **Warmton statt Helligkeit.** Der Grundton (k 0,30–0,83, weicher Rand) bekommt
+   im Laternenpool einen Hue-Faktor **r ×1,18 / g ×1,03 / b ×0,82**; die Spitzen
+   (k ≥ 0,83) und der dunkelste Fuss (k < 0,10) bleiben unangetastet. Der
+   Aussenrand ist kühler gestellt (`GRASS_LANTERN_COOL` 0,84/0,97/1,08), damit
+   R/B aussen stabil ≤ 1,00 fällt. `GRASS_LANTERN_GAIN` bleibt **2,1** (kein
+   Gain/Amber-Weg wie der verworfene K2b-Versuch).
+2. **Wiederhol-Muster.** `grassDensityAt` (6-m-Wert-Rauschen, Faktor **0,4–1,0**)
+   zieht die Cluster-Anker per Ablehnungs-Sampling in dichte Flecken (Clusterzahl
+   unverändert → Instanz-Budget bleibt). `grassArchetypeAt` wählt patchweise
+   **3 Silhouetten** (breiter Horst / hoher Tussock / mittlerer Horst), 12 %
+   Nachbarform je Instanz; Textur-FORM neu (breiter 7 px/5–8 hoch, Tussock
+   3 px/12–15 hoch, mittig 5 px/8–12 hoch + Variante).
+3. **Fussform.** Kein `k < 0,14`-Balken mehr: `GRASS_FOOT_BAND` 0,06–0,26 als
+   Gradient (`mix(FOOT_DARK·uRamp[0] → uRamp[0], smoothstep)`), Textur-Fuss als
+   Trapez (unten 1–2 px breiter, 3 Zeilen) statt flacher 2-Zeilen-Abschlusskante.
+
+**Messung (Probe, 640×360, Mesa RPL-S, 0 JS-Fehler, Instanzen 3771):**
+
+| Lauf | green | edge | steps | Luma-Diff | R/B innen | R/B aussen | Calls | Tris |
+|---|---|---|---|---|---|---|---|---|
+| base (3 Läufe) | 10,4–10,6 | 7,5 | 5–6 | 12,0–12,7 | 1,437–1,457 | 1,004–1,008 | 34 | 695,3–695,8 k |
+| fix3-r1 | 10,1 | 7,8 | 6 | 12,8 | **1,499** | **0,993** | 34 | 695 279 |
+| fix3-r2 | 10,1 | 7,5 | 5 | 15,2 | **1,520** | **0,981** | 35 | 696 245 |
+| fix3-r3 | 10,1 | 7,5 | 6 | 15,5 | **1,561** | **0,985** | 34,7 | 696 090 |
+
+**Tor-Check:** R/B innen **1,499–1,561 > 1,05** ✅ · aussen **0,981–0,993 ≤ 1,00**
+✅ · Luma-Diff **12,8–15,5 ≥ 12,1** ✅ · green **10,1 (jeder Lauf) ≥ 10** ✅ (knapp)
+· edge 7,5–7,8 ✅ · steps 5–6 ✅ · Calls ≤ 35 ✅ · Tris +0,0 … +0,14 % ✅ ·
+Instanzen 3771 (+0,6 % vs 3750, Toleranz ±15 %) ✅.
+
+**Zwischen-Iterationen (dokumentiert):** fix1 (Hue ohne g-Anteil, ohne
+Fuss-Ausnahme) maß green 10,1–10,2, R/B innen 1,492, aussen 0,991; fix2
+(g ×1,03) blieb bei green 9,9–10,1 — Ursache: die warmen **Fuss**-Pixel kippten
+aus der Maske `g > r+8`. fix3 nimmt den Fuss aus der Hue-Maske und hebt g aussen
+0,95 → 0,97: green stabil 10,1, Luma-Diff steigt (12,8–15,5), weil der warme
+Grundton jetzt auf den sichtbaren Mittelbändern sitzt statt im dunklen Fuss.
+Kein Gain-/Amber-Spitzen-Weg (verworfen in der Vorgänger-Lane).
+
+**Belege:** `shots/abnahme/m11-gras-optik-r2-fix3-*` +
+`~/games/.evidence/m11-render3d-gras-optik-r2/m11-gras-optik-r2-fix3-*`.
+

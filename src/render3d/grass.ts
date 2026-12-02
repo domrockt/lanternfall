@@ -97,8 +97,43 @@ export function grassRng(seed: number): () => number {
 export const GRASS_TONE_MIN = 0.85;
 export const GRASS_TONE_MAX = 1.18;
 /** Dunkelster Fuss-Ton unter der Rampe (Faktor auf `uRamp[0]`): die neue,
- *  unterste der fuenf Tonstufen (Halm-Fuss k < 0,14). */
+ *  unterste der fuenf Tonstufen (Halm-Fuss). */
 export const GRASS_FOOT_DARK = 0.68;
+/** R2/Fussform: der Fuss ist kein harter Balken mehr, sondern ein Gradient
+ *  zwischen diesen Halm-Hoehen (k). Darunter `FOOT_DARK`, ab `[1]` volle
+ *  Rampe — dunkel bleibt, die Kante wird weich (AD: „flache dunkle Keile"). */
+export const GRASS_FOOT_BAND: readonly [number, number] = [0.06, 0.26];
+
+// --- Dichtemaske + Archetypen (R2, Lane m11-render3d-gras-optik-r2) ---------
+
+/** Grobe Dichtemaske (m): Horste liegen in 4–8-m-Flecken, nicht im Raster. */
+export const GRASS_PATCH_M = 6;
+/** Kleinste Dichte eines Flecks relativ zum Mittel (AD-Hebel 0,4–1,0). */
+export const GRASS_DENSITY_MIN = 0.4;
+/** 3 Silhouetten-Archetypen (breiter Horst / hoher Tussock / mittlerer Horst);
+ *  die Textur-Varianten 0–3 werden patchweise darauf abgebildet. */
+export const GRASS_ARCHETYPES = 3;
+
+/**
+ * Dichtemaske 0,4 … 1,0 für eine Weltposition. Deterministisch aus dem
+ * 6-m-Wert-Rauschen: innerhalb eines Flecks ist die Dichte konstant, benachbarte
+ * Flecken unterscheiden sich um bis zu 2,5x — das bricht das gleichfoermige
+ * Punktmuster der Horste (AD-Resthebel 2).
+ */
+export function grassDensityAt(x: number, z: number, seed: number): number {
+  const n = grassValueNoise(x / GRASS_PATCH_M, z / GRASS_PATCH_M, seed ^ 0x3d5a38);
+  return GRASS_DENSITY_MIN + (1 - GRASS_DENSITY_MIN) * n;
+}
+
+/**
+ * Archetyp 0..GRASS_ARCHETYPES-1 je grobem Fleck (9-m-Raster, groesser als die
+ * Dichtemaske): eine Flaeche liest als EINE Grasfamilie, die Nachbarflaeche als
+ * eine andere — 2–3 Silhouetten statt eines uniformen Sterns.
+ */
+export function grassArchetypeAt(x: number, z: number, seed: number): number {
+  const n = grassValueNoise(x / (GRASS_PATCH_M * 1.5), z / (GRASS_PATCH_M * 1.5), seed ^ 0x6f9b58);
+  return Math.min(GRASS_ARCHETYPES - 1, Math.floor(n * GRASS_ARCHETYPES));
+}
 
 /** Deterministischer Tonwert 0..1 je Instanz aus der Weltzelle (1/8 m). */
 export function grassToneAt(x: number, z: number, seed: number): number {
@@ -148,9 +183,49 @@ export function grassHeightScale(height: number): number {
 export const GRASS_LANTERN_BANDS = [0.03, 0.12, 0.3] as const;
 /** Maximaler Helligkeits-Gain im Pool (Mix-Ziel von `light`). */
 export const GRASS_LANTERN_GAIN = 2.1;
-/** Farbton aussen (kühl/dunkler) und innen (warm/heller) — K2. */
-export const GRASS_LANTERN_COOL: readonly [number, number, number] = [0.86, 0.94, 1.05];
+/** Farbton aussen (kühl/dunkler) und innen (warm/heller) — K2; R2: aussen
+ *  kuehler (r 0,84 / b 1,08), damit der R/B-Quotient dort stabil ≤ 1,00 faellt. */
+export const GRASS_LANTERN_COOL: readonly [number, number, number] = [0.84, 0.97, 1.08];
 export const GRASS_LANTERN_WARM: readonly [number, number, number] = [1.22, 1.02, 0.74];
+
+/** R2/Warmton: zusaetzlicher Hue-Faktor NUR auf dem Grundton (k < Bandmax),
+ *  im Laternenpool: Rot hoch, Blau runter — die Laterne wirkt als warme FARBE,
+ *  nicht nur als Helligkeit. Die Spitzen (k ≥ Bandmax) bleiben unveraendert. */
+export const GRASS_LANTERN_BASE_WARM_R = 1.18;
+export const GRASS_LANTERN_BASE_WARM_G = 1.03;
+export const GRASS_LANTERN_BASE_WARM_B = 0.82;
+export const GRASS_LANTERN_BASE_BAND_MAX = 0.83;
+
+/**
+ * Numerischer Zwilling zum Grundton-Hue im Fragment (R2): Kanal-Faktoren
+ * 1 ausserhalb der Laterne … (BASE_WARM_R/G/B) im Pool. Der Shader blendet
+ * denselben Faktor mit `1 - smoothstep(0.62, Bandmax, k)` ein; diese Funktion
+ * pinnt das Vorzeichen (r > 1 > b innen, 1 aussen). G steigt minimal mit,
+ * damit die warmen Grundton-Pixel in der Gruen-Klassifikation bleiben
+ * (`g > r+8` — sonst faellt green_pct unter das Tor, Lehre aus K2b).
+ */
+export function grassLanternHueFactor(zone: number): { r: number; g: number; b: number } {
+  const t = Math.min(1, Math.max(0, zone * 1.5));
+  return {
+    r: 1 + (GRASS_LANTERN_BASE_WARM_R - 1) * t,
+    g: 1 + (GRASS_LANTERN_BASE_WARM_G - 1) * t,
+    b: 1 + (GRASS_LANTERN_BASE_WARM_B - 1) * t,
+  };
+}
+
+/**
+ * Numerischer Zwilling der Grundton-Maske im Fragment (R2): 1 nur auf den
+ * mittleren Rampenbaendern, 0 am dunkelsten Fuss (k < 0,10) und auf den
+ * Spitzen (k >= Bandmax). Exakt dieselbe smoothstep-Form wie im GLSL, damit
+ * der Test „Spitzen unveraendert / Fuss ausgenommen" ohne WebGL pinnen kann.
+ */
+export function grassLanternBaseBand(k: number): number {
+  const t = Math.min(1, Math.max(0, k));
+  const sm = (x: number): number => x * x * (3 - 2 * x);
+  const up = sm(Math.min(1, Math.max(0, (t - 0.1) / 0.2)));
+  const down = sm(Math.min(1, Math.max(0, (t - 0.62) / (GRASS_LANTERN_BASE_BAND_MAX - 0.62))));
+  return up * (1 - down);
+}
 
 /**
  * Numerischer Zwilling der Laternen-Zone im Fragment (K2): dieselbe Ringformel
@@ -219,20 +294,19 @@ export function buildGrassTextureData(seed: number): Uint8Array {
   const data = new Uint8Array(W * n * 4);
   const rng = grassRng(seed);
   const r = (a: number, b: number) => a + Math.floor(rng() * (b - a + 1));
-  // AD-R2: ZWEI Formfamilien statt einer Sternfamilie:
-  //   Variante 0/2 = breiter, niedriger HORST (gemeinsame gefüllte Basis, keine Arme)
-  //   Variante 1/3 = schmaler, hoher TUSSOCK (max 2 Arme je Seite, kontinuierliche Spalte)
-  // G-Kanal = Halm-Höhe 0..1 → dunkler Fuß, helle Spitze. Keine freistehenden Pixel:
-  // jede Spalte hängt an der gefüllten Basis, beim Lehnen wird das Zwischenpixel mitgesetzt.
+  // R2: DREI Silhouetten-Archetypen (breiter Horst / hoher Tussock / mittlerer
+  // Horst) plus eine zweite Textur fuer den mittleren Archetyp. Welche Familie
+  // eine Flaeche zeigt, entscheidet `grassArchetypeAt` (patchweise, s. update) —
+  // vorher wechselten die Formen instanzweise und lasen als Punktmuster.
   const FORM = [
-    { baseW: 6, blades: 9, hMin: 6, hMax: 10, width: 3 },  // breiter Horst, niedrig
-    { baseW: 3, blades: 6, hMin: 12, hMax: 15, width: 2 }, // schmaler Tussock, hoch
-    { baseW: 5, blades: 8, hMin: 7, hMax: 12, width: 3 },  // mittlerer Horst
-    { baseW: 4, blades: 6, hMin: 10, hMax: 15, width: 2 }, // mittlerer Tussock
+    { baseW: 7, blades: 11, hMin: 5, hMax: 8, width: 3 }, // 0 breiter, niedriger Horst
+    { baseW: 3, blades: 6, hMin: 12, hMax: 15, width: 2 }, // 1 schmaler, hoher Tussock
+    { baseW: 5, blades: 8, hMin: 8, hMax: 12, width: 3 }, // 2 mittlerer Horst
+    { baseW: 4, blades: 6, hMin: 11, hMax: 15, width: 2 }, // 3 mittlerer Tussock (Variante 2)
   ];
   for (let v = 0; v < GRASS_VARIANTS; v++) {
     const f = FORM[v];
-    const baseX = r(1, n - f.baseW - 2);
+    const baseX = r(2, n - f.baseW - 3);
     // DataTexture mit flipY=false: Datenzeile 0 = v=0 = Quad-UNTERKANTE.
     // Also direkt in y schreiben (AD-R3-Befund: vorher war die Textur vertikal
     // invertiert — dunkle Basis oben, helle Spitze unten).
@@ -243,9 +317,14 @@ export function buildGrassTextureData(seed: number): Uint8Array {
       data[o + 2] = 255;
       data[o + 3] = 255;
     };
-    // gemeinsame gefüllte Basis (3 px hoch): der Horst steht auf einem Fuß
-    for (let y = 0; y < 2; y++) {
-      for (let w = 0; w < f.baseW; w++) px(baseX + w, y, Math.round(255 * (0.14 + 0.05 * y)));
+    // R2/Fussform: der Fuss wird nach UNTEN breiter (Trapez, 3 Zeilen statt
+    // eines flachen 2-Zeilen-Balkens) und laeuft als Gradient in die Rampe
+    // (Fragment, GRASS_FOOT_BAND) — keine horizontale Abschlussreihe.
+    for (let y = 0; y < 3; y++) {
+      const w = y === 0 ? f.baseW + 2 : y === 1 ? f.baseW + 1 : f.baseW;
+      const x0 = y === 0 ? baseX - 1 : baseX;
+      const h = 0.10 + 0.05 * y;
+      for (let ww = 0; ww < w; ww++) px(x0 + ww, y, Math.round(255 * h));
     }
     for (let b = 0; b < f.blades; b++) {
       let x = baseX + r(0, f.baseW - 1);
@@ -409,12 +488,28 @@ export function placeGrassChunk(
   const area = GRASS_CELL_M * GRASS_CELL_M;
   // Cluster-Anker: Dichte / (Büschel je Cluster · Trefferquote des Dichtefelds).
   const clusters = Math.max(1, Math.round((area * GRASS_DENSITY_PER_M2) / (10 * 0.55)));
+  // R2/Wiederhol-Muster: Die Clusterzahl bleibt (Instanz-Budget!), aber der
+  // Anker wird per Ablehnungs-Sampling in dichte Flecken gezogen — Akzeptanz
+  // ∝ Dichtemaske (0,4 … 1,0). Ergebnis: 4–8-m-Flecken mit sichtbar
+  // unterschiedlicher Horstdichte statt gleichfoermigem Punktmuster.
+  const DENSITY_TRIES = 6;
   for (let c = 0; c < clusters; c++) {
-    const ax = ox + rng() * GRASS_CELL_M;
-    const az = oz + rng() * GRASS_CELL_M;
-    // Grobes Dichtefeld (4-m-Raster, Wert 0..1): < 0.38 = kahl.
-    const field = grassValueNoise(ax / 4, az / 4, seed);
-    if (field < 0.30) continue;
+    let ax = ox;
+    let az = oz;
+    let field = 0;
+    let accepted = false;
+    for (let attempt = 0; attempt < DENSITY_TRIES; attempt++) {
+      ax = ox + rng() * GRASS_CELL_M;
+      az = oz + rng() * GRASS_CELL_M;
+      // Grobes Dichtefeld (4-m-Raster, Wert 0..1): < 0.30 = kahl.
+      field = grassValueNoise(ax / 4, az / 4, seed);
+      if (field < 0.30) continue;
+      if (rng() < grassDensityAt(ax, az, seed)) {
+        accepted = true;
+        break;
+      }
+    }
+    if (!accepted || field < 0.30) continue;
     out.push(...grassClusterTufts(ax, az, grassHash(c + 7, cy * 131 + cx, seed), sampler));
   }
 
@@ -538,10 +633,9 @@ const FRAG = /* glsl */ `
     // (k < 0,14) plus die vier Lookdev-Rampen mit nach oben geschobenen
     // Bändern (AD-Befund: „zwei Stufen zu hell/kühl", nur die obersten 17 %
     // bleiben marshLight). Das gibt der Wiese Tiefe statt Teppich.
-    vec3 alb = k < 0.14 ? uRamp[0] * ${GRASS_FOOT_DARK.toFixed(2)}
-             : (k < 0.36 ? uRamp[0]
+    vec3 alb = k < 0.36 ? mix(uRamp[0] * ${GRASS_FOOT_DARK.toFixed(2)}, uRamp[0], smoothstep(${GRASS_FOOT_BAND[0].toFixed(2)}, ${GRASS_FOOT_BAND[1].toFixed(2)}, k))
              : (k < 0.56 ? uRamp[1]
-             : (k < 0.83 ? uRamp[2] : uRamp[3])));
+             : (k < 0.83 ? uRamp[2] : uRamp[3]));
     // K1: Helligkeit je Instanz deterministisch gestreut (Hash aus der Zelle) —
     // benachbarte Bueschel liegen sichtbar auf verschiedenen Tonwerten.
     alb *= mix(${GRASS_TONE_MIN.toFixed(2)}, ${GRASS_TONE_MAX.toFixed(2)}, vTone) * (0.94 + 0.12 * vTint);
@@ -567,8 +661,19 @@ const FRAG = /* glsl */ `
     float light = base * mix(1.0, ${GRASS_LANTERN_GAIN.toFixed(2)}, pow(lan, 0.8));
     vec3 cool = vec3(${GRASS_LANTERN_COOL.map((v) => v.toFixed(2)).join(", ")});
     vec3 warm = mix(cool, vec3(${GRASS_LANTERN_WARM.map((v) => v.toFixed(2)).join(", ")}), clamp(lan * 1.5, 0.0, 1.0));
+    // R2/Warmton statt Helligkeit: der GRUNDTON (k < Bandmax) bekommt im Pool
+    // zusaetzlich Rot hoch / Blau runter — die Laterne wirkt als warme Farbe.
+    // Der dunkelste Fuss (k < 0,30) bleibt aussen vor: dort ist der
+    // Gruen-Abstand am kleinsten, und warme Fuesse kippten aus der
+    // Gruen-Klassifikation (green_pct-Tor). Spitzen (k >= Bandmax) ebenfalls
+    // unveraendert gruen (AD-Hebel 1).
+    float baseBand = smoothstep(0.10, 0.30, k) * (1.0 - smoothstep(0.62, ${GRASS_LANTERN_BASE_BAND_MAX.toFixed(2)}, k));
+    float hw = clamp(lan * 1.5, 0.0, 1.0) * baseBand;
+    vec3 hue = vec3(1.0 + ${(GRASS_LANTERN_BASE_WARM_R - 1).toFixed(2)} * hw,
+                    1.0 + ${(GRASS_LANTERN_BASE_WARM_G - 1).toFixed(2)} * hw,
+                    1.0 - ${(1 - GRASS_LANTERN_BASE_WARM_B).toFixed(2)} * hw);
 
-    gl_FragColor = vec4(alb * light * warm, 1.0);
+    gl_FragColor = vec4(alb * light * warm * hue, 1.0);
   }
 `;
 
@@ -780,7 +885,13 @@ export class GrassField {
       // Lichtkreis des Helden (Laterne) bleibt frei.
       if (Math.hypot(t.x - cameraPos.x, t.z - cameraPos.z) < GRASS_LANTERN_CLEAR_R_M) continue;
       this.pos.set(t.x, heightNearest(t.x, t.z) - 0.02, t.z);
-      this.variants[n] = grassHash(Math.round(t.x * 8), Math.round(t.z * 8), this.seed) % GRASS_VARIANTS;
+      // R2/Wiederhol-Muster: Silhouette patchweise (3 Archetypen), nur 12 %
+      // Nachbarform je Instanz — eine Flaeche liest als eine Grasfamilie.
+      const arch = grassArchetypeAt(t.x, t.z, this.seed);
+      const salt = grassHash(Math.round(t.x * 8), Math.round(t.z * 8), this.seed ^ 0x2545f491) % 100;
+      this.variants[n] = arch === 2
+        ? (salt < 50 ? 2 : 3)
+        : (salt < 12 ? (arch + 1) % GRASS_ARCHETYPES : arch);
       this.tones[n] = grassToneAt(t.x, t.z, this.seed);
       this.sways[n] = grassSwayAt(t.x, t.z, this.seed);
       this.quat.setFromAxisAngle(this.axisY, t.rot);
