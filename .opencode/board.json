@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35510,
+  "next": 35645,
   "cards": [
     {
       "id": 1,
@@ -58895,6 +58895,26 @@
       ],
       "created": "2026-12-02T04:26:29Z",
       "updated": "2026-12-02T04:29:57Z"
+    },
+    {
+      "id": 35605,
+      "title": "m10-fx-overdraw-cap Rest-Merge: Renderer-String in der Probe (lane #13639)",
+      "description": "Rest-Merge der Lane m10-fx-overdraw-cap (Glow-Budget-Fix liegt schon auf main, d381bad/fdede49 sind Vorfahren). Produktdatei-Anteil: scripts/m10-fx-overdraw.mjs +16/-2 — readRenderer() liest den WebGL-Renderer (WEBGL_debug_renderer_info) in runInterleaved und runOnce und schreibt ihn ins Ergebnis-JSON. Abnahme: git merge-base --is-ancestor m10-fx-overdraw-cap main rc=0; grep-Beleg readRenderer + renderer: im Skript; node --check rc=0; npx tsc --noEmit rc=0; npm run build rc=0; Tests gruen.",
+      "column": "done",
+      "notes": [
+        {
+          "at": "2026-12-02T04:40:27Z",
+          "by": "build",
+          "text": "doing → review: Merge b4a5e52f5 (--no-ff, Parents 749450d79 + b7b1aa543). K1: merge-base --is-ancestor rc=1 vor dem Merge, diff main...branch = nur scripts/m10-fx-overdraw.mjs +16/-2 (readRenderer via WEBGL_debug_renderer_info in runInterleaved+runOnce, renderer im Ergebnis-JSON). K2: rebase konfliktfrei, .lane-done nicht mehr im Baum, board.json ohne Diff. K3: Merge sauber. K4: node --check rc=0, tsc --noEmit rc=0, npm run build rc=0, vitest 590 Dateien/6395 Tests gruen (1 skipped). Nachher: ancestor rc=0. Grep-Beleg in docs/lanes/m10-fx-overdraw-cap.md Abschnitt 'Rest-Merge'. Kein Perf-Lauf (keine Spielverhaltens-Aenderung). Ein Commit fuer die Karte (Board+Doku+Skript)."
+        },
+        {
+          "at": "2026-12-02T04:43:50Z",
+          "by": "build",
+          "text": "review → done: Merge fe8d37e1c (Parents 749450d79 + b7b1aa543); merge-base --is-ancestor m10-fx-overdraw-cap main rc=0. Gate-Kette auf Merge-Stand: node --check rc=0, tsc --noEmit rc=0, build rc=0, vitest 590/6395 gruen (1 skipped). Renderer-Grep 6 Treffer (Zeilen 62/67/149/242/330/373). Lane-Doku: '## Rest-Merge (2026-12-02, Karte #35605)'. Job-Ergebnis in lf-lanes/m10-fx-overdraw-cap/.lane-done."
+        }
+      ],
+      "created": "2026-12-02T04:39:00Z",
+      "updated": "2026-12-02T04:43:50Z"
     }
   ]
 }

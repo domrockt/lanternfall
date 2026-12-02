@@ -128,3 +128,23 @@ nachgespawnt; Messzustand beim Shot: **341 lebende Gegner**, 79 Partikel, 37 FX
 - 1-s-Bucket-Dips bei 640x360@1 (42–49) trotz Ø > 50: Ursache unklar
   (GC? Zyklen-Sync?), im Rauschen der Sandbox-Messung nicht von echten
   Hicbern trennbar.
+
+## Rest-Merge (2026-12-02, Karte #35605)
+
+Der Glow-Budget-/dpr-Alpha-Fix lag bereits auf main (`d381bad`, `fdede49` sind
+Vorfahren). Uebrig war genau eine Produktdatei: `scripts/m10-fx-overdraw.mjs`
++16/-2 — der Renderer-String fuer die Beleg-Pflicht.
+
+- Diff gegen main vor dem Merge: nur `scripts/m10-fx-overdraw.mjs` (16/2), rebase
+  konfliktfrei, `.lane-done` nicht mehr im Baum, `board.json` ohne Diff.
+- Merge: `git merge --no-ff m10-fx-overdraw-cap` (Karte #35605, Commit-Betreff
+  beginnt mit `#35605`), zwei Parents `749450d79` (main) + `b7b1aa543` (Branch-Tip).
+- Beleg Renderer-Pflicht (grep in `scripts/m10-fx-overdraw.mjs`):
+  - `62: const readRenderer = (page) =>`
+  - `67: const ext = gl.getExtension("WEBGL_debug_renderer_info");`
+  - `149:` / `242:` `const renderer = await readRenderer(page);` (runInterleaved, runOnce)
+  - `330:` `renderer: inter.renderer,` · `373:` `renderer: runs[0]?.renderer ?? null,` (Ergebnis-JSON)
+- Nachweis: `git merge-base --is-ancestor m10-fx-overdraw-cap main` rc=0;
+  `node --check scripts/m10-fx-overdraw.mjs` rc=0; `npx tsc --noEmit` rc=0;
+  `npm run build` rc=0; `npx vitest run` 590 Dateien / 6395 Tests gruen, 1 skipped.
+- Kein Perf-/FPS-Lauf in diesem Job (keine Spielverhaltens-Aenderung).

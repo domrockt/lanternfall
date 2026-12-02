@@ -58,6 +58,16 @@ const clearLevelUps = async (page) => {
   }
 };
 
+/** WebGL-Renderer-String (Beleg-Pflicht: SwiftShader = ungueltig). */
+const readRenderer = (page) =>
+  page.evaluate(() => {
+    const c = document.createElement("canvas");
+    const gl = c.getContext("webgl2") ?? c.getContext("webgl");
+    if (!gl) return "no-webgl";
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
+  });
+
 /** 1-s-Buckets: avg/min FPS; Gegner unter target werden nachgespawnt (Worst Case). */
 const measure = async (page, target, seconds) =>
   page.evaluate(async ({ target, seconds }) => {
@@ -136,6 +146,7 @@ async function runInterleaved({ width, height, dpr, seconds }) {
   const rows = [];
   try {
     await setupMinute25(page, { evolutions: EVOLUTIONS, passives: PASSIVES });
+    const renderer = await readRenderer(page);
     const natural = await page.evaluate(() => window.__lf.stats());
     const target = Math.max(300, natural.enemies);
     const variants = ["full", "fx-off", "particle-25"];
@@ -204,7 +215,7 @@ async function runInterleaved({ width, height, dpr, seconds }) {
   } finally {
     await page.close();
   }
-  return { page: null, rows, errors };
+  return { page: null, rows, errors, renderer };
 }
 
 /** Ein Lauf: Run bis Minute 25 hochziehen, Variante schalten, 10 s messen. */
@@ -228,6 +239,7 @@ async function runOnce({ width, height, dpr, variant }) {
     }, { evolutions: EVOLUTIONS, passives: PASSIVES });
     await page.waitForTimeout(6000);
     await clearLevelUps(page);
+    const renderer = await readRenderer(page);
     const natural = await page.evaluate(() => window.__lf.stats());
 
     // Schalter direkt am Szenen-Objekt: kein Spielcode geaendert, nur Messung.
@@ -278,7 +290,7 @@ async function runOnce({ width, height, dpr, variant }) {
       };
     });
     if (SHOT && variant === "full") await page.screenshot({ path: SHOT });
-    return { ...measured, state, setup: applied, jsErrors: errors };
+    return { ...measured, state, setup: applied, renderer, jsErrors: errors };
   } finally {
     await page.close();
   }
@@ -315,6 +327,7 @@ try {
       suite: "attribution",
       design: "interleaved (eine M25-Session, 3 Zyklen, rotierende Reihenfolge)",
       viewport: { width: 780, height: 360, dpr: 3 },
+      renderer: inter.renderer,
       seconds: SECONDS,
       runsPerVariant: RUNS,
       summary,
@@ -357,6 +370,7 @@ try {
     }
     result = {
       suite: "after",
+      renderer: runs[0]?.renderer ?? null,
       seconds: SECONDS,
       runsPerConfig: RUNS,
       targetFps: 50,
