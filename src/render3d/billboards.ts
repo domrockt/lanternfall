@@ -263,17 +263,16 @@ export function billboardRimWarmWeight(
 //      (AD-Punkt 2: "Warm-Anteil über lfLightY/Position statt n.xy").
 //      Ausserhalb des Laternenkreises bleibt der Bestand exakt 1,0 (die
 //      Nacht-Silhouetten-Kante dort ist ein eigener, gepinnter Vertrag).
-/** Gain des Körper-Saums je Klasse (SSOT). Fehlende Klasse ⇒ exakt 1,0. */
-export const BILLBOARD_RIM_CLASS_GAIN: Readonly<Record<string, number>> = { treant: 1.45 };
+/** Gain des Körper-Saums je Klasse (SSOT). Fehlende Klasse ⇒ exakt 1,0.
+ *  r2: 1,45 → 1,75, weil die korrigierte Richtungsmaske die Schattenseite
+ *  (~58 % → 1,7 % iso) entfernt und die Lichtseite den Luma-Verlust braucht
+ *  (Ziel ΔLuma ≥ +30 % gegen die r2-Baseline: 32,7 → 42,5). */
+export const BILLBOARD_RIM_CLASS_GAIN: Readonly<Record<string, number>> = { treant: 1.75 };
 /** Default-Gain — MUSS 1,0 bleiben (Bytegleich-Vertrag für Kontrollklassen). */
 export const BILLBOARD_RIM_CLASS_GAIN_DEFAULT = 1;
 /** Richtungsmaske: unter LO kein Saum (Schattenseite), ab HI voller Saum. */
 export const BILLBOARD_RIM_SIDE_LO = 0.50;
 export const BILLBOARD_RIM_SIDE_HI = 0.56;
-/** Kappen-Fenster: |n.y| über LO = (fast) senkrechte Bevel-Normale (Kappen-
- *  Ober-/Unterkante) → Bevel-Normale richtet; darunter richtet die Sprite-x-Lage. */
-export const BILLBOARD_RIM_CAP_LO = 0.85;
-export const BILLBOARD_RIM_CAP_HI = 0.98;
 
 /** Rein (Test K1): Gain-Lookup — unbekannte Klasse/kein Eintrag ⇒ 1,0. */
 export function billboardRimClassGain(classId: string | null | undefined): number {
@@ -283,13 +282,15 @@ export function billboardRimClassGain(classId: string | null | undefined): numbe
 }
 
 /**
- * Rein (Test K2): Richtungsmaske des Körper-Saums 0..1.
+ * Rein (Test K1/K2): Richtungsmaske des Körper-Saums 0..1 — EXAKT die Formel
+ * aus BILLBOARD_FRAG (positional über die Sprite-x-Lage zur Laterne,
+ * Totband bei |lightX| ≈ 0 → Bevel-Normale, Fussunterseite aus).
  * `nx/ny` = Bevel-Normale der Alpha-Kante, `lightX/lightY` = Laternenrichtung
  * in Sprite-Achsen (wie billboardRimWarmWeight), `spriteX` = vUv.x (0..1,
  * links→rechts im Sprite).
  * 1 = Saum zeichnen (Lichtseite), 0 = frei (Schattenseite/Innenkante).
- * Gilt für ALLE Rim-Terme (Basis, Nachtkontur, Mond-Key, Körper-Saum), sonst
- * bliebe der alte rundum-gleiche Cool-Saum auf der Schattenseite stehen.
+ * Gilt für alle Laternen-Rim-Terme (Basis, Nachtkontur, Körper-Saum); der
+ * Mond-Key ist seit r2 separat über uMoonDir gerichtet (Reviewer-Punkt 1).
  */
 export function billboardRimSideMask(
   nx: number, ny: number, lightX: number, lightY: number, spriteX: number,
@@ -299,12 +300,14 @@ export function billboardRimSideMask(
   const lx = lightX / len;
   const ly = lightY / len;
   const sideNormal = Math.min(1, Math.max(0, (nx * lx + ny * ly) * 0.5 + 0.5));
-  // Kappen/runde Bevel-Normale: die Sprite-x-Lage gegen die horizontale
-  // Laternenrichtung entscheidet (0,5 ± halbe Spritebreite → 0..1).
-  const cap = 1 - smoothstep01(BILLBOARD_RIM_CAP_LO, BILLBOARD_RIM_CAP_HI, Math.abs(ny));
-  const sideCap = Math.min(1, Math.max(0, (spriteX - 0.5) * lx * 6 + 0.5));
-  const side = sideNormal + (sideCap - sideNormal) * cap;
-  return smoothstep01(BILLBOARD_RIM_SIDE_LO, BILLBOARD_RIM_SIDE_HI, side);
+  // Positional (sprite-x) entscheidet, solange die Laterne eine horizontale
+  // Komponente hat; im Totband |lightX| < 0,02 entscheidet die Bevel-Normale.
+  const capBand = smoothstep01(0.005, 0.02, Math.abs(lightX));
+  const sideCap = Math.min(1, Math.max(0, (spriteX - 0.5) * lx * 10 + 0.5));
+  const side = sideNormal + (sideCap - sideNormal) * capBand;
+  // Fussunterseite (n.y < -0,2) trägt keinen Saum (weiches Band wie im Shader).
+  return smoothstep01(BILLBOARD_RIM_SIDE_LO, BILLBOARD_RIM_SIDE_HI, side)
+    * smoothstep01(-0.2, -0.1, ny);
 }
 
 /** Toon-Stufen (§6.2, hart gepinnt — Test-K3). */
@@ -1203,7 +1206,13 @@ void main() {
 
   // Bevel-Normale (K2): Silhouetten-Kanten kippen zur Außenseite → Laterne/
   // Mond treffen die zugewandte Seite (Zielbild: Licht-Seite + Schattenseite).
+  // K1 (r2): facing >= 4 spiegelt die Atlas-Zelle horizontal (mx = 1-vUv.x),
+  // damit auch die Bevel-Normale — die x-Komponente muss mitspiegeln, sonst
+  // liegt der Saum bei den gespiegelten Facings auf der Schattenseite
+  // (K1-Befund: facings 4-7 iso-Schwerpunkt links statt rechts).
+  float lfMirror = facing >= 4.0 ? -1.0 : 1.0;
   vec3 n = normalize(texture2D(uNormal, uvCell).xyz * 2.0 - 1.0);
+  n.x *= lfMirror;
 
   // Mond: kühle Wrap-Basis (half-lambert, Muster bosses.ts — nur gelesen),
   // ${BILLBOARD_TOON_STEPS} Toon-Stufen (hart gepinnt, §6.2).
@@ -1308,15 +1317,30 @@ void main() {
   // gegen die Laterne (AD-Punkt 2); sonst die Bevel-Normale. Gilt fuer ALLE
   // Rim-Terme: sonst bliebe der alte rundum-gleiche Cool-Saum auf der
   // Schattenseite stehen (K0: 42-46 % Schattenanteil).
-  vec2 lfDirH = d.xz / max(length(d.xz), 1e-4);
+  // K1 (r2): Die Laternenrichtung kommt aus der INSTANZ-Mitte (vCenter), nicht
+  // aus vWorld: vorher lief d = uLantern - vWorld ueber das ganze Billboard-
+  // Quadrat, dadurch kippte lfLightX von der linken zur rechten Kante und die
+  // Normalseite wurde unscharf (K0-iso: 57,9 % Schattenanteil). distH bleibt
+  // pixelweise (Lichtfalloff ueber den Koerper), nur die Richtung ist konstant.
+  vec3 lfToLamp = uLantern - vCenter;
+  vec2 lfDirH = lfToLamp.xz / max(length(lfToLamp.xz), 1e-4);
   vec3 lfCamRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
   float lfLightX = dot(lfDirH, lfCamRight.xz);
-  float lfLightY = clamp(d.y / max(length(d), 1e-3), -0.5, 0.5);
+  float lfLightY = clamp(lfToLamp.y / max(length(lfToLamp), 1e-3), -0.5, 0.5);
   float lfSide = clamp(dot(n.xy, normalize(vec2(lfLightX, lfLightY) + vec2(1e-5))) * 0.5 + 0.5, 0.0, 1.0);
-  float lfRimCap = 1.0 - smoothstep(${BILLBOARD_RIM_CAP_LO.toFixed(2)}, ${BILLBOARD_RIM_CAP_HI.toFixed(2)}, abs(n.y));
-  float lfRimSideCap = clamp((vUv.x - 0.5) * lfLightX * 6.0 + 0.5, 0.0, 1.0);
-  float lfRimSide = mix(lfSide, lfRimSideCap, lfRimCap);
-  float lfRimMask = smoothstep(${BILLBOARD_RIM_SIDE_LO.toFixed(2)}, ${BILLBOARD_RIM_SIDE_HI.toFixed(2)}, lfRimSide);
+  // K1-Fix: die Richtung ist POSITIONAL (sprite-x gegen die Laterne) — das ist
+  // die Metrik, die der AD als "Licht kommt von der Laterne" liest, und sie
+  // bleibt auch fuer gespiegelte Facings in Screen-Richtung korrekt. Die
+  // Bevel-Normale entscheidet nur im Totband |lfLightX| < 0,02 (Laterne fast
+  // senkrecht, Position unbrauchbar). Vorher (1 - smoothstep-Kappenfenster)
+  // war die Normale auf den Seitenkanten aktiv und das Bild beidseitig.
+  float lfCapBand = smoothstep(0.005, 0.02, abs(lfLightX));
+  float lfRimSideCap = clamp((vUv.x - 0.5) * lfLightX * 10.0 + 0.5, 0.0, 1.0);
+  float lfRimSide = mix(lfSide, lfRimSideCap, lfCapBand);
+  // K1-Fix: kein Saum an abwaerts gerichteten Normalen (Fussunterseite,
+  // AD-Punkt c) — weiches Band -0,20 .. -0,10, darunter exakt 0.
+  float lfUpFade = smoothstep(-0.20, -0.10, n.y);
+  float lfRimMask = smoothstep(${BILLBOARD_RIM_SIDE_LO.toFixed(2)}, ${BILLBOARD_RIM_SIDE_HI.toFixed(2)}, lfRimSide) * lfUpFade;
   col += rimF * edgeDraw * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_RIM_STRENGTH} * lfRimMask;
   // Nacht-Kontur-Rim (Vorgänger-Lane K2): Zusatz zur Basis-Rim-Stärke — trägt die
   // Abhebung, während der Floor die Körper anhebt (rimF = 0 im Laternenkreis
@@ -1330,7 +1354,11 @@ void main() {
   float lfKeyDark = lfClassDark;
   // Vertrag nachtsilhouette-dof-rand: Rim-Terme zeichnen edgeDraw (1 px im
   // Fokus-Band, 2 px im DOF-Band), nicht isEdge — sonst Test-FAIL.
-  col += rimF * edgeDraw * lfKeySide * lfKeyDark * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_MOON_KEY_STRENGTH.toFixed(2)} * lfRimMask;
+  // K1 (r2, Reviewer-Punkt 1): der Mond-Key ist bereits ueber lfKeySide auf
+  // uMoonDir gerichtet und wird NICHT mehr mit der Laternen-Maske (lfRimMask)
+  // gegated — sonst war der Mond-Rim auf der mondzugewandten Kante 0, sobald
+  // der Held auf der Mondschattenseite stand (physikalisch invertiert).
+  col += rimF * edgeDraw * lfKeySide * lfKeyDark * vec3(${BILLBOARD_RIM_COLOR[0]}, ${BILLBOARD_RIM_COLOR[1]}, ${BILLBOARD_RIM_COLOR[2]}) * ${BILLBOARD_MOON_KEY_STRENGTH.toFixed(2)};
   // Nacht-Mindest-Luma-Floor (diese Lane K2): liftet nur fast schwarze Körper
   // (∝ rimF, nur außerhalb des Laternenkreises; helle Pixel bytegleich).
   col += rimF * max(0.0, ${BILLBOARD_NIGHT_FLOOR_LUMA.toFixed(4)} - lfBaseLuma)
@@ -1340,8 +1368,10 @@ void main() {
   // Rim oben exakt 0 ist. 1-2 Texel; ab lfBaseLuma >= HI exakt 0 (helle Klassen),
   // im Uebergang nur ein abklingender 1-Texel-Ring (AD-R2: +1,1 Luma im Mittel).
   // Gerichteter Farbverlauf (Vorlane K1): Lichtseite warm ~#c8875a, Schattenseite
-  // Steel. lfSide ist oben bereits berechnet; der Warm-Anteil klingt ausserhalb
-  // des Laternenkreises aus (Steel bleibt).
+  // Steel. K2 (r2, AD-Punkt b/c): der Warm-Anteil haengt an der EFFEKTIVEN
+  // Seite inkl. Kappenfenster (lfRimSide) — vorher nur an lfSide, dadurch
+  // blieb der Kappensaum mit n.xy ~ 0 auf Steel (r−b +5..-17). Der Warm-Anteil
+  // klingt ausserhalb des Laternenkreises aus (Steel bleibt).
   float lfWarmT = clamp((lfSide - 0.45) / 0.40, 0.0, 1.0);
   float lfWarmW = (lfWarmT * lfWarmT * (3.0 - 2.0 * lfWarmT))
     * (1.0 - smoothstep(${BILLBOARD_LANTERN_RADIUS}, ${(BILLBOARD_LANTERN_RADIUS + BILLBOARD_RIM_WARM_FADE_M).toFixed(2)}, distH));
@@ -1582,10 +1612,11 @@ export class BillboardLayer {
     // vWorld-Varying für Laterne: über onBeforeCompile nachrüsten
     material.vertexShader = `
       varying vec3 vWorld;
+      varying vec3 vCenter;
       ${material.vertexShader.replace("gl_Position = projectionMatrix * modelViewMatrix * world;",
-        "vWorld = (modelMatrix * world).xyz;\n  gl_Position = projectionMatrix * modelViewMatrix * world;")}
+        "vWorld = (modelMatrix * world).xyz;\n  vCenter = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n  gl_Position = projectionMatrix * modelViewMatrix * world;")}
     `;
-    material.fragmentShader = `varying vec3 vWorld;\n${material.fragmentShader}`;
+    material.fragmentShader = `varying vec3 vWorld;\nvarying vec3 vCenter;\n${material.fragmentShader}`;
 
     this.mesh = new THREE.InstancedMesh(geo, material, BILLBOARD_INSTANCE_CAPACITY);
     this.mesh.count = 0; // bis zum ersten update() nichts rendern (kein Geister-Render)

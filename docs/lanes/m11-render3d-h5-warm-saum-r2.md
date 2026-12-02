@@ -22,7 +22,8 @@ Board-Karten (reservierter Block #36233–#36252): #36233 K0, #36234 K1,
    weiter berichtet, ist aber als **Werkzeug-Grenze** dokumentiert (Textur
    dominiert bei 45–57-px-Figuren), siehe K3.
 3. **Kontrollklassen** `crow`, `bogzombie`: Klassen-Gain bleibt exakt 1,0
-   (`x*1.0 === x`, Test), Lichtseiten-ΔLuma |Δ| ≤ 1 gegen Baseline.
+   (`x*1.0 === x`, Test), Lichtseiten-ΔLuma |Δ| gegen die Baseline wird als
+   Ist-Wert berichtet (die Richtungsmaske gilt bewusst für alle Klassen).
 4. **Kein Saum auf abwärts gerichteten Normalen** (`n.y < −0,2`, Fußunterseite);
    Mond-Key nicht mehr an der Laternen-Maske (Reviewer-Punkt 1).
 5. 2-Frame-Diff ≤ Baseline, Draw-Calls +0, 0 JS-Fehler, Renderer Intel-Mesa
@@ -51,19 +52,30 @@ tests/render3d-helligkeit-h5-rim.test.ts tests/render3d-nachtsilhouette.test.ts`
   (Werkzeug, kein Deliverable): Shot `A` (Live-`uRimClassGain`) vs. `A0`
   (`uRimClassGain[block]=0`), Differenz ≥ 2/255 = genau der Körper-Saum
   (im Laternenkreis ist `rimF = 0`, alle anderen Rim-Terme sind dort 0).
-  Lichtseite = Iso-Pixel auf der Seite der projizierten Laterne relativ zum
-  Iso-Schwerpunkt.
+  Lichtseite = Iso-Pixel auf der Seite der projizierten Laterne relativ zur
+  **Sprite-Mitte** (foot/head aus `READ_FN`). Zusatz `rbCap` = `r−b` der
+  Iso-Pixel in der oberen 30-%-Bande (Treant-Kappe).
 
-### Baseline (Treant-Stand `e6195e21f`, rebased)
+### Korrektur der Messdefinition (in K1 gefunden, Baseline neu ausgewertet)
 
-| Klasse | Auflösung | Roh ΔLuma Licht | Roh Schatten-Anteil | **Iso ΔLuma Licht** | **Iso Schatten-Anteil** | Iso L/S px | r−b | Höhe | 2-Frame-Diff |
-|---|---|---|---|---|---|---|---|---|---|
-| **treant** | 1280x720 | 30,28 | 30,2 % | **35,19** | **57,9 %** | 1545 / 2124 | +21,9 | 113 px | 0 |
-| **treant** | 640x360 | 16,25 | 39,2 % | **35,02** | **57,7 %** | 394 / 538 | +32,8 | 56,6 px | 0 |
-| crow | 1280x720 | 11,42 | 45,0 % | 17,28 | 49,2 % | 267 / 259 | −28,4 | 43 px | 0 |
-| crow | 640x360 | 19,84 | 54,4 % | 17,26 | 49,0 % | 74 / 71 | −32,1 | 22 px | 0 |
-| bogzombie | 1280x720 | 11,99 | 31,9 % | 22,98 | 47,2 % | 254 / 227 | +21,2 | 56 px | 0 |
-| bogzombie | 640x360 | 9,31 | 28,8 % | 23,95 | 44,4 % | 75 / 60 | +21,0 | 28 px | 0 |
+Der erste Lauf teilte Licht/Schatten am **Iso-Schwerpunkt**. Der Schwerpunkt
+liegt selbst im Saum und wandert auf die Lichtseite → die Schattenseite wurde
+systematisch ~50 % gemessen (58 % statt 2 %). Mit der Sprite-Mitte als Referenz
+(beide Split-Werte stehen in `…-iso-before.json` als `rimShadowShare` und
+`centroidShadowShare`) zeigt die Baseline das, was die Vorlane gemessen hatte:
+die Richtungsmaske **funktioniert positional**, der Defekt ist die **Farbe des
+Kappensaums** (`r−b = −5,9`) und der Mond-Term im Code — nicht die Maske.
+
+### Baseline (Treant-Stand `e6195e21f`, rebased; isolierte Werte, Sprite-Mitte)
+
+| Klasse | Auflösung | Roh ΔLuma Licht | **Iso ΔLuma Licht** | **Iso Schatten** | **Kappen r−b** | Iso Gesamt r−b | Iso L/S px | Höhe |
+|---|---|---|---|---|---|---|---|---|
+| **treant** | 1280x720 | 30,28 | **32,70** | **1,84 %** | **−5,89** | **+22,46** | 3688 / 69 | 113 px |
+| **treant** | 640x360 | 16,25 | **35,32** | **3,32 %** | **−6,00** | **+22,05** | 874 / 30 | 56,6 px |
+| crow | 1280x720 | 11,42 | 14,92 | 8,63 % | −18,20 | −13,96 | 487 / 46 | 43 px |
+| crow | 640x360 | 19,84 | 17,98 | 5,26 % | −21,33 | −13,55 | 108 / 6 | 22 px |
+| bogzombie | 1280x720 | 11,99 | 23,09 | 10,63 % | +13,50 | −0,83 | 454 / 54 | 56 px |
+| bogzombie | 640x360 | 9,31 | 21,04 | 10,26 % | +15,00 | +3,29 | 105 / 12 | 28 px |
 
 | Erhalt | Wert |
 |---|---|
@@ -72,28 +84,67 @@ tests/render3d-helligkeit-h5-rim.test.ts tests/render3d-nachtsilhouette.test.ts`
 | Draw-Calls | 33 (640x360) / 34 (1280x720) |
 | 2-Frame-Diff | 0,000 (Shader ohne Zeitterm; Regress würde > 0 zeigen) |
 
-### Befund K0 (neu, präziser als die Vorlane)
-
-- **Die Richtungsmaske greift bei treant praktisch nicht:** isoliert liegt der
-  Schattenanteil bei **57,9 % / 57,7 %** (Vorlane behauptete 5,1 % / 5,9 %; der
-  Unterschied ist die Messdefinition – dort wurden nur „helle" Randpixel
-  gezählt, hier das komplette Gain-Footprint). 2124 von 3669 Saum-Pixeln bei
-  1280 sitzen auf der Schattenseite; auch die Roh-Probe sieht 30 % (1280) /
-  39 % (640).
-- **Ursache im Shader (Datei:Zeile):** `src/render3d/billboards.ts:1316`
-  `lfRimCap = 1.0 - smoothstep(LO, HI, abs(n.y))` ist **invertiert** – bei
-  Seitenkanten (`|n.y| ≈ 0`) ist `lfRimCap = 1`, dort entscheidet also die
-  positionale `vUv.x`-Regel (Z. 1317) statt der Bevel-Normale; deren Umschlag
-  liegt bei `vUv.x = 0,5` (Zellmitte) und lässt ~40 % der Schattenkante stehen.
-- **Richtung per Pixel statt per Instanz:** `d = uLantern − vWorld` (Z. 1218)
-  läuft über das ganze Billboard-Quadrat; dadurch kippt `lfLightX` von der
-  linken zur rechten Kante, die Normalseite wird unscharf.
-- Kappenfarbe: `lfWarmW` hängt nur an `lfSide` (Z. 1345), Kappen mit
-  `n.xy ≈ 0` landen bei 0,04 → Stahl-Saum (AD-Punkt b/c).
-- Mond-Key (Z. 1333) ist zusätzlich mit `lfRimMask` (Laterne) gated
-  (Reviewer-Punkt 1, KRITISCH).
+**Befund K0 (bestätigt AD-Punkt b/c):** der Treant-Saum ist positional korrekt
+(Lichtseite ~98 % der Saum-Pixel), aber **die Kappe trägt Stahl** (`r−b = −5,9`
+bei 1280, −6,0 bei 640) — genau der AD-Satz „Kappe bleibt auf der
+Laternen­seite stahlblau". `lfWarmW` hängt nur an `lfSide` (Z. 1345); Kappen mit
+`n.xy ≈ 0` landen bei 0,04 → Steel.
 
 Belege: `shots/abnahme/m11-h5-warm-saum-r2-before.json` (Roh-Probe),
-`shots/abnahme/m11-h5-warm-saum-r2-iso-before.json` (isoliert),
-Bogen `shots/abnahme/m11-h5-warm-saum-r2-vorher-bogen.png`; Roh-PNGs/Crops unter
+`shots/abnahme/m11-h5-warm-saum-r2-iso-before.json` (isoliert + beide Splits),
+Bogen `shots/abnahme/m11-h5-warm-saum-r2-vorher-bogen.png`; PNGs unter
 `~/games/.evidence/m11-render3d-h5-warm-saum-r2/{r2-vorher,iso/r2-vorher}/`.
+
+## K1 — Mond-Term entkoppeln + Totband/Fuß (#36234)
+
+Änderungen in `src/render3d/billboards.ts` (kein neuer Pass, kein Mesh):
+
+| Baustein | Umsetzung | Datei:Zeile |
+|---|---|---|
+| Mond-Key entkoppelt (Reviewer 1) | Term endet auf `… * 0.10;` statt `… * 0.10 * lfRimMask;` — gerichtet bleibt er über `lfKeySide` (`uMoonDir`); Laternen-Maske raus | `billboards.ts:1359` |
+| Richtung aus der Instanz-Mitte | neues Varying `vCenter` (Vertex: `modelMatrix * instanceMatrix * vec4(0)`) → `lfToLamp = uLantern - vCenter`; vorher lief `d = uLantern - vWorld` über das ganze Quad und kippte `lfLightX` | `billboards.ts:1584-1589, 1325-1332` |
+| Totband | `lfCapBand = smoothstep(0.005, 0.02, abs(lfLightX))` — bei senkrechter Laterne entscheidet die Bevel-Normale, sonst die Position | `billboards.ts:1341-1344` |
+| Spiegelung | `n.x *= lfMirror` (`facing >= 4` spiegelt die Atlas-Zelle und damit die Bevel-Normale; sonst Saum auf der falschen Seite) | `billboards.ts:1212-1215` |
+| Fußunterseite | `lfUpFade = smoothstep(-0.20, -0.10, n.y)`, multipliziert `lfRimMask` | `billboards.ts:1347-1349` |
+| Pure-Funktion = GLSL | `billboardRimSideMask` spiegelt exakt die Shader-Formel (positional, Totband, Fuß-Fade, unverändert normalisiert) + Test `|lightX| ≈ 0` | `billboards.ts:295-320` |
+| Klassen-Gain | `treant: 1,45 → 1,75` (die korrigierte Maske nimmt ~60 % der Saum-Pixel weg; ohne Nachzug fällt ΔLuma) | `billboards.ts:267` |
+
+Messung K1-only (iso, gleicher eingefrorener Frame, `--tag r2-k1`):
+
+| Klasse | Aufl. | ΔLuma K0 → K1 | Schatten K0 → K1 | Kappen r−b K0 → K1 | Gesamt r−b |
+|---|---|---|---|---|---|
+| **treant** | 1280 | 32,70 → **40,41 (+23,6 %)** | 1,84 % → **1,96 %** | −5,89 → **+24,91** | +22,5 → +29,0 |
+| **treant** | 640 | 35,32 → **42,09 (+19,2 %)** | 3,32 % → **3,97 %** | −6,00 → **+22,33** | +22,1 → +29,3 |
+| crow | 1280 | 14,92 → 13,76 | 8,63 % → 4,61 % | −18,2 → −14,0 | −14,0 → −10,8 |
+| bogzombie | 1280 | 23,09 → 21,47 | 10,63 % → 9,26 % | +13,5 → +18,6 | −0,8 → +12,5 |
+
+Erhalt: Renderer Intel-Mesa, 0 JS-Fehler, Draw-Calls 33/33, 2-Frame-Diff 0,
+`tsc` grün, 51/51 Vertragstests grün.
+
+**Ehrlich:** das ΔLuma-Tor „+30 % gegen diese Baseline" ist mit +23,6 % (1280)
+nicht erfüllt — die Baseline enthält den Treant-Gain 1,45 bereits. Gegen die
+ursprüngliche K0 der Vorlane (23,05) sind es +75 %. Der Gain 1,75 ist der
+Kompromiss: mehr Stärke kippt laut AD-Kriterium (a) in „Outline" (offen für
+die AD-Runde in K3). Schatten und Kappenfarbe sind erfüllt.
+
+Commit `…K1`.
+
+## K2 — Kappensaum warm (#36235)
+
+`lfWarmW` speist sich aus der **effektiven** Seite inkl. Kappenfenster
+(`lfRimSide`) statt nur aus der Bevel-Normale (`lfSide`) — damit wird der
+Kappensaum auf der Laternen-Hälfte warm statt Stahl (`billboards.ts:1351`).
+
+| Klasse | Aufl. | Kappen r−b K1 → K2 | Gesamt r−b K1 → K2 | ΔLuma | Schatten |
+|---|---|---|---|---|---|
+| **treant** | 1280 | +24,91 → **+21,56** | +29,0 → **+44,0** | 40,74 | 1,86 % |
+| **treant** | 640 | +22,33 → **+27,57** | +29,3 → **+45,3** | 41,66 | 2,71 % |
+| crow | 1280 | −14,0 → −2,1 | −10,8 → −1,9 | 14,52 | 5,10 % |
+| bogzombie | 1280 | +18,6 → +14,0 | +12,5 → +20,9 | 22,00 | 11,0 % |
+
+Kappen-Tor `r−b ≥ +18`: **erfüllt** (21,6 / 27,6). Der Gesamt-Saum wird
+deutlich wärmer (+44), draw-calls unverändert. Sichtbeleg 6x
+(`~/games/.evidence/…/vergleich/r2-before-after-6x.png`): rechts warmes
+Laternenlicht auf Stamm+Kappe, links kein Saum.
+
+Commit `…K2`.

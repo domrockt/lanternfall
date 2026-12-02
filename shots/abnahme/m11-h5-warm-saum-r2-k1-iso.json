@@ -1,0 +1,1350 @@
+{
+  "lane": "m11-render3d-h5-warm-saum-r2",
+  "tag": "r2-k1",
+  "erzeugtAm": "2026-12-02T06:57:53.048Z",
+  "methode": "A vs A0 (uRimClassGain[block]=0), Schwelle 2/255; nur der Koerper-Saum bleibt im Laternenkreis (rimF=0).",
+  "isoMin": 2,
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "jsErrors": [],
+  "resos": {
+    "640x360": {
+      "entry": "http://127.0.0.1:8907/render3d/index.html?sim=bind",
+      "viewport": "640x360",
+      "drawCalls": 33,
+      "klassen": {
+        "treant": {
+          "type": 22,
+          "block": 7,
+          "quadM": 2.514,
+          "perFacing": {
+            "0": {
+              "rimPixels": 82,
+              "rimLight": 69,
+              "rimShadow": 13,
+              "rimShadowShare": 0.159,
+              "dLumaLight": 42.088,
+              "rbLight": 34.812,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 61.708,
+              "centroidShadowShare": 0.561,
+              "centroid": {
+                "x": 33.793,
+                "y": 60.317
+              },
+              "spriteCenter": {
+                "x": 30.79,
+                "y": 56.427
+              },
+              "lanternRel": {
+                "x": 64.098,
+                "y": -6.967
+              },
+              "heightPx": 56.6
+            },
+            "1": {
+              "rimPixels": 81,
+              "rimLight": 80,
+              "rimShadow": 1,
+              "rimShadowShare": 0.012,
+              "dLumaLight": 43.061,
+              "rbLight": 28.575,
+              "rbCap": 23,
+              "capPixels": 6,
+              "lumaLight": 57.196,
+              "centroidShadowShare": 0.679,
+              "centroid": {
+                "x": 36.259,
+                "y": 55.346
+              },
+              "spriteCenter": {
+                "x": 30.79,
+                "y": 56.427
+              },
+              "lanternRel": {
+                "x": 64.098,
+                "y": -6.967
+              },
+              "heightPx": 56.6
+            },
+            "2": {
+              "rimPixels": 131,
+              "rimLight": 130,
+              "rimShadow": 1,
+              "rimShadowShare": 0.008,
+              "dLumaLight": 41.371,
+              "rbLight": 25.885,
+              "rbCap": 2.625,
+              "capPixels": 16,
+              "lumaLight": 59.679,
+              "centroidShadowShare": 0.55,
+              "centroid": {
+                "x": 39.038,
+                "y": 54.725
+              },
+              "spriteCenter": {
+                "x": 30.79,
+                "y": 56.427
+              },
+              "lanternRel": {
+                "x": 64.098,
+                "y": -6.967
+              },
+              "heightPx": 56.6
+            },
+            "3": {
+              "rimPixels": 84,
+              "rimLight": 84,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 41.853,
+              "rbLight": 29.369,
+              "rbCap": 22.333,
+              "capPixels": 6,
+              "lumaLight": 59.177,
+              "centroidShadowShare": 0.643,
+              "centroid": {
+                "x": 36.786,
+                "y": 56.75
+              },
+              "spriteCenter": {
+                "x": 30.79,
+                "y": 56.427
+              },
+              "lanternRel": {
+                "x": 64.098,
+                "y": -6.967
+              },
+              "heightPx": 56.6
+            },
+            "4": {
+              "rimPixels": 131,
+              "rimLight": 130,
+              "rimShadow": 1,
+              "rimShadowShare": 0.008,
+              "dLumaLight": 39.095,
+              "rbLight": 28.038,
+              "rbCap": 2.313,
+              "capPixels": 16,
+              "lumaLight": 61.764,
+              "centroidShadowShare": 0.55,
+              "centroid": {
+                "x": 39.038,
+                "y": 54.725
+              },
+              "spriteCenter": {
+                "x": 30.79,
+                "y": 56.427
+              },
+              "lanternRel": {
+                "x": 64.098,
+                "y": -6.967
+              },
+              "heightPx": 56.6
+            },
+            "5": {
+              "rimPixels": 84,
+              "rimLight": 84,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 41.834,
+              "rbLight": 29.286,
+              "rbCap": 22.333,
+              "capPixels": 6,
+              "lumaLight": 59.17,
+              "centroidShadowShare": 0.643,
+              "centroid": {
+                "x": 36.786,
+                "y": 56.75
+              },
+              "spriteCenter": {
+                "x": 30.79,
+                "y": 56.427
+              },
+              "lanternRel": {
+                "x": 64.098,
+                "y": -6.967
+              },
+              "heightPx": 56.6
+            },
+            "6": {
+              "rimPixels": 82,
+              "rimLight": 69,
+              "rimShadow": 13,
+              "rimShadowShare": 0.159,
+              "dLumaLight": 43.769,
+              "rbLight": 32.812,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 59.302,
+              "centroidShadowShare": 0.561,
+              "centroid": {
+                "x": 33.793,
+                "y": 60.317
+              },
+              "spriteCenter": {
+                "x": 30.79,
+                "y": 56.427
+              },
+              "lanternRel": {
+                "x": 64.098,
+                "y": -6.967
+              },
+              "heightPx": 56.6
+            },
+            "7": {
+              "rimPixels": 81,
+              "rimLight": 80,
+              "rimShadow": 1,
+              "rimShadowShare": 0.012,
+              "dLumaLight": 43.058,
+              "rbLight": 28.488,
+              "rbCap": 23,
+              "capPixels": 6,
+              "lumaLight": 57.197,
+              "centroidShadowShare": 0.679,
+              "centroid": {
+                "x": 36.259,
+                "y": 55.346
+              },
+              "spriteCenter": {
+                "x": 30.79,
+                "y": 56.427
+              },
+              "lanternRel": {
+                "x": 64.098,
+                "y": -6.967
+              },
+              "heightPx": 56.6
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 42.088,
+            "rbLightMedian": 29.286,
+            "rbCapMedian": 22.333,
+            "lumaLightMedian": 59.302,
+            "heightPxMedian": 56.6,
+            "shadowShareTotal": 0.0397,
+            "rimPixelsLight": 726,
+            "rimPixelsShadow": 30
+          }
+        },
+        "crow": {
+          "type": 3,
+          "block": 26,
+          "quadM": 1.018,
+          "perFacing": {
+            "0": {
+              "rimPixels": 8,
+              "rimLight": 8,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 21.241,
+              "rbLight": -2.75,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 59.89,
+              "centroidShadowShare": 0.5,
+              "centroid": {
+                "x": 18.875,
+                "y": 21.125
+              },
+              "spriteCenter": {
+                "x": 12.519,
+                "y": 22.767
+              },
+              "lanternRel": {
+                "x": 62.368,
+                "y": -26.307
+              },
+              "heightPx": 21.72
+            },
+            "1": {
+              "rimPixels": 9,
+              "rimLight": 9,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 22.55,
+              "rbLight": -3.444,
+              "rbCap": -21,
+              "capPixels": 3,
+              "lumaLight": 59.197,
+              "centroidShadowShare": 0.556,
+              "centroid": {
+                "x": 18,
+                "y": 19.333
+              },
+              "spriteCenter": {
+                "x": 12.519,
+                "y": 22.767
+              },
+              "lanternRel": {
+                "x": 62.368,
+                "y": -26.307
+              },
+              "heightPx": 21.72
+            },
+            "2": {
+              "rimPixels": 8,
+              "rimLight": 8,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 21.644,
+              "rbLight": -0.75,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 48.084,
+              "centroidShadowShare": 0.5,
+              "centroid": {
+                "x": 16.25,
+                "y": 22.625
+              },
+              "spriteCenter": {
+                "x": 12.235,
+                "y": 22.583
+              },
+              "lanternRel": {
+                "x": 62.653,
+                "y": -23.123
+              },
+              "heightPx": 21.92
+            },
+            "3": {
+              "rimPixels": 11,
+              "rimLight": 11,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 8.058,
+              "rbLight": -13.636,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 79.725,
+              "centroidShadowShare": 0.545,
+              "centroid": {
+                "x": 18.091,
+                "y": 22.727
+              },
+              "spriteCenter": {
+                "x": 12.519,
+                "y": 22.767
+              },
+              "lanternRel": {
+                "x": 62.368,
+                "y": -26.307
+              },
+              "heightPx": 21.72
+            },
+            "4": {
+              "rimPixels": 11,
+              "rimLight": 10,
+              "rimShadow": 1,
+              "rimShadowShare": 0.091,
+              "dLumaLight": 9.994,
+              "rbLight": -10.1,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 71.486,
+              "centroidShadowShare": 0.545,
+              "centroid": {
+                "x": 17.364,
+                "y": 21.091
+              },
+              "spriteCenter": {
+                "x": 12.519,
+                "y": 22.767
+              },
+              "lanternRel": {
+                "x": 62.368,
+                "y": -26.307
+              },
+              "heightPx": 21.72
+            },
+            "5": {
+              "rimPixels": 11,
+              "rimLight": 11,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 7.449,
+              "rbLight": -13.727,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 79.498,
+              "centroidShadowShare": 0.545,
+              "centroid": {
+                "x": 18.091,
+                "y": 22.727
+              },
+              "spriteCenter": {
+                "x": 12.519,
+                "y": 22.767
+              },
+              "lanternRel": {
+                "x": 62.368,
+                "y": -26.307
+              },
+              "heightPx": 21.72
+            },
+            "6": {
+              "rimPixels": 13,
+              "rimLight": 13,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 7.709,
+              "rbLight": -17.077,
+              "rbCap": 0,
+              "capPixels": 2,
+              "lumaLight": 74.84,
+              "centroidShadowShare": 0.615,
+              "centroid": {
+                "x": 17.846,
+                "y": 17.846
+              },
+              "spriteCenter": {
+                "x": 12.235,
+                "y": 22.583
+              },
+              "lanternRel": {
+                "x": 62.653,
+                "y": -23.123
+              },
+              "heightPx": 21.92
+            },
+            "7": {
+              "rimPixels": 9,
+              "rimLight": 9,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 22.55,
+              "rbLight": -3.444,
+              "rbCap": -21,
+              "capPixels": 3,
+              "lumaLight": 59.197,
+              "centroidShadowShare": 0.556,
+              "centroid": {
+                "x": 18,
+                "y": 19.333
+              },
+              "spriteCenter": {
+                "x": 12.519,
+                "y": 22.767
+              },
+              "lanternRel": {
+                "x": 62.368,
+                "y": -26.307
+              },
+              "heightPx": 21.72
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 21.241,
+            "rbLightMedian": -3.444,
+            "rbCapMedian": -21,
+            "lumaLightMedian": 71.486,
+            "heightPxMedian": 21.72,
+            "shadowShareTotal": 0.0125,
+            "rimPixelsLight": 79,
+            "rimPixelsShadow": 1
+          }
+        },
+        "bogzombie": {
+          "type": 4,
+          "block": 13,
+          "quadM": 1.287,
+          "perFacing": {
+            "0": {
+              "rimPixels": 12,
+              "rimLight": 11,
+              "rimShadow": 1,
+              "rimShadowShare": 0.083,
+              "dLumaLight": 24.007,
+              "rbLight": 16.727,
+              "rbCap": 14,
+              "capPixels": 1,
+              "lumaLight": 51.395,
+              "centroidShadowShare": 0.417,
+              "centroid": {
+                "x": 22.25,
+                "y": 27.083
+              },
+              "spriteCenter": {
+                "x": 15.924,
+                "y": 28.114
+              },
+              "lanternRel": {
+                "x": 62.963,
+                "y": -19.654
+              },
+              "heightPx": 28
+            },
+            "1": {
+              "rimPixels": 15,
+              "rimLight": 15,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 22.467,
+              "rbLight": 13.133,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 50.045,
+              "centroidShadowShare": 0.467,
+              "centroid": {
+                "x": 20.267,
+                "y": 28.6
+              },
+              "spriteCenter": {
+                "x": 15.95,
+                "y": 28.406
+              },
+              "lanternRel": {
+                "x": 62.937,
+                "y": -19.946
+              },
+              "heightPx": 27.97
+            },
+            "2": {
+              "rimPixels": 18,
+              "rimLight": 18,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 24.237,
+              "rbLight": 14.278,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 50.145,
+              "centroidShadowShare": 0.389,
+              "centroid": {
+                "x": 24.167,
+                "y": 29.611
+              },
+              "spriteCenter": {
+                "x": 15.95,
+                "y": 28.406
+              },
+              "lanternRel": {
+                "x": 62.937,
+                "y": -19.946
+              },
+              "heightPx": 27.97
+            },
+            "3": {
+              "rimPixels": 3,
+              "rimLight": 3,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 8.17,
+              "rbLight": 8.667,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 55.659,
+              "centroidShadowShare": 0.667,
+              "centroid": {
+                "x": 21,
+                "y": 34
+              },
+              "spriteCenter": {
+                "x": 15.95,
+                "y": 28.406
+              },
+              "lanternRel": {
+                "x": 62.937,
+                "y": -19.946
+              },
+              "heightPx": 27.97
+            },
+            "4": {
+              "rimPixels": 4,
+              "rimLight": 2,
+              "rimShadow": 2,
+              "rimShadowShare": 0.5,
+              "dLumaLight": 15.28,
+              "rbLight": 10,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 51.06,
+              "centroidShadowShare": 0.5,
+              "centroid": {
+                "x": 19.5,
+                "y": 34.5
+              },
+              "spriteCenter": {
+                "x": 15.924,
+                "y": 28.114
+              },
+              "lanternRel": {
+                "x": 62.963,
+                "y": -19.654
+              },
+              "heightPx": 28
+            },
+            "5": {
+              "rimPixels": 3,
+              "rimLight": 3,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 8.17,
+              "rbLight": 8.667,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 55.659,
+              "centroidShadowShare": 0.667,
+              "centroid": {
+                "x": 21,
+                "y": 34
+              },
+              "spriteCenter": {
+                "x": 15.95,
+                "y": 28.406
+              },
+              "lanternRel": {
+                "x": 62.937,
+                "y": -19.946
+              },
+              "heightPx": 27.97
+            },
+            "6": {
+              "rimPixels": 3,
+              "rimLight": 1,
+              "rimShadow": 2,
+              "rimShadowShare": 0.667,
+              "dLumaLight": 9.076,
+              "rbLight": 5,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 53.639,
+              "centroidShadowShare": 0.667,
+              "centroid": {
+                "x": 18.667,
+                "y": 34
+              },
+              "spriteCenter": {
+                "x": 15.95,
+                "y": 28.406
+              },
+              "lanternRel": {
+                "x": 62.937,
+                "y": -19.946
+              },
+              "heightPx": 27.97
+            },
+            "7": {
+              "rimPixels": 15,
+              "rimLight": 15,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 22.41,
+              "rbLight": 13,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 50.055,
+              "centroidShadowShare": 0.467,
+              "centroid": {
+                "x": 20.267,
+                "y": 28.6
+              },
+              "spriteCenter": {
+                "x": 15.95,
+                "y": 28.406
+              },
+              "lanternRel": {
+                "x": 62.937,
+                "y": -19.946
+              },
+              "heightPx": 27.97
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 22.41,
+            "rbLightMedian": 13,
+            "rbCapMedian": 14,
+            "lumaLightMedian": 51.395,
+            "heightPxMedian": 27.97,
+            "shadowShareTotal": 0.0685,
+            "rimPixelsLight": 68,
+            "rimPixelsShadow": 5
+          }
+        }
+      }
+    },
+    "1280x720": {
+      "entry": "http://127.0.0.1:8907/render3d/index.html?res=host&sim=bind",
+      "viewport": "1280x720",
+      "drawCalls": 34,
+      "klassen": {
+        "treant": {
+          "type": 22,
+          "block": 7,
+          "quadM": 2.514,
+          "perFacing": {
+            "0": {
+              "rimPixels": 316,
+              "rimLight": 295,
+              "rimShadow": 21,
+              "rimShadowShare": 0.066,
+              "dLumaLight": 39.336,
+              "rbLight": 31.281,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 58.29,
+              "centroidShadowShare": 0.56,
+              "centroid": {
+                "x": 69.054,
+                "y": 121.019
+              },
+              "spriteCenter": {
+                "x": 62.174,
+                "y": 114.226
+              },
+              "lanternRel": {
+                "x": 128.228,
+                "y": -13.932
+              },
+              "heightPx": 113.18
+            },
+            "1": {
+              "rimPixels": 341,
+              "rimLight": 339,
+              "rimShadow": 2,
+              "rimShadowShare": 0.006,
+              "dLumaLight": 42.367,
+              "rbLight": 29.029,
+              "rbCap": 25.912,
+              "capPixels": 34,
+              "lumaLight": 56.198,
+              "centroidShadowShare": 0.657,
+              "centroid": {
+                "x": 73.44,
+                "y": 113.982
+              },
+              "spriteCenter": {
+                "x": 62.174,
+                "y": 114.226
+              },
+              "lanternRel": {
+                "x": 128.228,
+                "y": -13.932
+              },
+              "heightPx": 113.18
+            },
+            "2": {
+              "rimPixels": 513,
+              "rimLight": 507,
+              "rimShadow": 6,
+              "rimShadowShare": 0.012,
+              "dLumaLight": 39.42,
+              "rbLight": 25.418,
+              "rbCap": 3.717,
+              "capPixels": 60,
+              "lumaLight": 57.758,
+              "centroidShadowShare": 0.548,
+              "centroid": {
+                "x": 79.105,
+                "y": 113.094
+              },
+              "spriteCenter": {
+                "x": 62.174,
+                "y": 114.226
+              },
+              "lanternRel": {
+                "x": 128.228,
+                "y": -13.932
+              },
+              "heightPx": 113.18
+            },
+            "3": {
+              "rimPixels": 336,
+              "rimLight": 336,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 40.414,
+              "rbLight": 29.47,
+              "rbCap": 24.912,
+              "capPixels": 34,
+              "lumaLight": 57.542,
+              "centroidShadowShare": 0.646,
+              "centroid": {
+                "x": 74.074,
+                "y": 114.69
+              },
+              "spriteCenter": {
+                "x": 62.174,
+                "y": 114.226
+              },
+              "lanternRel": {
+                "x": 128.228,
+                "y": -13.932
+              },
+              "heightPx": 113.18
+            },
+            "4": {
+              "rimPixels": 513,
+              "rimLight": 507,
+              "rimShadow": 6,
+              "rimShadowShare": 0.012,
+              "dLumaLight": 37.439,
+              "rbLight": 27.671,
+              "rbCap": 3.367,
+              "capPixels": 60,
+              "lumaLight": 60.027,
+              "centroidShadowShare": 0.548,
+              "centroid": {
+                "x": 79.105,
+                "y": 113.094
+              },
+              "spriteCenter": {
+                "x": 62.174,
+                "y": 114.226
+              },
+              "lanternRel": {
+                "x": 128.228,
+                "y": -13.932
+              },
+              "heightPx": 113.18
+            },
+            "5": {
+              "rimPixels": 336,
+              "rimLight": 336,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 40.408,
+              "rbLight": 29.42,
+              "rbCap": 24.882,
+              "capPixels": 34,
+              "lumaLight": 57.557,
+              "centroidShadowShare": 0.646,
+              "centroid": {
+                "x": 74.074,
+                "y": 114.69
+              },
+              "spriteCenter": {
+                "x": 62.174,
+                "y": 114.226
+              },
+              "lanternRel": {
+                "x": 128.228,
+                "y": -13.932
+              },
+              "heightPx": 113.18
+            },
+            "6": {
+              "rimPixels": 317,
+              "rimLight": 295,
+              "rimShadow": 22,
+              "rimShadowShare": 0.069,
+              "dLumaLight": 40.811,
+              "rbLight": 28.78,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 55.553,
+              "centroidShadowShare": 0.558,
+              "centroid": {
+                "x": 69.028,
+                "y": 120.968
+              },
+              "spriteCenter": {
+                "x": 62.174,
+                "y": 114.226
+              },
+              "lanternRel": {
+                "x": 128.228,
+                "y": -13.932
+              },
+              "heightPx": 113.18
+            },
+            "7": {
+              "rimPixels": 341,
+              "rimLight": 339,
+              "rimShadow": 2,
+              "rimShadowShare": 0.006,
+              "dLumaLight": 42.365,
+              "rbLight": 28.947,
+              "rbCap": 25.882,
+              "capPixels": 34,
+              "lumaLight": 56.205,
+              "centroidShadowShare": 0.657,
+              "centroid": {
+                "x": 73.44,
+                "y": 113.982
+              },
+              "spriteCenter": {
+                "x": 62.174,
+                "y": 114.226
+              },
+              "lanternRel": {
+                "x": 128.228,
+                "y": -13.932
+              },
+              "heightPx": 113.18
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 40.414,
+            "rbLightMedian": 29.029,
+            "rbCapMedian": 24.912,
+            "lumaLightMedian": 57.557,
+            "heightPxMedian": 113.18,
+            "shadowShareTotal": 0.0196,
+            "rimPixelsLight": 2954,
+            "rimPixelsShadow": 59
+          }
+        },
+        "crow": {
+          "type": 3,
+          "block": 26,
+          "quadM": 1.018,
+          "perFacing": {
+            "0": {
+              "rimPixels": 41,
+              "rimLight": 39,
+              "rimShadow": 2,
+              "rimShadowShare": 0.049,
+              "dLumaLight": 18.77,
+              "rbLight": -9.231,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 55.962,
+              "centroidShadowShare": 0.488,
+              "centroid": {
+                "x": 35.78,
+                "y": 40.927
+              },
+              "spriteCenter": {
+                "x": 24.618,
+                "y": 43.904
+              },
+              "lanternRel": {
+                "x": 124.784,
+                "y": -52.61
+              },
+              "heightPx": 43.43
+            },
+            "1": {
+              "rimPixels": 44,
+              "rimLight": 41,
+              "rimShadow": 3,
+              "rimShadowShare": 0.068,
+              "dLumaLight": 13.793,
+              "rbLight": -10.878,
+              "rbCap": -14.167,
+              "capPixels": 6,
+              "lumaLight": 57.388,
+              "centroidShadowShare": 0.545,
+              "centroid": {
+                "x": 34.205,
+                "y": 38.5
+              },
+              "spriteCenter": {
+                "x": 24.618,
+                "y": 43.904
+              },
+              "lanternRel": {
+                "x": 124.784,
+                "y": -52.61
+              },
+              "heightPx": 43.43
+            },
+            "2": {
+              "rimPixels": 56,
+              "rimLight": 52,
+              "rimShadow": 4,
+              "rimShadowShare": 0.071,
+              "dLumaLight": 21.837,
+              "rbLight": -6.115,
+              "rbCap": -9.222,
+              "capPixels": 9,
+              "lumaLight": 55.434,
+              "centroidShadowShare": 0.536,
+              "centroid": {
+                "x": 33.696,
+                "y": 41.411
+              },
+              "spriteCenter": {
+                "x": 24.051,
+                "y": 44.538
+              },
+              "lanternRel": {
+                "x": 125.351,
+                "y": -46.244
+              },
+              "heightPx": 43.83
+            },
+            "3": {
+              "rimPixels": 38,
+              "rimLight": 38,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 10.267,
+              "rbLight": -15.579,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 76.371,
+              "centroidShadowShare": 0.553,
+              "centroid": {
+                "x": 35.789,
+                "y": 44.158
+              },
+              "spriteCenter": {
+                "x": 24.618,
+                "y": 43.904
+              },
+              "lanternRel": {
+                "x": 124.784,
+                "y": -52.61
+              },
+              "heightPx": 43.43
+            },
+            "4": {
+              "rimPixels": 44,
+              "rimLight": 41,
+              "rimShadow": 3,
+              "rimShadowShare": 0.068,
+              "dLumaLight": 11.569,
+              "rbLight": -7.976,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 62.285,
+              "centroidShadowShare": 0.545,
+              "centroid": {
+                "x": 34.818,
+                "y": 42.136
+              },
+              "spriteCenter": {
+                "x": 24.618,
+                "y": 43.904
+              },
+              "lanternRel": {
+                "x": 124.784,
+                "y": -52.61
+              },
+              "heightPx": 43.43
+            },
+            "5": {
+              "rimPixels": 39,
+              "rimLight": 39,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 10.497,
+              "rbLight": -14.897,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 76.253,
+              "centroidShadowShare": 0.538,
+              "centroid": {
+                "x": 35.846,
+                "y": 44.205
+              },
+              "spriteCenter": {
+                "x": 24.618,
+                "y": 43.904
+              },
+              "lanternRel": {
+                "x": 124.784,
+                "y": -52.61
+              },
+              "heightPx": 43.43
+            },
+            "6": {
+              "rimPixels": 41,
+              "rimLight": 40,
+              "rimShadow": 1,
+              "rimShadowShare": 0.024,
+              "dLumaLight": 8.439,
+              "rbLight": -15.95,
+              "rbCap": -14,
+              "capPixels": 9,
+              "lumaLight": 74.986,
+              "centroidShadowShare": 0.634,
+              "centroid": {
+                "x": 33.39,
+                "y": 37.098
+              },
+              "spriteCenter": {
+                "x": 24.051,
+                "y": 44.538
+              },
+              "lanternRel": {
+                "x": 125.351,
+                "y": -46.244
+              },
+              "heightPx": 43.83
+            },
+            "7": {
+              "rimPixels": 44,
+              "rimLight": 41,
+              "rimShadow": 3,
+              "rimShadowShare": 0.068,
+              "dLumaLight": 13.755,
+              "rbLight": -10.829,
+              "rbCap": -14.167,
+              "capPixels": 6,
+              "lumaLight": 57.259,
+              "centroidShadowShare": 0.545,
+              "centroid": {
+                "x": 34.205,
+                "y": 38.5
+              },
+              "spriteCenter": {
+                "x": 24.618,
+                "y": 43.904
+              },
+              "lanternRel": {
+                "x": 124.784,
+                "y": -52.61
+              },
+              "heightPx": 43.43
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 13.755,
+            "rbLightMedian": -10.829,
+            "rbCapMedian": -14,
+            "lumaLightMedian": 62.285,
+            "heightPxMedian": 43.43,
+            "shadowShareTotal": 0.0461,
+            "rimPixelsLight": 331,
+            "rimPixelsShadow": 16
+          }
+        },
+        "bogzombie": {
+          "type": 4,
+          "block": 13,
+          "quadM": 1.287,
+          "perFacing": {
+            "0": {
+              "rimPixels": 55,
+              "rimLight": 51,
+              "rimShadow": 4,
+              "rimShadowShare": 0.073,
+              "dLumaLight": 22.784,
+              "rbLight": 16.902,
+              "rbCap": 18.6,
+              "capPixels": 5,
+              "lumaLight": 52.31,
+              "centroidShadowShare": 0.309,
+              "centroid": {
+                "x": 44.545,
+                "y": 55.836
+              },
+              "spriteCenter": {
+                "x": 31.433,
+                "y": 56.6
+              },
+              "lanternRel": {
+                "x": 125.968,
+                "y": -39.305
+              },
+              "heightPx": 55.99
+            },
+            "1": {
+              "rimPixels": 73,
+              "rimLight": 73,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 21.627,
+              "rbLight": 12.548,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 48.636,
+              "centroidShadowShare": 0.562,
+              "centroid": {
+                "x": 40.041,
+                "y": 59.959
+              },
+              "spriteCenter": {
+                "x": 31.485,
+                "y": 56.183
+              },
+              "lanternRel": {
+                "x": 125.917,
+                "y": -39.889
+              },
+              "heightPx": 55.94
+            },
+            "2": {
+              "rimPixels": 75,
+              "rimLight": 75,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 21.474,
+              "rbLight": 14.48,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 51.613,
+              "centroidShadowShare": 0.373,
+              "centroid": {
+                "x": 47.787,
+                "y": 57.427
+              },
+              "spriteCenter": {
+                "x": 31.485,
+                "y": 56.183
+              },
+              "lanternRel": {
+                "x": 125.917,
+                "y": -39.889
+              },
+              "heightPx": 55.94
+            },
+            "3": {
+              "rimPixels": 7,
+              "rimLight": 5,
+              "rimShadow": 2,
+              "rimShadowShare": 0.286,
+              "dLumaLight": 10.618,
+              "rbLight": 5.6,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 52.967,
+              "centroidShadowShare": 0.429,
+              "centroid": {
+                "x": 40.857,
+                "y": 69.429
+              },
+              "spriteCenter": {
+                "x": 31.485,
+                "y": 56.183
+              },
+              "lanternRel": {
+                "x": 125.917,
+                "y": -39.889
+              },
+              "heightPx": 55.94
+            },
+            "4": {
+              "rimPixels": 24,
+              "rimLight": 10,
+              "rimShadow": 14,
+              "rimShadowShare": 0.583,
+              "dLumaLight": 11.975,
+              "rbLight": 11,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 54.059,
+              "centroidShadowShare": 0.583,
+              "centroid": {
+                "x": 39.458,
+                "y": 67.792
+              },
+              "spriteCenter": {
+                "x": 31.433,
+                "y": 56.6
+              },
+              "lanternRel": {
+                "x": 125.968,
+                "y": -39.305
+              },
+              "heightPx": 55.99
+            },
+            "5": {
+              "rimPixels": 7,
+              "rimLight": 5,
+              "rimShadow": 2,
+              "rimShadowShare": 0.286,
+              "dLumaLight": 10.475,
+              "rbLight": 5.4,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 53.01,
+              "centroidShadowShare": 0.429,
+              "centroid": {
+                "x": 40.857,
+                "y": 69.429
+              },
+              "spriteCenter": {
+                "x": 31.485,
+                "y": 56.183
+              },
+              "lanternRel": {
+                "x": 125.917,
+                "y": -39.889
+              },
+              "heightPx": 55.94
+            },
+            "6": {
+              "rimPixels": 10,
+              "rimLight": 2,
+              "rimShadow": 8,
+              "rimShadowShare": 0.8,
+              "dLumaLight": 5.466,
+              "rbLight": 10,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 57.205,
+              "centroidShadowShare": 0.8,
+              "centroid": {
+                "x": 36.1,
+                "y": 71.5
+              },
+              "spriteCenter": {
+                "x": 31.485,
+                "y": 56.183
+              },
+              "lanternRel": {
+                "x": 125.917,
+                "y": -39.889
+              },
+              "heightPx": 55.94
+            },
+            "7": {
+              "rimPixels": 73,
+              "rimLight": 73,
+              "rimShadow": 0,
+              "rimShadowShare": 0,
+              "dLumaLight": 21.607,
+              "rbLight": 12.493,
+              "rbCap": null,
+              "capPixels": 0,
+              "lumaLight": 48.624,
+              "centroidShadowShare": 0.562,
+              "centroid": {
+                "x": 40.041,
+                "y": 59.959
+              },
+              "spriteCenter": {
+                "x": 31.485,
+                "y": 56.183
+              },
+              "lanternRel": {
+                "x": 125.917,
+                "y": -39.889
+              },
+              "heightPx": 55.94
+            }
+          },
+          "agg": {
+            "dLumaLightMedian": 21.474,
+            "rbLightMedian": 12.493,
+            "rbCapMedian": 18.6,
+            "lumaLightMedian": 52.967,
+            "heightPxMedian": 55.94,
+            "shadowShareTotal": 0.0926,
+            "rimPixelsLight": 294,
+            "rimPixelsShadow": 30
+          }
+        }
+      }
+    }
+  },
+  "gates": [
+    {
+      "gate": "treant 1280 Schatten-Saum <= 10 %",
+      "ist": 0.0196,
+      "pass": true
+    },
+    {
+      "gate": "treant 640 Schatten-Saum <= 10 %",
+      "ist": 0.0397,
+      "pass": true
+    },
+    {
+      "gate": "renderer Intel-Mesa (kein SwiftShader)",
+      "ist": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "pass": true
+    },
+    {
+      "gate": "0 JS-Fehler",
+      "ist": 0,
+      "pass": true
+    }
+  ]
+}

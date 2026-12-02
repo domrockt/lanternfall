@@ -15,6 +15,7 @@ import {
   BILLBOARD_CLASS_DARK_FACTOR,
   BILLBOARD_DARK_EDGE_STRENGTH,
   BILLBOARD_FRAG,
+  BILLBOARD_MOON_KEY_STRENGTH,
   BILLBOARD_NIGHT_RIM_STRENGTH,
   BILLBOARD_RIM_CLASS_GAIN,
   BILLBOARD_RIM_CLASS_GAIN_DEFAULT,
@@ -66,37 +67,65 @@ describe("K1: Saum-Stärke je Klasse", () => {
 });
 
 describe("K2: Richtermaske (nur Lichtseite, Kappen, alle Rim-Terme)", () => {
-  it("Lichtseite voll, Schattenseite frei", () => {
+  it("Lichtseite liegt auf der Laternen-Seite (positional, Seitenkante)", () => {
+    // Laterne rechts: rechte Sprite-Haelfte traegt Saum, linke nicht.
     expect(billboardRimSideMask(1, 0, 1, 0, 0.9)).toBeCloseTo(1, 6);
     expect(billboardRimSideMask(-1, 0, 1, 0, 0.1)).toBe(0);
+    // gespiegeltes Facing (Normale zeigt nach innen): Position entscheidet.
+    expect(billboardRimSideMask(-1, 0, 1, 0, 0.9)).toBeCloseTo(1, 6);
+    expect(billboardRimSideMask(1, 0, 1, 0, 0.1)).toBe(0);
   });
 
-  it("Kappen/runde Normale richten ueber die Sprite-x-Lage", () => {
-    // |n.y| < 0,75 (hier 0,1) → Sprite-x entscheidet, Laterne rechts.
-    expect(billboardRimSideMask(0, 0.1, 1, 0, 0.95)).toBeCloseTo(1, 6);
-    expect(billboardRimSideMask(0, 0.1, 1, 0, 0.05)).toBe(0);
+  it("Kappen/waagerechte Kanten (|n.y| > 0,95) richten ueber die Sprite-x-Lage", () => {
+    // Oberkante (ny=1), Laterne schraeg unten rechts (lightX>0, lightY<0):
+    // die Bevel-Normale zeigt nach oben, die Position entscheidet.
+    expect(billboardRimSideMask(0, 1, 1, -0.5, 0.95)).toBeCloseTo(1, 6);
+    expect(billboardRimSideMask(0, 1, 1, -0.5, 0.05)).toBe(0);
     // Laterne links → gespiegelt.
-    expect(billboardRimSideMask(0, 0.1, -1, 0, 0.05)).toBeCloseTo(1, 6);
-    expect(billboardRimSideMask(0, 0.1, -1, 0, 0.95)).toBe(0);
+    expect(billboardRimSideMask(0, 1, -1, -0.5, 0.05)).toBeCloseTo(1, 6);
+    expect(billboardRimSideMask(0, 1, -1, -0.5, 0.95)).toBe(0);
   });
 
-  it("Kappen-Kante (|n.y| > 0,95) folgt der Normale", () => {
-    // Unterkante (ny=-1) bei Laterne unten (lightY=-0.5) → Lichtseite.
-    expect(billboardRimSideMask(0, -1, 0, -0.5, 0.9)).toBeCloseTo(1, 6);
-    // Oberkante derselben Laterne → Schattenseite.
-    expect(billboardRimSideMask(0, 1, 0, -0.5, 0.5)).toBe(0);
+  it("Totband |lightX| ~ 0 faellt auf die Bevel-Normale zurueck", () => {
+    // Laterne fast senkrecht unter der Kappe: die Sprite-x-Lage darf nicht
+    // entscheiden (vorher lieferte spriteX=0.9 faelschlich Saum=1).
+    expect(billboardRimSideMask(0, 1, 0, -0.5, 0.9)).toBe(0);
+    expect(billboardRimSideMask(0, 1, 0.002, -0.5, 0.9)).toBe(0);
+    // Seitliche Kante mit derselben senkrechten Laterne: Normale entscheidet.
+    expect(billboardRimSideMask(0, -1, 0, -0.5, 0.9)).toBe(0);
+  });
+
+  it("Fussunterseite (n.y < -0,2) traegt keinen Saum", () => {
+    expect(billboardRimSideMask(0, -1, 1, 0, 0.5)).toBe(0);
+    expect(billboardRimSideMask(0, -0.5, 0, -1, 0.5)).toBe(0);
+    // knapp darueber greift der Fuss-Fade nicht mehr (Maske > 0)
+    expect(billboardRimSideMask(0, -0.05, 0, -1, 0.5)).toBeGreaterThan(0.3);
   });
 
   it("ohne Lichtrichtung kein neuer Schatten (Bestand)", () => {
     expect(billboardRimSideMask(-1, 0, 0, 0, 0.1)).toBe(1);
   });
 
-  it("alle vier Rim-Terme haengen an der Maske", () => {
+  it("Laternen-Rim-Terme haengen an der Maske, der Mond-Key NICHT (Reviewer 1)", () => {
     expect(BILLBOARD_FRAG).toContain("lfRimMask");
     expect(BILLBOARD_FRAG).toContain("lfRimSideCap");
-    // Basis-, Nachtkontur- und Mond-Key-Rim: gleiche gepinnte Zeile + Maske.
+    // Basis-, Nachtkontur- und Koerper-Saum: gleiche gepinnte Zeile + Maske.
     expect(BILLBOARD_FRAG).toContain(`* ${BILLBOARD_RIM_STRENGTH} * lfRimMask;`);
     expect(BILLBOARD_FRAG).toContain(`* ${BILLBOARD_NIGHT_RIM_STRENGTH} * lfRimMask;`);
     expect(BILLBOARD_FRAG).toContain("* lfRimGain * lfRimMask;");
+    // Mond-Key: ueber lfKeySide (uMoonDir) gerichtet, ohne Laternen-Maske.
+    expect(BILLBOARD_FRAG).toContain("lfKeySide");
+    expect(BILLBOARD_FRAG).toContain(
+      `* ${BILLBOARD_MOON_KEY_STRENGTH.toFixed(2)};\n`,
+    );
+    expect(BILLBOARD_FRAG).not.toContain(
+      `* ${BILLBOARD_MOON_KEY_STRENGTH.toFixed(2)} * lfRimMask;`,
+    );
+    // Fussunterseite + Totband stehen als Shader-Bausteine da.
+    expect(BILLBOARD_FRAG).toContain("lfUpFade");
+    expect(BILLBOARD_FRAG).toContain("lfCapBand");
+    // Gespiegelte Facings (>= 4): Bevel-Normale x mitspiegeln, sonst Saum
+    // auf der falschen Seite (K1-Befund facings 4-7).
+    expect(BILLBOARD_FRAG).toContain("n.x *= lfMirror;");
   });
 });
