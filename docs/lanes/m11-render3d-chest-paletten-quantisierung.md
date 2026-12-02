@@ -153,6 +153,12 @@ Die Truhe ist ein Instanz-Mesh mit ≤ 4 Instanzen und deckt < 1 % der
 Bildflaeche; der Shader tauscht 1 Textursample + 3 Multiplikationen gegen
 32 Lookups auf 32×1-Texturen je Truhen-Pixel. Kein neuer Draw-Call.
 
+**0 JS-Fehler:** die `errors`-Liste des `after`-Probe-Laufs enthaelt
+ausschliesslich die 8 `stats:`-Ausnahmen der Crop-Mapping-Defekte — keine
+`pageerror`-, keine `console.error`-Eintraege (die Probe trennt beide Listen
+nicht, der Text der Eintraege ist eindeutig). Renderer im Lauf:
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+
 ## K3 — Test
 
 `tests/m11-chest-paletten-quantisierung.test.ts` (8 Tests, ohne GPU):

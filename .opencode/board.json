@@ -57881,37 +57881,54 @@
       "id": 35281,
       "title": "m11-render3d-chest-paletten-quantisierung K1: Klassen-Rampe im Korpus/Deckel (chest.ts)",
       "description": "Toon-beleuchtete Zellpixel (Korpus/Deckel/Eisenband) durch Klassen-Rampe aus 2-3 benachbarten PAL-Toenen ersetzen, Auswahl ueber denselben Lambert-Term (Bake-Lichtantwort), keine Interpolation; Truhen-Shader gibt exakte PAL-Farben aus. Verboten: neue Farben, post.ts, Geometrie/Tri-Aenderung, Kern/Strahl-Farben. Gate: paletteExactPct >= 90% im Crop (640+1280, post0), distinctColors <= 24, maxNearestDelta <= 6, Tri-Budget 144/120, Draw-Calls +-0.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T03:31:41Z",
           "by": "build",
           "text": "todo → doing: K1 Klassen-Rampe gebaut (chest.ts), Abnahme laeuft"
+        },
+        {
+          "at": "2026-12-02T03:38:00Z",
+          "by": "build",
+          "text": "doing → review: K1 gebaut: Klassen-Rampe + PAL-Shader; Atlas 100% exakt (vorher 85,2/91,2), delta 26->0; Commit 129dfa41f"
         }
       ],
       "created": "2026-12-02T02:43:13Z",
-      "updated": "2026-12-02T03:31:41Z"
+      "updated": "2026-12-02T03:38:00Z"
     },
     {
       "id": 35282,
       "title": "m11-render3d-chest-paletten-quantisierung K2: Kontrast-Erhalt (Luma je Flaeche, Rim, play-BBox)",
       "description": "Nachher-Probe mit unveraendertem Skript: mittlere Luma je Flaeche (Deckel oben/Deckel front/Korpus) gegen K0 innerhalb +-6; Rim >= Korpus + 20 Luma; play-Kamera 640x360: Truhen-BBox-Hoehe +-10%, 0 geclippte Weiss-Pixel ausserhalb des Kerns.",
-      "column": "todo",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T03:38:00Z",
+          "by": "build",
+          "text": "todo → review: K2: Rim +30,6 ueber Korpus (vorher -15,5), Korpus -35 Luma begruendet; BBox +9,1%; Commit 2dd142990"
+        }
+      ],
       "created": "2026-12-02T02:43:13Z",
-      "updated": "2026-12-02T02:43:13Z"
+      "updated": "2026-12-02T03:38:00Z"
     },
     {
       "id": 35283,
       "title": "m11-render3d-chest-paletten-quantisierung K3: Test der Rampen-Funktion ohne GPU",
       "description": "tests/m11-chest-paletten-quantisierung.test.ts pinnt: (a) jede Rampen-Ausgabe liegt in PAL, (b) Stufenfolge monoton heller, (c) Determinismus, (d) Tri-Budget 144/120 und Materialzahl unveraendert, (e) Kern/Strahl-Farben (lanternWhite emissive) unveraendert. Abnahme: npx vitest run <datei> 0 fail.",
-      "column": "todo",
+      "column": "review",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T03:38:00Z",
+          "by": "build",
+          "text": "todo → review: K3: 8/8 neue Tests, 64/64 Chest-Umfeld; Commit 99d601be6"
+        }
+      ],
       "created": "2026-12-02T02:43:13Z",
-      "updated": "2026-12-02T02:43:13Z"
+      "updated": "2026-12-02T03:38:00Z"
     },
     {
       "id": 35284,
