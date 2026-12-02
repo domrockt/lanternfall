@@ -164,8 +164,9 @@ Stall (16-ms-Frames); 640- und 1280-Zeilen stammen aus je einem Lauf.
 `0.0`, der Blitz-Branch wird nicht betreten → Fragment-Ergebnis bitgleich
 zum alten Shader; im Test zusätzlich elementweise bitgleich zu einem
 Kontroll-Layer mit `hitFlashFrames: 0` (Pos/Col/Meta/Sprite/Flash).
-Die F3-Spalte oben zeigt den Rückfall auf die Basis (+0,1…+0,4 Crop-Rest =
-noch laufender Decal-Zerfall, kein Blitz).
+Die F3-Spalte oben zeigt den Rückfall auf die Basis (+0,2…+1,7 Crop-Rest =
+noch laufender Decal-Zerfall bei 0,12 s TTL, kein Blitz — der additive Anteil
+ist exakt 0).
 
 **Gate 3 (Draw-Calls +0, Texturen +0, fpsMin-Delta ≥ −1):** A/B mit
 `scripts/m11-vfx-bind-probe.mjs` auf **demselben** Basis-Commit
@@ -186,7 +187,7 @@ Belege: `~/games/.evidence/m11-render3d-vfx-trefferblitz/drawcalls/`.
 identische HIT-Tick-Liste (>100 Treffer) und identischer Sim-Endstand.
 
 **Gate 5 (Tests):** `npx tsc --noEmit` rc=0, `npm run build` rc=0,
-`npx vitest run` 578 Dateien / 6268 Tests grün (0 fail, 1 skip).
+`npx vitest run` 578 Dateien / 6269 Tests grün (0 fail, 1 skip).
 
 **Kontaktbogen:** `shots/abnahme/m11-vfx-trefferblitz-vergleich.png`
 (4x-Nearest-Crops, 6 Spalten = 6 Basiswaffen; Zeilen VORHER / NACHHER /
