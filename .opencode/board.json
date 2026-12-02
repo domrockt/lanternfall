@@ -57938,11 +57938,17 @@
       "id": 35323,
       "title": "m11-look-toon-lichtbaender-rest K3: AD-Abnahme >= 4/5 oder blocked mit Hebelliste",
       "description": "Abnahme: art-director-Urteil gegen Lookdev Stufe 2 (~/games/.lookdev/shots/lookdev-stage2.png) mit Note x/5 und Beleg; bei >=4 .lane-done, bei <4 kein .lane-done + Karte blocked + exakter naechster Hebel Datei:Zeile + teamchat-Post an argus.",
-      "column": "todo",
+      "column": "done",
       "assignee": "art-director",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T03:48:53Z",
+          "by": "build",
+          "text": "todo → done: lane #35113, Merge a260827fd; AD-PASS 4/5 in docs/lanes/m11-look-toon-lichtbaender-rest.md, tsc rc=0, 23/23 + 586/586 Tests grün"
+        }
+      ],
       "created": "2026-12-02T02:06:32Z",
-      "updated": "2026-12-02T02:06:32Z"
+      "updated": "2026-12-02T03:48:53Z"
     },
     {
       "id": 35364,
