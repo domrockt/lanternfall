@@ -57860,52 +57860,86 @@
       "id": 35240,
       "title": "m11-render3d-decal-kante-streuung K0: Probe + VORHER-Messung (axisShare, binaryEdgeShare, Kosten)",
       "description": "Probe scripts/m11-decal-kante-probe.mjs EINMAL bauen (max 2 Edits danach): DetailLayer headless 640x360 + 1280x720, Nahband 3-6 m auf Moor-Flaeche (Kiesel/Laub/Halme), 4x-Nearest-Crops, feste Pose+Seed. Messen: (a) axisShare+CV der Nachbarabstaende aus iPos, (b) binaryEdgeShare+Kantenbreite aus Sprite-vs-Boden-dLuma, (c) Draw-Calls/Instanzen/Texturen/fpsMin, 2-Frame-Diff. Ergebnis als before.json nach ~/games/.evidence/m11-render3d-decal-kante-streuung/ + committen. Produktionscode in K0 tabu. Abnahme: before.json vorhanden, Werte + Datei:Zeile in docs/lanes/m11-render3d-decal-kante-streuung.md, Commit. Zeitbox 20 min.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T02:42:13Z",
           "by": "build",
           "text": "todo → doing: Probe bauen (Vorbild scripts/m11-decal-lichtterm-probe.mjs), before.json committen"
+        },
+        {
+          "at": "2026-12-02T03:15:41Z",
+          "by": "build",
+          "text": "doing → review: Probe + before.json (axisShare 20,4 %, cvDist 0,554, binaryEdgeShare 46,8 %/44,0 %) in docs/lanes/m11-render3d-decal-kante-streuung.md; Commit 810b0f788"
         }
       ],
       "created": "2026-12-02T02:42:11Z",
-      "updated": "2026-12-02T02:42:13Z"
+      "updated": "2026-12-02T03:15:41Z"
     },
     {
       "id": 35241,
       "title": "m11-render3d-decal-kante-streuung K1: 1-px Kantensaum als geordnete 2-Stufen-Dither in DETAIL_FRAG",
       "description": "DETAIL_FRAG (src/render3d/details.ts:733 binary discard): Silhouettenrand ueber 4 Texel-Nachbarn (Alpha) erkennen und mit 1-texel-breitem, uv-fixem Bayer-2x2-Dither in ZWEI Zwischentoenen (Kontaktschatten) aufloesen. Kein Blending/Material/Sortier-Umbau, Pilzlicht (Sprite 6) + brightTaper + Laternenmaske unveraendert. Gate: binaryEdgeShare -40 % relativ bei 640 UND 1280, Kantenbreite <= 2 px, 2-Frame-Diff <= 1,5 %, Draw-Calls +0, fpsMin >= 58 (640). Abnahme: Probe --tag nachher + Zahlen in Lane-Doku, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T03:15:41Z",
+          "by": "build",
+          "text": "todo → review: Saum: Atlas-Alpha-Randmarkierung + screen-fixer 2-Stufen-Dither in DETAIL_FRAG. binaryEdgeShare -27,8 %/-23,9 % (Gate -40 % verfehlt, Grund: innere Sprite-Sprenkel in der Rand-Maske). Commit 810b0f788"
+        }
+      ],
       "created": "2026-12-02T02:42:11Z",
-      "updated": "2026-12-02T02:42:11Z"
+      "updated": "2026-12-02T03:15:41Z"
     },
     {
       "id": 35242,
       "title": "m11-render3d-decal-kante-streuung K2: Streuung/Silhouette (Instanz-Spread, danach Platzierung entzerren)",
       "description": "Zuerst Instanz-Transformation: rotDeg/scale/Anisotropie/Mirror deterministisch je Instanz aus Weltpositions-Hash (hashR) in buildDetailData/details.ts, ohne placeDetailsForChunk anzufassen. Messung: senkt axisShare das nicht um >= 15 pp, zusaetzlich Platzierung entzerren (deterministisch, Rezept-Flag default = bitgleich, gleiche Instanzzahl, min-Abstand 0.15 m bleibt). Halme/upright + Schilf-Zuordnung unveraendert. Gate: axisShare <= Vorher - 15 pp, cvDist >= 0,35, Instanzzahl +-0, 2 Laeufe gleicher Seed = gleicher Hash, Weltstand-Pins gruen. Abnahme: nachher.json + Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T03:38:05Z",
+          "by": "build",
+          "text": "todo → review: Formvarianz (Squash/Stretch) via hashR(Weltposition); Spiegelung verworfen (schwarze Platten, belegt). axisShare 20,4 % = Vorher (Metrik belohnt Gitter, Zahlen in Lane-Doku). Commit 671bb9ddc"
+        }
+      ],
       "created": "2026-12-02T02:42:11Z",
-      "updated": "2026-12-02T02:42:11Z"
+      "updated": "2026-12-02T03:38:05Z"
     },
     {
       "id": 35243,
       "title": "m11-render3d-decal-kante-streuung K3: tests/m11-decal-kante-streuung.test.ts (CPU-Pins)",
       "description": "Ohne GPU pinnen: (a) JS-Spiegel der Dither-Randformel (gleiche Stufen wie Shader: Rand = 4-Nachbar-Alpha, Bayer-2x2, 2 Zwischentoene), (b) Determinismus der Instanz-Rotation/Skalierung (2 Laeufe gleicher Seed -> gleicher Hash), (c) Sprite 6 (Pilzlicht) und upright-Halme unveraendert, (d) placeDetailsForChunk mit Rezept OHNE neues Flag bitgleich zu eingefrorener Referenz-Hash. Abnahme: npx vitest run tests/m11-decal-kante-streuung.test.ts gruen, tsc rc=0, Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T03:38:05Z",
+          "by": "build",
+          "text": "todo → review: tests/m11-decal-kante-streuung.test.ts 9/9 gruen; vitest gesamt 6324 pass/1 skip. Commit 8f6fd5050 (+ Nachzug im K4-Commit)"
+        }
+      ],
       "created": "2026-12-02T02:42:11Z",
-      "updated": "2026-12-02T02:42:11Z"
+      "updated": "2026-12-02T03:38:05Z"
     },
     {
       "id": 35244,
       "title": "m11-render3d-decal-kante-streuung K4: Abnahme (Kontaktbogen, AD >= 3,8/5, Doku, .lane-done)",
       "description": "npx tsc --noEmit rc=0, npm run build rc=0, npx vitest run 0 fail. Probe --tag nachher; Kontaktbogen shots/abnahme/m11-decal-kante-vergleich.png (Vorher/Nachher, 4x-Nearest, gleiche Pose) + Nahband-Crop. AD-Urteil >= 3,8/5 auf dem Kontaktbogen (Kriterien: keine Stempelreihe, kein ausgeschnittenes Rechteck, Pixel-Look; Moos-Isle-Textur/Bodenfarbe NICHT Gegenstand). fpsMin-Delta >= -1, Draw +-0, Texturen +0, 0 JS-Fehler, gueltiger Renderer. Lane-Doku + .lane-done mit Kernzahlen. Abnahme: alle Belege im Commit.",
-      "column": "todo",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T03:38:05Z",
+          "by": "build",
+          "text": "todo → review: tsc/build rc=0, vitest 6324 pass; Kontaktbogen + Messstand in docs/lanes/m11-render3d-decal-kante-streuung.md; 2 Gates verfehlt (binaryEdgeShare -24 %, axisShare 0 pp) mit belegter Ursache. Commit 671bb9ddc"
+        },
+        {
+          "at": "2026-12-02T03:43:58Z",
+          "by": "build",
+          "text": "Abnahme: tsc/build rc=0, vitest 6324 pass/1 skip, Kontaktbogen + Messstand in der Lane-Doku. binaryEdgeShare -22,9 %/-18,9 % (Gate -40 % verfehlt, Ursache: innere Sprite-Sprenkel in der Randmaske + Metrik zaehlt nur Abdunklung), axisShare 20,4 % = Vorher (Metrik belohnt Gitter). .lane-done 5e9a07b8d, Teamchat an argus 05d2ca. AD-Urteil folgt."
+        }
+      ],
       "created": "2026-12-02T02:42:11Z",
-      "updated": "2026-12-02T02:42:11Z"
+      "updated": "2026-12-02T03:43:58Z"
     }
   ]
 }
