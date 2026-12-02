@@ -1,7 +1,10 @@
 # m11-render3d-laternenpool-kontur — Pool-Kante enttreppen
 
-**Status: fertig, alle Gates gruen** (Versuch 2, 02.12. 10:0xZ): K0–K3 done
-(#36574–#36577), `.lane-done` im Worktree. Unabhaengige Nachpruefung in Versuch 2:
+**Status: fertig, alle Gates gruen** (Versuch 3 nachgeprueft, 02.12. 10:0xZ): K0–K3
+done (#36574–#36577), `.lane-done` jetzt als getrackte Datei committet (Versuch 2
+hatte sie per `.git/info/exclude` untracked gelassen — nach dem Worktree-Reset war
+das Scheduler-Signal weg, daher Versuch 3).
+Unabhaengige Nachpruefung in Versuch 2:
 Gate-Zahlen aus den Roh-Summaries neu gelesen (median 1/1, share_ge4 2,8→1,1 bzw.
 7,3→0,8, warm 11,2/6,8/10,7/6,4, calls 33,5→33,5, errors [] in 4/4, rendererValid),
 37/37 Tests gruen, `npx tsc --noEmit` rc=0, `npm run build` rc=0, Abnahme-Bilder
@@ -101,10 +104,29 @@ deterministischer Frame) und `shots/abnahme/m11-laternenpool-kontur-640.png`
 
 ## Tests
 
-`tests/m11-laternenpool-kontur.test.ts` (13 Tests): GLSL trägt den Dither
+`tests/m11-laternenpool-kontur.test.ts` (8 `it`-Blöcke, 4 Gruppen; korrigiert in
+Versuch 3 — die frühere Angabe „13 Tests" zählte Assertions mit): GLSL trägt den Dither
 (weltgekoppelt, kein Zeitterm), Bayer 4x4 ist eine Permutation 0…15 (kein Bias),
 Amplitude ≤ 0,15 m und zellweise wirksam, deterministisch; Ringe/Radius/Gain
 unverändert. Fremd-Verträge (toon-Lichtbänder, Band-Warp) unberührt grün.
+
+## Nachpruefung Versuch 3 (02.12., unabhaengig)
+
+Zahlen direkt aus den Roh-Summaries `~/games/.evidence/m11-render3d-laternenpool-kontur/*-summary.json`
+neu gelesen (nicht aus dieser Doku uebernommen):
+
+| Pfad | median_px | p90_px | share_ge4_pct vorher→nachher | value_steps | warm_pct | calls | JS-Fehler |
+|---|---|---|---|---|---|---|---|
+| 1280 mock (`?mock=1`) | 1 | 2→3 | 2,8 → 1,1 | 6 | 11,2 | 33,5 | 0 |
+| 1280 default (`?sim=bind`) | 1 | 3→3 | 4,7 → 1,6 | 5 | 6,7→6,8 | 33,5 | 0 |
+| 640 mock | 1 | 2→2 | 2,5 → 1,5 | 6 | 10,9→10,7 | 33,5 | 0 |
+| 640 default | 1 | 3→2 | 7,3 → 0,8 | 5 | 6,8→6,4 | 33,5 | 0 |
+
+Renderer in allen Laeufen `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`
+(kein SwiftShader), `rendererValid: true`. `npx vitest run tests/m11-laternenpool-kontur.test.ts`
+= 8/8 Tests gruen, `npx tsc --noEmit` rc=0, `npm run build` rc=0 (Versuch 3 erneut gelaufen).
+Abnahme-Bilder `shots/abnahme/m11-laternenpool-kontur-kante-1280.png` und
+`…-640.png` sind getrackt und wurden in Versuch 2 gesichtet (AD 4,2/5).
 
 ## Offene Punkte
 

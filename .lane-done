@@ -1,0 +1,10 @@
+m11-render3d-laternenpool-kontur — fertig (Versuch 3, Gates unabhaengig nachgeprueft)
+Karten #36574-#36577 alle done (K0 Baseline, K1 Dither in lights.ts, K2 Nachmessung, K3 Doku+AD).
+Hebel: Bayer-4x4-Kanten-Dither am Pool-Band, src/render3d/lights.ts:921-922 (Konstanten),
+956-966 (GLSL lfToonBayer4), 984-989 (Kanten-Offset, Quelle nur world.xz, kein Zeitterm).
+Stufen: median 1 px (1280+640, Gate <=2); share_ge4 2,8->1,1 % / 4,7->1,6 % (1280), 2,5->1,5 % / 7,3->0,8 % (640).
+Look erhalten: value_steps 5-6 (Gate >=3), warm_pct 6,4-11,2 (Korridor 4-12), Draw-Calls 33,5 +0.
+Technik: 0 JS-Fehler, Renderer ANGLE (Intel Mesa RPL-S) kein SwiftShader, Tests 8/8, tsc rc=0, build rc=0.
+AD-Abnahme PASS 4,2/5 (Gate 4,0). Doku: docs/lanes/m11-render3d-laternenpool-kontur.md.
+Offene Punkte (Kann, keine Blocker): 2:1-Alternation im Aussensaum, Spray-Pixel rechts bei 640,
+materials.ts-Props-Band als eigene Karte. Belege: ~/games/.evidence/m11-render3d-laternenpool-kontur/.
