@@ -259,13 +259,29 @@ describe("Distanz-Cull: Rim-Zwilling über Prototyp-Hook (K3 Pin 5)", () => {
       {} as THREE.WebGLRenderer, {} as THREE.Scene, cam,
       prop.geometry, prop.material as THREE.Material, new THREE.Group(),
     );
-    expect(prop.count).toBe(3);
+    // Vertragsänderung 2026-12-02 (Lane m11-render3d-propsgltf-distanz-lod K1):
+    // der Hook registriert Produktions-Meshes MIT Quoten-LOD — jenseits 30 m
+    // dünnt der Hash deterministisch aus (Vorher-Vertrag „alle ≤ 90 m gezeichnet"
+    // gesetzt von m11-render3d-props-distanz-cull K3, neues Soll: Nahband ≤ 8 m
+    // bitgleich, 30 m+ Instanzquote). Gepinnt wird hier der ZWILLINGS-Sync, nicht
+    // eine feste Restzahl: Rim-Count == Prop-Count.
+    expect(prop.count).toBeLessThan(3); // i=0/i=1 > FAR, i=2..4 im 60–90-m-Band
+    expect(prop.count).toBeGreaterThan(0);
     // Rim-Zwilling zeichnet danach: Hook erkennt das geteilte Attribut.
     rim.onBeforeRender(
       {} as THREE.WebGLRenderer, {} as THREE.Scene, cam,
       rim.geometry, rimMat, new THREE.Group(),
     );
-    expect(rim.count).toBe(3);
+    expect(rim.count).toBe(prop.count);
+    // Nahband-Garantie bleibt: Kamera mitten im Feld (≤ 30 m) → alle 5 aktiv.
+    cam.position.set(20, 0, 0);
+    cam.updateMatrixWorld();
+    prop.onBeforeRender(
+      {} as THREE.WebGLRenderer, {} as THREE.Scene, cam,
+      prop.geometry, prop.material as THREE.Material, new THREE.Group(),
+    );
+    expect(prop.count).toBe(5);
+    expect(rim.count).toBe(5);
   });
 
   it("fremde InstancedMeshes (ohne Prop-Material-Gate) werden nie registriert", () => {
