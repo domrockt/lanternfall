@@ -60760,11 +60760,17 @@
       "id": 36962,
       "title": "m11-assets-moor-queen-bruecke K2: boss.json auf forge, bridge.json als Fallback",
       "description": "lane #36300 — public/v2/bosses/moor_queen/boss.json: source forge, cellPx 128, cols/rows 8, framesPerDir 8, hasNormal/hasEmissive true, job 20261130-115630-moor-queen-85e3, worldHeightM 2.5. bridge.json bleibt als Fallback-Datei (v1-sprite, B1). Abnahme: tests/bosses-v2-integrate + boss-bridge + render3d-boss-atlas-cell gruen, tsc gruen — Blocker FORGE_JOBS-Zeile in main eeeee5fee0 aufgeloest.",
-      "column": "blocked",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T10:20:43Z",
+          "by": "build",
+          "text": "blocked → done: lane #36300, Merge 66f7da54f — Blocker FORGE_JOBS-Zeile in main eeeee5fee0 aufgeloest, 49/49 Boss-Vertragstests gruen"
+        }
+      ],
       "created": "2026-12-02T10:20:05Z",
-      "updated": "2026-12-02T10:20:05Z"
+      "updated": "2026-12-02T10:20:43Z"
     },
     {
       "id": 36963,
