@@ -113,3 +113,28 @@ gegen das Band nicht haltbar. knight füllt 76/96 → 1/0,792 = **1,263**,
 harpy 79/96 → 1,215. Ein 1,20-Deckel würde knight/harpy unter die
 Band-Untergrenze drücken (knight 6,52 % < 7,0 %). Der Test pinnt daher
 **≤ 1,28** und hält `knight > 1,20` ausdrücklich fest.
+
+## K2 — Nachher-Probe (`--tag nachher`)
+
+Gleiche Methode/Pins wie K0, gleicher Entry `?sim=bind&res=host&probe=1&noastc=1`,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
+0 JS-Fehler, 30/30 Klassen im Band.
+Belege: `~/games/.evidence/m11-render3d-billboard-inhalts-bbox/nachher.json`,
+Kontaktbogen `shots/abnahme/m11-billboard-bbox-nachher.png`.
+
+| Typ | Vorher % | Nachher % | Δ | Fuß vorher/nachher px | Band % | im Band |
+|---|---|---|---|---|---|---|
+| abom | 9,72 | 9,72 | 0,00 | 0,0 / 0,0 | 7,88–11,21 | ja |
+| voidcaller | 8,75 | 8,75 | 0,00 | 0,0 / −0,5 | 7,06–10,12 | ja |
+| reaper_bat | 7,22 | 7,22 | 0,00 | 0,8 / 0,3 | 5,97–8,66 | ja |
+| knight | 8,06 | 8,06 | 0,00 | 0,2 / 0,2 | 6,52–9,39 | ja |
+| ghoul | 6,94 | 6,94 | 0,00 | 0,1 / 0,1 | 5,70–8,30 | ja |
+
+- **5/5 im Band, Δ = 0,00 pp** — erwartet, weil K0 den Hebel bereits aktiv
+  belegt hat und K1 bewusst **keine** Produktionsänderung macht.
+- Max |Fuß-Δ| zwischen den Läufen = **0,5 px** (Frame-Sampling-Rauschen),
+  Absolutwert ≤ 0,8 px ≤ 1 px.
+- Der im Briefing geforderte Zuwachs 8–16 % ist **nicht angewendet**:
+  abom (9,72 %) und voidcaller (8,75 %) liegen bereits auf Bandmitte; +10 %
+  würde abom auf 10,69 % (nah an 11,21) und voidcaller auf 9,63 % schieben —
+  eine Verschlechterung ohne Bedarf.
