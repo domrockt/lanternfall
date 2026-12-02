@@ -1201,6 +1201,14 @@ export class SimBindSource implements SimSource {
   }
 
   /**
+   * Orb-Waffe? (v1 `fireLantern`/`updateOrbs`: lantern und ihre Evo soul_beacon
+   * tragen `WeaponState`-Orbzustand `playerOrbState`; alle anderen nicht).
+   */
+  private isOrbWeapon(weaponId: string): boolean {
+    return (WEAPONS as Record<string, WeaponDef | undefined>)[weaponId]?.behavior === "lantern";
+  }
+
+  /**
    * DER Trigger-Hook am Trefferpfad: nur Wucht-Treffer (Boss, Elite,
    * Evolutions-Einschlag) fordern einen Stop an. Kleintreffer nicht — die
    * laufen ueber den Hit-Blitz-Pfad der Parallel-Lane. Mehrfach-Treffer im
@@ -1754,19 +1762,38 @@ export class SimBindSource implements SimSource {
       this.playerSlotTimers.set(w.id, w.timer);
       // lantern: laufende Lichter ueber den Rebuild retten (v1 behaelt den
       // WeaponState je Waffen-Id; ein Rebuild darf sie nicht ausloeschen).
+      if (!this.isOrbWeapon(w.weaponId)) continue;
       const prev = this.playerOrbState.get(w.id);
       if (prev) {
         prev.timer = w.orbTimeLeft;
         prev.damage = w.orbDamage;
         prev.radius = w.orbRadius;
-        this.playerOrbState.set(w.id, prev);
-      } else if (w.orbTimeLeft > 0) {
+      } else {
         this.playerOrbState.set(w.id, {
           timer: w.orbTimeLeft, damage: w.orbDamage, radius: w.orbRadius, hits: w.orbHits,
         });
-      } else {
-        this.playerOrbState.set(w.id, { timer: 0, damage: 0, radius: 0, hits: w.orbHits });
       }
+    }
+    // K3: Orb-Zustand NUR fuer Orb-Waffen des NEUEN Builds halten (v1 fuehrt
+    // `WeaponState` je Waffen-Id). Vorher legte der Rebuild fuer JEDE Waffe
+    // einen Eintrag an und entfernte nie einen — die Map wuchs mit jedem
+    // Charakterwechsel monoton (Befund der Vorlane, max. 6). Reine Zustands-
+    // Hygiene: kein Spielverhalten beruehrt (gelesen wird sie nur von
+    // stepLanternOrbits ueber die Waffe selbst).
+    const orbSlots = new Set<string>();
+    for (const slot of build.weapons) {
+      const weaponId = EVOLUTIONS.find((e) => e.id === slot.id)?.baseWeapon ?? slot.id;
+      if (this.isOrbWeapon(weaponId)) orbSlots.add(slot.id);
+    }
+    // Ein Zwischen-Rebuild (setPlayerCharacter baut den Start-Build, der
+    // naechste Tick zieht wieder das Truhen-Ziel) darf laufende Lichter nicht
+    // ausloeschen: Orb-Slots der ALTEN Waffenliste bleiben fuer diesen einen
+    // Rebuild erhalten und fallen beim naechsten Rebuild ohne sie weg.
+    for (const w of this.weapons) {
+      if (this.isOrbWeapon(w.weaponId)) orbSlots.add(w.id);
+    }
+    for (const id of [...this.playerOrbState.keys()]) {
+      if (!orbSlots.has(id)) this.playerOrbState.delete(id);
     }
     this.weapons.length = 0;
     for (const slot of build.weapons) {
@@ -1804,13 +1831,17 @@ export class SimBindSource implements SimSource {
         orbHits: new Map(),
         auraTick: 0,
       });
-      const orb = this.playerOrbState.get(slot.id);
+      const orb = orbSlots.has(slot.id) ? this.playerOrbState.get(slot.id) : undefined;
       const made = this.weapons[this.weapons.length - 1];
       if (orb) {
         made.orbTimeLeft = orb.timer;
         made.orbDamage = orb.damage;
         made.orbRadius = orb.radius;
         made.orbHits = orb.hits;
+      } else if (orbSlots.has(slot.id)) {
+        this.playerOrbState.set(slot.id, {
+          timer: 0, damage: 0, radius: 0, hits: made.orbHits,
+        });
       }
     }
     this.pickupRadiusPx = effectivePickupRadius(PICKUP_RADIUS_BASE_PX, agg);

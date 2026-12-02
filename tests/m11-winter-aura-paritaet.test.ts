@@ -208,3 +208,44 @@ describe("K2 eternal_winter: Dauer-Aura statt frost-Puls (v1 updateWinter)", () 
     expect(e.slowTimer).toBeGreaterThan(0);
   });
 });
+
+describe("K3 playerOrbState: nur aktive Orb-Waffen (kein monotoner Muell)", () => {
+  it("nach 3 Charakterwechseln ohne Orb-Waffe ist die Map leer", () => {
+    const src = createSimBindSource(101, { combat: "player" });
+    const p = probeOf(src);
+    expect(p.playerOrbState.size).toBe(0);
+    let max = 0;
+    for (const char of ["mira", "kael", "mira"] as const) {
+      src.setPlayerCharacter(char);
+      src.stepTick();
+      max = Math.max(max, p.playerOrbState.size);
+    }
+    // Kael (flail) und Mira (ember) fuehren keine Orb-Waffe.
+    expect(max).toBe(0);
+  });
+
+  it("lantern-Build: genau ein Eintrag, laufende Lichter ueberleben die Wechsel", () => {
+    const src = playerSource([["lantern", 8]]);
+    const p = probeOf(src);
+    const w = weaponOf(p, "lantern");
+    (src as unknown as { fireLanternOrbs(w: BindWeapon): number }).fireLanternOrbs(w);
+    expect(w.orbTimeLeft).toBeGreaterThan(0);
+    expect(p.playerOrbState.size).toBe(1);
+    for (const char of ["mira", "kael", "mira"] as const) {
+      src.setPlayerCharacter(char);
+      src.stepTick();
+    }
+    expect(p.playerOrbState.size).toBe(1);
+    expect(p.playerOrbState.has("lantern")).toBe(true);
+    // Kein Ausloeschen durch den Rebuild (Vertrag der Vorlane).
+    expect(weaponOf(p, "lantern").orbTimeLeft).toBeGreaterThan(0);
+  });
+
+  it("soul_beacon (Evo) zaehlt als Orb-Waffe, andere Evos nicht", () => {
+    const orb = playerSource([["soul_beacon", 8]]);
+    expect(probeOf(orb).playerOrbState.size).toBe(1);
+    expect(probeOf(orb).playerOrbState.has("soul_beacon")).toBe(true);
+    const thorn = playerSource([["thorn_storm", 8]]);
+    expect(probeOf(thorn).playerOrbState.size).toBe(0);
+  });
+});

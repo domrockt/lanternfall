@@ -118,3 +118,35 @@ vollem Stufen-Schaden (54). v1 `CombatSystem.updateWeapons` erkennt
 **Tests (`tests/m11-winter-aura-paritaet.test.ts`, +3):** Kadenz + Tick-Schaden +
 Aktiv-Zähler; Slow 1,0 s/Freeze 0,18 s/Faktor 0,65 je Aura-Tick; Bot bitgleich
 (keine Aura-Zähler, weiter Puls).
+
+---
+
+## K3 `playerOrbState`-Cleanup (reine Zustands-Hygiene)
+
+**Ursache:** `rebuildPlayerWeapons` legte für **jede** Waffe einen Eintrag in
+`playerOrbState` an (`{timer:0,…}`) und entfernte nie einen. Jeder
+Charakterwechsel fügte damit einen Waisen-Eintrag hinzu (max. 6) — gelesen wird
+die Map nur von `stepLanternOrbits` über die Waffe selbst, also kein Spielverhalten.
+
+**Fix (`src/render3d/simSource.ts`):**
+- neuer Helfer `isOrbWeapon(weaponId)` = `WEAPONS[weaponId].behavior === "lantern"`
+  (lantern + Evo `soul_beacon`).
+- Rebuild pflegt Orb-Zustand nur für Orb-Waffen; Cleanup löscht alle Einträge,
+  deren Slot im neuen Build keine Orb-Waffe ist.
+- Zwischen-Rebuild-Ausnahme: `setPlayerCharacter` baut zuerst den Start-Build,
+  der nächste Tick zieht wieder das Truhen-Ziel. Orb-Slots der alten Waffenliste
+  bleiben für genau diesen einen Rebuild erhalten, damit laufende Lichter nicht
+  auslöschen (Vertrag der Vorlane); ohne sie fallen sie beim nächsten Rebuild weg.
+
+**Nachmessung (Probe, Beleg `~/games/.evidence/…/k3check.json`):**
+
+| Szenario | K0 | K3 | Soll |
+|---|---|---|---|
+| kael→mira→kael→mira (keine Orb-Waffe) | 0→1→2→2 | **0→0→0→0** | ≤ 0 |
+| lantern-Build + 1 Wechsel (1 Orb-Waffe) | **3** | **1** | ≤ 1 |
+| Probe-Gesamt (`frost`/`aura`/`orb`) | PASS false | **PASS true** | — |
+
+**Tests (`tests/m11-winter-aura-paritaet.test.ts`, +3):** Map leer nach 3 Wechseln
+ohne Orb-Waffe; lantern-Build behält genau 1 Eintrag und der Licht-Timer überlebt
+die Wechsel; `soul_beacon` zählt als Orb-Waffe, `thorn_storm` nicht.
+Paritäts-Diff (K4) bleibt leer: die Änderung berührt nur die Map, nicht den Tick.
