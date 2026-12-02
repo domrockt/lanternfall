@@ -209,3 +209,27 @@ weiter berichtet (Kontinuität zur Vorlane), aber nicht als Tor benutzt.
 ### AD-Abnahme (8 Facings + 6x-Zoom gegen ZIELBILD)
 
 Siehe Abschnitt „K3 AD-Urteil" unten.
+
+### K3 AD-Urteil: **PASS 4,1 / 5** (Tor ≥ 4,0)
+
+Belege: `shots/abnahme/m11-h5-warm-saum-r2-vergleich-8f-3x.png` (8 Facings,
+oben K0 / unten K2), `…-zoom-6x.png` (Facing 2, links K0 / rechts K2),
+`…-zoom-8x-kappe.png` (Kappe), `…-zoom-6x-640.png` (640x360),
+`…-k2-bogen.png` (Kontaktbogen 3 Klassen × 8 Facings), ZIELBILD
+(`coding-brain/Wissen/zielbild/ZIELBILD.png`).
+
+| Kriterium | Note | Kern des AD-Befunds |
+|---|---|---|
+| (a) Saum liest als Licht, nicht als Outline | **4,0** | rechts warm-braun `#652a29`, links **kein** Saum; 1–2 px, ΔLuma 38–43 gegen den Körper. Abzug: über die Kontur gleich hell, im hellen Bodenband nur ~6 Luma über Grund |
+| (b) Treant klar wärmer, besonders Kappe | **4,5** | Kappe r−b **−5,9 → +29,2** (f2/f4), sonst +21,8…+22,8; 640: +18,5; stahlblaues Band an Schräge/Unterseite ersetzt, Oberseite bleibt dunkel-kühl (physikalisch richtig) |
+| (c) Richtung = Laterne, keine zweite Lichtquelle | **4,3** | Schatten-Saum 1280 0–0,8 % (nur f0/f6 6,3/6,6 %), 640 0–1,2 % (f0/f6 15,9 %, ~13 px = Moos-Quantisierung); **Fußunterseiten-Saum weg** (10x-Crop: violette Linie → dunkler Kontaktschatten) |
+| (d) Kontrollklassen | **4,0** | bei 1:1 unverändert lesbar, Saumstärke gleich (23,09 → 23,18), nur Farbe wärmer; bogzombie f3/f5 1280 ohne Saumpixel (Silhouette trennt über Helligkeit) |
+| (e) Qualitätslatte | **4,0** | 1–2 px, folgt der Alpha-Kante, kein Dither/Jaggies/Schwarz, Palette konsistent, Renderer Intel-Mesa, 0 JS-Fehler |
+
+**Muss-fix: keins.** Der AD nennt vier optionale „Kann"-Punkte (Falloff zur
+Laterne, frühere Warm-Rampe, Mindest-Saum für schmale Klassen, 640-Quantisierung)
+— als Backlog-Karte **#36238** festgehalten, nicht blockierend.
+
+Ehrliche Einordnung: warm ist die **Kante**, nicht der Körper („Kante leuchtet
+warm", nicht „Treant steht im Licht") — Körper-Warmlicht ist Sache einer
+eigenen Lane, nicht dieses Saum-Auftrags.

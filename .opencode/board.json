@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36253,
+  "next": 36363,
   "cards": [
     {
       "id": 1,
@@ -59917,41 +59917,70 @@
       "id": 36233,
       "title": "m11-render3d-h5-warm-saum-r2 K0: Branch-Recovery + saubere Baseline",
       "description": "Recovery: reset auf Treant-Tip e6195e21f, rebase main, Board-Konflikt = main-Stand. Danach build+tsc+4 Testdateien gruen. Baseline VOR Produktedit: isolierte Messung (uRimClassGain=0 vs Class-Gain), Roh-Probe 640/1280, 8 Facings -> before.json + Doku-Abschnitt committed. AK: git log zeigt Rebase-Stand, build/tsc/vitest gruen, before.json im Commit, Doku-Abschnitt K0 mit Zahlen. Kein Produktcode-Edit in K0.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T07:07:51Z",
+          "by": "build",
+          "text": "doing → review: Recovery + isolierte Baseline committed (fb7d750dd). Messdefinition in K1 korrigiert (Sprite-Mitte statt Iso-Schwerpunkt) und in der Doku offengelegt."
+        }
+      ],
       "created": "2026-12-02T06:13:18Z",
-      "updated": "2026-12-02T06:13:18Z"
+      "updated": "2026-12-02T07:07:51Z"
     },
     {
       "id": 36234,
       "title": "m11-render3d-h5-warm-saum-r2 K1: Mond-Term entkoppeln + Totband/Fuss",
       "description": "lfRimMask nicht mit Mond-Term multiplizieren, sondern aus uMoonDir speisen wenn rimF>0; Totband |lfLightX|<0.01 -> Bevel-Normale; Saum bei n.y<-0.2 aus; billboardRimSideMask exakt auf GLSL-Formel (inkl. Guard/Totband) oder loeschen + Test fuer |lightX|~0. AK: Reviewer-Punkt 1-3 behoben, Test gruen, 8-Facings-Crops je Variante, max 2 Mess-Iterationen, Commit je Variante.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T07:07:51Z",
+          "by": "build",
+          "text": "todo → review: Commits f17113aba + d096e597c: Mond-Term entkoppelt, vCenter-Richtung, Totband, Fuss-Fade, n.x-Spiegelung, Pure-Fn=GLSL + Test. 51/51 Tests gruen, iso Schatten 1,8 %, Kappe r-b +24,9."
+        }
+      ],
       "created": "2026-12-02T06:13:18Z",
-      "updated": "2026-12-02T06:13:18Z"
+      "updated": "2026-12-02T07:07:51Z"
     },
     {
       "id": 36235,
       "title": "m11-render3d-h5-warm-saum-r2 K2: Kappensaum warm (Farbe)",
       "description": "Kappensaum-Farbe so aendern, dass der Treant-Saum als warmes Laternenlicht liest statt heller Kante (lfWarmW aus effektiver Seite: mix(lfSide, lfRimSideCap, lfRimCap)). Isolierte Messung DeltaLuma + Schattenseite dokumentieren. AK: Kappen-r-b >= +18 auf Lichtseite (8 Facings), Draw-Calls +0, kein neues Mesh, Belegcrops 6x.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T07:07:51Z",
+          "by": "build",
+          "text": "todo → review: Commit 9047761c3: Warm-Gewicht aus lfRimSide -> Kappe r-b +22,8 (Tor >=18), Gesamt r-b +44,7, Schatten 1,75 %. DeltaLuma +26,6 % (Saettigung belegt)."
+        }
+      ],
       "created": "2026-12-02T06:13:18Z",
-      "updated": "2026-12-02T06:13:18Z"
+      "updated": "2026-12-02T07:07:51Z"
     },
     {
       "id": 36236,
       "title": "m11-render3d-h5-warm-saum-r2 K3: Messdefinition + AD-Gate >= 4,0",
       "description": "640x360-Tor ehrlich stellen (isolierte Messung A vs uRimClassGain=0 ODER groessere Belegfigur), 45-px-Rohfigur als Werkzeug-Grenze dokumentieren. art-director >= 4,0/5 auf 8 Facings + 6x-Zoom gegen ZIELBILD, Reviewer-Punkte 1-7 sichtbar adressiert. AK: AD-Urteil >=4,0 im Commit/Board; nach 2 Varianten <4,0 -> blocked mit Zahlen + Datei:Zeile, kein .lane-done.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T07:07:37Z",
+          "by": "build",
+          "text": "todo → doing: AD-Abnahme 8 Facings + 6x-Zoom gegen ZIELBILD laeuft."
+        },
+        {
+          "at": "2026-12-02T08:53:58Z",
+          "by": "build",
+          "text": "Fortsetzung V1 (08:53Z): K0-K2 gruen im Vertrag (51/51), tsc OK. K3-Doku + Reviewer-Tabelle 1-7 stehen; AD-Abnahme laeuft (8 Facings + 6x-Zoom + Kappe gegen ZIELBILD)."
+        }
+      ],
       "created": "2026-12-02T06:13:18Z",
-      "updated": "2026-12-02T06:13:18Z"
+      "updated": "2026-12-02T08:53:58Z"
     },
     {
       "id": 36237,
@@ -59962,6 +59991,19 @@
       "notes": [],
       "created": "2026-12-02T06:13:18Z",
       "updated": "2026-12-02T06:13:18Z"
+    },
+    {
+      "id": 36238,
+      "title": "m11-render3d-h5-warm-saum-r2 Folge: AD-Kann-Politur (Falloff, Warm-Rampe, Mindest-Saum)",
+      "description": "Aus der AD-Abnahme 4,1/5 PASS (Lane m11-render3d-h5-warm-saum-r2, kein Muss-fix). Drei optionale Politur-Hebel in src/render3d/billboards.ts: (1) Warm-Anteil mit Distanz zur Laterne skalieren (Punktlicht statt Kante), (2) lfWarmTStart/RIM_SIDE_LO frucher (0.42/0.50) fuer knapp beleuchtete Kanten (crow f3/f5 r-b -11..-12), (3) lfRimSideCap clamp-Untergrenze 0,25, damit schmale Klassen (bogzombie f3/f5) nicht 0 Saumpixel bekommen. AK: je Hebel A/B-Crop + iso-Messung, AD >= 4,0 darf nicht fallen; kein Muss fuer den Merge der r2-Lane.",
+      "column": "backlog",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T07:20:00Z",
+          "text": "Angelegt aus AD-Urteil 4,1/5 (K3 der Lane r2); Kann-Punkte, nicht blockierend."
+        }
+      ]
     }
   ]
 }
