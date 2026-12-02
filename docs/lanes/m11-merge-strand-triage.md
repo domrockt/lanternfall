@@ -216,6 +216,12 @@ die Baeume enthalten die Konfliktmarker und sind nicht gemergt):
 | m10-palette-guard-evo | 1 (nur board.json) | `673fdb45a6458c14c5972986e2c6cea0da1c4751` |
 | m11-assets-zellframing-top6 | 1 (nur board.json) | `9a0098bff245a41a0811065079211b2107a7a295` |
 
+**Re-Check nach main-Fortschritt:** Waehrend der Lane sind auf main zwei weitere Merges
+gelandet (`72dd85bd7`/`9ebf7c51a`, m11-look-toon-lichtbaender-rest; beruehrt `src/render3d/lights.ts`,
+`materials.ts`, `post.ts`, nicht `hud.ts`/`main.ts`). Gegen `main = 9ebf7c51a` erneut geprueft:
+entry-hud und gfxinfo-parser-lib nur board.json-Konflikt, fx-overdraw-cap rc=0, levelup-wahl-echt
+weiter genau 1 Hunk in `src/render3d/main.ts` — alle vier Klassifikationen unveraendert.
+
 Zusatzpruefungen (jeweils ein Befehl, Ergebnis im Text der Begruendungen):
 `git merge-base --is-ancestor d381bad main` rc=0 · `git merge-base --is-ancestor fdede49 main`
 rc=0 (fx-overdraw-Fix auf main) · `git ls-tree -r --name-only main -- assets/recipes/pickups`

@@ -1,0 +1,17 @@
+Lane m11-merge-strand-triage — FERTIG (2026-12-02, keine Merges, keine Produktdateien geaendert)
+================================================================================================
+Auftrag: 18 Lane-Branches mit committeter .lane-done, aber kein Vorfahr von main (Argus-Sweep 02:40Z).
+Ergebnis (docs/lanes/m11-merge-strand-triage.md, K0/K1/K2 + Anhang A/B):
+  MERGE 3    — m11-render3d-entry-hud (hudOverlaySize fehlt auf main, AD R2 4/5 PASS),
+               m10-gfxinfo-parser-lib (neue gfxinfo-Lib + Test, beide Dateien nicht auf main),
+               m10-fx-overdraw-cap (Rest: Renderer-String in scripts/m10-fx-overdraw.mjs)
+  PRUEFEN 1  — m11-render3d-levelup-wahl-echt (nur 1 Konflikt-Hunk: Import-Liste src/render3d/main.ts;
+               nach merge-m11-render3d-entry-hud-r2 nachziehen, Inhalt fertig)
+  UEBERHOLT 14 — Wirkung schon auf main (Datei/Zeile belegt) oder main..branch = 1 Board-Rest.
+Methode: rein lesend, Test-Merge per git merge-tree --write-tree (kein Worktree, kein Index-Eingriff).
+K1: 3 kopierbare Briefings (id: merge-<branch>-r2, mode: main, priority: 7, area vollstaendig,
+kein fastpath) im Abschnitt "Merge-Briefings aus m11-merge-strand-triage" in
+/home/ai/games/.dispatch/requests.md + Kopie in Anhang B der Lane-Doku.
+Zaehler: 18/18 Branches in der Tabelle, Summe 3+14+1 = 18; Re-Check gegen main 9ebf7c51a unveraendert.
+Keine Merges, kein Branch geloescht, Scope der Lane-Commits = docs/lanes/m11-merge-strand-triage.md
++ .opencode/board.json (+ diese Datei). npm run build rc=0 (Scope-/Rauchtest, kein Code angefasst).
