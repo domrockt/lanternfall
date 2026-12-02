@@ -225,11 +225,13 @@ describe("Pickup-Atlas Readback: gleiche Farbmenge wie vorher", () => {
     // der Pin war die Farbfolge des ALTEN Herz-Sprites (532 fillRects). Das
     // Rezept „lantern-heart“ wird laut AD-Befund #34235 bewusst neu gezeichnet
     // (Lappen/Kerbe/Spitze, Deckel/Bodenband weg, Halo generiert) → 584 Ops.
-    // FarbMENGE bleibt unverändert (Test unten); nur die Sequenz ist neu.
-    expect(colors.length).toBe(584);
-    // Eingefrorener Lauf (m11-render3d-pickups-herz-optik K2, 2026-12-01):
+    // K3-Nachbesserung (#34617): die 2 diagonalen Innen-Glow-Texel lasen im
+    // 3D-Render als freistehende gelbe Blöcke → entfernt, Streiflicht als
+    // 1-Texel-Kante → 580 Ops. FarbMENGE bleibt unverändert (Test unten).
+    expect(colors.length).toBe(580);
+    // Eingefrorener Lauf (m11-render3d-pickups-herz-optik K3, 2026-12-02):
     expect(createHash("sha256").update(seq).digest("hex")).toBe(
-      "b1d995630894150b92b49ffca79c81458622664d8e52bcf14eaf2e28f1727feb",
+      "d743d0c0fc813f662912904997d682ba9a7b2e5ee41e1a6ea8e40dce63b913cf",
     );
   });
 

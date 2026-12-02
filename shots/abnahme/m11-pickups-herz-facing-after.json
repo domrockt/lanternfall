@@ -1,7 +1,7 @@
 {
   "script": "scripts/m11-pickups-facing-probe.mjs",
   "mode": "after",
-  "at": "2026-12-02T00:02:27.994Z",
+  "at": "2026-12-02T00:15:45.853Z",
   "scenario": "Kamera-Facing: Instanz-Quaternion = Kamera-Quaternion (render() mit Kamera-Arg) + onBeforeRender-Fallback ohne Arg",
   "gatesFixed": {
     "G1": "Renderer gueltig (kein SwiftShader/llvmpipe/software)",
@@ -55,21 +55,21 @@
       "frontal": {
         "heightPx": 75,
         "widthPx": 65,
-        "pixels": 3510,
+        "pixels": 3530,
         "meshCount": 1,
         "calls": 1
       },
       "deg45": {
         "heightPx": 75,
         "widthPx": 65,
-        "pixels": 3510,
+        "pixels": 3530,
         "meshCount": 1,
         "calls": 1
       },
       "side": {
         "heightPx": 75,
         "widthPx": 65,
-        "pixels": 3518,
+        "pixels": 3530,
         "meshCount": 1,
         "calls": 1
       }

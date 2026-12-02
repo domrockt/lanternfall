@@ -193,7 +193,14 @@ describe("Rezept-Muss (pickups.ts unverändert, Tor-Geometrie passt zur Quelle)"
   it("Duty ~30 %: Shader-Discard step(0.7, fract(uTime*1.5 + …)) + candleWhite-Erkennung", () => {
     expect(PICKUPS_SRC).toContain("float sparkle = step(0.94, c.r) * step(0.8, c.b);");
     expect(PICKUPS_SRC).toContain("float blink = step(0.7, fract(uTime * 1.5 + vWorld.x * 3.7 + vWorld.z * 2.9));");
-    expect(PICKUPS_SRC).toContain("if (sparkle > 0.5 && blink < 0.5) discard;");
+    // Vertragsänderung (Lane m11-render3d-pickups-herz-optik K3, #34617): die
+    // Herz-Zelle (3) ist vom Sparkle-Discard AUSGENOMMEN, weil ihr Rim-Glint
+    // (lanternWhite, r=1.0/b=0.90) sonst in ~70 % der Frames verworfen wurde
+    // und als 1-Texel-Loch im Lappen las. Duty-Regel gilt unverändert für die
+    // Gem-Zellen 0..2 + Elite 4.
+    expect(PICKUPS_SRC).toContain(
+      "if (cell != ${PICKUP_CELL_HEART}.0 && sparkle > 0.5 && blink < 0.5) discard;",
+    );
   });
 
   it("PICKUP_CELL/Textur: 5 Zellen à 32² (Zell-x des Sparkle-Texels = 8.5/32)", () => {

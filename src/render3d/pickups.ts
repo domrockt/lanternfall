@@ -255,14 +255,14 @@ function drawEliteGem(ctx: CanvasRenderingContext2D, ox: number): void {
  *   Lappenspitzen y0 (Kerbe x5..6, 2 Texel breit), volle Breite y2..7,
  *   Taper y8..13 auf einen 2-Texel-Punkt → Umriss = Herz, nicht Zwiebel.
  * - 3 Toon-Stufen im Körper: hotRed oben links (Licht), crimson Grundton,
- *   emberOrange-Mittelkeil unten (warmes Glas), blood rechts/unten (Schatten).
+ *   blood rechts/unten (Schatten) + emberOrange als 1-Texel-Streiflicht auf
+ *   der unteren linken Flanke (warmes Glas, kein Fleck in der Mitte).
  * - Deckel: EINE Zeile flameBright (2 Texel) als Laternenflamme IN der Kerbe
  *   (≤2,5 Texel, keine Leiste) — Boden bleibt ohne Flammenband, die Spitze
  *   ist der dunkelste Punkt (unterste Silhouetten-Zeile 2 Texel).
- * - Glow-Fenster 2×2 im Zentrum (Laterne), Rim-Glints lanternWhite NUR auf
- *   dem Körper (2 Texel), Halo als generierter 1-px-Ring um die ECHTE
- *   Silhouette — Kerbe (Konkavität) wird nicht gefüllt, kein freistehender
- *   Halo-Block (AD-Befund 3: 5 Blöcke, Abstand 3 Texel).
+ * - Rim-Glint lanternWhite NUR auf dem Körper (1 Texel, oben links), Halo als
+ *   generierter 1-px-Ring um die ECHTE Silhouette — Kerbe (Konkavität) wird
+ *   nicht gefüllt, kein freistehender Halo-Block (AD-Befund 3: 5 Blöcke).
  * Zellgeometrie unverändert: Fenster x 0..15 (ox = 96 bei Cell 3), y 5..18.
  */
 function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
@@ -309,8 +309,10 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
         // Senkrechten (AD-R1: 3-Texel-Platte wirkte wie ein Fremdkörper).
         const rowEnd = Math.max(...shape[y].map((sp) => sp[1]));
         const rowStart = Math.min(...shape[y].map((sp) => sp[0]));
-        if ((y === 8 || y === 9) && x >= 4 && x <= 7) c = mid;
-        if (y === 10 && x >= 5 && x <= 6) c = mid;
+        // Warmes Streiflicht als 1-Texel-Kante auf der unteren LINKEN Flanke
+        // (Glas von innen beleuchtet) — der frühere 2×2-Glasblock im Zentrum
+        // las im 3D-Render als brauner Fleck/Fremdkoerper auf dem Herzen.
+        if (y >= 9 && x === rowStart) c = mid;
         if (x >= rowEnd - 1 || y >= 12) c = dark;
         if (y <= 2 && x <= rowStart + 2) c = hot;
         P(X0 + x, top + y, c);
@@ -322,10 +324,11 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
       }
     }
   }
-  // Innen-Highlight: 2-px-Diagonalstrich auf dem linken Lappen (AD-R1: der
-  // 2×2-Creme-Block las als Loch/Button) + 1 Rim-Glint (Licht oben links).
-  P(X0 + 3, top + 3, glow);
-  P(X0 + 2, top + 4, glow);
+  // Rim-Glint: 1 Texel lanternWhite auf dem Licht-Lappen (oben links) — bleibt
+  // durch die Shader-Ausnahme fuer Zelle 3 stehen (vorher Sparkle-Discard).
+  // Kein Innen-Highlight mehr: die 2 diagonalen glow-Texel lasen im 3D-Render
+  // als zwei freistehende gelbe Bloecke ("Konfetti") im Koerper; das warme
+  // Licht kommt jetzt aus Flamme (Kerbe) + Halo.
   P(X0 + 2, top + 1, white);
   // Laternenflamme: 2 Texel flameBright IM Kerbengrund (y1) — sitzt zwischen
   // den Lappen statt als Leiste darüber (AD-Befund 1).
@@ -417,7 +420,11 @@ void main() {
   // ~30 % duty — das Feld wirkt nicht wie Einzelpixel-Konfetti.
   float sparkle = step(0.94, c.r) * step(0.8, c.b);
   float blink = step(0.7, fract(uTime * 1.5 + vWorld.x * 3.7 + vWorld.z * 2.9));
-  if (sparkle > 0.5 && blink < 0.5) discard;
+  // Nur die GEM-Zellen (0..2, 4) blinken. Die Herz-Zelle (3) traegt einen
+  // STEHENDEN Rim-Glint (lanternWhite, r=1.0/b=0.90) — unter der Sparkle-Regel
+  // wurde er in ~70 % der Frames verworfen und las als 1-Texel-LOCH im linken
+  // Lappen (Sichtbefund der K3-Abnahme-Crops 0/45/90 Grad).
+  if (cell != ${PICKUP_CELL_HEART}.0 && sparkle > 0.5 && blink < 0.5) discard;
   if (c.a < 0.5) discard; // Alpha-Test, kein Blending
 
   // Toon-Licht 3 Stufen aus Mond-Basis + Laterne-Distanz (wie billboards.ts:
