@@ -97,6 +97,25 @@ Distanz 0 ⇒ 0, Amplitude gedeckelt ≤ K·CAP·(1+MIX2), Nullmitte ⇒ Mittelp
 Kante wandert messbar, Achse bleibt monoton) — 6/6 grün; `render3d-water-ufer-w2` unverändert
 10/10 grün; `npx tsc --noEmit` rc=0.
 
+
+### K1-R2 (nach AD-R1-FAIL 2/5): Auslenkung an die SICHTBARE Dash-Kette
+
+AD-R1-Befund: „Diff baseline↔after = 0 geänderte Pixel im Wasser“ — die CPU-Maske wackelte,
+das Bild nicht: die sichtbaren Dashes sitzen nahe der Pfadachse, wo `edgeGate ≈ 0` ist.
+Korrektur (Produktcode): die Auslenkung wirkt zusätzlich ohne Gate auf die Dash-Laterale
+(`dashLat = |latS + wob|`), Amplitude K 0,0012 → **0,0020**.
+
+| Metrik (640×360) | K1 | K1-R2 |
+|---|---|---|
+| `regularFrac` li/re | 0,619/0,677 | **0,552/0,528** |
+| `devP95Px` li/re | 1,03/1,34 | **1,91/2,45** |
+| Pfadbreite / -mitte | +0,12 / −0,06 px | −0,18 / +0,14 px |
+| **Bild-Diff** Pfadfenster (380–560 × 40–260) | **0 px** | **1 411 px > 2 Luma, Ø 40,7 Luma** |
+
+1280×720: `regularFrac` 0,535/0,526, `devP95` 2,79/3,51 px, Breite −0,81 px, Mitte +0,39 px.
+Die p95-Auslenkung liegt damit (wie vom AD gefordert: „2–3 px bei 640“) am/über dem
+2-px-Richtwert des Briefings; das Bild-Diff belegt, dass sie am sichtbaren Rand ankommt.
+
 ## K2 — Schilf-Rim mondzugewandt
 
 Umsetzung in `src/render3d/water.ts` (nur `REED_FRAG` + Uniforms, **kein** neues Mesh,
@@ -137,6 +156,17 @@ enthält die Oberteile der vorderen Halme).
 Basis ausgeblendet) und im 5×-Crop sichtbar (obere Halmhälften deutlich heller, Basis unverändert),
 aber das Gate „Schattenseite ±2 Luma“ ist mit dem eingefrorenen Werkzeug **nicht belegbar**.
 Karte #36556 bleibt deshalb `blocked` — Resthebel unten. Kein `.lane-done`.
+
+
+### K2-R2 (nach AD-R1-FAIL): gerichteter Verlauf statt Halo
+
+AD-R1-Befund: „Reeds insgesamt ~8 Luma heller, aber in alle Richtungen“ (unten +7,6 / oben
++8,2 / links +8,6 / rechts +10,7) — auf 1–2 px breiten Halmen ist ein Saum je Halm nicht
+auflösbar. Korrektur: Oben-Gate **und** Saum-Kante entfernt, jetzt ein gerichteter Verlauf über
+das ganze Horst-Billboard (`smoothstep(-0,15, 0,75, face)` mit `face` = Projektion von
+`uLightDir` auf die Billboard-Achsen), Schattenseite konstruktiv 0, Gain 0,14 → **0,16**.
+Zeilenprofil eines Horstes (Shot-Diff „mit Rim − ohne Rim“, 640): obere Hälfte **+8 … +10 Luma**,
+untere **+2 … +3,5 Luma** (überlagerte Nachbarhorste heben den Sockel).
 
 **Resthebel (nicht in dieser Lane, Probe eingefroren):** Saum-Metrik mit 1-px-Schritt und
 Korrektur der y-Richtung (`my = y − dy*step`), Zuordnung der Saumpixel je **Instanz**

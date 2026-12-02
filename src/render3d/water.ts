@@ -298,7 +298,7 @@ export function moonPathLatSoftAt(latK: number): number {
  * Unterkante REED_RIM_SIDE_LO), der Schatten bleibt Schatten.
  * SSOT für Shader-Uniform und Test-Pin.
  */
-export const REED_RIM_GAIN = 0.14;
+export const REED_RIM_GAIN = 0.16;
 export const REED_RIM_SIDE_LO = 0.05;
 export const REED_RIM_SIDE_HI = 0.85;
 /** Rim-Ton = Glanzfarbe des Mondpfads (candleWhite) — keine neue Palettenfarbe. */
@@ -317,7 +317,7 @@ export const REED_RIM_TINT = WATER_LOOK_COLORS.glint;
  * Zeit-/Frame-Term, kein Flackern, gleiche Eingaben ⇒ bitgleich.
  * JS-Spiegel: moonPathEdgeWobbleAt (formelgleich zum Shader in WATER_FRAG).
  */
-export const MOON_PATH_WOBBLE_K = 0.0012;
+export const MOON_PATH_WOBBLE_K = 0.0020;
 export const MOON_PATH_WOBBLE_CAP_M = 24;
 export const MOON_PATH_WOBBLE_F1 = 4.2;
 export const MOON_PATH_WOBBLE_F2 = 11.0;
@@ -1490,23 +1490,18 @@ void main() {
   vec4 c = texture2D(uReedTex, vUv);
   if (c.a < 0.5) discard;
   vec3 col = c.rgb;
-  // K2 (Lane m11-render3d-water-pfadkanten-organisch): gerichteter Saum auf der
-  // MONDZUGEWANDTEN Seite. Richtung = Material-Lichtrichtung (uLightDir, von
-  // lights.ts konsumiert) projiziert auf die Billboard-Achsen — keine neue
-  // Lichtquelle, kein zusätzlicher Draw-Call. Der Saum liegt am Silhouetten-
-  // rand in Mondrichtung (Alpha-Nachbar transparent) und wird nach oben
-  // gewichtet; die Gegenseite bleibt unverändert (smoothstep-Unterkante).
   // vUv.y kommt aus dem Vertex-Shader als Höhe über der Basis (uv.y * iMeta.x),
   // also vUv.y = 1 an der Halmspitze — "mondzugewandt" (oben) = +y.
   vec2 rd = vec2(dot(uLightDir, uCamRight), uLightDir.y);
   rd /= max(length(rd), 1e-4);
   vec2 rel = vec2((vUv.x - 0.5) * 0.55, vUv.y - 0.5);
   float face = dot(normalize(rel + vec2(1e-4, 1e-4)), rd);
-  float sideK = smoothstep(${REED_RIM_SIDE_LO.toFixed(2)}, ${REED_RIM_SIDE_HI.toFixed(2)}, face);
-  vec4 cN = texture2D(uReedTex, vUv + rd * vec2(1.0 / 16.0, 1.0 / 24.0) * 1.4);
-  float edgeK = cN.a < 0.5 ? 1.0 : 0.0;
-  float rim = sideK * (0.45 + 0.55 * edgeK) * smoothstep(0.30, 0.72, vUv.y);
-  col = mix(col, uReedRimCol, rim * uReedRim);
+  // Gerichtete Lichtseite über das GANZE Horst-Billboard: die Halme sind nur
+  // 1-2 px breit, ein Saum je Halm ist nicht auflösbar (AD-R1: "nur heller,
+  // kein gerichteter Rand"). Lichtseite = Bildschirmseite des uLightDir,
+  // Schattenseite exakt 0 (smoothstep-Unterkante -0,15) — kein Oben-Gate.
+  float sideK = smoothstep(-0.15, 0.75, face);
+  col = mix(col, uReedRimCol, sideK * uReedRim);
   // Distanznebel + Bodennebel wie Wasser-Shader (§6.2) — gleiche Kurve/Uniforme.
   float dist = length(vWorld - uCamPos);
   float fog = clamp((dist - 20.0) / 180.0, 0.0, 1.0);
@@ -1785,6 +1780,9 @@ void main() {
   float wob = (sin(pAlong * ${MOON_PATH_WOBBLE_F1.toFixed(3)}) + ${MOON_PATH_WOBBLE_MIX2.toFixed(3)} * sin(pAlong * ${MOON_PATH_WOBBLE_F2.toFixed(3)} + ${MOON_PATH_WOBBLE_P2.toFixed(2)}))
     * ${MOON_PATH_WOBBLE_K.toFixed(4)} * min(pDist, ${MOON_PATH_WOBBLE_CAP_M.toFixed(1)});
   float pLat = abs(latS + wob * edgeGate);
+  // Die sichtbare Kette (Dashes) sitzt nahe der Achse, wo edgeGate ~0 ist —
+  // fuer sie gilt die volle Auslenkung, sonst bleibt die Kette gestanzt (AD-R1).
+  float dashLat = abs(latS + wob);
   float latK = exp(-(pLat * pLat) / (width * width));
   // K2 dieser Lane: weiche laterale Hülle (kontinuierlich — keine Platten-Kanten).
   float latQ = smoothstep(${MOON_PATH_LAT_SOFT_LO.toFixed(2)}, ${MOON_PATH_LAT_SOFT_HI.toFixed(2)}, latK);
@@ -1812,7 +1810,7 @@ void main() {
   float dashLen = max(pDist * uDashA.x * (0.6 + 0.8 * dashH2), 0.02);
   float dashOff = (dashH3 - 0.5) * width * uDashA.z * 2.0;
   float dashSoft = min(max(pDist * uDashA.w, 0.001), dashLen * ${MOON_DASH_SOFT_CAP.toFixed(4)}); // w2-K5-①: Plateau-Garantie
-  float dashT = clamp(((dashLen * 0.5 + dashSoft) - abs(pLat - dashOff)) / (2.0 * dashSoft), 0.0, 1.0);
+  float dashT = clamp(((dashLen * 0.5 + dashSoft) - abs(dashLat - dashOff)) / (2.0 * dashSoft), 0.0, 1.0);
   // Kanten-Härte (w4-Punkt-2): Rampe auf das Mittelfenster [EDGE_LO, EDGE_HI]
   // ummappen — t=0/t=1 bleiben 0/1 (w3-Plateau-Pin unverletzt), der 20–80-%-
   // Anstieg komprimiert sich (Kante härter, Peak/Geometrie unverändert).
