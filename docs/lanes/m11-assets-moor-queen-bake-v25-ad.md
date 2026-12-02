@@ -80,6 +80,9 @@ Geometrie/Frames, unabhängig aus dem gelieferten Atlas nachgemessen
 - **Speckle** (opak mit 4 transparenten 4-Nachbarn): 27 gesamt, max 3 pro Zelle
   (v8 hatte 5,8–7,5 % Einzelpixel-Inseln).
 
+*Karte #37065 abgeschlossen: Rebase war durch den Rest-Merge erledigt (No-op), Vertrag
+verifiziert — tsc/build rc=0, 605 Dateien / 6 556 Tests grün, keine Assertion gelockert.*
+
 ## Bake-Stände v21 / v25 (Doku-Nachtrag, weil v25 in der Lane fehlte)
 
 ### v21 (`caab4ae01`) — Sockelschnitt 3 % über `BASE_BAND`
