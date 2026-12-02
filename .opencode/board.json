@@ -59543,25 +59543,41 @@
       "id": 36057,
       "title": "m11-render3d-weltkachel-uv-4m K3 Test: Shader-Periode 4 m, Varianten deterministisch, Pack 1024x1024/6 Layer",
       "description": "tests/m11-render3d-weltkachel-uv4m.test.ts pinnt (a) Kachel-UV mit 4-m-Periode, (b) Variantenwahl deterministisch aus Weltkoordinaten, (c) Pack 1024^2 x 6 Layer. Kein GPU-Zwang. Abnahme: Test gruen.",
-      "column": "doing",
+      "column": "review",
       "notes": [
         {
           "at": "2026-12-02T05:47:35Z",
           "by": "build",
           "text": "backlog → doing: K3: tests/m11-render3d-weltkachel-uv4m.test.ts — Shader-Periode 4 m, Varianten-Adressierung deterministisch, Pack 1024^2 x 6 Layer."
+        },
+        {
+          "at": "2026-12-02T05:49:40Z",
+          "by": "build",
+          "text": "doing → review: Commit be0a8474c. Test 9/9 gruen (Shader-Periode, Varianten deterministisch, Pack 24,0 MB)."
         }
       ],
       "created": "2026-12-02T05:35:09Z",
-      "updated": "2026-12-02T05:47:35Z"
+      "updated": "2026-12-02T05:49:40Z"
     },
     {
       "id": 36058,
       "title": "m11-render3d-weltkachel-uv-4m K4 Abnahme: Suite, tsc, build, AD >= 4/5, Doku, .lane-done",
       "description": "npx vitest run (Zahl), npx tsc --noEmit rc=0, npm run build rc=0, art-director >= 4/5 auf Nachher-Shot, docs/lanes/m11-render3d-weltkachel-uv-4m.md mit Vorher/Nachher-Tabelle, .lane-done.",
-      "column": "backlog",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T05:49:40Z",
+          "by": "build",
+          "text": "backlog → doing: K4 Abnahme: Gesamtsuite, tsc, build, AD >=4/5, Doku, .lane-done."
+        },
+        {
+          "at": "2026-12-02T06:24:26Z",
+          "by": "build",
+          "text": "doing → review: Commit 1922cf4a4. AD R2 4,0/5 PASS, alle Gates PASS: rep1m 20m -0,0912, rep2m -0,4514, rep4m -1,0458, Naht 0,044 Luma, Korn belichtet identisch; Suite 6418 gruen, tsc/build rc=0; .lane-done."
+        }
+      ],
       "created": "2026-12-02T05:35:09Z",
-      "updated": "2026-12-02T05:35:09Z"
+      "updated": "2026-12-02T06:24:26Z"
     }
   ]
 }

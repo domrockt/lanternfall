@@ -231,7 +231,7 @@ Test Files  1 passed (1)
 | G4 | Kaltstart | ≤ +200 ms | 92,0 → 96,8 ms (Δ +4,8 ms) | **PASS** |
 | G5 | Textur-Budget | ≤ 24 MB | 24,0 MB Basis (32 mit Mips) | **PASS** |
 | G6 | Technik | Suite/tsc/build/0 Fehler/Mesa | 6418 grün, rc=0, 0 JS-Fehler, Mesa RPL-S | **PASS** |
-| G7 | Sicht | AD ≥ 4/5 | R1 3/5 (Belege zu klein), R2 mit 20-m-Belegsatz läuft | offen |
+| G7 | Sicht | AD ≥ 4/5 | **4,0 / 5 PASS** (Runde 2) | **PASS** |
 
 ### AD-Urteil
 
@@ -273,7 +273,15 @@ Kante. Ein 2–3-Texel-Klumpen statt 1-px-Salz ist ein **Generator**-Thema
 (`preview/textures.ts`, nicht Datei dieser Lane) und gehört zu #33541
 („Teppich aus der Bodenkachel lösen") als Folgekarte.
 
-**Runde 2 (art-director):** AD_R2
+**Runde 2 (art-director): 4,0 / 5 — PASS.** Kern (sinngemäß): im 20-m-Albedo
+links ein echter Lattenzaun (eigene Hochpass-Autokorrelation: 1 m **0,99**,
+2 m 0,97, 3 m 0,96), rechts 1 m **0,004**, 2 m −0,004, 3 m 0,000. Im belichteten
+20-m-Paar links gepflastertes, wiederkehrendes Zellmuster, rechts reines
+unregelmäßiges Korn; Korn belichtet **exakt identisch** (8,55/6,47/0,0029), sd
+9,69→9,71 — nichts weichgezeichnet. Die 6×-Zellgrenze zeigt bei 18×-Vergrößerung
+keinen Sprung (Überschuss 0,044 Luma). „Meine Hebel 1–3 sind erfüllt", keine
+verbleibenden Muss-Punkte.
+
 
 ### Belege
 
@@ -294,11 +302,22 @@ Kante. Ein 2–3-Texel-Klumpen statt 1-px-Salz ist ein **Generator**-Thema
    (−0,9518). Ursache ist die Crop-Wahl der Probe nach max. Luma-Streuung, nicht
    der Flip (32-px/m-Skala praktisch unverändert). Nicht Teil des Lanes-Tors;
    für eine 8-m-Perspektive wäre die Variantenzahl/Packgröße der Hebel.
-3. **Tablet-/Heap-Messung des 24-MB-Satzes** bleibt offen (Karte #34049 /
+3. **AD-R2-Anmerkung (offen, kein Blocker):** Die unabhängige Hochpass-ACF des
+   AD findet bei **exakt 4,00 m** einen scharfen Restpeak von 0,29 in x/y
+   (Nachbarlags 120/124/126/130/132 ≈ 0), in Albedo und belichtet gleich — der
+   rep(4 m)-Wert der Probe (< 0,10) ist wegen des 4-m-Kontrollwerts (8,98 vs.
+   ctrl 4,39) nicht direkt vergleichbar. Visuell ist der Peak auch im
+   kontrastverstärkten Hochpass nicht auffindbar → kein Abwertungsgrund. Erst
+   bei Sichtbarkeit über mehr Varianten/größere Kachel nachziehen.
+4. **Tablet-/Heap-Messung des 24-MB-Satzes** bleibt offen (Karte #34049 /
    Vorlauf #33703): 24 MB Basis, 32 MB mit Mips sind hier nur gegen das Budget
    gemessen, nicht auf dem Redmi Pad.
-4. `snake_case`-Hinweis entfällt; Pfad-/Decal-UVs wurden nicht angefasst
-   (Audit K1), es gibt keine messbare Decal-Abweichung.
+5. **Fremder Beobachtungspunkt (AD-R2):** Der Laternenpool hat eine harte,
+   treppige Kontur (4–8-px-Stufen) — Kandidat für eine Licht-Karte, nicht diese
+   Lane.
+6. Pfad-/Decal-UVs wurden nicht angefasst (Audit K1), es gibt keine messbare
+   Decal-Abweichung.
+
 
 
 

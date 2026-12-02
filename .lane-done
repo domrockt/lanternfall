@@ -1,0 +1,16 @@
+Lane m11-render3d-weltkachel-uv-4m — sichtbarer WorldField-Boden auf 4-m-Kachelsatz, Nachweis + Tor.
+
+BEFUND K1: Der Shader-Flip lag bereits auf main (Vorlane m11-worldgen-weltkachel-4m-satz, 5b100d2af/cac53488d, worldfield.ts:853-862 floor(uvW/4.0), uvW*0.1250 + 2x2-Offset, Zell-Hash 127.1/311.7/43758.5453/3.999). Kein Neubau, nur Vorhanden-Nachweis + UV-Audit (nur Bodenkachel hat Weltperiode, Pfad/Decal/Fels unangetastet).
+
+MESS-TOR K2 (iso-A/B: derselbe HEAD, nur Boden-UV 1 m vs 4 m):
+- rep(1 m): 0,4406 -> -0,1191 @64 px/m und 0,1784 -> -0,2833 @32 px/m (Tor <= 0,27) PASS
+- 20-m-Crop (640x640 @32 px/m): rep(1 m) 0,5095 -> -0,0912, rep(2 m) 0,0378 -> -0,4514, rep(4 m) -0,7867 -> -1,0458
+- Block-Zwillinge 0,2222 -> 0,0000; Luma 5,4503 -> 5,4459 (Delta -0,0044); Calls 6 -> 6
+- Kaltstart 92,0 -> 96,8 ms (Tor +200), Textur 24,0 MB Basis (Tor <=24); 0 JS-Fehler, Mesa RPL-S, deterministisch, 4 Varianten genutzt (29,9/21,1/26,0/20,7 %)
+- Naht an 4-m-Zellgrenzen: Ueberschuss 0,22 Luma (vorher 0,24), geblurrt 0,044; Korn belichtet identisch 8,55/6,47/0,0029
+
+TEST K3: tests/m11-render3d-weltkachel-uv4m.test.ts 9/9 gruen (Shader-Periode 4 m, Varianten deterministisch, Pack 1024^2 x 6 = 24,0 MB, kein GPU-Zwang).
+ABNAHME K4: npx vitest run 593 Dateien / 6418 passed / 1 skipped rc=0; npx tsc --noEmit rc=0; npm run build rc=0; art-director R2 4,0/5 PASS (R1 3/5 wegen zu kleiner/dunkler Belege, R2 mit 20-m-Albedo, belichtetem 20-m-A/B und Zellgrenzen-Zoom).
+
+Belege: docs/lanes/m11-render3d-weltkachel-uv-4m.md; ~/games/.evidence/m11-render3d-weltkachel-uv-4m/ (bodenkachel-{vorher-iso,nachher}.json, ad-r2-20m.json); shots/abnahme/m11-weltkachel-uv4m-{vorher,nachher}-1280.png, vergleich-20m-{albedo,lit}.png, zellgrenze-zoom.png, variantenkarte.png.
+Offen/fremd: 4-m-Restpeak 0,29 in der AD-Hochpass-ACF (visuell nicht auffindbar, kein Blocker), Tablet-/Heap-Messung 24 MB (#34049), 2-3-Texel-Klumpen in textures.ts (#33541), Laternenpool-Treppen (Licht-Karte).
