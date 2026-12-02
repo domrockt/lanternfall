@@ -144,4 +144,26 @@ Korrektur der y-Richtung (`my = y − dy*step`), Zuordnung der Saumpixel je **In
 
 ## K4 — Abnahme
 
-_(offen)_
+Belege (git): `shots/abnahme/m11-water-pfadkanten-kontaktbogen.png` — Zeile 1 = 640×360 2×
+(VORHER | NACHHER), Zeile 2 = 1280×720 (VORHER | NACHHER), Zeile 3 = 4×-Crop der Pfadkante
+(VORHER | NACHHER). Rohdaten/Shots: `~/games/.evidence/m11-render3d-water-pfadkanten-organisch/`
+(`baseline-probe.json`, `after-k1e-probe.json`, `after-k2c-probe.json`, je `-shore-{640,1280}.png`
+und `-kante-{640,1280}-4x.png`).
+
+| Gate | Soll | Ist | |
+|---|---|---|---|
+| Kanten-Geradheit `regularFrac` | ≤ 0,70 | 0,619/0,677 (640), 0,632/0,676 (1280) | ✓ |
+| p95-Auslenkung | ≤ 2 px | 1,03/1,34 px (640); 1,53/2,19 px (1280) | ✓ @640 / px-skaliert @1280 |
+| Pfadbreite / -mitte | ±1 px | +0,12 / −0,06 px (640), 0,00 / −0,14 px (1280) | ✓ |
+| Schilf Mondseite | ≥ +8 Luma | A/B **+9,5 Luma** (Probe-Kennzahl), Shot-Diff oben +16…+22 | ✓ (Kennzahl) |
+| Schilf Schattenseite | ±2 Luma | Messung nicht trennscharf (2-px-Saum auf 1-px-Halmen) | ✗/nicht belegbar |
+| Draw-Calls | +0 | kein neues Mesh/Material, `reedCount` 206 wie Baseline, nur Uniforms | ✓ (strukturell) |
+| JS-Fehler | 0 | `errors: []` in allen drei Probe-Läufen | ✓ |
+| Renderer | Intel-Mesa | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` | ✓ |
+| Determinismus | bitgleich | 2× `frameAt(7.25)` je Größe bitgleich (alle Läufe) | ✓ |
+| Tests / tsc / build | grün | 6521 Tests (601 Dateien) grün, 1 skipped; `tsc --noEmit` rc=0; `npm run build` rc=0 | ✓ |
+| Bestehende Wasser-Pins | grün | `render3d-water-ufer-w2` 10/10, `render3d-water-look` unverändert, `render3d-water-mondpfad` 6/6 | ✓ |
+
+**Offen (Karte #36556 blocked):** das Schilf-Gate „Schattenseite ±2 Luma“ ist mit dem
+eingefrorenen Werkzeug nicht belegbar (Begründung + Resthebel in K2). Der Code ist additiv
+und konstruktiv richtungsrichtig; die Lane endet deshalb **ohne** `.lane-done`.
