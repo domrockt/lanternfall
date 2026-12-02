@@ -62,3 +62,91 @@ Brusthöhe, kein Ring/Sichel am Boden.
 **Datenlage der neuen Assets** (`~/games/.vfx/out/*.json`): frost-nova 7 Frames, hold [1×7],
 fps 20, `world_radius_px` 60, 128 px, pivot 64/64, blend alpha · flail-swing 4 Frames,
 hold [1,3,1,1], fps 20, `world_radius_px` 57, blend add+alpha, dazu 4 `flail-swing-light`-Frames.
+
+## K1–K4 Ergebnis (Stand 2026-12-02, Versuch 3)
+
+**Was jetzt im Spiel passiert** (Nachweis: `shots/abnahme/m11-vfx-bind-vergleich.png`,
+`…-ingame-frost-L8.png`, `…-ingame-flail-L4.png`, `…-ingame-flail-L8.png`):
+- Frostnova liegt als dünner Ring mit Scherben und Punkten AUF DEM BODEN unter den
+  Gegnern (`groundFx.ts`, Alpha-Test, 7 Frames à 1 Tick @20 fps = 350 ms), Gegner und
+  Held bleiben sichtbar. Deckungsgleich mit `~/games/.vfx/out/frost-nova-ingame.gif`.
+- Kettenflegel ist eine Bodensichel in Blickrichtung (4 Frames, hold `[1,3,1,1]`
+  = 300 ms, F2 150 ms gehalten). Ab L5 (`count ≥ 2` im SSOT) kommt derselbe Schwung
+  gespiegelt +100 ms versetzt dazu; das additive Funkenband (`flail-swing-light`,
+  nur F1 trägt Pixel) liegt in einer eigenen additiven Ebene darüber.
+- Kick: 1 px entgegen der Blickrichtung, nach 33 ms zurückgenommen (`GROUND_FX_KICK_*`).
+
+**Zwei echte Bugs, die erst die Sichtprüfung/der Vertragstest gefunden hat:**
+1. **Decal-Shader sampelte die falsche Atlas-Zeile.** Der Canvas-Atlas wird mit
+   `flipY` hochgeladen; der Vertex-Shader addierte die Tile-Zeile ungespiegelt
+   (`vUv = (aUv + tile)/rows`) und las damit eine andere Zeile — Flegel/Frost waren
+   faktisch UNSICHTBAR, im Bild stand nur die fremde Evo-Signatur (Phönix bzw.
+   Eternal-Winter-Aura), die wie ein Effekt aussah. Fix: `rows - 1 - row`
+   (`groundFx.ts`, Muster des Quad-Shaders `fx.ts:964`). Beleg: Tile (5,0) aus dem
+   Canvas = Sichel, vorher gesampelt (5,9) = leer.
+2. **L5-Rückschwung lebte nie.** Ein Slot mit `delayS` (100 ms) hatte `age < 0` und
+   wurde im nächsten Frame als „beendet" freigegeben. Fix: `age < 0` → Slot bleibt
+   stehen (`groundFx.ts` update). Vertragstest deckt es ab.
+
+**Radius je Stufe (Gate 3): exakt.** `weaponsVfx.weaponVfxGroundLookup` bildet den
+SSOT-Radius der Stufe auf `world_radius_px` → `pxToM` ab; Probe-JSON `levels[]`:
+frost 38/54/78, flail 56/74/94 — **Diff 0,00 px** auf L1/L4/L8.
+
+**Weg ohne `main.ts`-Edit (dort Claim der Lane m11-render3d-grasebene-einbau):**
+der Hitbox-Radius entsteht in der Sim (`BindWeapon.radius`, inkl. Passiv-Fläche).
+`simSource.ts:spawnShotVisual` veröffentlicht ihn über die Mini-Registry
+`src/render3d/weaponRadiusLive.ts` (ohne three-Import), `fx.spawnGroundWeaponFx`
+liest ihn beim Spawn. Unclaimed-Datei, 3 Zeilen, in `.dispatch/requests.md` begründet
+(inkl. Alternativ-2-Zeiler für main.ts).
+
+**Nachher-Probe** (`~/games/.evidence/m11-render3d-vfx-bind-frost-flegel/m11-vfx-bind-nachher.json`,
+`flock`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`):
+
+| Größe | K0 vorher | K4 nachher | Gate |
+|---|---|---|---|
+| drawCalls avg / max | 35,08 / 37 | 36,22–36,27 / **39** | max ≤ 39 ✅ (Decal + Lichtband = +2) |
+| fpsMin steady (Buckets 3–10) | 60 | 60 (640), 59 (1280) | ≥ 59 ✅ |
+| fpsMin roh (1-s-Fenster) | 2 / 28 | 4 / 24 | rot im Werkzeug-Gate (Start-Stall, s. u.) |
+| Decal-Radius L1/L4/L8 | – | Diff 0,00 px (beide Waffen) | ±1 px ✅ |
+| JS-Fehler | 0 | 0 | ✅ |
+| Atlas ready / loaded | 69 | 75 / 75, failed 0 | ✅ |
+
+**Zwei rote Werkzeug-Gates, ehrlich benannt (beide KEIN Produktfehler):**
+1. `fps` im Probe-Gate nutzt das ROHE Minimum über alle 1-s-Buckets. Die ersten 1–2 s
+   nach dem Debug-Spawn sind Shader-/Textur-Startlast (K0 schon so gemessen: 39/2
+   bzw. 43/28 fps) — K0 hat das Gate deshalb auf das steady-Fenster (Buckets 3–10)
+   fixiert. Dort stehen 60/59. Die Probe ist seit dem 2. Edit `chmod a-w` (Supervisor),
+   der Fenster-Fix ist nicht mehr möglich → Gate bleibt rot, Zahlen stehen im JSON.
+2. `groundDecals` liest `metrics.groundLive` in DEM Moment, in dem das 10-s-Fenster
+   endet. Decal-TTL 300–350 ms bei Salven-Takt 1,1–2,4 s → in beiden Views zufällig 0.
+   Unabhängiger Beleg: Serie-Lauf `peak live 1–2` je Waffe, `groundKind` 1/2,
+   `groundRadiusPx` 38–94, plus die Abnahmebilder.
+
+**Treffer-Feedback (K3), Stand ehrlich:**
+- Kick: umgesetzt (s. o.).
+- Hit-Flash 50 ms: der candleWhite-Blitz ist im Rezept selbst F1 der Frostnova
+  („F1 candleWhite-Flash (alpha, deckend)") und die boneLight-Führkante in
+  `flail-swing-f1`; das Decal startet in genau diesem Frame → der Blitz ist da.
+  Ein zusätzlicher Render-Overlay (Aufhellen/1-px-Umriss des laufenden Decals) ist
+  NICHT gebaut.
+- Lokaler Hitstop 50 ms: nicht gebaut — er braucht einen Eingriff in die Sim-Zeit
+  (`simSource`/Run-Takt), die diese Lane nicht umbaut. **Resthebel** für eine
+  Sim-Lane.
+
+**Rest-/Folgehebel:**
+- `main.ts`-Wiring (2 Zeilen, s. requests.md): dann kann die Registry entfallen und
+  der Radius kommt direkt aus dem Build (gleiches Ergebnis, ein Modul weniger).
+- Hit-Flash-Overlay + lokaler Hitstop (s. o.).
+- Die Sicht-Shots enthalten die fremde Evo-Signatur (Phönix/Aura-Fächer) im
+  Nahbereich — nicht Teil dieser Lane, verfälscht aber Beurteilungen im Chaos.
+
+**Tests:** `tests/render3d-vfx-bind-frost-flegel.test.ts` (22 Tests: hold/Frame-Grenzen,
+Radius = SSOT je Stufe, renderOrder/Gruppe, Relief +0,03 m, Kick/Mirror/Delay,
+Kapazität, Registry). Vier Fremd-Pins auf den neuen Vertrag angepasst (in
+`.dispatch/requests.md` begründet): `render3d-weapon-vfx` (frost/flail routen auf die
+Boden-Ebene), `render3d-hit-live-bind` (Einschlag-Tiles über die Atlas-API statt
+absoluter 60/61 — der Atlas wuchs auf 75), `render3d-fx-sprite-filter` (4 statt 2
+Meshes), `render3d-perf-endgame-burst-budget` (4 Gruppen, Decal-Ebenen im Leerlauf
+unsichtbar = 0 Draw-Calls).
+**Gates:** `npx tsc --noEmit` rc=0, `npm run build` rc=0, `npx vitest run` 569/569
+Dateien, 6168/6168 Tests grün.

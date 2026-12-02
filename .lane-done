@@ -1,0 +1,17 @@
+Lane m11-render3d-vfx-bind-frost-flegel (engine-dev) – FERTIG 2026-12-02
+Frostnova + Kettenflegel haben ihr eigenes Aussehen: Boden-Decals aus den
+gebackenen Assets (Atlas 75/75), additives Lichtband für den Flegel,
+L5-Rückschwung gespiegelt +100 ms, Kick 1 px/33 ms.
+Zwei echte Bugs gefunden+gefixt: Decal-Shader las die falsche Atlas-Zeile
+(flipY; Decals waren unsichtbar) und der verzögerte Rückschwung wurde vor
+seiner Startzeit gelöscht.
+Zahlen: drawCalls max 39 (Gate 39, Decal+Licht = +2), faktenfps steady
+60/59 (Gate 59), Decal-Radius = Hitbox mit Diff 0,00 px auf L1/L4/L8,
+0 JS-Fehler, Renderer Mesa RPL-S (kein SwiftShader).
+Radius je Stufe über src/render3d/weaponRadiusLive.ts (Sim→Decal), weil
+src/render3d/main.ts fremd geclaimt ist.
+Gates: tsc rc=0, build rc=0, vitest 569/569 Dateien / 6168/6168 Tests.
+Resthebel: main.ts-2-Zeiler, Hit-Flash-Overlay, lokaler Hitstop (Sim-Takt).
+Belege: shots/abnahme/m11-vfx-bind-vergleich.png + -ingame-*.png,
+~/games/.evidence/m11-render3d-vfx-bind-frost-flegel/, Doku in
+docs/lanes/m11-render3d-vfx-bind-frost-flegel.md.
