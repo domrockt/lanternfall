@@ -72,7 +72,35 @@ art-director-abgenommenen Forge-GLB `20261130-115630-moor-queen-85e3` (Prop der 
 Belege: `~/games/.evidence/m11-assets-moor-queen-bruecke/bake.json`,
 `after-atlas-kontakt-2x.png`, `after-normal-2x.png`, `after-kontakt-4bosse.png`.
 
-## K3 — Nachher-Messung (Karte #36301)
+### AD-R1 (Bake v5) und Nachbesserungen (Bake v6)
+
+Zwei unabhängige art-director-Läufe urteilten den v5-Atlas **FAIL**
+(3,0/5 bzw. 2,5/5). Kernbefunde, beide belegt:
+
+1. **Animation eingefroren:** `lift = HOP·max(0,sin)` ergab für Frame 4–7 exakt
+   Frame 0 (nur 3 Posen von 8; Frame-Diffs d0 `2950,2221,2221,2950,0,0,0,0`).
+2. **Moos-Sockel wandert mit:** 66 px breit (2,7× Rumpf), Rauschen im Plateau,
+   drückte die Figur auf 67 % Zellhöhe (PASS-Bosse 88–95 %).
+3. **Zu dunkel:** meanLuma 93 vs. 131–170; Fläche > Luma 170 nur 9,7 %.
+
+Umgesetzt in `scripts/m11-moor-queen-bruecke-bake.mjs` (alles Bake-Hebel, kein
+Forge-Job, keine Shader-/Code-Änderung):
+
+- **Sockel aus dem Frame:** `BASE_BAND 0,11` — Kamera-Unterkante = Sockeloberkante,
+  Fit auf die Körperhöhe (`BODY_FILL 0,90`). Inhalt jetzt **114 px** (bone_lord 111).
+- **8 echte Posen:** `lift = HOP/2·(1−cos 2πf/8)` + Sway/Tilt mit sin-Phase (bricht
+  die Hop-Symmetrie) + Gier-Wackeln ±2,5°. **Frame-Gate im Skript:** jedes
+  Nachbarpaar je Richtung ≥ 400 px Differenz — Ist **min 1306 px** (`frameGateOk`).
+- **Körper-Rampe +1 Stufe** (mossNight/mossDark → mossDark/marsh) außerhalb von
+  Sockelband und Kronen-Zone; Glut/Gold bleibt auf die Kronen-Zone beschränkt
+  (Bake v5 hatte einen orange glühenden Brustfleck, Beleg `after4-visual-*.png`).
+
+Offen (nicht mehr im Lauf behoben, AD-Punkt 3): Kronenzacken lesen bei 0,893×
+als Goldfleck ohne 1-px-Trennink zum Gesicht; Mantel bleibt im Nachtbild dunkel
+(meanLuma jetzt ~110). Nächstes AD-Urteil auf v6 steht noch aus —
+der Bake ist reproduzierbar (gleiche Bytes bei Wiederholung).
+
+
 
 Probe unverändert (`scripts/m11-moor-queen-bruecke-probe.mjs --label after-final`),
 Pfade/Flags wie in K0:
