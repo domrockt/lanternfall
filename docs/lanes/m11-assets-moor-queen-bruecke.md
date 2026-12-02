@@ -223,9 +223,30 @@ Sockel bei y=127, also **beidseitig an der Zellkante abgeschnitten**.
 - **Schmiede offline:** Job `20261202-070631-boss-moor-queen-b4cf` (`move: hop`, px 512) liegt
   in `queue/`; Re-Bake mit echter Hop-GLB ist der nächste Hebel, sobald der Worker läuft.
 
+### Nicht mehr gebaut: Bake-Idee „Clipping-Ebene" (v9, nur Entwurf)
+
+Ein am 09:36 im Worktree liegender Bake-Entwurf (nicht gemessen, nicht gebacken)
+wollte AD-Punkt 2 ohne Größen-Pumpen lösen: `SQUASH 0,02`, Sockel per
+`THREE.Plane`-Clipping hart abschneiden (Ebene wandert mit dem Hop), Kamera-Fit
+auf `(Körper + Hub)`, plus Geometrie-Gate „BBox-Höhe je Richtung ±3 px, minY ≥ 4 px".
+Der Entwurf wurde **verworfen** (kein Probe-Lauf, Gate-Schwelle 400 → 300 px wäre
+eine Abschwächung gewesen); der ausgelieferte Stand bleibt der gepinnte Bake v8.
+Für die Folgelane: Ansatz im Bake-Skript umsetzen, dann **einmal** probe-messen
+und dem art-director vorlegen.
+
 ### Was für die Folgelane zu tun ist
 
 1. `FORGE_JOBS`-Zeile ergänzen (fremde Lane/Lead): Tests werden damit grün, ohne Vertragsänderung.
 2. Bake-Hebel für AD-Punkt 1+2 (Kontur, Frame-4-Hop mit Luft) — Skript ist deterministisch und
    in ≤ 2 Iterationen nachvollziehbar; danach Re-Urteil art-director.
 3. `bridge.json` bleibt als dokumentierter Fallback liegen (nicht Default).
+
+### Nicht abgenommener Bake-v9-Versuch (nur Notiz, nicht committet)
+
+Ein Parallel-Lauf hatte am 02.12. 09:36 einen Bake-v9-Hebel im Skript
+(`SQUASH 0,02` statt 0,12 + harte Clipping-Ebene am Sockelschnitt, Atlas 122 300 B,
+`bake.json` medH 102/min 100/max 104 px = kein Größen-Pumpen mehr) gebacken, aber
+**nie gemessen und nie AD-urteilt**. Er wurde beim Abschluss verworfen, damit der
+committete Stand reproduzierbar bleibt (Skript == gepinnter Atlas v8, sha256
+`627e1a5…`). Für die Folgelane: der Hebel ist im Diff dokumentiert; Reihenfolge
+Bake v9 → Probe → AD-Urteil, dann Pin ziehen.
