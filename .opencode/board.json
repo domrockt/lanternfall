@@ -57949,11 +57949,17 @@
       "id": 35284,
       "title": "m11-render3d-chest-paletten-quantisierung K4: Abnahme, Kontaktbogen, Lane-Doku, .lane-done",
       "description": "tsc/build/vitest rc=0; Kontaktbogen shots/abnahme/m11-chest-palette-vergleich.png (Vorher/Nachher, 4x-Nearest, Closeup+play, gleiche Sekunde); AD >= 3,8/5; 0 JS-Fehler, gueltiger Renderer, fpsMin-Delta >= -1; Lane-Doku mit Vorher/Nachher-Tabelle, Hebel Datei:Zeile, offenen Punkten; .lane-done mit Kernzahlen.",
-      "column": "todo",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:03:36Z",
+          "by": "build",
+          "text": "todo → done: K4: Kontaktbogen, Perf 59,5/60 fps, Doku + .lane-done, AD 3,8/5 PASS (Schwelle); Commits 9433f2761, 25e6c384f, eaa970354, eab11f49e. Offene Punkte -> #35285/#35286 backlog"
+        }
+      ],
       "created": "2026-12-02T02:43:13Z",
-      "updated": "2026-12-02T02:43:13Z"
+      "updated": "2026-12-02T04:03:36Z"
     },
     {
       "id": 35285,
