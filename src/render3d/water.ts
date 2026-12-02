@@ -289,6 +289,50 @@ export function moonPathLatSoftAt(latK: number): number {
 }
 
 /**
+ * Schilf-Rim mondzugewandt (K2 dieser Lane, AD-R1/R3-Befund „Schilf hat keinen
+ * gerichteten Rim, obwohl die Lichtrichtung im Material bekannt ist“): der Saum
+ * auf der mondzugewandten Silhouettenseite wird Richtung Mondlicht-Ton gemischt.
+ * Richtung = uLightDir (LightsRig, nur konsumiert) projiziert auf die
+ * Billboard-Achsen (camRight, Welt-Hoch) — KEINE neue Lichtquelle, kein
+ * zusätzlicher Draw-Call. Die Gegenseite bleibt unangetastet (smoothstep-
+ * Unterkante REED_RIM_SIDE_LO), der Schatten bleibt Schatten.
+ * SSOT für Shader-Uniform und Test-Pin.
+ */
+export const REED_RIM_GAIN = 0.20;
+export const REED_RIM_SIDE_LO = 0.05;
+export const REED_RIM_SIDE_HI = 0.85;
+/** Rim-Ton = Glanzfarbe des Mondpfads (candleWhite) — keine neue Palettenfarbe. */
+export const REED_RIM_TINT = WATER_LOOK_COLORS.glint;
+
+/**
+ * Organische Pfadkante (K1 dieser Lane, AD-R3-Befund „Kanten laufen als gerade
+ * Linien, das Wasser liest als gestanzt“): deterministische Wellen-Auslenkung
+ * der Pfad-KANTE um 1–2 px. Der Shift wirkt nur am Rand (`edgeGate` → 0 an der
+ * Achse): die Pfadmitte bleibt unangetastet, die Kanten wandern.
+ *
+ * Amplitude in Welt-Metern je Distanz-Meter = konstante Bildschirmgröße
+ * (p95 gemessen 1,0–1,3 px bei 640×360, 1,5–2,2 px bei 1280×720), gedeckelt
+ * (MOON_PATH_WOBBLE_CAP_M), damit der Fernbereich nicht über die Bandbreite
+ * hinaus wandert. Reine Funktion von pAlong/pDist (Weltkoordinaten) — kein
+ * Zeit-/Frame-Term, kein Flackern, gleiche Eingaben ⇒ bitgleich.
+ * JS-Spiegel: moonPathEdgeWobbleAt (formelgleich zum Shader in WATER_FRAG).
+ */
+export const MOON_PATH_WOBBLE_K = 0.0020;
+export const MOON_PATH_WOBBLE_CAP_M = 24;
+export const MOON_PATH_WOBBLE_F1 = 4.2;
+export const MOON_PATH_WOBBLE_F2 = 9.0;
+export const MOON_PATH_WOBBLE_P2 = 2.3;
+export const MOON_PATH_WOBBLE_MIX2 = 0.6;
+
+/** Laterale Wellen-Auslenkung (m) an der Pfadkante — rein, deterministisch. */
+export function moonPathEdgeWobbleAt(pAlong: number, pDist: number): number {
+  const wave =
+    Math.sin(pAlong * MOON_PATH_WOBBLE_F1) +
+    MOON_PATH_WOBBLE_MIX2 * Math.sin(pAlong * MOON_PATH_WOBBLE_F2 + MOON_PATH_WOBBLE_P2);
+  return wave * MOON_PATH_WOBBLE_K * Math.min(Math.max(pDist, 0), MOON_PATH_WOBBLE_CAP_M);
+}
+
+/**
  * Zeilen-Füllgrad (JS-Spiegel zum Shader-Term): nahe der Glanzmitte (dc ≈ 0)
  * sind mehr Zeilen beleuchtet als fern; je Zeilen-Hash 3 harte Stufen
  * (1 / 0.55 / 0). Rein funktional, deterministisch.
@@ -376,9 +420,15 @@ export function moonPathWeightAt(
   const dz = wz - camZ;
   const pDist = Math.hypot(dx, dz) + 1e-4;
   const pAlong = dx * azx + dz * azz;
-  const pLat = Math.abs(dx * azz - dz * azx);
+  const latSigned = dx * azz - dz * azx;
+  const latA = Math.abs(latSigned);
   const tC = (camY / Math.max(ly, 0.05)) * azLen;
   const width = Math.max(0.4, MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_TAPER_M * pDist);
+  // K1: organische Pfadkante — die Kante wandert lateral mit der Wellen-Phase
+  // (edgeGate 0 an der Achse: Pfadmitte unverändert, beide Kanten gleichsinnig
+  // ⇒ Breite konstant). JS-Spiegel zum Shader-Term.
+  const edgeGate = smoothstep(0, width, latA);
+  const pLat = Math.abs(latSigned + moonPathEdgeWobbleAt(pAlong, pDist) * edgeGate);
   const latK = Math.exp(-(pLat * pLat) / (width * width));
   // K2 dieser Lane: weiche laterale Hülle statt 3 harten Toon-Stufen (Platten-
   // Kanten) — JS-Spiegel moonPathLatSoftAt.
@@ -1429,18 +1479,38 @@ varying vec2 vUv;
 varying vec3 vWorld;
 uniform sampler2D uReedTex;
 uniform vec3 uCamPos;
+uniform vec3 uCamRight;
 uniform vec3 uFog;
 uniform vec3 uMist;
+uniform vec3 uLightDir;
+uniform vec3 uReedRimCol;
+uniform float uReedRim;
 uniform float uTime;
 void main() {
   vec4 c = texture2D(uReedTex, vUv);
   if (c.a < 0.5) discard;
+  vec3 col = c.rgb;
+  // vUv.y kommt aus dem Vertex-Shader als Höhe über der Basis (uv.y * iMeta.x),
+  // also vUv.y = 1 an der Halmspitze — "mondzugewandt" (oben) = +y.
+  vec2 rd = vec2(dot(uLightDir, uCamRight), uLightDir.y);
+  rd /= max(length(rd), 1e-4);
+  vec2 rel = vec2((vUv.x - 0.5) * 0.55, vUv.y - 0.5);
+  float face = dot(normalize(rel + vec2(1e-4, 1e-4)), rd);
+  // Gerichtete Lichtseite über das GANZE Horst-Billboard: die Halme sind nur
+  // 1-2 px breit, ein Saum je Halm ist nicht auflösbar (AD-R1: "nur heller,
+  // kein gerichteter Rand"). Lichtseite = Bildschirmseite des uLightDir,
+  // Schattenseite exakt 0 (smoothstep-Unterkante -0,15) — kein Oben-Gate.
+  float sideK = smoothstep(0.25, 0.95, face);
+  // R4 (AD-R3): nur die oberen ~25 % des Billboards bekommen Gain — die unteren
+  // zwei Drittel der Halme bleiben exakt 0 (kein Gesamt-Lift/Halo).
+  float topK = smoothstep(0.70, 0.94, vUv.y);
+  col = mix(col, uReedRimCol, sideK * topK * uReedRim);
   // Distanznebel + Bodennebel wie Wasser-Shader (§6.2) — gleiche Kurve/Uniforme.
   float dist = length(vWorld - uCamPos);
   float fog = clamp((dist - 20.0) / 180.0, 0.0, 1.0);
   float mistPatch = 0.5 + 0.5 * sin(vWorld.x * 0.21 + uTime * 0.23) * sin(vWorld.z * 0.17 - uTime * 0.19 + 2.0);
   float mist = clamp((0.5 - vWorld.y) / 0.7, 0.0, 1.0) * mistPatch * 0.22;
-  vec3 col = mix(mix(c.rgb, uMist, mist), uFog, fog);
+  col = mix(mix(col, uMist, mist), uFog, fog);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -1453,6 +1523,11 @@ export function buildReedMesh(
   reeds: ReedInstance[],
   tex: THREE.DataTexture,
   uniforms: WaterUniforms,
+  rim?: {
+    gain: { value: number };
+    col: { value: THREE.Vector3 };
+    lightDir: { value: THREE.Vector3 };
+  },
 ): THREE.Mesh {
   const instCount = reeds.length;
   const geo = new THREE.InstancedBufferGeometry();
@@ -1487,6 +1562,10 @@ export function buildReedMesh(
       uFog: uniforms.uFog,
       uMist: uniforms.uMist,
       uTime: uniforms.uTime,
+      // K2: gerichteter Rim mondzugewandt (Richtung/Farbe/Gain vom Aufrufer).
+      uLightDir: rim ? rim.lightDir : { value: new THREE.Vector3(-0.8, 0.3, -0.52).normalize() },
+      uReedRim: rim ? rim.gain : { value: 0 },
+      uReedRimCol: rim ? rim.col : { value: new THREE.Vector3(0.95, 0.93, 0.85) },
     },
     side: THREE.DoubleSide,
   });
@@ -1691,9 +1770,22 @@ void main() {
   vec2 toFrag = vWorld.xz - uCamPos.xz;
   float pDist = length(toFrag) + 1e-4;
   float pAlong = dot(toFrag, azn);
-  float pLat = abs(toFrag.x * azn.y - toFrag.y * azn.x);
+  float latS = toFrag.x * azn.y - toFrag.y * azn.x;
+  float latA = abs(latS);
   float tC = (uCamPos.y / max(uLightDir.y, 0.05)) * length(vec2(uLightDir.x, uLightDir.z));
   float width = max(0.4, ${MOON_PATH_WIDTH_NEAR_M.toFixed(4)} + ${MOON_PATH_WIDTH_TAPER_M.toFixed(4)} * pDist);
+  // K1 (Lane m11-render3d-water-pfadkanten-organisch): organische Pfadkante —
+  // deterministische Wellen-Auslenkung (1-2 px) der KANTE. edgeGate 0 an der
+  // Achse (Pfadmitte unverändert), beide Kanten wandern gleichsinnig (Breite
+  // konstant). Reine Weltkoordinaten, kein Zeit-Term.
+  // JS-Spiegel: moonPathEdgeWobbleAt (formelgleich).
+  float edgeGate = smoothstep(0.0, width, latA);
+  float wob = (sin(pAlong * ${MOON_PATH_WOBBLE_F1.toFixed(3)}) + ${MOON_PATH_WOBBLE_MIX2.toFixed(3)} * sin(pAlong * ${MOON_PATH_WOBBLE_F2.toFixed(3)} + ${MOON_PATH_WOBBLE_P2.toFixed(2)}))
+    * ${MOON_PATH_WOBBLE_K.toFixed(4)} * min(pDist, ${MOON_PATH_WOBBLE_CAP_M.toFixed(1)});
+  float pLat = abs(latS + wob * edgeGate);
+  // Die sichtbare Kette (Dashes) sitzt nahe der Achse, wo edgeGate ~0 ist —
+  // fuer sie gilt die volle Auslenkung, sonst bleibt die Kette gestanzt (AD-R1).
+  float dashLat = abs(latS + wob);
   float latK = exp(-(pLat * pLat) / (width * width));
   // K2 dieser Lane: weiche laterale Hülle (kontinuierlich — keine Platten-Kanten).
   float latQ = smoothstep(${MOON_PATH_LAT_SOFT_LO.toFixed(2)}, ${MOON_PATH_LAT_SOFT_HI.toFixed(2)}, latK);
@@ -1721,7 +1813,7 @@ void main() {
   float dashLen = max(pDist * uDashA.x * (0.6 + 0.8 * dashH2), 0.02);
   float dashOff = (dashH3 - 0.5) * width * uDashA.z * 2.0;
   float dashSoft = min(max(pDist * uDashA.w, 0.001), dashLen * ${MOON_DASH_SOFT_CAP.toFixed(4)}); // w2-K5-①: Plateau-Garantie
-  float dashT = clamp(((dashLen * 0.5 + dashSoft) - abs(pLat - dashOff)) / (2.0 * dashSoft), 0.0, 1.0);
+  float dashT = clamp(((dashLen * 0.5 + dashSoft) - abs(dashLat - dashOff)) / (2.0 * dashSoft), 0.0, 1.0);
   // Kanten-Härte (w4-Punkt-2): Rampe auf das Mittelfenster [EDGE_LO, EDGE_HI]
   // ummappen — t=0/t=1 bleiben 0/1 (w3-Plateau-Pin unverletzt), der 20–80-%-
   // Anstieg komprimiert sich (Kante härter, Peak/Geometrie unverändert).
@@ -1981,6 +2073,9 @@ export class WaterSurface {
     value: Array.from({ length: REED_MIRROR_MAX }, () => new THREE.Vector4(0, 0, 0, 0)),
   };
   readonly uReedCount = { value: 0 };
+  /** Schilf-Rim mondzugewandt (K2 dieser Lane): Gain + Ton (Palette, keine Neu-Farbe). */
+  readonly uReedRim = { value: REED_RIM_GAIN };
+  readonly uReedRimCol = { value: palVec(REED_RIM_TINT) };
   /** Mondpfad-Dash-Kette (K3 dieser Lane): gepackt aus MOON_DASH_PARAMS. */
   readonly uDashA = { value: new THREE.Vector4(MOON_DASH_PARAMS.lenK, MOON_DASH_PARAMS.stepK, MOON_DASH_PARAMS.jitter, MOON_DASH_PARAMS.soft) };
   readonly uDashB = { value: new THREE.Vector4(MOON_DASH_PARAMS.fillCenter, MOON_DASH_PARAMS.fillFar, MOON_DASH_PARAMS.drift, MOON_DASH_PARAMS.gain) };
@@ -2036,7 +2131,11 @@ export class WaterSurface {
     this.reedCount = reeds.length;
     if (reeds.length > 0) {
       this.reedTex = makeReedTexture();
-      this.reedMesh = buildReedMesh(reeds, this.reedTex, this.uniforms);
+      this.reedMesh = buildReedMesh(reeds, this.reedTex, this.uniforms, {
+        gain: this.uReedRim,
+        col: this.uReedRimCol,
+        lightDir: this.uLightDir,
+      });
     } else {
       this.reedTex = null;
       this.reedMesh = null;

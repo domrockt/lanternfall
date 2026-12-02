@@ -19,9 +19,13 @@ import * as THREE from "three";
 import {
   MOON_PATH_DAWN_KEEP,
   MOON_PATH_FADE_M,
+  MOON_PATH_WOBBLE_CAP_M,
+  MOON_PATH_WOBBLE_K,
+  MOON_PATH_WOBBLE_MIX2,
   WATER_LOOK_COLORS,
   WaterSurface,
   moonPathCenterXZ,
+  moonPathEdgeWobbleAt,
   moonPathIntensityAt,
   moonPathWeightAt,
 } from "../src/render3d/water";
@@ -123,6 +127,47 @@ describe("render3d water mondpfad (m11-render3d-water-mondpfad)", () => {
     ws.setDayNight(Number.NaN); // sicherer Default: Nacht
     expect(ws.uPathIntensity.value).toBe(1);
     ws.dispose();
+  });
+
+  it("K1 organische Pfadkante: Wobble ist rein, deterministisch, gedeckelt und bewegt NUR die Kante", () => {
+    // Rein/deterministisch: gleiche Eingaben ⇒ bitgleich, kein Zeit-/Frame-Term.
+    expect(moonPathEdgeWobbleAt(7.25, 12)).toBe(moonPathEdgeWobbleAt(7.25, 12));
+    // Distanz 0 ⇒ kein Shift (kein Versatz im Kamerapunkt).
+    expect(Math.abs(moonPathEdgeWobbleAt(3.1, 0))).toBe(0);
+    // Deckel: Amplitude ≤ K·CAP·(1 + MIX2) — kein Auswandern des Fernbereichs.
+    const maxAmp = MOON_PATH_WOBBLE_K * MOON_PATH_WOBBLE_CAP_M * (1 + MOON_PATH_WOBBLE_MIX2);
+    for (let a = 0; a < 40; a += 0.13) {
+      expect(Math.abs(moonPathEdgeWobbleAt(a, 100))).toBeLessThanOrEqual(maxAmp + 1e-9);
+    }
+    // Nullmitte über eine Periode: der Pfad-MITTELPUNKT wandert nicht (nur die Kante).
+    let sum = 0, n = 0;
+    for (let a = 0; a < 60; a += 0.01) { sum += moonPathEdgeWobbleAt(a, 12); n++; }
+    expect(Math.abs(sum / n)).toBeLessThan(MOON_PATH_WOBBLE_K * 12 * 0.1);
+
+    // Kante bewegt sich, Achse nicht: gleicher lateraler Abstand, verschiedene
+    // along-Positionen ⇒ schwankendes Gewicht; auf der Achse konstant.
+    const azLen = Math.hypot(L.x, L.z);
+    const azx = L.x / azLen, azz = L.z / azLen;
+    const perp = { x: -azz, z: azx };
+    const along = (d: number, lat: number) => ({
+      x: CAM.x + azx * d + perp.x * lat,
+      z: CAM.z + azz * d + perp.z * lat,
+    });
+    const edgeWeights = [8, 9, 10, 11, 12, 13].map((d) => {
+      const p = along(d, 1.0);
+      return moonPathWeightAt(CAM.x, CAM.y, CAM.z, p.x, p.z, L.x, L.y, L.z);
+    });
+    const spread = Math.max(...edgeWeights) - Math.min(...edgeWeights);
+    expect(spread).toBeGreaterThan(0.01); // Kante wandert messbar
+    const axisWeights = [8, 9, 10, 11, 12, 13].map((d) => {
+      const p = along(d, 0);
+      return moonPathWeightAt(CAM.x, CAM.y, CAM.z, p.x, p.z, L.x, L.y, L.z);
+    });
+    // Auf der Achse ist latA = 0 ⇒ edgeGate = 0 ⇒ kein Wobble-Einfluss: der
+    // Unterschied kommt nur aus dem along-Profil (monoton fallend, kein Zickzack).
+    for (let i = 1; i < axisWeights.length; i++) {
+      expect(axisWeights[i]).toBeLessThanOrEqual(axisWeights[i - 1]);
+    }
   });
 
   it("Palette-Treue: der Streak nutzt weiter die gepinnten Wasser-Farben", () => {
