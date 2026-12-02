@@ -57673,33 +57673,43 @@
       "id": 35197,
       "title": "m11-assets-gegner-kontur-speckle K4: NACHHER-Messung + Ingame-Beleg",
       "description": "Probe erneut (nachher.json): alle K1/K2-Grenzen; Ingame-Shots 640x360 und 1280x720, 8 Facings, 0 JS-Fehler, Draw-Calls +0. Abnahme: skeleton<=12/banshee<=8/cultist<=6/harpy<=5, golem Halo-Inseln 0, Albedo-Median +-2, BBox/Pixel +-2%, Belege unter shots/abnahme/m11-gegner-kontur-*.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T03:04:59Z",
           "by": "build",
           "text": "todo → doing: Start: NACHHER-Probe + Ingame 640/1280 + 8 Facings."
+        },
+        {
+          "at": "2026-12-02T03:51:30Z",
+          "by": "build",
+          "text": "doing → review: K4 Commit f6a255242: NACHHER 67->5/32->0/21->1/11->2, Halo 0, Alpha bitgleich, Innen-Median 0 Delta; Ingame 640/1280 0 JS-Fehler, ASTC live, Belege shots/abnahme/m11-gegner-kontur-*."
         }
       ],
       "created": "2026-12-02T02:31:17Z",
-      "updated": "2026-12-02T03:04:59Z"
+      "updated": "2026-12-02T03:51:30Z"
     },
     {
       "id": 35198,
       "title": "m11-assets-gegner-kontur-speckle K5: Doku + Test-Guard + .lane-done",
       "description": "tests/m11-gegner-kontur-speckle.test.ts (Kontur-Chroma<0,25, Islands-Grenzen, Alpha bitgleich, Idempotenz) + docs/lanes/m11-assets-gegner-kontur-speckle.md mit Vorher/Nachher-Tabelle + AD>=3,5/5 + .lane-done. Abnahme: npx tsc --noEmit, npm test, npm run build gruen; ein Commit je Karte.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T03:19:35Z",
           "by": "build",
           "text": "todo → doing: Start: Test-Guard + Doku + .lane-done, AD-Abnahme laeuft."
+        },
+        {
+          "at": "2026-12-02T03:51:30Z",
+          "by": "build",
+          "text": "doing → review: K5 Commit bc97e357: Test-Guard 10 Tests (Chroma<0,25, Inseln, Alpha bitgleich, Idempotenz, Manifest), AD 4/5 PASS, Ingame-Klassenbeleg 1280 + 4x, .lane-done, tsc/build rc=0, npm test 583/6312 gruen."
         }
       ],
       "created": "2026-12-02T02:31:17Z",
-      "updated": "2026-12-02T03:19:35Z"
+      "updated": "2026-12-02T03:51:30Z"
     }
   ]
 }
