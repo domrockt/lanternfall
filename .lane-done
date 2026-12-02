@@ -1,0 +1,22 @@
+Lane m11-chest-arrow-randfall-r2 — Randpfeil zur Truhe, Randfaelle kleinste Profile. FERTIG (#37104-#37108 done).
+
+Ergebnis: Briefing-Signatur (5/10 FAIL, 90-180 Grad, visibleAtSpawn=false) reproduziert NICHT
+= rAF-Artefakt des 27.11.-Laufs (#5378, Harness seitdem postupdate-Sampling). Echter Defekt belegt:
+computeChestArrow nutzte symmetrischen Margin 24 -> Pfeilmitte y=24, Sprite 22 px = 13-35 px,
+HUD-Topstreifen endet bei 32 px (hudAnchorBoxes) -> Pfeil bei "Truhe oben" hinter HUD.
+
+Fix (src/systems/ChestSystem.ts, nur computeChestArrow): asymmetrisches sicheres Rechteck,
+oben CHEST_ARROW_SAFE_TOP=44 (HUD 32 + halber Pfeil 11 + 1 px), Konstanten exportiert,
+degenerierter Flach-View faellt auf Margin zurueck. Kein Rendering-Umbau.
+
+Messung (v1-Phaser-Pfad, ?debug=1&seed=101, postupdate, Mesa Intel RPL-S, kein SwiftShader):
+vorher 7/10 PASS je Format -> nachher 10/10 PASS bei 640x360, 780x360, 1280x720,
+maxAngle 0,11 Grad (Tor 5), maxPosErr 0,5 px (Tor 24), edgeOk+hudOk ueberall, 0 JS-Fehler.
+Eigener Nachpruefungslauf 02.12. 11:06Z: passed=true, maxAngle 0,00, maxPosErr 0,0, 0 JS-Fehler.
+
+Tests: tests/chest-arrow-r2.test.ts (5 Tests, HUD-Konstante gegen echte hudAnchorBoxes,
+3 Formate x 8 Raender x Zoom 1/1.14, Extremkamera, Inset-Regel, Determinismus). Alte
+chest-arrow-Tests unveraendert gruen. tsc rc=0, build gruen, Suite 6561 passed / 1 skipped.
+
+Offen (Folgekarte, nicht Teil dieser Lane): Geraete-Safe-Area oben verschiebt den HUD nach unten;
+CHEST_ARROW_SAFE_TOP ist fuer Inset 0 gerechnet. Doku: docs/lanes/m11-chest-arrow-randfall-r2.md.

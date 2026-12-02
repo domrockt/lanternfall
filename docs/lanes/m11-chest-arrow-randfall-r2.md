@@ -182,6 +182,21 @@ mit Kamera-Pixeln als CSS-Pixeln gesetzt (Pfeil bei Kamera (489, 336), Clip bei
 Screenshot-Clip**; Messwerte, Schwellen und Fallauswahl unverändert. Der
 verdächtige Vorher-1280-Crop wurde entfernt statt mit falschem Anker committed.
 
+## Abnahme (unabhängiger Lauf, Versuch 2, 2026-12-02 11:06Z)
+
+Nachprüfung durch einen zweiten Lauf auf demselben Branch (kein Re-Build der Belege):
+
+- `node scripts/m11-chest-arrow-r2-probe.mjs --out ~/games/.evidence/m11-chest-arrow-randfall-r2/after-verify.json`
+  → `passed: true`, 640x360 / 780x360 / 1280x720 je 10/10 PASS, `jsErrors: 0`,
+  `maxAngleDeg = 0,00`, `maxPosErrPx = 0,0`.
+- Crops selbst angesehen: `640x360-top-2x.png` (Pfeil mittig unter dem Zeitband,
+  Spitze nach oben), `640x360-tl-2x.png` (Pfeil oben links, frei von HP-/Icon-Ecke) —
+  beide vollständig lesbar, kein HUD-Kontakt.
+- `npx tsc --noEmit` rc=0; `npm run build` grün; `npm test` 6561 passed, 1 skipped
+  (606 Dateien), inkl. `tests/chest-arrow.test.ts` + `tests/chest-arrow-fix.test.ts`
+  unverändert grün.
+- Board: #37104–#37108 mit Beleg-Notizen auf `done`.
+
 ## Offene Punkte
 
 - Geräte-Safe-Area oben (`safeArea.top > 0`) verschiebt den HUD-Block nach
