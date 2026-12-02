@@ -307,6 +307,66 @@ einem eigenen Pass außerhalb von `PROP_TRIANGLE_BUDGET_PER_CHUNK` platzieren, d
 der Rest-Budget-Effekt strukturell weg ist (der jetzige Cap ist die minimale,
 nicht die vollständige Entkopplung).
 
+### K3 — AD-Urteil je Hebel (art-director, 2026-12-02)
+
+**Note: 3 / 5** (Gate ≥ 3/5 erfüllt) — **„Hebel wirkt"**, aber nur als
+*Wegnahme* (Mitte wird kahl), nicht als *Formgebung*.
+
+Wörtliche Kernpunkte:
+- „Pose A: die einzige Pose, in der etwas passiert. Der Ring aus flachen grünen
+  Karten wird vom Laternenpool weggeschoben (≈20–30 px nach außen), die
+  Lichtungsmitte ist frei. Aber der freie Fleck ist eine formlose orange Scheibe
+  …, kein als Ort lesbarer Platz."
+- „Pose B / C: practically identisch zu ‚Hebel aus'. … Der Hebel ist nur an
+  1 von 3 Posen als Komposition ablesbar."
+- „Pfadspur: nicht lesbar. Die roten/brown Bänder existieren in VORHER *und*
+  NACHHER — das ist Terrain-/Splat-Bestand, nicht der neue Pfad."
+- „Relief: bewusst unsichtbar. Der K4-Fix ebnet die Flächennormale genau in
+  Lichtung/Pfad — die Senke ist nur geometrisch da, nicht als Lesbarkeit."
+- „Rahmen/Rand: nicht verdichtet sichtbar. … In der ganzen 128-m-Welt existieren
+  nur 25 gebundene GLB-Props …, also ~0,3 Props im 20×11-m-Frame: ein Rahmen
+  kann daraus gar nicht entstehen."
+- „Gemessen an ‚würde das so in einem kommerziellen Spiel ausgeliefert?' ist das
+  kein 4 … Es ist aber auch kein 2: Der Mechanismus ist nachweisbar wirksam,
+  deterministisch gepinnt, ohne Perf-/Draw-Call-Kosten."
+
+**Einschränkung (ehrlich):** das Urteil entstand auf den Shots des Stands *vor*
+den beiden LUT-/Kontrast-Merges (Pose-A-Zahlen warm +10,2 pp / green −11,7 pp
+aus der früheren Messung). Auf dem heutigen main ist der Hebel im `lookmetrics`
+noch schwächer (Mitte green 4,8 → 4,6, s. K1) — die *strukturelle* Messung
+(realisiert 1,52× Kern→Rim, 0,18 m Relief) stützt das Urteil aber unabhängig vom
+Farbgrade. Kein zweiter AD-Lauf (Briefing: max. 1 Runde).
+
+**AD-Korrektur 1 — NICHT gebaut, begründet:** der AD hat den Doku-Text
+widerlegt: die flachen grünen Rechteck-Karten sind **Boden-Decals**
+(`detail_moss_isle`/`detail_moss_fleck` aus `placeDetails()`,
+`src/worldgen/preview/textures.ts:449-512` + `paintMossBlob:814-875`), keine
+Requisiten im Rim-Bucket. Eine Typ-Filterung in `placeProps` würde den
+Chip-Eindruck daher **nicht** beheben (AD wörtlich: „Ohne (a) bleibt Korrektur 1
+wirkungslos"). Der wirksame Pfad braucht einen `densityAt`-Hook in
+`placeDetails()` — diese Datei ist **fremder Claim** (`decal-wasser`) und laut
+Briefing nicht in dieser area. Deshalb: Bedarf in `.dispatch/requests.md`
+eingetragen (2026-12-02 02:0xZ), nicht gebaut. Kein stiller Fremd-Edit.
+
+**Nächster Hebel (AD, nicht bewertet):** Palette/LUT + Dither an der Splat-Kante
+(luma 55 vs. 39, `palette_pct` 0,7 %, weiche 30–50-px-Kanten auf 1–2 px).
+
+### Offene Punkte r2 (bewusst NICHT in diesem Hebel)
+
+1. **Realisierungs-Engstelle:** Dichtefeld 25× Kern→Rim, realisiert nur 1,52× —
+   Rezept-Cap (`PROP_DENSITY_CAP_FAKTOR`) + `PROP_TRIANGLE_BUDGET_PER_CHUNK`
+   sättigen je Chunk, bevor die Dichte greift. Der AD-Hebel „Rim verdichten"
+   braucht diese Entkopplung (Folgekarte).
+2. **Detail-Pfad ohne Komposition:** `placeDetails()` (Moosplatten) kennt
+   Lichtung/Pfad/Rand nicht → der sichtbare „Chip-Rahmen" bleibt. Fremder Claim,
+   Bedarf gemeldet (`preview/textures.ts`).
+3. **Pfad ohne Wertkante:** nur −0,16 m Relief + `trampled`-Mud, dadurch bei
+   Kamera-Winkel nicht als Spur lesbar (AD) → eigener Hebel (Kante/Wertstufe).
+4. **Follow-up-Karte #34917:** „Landmark-Platzierung vom Budget entkoppeln"
+   (der jetzige 1-Instanz-Cap ist die minimale, nicht die strukturelle Lösung).
+5. **Probe-eigene Gates** `flat_run ≤ 5` / `focal ≥ 1,2` sind auf dem heutigen
+   main nicht erfüllbar (Gras-/LUT-Basis), unabhängig von diesem Hebel.
+
 ## K5 — Doku und Abschluss
 
 Lane-Doku = diese Datei. **Kein `.lane-done`**: die AD-Schwelle ist nicht

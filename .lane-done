@@ -1,0 +1,27 @@
+# Lane m11-look-lichtung-komposition-r2 — fertig (2026-12-02)
+
+Hebel 1 der Lookdev-Leiter (Komposition: Lichtung, Pfadnetz, Rahmen, Relief),
+aus der alten Lane `da1432739` rebased auf `main` und merge-faehig gemacht.
+
+- K0 Rebase: zuletzt auf `4dc304e43`; fremde Reverts der alten Basis (grasebene-
+  Dateien, `grass.ts`, `main.ts`) aus main zurueckgeholt -> Diff gegen main nur area.
+- K1 Hebel-Nachweis (wie-for-wie, gleicher Build nur `worldfield.ts`+`props.ts`
+  auf main-Stand): lookmetrics sieht den Hebel auf dem heutigen main NICHT
+  (Pose A liegt am Spawn, dort leert schon der Vignetten-Freiranum die Mitte;
+  neue Farbgrade zaehlen die dunkelgruenen Karten nicht als gruen).
+  Strukturell: 7 Lichtungen / 18 Pfadsegmente, Dichtefeld Kern 0,060 vs Rim 1,505
+  (25x), Relief Anker 0,180 m / fern 0,000, heightNearest = Raster - relief.
+  Realisiert aber nur 1,52x Kern->Rim (0,009 vs 0,014 Props/m2) -> Cap/Tri-Budget
+  ist die Engstelle. Renderer ANGLE Mesa Intel RPL-S, 0 JS-Fehler.
+- K2 Pins: 15 rote Tests in 11 Dateien abgearbeitet (Relief-SSOT, Toleranzen,
+  neue Goldens mit Begruendung). Produktionsfix: Landmark je TypeId genau 1x
+  (Chunk-Restbudget liess 3 Statuen durch, Sight-Anker sprang 32 m) -> sight-/
+  Wisp-Pins ohne Umschreiben heil. Kompletter Lauf: 6264 passed, 1 skipped, 0 failed.
+  tsc rc=0, build rc=0.
+- K3 AD je Hebel: 3/5, "Hebel wirkt" (Wegnahme ja, Formgebung nein). Korrektur 1
+  (Rim = Boden-Decals, nicht Props) NICHT gebaut: wirksamer Pfad waere
+  `src/worldgen/preview/textures.ts` (fremder Claim) -> Bedarf in
+  .dispatch/requests.md gemeldet; Folgekarte #34917 (Landmark-Budget-Entkopplung).
+- Belege: ~/games/.evidence/m11-look-lichtung-r2/{vorher-main,nachher-final}-*,
+  shots/abnahme/m11-look-lichtung-r2-pose{A,B,C}-1280.png, Lane-Doku
+  docs/lanes/m11-look-lichtung-komposition.md.
