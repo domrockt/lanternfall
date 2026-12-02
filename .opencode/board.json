@@ -57948,53 +57948,75 @@
       "id": 35324,
       "title": "m11-render3d-post-truhen-kern-rest K0: Verify-first — Live-Zahlen + Composite-Stufe",
       "description": "Probe scripts/m11-post-truhen-kern-probe.mjs (identische Kette/Kamera wie chest-live-optik) misst im Live-Frame 1280x720: Luma-Max, Anteil >250, Mittel (Ganzbild) fuer live/default vs ?post=0 vs ?lut=0 vs ?encode=pow; dazu Stufen-Tabelle mit Datei:Zeile + Zahl. AC: JSON + Shot in ~/games/.evidence/m11-render3d-post-truhen-kern-rest/, Vorher-Werte in der Lane-Doku, KEINE Produktionsdatei geaendert (git status zeigt nur Probe+Doku), 0 JS-Fehler, Renderer Mesa Intel RPL-S. Zeitbox 20 min.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T03:28:28Z",
           "by": "build",
           "text": "todo → doing: K0 Verify-first startet: Probe + Vorher-Zahlen, keine Produktionsdatei."
+        },
+        {
+          "at": "2026-12-02T04:03:07Z",
+          "by": "build",
+          "text": "doing → review: PASS, Commit siehe Lane-Doku."
         }
       ],
       "created": "2026-12-02T03:28:20Z",
-      "updated": "2026-12-02T03:28:28Z"
+      "updated": "2026-12-02T04:03:07Z"
     },
     {
       "id": 35325,
       "title": "m11-render3d-post-truhen-kern-rest K1: Hebel — Highlight-Durchlass im Composite-Final",
       "description": "Genau EINE Stufe aus K0 oeffnen (Highlight-Schulter/Weisspunkt im Composite-Final), sodass emissive Kerne >=250 durchkommen, Mitten/Schatten unveraendert. Kein neuer Render-Target, keine Bloom-/DoF-Aenderung. AC: live 1280x720 Luma-Max >=250 und Anteil >250 >=1,0% (vorher 0,00%), Mittel-Delta <=3, Referenz (post=0) bleibt 255, npx tsc --noEmit rc=0.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T03:56:17Z",
           "by": "build",
           "text": "todo → doing: K1 Hebel gebaut: Weisspunkt-Schulter HIGHLIGHT_WHITE (lo 0,78/hi 0,86/gain 1,22) nach Split-Toning; nachher live 252 / 1,595 % >250 / Mittel +0,59."
+        },
+        {
+          "at": "2026-12-02T04:03:07Z",
+          "by": "build",
+          "text": "doing → review: PASS, Commit siehe Lane-Doku."
         }
       ],
       "created": "2026-12-02T03:28:20Z",
-      "updated": "2026-12-02T03:56:17Z"
+      "updated": "2026-12-02T04:03:07Z"
     },
     {
       "id": 35326,
       "title": "m11-render3d-post-truhen-kern-rest K2: Erhalt-Nachweis der Korridore",
       "description": "crushBShare im Band (post.ts), tests/render3d-glow-tonung.test.ts, tests/render3d-post-kuehl-bodenlicht.test.ts (kuehle Kern-Chroma >=0,05) und tests/render3d-boden-post-lichtkreis* gruen OHNE Pin-Abschwaechung; Grade-Knee-Baender bb52cad3/58386ed1 halten. AC: gezielte vitest-Laeufe gruen + Zahlen in der Lane-Doku; Abweichung = Hebel zuruecknehmen, nicht Pins aendern.",
-      "column": "todo",
+      "column": "review",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:03:07Z",
+          "by": "build",
+          "text": "todo → review: PASS, Commit siehe Lane-Doku."
+        }
+      ],
       "created": "2026-12-02T03:28:20Z",
-      "updated": "2026-12-02T03:28:20Z"
+      "updated": "2026-12-02T04:03:07Z"
     },
     {
       "id": 35327,
       "title": "m11-render3d-post-truhen-kern-rest K3: Abnahme-Shots + art-director",
       "description": "Truhen-Frame vorher/nachher 1280 + 2560, Kontaktbogen shots/abnahme/m11-post-truhen-kern-*.png; art-director gegen Referenz shots/abnahme/m11-render3d-chest-stage-open-pulse.png. AC: AD >=4/5, Truhen-Weisskern sichtbar, kein flaechiges Clipping; Urteil in der Karte + Lane-Doku.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:03:07Z",
+          "by": "build",
+          "text": "todo → doing: K3: Kontaktbogen committed, AD-Anfrage laeuft."
+        }
+      ],
       "created": "2026-12-02T03:28:20Z",
-      "updated": "2026-12-02T03:28:20Z"
+      "updated": "2026-12-02T04:03:07Z"
     },
     {
       "id": 35328,

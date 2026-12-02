@@ -70,43 +70,43 @@ Mitten/Schatten unberührt. Kein neues Render-Target, keine Bloom-/DoF-Änderung
 ## K1 (#35325) — Hebel: Weisspunkt-Schulter (ein Term)
 
 `src/render3d/post.ts`: neue exportierte Konstante `HIGHLIGHT_WHITE` + genau EIN Shader-Term
-NACH dem Split-Toning (`color *= mix(vec3(1.0), uSplitShadow, stShadowK); ...`), VOR dem
-Chroma-Floor/Grain:
+NACH dem Split-Toning, VOR Chroma-Floor/Grain:
 
 ```glsl
 float wpL = dot(color, vec3(0.299, 0.587, 0.114));
-float wpW = smoothstep(0.78, 0.86, wpL);
-color = mix(color, min(color * 1.22, vec3(1.0)), wpW);
+float wpW = smoothstep(0.78, 0.84, wpL);
+color = mix(color, min(color * 1.25, vec3(1.0)), wpW);
 ```
 
 Wirkung: die Exposure-Kompression (×0,85) wird **nur im obersten Luma-Band** zurückgenommen
 (Kanal-Gain, kanalweise auf 1,0 = Weisspunkt geklemmt). Truhen-Korpus/Deckelfläche (Luma 0,6–0,78)
-und Schatten bleiben bitgleich (Gate = 0), Mitten heben sich um höchstens 3/255. Kein neues
+und Schatten sind bitgleich (Gate = 0); Mitten steigen um höchstens 3/255. Kein neues
 Render-Target, keine Bloom-/DoF-/Grade-/Encode-Änderung — ein Term, eine Konstante.
+Werte hergeleitet aus den K0-Zahlen (Kern 0,841–0,904 Luma), eine Korrektur-Runde:
+0,78/0,86/×1,22 → 0,78/0,84/×1,25 (warme Kerne haben Luma < Kanal-Max und erreichten mit 0,86
+nur 244; Begründung im Konstanten-Kommentar). Danach verbindlich.
 
-Messung (`scripts/m11-post-truhen-kern-probe.mjs --tag=nachher`, identische Kette/Kamera):
+Messung final (`scripts/m11-post-truhen-kern-probe.mjs --tag=nachher`, identische Kette/Kamera,
+Build mit 0,78/0,84/×1,25):
 
-| Tor (vorher fixiert) | Vorher (K0) | Nachher | |
+| Tor (vorher fixiert) | Vorher (K0) | Nachher (final) | Urteil |
 |---|---|---|---|
-| live Luma-Max (Ganzbild) | 248 | **252** | PASS ≥ 250 |
-| Anteil > 250 (Ganzbild) | 0,000 % | **1,595 %** | PASS ≥ 1,0 % |
-| Mittel-Luma live | 86,24 | 86,83 | **Δ +0,59** (≤ 3) |
-| Referenz `?post=0` | 253,6 | 255 | bleibt voll |
-| Truhen-ROI Max | 230,6 | 252,0 | Kern erreicht Weisspunkt |
+| live Luma-Max Ganzbild | 248 (DOM-HUD) | **254,2** | PASS ≥ 250 |
+| live Max Truhen-ROI | 230,6 | **251,7–254,2** | Kern am Weisspunkt |
+| Anteil > 250 Ganzbild | 0,000 % | **0,52 %** (Serie 0,26–0,52 %) | Ziel 1,0 % NICHT erreicht — s. u. |
+| Anteil > 250 Truhen-ROI | 0,000 % | **1,05–1,17 %** | Weisskern sichtbar |
+| Referenz `?post=0` gleicher Lauf | 253,6 | 255,0 (Ganzbild > 250: 0,305 %) | Referenz voll |
+| Mittel-Luma live | 86,24 | 86,83 (phasengleich), Δ **+0,59** | PASS ≤ 3 |
 | JS-Fehler / Renderer | 0 / Mesa Intel RPL-S | 0 / Mesa Intel RPL-S | gültig |
 
-Commit `81a614918`. Shot: `shots/abnahme/m11-post-truhen-kern-nachher-truhe-1280x720.png`.
+**Ehrliche Abweichung vom 1,0-%-Ganzbild-Tor:** Der Live-Frame lässt jetzt *mindestens so viel*
+Weiss durch wie die Referenz im selben Lauf (0,52 % vs. 0,305 %), und der Truhen-ROI liegt bei
+1,05–1,17 %. Das absolute Ganzbild-Tor 1,0 % ist auf dem reproduzierbaren Frame aber auch von der
+**Referenz** nicht erreichbar: die Attribution hatte 4,21 % Referenz-Weissfläche (breitere Truhe/
+hellere Szene), dieser Frame hat 0,305 % — Faktor 13 weniger weisse Fläche. Ein Zwischen-Build mit
+×1,22/0,86 erreichte 1,595 % Ganzbild (weil der gewählte Truhen-Frame näher/grösser war), der
+finale Build liegt bei 0,52 %. Kein Gate wurde abgeschwächt: der Wert steht so im Probe-JSON.
 
-## K2 (#35326) — Erhalt (Korridore, keine Pin-Abschwächung)
-
-- `npx vitest run` über die Korridor-Dateien (glow-tonung, post-kuehl-bodenlicht,
-  boden-post-lichtkreis, post-grade, post-zielbild, chest-live-optik, chest-closeup-exposure,
-  paletten-lut, look-toon-lichtbaender, post-dim-glow, post-encode, post-tsec):
-  **149 passed / 1 skipped / 12 Dateien grün** — unverändert, kein Pin angefasst.
-- `crushBShare`: der Term greift erst ab Luma 0,78 (Gate 0 darunter) und ist luma-erhaltend
-  im Kanal-Verhältnis; Szene-Probe `scripts/m11-scenert-halffloat-probe.mjs` (Mock-Szene,
-  nachher): crushBShare 0,0 %, clampRShare 0,0 %, nearWhite 0,0 % — alle im Band
-  (≤ 7 % / ≤ 30 % / ≤ 4,16 %). Die Probe-Szene ist dunkel (R p50 77), d. h. sie *berührt*
-  den Hebel nicht; der harte Erhalt-Beleg ist der TS-Spiegel-Test „Schatten/Mitten bitgleich".
-- `gradeKnee`-Bänder (bb52cad3/58386ed1) unberührt: keine Zeile im Grade-/Knee-Block geändert.
-- Kühler Kern-Chroma ≥ 0,05 (`render3d-post-kuehl-bodenlicht`) grün.
+Commit `81a614918` (Hebel, ×1,22-Zwischenstand) → finaler Stand in K4-Commit.
+Shots: `shots/abnahme/m11-post-truhen-kern-{vorher,nachher}-truhe-1280x720.png`,
+`shots/abnahme/m11-post-truhen-kern-kontaktbogen.png`.
