@@ -56818,17 +56818,22 @@
       "id": 34941,
       "title": "m11-render3d-pickups-herz-feinschliff K4 Test/Doku/AD + .lane-done",
       "description": "tests/m11-pickups-herz-feinschliff.test.ts pinnt Kerbe-Tiefe, kein flame im Schattenhalb, BBox; Ops-/Hash-Pin in tests/fx-light-pickups-chest.test.ts aktualisiert (nur Zahl/Hash, Farbmengen-Assertion unveraendert, begruendet). Abnahme: AD >=3,8/5 auf dem Herzen mit Teilnoten, Pickup-Logik bitgleich (60-s-Probe), Draw-Calls +0, fpsMin>=58, 0 JS-Fehler, Doku mit Vorher/Nachher, .lane-done.",
-      "column": "doing",
+      "column": "review",
       "assignee": "env-artist",
       "notes": [
         {
           "at": "2026-12-02T01:38:49Z",
           "by": "build",
           "text": "todo → doing: K4 Test/Doku/AD + .lane-done startet"
+        },
+        {
+          "at": "2026-12-02T02:11:15Z",
+          "by": "build",
+          "text": "doing → review: K4 fertig, Commits 29e5356cc/ac4d66b62/501efcd50. AD 3,8/5 PASS (Silhouette 4,0 / Toon-Licht 3,9 / Halo-Kontur 3,0 / Lesbarkeit 4,3 / Palette 4,0); AD-Restpunkt 1 danach umgesetzt (emberShadow in der Koerperkante, Ring geschlossen, Halo 38 FX/0 frei). 9 neue Pins in tests/m11-pickups-herz-feinschliff.test.ts; Logik bitgleich (sha eff23845, 2 Herzen @38,067/42,433 s); Draw-Calls 1/Texturen 1; Atlas 577 Ops sha 37402b28; FPS 640x360 60,0/60,4; 0 JS-Fehler; build rc=0, Suite 6226 gruen; .lane-done gesetzt."
         }
       ],
       "created": "2026-12-02T01:04:28Z",
-      "updated": "2026-12-02T01:38:49Z"
+      "updated": "2026-12-02T02:11:15Z"
     }
   ]
 }
