@@ -238,3 +238,21 @@ Gesamt-Optik ist nach AD-Latte nicht abnahmefähig (besser als vorher ist kein P
 4. **Wiring:** der Follow-Anker hängt an `updateMoonRim(camera)`, das `main.ts` bereits jeden
    Frame aufruft — keine fremde Datei geändert. Die Spielerposition kommt aus dem bestehenden
    Beleg-Hook `__lf3d.sight.player()` (alle 8 Frames, 1 kleines Objekt je Abtastung).
+
+## Merge in main (Argus 2026-12-02T09:20Z)
+
+Die Lane endete ohne `.lane-done` (K3 blocked, AD 2,5/5). Argus-Entscheidung: die Zahlen-Gates
+1–8 sind PASS, das LOD-Loch (Props fehlten im Nahband) ist belegt geschlossen; die AD-Kritik
+betrifft die **bestehende** Findling-Optik, nicht diesen Fix. Die 1308 Zeilen sind Basis für
+`m11-render3d-props-gltf-lod-sichern` (Rescue, `after:` dieser Merge) und werden deshalb übernommen.
+
+- Rebase auf main (70 Commits hinterher, 3× Board-Konflikt → main-Stand genommen, 0 Codekonflikte).
+- Merge: `ab87d7a09` (`--no-ff`); `git merge-base --is-ancestor m11-render3d-props-lod-anker main` → rc=0.
+- Board in main: Karten `#36514`–`#36516` (lane #36153–#36155, **done**), `#36517` (lane #36156,
+  **blocked**, AD-Befund), Optik-Rest `#36518` (**backlog**: Skala ≤0,6× Held, Warm-Tint im
+  Laternenpool, Kontaktschatten, 1-px-Kontur + Rim).
+- Optik-Guard (1280x720, gleicher Seed/Lauf, 4 s): Vorher `shots/merge-merge-m11-render3d-props-lod-anker-vorher-1280.png`
+  vs. Nachher `...-check-1280.png`. Pixel-AE über das ganze Bild 201 372 (Boden-Schatten/Heros-Bob/Wasser animiert),
+  **Props-Crop Grabmale AE = 0** (pixelgleich), übrige Prop-Regionen nur Hintergrund-Bewegung →
+  kein kleiner/dunkler/fehlender Prop, kein Downgrade. 960x540-Kontrollshot: kein schwarzes Canvas, 0 JS-Fehler.
+- Nach dem Merge: `npm run build` rc=0, `npx vitest run` 6520 passed / 1 skipped.
