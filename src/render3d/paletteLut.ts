@@ -186,15 +186,22 @@ export function createPaletteLutTexture(): THREE.DataTexture {
 }
 
 /**
- * Query-Param `?lut=0` — Beleg-Override (Muster `?dof=0`/`?bloom=0`):
- * schaltet den LUT-/Dither-Schritt ab (bitgleich zum Stand ohne Hebel).
- * Default: an.
+ * Query-Param `?lut=1` — Opt-in für den LUT-/Dither-Schritt.
+ * **Default: AUS** (bitgleich zum Stand ohne Hebel), `?lut=0` bleibt explizit AUS.
+ *
+ * Vertragswechsel 2026-12-02 (Lane m11-look-lut-default-aus, Board #34807):
+ * Die Merge-Bedingung der Lane m11-look-paletten-lut war „Merge mit Default
+ * `?lut=0`" — der Merge landete als Fast-Path ohne diesen Schritt, d. h. der
+ * Default-Build fuhr die LUT mit dem AD-Urteil 2,0/2,5 (Luma 52,4 statt 55,8,
+ * green 78,4 % statt 5,2 %, flat_run 45,4 % — das „flachere, grünere" Bild).
+ * Der LUT ist laut derselben Doku erst bei Basis-Luma ~39 brauchbar
+ * (`docs/lanes/m11-look-paletten-lut.md`, Board #33961); bis dahin Opt-in.
  */
 export function resolveLutEnabled(search?: string): boolean {
   try {
     const q = search ?? (typeof location !== "undefined" ? location.search : "");
-    return new URLSearchParams(q).get("lut") !== "0";
+    return new URLSearchParams(q).get("lut") === "1";
   } catch {
-    return true;
+    return false;
   }
 }

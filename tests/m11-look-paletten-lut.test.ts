@@ -167,10 +167,15 @@ describe("paletteLut — Bau und Vertrag", () => {
     expect(tex.generateMipmaps).toBe(false);
   });
 
-  it("?lut=0 schaltet den Schritt ab, Default ist an", () => {
-    expect(resolveLutEnabled("")).toBe(true);
+  // Vertragswechsel 2026-12-02 (Lane m11-look-lut-default-aus, Board #34807):
+  // Default ist AUS (?lut=1 = Opt-in). Grund: Merge-Bedingung der Lane
+  // m11-look-paletten-lut („Default ?lut=0") wurde beim Fast-Path-Merge nicht
+  // ausgeführt, AD-Urteil 2,0/2,5 (docs/lanes/m11-look-paletten-lut.md).
+  it("?lut=1 ist Opt-in, Default ist AUS", () => {
+    expect(resolveLutEnabled("")).toBe(false);
     expect(resolveLutEnabled("?lut=1")).toBe(true);
     expect(resolveLutEnabled("?lut=0")).toBe(false);
+    expect(resolveLutEnabled("?r=three&lut=1&sim=bind")).toBe(true);
     expect(resolveLutEnabled("?r=three&lut=0&sim=bind")).toBe(false);
   });
 });
