@@ -57860,23 +57860,28 @@
       "id": 35260,
       "title": "m11-render3d-hitstop-lokal K0: Baseline (vor Fix) — Probe + before.json",
       "description": "Probe scripts/m11-hitstop-probe.mjs startet echten Default-Pfad headless 640x360, laesst 3 Sim-Minuten laufen und protokolliert je Frame simTicks/wallMs/hitEvents. Ist-Zahlen: Frames pro Waffentreffer ohne Freeze (erwartet 1:1), simTicks, fpsMin, Draw-Calls, Renderer. before.json nach ~/games/.evidence/m11-render3d-hitstop-lokal/ (nicht git). Abnahme: JSON mit Zahl+Einheit existiert, Karte im Commit. Zeitbox 20 min, Produktionsdateien tabu.",
-      "column": "review",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T02:46:30Z",
           "by": "build",
           "text": "doing → review: K0: Probe scripts/m11-hitstop-probe.mjs gebaut, 180-s-Baseline gelaufen (Renderer Intel Mesa, 10684 Frames, 10724 Ticks, 15 Treffer, 0 Freeze-Segmente, fpsMin roh 2 [Start-Stall], steady 60, Draw avg 37,77/max 46, 0 JS-Fehler). Beleg ~/games/.evidence/m11-render3d-hitstop-lokal/before.json. Commit 3c7c8746f."
+        },
+        {
+          "at": "2026-12-02T03:35:49Z",
+          "by": "build",
+          "text": "review → done: done: Commit 3c7c8746f (+Probe-Update bfae1fc80). Baseline belegt: 10724 Ticks/180 s, 15 Treffer, 0 Freeze-Segmente, steady fpsMin 51, Draw 37,77/46, 0 Fehler. Beleg before.json."
         }
       ],
       "created": "2026-12-02T02:37:39Z",
-      "updated": "2026-12-02T02:46:30Z"
+      "updated": "2026-12-02T03:35:49Z"
     },
     {
       "id": 35261,
       "title": "m11-render3d-hitstop-lokal K1: Stop-Uhr in src/render3d/simSource.ts",
       "description": "Gekapselter Zustand requestHitStop(ms)/consumeHitStop(now): laufender Stop wird nicht verlaengert, Kappung <=0.12 s, Cooldown >=250 ms. Stop verhindert Sim-Schritte, skaliert dt nicht. Ein Trigger-Hook am Trefferpfad: Boss-Treffer, Elite-Treffer, Evolutions-Waffen-Treffer. Abnahme: exports + tsc gruen + Unit-Test folgt K3.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
@@ -57888,46 +57893,68 @@
           "at": "2026-12-02T03:05:40Z",
           "by": "build",
           "text": "Nachtrag aus K4-Freeze-Messung: fireDirectWeapon-Bosszweig umging hitBossDirect und damit den Trigger (erste Messung: 0 Requests bei Boss-Treffern). Hook dort ergaenzt; danach 12 Requests/4 granted, Cooldown 8x."
+        },
+        {
+          "at": "2026-12-02T03:35:49Z",
+          "by": "build",
+          "text": "doing → done: done: Commits c9acce4b6 + cdace4c6a. HitStopClock (Kappung 120 ms, Cooldown 3500 ms, keine Verlaengerung) + EIN Trigger-Hook; Boss-Direktzweig-Nachtrag aus K4. Test 6/6, Determinismus 1800 Ticks identisch."
         }
       ],
       "created": "2026-12-02T02:37:39Z",
-      "updated": "2026-12-02T03:05:40Z"
+      "updated": "2026-12-02T03:35:49Z"
     },
     {
       "id": 35262,
       "title": "m11-render3d-hitstop-lokal K2: Takt-Anbindung in src/render3d/main.ts",
       "description": "Frame-Loop ueberspringt source.advance waehrend consumeHitStop()>0; Render/Kamera/HUD/Partikel laufen weiter. Debug-Schalter ?hitstop=0 (Default AN), kein sleep, 0 Allokationen im Frame-Pfad. Abnahme: tsc gruen, Hook-Hook im __lf3d-Status belegbar.",
-      "column": "doing",
+      "column": "done",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T02:52:41Z",
           "by": "build",
           "text": "todo → doing: K2: Frame-Loop in main.ts ueberspringt advance bei aktivem Stop; ?hitstop=0 Default AN; __lf3d.hitStop Beleg-Hook."
+        },
+        {
+          "at": "2026-12-02T03:35:49Z",
+          "by": "build",
+          "text": "doing → done: done: Commit ef0a94940 + Refactor im Snapshot 36e0a2911. Skip in SimBindSource.advance (kein dt-Nachholen), ?hitstop=0 via setHitStopDefault, __lf3d.hitStop. Bestehende Entry-Text-Pins gruen."
         }
       ],
       "created": "2026-12-02T02:37:39Z",
-      "updated": "2026-12-02T02:52:41Z"
+      "updated": "2026-12-02T03:35:49Z"
     },
     {
       "id": 35263,
       "title": "m11-render3d-hitstop-lokal K3: tests/m11-render3d-hitstop.test.ts",
       "description": "Pinnt ohne GPU: (a) Kappung <=0.12 s + Nicht-Verlaengerung, (b) Cooldown >=250 ms, (c) consume liefert 0 nach Ablauf, (d) Determinismus: gleiche Schrittzahl + Endzustand (Kills/Level/HP) mit/ohne Stop, (e) hitStop=0 deaktiviert Hook vollstaendig. Abnahme: vitest 0 fail.",
-      "column": "todo",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T03:35:49Z",
+          "by": "build",
+          "text": "todo → done: done: Commit dc6fd7760. tests/m11-render3d-hitstop.test.ts 6/6: Kappung, Nicht-Verlaengerung, Cooldown, Ablauf, Determinismus, hitStop=false. Volle Suite 6321 gruen."
+        }
+      ],
       "created": "2026-12-02T02:37:39Z",
-      "updated": "2026-12-02T02:37:39Z"
+      "updated": "2026-12-02T03:35:49Z"
     },
     {
       "id": 35264,
       "title": "m11-render3d-hitstop-lokal K4: Abnahme + Doku + .lane-done",
       "description": "tsc/build/vitest rc=0; Paritaet 10 Sim-Minuten ?hitstop=0 vs Default identisch (JSON-Diff leer, nur wallMs abweichend); Freeze 50-70 ms / 3-5 Frames je Boss-Treffer, Cooldown greift, Freeze-Anteil <=2 %; fpsMin-Delta >=-1, Draw-Calls +-0, 0 JS-Fehler, gueltiger Renderer; Beleg-Shot shots/abnahme/m11-hitstop-freeze-vergleich.png + AD >=3,5/5; Lane-Doku docs/lanes/m11-render3d-hitstop-lokal.md.",
-      "column": "todo",
+      "column": "done",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T03:35:49Z",
+          "by": "build",
+          "text": "todo → done: done: Commit 51684fd4e. Freeze 66,7 ms/4 Frames, 1,44 % Anteil, Cooldown 9x; 36k-Tick-Paritaet diff []; fpsMin steady 51->58, Draw +-0; AD 3,6/5 PASS; Doku+Shot+.lane-done. Belege in ~/games/.evidence/m11-render3d-hitstop-lokal/."
+        }
+      ],
       "created": "2026-12-02T02:37:39Z",
-      "updated": "2026-12-02T02:37:39Z"
+      "updated": "2026-12-02T03:35:49Z"
     }
   ]
 }
