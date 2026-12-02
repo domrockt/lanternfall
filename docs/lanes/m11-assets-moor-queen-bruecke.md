@@ -87,6 +87,35 @@ Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, **0 JS-
 Belege: `after-final.json`, `after-final-1280x720.png`, `after-final-2560x1600.png`,
 `after-final-visual-moor_queen-*.png`.
 
+## K2 — Manifest-Swap + Vertrags-Pins (Karte #36300) — BLOCKED an 1 fremden Zeile
+
+Der Swap selbst ist fertig und committet:
+- `boss.json`: `source: "forge"`, cellPx 128, cols/rows 8, framesPerDir 8,
+  `hasNormal/hasEmissive: true`, job `20261130-115630-moor-queen-85e3`.
+- `bridge.json`: bleibt als **Fallback-Datei** (source v1-sprite, B1) — nicht mehr Default;
+  `loadBossTextures` liest boss.json, der v1-Pfad bleibt damit als Rückfall dokumentiert.
+
+**Vertragsänderung (begründet, `b7edc8db2`):** Drei Tests pinnten den alten Ist-Stand
+(„moor_queen bleibt v1-Brücke B1"). Das Lane-Briefing (K2) löst dieses Soll ab — der
+Austausch-Mechanismus selbst bleibt unverändert gepinnt:
+- `tests/boss-bridge.test.ts`: `BRIDGED` = `["bell_golem"]` (B3 bleibt Brücke), Budget-Pin
+  16 628 736 → **21 721 088 Byte** (+5 092 352 = moor_queen-Albedo 1024² + Normal 512²),
+  Gate ≤ 512 MB unverändert.
+- `tests/render3d-boss-atlas-cell.test.ts`: „Brücken unangetastet" prüft jetzt bell_golem 160
+  (v1-sprite) **und** moor_queen forge/128/8×8×1024².
+- `tests/m11-boss-gesichter.test.ts`: sha256-Pin der `moor_queen/atlas.png` auf den neuen
+  Atlas gezogen (`c9c50aff7`); die 8 übrigen Hash-Pins unverändert.
+
+**Blocker (einzige Ursache):** `validateManifest` (`src/render3d/bosses.ts:710`) verlangt
+`job ∈ FORGE_JOBS`. `src/render3d/bosses.ts` ist fremd-claimed (`m11-render3d-boss-kopf-r2`,
+pausiert) → pre-commit blockt. Nötig: **eine additive Zeile**
+`moor_queen: "20261130-115630-moor-queen-85e3",`. Steht in `.dispatch/requests.md` (09:07Z)
+und im Teamchat an argus/dora (09:12Z).
+Ist-Stand der Suite: **6 469–6 474 pass, 4 FAIL — alle 4 genau diese Ursache**
+(`npx vitest run`, 598 Dateien; die zusätzlich sporadisch auftretenden FAILs in
+hazard-tex-cap / main-bossmirror / nah-fog / pool-wasch / terrain sind Parallel-Flakes
+fremder Lanes, in Einzelläufen grün und von diesem Branch nicht berührt).
+
 ## Offene Punkte
 
 1. **Test-Blocker K2 (fremde Datei):** `tests/bosses-v2-integrate.test.ts` läuft rot mit

@@ -44,6 +44,11 @@ const SQUASH = RECIPE.squash ?? 0.12;
  *  Medianhöhe 111 px bei 128 px Zelle; 0,84 ergab nur 95 px, weil Hop/Squash die
  *  Figur zusätzlich staucht). */
 const FIT_FRACTION = 0.9;
+/** Sockel-Anteil der Modellhöhe, der aus dem Bild fällt (Moos-Sockel der GLB;
+ *  AD-Bake-5: 15 % der Figurhöhe, 66 px breit in jeder Zelle). */
+const BASE_BAND = 0.11;
+/** Ziel-Füllgrad der KÖRPERHÖHE (ohne Sockel) in der Zelle. bone_lord 0,94. */
+const BODY_FILL = 0.9;
 /** Belichtungs-Gain vor dem Paletten-Snap. Der Boss-Shader rechnet
  *  pow(c.rgb, 2.2) * light (0,25-0,8) und gibt ohne Gamma-Encode aus — dunkles
  *  Moos stirbt dort. Die PASS-Bosse liegen als helle Palette-Farben im Sheet
@@ -99,7 +104,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const CELL = ${CELL}, DIRS = ${DIRS}, FRAMES = ${FRAMES}, H = ${HEIGHT_M};
-const HOP = ${HOP_AMP}, SQUASH = ${SQUASH}, FIT = ${FIT_FRACTION}, EXPOSURE = ${EXPOSURE};
+const HOP = ${HOP_AMP}, SQUASH = ${SQUASH}, FIT = ${FIT_FRACTION}, EXPOSURE = ${EXPOSURE}, BASE_BAND = ${BASE_BAND}, BODY_FILL = ${BODY_FILL};
 // Palette (src/palette.ts, 32 Farben) — gleiche Snap-Stufe wie postprocessBoss.
 const PAL = [
  [0x06,0x07,0x0c],[0x0a,0x0e,0x16],[0x10,0x17,0x24],[0x17,0x20,0x2e],
@@ -144,6 +149,19 @@ function snapToPalette(r,g,b,lowerHalf,crownZone){
   return best;
 }
 
+/**
+ * Hop-Loop über FRAMES: lift = HOP/2 · (1 − cos 2πt) — 8 klar verschiedene Posen
+ * (AD-Befund Bake 5: max(0,sin) ergab für Frame 4–7 exakt Frame 0 → halbe
+ * Loop-Totzeit). Dazu ein Gier-Wackeln ±2,5°, damit auch benachbarte Richtungen
+ * unterscheidbar bleiben (bone_lord: 2 600–4 000 px Diff je Nachbarframe).
+ */
+function hopLift(f) {
+  return (HOP / 2) * (1 - Math.cos((2 * Math.PI * f) / FRAMES));
+}
+function hopYaw(f, d) {
+  return 0.0436 * Math.sin((2 * Math.PI * f) / FRAMES + d * 0.7); // ±2,5°
+}
+
 window.__bake = async (glbUrl) => {
   const canvas = document.createElement("canvas");
   canvas.width = CELL; canvas.height = CELL;
@@ -183,10 +201,16 @@ window.__bake = async (glbUrl) => {
   root.position.y-=box2.min.y;
   scene.add(root);
 
-  const fit=Math.max(H/FIT, Math.max(size2.x,size2.z)/FIT);
-  const cam=new THREE.OrthographicCamera(-fit/2,fit/2,fit/2,-fit/2,0.1,100);
-  cam.position.set(0,H/2,10);
-  cam.lookAt(0,H/2,0);
+  // Sockel-Abschnitt: die GLB bringt einen breiten Moos-Sockel mit. Der wird
+  // UNTER den Frame gelegt (BASE_BAND der Modellhöhe) statt mitzuskalieren — sonst
+  // wandert er als heller Fleck in jeder Zelle mit und drückt die Figur auf 67 %
+  // Zellhöhe (AD-Befund Bake 5). Der Fit rechnet auf die Körperhöhe.
+  const bodyH = H * (1 - BASE_BAND);
+  const fit = Math.max(bodyH / BODY_FILL, Math.max(size2.x, size2.z) / FIT);
+  const camY = H * BASE_BAND + fit / 2;
+  const cam = new THREE.OrthographicCamera(-fit / 2, fit / 2, fit / 2, -fit / 2, 0.1, 100);
+  cam.position.set(0, camY, 10);
+  cam.lookAt(0, camY, 0);
 
   const albedo=document.createElement("canvas");
   albedo.width=DIRS*CELL; albedo.height=FRAMES*CELL;
@@ -194,14 +218,18 @@ window.__bake = async (glbUrl) => {
 
   const bboxes=[];
   for(let f=0; f<FRAMES; f++){
-    const t=f/FRAMES;
-    const lift=HOP*Math.max(0,Math.sin(2*Math.PI*t));          // Hop-Loop: 4 auf, 4 ab
-    const grounded=1-lift/HOP;                                  // 1 = am Boden
-    const sy=1-SQUASH*grounded;                                 // Squash am Aufsetzen
-    const sxz=1/Math.sqrt(sy);                                  // Volumen erhalten
+    // Lebendiger 8-Frame-Hop: Lift (1−cos)/2 + Sway/Tilt mit sin-Phase. Der Sway
+    // bricht die Symmetrie des Hops (f1/f7, f2/f6 hätten sonst identische Posen).
+    const ph=(2*Math.PI*f)/FRAMES;
+    const lift=hopLift(f);
+    const sway=0.02*H*Math.sin(ph);
+    const tilt=0.035*Math.sin(ph);
+    const grounded=1-lift/HOP;
+    const sy=1-SQUASH*grounded;
+    const sxz=1/Math.sqrt(sy);
     for(let d=0; d<DIRS; d++){
-      root.rotation.y=(d*2*Math.PI)/DIRS;                       // d0 = zur Kamera
-      root.position.y=lift;
+      root.rotation.set(tilt, (d*2*Math.PI)/DIRS + hopYaw(f,d), 0);
+      root.position.set(sway, lift, 0);
       root.scale.set(s*sxz, s*sy, s*sxz);
       renderer.render(scene,cam);
       actx.drawImage(renderer.domElement,f*CELL,d*CELL);
@@ -228,7 +256,12 @@ window.__bake = async (glbUrl) => {
     const a=A[i+3]>127;
     if(!a){ A[i]=0;A[i+1]=0;A[i+2]=0;A[i+3]=0; E[i+3]=0; continue; }
     const py=Math.floor((i/4)/albedo.width)%CELL;
-    const pi=snapToPalette(Math.min(255,A[i]*EXPOSURE),Math.min(255,A[i+1]*EXPOSURE),Math.min(255,A[i+2]*EXPOSURE), py>=CELL*0.5, py<CELL*CROWN_ZONE);
+    const lower=py>=CELL*0.5, crown=py<CELL*CROWN_ZONE;
+    let pi=snapToPalette(Math.min(255,A[i]*EXPOSURE),Math.min(255,A[i+1]*EXPOSURE),Math.min(255,A[i+2]*EXPOSURE), lower, crown);
+    // Körper-Rampe eine Stufe heller (AD-Bake-5: meanLuma 93 vs 131-170 der PASS-Bosse;
+    // im Nacht-Shader stirbt mossNight/mossDark). Nur oberhalb der Zellmitte, nicht im
+    // Sockelband und nicht in der Kronen-Zone.
+    if(!lower && !crown && (pi===28 || pi===29)) pi+=1;
     const p=PAL[pi];
     A[i]=p[0];A[i+1]=p[1];A[i+2]=p[2];A[i+3]=255;
     if(GLOW.has(pi)){ E[i]=p[0];E[i+1]=p[1];E[i+2]=p[2];E[i+3]=255; }
@@ -237,6 +270,44 @@ window.__bake = async (glbUrl) => {
   actx.putImageData(aimg,0,0);
   ectx.putImageData(eimg,0,0);
 
+  // Gate (AD-Bake-5): benachbarte Frames müssen sich sichtbar unterscheiden —
+  // sonst stockt der 8-Frame-Loop (f4-f7 waren identisch zu f0). Mindestens
+  // 400 unterschiedliche Pixel je Nachbarpaar und Richtung.
+  const frameDiffPx=[];
+  for(let d=0; d<DIRS; d++){
+    let minD=1e9;
+    for(let f=0; f<FRAMES; f++){
+      const g=(f+1)%FRAMES;
+      let dd=0;
+      for(let y=0;y<CELL;y++)for(let x=0;x<CELL;x++){
+        const i1=((d*CELL+y)*albedo.width+(f*CELL+x))*4;
+        const i2=((d*CELL+y)*albedo.width+(g*CELL+x))*4;
+        if(A[i1]!==A[i2]||A[i1+1]!==A[i2+1]||A[i1+2]!==A[i2+2]||A[i1+3]!==A[i2+3]) dd++;
+      }
+      if(dd<minD) minD=dd;
+    }
+    frameDiffPx.push(minD);
+  }
+
+  // Frame-Identitäts-Gate (AD-Bake-5: Frames 4-7 == Frame 0): je Richtung müssen
+  // alle 8 aufeinanderfolgenden Frames unterscheidbar sein. diff = Anzahl Pixel mit
+  // RGBA-Differenz > 0 zwischen f und f+1 (zyklisch).
+  const frameDiffs=[];
+  for(let d=0; d<DIRS; d++){
+    const row=[];
+    for(let f=0; f<FRAMES; f++){
+      const g=(f+1)%FRAMES;
+      let n=0;
+      for(let y=0;y<CELL;y++)for(let x=0;x<CELL;x++){
+        const i1=((d*CELL+y)*albedo.width + f*CELL+x)*4;
+        const i2=((d*CELL+y)*albedo.width + g*CELL+x)*4;
+        if(A[i1]!==A[i2]||A[i1+1]!==A[i2+1]||A[i1+2]!==A[i2+2]||A[i1+3]!==A[i2+3]) n++;
+      }
+      row.push(n);
+    }
+    frameDiffs.push({dir:d,diffs:row,min:Math.min(...row)});
+  }
+
   // Normal-Pass: view-space Normale (tangent-space-Ersatz für das Billboard),
   // danach 2×2-Box auf 512² (halbe Kantenlänge wie die PASS-Bosse).
   root.traverse(o=>{ if(o.isMesh){ o.material=new THREE.MeshNormalMaterial(); } });
@@ -244,14 +315,16 @@ window.__bake = async (glbUrl) => {
   ncan.width=DIRS*CELL; ncan.height=FRAMES*CELL;
   const nctx=ncan.getContext("2d");
   for(let f=0; f<FRAMES; f++){
-    const t=f/FRAMES;
-    const lift=HOP*Math.max(0,Math.sin(2*Math.PI*t));
+    const ph=(2*Math.PI*f)/FRAMES;
+    const lift=hopLift(f);
+    const sway=0.02*H*Math.sin(ph);
+    const tilt=0.035*Math.sin(ph);
     const grounded=1-lift/HOP;
     const sy=1-SQUASH*grounded;
     const sxz=1/Math.sqrt(sy);
     for(let d=0; d<DIRS; d++){
-      root.rotation.y=(d*2*Math.PI)/DIRS;
-      root.position.y=lift;
+      root.rotation.set(tilt, (d*2*Math.PI)/DIRS + hopYaw(f,d), 0);
+      root.position.set(sway, lift, 0);
       root.scale.set(s*sxz, s*sy, s*sxz);
       renderer.render(scene,cam);
       nctx.drawImage(renderer.domElement,f*CELL,d*CELL);
@@ -284,7 +357,7 @@ window.__bake = async (glbUrl) => {
     albedo: albedo.toDataURL("image/png"),
     normal: nSmall.toDataURL("image/png"),
     emissive: eSmall.toDataURL("image/png"),
-    bboxes, fit, size2: size2.toArray(),
+    bboxes, frameDiffs, fit, size2: size2.toArray(),
   };
 };
 </script></body></html>`;
@@ -361,15 +434,22 @@ try {
     framesPerDir: FRAMES,
     worldHeightM: HEIGHT_M,
     fitM: out.fit,
+    bodyFill: BODY_FILL,
+    baseBand: BASE_BAND,
+    frameDiffs: out.frameDiffs,
     modelSizeM: out.size2,
     noise: null,
     bytes,
     contentBoxPx: { medH: med(heights), minH: Math.min(...heights), maxH: Math.max(...heights), medW: med(widths) },
+    frameGateOk: out.frameDiffs.every((r) => r.min >= 400),
     bboxes: out.bboxes,
   };
   writeFileSync(join(EVIDENCE, "bake.json"), JSON.stringify(bake, null, 1));
+  const minDiff = Math.min(...out.frameDiffs.map((r) => r.min));
   log(`Bake fertig: atlas.png 1024², normal/emissive 512², Inhalt medH ${bake.contentBoxPx.medH} px`);
+  log(`Frame-Gate: min Nachbar-Diff ${minDiff} px (>= 400 noetig) -> ${bake.frameGateOk ? "OK" : "FAIL"}`);
   log(`Beleg: ${join(EVIDENCE, "bake.json")}`);
+  if (!bake.frameGateOk) process.exitCode = 2;
 } finally {
   await browser.close();
   server.close();
