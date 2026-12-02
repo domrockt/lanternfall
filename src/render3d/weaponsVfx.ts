@@ -30,11 +30,13 @@
  * Konstruktor-Zeit-Objekte (Pläne werden einmal gebaut, nie im Frame).
  */
 import { PAL } from "../palette";
+import { WEAPONS } from "../data/weapons";
 import { pxToM } from "../sim/units";
 import {
   EVOLUTION_SIGNATURES,
   WEAPON_SHOT_SIGNATURES,
 } from "../gfx/gen-fx";
+import { GROUND_FX_SETS, type GroundFxSet } from "./groundFx";
 
 /** Ereignis-Arten der Waffen-Ebene in den Quad-Slots (außerhalb SIM_EVENT-Bereich). */
 export const WEAPON_FX_KIND = {
@@ -151,6 +153,12 @@ export interface WeaponVfxPlan {
    * (Sim-Events, Sprite-freie Ids, Fallback bis Atlas bereit).
    */
   readonly sprite: WeaponVfxSpriteSet | null;
+  /**
+   * Boden-Decal-Bindung (K1 dieser Lane): gesetzt = der Effekt rendert als
+   * flaches Decal in `groundFx.ts` (Ebene 2, Styleguide §5) statt als
+   * additives Billboard. `null` = bisheriger Billboard-Pfad.
+   */
+  readonly ground: WeaponVfxGroundSpec | null;
 }
 
 /**
@@ -416,11 +424,77 @@ export interface WeaponVfxSpriteSet {
   readonly frames: number;
 }
 
+/**
+ * Boden-Decal-Bindung je Waffe (Lane m11-render3d-vfx-bind-frost-flegel K1):
+ * Frostnova und Kettenflegel liegen laut Styleguide §5 auf Ebene 2 (Boden) —
+ * `FxLayer.spawnWeaponFx` routet diese Ids deshalb auf `groundFx.ts` statt auf
+ * den additiven Billboard. `kick` = 1 px Ruckeln je Schwung (Styleguide §2,
+ * nur Flegel).
+ */
+export interface WeaponVfxGroundSpec {
+  readonly set: GroundFxSet;
+  readonly kick: boolean;
+  /**
+   * Additive Licht-Ebene (Styleguide §5 Ebene 3): eigenes Flipbook, das parallel
+   * zum Decal in der additiven Quad-Gruppe läuft (`*-light-*`, Briefing K2).
+   * Frost hat KEIN Licht (Rezept-Notiz: „KEIN additives Element, kein Licht").
+   */
+  readonly light?: GroundFxSet;
+}
+
+export const WEAPON_VFX_GROUND: Readonly<Record<string, WeaponVfxGroundSpec>> = {
+  frost: { set: GROUND_FX_SETS["frost-nova"], kick: false },
+  // K2: die Sichel ist +x-orientiert (Bogen −110…+100°) und liegt als
+  // Bodensichel in Blickrichtung (Rotation kommt aus dem Mündungsversatz in
+  // fx.ts.spawnGroundWeaponFx); Funkenband flameBright nur in F1 (Licht-Ebene).
+  flail: { set: GROUND_FX_SETS["flail-swing"], kick: true, light: GROUND_FX_SETS["flail-swing-light"] },
+};
+
+/** Stufen-Radius (px) aus dem SSOT `src/data/weapons.ts`; 0 = keine Daten. */
+function ssotRadiusPx(id: string, levelIndex: number): number {
+  const def = (WEAPONS as Record<string, { levels?: readonly { radius?: number }[] } | undefined>)[id];
+  const levels = def?.levels;
+  if (!levels || levels.length === 0) return 0;
+  const i = Math.max(0, Math.min(levels.length - 1, levelIndex));
+  return levels[i]?.radius ?? 0;
+}
+
+/** Default-Radius einer Waffe = höchste Stufe (L8) aus dem SSOT. */
+export function weaponVfxGroundDefaultRadiusPx(id: string): number {
+  return ssotRadiusPx(id, 99);
+}
+
+/**
+ * Stufen-Bild zum übergebenen Radius: findet die SSOT-Stufe mit genau diesem
+ * Radius (Toleranz 0,5 px) und liest daraus `count ≥ 2` = L5-Rückschwung
+ * (v1: `bothSides`). Ohne Radius (kein Aufrufer-Wert) gilt L8 — der Default-
+ * Pfad des Entries ist der Bot-Build mit L8/Chest-Evos.
+ */
+export function weaponVfxGroundLookup(id: string, radiusPx: number): { radiusPx: number; backswing: boolean } {
+  const def = (WEAPONS as Record<string, { levels?: readonly { radius?: number; count?: number }[] } | undefined>)[id];
+  const levels = def?.levels ?? [];
+  if (!(radiusPx > 0)) {
+    const last = levels.length ? levels[levels.length - 1] : null;
+    const r = last?.radius ?? 0;
+    return { radiusPx: r, backswing: (last?.count ?? 1) >= 2 };
+  }
+  let best: { radius?: number; count?: number } | null = null;
+  let bestD = Number.POSITIVE_INFINITY;
+  for (const l of levels) {
+    const r = l.radius ?? 0;
+    if (!(r > 0)) continue;
+    const d = Math.abs(r - radiusPx);
+    if (d < bestD) { bestD = d; best = l; }
+  }
+  if (!best) return { radiusPx, backswing: false };
+  return { radiusPx: best.radius ?? radiusPx, backswing: (best.count ?? 1) >= 2 };
+}
+
 export const WEAPON_VFX_SPRITES: Readonly<Record<string, WeaponVfxSpriteSet>> = {
   // Waffen ×6 (Haupt-Sprite je Schuss; einschlag-Arten bleiben ungebunden):
   ember: { base: "ember-projektil", frames: 4 },
-  flail: { base: "flail-kugel", frames: 1 },
-  frost: { base: "frost-nova-ring", frames: 8 },
+  flail: { base: "flail-swing", frames: 4 },
+  frost: { base: "frost-nova", frames: 7 },
   thorn: { base: "thorn-projektil", frames: 1 },
   storm: { base: "storm-blitz", frames: 4 },
   lantern: { base: "lantern-orb", frames: 1 },
@@ -433,10 +507,20 @@ export const WEAPON_VFX_SPRITES: Readonly<Record<string, WeaponVfxSpriteSet>> = 
   soul_beacon: { base: "soul-beacon-seele", frames: 6 },
 };
 
+/**
+ * Zusatz-Sprite-Sets im FX-Atlas, die zu KEINER Waffen-Signatur gehören
+ * (K2 dieser Lane: additives Funkenband des Kettenflegels). Getrennt von
+ * `WEAPON_VFX_SPRITES`, damit der 12-Signaturen-Vertrag (Pläne, Tests) stabil
+ * bleibt; die Tiles hängen hinten an der Waffen-/Evo-Tabelle.
+ */
+export const FX_EXTRA_SPRITE_SETS: readonly WeaponVfxSpriteSet[] = [
+  { base: "flail-swing-light", frames: 4 },
+];
+
 /** Anzahl gebundener Flipbook-Frames gesamt (Atlas-Belegung, Test/Probe). */
-export const WEAPON_VFX_SPRITE_FRAMES_TOTAL = Object.values(WEAPON_VFX_SPRITES).reduce(
-  (sum, s) => sum + s.frames, 0,
-);
+export const WEAPON_VFX_SPRITE_FRAMES_TOTAL =
+  Object.values(WEAPON_VFX_SPRITES).reduce((sum, s) => sum + s.frames, 0)
+  + FX_EXTRA_SPRITE_SETS.reduce((sum, s) => sum + s.frames, 0);
 
 /** Sprite-Set-Zugriff mit `null`-Default (Konstruktor-Zeit, kein Hot-Path). */
 export function weaponVfxSpriteSet(id: string): WeaponVfxSpriteSet | null {
@@ -858,6 +942,8 @@ function buildShotPlan(id: string): WeaponVfxPlan {
     // Sprite-Bindung (Lane m11-render3d-fx-sprites-bind K3): Haupt-Sprite des
     // Schusses (Zuordnungstabelle K1) — fx.ts rendert es auf quads[0].
     sprite: weaponVfxSpriteSet(id),
+    // Boden-Decal (K1 dieser Lane): frost/flail liegen auf Ebene 2.
+    ground: WEAPON_VFX_GROUND[id] ?? null,
   };
 }
 
@@ -895,6 +981,8 @@ function buildSignaturePlan(id: string): WeaponVfxPlan {
     // Sprite-Bindung (Lane m11-render3d-fx-sprites-bind K3): Haupt-Flipbook
     // der Evo-Signatur — fx.ts rendert es auf quads[0] (Satelliten prozedural).
     sprite: weaponVfxSpriteSet(id),
+    // Evolutionen bleiben Billboards (nur Basis-frost/flail sind Boden-Decals).
+    ground: null,
   };
 }
 

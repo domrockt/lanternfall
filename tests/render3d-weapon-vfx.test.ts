@@ -136,9 +136,18 @@ describe("weaponsVfx: Plan-Vertrag (K2)", () => {
   });
 });
 
+/**
+ * Vertragsänderung (Lane m11-render3d-vfx-bind-frost-flegel, K1/K2):
+ * frost und flail liegen laut Waffen-VFX-Styleguide §5 auf der BODEN-Ebene
+ * (Ring bzw. Sichel als Decal unter den Gegnern), nicht mehr als additiver
+ * Billboard an der Mündung. Der Quad-Vertrag gilt deshalb für die übrigen 10
+ * Signaturen; die zwei Boden-Waffen werden im eigenen Test unten geprüft.
+ */
+const QUAD_IDS = WEAPON_VFX_IDS.filter((id) => !weaponVfxPlan(id)?.ground);
+
 describe("FxLayer.spawnWeaponFx: Quad je Waffen-/Evo-Id (K3)", () => {
-  it("alle 12 Ids erzeugen ein aktives Quad mit Plan-Farbe/-Größe/-TTL/-Höhe", () => {
-    for (const id of WEAPON_VFX_IDS) {
+  it("alle Billboard-Ids erzeugen ein aktives Quad mit Plan-Farbe/-Größe/-TTL/-Höhe", () => {
+    for (const id of QUAD_IDS) {
       const plan = weaponVfxPlan(id)!;
       const { fx, ring } = makeFx();
       const pushedBefore = ring.pushed;
@@ -160,6 +169,23 @@ describe("FxLayer.spawnWeaponFx: Quad je Waffen-/Evo-Id (K3)", () => {
     }
   });
 
+  it("frost und flail routen auf die Boden-Decal-Ebene statt auf ein Quad", () => {
+    for (const [id, kind] of [["frost", 1], ["flail", 2]] as const) {
+      const plan = weaponVfxPlan(id)!;
+      expect(plan.ground, `${id} hat einen Boden-Spec`).not.toBeNull();
+      const { fx } = makeFx();
+      fx.spawnWeaponFx(plan, 0.5, 0.5, 1);
+      // Kein Billboard-Quad dieser Signatur …
+      expect(fx.quads.filter((s) => s.active).length).toBe(0);
+      // … sondern ein Decal-Slot mit Stufen-Radius (ohne Aufrufer-Wert = L8).
+      // Die FxLayer-Metriken werden im Frame-Update aus der Decal-Ebene kopiert.
+      fx.update(1 / 60);
+      expect(fx.metrics.groundKind).toBe(kind);
+      expect(fx.metrics.groundRadiusPx).toBeGreaterThan(0);
+      expect(fx.metrics.groundLive).toBe(1);
+    }
+  });
+
   it("intensität wird in update gedämpft angewandt (effIntensity < Basis, Near-White)", () => {
     const plan = weaponVfxPlan("ember")!;
     const { fx } = makeFx();
@@ -173,7 +199,7 @@ describe("FxLayer.spawnWeaponFx: Quad je Waffen-/Evo-Id (K3)", () => {
 
 describe("TTL/Despawn: 0 Leichen-Quads (K4)", () => {
   it("nach plan.ttl (+ eps) ist kein Waffen-Quad mehr aktiv; Slots bleiben Pool-Objekte", () => {
-    for (const id of WEAPON_VFX_IDS) {
+    for (const id of QUAD_IDS) {
       const plan = weaponVfxPlan(id)!;
       const { fx } = makeFx();
       fx.spawnWeaponFx(plan, 0.5, 0.5, 1);

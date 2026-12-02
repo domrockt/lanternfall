@@ -96,8 +96,22 @@ describe("FX-Sprite-Atlas: Sampling-Filter (K1)", () => {
     scene.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
     });
-    expect(meshes.length).toBe(2); // Quad- + Ring-Mesh
-    for (const mesh of meshes) {
+    // Vertragsänderung (Lane m11-render3d-vfx-bind-frost-flegel): die
+    // Boden-Decals (frost-nova/flail-swing) und ihr additives Lichtband sind
+    // zwei EIGENE Meshes (eigener Draw-Call, Alpha-Test bzw. Additiv). Der
+    // Vertrag "der additive Bloom-Pfad der FX-Ebene bleibt unverändert" gilt
+    // unverändert für die beiden BILLBOARD-Meshes — die Decal-Meshes sind
+    // Alpha-Test-Boden-Ebenen (kein Bloom-Beitrag) und werden hier getrennt
+    // geprüft.
+    expect(meshes.length).toBe(4); // Quad + Ring + Boden-Decal + Lichtband
+    const billboardMeshes = meshes.filter((m) => !m.name.startsWith("ground-fx"));
+    const groundMeshes = meshes.filter((m) => m.name.startsWith("ground-fx"));
+    expect(billboardMeshes.length).toBe(2);
+    expect(groundMeshes.length).toBe(2);
+    // Boden-Ebene: Alpha-Test statt additivem Bloom, gleiche Tiefenregel.
+    expect((groundMeshes[0].material as THREE.ShaderMaterial).blending).toBe(THREE.NormalBlending);
+    expect((groundMeshes[1].material as THREE.ShaderMaterial).blending).toBe(THREE.AdditiveBlending);
+    for (const mesh of billboardMeshes) {
       const mat = mesh.material as THREE.ShaderMaterial;
       expect(mat.blending).toBe(THREE.AdditiveBlending);
       expect(mat.transparent).toBe(true);

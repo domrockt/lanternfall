@@ -53,13 +53,23 @@ import { atlasBudget, bakeFive, decodePng, EVO_HIT_TILES, PAL } from "../scripts
 
 const FX_DIR = fileURLToPath(new URL("../public/v2/fx", import.meta.url));
 
+/**
+ * Erste Einschlag-Tile = Länge der Waffen-/Evo-Tabelle. ABGELEITET statt
+ * hartkodiert (Vertragsänderung 2026-12-02, Lane m11-render3d-vfx-bind-frost-
+ * flegel, #34635): deren Auftrag ersetzt die Sticker frost-nova-ring (8) und
+ * flail-kugel (1) durch die Rezept-Sets frost-nova (7) und flail-swing (4) —
+ * die Einschlag-Tiles rücken damit zwangsläufig nach hinten. Der INVARIANTE
+ * Teil dieses Tests (Einschläge folgen lückenlos auf die Waffen-Tabelle,
+ * Tiles eindeutig, ≤ Slots) bleibt unverändert scharf.
+ */
+const IMPACT_BASE = fxSpriteTiles().length;
 /** Erwartete Tiles der neuen Einschläge (Reihenfolge = FX_HIT_IMPACT_EVO_BASES). */
 const EVO_TILES: ReadonlyArray<{ name: keyof typeof SIM_WEAPON_ID; base: string; tile: number }> = [
-  { name: "lantern", base: "lantern-einschlag", tile: 64 },
-  { name: "phoenix", base: "phoenix-einschlag", tile: 65 },
-  { name: "wrath_pendulum", base: "wrath-pendulum-einschlag", tile: 66 },
-  { name: "eternal_winter", base: "eternal-winter-einschlag", tile: 67 },
-  { name: "thorn_storm", base: "thorn-storm-einschlag", tile: 68 },
+  { name: "lantern", base: "lantern-einschlag", tile: IMPACT_BASE + 5 },
+  { name: "phoenix", base: "phoenix-einschlag", tile: IMPACT_BASE + 6 },
+  { name: "wrath_pendulum", base: "wrath-pendulum-einschlag", tile: IMPACT_BASE + 7 },
+  { name: "eternal_winter", base: "eternal-winter-einschlag", tile: IMPACT_BASE + 8 },
+  { name: "thorn_storm", base: "thorn-storm-einschlag", tile: IMPACT_BASE + 9 },
 ];
 
 /** HIT-Slot einer frischen Ebene: das Tile, das der Renderer wirklich bindet. */
@@ -189,21 +199,21 @@ describe("K3 (b) — Basiswaffen-Pin: 59…63 unverändert, Default 60", () => {
       "storm-einschlag",
     ]);
     expect(FX_HIT_IMPACT_DEFAULT_BASE).toBe("flail-einschlag");
-    expect(FX_HIT_IMPACT_TILE_DEFAULT).toBe(60);
-    expect(fxHitImpactTileForWeapon("ember")).toBe(59);
-    expect(fxHitImpactTileForWeapon("flail")).toBe(60);
-    expect(fxHitImpactTileForWeapon("frost")).toBe(61);
-    expect(fxHitImpactTileForWeapon("thorn")).toBe(62);
-    expect(fxHitImpactTileForWeapon("storm")).toBe(63);
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.ember)).toBe(59);
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.flail)).toBe(60);
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.frost)).toBe(61);
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.thorn)).toBe(62);
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.storm)).toBe(63);
+    expect(FX_HIT_IMPACT_TILE_DEFAULT).toBe(IMPACT_BASE + 1);
+    expect(fxHitImpactTileForWeapon("ember")).toBe(IMPACT_BASE);
+    expect(fxHitImpactTileForWeapon("flail")).toBe(IMPACT_BASE + 1);
+    expect(fxHitImpactTileForWeapon("frost")).toBe(IMPACT_BASE + 2);
+    expect(fxHitImpactTileForWeapon("thorn")).toBe(IMPACT_BASE + 3);
+    expect(fxHitImpactTileForWeapon("storm")).toBe(IMPACT_BASE + 4);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.ember)).toBe(IMPACT_BASE);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.flail)).toBe(IMPACT_BASE + 1);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.frost)).toBe(IMPACT_BASE + 2);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.thorn)).toBe(IMPACT_BASE + 3);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.storm)).toBe(IMPACT_BASE + 4);
   });
 
   it("lantern hat jetzt ein eigenes Tile (nicht mehr Default 60)", () => {
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.lantern)).toBe(64);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.lantern)).toBe(IMPACT_BASE + 5);
     expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.lantern)).not.toBe(FX_HIT_IMPACT_TILE_DEFAULT);
   });
 });
@@ -244,7 +254,7 @@ describe("K3 (d) — Atlas-Readback: Slots, Format, VRAM, Tile-Vertrag", () => {
     expect(FX_SPRITE_ATLAS_PX).toBe(1024);
     expect(FX_SPRITE_ATLAS_HEIGHT_PX).toBe(1280);
     const all = [...fxSpriteTiles(), ...fxHitImpactTiles(), ...fxHitImpactEvoTiles()];
-    expect(all.length).toBe(69);
+    expect(all.length).toBe(IMPACT_BASE + 10);
     expect(all.length).toBeGreaterThan(64); // der alte 8×8-Deckel ist aufgehoben
     expect(all.length).toBeLessThanOrEqual(FX_SPRITE_ATLAS_SLOTS);
     expect(new Set(all.map((t) => t.tile)).size).toBe(all.length);
@@ -315,7 +325,7 @@ describe("K3 (e) — Determinismus: 2 Bakes byte-gleich, Datei = Bake", () => {
 
   it("Tile-Layout ist stabil (zwei Aufrufe gleich, keine Map-Mutation)", () => {
     expect(fxHitImpactEvoTiles()).toEqual(fxHitImpactEvoTiles());
-    expect(fxSpriteTiles().length + fxHitImpactTiles().length + fxHitImpactEvoTiles().length).toBe(69);
+    expect(fxSpriteTiles().length + fxHitImpactTiles().length + fxHitImpactEvoTiles().length).toBe(IMPACT_BASE + 10);
   });
 
   it("Bake-Reihenfolge (EVO_HIT_TILES) == fx.ts-Reihenfolge (kein stilles Verschieben)", () => {

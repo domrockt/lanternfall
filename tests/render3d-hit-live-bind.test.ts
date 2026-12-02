@@ -21,7 +21,7 @@ import * as THREE from "three";
 import { SimEventRing, SIM_EVENT, SIM_WEAPON_ID } from "../src/sim/events";
 import { addWeaponSlot } from "../src/sim/systems-progression";
 import type { ProgressionBuild } from "../src/sim/systems-progression";
-import { FxLayer } from "../src/render3d/fx";
+import { FxLayer, fxHitImpactTileForWeapon } from "../src/render3d/fx";
 import { SimEventsBridge } from "../src/render3d/simEventsBridge";
 import { SimBindSource, playerStartBuild } from "../src/render3d/simSource";
 
@@ -167,8 +167,16 @@ describe("K3-2: Zwei Waffen → zwei Einschlag-Tiles (60/61) im selben Frame", (
     const tiles = fx.quads
       .filter((q) => q.active && q.kind === SIM_EVENT.HIT)
       .map((q) => q.spriteTile);
-    expect(tiles).toContain(60);
-    expect(tiles).toContain(61);
+    // Vertragsänderung (Lane m11-render3d-vfx-bind-frost-flegel): der Atlas ist
+    // durch die gebackenen Flegel-/Frost-Frames + Licht-Band auf 75 Tiles
+    // gewachsen, die absoluten Einschlag-Tiles 60/61 sind damit 66/67. Der
+    // VERTRAG ist "zwei Waffen = zwei EIGENE Tiles im selben Frame", nicht die
+    // Zahl — gepinnt wird deshalb über die Atlas-API (stabil bei jeder Größe).
+    const flailTile = fxHitImpactTileForWeapon("flail");
+    const frostTile = fxHitImpactTileForWeapon("frost");
+    expect(flailTile).not.toBe(frostTile);
+    expect(tiles).toContain(flailTile);
+    expect(tiles).toContain(frostTile);
   });
 });
 

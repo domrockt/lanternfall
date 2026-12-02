@@ -77,7 +77,7 @@ describe("K3 Budget-Guard: FX-Instanzen bleiben im Cap (500er-Burst)", () => {
 });
 
 describe("K3 Budget-Guard: Draw-Call-Vertrag ist lastunabhängig", () => {
-  it("die Ebene hat genau 2 Attribut-Gruppen (Quads + Ringe), egal wie viele Effekte live sind", () => {
+  it("die Ebene hat genau 4 Attribut-Gruppen (Quads, Ringe, Decal, Licht), egal wie viele Effekte live sind", () => {
     const scene = new THREE.Scene();
     const ring = new SimEventRing(4096);
     const fx = new FxLayer(scene, ring);
@@ -86,8 +86,17 @@ describe("K3 Budget-Guard: Draw-Call-Vertrag ist lastunabhängig", () => {
       ring.pushHit(i, i, 1600 + (i % 200), 1600 + (i % 120), 10);
     }
     fx.update(1 / 60, makeCamera(50, 50));
-    expect(groupsIdle).toBe(2);
-    expect(fx.group.children.length).toBe(2);
+    // Vertragsänderung (Lane m11-render3d-vfx-bind-frost-flegel): +2 feste
+    // Gruppen (Boden-Decal + additives Lichtband, je EIN Draw-Call = das
+    // Briefing-Budget "Draw-Calls +≤2"). Im Leerlauf sind beide unsichtbar
+    // (`visible = live > 0`) und kosten damit KEINEN Draw-Call.
+    expect(groupsIdle).toBe(4);
+    expect(fx.group.children.length).toBe(4);
+    const groundMeshes = fx.group.children
+      .flatMap((g) => g.children)
+      .filter((o) => (o as THREE.Mesh).isMesh && o.name.startsWith("ground-fx"));
+    expect(groundMeshes.length).toBe(2);
+    for (const m of groundMeshes) expect(m.visible).toBe(false);
   });
 });
 

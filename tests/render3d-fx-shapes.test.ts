@@ -118,6 +118,15 @@ describe("fx-shapes: Mehr-Quad-Struktur je Signatur (K2)", () => {
       const multi = makeFx();
       multi.fx.spawnWeaponFx(plan, 1.5, -2.25, 7);
       multi.fx.update(1 / 60); // liveQuads zählt im Frame-Update
+      // Vertragsänderung 2026-12-02 (#34635, Auftrag Dom/Claude): frost/flail
+      // sind Boden-Decals (groundFx.ts, Styleguide §5 Ebene 2) — sie schreiben
+      // KEINE Billboards mehr, sondern genau ein Decal je Schwung. Die
+      // Satelliten-Specs bleiben im Plan (weaponVfxQuads, Pin unten).
+      if (plan.ground) {
+        expect(multi.fx.metrics.liveQuads, `Boden-Decal ${id}`).toBe(0);
+        expect(multi.fx.metrics.groundLive + multi.fx.metrics.groundKind, `${id} Decal`).toBeGreaterThan(0);
+        continue;
+      }
       expect(multi.fx.metrics.liveQuads, `Multi-Quads ${id}`).toBe(plan.quads.length);
       // Haupt-Quad zuerst (Slot-Index 0) mit exakt den Plan-Werten (Pins).
       const main = multi.fx.quads[0];

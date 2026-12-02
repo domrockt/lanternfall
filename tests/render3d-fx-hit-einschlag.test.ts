@@ -210,17 +210,21 @@ describe("HIT-Waffen-Kennung → Tile/Tint (SIM_WEAPON_ID)", () => {
       expect(fxHitImpactTileForSimWeapon(id)).toBe(expected);
       expect(fxHitImpactTileForSimWeapon(id)).toBe(fxHitImpactTileForWeapon(name));
     }
-    // Konkrete Vertragswerte HART gepinnt (Atlas-Belegung 59..63, Doku-Tabelle;
-    // portiert aus review-fix-post-merge.patch, Lane m11-render3d-fx-nearest K2):
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.ember)).toBe(59);
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.flail)).toBe(60);
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.frost)).toBe(61);
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.thorn)).toBe(62);
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.storm)).toBe(63);
-    // Vertragsaenderung Lane m11-render3d-hit-evo-atlas: lantern hat jetzt ein
-    // eigenes Einschlag-Tile (64) statt Default — der Patch-Stand (30.11.)
-    // kannte nur 59..63. Loop oben und Atlas-Doku sind die Quelle.
-    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.lantern)).toBe(64);
+    // Vertragsänderung 2026-12-02 (Lane m11-render3d-vfx-bind-frost-flegel,
+    // #34635): der Auftrag ersetzt die Sticker frost-nova-ring (8) und
+    // flail-kugel (1) durch frost-nova (7)/flail-swing (4) → die Einschlag-
+    // Tiles folgen der Waffen-Tabelle und rücken nach hinten. Gepinnt bleibt
+    // der INVARIANTE Vertrag: Basis-Einschläge lückenlos AB der Waffen-Tabelle
+    // in FX_HIT_IMPACT_BASES-Reihenfolge, lantern direkt dahinter.
+    const impactBase = fxSpriteTiles().length;
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.ember)).toBe(impactBase);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.flail)).toBe(impactBase + 1);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.frost)).toBe(impactBase + 2);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.thorn)).toBe(impactBase + 3);
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.storm)).toBe(impactBase + 4);
+    // Lane m11-render3d-hit-evo-atlas: lantern hat ein eigenes Einschlag-Tile
+    // direkt hinter den 5 Basis-Einschlägen.
+    expect(fxHitImpactTileForSimWeapon(SIM_WEAPON_ID.lantern)).toBe(impactBase + 5);
   });
 
   it("(c2) Tint je Kennung = Tint je String-ID", () => {
