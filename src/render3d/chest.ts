@@ -1019,6 +1019,212 @@ export function applyChestFinish(
   }
 }
 
+// ── Klassen-Rampe aus PAL (K1, Lane m11-render3d-chest-paletten-quantisierung) ─
+//
+// AD-Befund 5 (offener Punkt 2 aus m11-render3d-chest-kern-geometrie):
+// „Kantenrampen durch harte Pixelkanten ersetzen, Palette quantisieren" war nur
+// teilweise erledigt. Die Bake beleuchtet Korpus/Deckel weiter mit dem
+// 3-Stufen-Toon-Gang (`chestToonGradient`): jeder Lichtschritt MULTIPLIZIERT die
+// Materialfarbe → Zwischentoene ausserhalb PAL (K0: Truhen-Atlas 85,2 % closed /
+// 91,2 % open exakt, groesster Abstand 26/255).
+//
+// Hebel: der Lambert-Term der Bake (die Lichtantwort des Toon-Gangs) wird nur
+// noch zur AUSWAHL einer Paletten-Stufe benutzt — je Material 3 benachbarte
+// PAL-Toene, hart geschnitten, keine Interpolation. Kein Pixel liegt danach
+// zwischen zwei Stufen, keine neue Farbe kommt dazu. Der Truhen-Shader gibt
+// ausschliesslich PAL-Werte aus (Index → Palettentextur), damit auch die
+// Bildpixel der Truhe Palettenfarben sind.
+
+/** Klassen-Rampen: je Material 3 benachbarte PAL-Toene, dunkel → hell. */
+export const CHEST_PALETTE_RAMP = {
+  /** Holz-Korpus. */
+  body: [PAL[C.emberDark], PAL[C.emberBrown], PAL[C.emberOrange]],
+  /** Holz-Deckel (eine Stufe hoeher: Licht von oben). */
+  lid: [PAL[C.emberBrown], PAL[C.emberOrange], PAL[C.flame]],
+  /** Eisenband/Beschlag (kuehles Metall: dunkel → hell). */
+  trim: [PAL[C.blueGrey], PAL[C.fog], PAL[C.mist]],
+  /** Emissiv (Kern/Strahl): Vertrag — bleibt `lanternWhite`, keine Verschiebung. */
+  emissive: [PAL[C.lanternWhite]],
+} as const;
+export type ChestRampClass = keyof typeof CHEST_PALETTE_RAMP;
+
+/** Atlas-Alpha-Flag: beleuchtete Flaeche (Licht-/Glow-Sprung aktiv). */
+export const CHEST_ALPHA_LIT = 255;
+/** Atlas-Alpha-Flag: emissiv (Kern/Strahl) — Farbe bleibt, keine Verschiebung. */
+export const CHEST_ALPHA_EMISSIVE = 200;
+
+/** Palette-Familien (Palettenindizes, je Familie nach Luma sortiert) — der
+ *  Shader verschiebt Helligkeit nur INNERHALB der Familie, nie in eine fremde
+ *  Farbwelt (Holz bleibt Holz, Eisen bleibt Eisen). */
+export const CHEST_PAL_FAMILIES: readonly (readonly number[])[] = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], // neutral/kuehl → Weiss
+  [14, 15, 16, 17, 18, 19, 20, 21, 22], // warmes Holz/Licht
+  [23, 24, 25, 26, 27], // Rot
+  [28, 29, 30, 31], // Moos
+];
+
+/** Perzeptuelle Luma eines PAL-Hexwerts (0..255). */
+export function palLuma(hex: number): number {
+  return 0.299 * ((hex >> 16) & 255) + 0.587 * ((hex >> 8) & 255) + 0.114 * (hex & 255);
+}
+
+/**
+ * Stufenindex aus dem Lambert-Term t (0 = Schatten … 1 = Licht). HART: es gibt
+ * nur ganze Stufen, keine Zwischenwerte (K3 pinnt Monotonie + PAL-Menge).
+ */
+export function chestRampIndex(t: number, steps: number): number {
+  if (!(steps > 0)) return 0;
+  const c = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0;
+  return Math.min(steps - 1, Math.floor(c * steps));
+}
+
+/** Farbe der Klassen-Rampe fuer den Lambert-Term t — immer ein PAL-Ton. */
+export function chestRampColor(cls: ChestRampClass, t: number): number {
+  const ramp = CHEST_PALETTE_RAMP[cls];
+  return ramp[chestRampIndex(t, ramp.length)];
+}
+
+/** Nachbar-Stufe DERSELBEN Farbfamilie (dir = +1 heller, -1 dunkler).
+ *  Am Familienrand bleibt der Index stehen (kein Ausflug in fremde Farben). */
+export function chestPalNeighbor(index: number, dir: -1 | 1): number {
+  const fam = CHEST_PAL_FAMILIES.find((f) => f.includes(index));
+  if (!fam) return index;
+  const at = fam.indexOf(index);
+  const next = fam[Math.min(fam.length - 1, Math.max(0, at + dir))];
+  return next ?? index;
+}
+
+/**
+ * Linearwert einer PAL-SRGB-Stufe, den der Post-Encode (`encodeChannel` in
+ * post.ts: hybrid — unter 0,5 Linear pow(1/2,2), darueber echte sRGB-Kurve)
+ * BYTEGENAU auf den Palettenwert zurueckrechnet. Der Truhen-Shader schreibt
+ * diese Linearwerte; der Post-Pass macht daraus wieder exakt den PAL-Ton.
+ * (Die Treue pinnt tests/m11-chest-paletten-quantisierung.test.ts gegen
+ * `encodeChannel`.)
+ */
+export function chestLinearFromSrgbByte(byte: number): number {
+  /** Grenze des Post-Encodes (ENCODE_SRGB_LO in post.ts; Test pinnt beide). */
+  const SRGB_LO = 0.5;
+  const ENC_LO = Math.pow(SRGB_LO, 1 / 2.2); // 0,7297: darunter pow-Zweig
+  const inv = (e: number): number => {
+    const v = Math.min(1, Math.max(0, e));
+    return v < ENC_LO ? Math.pow(v, 2.2) : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  // Mitte des Byte-Intervalls [(v-0,5)/255 … (v+0,5)/255] — so trifft der
+  // Encode auch an Rundungsgrenzen wieder genau diesen Bytewert.
+  const b = Math.min(255, Math.max(0, Math.round(byte)));
+  const lo = Math.max(0, (b - 0.5) / 255);
+  const hi = Math.min(1, (b + 0.5) / 255);
+  return (inv(lo) + inv(hi)) / 2;
+}
+
+/** Paletten-Texturen fuer den Truhen-Shader (32×1, Nearest): Rohwerte fuer den
+ *  Index-Match, Linearwerte fuer die Ausgabe, Rampen-Nachbarn fuer den Sprung. */
+export function makeChestPaletteTextures(): {
+  palSrgb: THREE.DataTexture;
+  palLin: THREE.DataTexture;
+  up: THREE.DataTexture;
+  down: THREE.DataTexture;
+} {
+  const srgb = new Uint8Array(32 * 4);
+  const lin = new Float32Array(32 * 4);
+  const up = new Uint8Array(32 * 4);
+  const down = new Uint8Array(32 * 4);
+  for (let i = 0; i < 32; i++) {
+    const hex = PAL[i];
+    const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255;
+    srgb.set([r, g, b, 255], i * 4);
+    lin.set([chestLinearFromSrgbByte(r), chestLinearFromSrgbByte(g), chestLinearFromSrgbByte(b), 1], i * 4);
+    up.set([chestPalNeighbor(i, 1), 0, 0, 255], i * 4);
+    down.set([chestPalNeighbor(i, -1), 0, 0, 255], i * 4);
+  }
+  const tex = (data: Uint8Array | Float32Array, type: THREE.TextureDataType): THREE.DataTexture => {
+    const t = new THREE.DataTexture(data as unknown as Uint8Array, 32, 1, THREE.RGBAFormat, type);
+    t.minFilter = THREE.NearestFilter;
+    t.magFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    t.colorSpace = THREE.NoColorSpace;
+    t.needsUpdate = true;
+    return t;
+  };
+  return {
+    palSrgb: tex(srgb, THREE.UnsignedByteType),
+    palLin: tex(lin, THREE.FloatType),
+    up: tex(up, THREE.UnsignedByteType),
+    down: tex(down, THREE.UnsignedByteType),
+  };
+}
+
+/**
+ * Palette-Pass auf der gebackenen Zelle (rein, deterministisch, node-testbar):
+ * jeder Pixel, der noch KEINE exakte Palettenfarbe ist (die vom Toon-Gang
+ * beleuchteten Teile — v. a. Eisenband/Beschlag), bekommt die Stufe seiner
+ * Material-Rampe, ausgewaehlt ueber seine Lage im Lichtband dieser Klasse
+ * (Lambert-Proxy der Bake, min/max je Klasse → harte 0/1/2-Auswahl).
+ * Emissive Pixel werden nur markiert (Alpha-Flag), nie umgefaerbt.
+ * Rueckgabe: Zahl der umgeschriebenen Pixel.
+ */
+export function applyChestPaletteRamp(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  mask: Uint8Array,
+): number {
+  const palSet = new Set<number>(PAL as readonly number[]);
+  const alpha = (x: number, y: number) => data[(y * w + x) * 4 + 3] > 127;
+  const rgbAt = (x: number, y: number) => {
+    const i = (y * w + x) * 4;
+    return ((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]) >>> 0;
+  };
+  const clsAt = (x: number, y: number) => mask[y * w + x] ?? CHEST_MASK.none;
+  const clsName = (c: number): ChestRampClass =>
+    c === CHEST_MASK.lid ? "lid" : c === CHEST_MASK.trim ? "trim" : c === CHEST_MASK.emissive ? "emissive" : "body";
+
+  // 1) Lichtband (Luma min/max) je Klasse aus den NOCH NICHT exakten Pixeln.
+  const band = new Map<ChestRampClass, { lo: number; hi: number }>();
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!alpha(x, y)) continue;
+      const cls = clsName(clsAt(x, y));
+      if (cls === "emissive" || palSet.has(rgbAt(x, y))) continue;
+      const l = palLuma(rgbAt(x, y));
+      const b = band.get(cls);
+      if (!b) band.set(cls, { lo: l, hi: l });
+      else { if (l < b.lo) b.lo = l; if (l > b.hi) b.hi = l; }
+    }
+  }
+
+  // 2) Umschreiben: exakte Pixel bleiben (Finish-Look), emissive -> Flag,
+  //    alles andere -> Klassen-Rampe.
+  let changed = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!alpha(x, y)) continue;
+      const i = (y * w + x) * 4;
+      const cls = clsName(clsAt(x, y));
+      if (cls === "emissive") {
+        data[i + 3] = CHEST_ALPHA_EMISSIVE;
+        continue;
+      }
+      const hex = rgbAt(x, y);
+      if (palSet.has(hex)) {
+        data[i + 3] = CHEST_ALPHA_LIT;
+        continue;
+      }
+      const b = band.get(cls) ?? { lo: 0, hi: 0 };
+      // Ein einzelnes Lichtniveau hat kein Band → mittlere Stufe.
+      const t = b.hi - b.lo < 6 ? 0.5 : (palLuma(hex) - b.lo) / (b.hi - b.lo);
+      const out = chestRampColor(cls, t);
+      data[i] = (out >> 16) & 255;
+      data[i + 1] = (out >> 8) & 255;
+      data[i + 2] = out & 255;
+      data[i + 3] = CHEST_ALPHA_LIT;
+      changed++;
+    }
+  }
+  return changed;
+}
+
 /**
  * Klassifikations-Maske eines States (eigene Bake, gleiche Kamera/Geometrie):
  * sichtbare Oberfläche je Teil als Farbcode → Uint8Array CHEST_MASK.
@@ -1124,6 +1330,10 @@ function bakeChestCell(
   // K2 #31019: Finish-Pass (Deckel opak + Korpusbreite + 2 px, 3 Holzstufen,
   // 1-px-Kontur, Innenlicht-Dither) — ebenfalls nur Pixelregeln.
   applyChestFinish(img.data, CHEST_CELL_PX, CHEST_CELL_PX, mask);
+  // K1 (Lane m11-render3d-chest-paletten-quantisierung): Klassen-Rampe aus PAL
+  // — die vom Toon-Gang beleuchteten Restflaechen (Eisenband/Beschlag) werden
+  // auf 3 benachbarte PAL-Stufen geschnitten; danach ist die Zelle palette-rein.
+  applyChestPaletteRamp(img.data, CHEST_CELL_PX, CHEST_CELL_PX, mask);
   return img;
 }
 
@@ -1184,42 +1394,71 @@ function bakeChestAtlas(recipe: ChestRecipe): { texture: THREE.Texture; baked: b
 }
 
 const CHEST_VERT = /* glsl */ `
-attribute vec2 aData; // cell, glow
+attribute vec3 aData; // cell, glow, lightShift
 varying vec2 vUv;
-varying vec2 vData;
+varying float vCell;
+varying float vGlow;
+varying float vShift;
 void main() {
   vUv = uv;
-  vData = aData;
+  vCell = aData.x;
+  vGlow = aData.y;
+  vShift = aData.z;
   vec4 world = instanceMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * modelViewMatrix * world;
 }
 `;
 
+// K1 (Lane m11-render3d-chest-paletten-quantisierung): Ausgabe sind AUSSCHLIESS-
+// LICH Palettenfarben. Der Shader multipliziert keine Textur mehr mit Licht
+// (das erzeugte Zwischentoene), sondern waehlt den Paletten-Index des Texels und
+// springt je nach Lichtstufe/Glow HART auf die Nachbarstufe derselben
+// Farbfamilie. Bewusst OHNE `varying vec3 vWorld`: die Weltlicht-Wraps aus
+// lights.ts (Gluehwurm/Pilz/Irrlicht) haengen an genau dieser Deklaration und
+// wuerden die Truhe wieder mit Zwischentoene + Warm-Tint multiplizieren
+// (K0-Befund: 0 % exakte Palettenpixel im Bild). Die Truhe behaelt ihre eigene,
+// quantisierte Lichtantwort (aLight aus der Laternen-Distanz, 3 Stufen).
 const CHEST_FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
-uniform vec3 uLantern;
+uniform sampler2D uPalSrgb;  // 32x1 PAL-Rohwerte (Index-Match)
+uniform sampler2D uPalLin;   // 32x1 PAL als Linearwert (exakt invers zum Post-Encode)
+uniform sampler2D uRampUp;   // 32x1 naechste hellere Stufe derselben Familie
+uniform sampler2D uRampDown; // 32x1 naechste dunklere Stufe derselben Familie
 varying vec2 vUv;
-varying vec2 vData; // cell, glow
+varying float vCell;
+varying float vGlow;
+varying float vShift;
 
 void main() {
-  float cell = vData.x;
-  float glow = vData.y;
   // 2 Zellen nebeneinander (0 closed, 1 open); flipY=false → v kippen.
-  vec2 uv = vec2((cell + vUv.x) / 2.0, 1.0 - vUv.y);
+  vec2 uv = vec2((vCell + vUv.x) / 2.0, 1.0 - vUv.y);
   vec4 c = texture2D(uAtlas, uv);
   if (c.a < 0.5) discard;
-  // Toon-Licht 3 Stufen: Mond-Basis + Laterne nach Distanz (Konvention billboards.ts).
-  vec3 d = uLantern - vWorld;
-  float dist = length(d);
-  float lantern = max(0.0, 1.0 - dist / 12.0) * 0.9;
-  float light = 0.55 + lantern;
-  light = floor(light * 3.0 + 0.5) / 3.0;
-  vec3 tint = mix(vec3(0.85, 0.95, 1.1), vec3(1.15, 1.0, 0.8), clamp(lantern * 1.4, 0.0, 1.0));
-  // Öffnungs-Glow: Ramp-Kurve über die Öffnungsdauer (chestOpenRamp) ×
-  // Puls (FX_CHEST_RAMP-Hebel) + Glanz-Blitz am Deckel-Moment, gehoben
-  // Richtung Warmweiß — Near-White-Band: Treiber ≤ 1.0.
-  vec3 lit = pow(c.rgb, vec3(2.2)) * light * tint;
-  gl_FragColor = vec4(mix(lit, vec3(1.0), glow * 0.5), 1.0);
+  // Paletten-Index des Texels: die Bake schreibt nur PAL-Werte.
+  float idx = 0.0;
+  float best = 1.0e9;
+  for (int i = 0; i < 32; i++) {
+    vec3 p = texture2D(uPalSrgb, vec2((float(i) + 0.5) / 32.0, 0.5)).rgb;
+    vec3 dd = c.rgb - p;
+    float dist = dot(dd, dd);
+    if (dist < best) { best = dist; idx = float(i); }
+  }
+  // Beleuchtete Flaeche (Atlas-Alpha 255): Lichtstufe (3 Stufen, Konvention
+  // billboards.ts) + Oeffnungs-Glow als HARTE Spruenge in der Palette.
+  if (c.a > 0.9) {
+    float shift = vShift + floor(clamp(vGlow, 0.0, 1.0) * 2.999);
+    for (int k = 0; k < 3; k++) {
+      if (shift > 0.5) {
+        idx = texture2D(uRampUp, vec2((idx + 0.5) / 32.0, 0.5)).r * 255.0;
+        shift -= 1.0;
+      } else if (shift < -0.5) {
+        idx = texture2D(uRampDown, vec2((idx + 0.5) / 32.0, 0.5)).r * 255.0;
+        shift += 1.0;
+      }
+    }
+  }
+  // Emissiv (Kern/Strahl, Atlas-Alpha 200): Farbe bleibt exakt, keine Schritte.
+  gl_FragColor = vec4(texture2D(uPalLin, vec2((idx + 0.5) / 32.0, 0.5)).rgb, 1.0);
 }
 `;
 
@@ -1279,6 +1518,8 @@ export class ChestStage {
   private readonly ring: SimEventRing | null;
   private readonly tick: { value: number };
   private readonly recipe: ChestRecipe;
+  /** Letzte Laternen-Position (Welt, m) — Lichtstufe je Instanz (K1). */
+  private readonly lanternPos = new THREE.Vector3();
 
   constructor(scene: THREE.Scene, options: ChestStageOptions = {}) {
     this.recipe = chestRecipe();
@@ -1291,22 +1532,20 @@ export class ChestStage {
 
     const geo = new THREE.PlaneGeometry(1, 1);
     geo.translate(0, 0.5, 0); // Ursprung an den Füßen (§6.3)
-    this.data = new THREE.InstancedBufferAttribute(new Float32Array(CHEST_STAGE_CAPACITY * 2), 2);
+    this.data = new THREE.InstancedBufferAttribute(new Float32Array(CHEST_STAGE_CAPACITY * 3), 3);
     geo.setAttribute("aData", this.data);
+    const pal = makeChestPaletteTextures();
     const material = new THREE.ShaderMaterial({
       vertexShader: CHEST_VERT,
       fragmentShader: CHEST_FRAG,
       uniforms: {
         uAtlas: { value: texture },
-        uLantern: { value: new THREE.Vector3() },
+        uPalSrgb: { value: pal.palSrgb },
+        uPalLin: { value: pal.palLin },
+        uRampUp: { value: pal.up },
+        uRampDown: { value: pal.down },
       },
     });
-    material.vertexShader = `
-      varying vec3 vWorld;
-      ${material.vertexShader.replace("gl_Position = projectionMatrix * modelViewMatrix * world;",
-        "vWorld = (modelMatrix * world).xyz;\n  gl_Position = projectionMatrix * modelViewMatrix * world;")}
-    `;
-    material.fragmentShader = `varying vec3 vWorld;\n${material.fragmentShader}`;
 
     this.mesh = new THREE.InstancedMesh(geo, material, CHEST_STAGE_CAPACITY);
     this.mesh.frustumCulled = false;
@@ -1377,6 +1616,7 @@ export class ChestStage {
    * finish → Despawn (geparkt). tick = fester Sim-Tick (Ring-Vertrag).
    */
   step(dtMs: number, lantern: THREE.Vector3, tick: number, timeSec: number): number {
+    this.lanternPos.copy(lantern);
     const n = this.logic.step(dtMs);
     const events = this.logic.events();
     for (let e = 0; e < n; e++) {
@@ -1393,8 +1633,6 @@ export class ChestStage {
       const s = this.logic.slotState(i);
       if (s && s.active) this.writeSlot(i, timeSec);
     }
-    const mat = this.mesh.material as THREE.ShaderMaterial;
-    (mat.uniforms.uLantern.value as THREE.Vector3).copy(lantern);
     return n;
   }
 
@@ -1407,8 +1645,9 @@ export class ChestStage {
       this.mesh.setMatrixAt(i, this.mat4);
       this.shadows.setMatrixAt(i, this.mat4);
       this.contact.setMatrixAt(i, this.mat4);
-      (this.data.array as Float32Array)[i * 2] = 0;
-      (this.data.array as Float32Array)[i * 2 + 1] = 0;
+      (this.data.array as Float32Array)[i * 3] = 0;
+      (this.data.array as Float32Array)[i * 3 + 1] = 0;
+      (this.data.array as Float32Array)[i * 3 + 2] = 0;
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     this.shadows.instanceMatrix.needsUpdate = true;
@@ -1424,8 +1663,10 @@ export class ChestStage {
       this.mesh.setMatrixAt(slot, this.mat4);
       this.shadows.setMatrixAt(slot, this.mat4);
       this.contact.setMatrixAt(slot, this.mat4);
-      (this.data.array as Float32Array)[slot * 2] = 0;
-      (this.data.array as Float32Array)[slot * 2 + 1] = 0;
+      const dataArr = this.data.array as Float32Array;
+      dataArr[slot * 3] = 0;
+      dataArr[slot * 3 + 1] = 0;
+      dataArr[slot * 3 + 2] = 0;
     } else {
       const gy = heightNearest(s.x, s.z);
       const size = chestBakeWorldHeight(this.recipe); // Quadrat-Frame wie die Bake
@@ -1449,8 +1690,17 @@ export class ChestStage {
       this.scale.set(size * CHEST_FINISH.contactScaleX, 1, size * CHEST_FINISH.contactScaleZ);
       this.mat4.compose(this.pos, this.q, this.scale);
       this.contact.setMatrixAt(slot, this.mat4);
-      (this.data.array as Float32Array)[slot * 2] = s.closed ? 0 : 1;
-      (this.data.array as Float32Array)[slot * 2 + 1] = glow;
+      // K1 (Lane m11-render3d-chest-paletten-quantisierung): Lichtantwort als
+      // HARTE Stufe (-1/0/+1) aus derselben Konvention wie vorher (Mond-Basis
+      // 0,55 + Laterne nach Distanz), aber CPU-seitig pro Instanz — der Shader
+      // verschiebt damit die Paletten-Rampe statt die Farbe zu multiplizieren.
+      const dist = Math.hypot(s.x - this.lanternPos.x, gy + size * 0.5 - this.lanternPos.y, s.z - this.lanternPos.z);
+      const lanternF = Math.max(0, 1 - dist / 12) * 0.9;
+      const lightStep = Math.floor((0.55 + lanternF) * 3 + 0.5) / 3;
+      const shift = lightStep < 0.75 ? -1 : lightStep > 1.05 ? 1 : 0;
+      this.data.array[slot * 3] = s.closed ? 0 : 1;
+      this.data.array[slot * 3 + 1] = glow;
+      this.data.array[slot * 3 + 2] = shift;
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     this.shadows.instanceMatrix.needsUpdate = true;
