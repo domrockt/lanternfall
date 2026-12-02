@@ -86,6 +86,105 @@ export function grassRng(seed: number): () => number {
   };
 }
 
+// --- Tonwert-Streuung (K1, Lane m11-render3d-gras-optik-tonwert) -------------
+
+/**
+ * Helligkeits-Streuung je Instanz: AD-Befund der Vorgaenger-Lane (3,5/5) war
+ * „flaechiger gruener Teppich" — bisher lag ueber der ganzen Wiese EIN
+ * Gruenton (nur der Wind-Phasen-Jitter variierte minimal). Jedes Bueschel
+ * bekommt jetzt einen deterministischen Tonwert aus seiner Weltzelle.
+ */
+export const GRASS_TONE_MIN = 0.85;
+export const GRASS_TONE_MAX = 1.18;
+/** Dunkelster Fuss-Ton unter der Rampe (Faktor auf `uRamp[0]`): die neue,
+ *  unterste der fuenf Tonstufen (Halm-Fuss k < 0,14). */
+export const GRASS_FOOT_DARK = 0.68;
+
+/** Deterministischer Tonwert 0..1 je Instanz aus der Weltzelle (1/8 m). */
+export function grassToneAt(x: number, z: number, seed: number): number {
+  return grassHash(Math.round(x * 8), Math.round(z * 8), seed ^ 0x51ed270b) / 4294967296;
+}
+
+/** Tonwert 0..1 -> Helligkeits-Multiplikator (Grenzen sind Test-Vertrag). */
+export function grassToneScale(tone: number): number {
+  const t = Math.min(1, Math.max(0, tone));
+  return GRASS_TONE_MIN + (GRASS_TONE_MAX - GRASS_TONE_MIN) * t;
+}
+
+// --- Wind/Hoehe je Cluster (K3, Lane m11-render3d-gras-optik-tonwert) --------
+
+/** Sway-Amplituden-Faktor je Instanz (Wind-Bewegung, K3). */
+export const GRASS_SWAY_MIN = 0.55;
+export const GRASS_SWAY_MAX = 1.45;
+/** Halmhoehen-Faktor je Cluster (K3): 0,90 … 1,10 um den Tuft-Faktor. */
+export const GRASS_HEIGHT_MIN = 0.90;
+export const GRASS_HEIGHT_MAX = 1.10;
+
+/** Deterministischer Sway 0..1 je Instanz aus der Weltzelle (1/8 m). */
+export function grassSwayAt(x: number, z: number, seed: number): number {
+  return grassHash(Math.round(x * 8), Math.round(z * 8), seed ^ 0x2545f491) / 4294967296;
+}
+
+/** Sway 0..1 -> Amplituden-Faktor (Test-Vertrag: innerhalb der Grenzen). */
+export function grassSwayScale(sway: number): number {
+  const t = Math.min(1, Math.max(0, sway));
+  return GRASS_SWAY_MIN + (GRASS_SWAY_MAX - GRASS_SWAY_MIN) * t;
+}
+
+/** Deterministischer Hoehen-Faktor 0..1 je Cluster (Zelle 1/2 m). */
+export function grassHeightAt(x: number, z: number, seed: number): number {
+  return grassHash(Math.round(x * 2), Math.round(z * 2), seed ^ 0x6a09e667) / 4294967296;
+}
+
+/** Hoehe 0..1 -> Halmhoehen-Faktor (0,90 … 1,10). */
+export function grassHeightScale(height: number): number {
+  const t = Math.min(1, Math.max(0, height));
+  return GRASS_HEIGHT_MIN + (GRASS_HEIGHT_MAX - GRASS_HEIGHT_MIN) * t;
+}
+
+// --- Laternen-Lichtantwort (K2): Shader-Konstanten + numerischer Zwilling ----
+
+/** Toon-Ring-Grenzen der Laternen-Zone (band3 im Fragment). */
+export const GRASS_LANTERN_BANDS = [0.03, 0.12, 0.3] as const;
+/** Maximaler Helligkeits-Gain im Pool (Mix-Ziel von `light`). */
+export const GRASS_LANTERN_GAIN = 2.1;
+/** Farbton aussen (kühl/dunkler) und innen (warm/heller) — K2. */
+export const GRASS_LANTERN_COOL: readonly [number, number, number] = [0.86, 0.94, 1.05];
+export const GRASS_LANTERN_WARM: readonly [number, number, number] = [1.22, 1.02, 0.74];
+
+/**
+ * Numerischer Zwilling der Laternen-Zone im Fragment (K2): dieselbe Ringformel
+ * wie im Shader — `att²·(0,35 + 0,65·ld)` mit den `GRASS_LANTERN_BANDS` —,
+ * Ergebnis als Stufe 0 … 1 (== `lan` im GLSL). Der Shader ist die Wirkung;
+ * diese Funktion pinnt das VORZEICHEN des Gradienten in Tests (hell/warm innen,
+ * dunkel/kühl aussen). `ndlUp` ist das dot(n, Lichtrichtung) aus dem Shader
+ * (-1 … 1, Default 0 = senkrecht).
+ */
+export function grassLanternZone(distM: number, radiusM: number, ndlUp = 0): number {
+  const lr = Math.max(1, radiusM);
+  const att = Math.min(1, Math.max(0, 1 - distM / lr));
+  const ld = Math.min(1, Math.max(0, 0.5 + 0.5 * ndlUp));
+  const x = att * att * (0.35 + 0.65 * ld);
+  const [a, b, c] = GRASS_LANTERN_BANDS;
+  return x < a ? 0 : x < b ? 1 / 3 : x < c ? 2 / 3 : 1;
+}
+
+/** Helligkeits-Faktor der Laterne (1 ausserhalb … GRASS_LANTERN_GAIN innen). */
+export function grassLanternLightFactor(distM: number, radiusM: number, ndlUp = 0): number {
+  return 1 + (GRASS_LANTERN_GAIN - 1) * Math.pow(grassLanternZone(distM, radiusM, ndlUp), 0.8);
+}
+
+/** Farbton-Mix der Laterne: kühl aussen -> warm innen (Kanal-Faktoren). */
+export function grassLanternTint(zone: number): { r: number; g: number; b: number } {
+  const t = Math.min(1, Math.max(0, zone * 1.5));
+  const mix = (cool: number, warm: number): number => cool + (warm - cool) * t;
+  return {
+    r: mix(GRASS_LANTERN_COOL[0], GRASS_LANTERN_WARM[0]),
+    g: mix(GRASS_LANTERN_COOL[1], GRASS_LANTERN_WARM[1]),
+    b: mix(GRASS_LANTERN_COOL[2], GRASS_LANTERN_WARM[2]),
+  };
+}
+
 // --- reine Shader-/Textur-Helfer (testbar ohne WebGL) -----------------------
 
 /**
@@ -386,10 +485,13 @@ export function grassWindowCells(
 const VERT = /* glsl */ `
   uniform float uTime;
   attribute float aVariant;      // 0..3 — Halm-Varianten im Atlas
+  attribute float aTone;         // 0..1 — Tonwert-Streuung je Instanz (K1)
+  attribute float aSway;         // 0..1 — Wind-Amplitude je Instanz (K3)
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vNormal;
   varying float vTint;
+  varying float vTone;
   void main() {
     // Atlas: jede Instanz sampelt ihre 16-px-Spalte (AD-R1: Varianten).
     vUv = vec2((uv.x + aVariant) * ${(1 / 4).toFixed(4)}, uv.y);
@@ -398,8 +500,12 @@ const VERT = /* glsl */ `
     // Wind: Welt-Texel-Snap 1/32 m (Lookdev buildGrass) — keine Sub-Pixel-Schmiere.
     float ph = fract(sin(dot(w.xz, vec2(12.9898, 78.233))) * 43758.5453);
     float sway = sin(uTime * 1.6 + w.x * 0.9 + w.z * 0.6 + ph * 6.283) * 0.06 * uv.y;
+    // K3: Amplituden-Streuung je Instanz (0,55 … 1,45) — Gruppen wiegen
+    // unterschiedlich im Wind, statt dass die ganze Wiese gleich wippt.
+    sway *= mix(${GRASS_SWAY_MIN.toFixed(2)}, ${GRASS_SWAY_MAX.toFixed(2)}, aSway);
     w.x += floor(sway * 32.0) / 32.0;
     vTint = ph;
+    vTone = aTone;
     vWorld = w.xyz;
     gl_Position = projectionMatrix * viewMatrix * w;
   }
@@ -417,6 +523,7 @@ const FRAG = /* glsl */ `
   varying vec3 vWorld;
   varying vec3 vNormal;
   varying float vTint;
+  varying float vTone;
 
   // 3 harte Toon-Stufen (Lookdev band3) — dieselbe Bandung wie der Boden.
   float band3(float x, float a, float b, float c) {
@@ -427,8 +534,17 @@ const FRAG = /* glsl */ `
     vec4 tex = texture2D(uMap, vUv);
     if (tex.a < 0.5) discard;                    // Alpha-Test, kein Blend
     float k = tex.g;                             // Halm-Höhe 0..1 (je Halm, AD-R1)
-    vec3 alb = k < 0.18 ? uRamp[0] : (k < 0.45 ? uRamp[1] : (k < 0.8 ? uRamp[2] : uRamp[3]));
-    alb *= 0.92 + 0.16 * vTint;                  // gleicher Farbton, Wert-Jitter
+    // K1 (Tonwert-Streuung): FUENF Stufen statt vier — neuer dunkler Fuss
+    // (k < 0,14) plus die vier Lookdev-Rampen mit nach oben geschobenen
+    // Bändern (AD-Befund: „zwei Stufen zu hell/kühl", nur die obersten 17 %
+    // bleiben marshLight). Das gibt der Wiese Tiefe statt Teppich.
+    vec3 alb = k < 0.14 ? uRamp[0] * ${GRASS_FOOT_DARK.toFixed(2)}
+             : (k < 0.36 ? uRamp[0]
+             : (k < 0.56 ? uRamp[1]
+             : (k < 0.83 ? uRamp[2] : uRamp[3])));
+    // K1: Helligkeit je Instanz deterministisch gestreut (Hash aus der Zelle) —
+    // benachbarte Bueschel liegen sichtbar auf verschiedenen Tonwerten.
+    alb *= mix(${GRASS_TONE_MIN.toFixed(2)}, ${GRASS_TONE_MAX.toFixed(2)}, vTone) * (0.94 + 0.12 * vTint);
 
     // AD-R1: echte Ebenen-Normale -> die drei Quads bekommen UNTERSCHIEDLICHE
     // Toon-Bänder (Tiefe statt flacher Aufkleber). Etwas nach oben gemischt,
@@ -437,16 +553,20 @@ const FRAG = /* glsl */ `
     float ndl = 0.5 + 0.5 * max(0.0, dot(n, normalize(uMoonDir)));
     float moon = band3(ndl * 0.5 + 0.5, 0.25, 0.55, 0.78);
     float base = 0.24 + 0.12 * moon;
-    // Laterne: 3 harte Ringe wie der Boden, aber im Gras schwächer (AD-R1:
-    // das Gras war heller als der Held) — Mult 1,6 statt 2,1, wärmer Ton gedämpft.
     vec3 d = uLanternPos - vWorld;
     float dist = length(d);
     float lr = max(1.0, uLanternParams.y);
     float att = clamp(1.0 - dist / lr, 0.0, 1.0);
     float ld = clamp(dot(n, normalize(d + vec3(0.0, 0.2, 0.0))) * 0.5 + 0.5, 0.0, 1.0);
-    float lan = band3(att * att * (0.35 + 0.65 * ld), 0.05, 0.2, 0.42) / 3.0;
-    float light = base * mix(1.0, 1.6, pow(lan, 0.75));
-    vec3 warm = mix(vec3(1.02, 1.0, 0.93), vec3(1.15, 1.0, 0.78), clamp(lan * 1.4, 0.0, 1.0));
+    // K2 (Lane m11-render3d-gras-optik-tonwert): Lichtantwort der Halme. Die
+    // drei Toon-Ringe des Bodens lagen zu hoch (nur der innerste traf), das
+    // Gras blieb im Pool kühl. Jetzt: innen heller + warm (1,22/1,02/0,74),
+    // außerhalb des Radius kühl + dunkler (0,86/0,94/1,05). Rein Uniform-/
+    // Shader-Ebene — kein neuer Draw-Call, kein zweites Material.
+    float lan = band3(att * att * (0.35 + 0.65 * ld), ${GRASS_LANTERN_BANDS.map((v) => v.toFixed(2)).join(", ")}) / 3.0;
+    float light = base * mix(1.0, ${GRASS_LANTERN_GAIN.toFixed(2)}, pow(lan, 0.8));
+    vec3 cool = vec3(${GRASS_LANTERN_COOL.map((v) => v.toFixed(2)).join(", ")});
+    vec3 warm = mix(cool, vec3(${GRASS_LANTERN_WARM.map((v) => v.toFixed(2)).join(", ")}), clamp(lan * 1.5, 0.0, 1.0));
 
     gl_FragColor = vec4(alb * light * warm, 1.0);
   }
@@ -489,6 +609,10 @@ export class GrassField {
   private lastCellKey = "";
   private readonly variants: Float32Array;
   private readonly variantAttr: THREE.InstancedBufferAttribute;
+  private readonly tones: Float32Array;
+  private readonly toneAttr: THREE.InstancedBufferAttribute;
+  private readonly sways: Float32Array;
+  private readonly swayAttr: THREE.InstancedBufferAttribute;
   private lastClearX = Number.NaN;
   private lastClearZ = Number.NaN;
   /** Anzahl der Prop-Anker beim letzten Fenster-Bau — das Array waechst im
@@ -553,6 +677,14 @@ export class GrassField {
     this.variants = new Float32Array(this.maxInstances);
     this.variantAttr = new THREE.InstancedBufferAttribute(this.variants, 1);
     geometry.setAttribute("aVariant", this.variantAttr);
+    // K1: Tonwert je Instanz (deterministisch aus der Weltzelle, s. grassToneAt).
+    this.tones = new Float32Array(this.maxInstances);
+    this.toneAttr = new THREE.InstancedBufferAttribute(this.tones, 1);
+    geometry.setAttribute("aTone", this.toneAttr);
+    // K3: Wind-Amplitude je Instanz (deterministisch aus der Weltzelle).
+    this.sways = new Float32Array(this.maxInstances);
+    this.swayAttr = new THREE.InstancedBufferAttribute(this.sways, 1);
+    geometry.setAttribute("aSway", this.swayAttr);
     this.mesh = new THREE.InstancedMesh(geometry, this.material, this.maxInstances);
     this.mesh.name = "grass-mesh";
     this.mesh.frustumCulled = false; // Instanzfenster folgt der Kamera
@@ -649,8 +781,13 @@ export class GrassField {
       if (Math.hypot(t.x - cameraPos.x, t.z - cameraPos.z) < GRASS_LANTERN_CLEAR_R_M) continue;
       this.pos.set(t.x, heightNearest(t.x, t.z) - 0.02, t.z);
       this.variants[n] = grassHash(Math.round(t.x * 8), Math.round(t.z * 8), this.seed) % GRASS_VARIANTS;
+      this.tones[n] = grassToneAt(t.x, t.z, this.seed);
+      this.sways[n] = grassSwayAt(t.x, t.z, this.seed);
       this.quat.setFromAxisAngle(this.axisY, t.rot);
-      this.scl.set(t.scaleXZ, t.scaleY, t.scaleXZ);
+      // K3: Halmhoehe je Cluster leicht gestreut (0,90 … 1,10) — Bueschel
+      // stehen unterschiedlich hoch, ohne neue Instanzen/Geometrie.
+      const hf = grassHeightScale(grassHeightAt(t.x, t.z, this.seed));
+      this.scl.set(t.scaleXZ, t.scaleY * hf, t.scaleXZ);
       this.matrix.compose(this.pos, this.quat, this.scl);
       this.mesh.setMatrixAt(n, this.matrix);
       n++;
@@ -659,6 +796,8 @@ export class GrassField {
     this.mesh.count = n;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.variantAttr.needsUpdate = true;
+    this.toneAttr.needsUpdate = true;
+    this.swayAttr.needsUpdate = true;
   }
 }
 

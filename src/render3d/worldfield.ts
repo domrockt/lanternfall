@@ -108,8 +108,14 @@ function reliefAt(wx: number, wz: number): number {
   const i = z * RELIEF_N + x;
   let v = RELIEF_CACHE[i];
   if (Number.isNaN(v)) {
-    v = COMPOSITION.relief(x, z);
-    RELIEF_CACHE[i] = v;
+    // Merge-Fix (m11-render3d-gras-optik-tonwert): den GERUNDETEN Cache-Wert
+    // zurueckgeben, nicht das Double aus COMPOSITION.relief. Bisher lieferte
+    // der ERSTE Aufruf je Rasterzelle das ungerundete Double (Float64), jeder
+    // weitere den Float32-Cache-Wert — 1 ulp Unterschied (~7e-9 m). Zwei
+    // identische Gras-Bauten im selben Prozess wichen dadurch in einzelnen
+    // y-Translationswerten ab (Determinismus-Test der Gras-Lane rot).
+    RELIEF_CACHE[i] = COMPOSITION.relief(x, z);
+    v = RELIEF_CACHE[i];
   }
   return v;
 }
