@@ -9,8 +9,10 @@ Karten #36594–#36598. Ausgangspunkt: `~/games/.dispatch/requests.md` Z. 249
 ## Akzeptanzgrenze (VOR der Messung fixiert — nicht nachträglich ändern)
 
 - Band (SSOT, ACCEPTANCE/Claude 2026-11-29 12:15Z): **6–8 % Bildhöhe bei
-  1,1 m, proportional × heightM/1,1, ± 0,3 pp**. Für abom (1,5 m) ergibt das
-  **8,18–10,91 %** — deckungsgleich mit dem Briefing-Band 8,2–10,9 %.
+  1,1 m, proportional × heightM/1,1, ± 0,3 pp**. Für abom (1,5 m) ist der
+  Bandkern **8,18–10,91 %** (deckungsgleich mit dem Briefing-Band
+  8,2–10,9 %); mit der ±0,3-pp-Toleranz, die die Probe anwendet, lautet das
+  akzeptierte Fenster **7,88–11,21 %**.
 - Referenz: gepinnte Instanz exakt **25 m** vor der game-Kamera (fov 25°,
   tilt 50°), Bildhöhe = Silhouetten-BBox / `gl.drawingBufferHeight`.
 - K0/K2-PASS: **5/5 Typen** (abom, voidcaller, reaper_bat, knight, ghoul)
@@ -176,7 +178,12 @@ Belege (Pfad + Flags je Zahl, Default-Pfad ausgewiesen):
    (Instance-Override, Zeit-Freeze, Kamera `closeup`), Renderer
    `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`,
    8/8 sichtbar, 0 JS-Fehler (`~/games/.evidence/.../ingame.json`).
-
+   Erzeugt mit dem bestehenden Werkzeug
+   `scripts/m11-gegner-hoehe-zellkompensation-probe.mjs --ingame`
+   (read-only wiederverwendet, `--render` zeigt auf `nachher.json` dieses
+   Worktrees, `--shot` in diesen Worktree); das JSON trägt deshalb noch das
+   `lane`-Feld der Vorgänger-Lane — der Shot wurde für diese Lane neu
+   gerendert (Reviewer geprüft: 8 Typen, Renderer gültig, 0 Fehler).
 2. `shots/abnahme/m11-billboard-bbox-chaos-m25.png` — echter Chaos-Frame
    Minute 25, **300 Gegner**, fester Seed 90211, Pfad
    `src/render3d/index.html?zielszene=m25`, Renderer Intel RPL-S,
