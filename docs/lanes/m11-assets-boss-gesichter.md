@@ -1,0 +1,85 @@
+# Lane m11-assets-boss-gesichter — Gesicht + Augen für pale_shepherd und coven_priesterin
+
+Ziel (Brief `/.briefs/m11-assets-boss-gesichter.md`): Der Boss-Kopf steht bei AD 3,1/5
+(Gate 3,5), weil `pale_shepherd` im Atlas kein lesbares Gesicht/Augenpaar hat (AD 2,0) und
+`coven_priesterin` gelb-orange Gesichtsblöcke ohne Augen zeigt (AD 2,5). Shaderseite ist
+laut Vorlane `m11-render3d-boss-kopf-qualitaet` ausgereizt → diese Lane arbeitet nur am
+Atlas/Rezept der zwei Bosse. `billboards.ts` / `bosses.ts` bleiben unangetastet.
+
+## K0 — Werkzeuge + Vorher-Kennzahlen (#35525)
+
+Werkzeuge (beide in `scripts/`):
+
+- `scripts/m11-boss-gesichter-probe.mjs` — Messwerkzeug der Vorstufe: Atlas-Kennzahlen
+  (Silhouette, Gesichtsfläche, Paletten-Töne, Warmanteil, Augen-Detektor) + Render-Probe.
+  Nach 2 Edits vom Supervisor eingefroren (`chmod a-w`), unverändert benutzt.
+- `scripts/m11-boss-gesichter-bake.mjs` — neues Back-Werkzeug (dieser Lane):
+  `anchors` / `measure --tag` / `paint [--write]`. Es quantisiert die vorhandene
+  Gesichtsfläche in **drei Paletten-Wertstufen** (Luma-Bänder, Lichtrichtung bleibt) und
+  malt je Blickrichtung ein **Augenpaar 4×3 px** (Profil 3×3):
+  1-px dunkle Fassung `emberShadow` (PAL 14), Iris `lantern`/`amber` (PAL 21/20),
+  1-px Glutkern `lanternWhite` (PAL 13, Luma 248). Gemalt wird nur auf bereits opake
+  Pixel → Silhouette, Alpha und Zellmaße bleiben unberührt.
+
+Anker: Die Auto-Erkennung aus der Forge-280-px-Quelle scheiterte für 6/8
+`pale_shepherd`-Richtungen (nur d0 bekam eine Zone), deshalb steht die Augenlage als
+Tabelle in `scripts/m11-boss-gesichter-bake.mjs` (aus 4×/16×-Crops der Atlas-Zellen
+abgelesen) und wird mitgeschrieben (`~/games/.evidence/m11-assets-boss-gesichter/anchors.json`).
+
+### Vorher (Ist, `vorher-measure.json`)
+
+`pale_shepherd` (cellPx 128, 8×8, framesPerDir 8 — aus `boss.json`):
+
+| dir | view | silhouette px | bbox | facePx | tones | warm% | eyePeak |
+|---|---|---|---|---|---|---|---|
+| d0 | front | 4715 | 20,5,96,125 | 588 | 10 | 33.8 | 0 |
+| d1 | threequarter | 4475 | 14,7,101,127 | 474 | 11 | 10.5 | 0 |
+| d2 | profile | 4034 | 35,10,91,121 | 405 | 14 | 2.2 | 0 |
+| d3 | back | 3926 | 36,11,94,116 | 0 | 0 | 0 | 0 |
+| d4 | back | 4474 | 32,9,108,122 | 0 | 0 | 0 | 0 |
+| d5 | back | 4377 | 27,9,114,122 | 0 | 0 | 0 | 0 |
+| d6 | profile | 3939 | 37,8,93,119 | 328 | 13 | 70.4 | 0 |
+| d7 | threequarter | 4054 | 34,6,93,116 | 367 | 14 | 64.3 | 0 |
+
+`coven_priesterin`:
+
+| dir | view | silhouette px | bbox | facePx | tones | warm% | eyePeak |
+|---|---|---|---|---|---|---|---|
+| d0 | front | 4920 | 18,1,109,120 | 903 | 21 | 90.5 | 248* |
+| d1 | threequarter | 4613 | 12,4,109,122 | 805 | 24 | 91.3 | 248* |
+| d2 | profile | 4118 | 31,11,109,120 | 361 | 20 | 80.1 | 0 |
+| d3 | back | 4075 | 33,14,109,116 | 0 | 0 | 0 | 0 |
+| d4 | back | 4560 | 26,15,110,123 | 0 | 0 | 0 | 0 |
+| d5 | back | 4156 | 28,15,116,126 | 0 | 0 | 0 | 0 |
+| d6 | profile | 3979 | 43,11,109,121 | 372 | 15 | 90.6 | 0 |
+| d7 | threequarter | 4381 | 41,4,109,114 | 515 | 18 | 90.3 | 248* |
+
+\* Der Zonen-Detektor der Vorstufe zählt bei coven vorhandene helle Warmflecken
+(Gesichtsspeckles/Glutkugel am Zonenrand) als „Augen“ — genau das ist der AD-Befund
+„Blöcke ohne Augen“: helle Pixel ohne lesbares Augenpaar. Nachher wird deshalb der
+**Augen-Stempel** je Richtung gemessen (exaktes 4×3-Rechteck), nicht der Zonen-Detektor.
+
+Belege: `~/games/.evidence/m11-assets-boss-gesichter/vorher-atlas.json`,
+`vorher-bake-<boss>-d<0..7>-4x.png`, `vorher-bake-<boss>-kontakt-4x.png`,
+`anchors.json`. Sichtprüfung: 8-Facing-Kontaktbögen + 16×-Crops der Augenstempel.
+
+### Werkzeug-Befund (fremde Probe, nicht repariert)
+
+`m11-boss-gesichter-probe.mjs render` ist im eingefrorenen Stand nicht lauffähig
+(3 Defekte, unabhängig von dieser Lane):
+
+1. `PROBE_HTML` importiert `three` als bare specifier in einer per
+   `route.fulfill` gelieferten Seite → `Failed to resolve module specifier "three"`,
+   `window.__probe.ready` wird nie gesetzt (60-s-Timeout).
+2. `project()` rechnet mit dem Platten-Ursprung in den Füßen, das Mesh sitzt aber in
+   der Plattenmitte → Augenbox landet außerhalb des Frames (`RangeError: Invalid typed
+   array length: -33170`), und die Nahaufnahme zeigt den Rumpf statt des Kopfes.
+3. Der Augen-Detektor filtert Cluster ≤ 12 px; im Nahbild ist 1 Atlas-Pixel ≈ 9
+   Bildschirm-Pixel, ein 4×3-Augenstempel also ~1000 px → „Augen 0“ unabhängig vom Asset.
+
+Fixpunkte (für die Werkzeug-Freigabe durch den Lead, je 1 Zeile):
+`/node_modules/three/build/three.module.js` statt `"three"`; in `project()`
+`(0.5 - p[1]/cell) * h` statt `(1 - p[1]/cell) * h`; `if (a && a.face && !wide)`;
+Cluster-Deckel im Nahbild auf Fläche skalieren statt 12 px.
+Die Render-Belege dieser Lane stammen aus der **echten Spielszene** (`?r=three`, siehe K3),
+nicht aus dieser Probe.
