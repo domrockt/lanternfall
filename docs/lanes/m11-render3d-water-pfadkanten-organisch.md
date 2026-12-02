@@ -142,6 +142,13 @@ Karte #36556 bleibt deshalb `blocked` — Resthebel unten. Kein `.lane-done`.
 Korrektur der y-Richtung (`my = y − dy*step`), Zuordnung der Saumpixel je **Instanz**
 (uReeds-Projektion statt globaler Cluster) — dann ist „Mond +8 / Schatten ±2“ direkt messbar.
 
+## K3 — Dash-Jitter (optional, nicht gebaut)
+
+Bewusst nicht angefasst: das AD-„Parallel-Paar“-Motiv (R1, Note 4) sitzt auf den Dashes
+(`MOON_DASH_PARAMS`/`dashOff`), also einem eigenen Hebel mit eigener Metrik
+(Parallel-Paar-Anteil). Bei Lane-Budget und nach dem K2-Messbefund bleibt er als
+Resthebel für eine Folgekarte (kein `.lane-done`-Blocker laut Briefing).
+
 ## K4 — Abnahme
 
 Belege (git): `shots/abnahme/m11-water-pfadkanten-kontaktbogen.png` — Zeile 1 = 640×360 2×
