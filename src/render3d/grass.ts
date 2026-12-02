@@ -475,16 +475,19 @@ const FRAG = /* glsl */ `
     float ndl = 0.5 + 0.5 * max(0.0, dot(n, normalize(uMoonDir)));
     float moon = band3(ndl * 0.5 + 0.5, 0.25, 0.55, 0.78);
     float base = 0.24 + 0.12 * moon;
-    // Laterne: 3 harte Ringe wie der Boden, aber im Gras schwächer (AD-R1:
-    // das Gras war heller als der Held) — Mult 1,6 statt 2,1, wärmer Ton gedämpft.
     vec3 d = uLanternPos - vWorld;
     float dist = length(d);
     float lr = max(1.0, uLanternParams.y);
     float att = clamp(1.0 - dist / lr, 0.0, 1.0);
     float ld = clamp(dot(n, normalize(d + vec3(0.0, 0.2, 0.0))) * 0.5 + 0.5, 0.0, 1.0);
-    float lan = band3(att * att * (0.35 + 0.65 * ld), 0.05, 0.2, 0.42) / 3.0;
-    float light = base * mix(1.0, 1.6, pow(lan, 0.75));
-    vec3 warm = mix(vec3(1.02, 1.0, 0.93), vec3(1.15, 1.0, 0.78), clamp(lan * 1.4, 0.0, 1.0));
+    // K2 (Lane m11-render3d-gras-optik-tonwert): Lichtantwort der Halme. Die
+    // drei Toon-Ringe des Bodens lagen zu hoch (nur der innerste traf), das
+    // Gras blieb im Pool kühl. Jetzt: innen heller + warm (1,22/1,02/0,74),
+    // außerhalb des Radius kühl + dunkler (0,86/0,94/1,05). Rein Uniform-/
+    // Shader-Ebene — kein neuer Draw-Call, kein zweites Material.
+    float lan = band3(att * att * (0.35 + 0.65 * ld), 0.03, 0.12, 0.30) / 3.0;
+    float light = base * mix(1.0, 2.1, pow(lan, 0.8));
+    vec3 warm = mix(vec3(0.86, 0.94, 1.05), vec3(1.22, 1.02, 0.74), clamp(lan * 1.5, 0.0, 1.0));
 
     gl_FragColor = vec4(alb * light * warm, 1.0);
   }

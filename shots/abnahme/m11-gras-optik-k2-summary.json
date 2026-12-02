@@ -1,0 +1,187 @@
+{
+  "lane": "m11-render3d-gras-optik-tonwert",
+  "label": "k2",
+  "query": "?sim=bind",
+  "viewport": [
+    640,
+    360
+  ],
+  "crop": {
+    "x": 160,
+    "y": 95,
+    "w": 320,
+    "h": 180,
+    "scale": 3
+  },
+  "runs": [
+    {
+      "run": 1,
+      "pose": "p0",
+      "offset": {
+        "dx": 0,
+        "dz": 0
+      },
+      "file": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-tonwert/shots/abnahme/m11-gras-optik-k2-r1.png",
+      "cropFile": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-tonwert/shots/abnahme/m11-gras-optik-k2-r1-crop3x.png",
+      "perf": {
+        "calls": 35.1,
+        "triangles": 699358.3
+      },
+      "full": {
+        "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-tonwert/shots/abnahme/m11-gras-optik-k2-r1.png",
+        "palette_pct": 1.9,
+        "luma_mean": 55,
+        "focal_ratio": 1.29,
+        "warm_pct": 13.1,
+        "green_pct": 10.5,
+        "value_steps": 6,
+        "edge_pct": 7.5,
+        "flat_run_pct": 0,
+        "lantern": {
+          "pool_x": 371.1,
+          "pool_y": 155.5,
+          "grass_in_n": 4575,
+          "grass_out_n": 10879,
+          "luma_in": 64,
+          "luma_out": 51.9,
+          "luma_diff": 12.1
+        },
+        "grass_spread": {
+          "n": 24177,
+          "p10": 22.3,
+          "p50": 53.4,
+          "p90": 81.8,
+          "mean": 56.3,
+          "std": 24.8,
+          "dark_pct": 24.5
+        }
+      },
+      "cropMetrics": {
+        "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-tonwert/shots/abnahme/m11-gras-optik-k2-r1-crop3x.png",
+        "palette_pct": 0,
+        "luma_mean": 63.4,
+        "focal_ratio": 1.39,
+        "warm_pct": 37.8,
+        "green_pct": 9.9,
+        "value_steps": 8,
+        "edge_pct": 3.9,
+        "flat_run_pct": 0,
+        "lantern": {
+          "pool_x": 616.1,
+          "pool_y": 242.2,
+          "grass_in_n": 13314,
+          "grass_out_n": 19929,
+          "luma_in": 65.7,
+          "luma_out": 61,
+          "luma_diff": 4.7
+        },
+        "grass_spread": {
+          "n": 51165,
+          "p10": 20.3,
+          "p50": 67.3,
+          "p90": 124.3,
+          "mean": 65.6,
+          "std": 35.4,
+          "dark_pct": 28.4
+        }
+      },
+      "cropSpread": {
+        "n": 51165,
+        "p10": 20.3,
+        "p50": 67.3,
+        "p90": 124.3,
+        "mean": 65.6,
+        "std": 35.4,
+        "dark_pct": 28.4
+      }
+    },
+    {
+      "run": 2,
+      "pose": "p0",
+      "offset": {
+        "dx": 0,
+        "dz": 0
+      },
+      "file": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-tonwert/shots/abnahme/m11-gras-optik-k2-r2.png",
+      "cropFile": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-tonwert/shots/abnahme/m11-gras-optik-k2-r2-crop3x.png",
+      "perf": {
+        "calls": 35.2,
+        "triangles": 699108.9
+      },
+      "full": {
+        "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-tonwert/shots/abnahme/m11-gras-optik-k2-r2.png",
+        "palette_pct": 1.9,
+        "luma_mean": 55.2,
+        "focal_ratio": 1.3,
+        "warm_pct": 13.4,
+        "green_pct": 10.4,
+        "value_steps": 6,
+        "edge_pct": 7.6,
+        "flat_run_pct": 0,
+        "lantern": {
+          "pool_x": 371.8,
+          "pool_y": 155.8,
+          "grass_in_n": 4656,
+          "grass_out_n": 10619,
+          "luma_in": 64.6,
+          "luma_out": 52,
+          "luma_diff": 12.6
+        },
+        "grass_spread": {
+          "n": 23974,
+          "p10": 22.4,
+          "p50": 53.6,
+          "p90": 81.9,
+          "mean": 56.5,
+          "std": 24.9,
+          "dark_pct": 24.7
+        }
+      },
+      "cropMetrics": {
+        "shot": "/home/ai/games/lf-lanes/m11-render3d-gras-optik-tonwert/shots/abnahme/m11-gras-optik-k2-r2-crop3x.png",
+        "palette_pct": 0,
+        "luma_mean": 63.7,
+        "focal_ratio": 1.39,
+        "warm_pct": 39.1,
+        "green_pct": 10,
+        "value_steps": 8,
+        "edge_pct": 4,
+        "flat_run_pct": 0,
+        "lantern": {
+          "pool_x": 620.9,
+          "pool_y": 244.9,
+          "grass_in_n": 14761,
+          "grass_out_n": 20634,
+          "luma_in": 66.3,
+          "luma_out": 60.8,
+          "luma_diff": 5.4
+        },
+        "grass_spread": {
+          "n": 51921,
+          "p10": 20.6,
+          "p50": 68,
+          "p90": 123.7,
+          "mean": 66,
+          "std": 35,
+          "dark_pct": 27.4
+        }
+      },
+      "cropSpread": {
+        "n": 51921,
+        "p10": 20.6,
+        "p50": 68,
+        "p90": 123.7,
+        "mean": 66,
+        "std": 35,
+        "dark_pct": 27.4
+      }
+    }
+  ],
+  "errors": [],
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "grassMeshInScene": {
+    "visible": true,
+    "count": 3752
+  }
+}
