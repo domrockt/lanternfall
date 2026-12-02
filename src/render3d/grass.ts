@@ -111,6 +111,37 @@ export function grassToneScale(tone: number): number {
   return GRASS_TONE_MIN + (GRASS_TONE_MAX - GRASS_TONE_MIN) * t;
 }
 
+// --- Wind/Hoehe je Cluster (K3, Lane m11-render3d-gras-optik-tonwert) --------
+
+/** Sway-Amplituden-Faktor je Instanz (Wind-Bewegung, K3). */
+export const GRASS_SWAY_MIN = 0.55;
+export const GRASS_SWAY_MAX = 1.45;
+/** Halmhoehen-Faktor je Cluster (K3): 0,90 … 1,10 um den Tuft-Faktor. */
+export const GRASS_HEIGHT_MIN = 0.90;
+export const GRASS_HEIGHT_MAX = 1.10;
+
+/** Deterministischer Sway 0..1 je Instanz aus der Weltzelle (1/8 m). */
+export function grassSwayAt(x: number, z: number, seed: number): number {
+  return grassHash(Math.round(x * 8), Math.round(z * 8), seed ^ 0x2545f491) / 4294967296;
+}
+
+/** Sway 0..1 -> Amplituden-Faktor (Test-Vertrag: innerhalb der Grenzen). */
+export function grassSwayScale(sway: number): number {
+  const t = Math.min(1, Math.max(0, sway));
+  return GRASS_SWAY_MIN + (GRASS_SWAY_MAX - GRASS_SWAY_MIN) * t;
+}
+
+/** Deterministischer Hoehen-Faktor 0..1 je Cluster (Zelle 1/2 m). */
+export function grassHeightAt(x: number, z: number, seed: number): number {
+  return grassHash(Math.round(x * 2), Math.round(z * 2), seed ^ 0x6a09e667) / 4294967296;
+}
+
+/** Hoehe 0..1 -> Halmhoehen-Faktor (0,90 … 1,10). */
+export function grassHeightScale(height: number): number {
+  const t = Math.min(1, Math.max(0, height));
+  return GRASS_HEIGHT_MIN + (GRASS_HEIGHT_MAX - GRASS_HEIGHT_MIN) * t;
+}
+
 // --- reine Shader-/Textur-Helfer (testbar ohne WebGL) -----------------------
 
 /**
@@ -412,6 +443,7 @@ const VERT = /* glsl */ `
   uniform float uTime;
   attribute float aVariant;      // 0..3 — Halm-Varianten im Atlas
   attribute float aTone;         // 0..1 — Tonwert-Streuung je Instanz (K1)
+  attribute float aSway;         // 0..1 — Wind-Amplitude je Instanz (K3)
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vNormal;
@@ -425,6 +457,9 @@ const VERT = /* glsl */ `
     // Wind: Welt-Texel-Snap 1/32 m (Lookdev buildGrass) — keine Sub-Pixel-Schmiere.
     float ph = fract(sin(dot(w.xz, vec2(12.9898, 78.233))) * 43758.5453);
     float sway = sin(uTime * 1.6 + w.x * 0.9 + w.z * 0.6 + ph * 6.283) * 0.06 * uv.y;
+    // K3: Amplituden-Streuung je Instanz (0,55 … 1,45) — Gruppen wiegen
+    // unterschiedlich im Wind, statt dass die ganze Wiese gleich wippt.
+    sway *= mix(${GRASS_SWAY_MIN.toFixed(2)}, ${GRASS_SWAY_MAX.toFixed(2)}, aSway);
     w.x += floor(sway * 32.0) / 32.0;
     vTint = ph;
     vTone = aTone;
@@ -532,6 +567,8 @@ export class GrassField {
   private readonly variantAttr: THREE.InstancedBufferAttribute;
   private readonly tones: Float32Array;
   private readonly toneAttr: THREE.InstancedBufferAttribute;
+  private readonly sways: Float32Array;
+  private readonly swayAttr: THREE.InstancedBufferAttribute;
   private lastClearX = Number.NaN;
   private lastClearZ = Number.NaN;
   /** Anzahl der Prop-Anker beim letzten Fenster-Bau — das Array waechst im
@@ -600,6 +637,10 @@ export class GrassField {
     this.tones = new Float32Array(this.maxInstances);
     this.toneAttr = new THREE.InstancedBufferAttribute(this.tones, 1);
     geometry.setAttribute("aTone", this.toneAttr);
+    // K3: Wind-Amplitude je Instanz (deterministisch aus der Weltzelle).
+    this.sways = new Float32Array(this.maxInstances);
+    this.swayAttr = new THREE.InstancedBufferAttribute(this.sways, 1);
+    geometry.setAttribute("aSway", this.swayAttr);
     this.mesh = new THREE.InstancedMesh(geometry, this.material, this.maxInstances);
     this.mesh.name = "grass-mesh";
     this.mesh.frustumCulled = false; // Instanzfenster folgt der Kamera
@@ -697,8 +738,12 @@ export class GrassField {
       this.pos.set(t.x, heightNearest(t.x, t.z) - 0.02, t.z);
       this.variants[n] = grassHash(Math.round(t.x * 8), Math.round(t.z * 8), this.seed) % GRASS_VARIANTS;
       this.tones[n] = grassToneAt(t.x, t.z, this.seed);
+      this.sways[n] = grassSwayAt(t.x, t.z, this.seed);
       this.quat.setFromAxisAngle(this.axisY, t.rot);
-      this.scl.set(t.scaleXZ, t.scaleY, t.scaleXZ);
+      // K3: Halmhoehe je Cluster leicht gestreut (0,90 … 1,10) — Bueschel
+      // stehen unterschiedlich hoch, ohne neue Instanzen/Geometrie.
+      const hf = grassHeightScale(grassHeightAt(t.x, t.z, this.seed));
+      this.scl.set(t.scaleXZ, t.scaleY * hf, t.scaleXZ);
       this.matrix.compose(this.pos, this.quat, this.scl);
       this.mesh.setMatrixAt(n, this.matrix);
       n++;
@@ -708,6 +753,7 @@ export class GrassField {
     this.mesh.instanceMatrix.needsUpdate = true;
     this.variantAttr.needsUpdate = true;
     this.toneAttr.needsUpdate = true;
+    this.swayAttr.needsUpdate = true;
   }
 }
 
