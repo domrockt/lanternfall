@@ -108,6 +108,12 @@ Messung oben steht unabhängig davon.
 — nur Mess-Hook (Default sichtbar), damit eine Folge-Lane den A/B-Freeze
 nachziehen kann, ohne die Produktdatei neu zu bauen.
 
+**Endstand nach Reviewer-Fix (Chunk-Cache-Rebuild, späte Prop-Anker):**
+`--label final`, gleiche Posen: green **12,0/12,3/12,0** (Mittel 12,1),
+edge **7,2/6,5/6,2**, value_steps 5–6, Draw-Calls 36/36/36. Alle Tore weiter
+PASS; Kontaktbogen und Zahlen oben im K5-Abschnitt beziehen sich auf den
+Endstand, die Tabelle in K2 auf die erste Nachher-Messung.
+
 ---
 
 ## K3 — Perf: Draw-Calls und fpsMin 640×360 (#34789)
@@ -171,8 +177,8 @@ Backlog-Karte #34792.
 
 | Tor (Briefing) | Soll | Ist | Urteil |
 |---|---|---|---|
-| green_pct Anker | ≥ Vorher + 3 pp | 1,5 → **12,5** (+11,0) | **PASS** |
-| green_pct Mittel (3 Posen) | ≥ 6 % | **12,47 %** | **PASS** |
+| green_pct Anker | ≥ Vorher + 3 pp | 1,5 → **12,5** (erste Messung) / **12,0** (Endstand) | **PASS** |
+| green_pct Mittel (3 Posen) | ≥ 6 % | **12,47 %** / **12,1 %** (Endstand) | **PASS** |
 | edge_pct | ≥ 4,5 % | **6,2–7,9 %** (vorher 1,9–2,5) | **PASS** |
 | luma_mean | 30–48 | 55,9–56,9 (vorher 55,8–56,8) | **FAIL, vorbestehend** |
 | value_steps | ≥ 4 | 6–7 | **PASS** |
