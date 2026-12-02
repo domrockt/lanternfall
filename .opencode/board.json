@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34917,
+  "next": 34942,
   "cards": [
     {
       "id": 1,
@@ -56729,6 +56729,62 @@
       "notes": [],
       "created": "2026-12-02T00:23:11Z",
       "updated": "2026-12-02T00:23:11Z"
+    },
+    {
+      "id": 34937,
+      "title": "m11-render3d-pickups-herz-feinschliff K0 Baseline: 3D-Crops + Atlas-Profil + Hash",
+      "description": "Probe scripts/m11-pickups-herz-probe.mjs (erweitert um 3D-Azimut-Crops 0/45/90 des Herzens + Gems, 4x nearest) und Ist-Profil der Zelle 3 aufnehmen. Abnahme: shots/abnahme/m11-pickups-herz-feinschliff-base-{0,45,90}.png + base-profil.json + Pixel-Hash der Atlas-Ops-Sequenz in der Lane-Doku; keine Produktionsdatei gepatcht. Zeitbox 20 min.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T01:04:35Z",
+          "by": "build",
+          "text": "todo → doing: K0 Baseline startet: Probe + Ist-Profil, Zeitbox 20 min"
+        }
+      ],
+      "created": "2026-12-02T01:04:28Z",
+      "updated": "2026-12-02T01:04:35Z"
+    },
+    {
+      "id": 34938,
+      "title": "m11-render3d-pickups-herz-feinschliff K1 Kerbe/Flamme: Kerbe 3 Zeilen tief, Flamme 1 Texel/tiefer",
+      "description": "drawHeart: Kerbe 3 Koerperzeilen tief (Luecke in y0..y2), Flamme flameBright 1 Texel schmal auf dem Kerbengrund (tiefer). Abnahme: Probe zaehlt Kerbe >=3 Zeilen in allen 3 Crops, 0 flameBright oberhalb der Schulterlinie (y > erste volle Breitenzeile), Tests gruen, tsc+build rc=0.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T01:04:28Z",
+      "updated": "2026-12-02T01:04:28Z"
+    },
+    {
+      "id": 34939,
+      "title": "m11-render3d-pickups-herz-feinschliff K2 Halo-Schattenrand auf blood/emberShadow",
+      "description": "Halo-Schattenrand (rechte Haelfte, y-Band Schattenseite) von C.flame auf blood/emberShadow umstellen (warme Kante auf Schattenseite weg). Abnahme: 0 flame-Pixel im Schattenhalb des Halos (Probe-Assertion), Farbmengen-Assertion in tests/fx-light-pickups-chest.test.ts bleibt inhaltlich gueltig, Tests gruen.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T01:04:28Z",
+      "updated": "2026-12-02T01:04:28Z"
+    },
+    {
+      "id": 34940,
+      "title": "m11-render3d-pickups-herz-feinschliff K3 Schattierung: hotRed groesser, Schattenband 1-Texel-Stufe",
+      "description": "hotRed-Bereich 1-2 Texel groesser, rechtes Schattenband in 1-Texel-Stufe statt gerader 2-Texel-Kante. Abnahme: value_steps >=3 im Koerper (Probe), Silhouette unveraendert (BBox +-1 px), Tests gruen, tsc+build rc=0.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T01:04:28Z",
+      "updated": "2026-12-02T01:04:28Z"
+    },
+    {
+      "id": 34941,
+      "title": "m11-render3d-pickups-herz-feinschliff K4 Test/Doku/AD + .lane-done",
+      "description": "tests/m11-pickups-herz-feinschliff.test.ts pinnt Kerbe-Tiefe, kein flame im Schattenhalb, BBox; Ops-/Hash-Pin in tests/fx-light-pickups-chest.test.ts aktualisiert (nur Zahl/Hash, Farbmengen-Assertion unveraendert, begruendet). Abnahme: AD >=3,8/5 auf dem Herzen mit Teilnoten, Pickup-Logik bitgleich (60-s-Probe), Draw-Calls +0, fpsMin>=58, 0 JS-Fehler, Doku mit Vorher/Nachher, .lane-done.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T01:04:28Z",
+      "updated": "2026-12-02T01:04:28Z"
     }
   ]
 }

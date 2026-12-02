@@ -1,0 +1,77 @@
+# Lane m11-render3d-pickups-herz-feinschliff (K0–K4)
+
+Anlass: Vorlane `m11-render3d-pickups-herz-optik` (AD 3,6/5, Tor war 3,5) hat
+drei **offene, vom AD benannte** Hebel hinterlassen
+(`docs/lanes/m11-render3d-pickups-herz-optik.md`, „Offene Punkte“ 1–3):
+
+1. Kerbe/Flamme: die 2×1-`flameBright`-Leiste am Kerbengrund liest bei 3× wie
+   ein Apfelstiel — Kerbe 3 Zeilen tief, Flamme 1 Texel schmaler/tiefer.
+2. Halo-Schattenrand liegt in `flame` (warm) auf der Schattenseite →
+   `blood`/`emberShadow`.
+3. Schattierung: hotRed 1–2 Texel größer, rechtes Schattenband in
+   1-Texel-Stufe brechen statt gerader 2-Texel-Kante.
+
+Ziel: AD ≥ 3,8/5 auf dem Herzen, Pickup-Logik bitgleich, Kosten unverändert.
+Unverändert bleiben: Atlas-/Gem-Optik, Zellgeometrie, Shader, Bindung.
+
+## K0 — Baseline (Ist, keine Produktionsdatei gepatcht)
+
+Werkzeug: `scripts/m11-pickups-herz-probe.mjs` (aus der Vorlane, hier um den
+Modus `3d` erweitert — **eine** Bearbeitung: Flag `3d` rendert die drei
+Azimute 0/45/90 des Herzens und des Gems mit dem echten `PickupsLayer` im
+Headless-Chromium, schneidet die BBox und skaliert **4× nearest**; eigener
+Ausgabeordner dieser Lane). Der Atlas-Pfad (Canvas-Stub, `fillRect`-Gitter)
+bleibt unverändert und liefert das Zeilenprofil der Zelle 3.
+
+Aufruf: `flock /home/ai/games/.lf-perf.lock node scripts/m11-pickups-herz-probe.mjs before 3d`
+
+### Ist-Werte (Zahl + Einheit + Quelle)
+
+| Größe | Ist | Quelle |
+|---|---|---|
+| Körper-BBox | 12 × 14 Texel (x 2..13, y 5..18) | `profile-before.json` `metrics.bodyBBox` |
+| Silhouette (mit 1-px-Halo) | 14 × 16 Texel (y 4..19) | `metrics.silhouetteBBox` |
+| Kerbe | 2 Zeilen tief (y 5, y 6); `flameBright`-Leiste **2 Texel** in y 6 | `metrics.cap` + Gitter |
+| Halo | 39 FX-Pixel, 0 freistehend, max. Abstand 1 Texel | `metrics.halo` |
+| Palette | 8 Töne, 0 Fremdfarbe | `metrics.palette` |
+| 3D Herz | **75 × 65 px** bei 0/45/90° (byte-identisch, kamerafrontal) | `3d-before.json` |
+| 3D Gem (medium) | 31 × 32 px, 488 px Fläche | `3d-before.json` |
+| Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)` — gültig | `3d-before.json` |
+| Atlas-Sequenz | **580 Ops**, sha256 `d743d0c0fc813f662912904997d682ba9a7b2e5ee41e1a6ea8e40dce63b913cf` | `tests/fx-light-pickups-chest.test.ts` (grün) |
+| Pickup-Logik 60 s | sha256 `eff238456258b74629f32f551441f8ec36174dd21bef564898bf9c274570c4ad`, 2 Herzen gesammelt (38,067 s / 42,433 s), 10 Gems, 76 XP | `logik60-base.json` |
+
+Das Zeilenprofil (Gitter, `#` = Körper/FX) zeigt die Kerbe als 2 Zeilen
+Lücke mit 2-Texel-Flamme am Grund und das rechte Schattenband als gerade
+2-Texel-Spalte — genau die AD-Punkte 1 und 3.
+
+Messumrechnung: Zellfenster 16 Texel, `HEART_HEIGHT_M = 0.9`, im 3D-Render
+75 px hoch → 4,69 px/Texel. Die 4×-Crops sind daher 4× der **gerenderten
+Pixel** (kein Sprite-Resample), die 12×-Zelle im Profil-PNG ist die
+gezeichnete Atlas-Zelle.
+
+### Gates (fixiert VOR dem Fix)
+
+- **K1-Gate:** Kerbe in allen drei 3D-Crops + im Zellprofil **3 Körperzeilen
+  tief** (Lücke in y0..y2), Flamme **1 Texel** breit, kein `flameBright`
+  oberhalb der Schulterlinie (erste vollbreite Körperzeile).
+- **K2-Gate:** **0 `flame`-Pixel** im Schattenhalb des Halos (rechte Hälfte,
+  Schattenband); Farbmengen-Assertion (`tests/fx-light-pickups-chest.test.ts`)
+  bleibt inhaltlich unverändert.
+- **K3-Gate:** hotRed +1–2 Texel, rechtes Schattenband als **1-Texel-Stufe**
+  (nicht gerade 2-Texel-Kante), 3 Toon-Stufen weiter unterscheidbar
+  (`value_steps ≥ 3`), Silhouetten-BBox ±1 px.
+- **K4-Gate:** AD ≥ 3,8/5 (Teilnoten), Logik-Fingerprint == K0, Draw-Calls +0,
+  fpsMin(640×360) ≥ 58, 0 JS-Fehler, tsc/build/Suite grün.
+
+### Belege
+
+`~/games/.evidence/m11-render3d-pickups-herz-feinschliff/`
+
+- `profile-before.{json,png}` — Zeilenprofil Zelle 3 (12× nearest)
+- `3d-before.json` + `3d-before-{heart,gem}-{0,45,90}.png` + `3d-before-kontaktbogen.png`
+- `logik60-base.json` — 60-s-Fingerprint der Pickup-Logik (Node, Stub-Textur)
+
+Abnahme-Bilder im Repo (`shots/abnahme/`):
+`m11-pickups-herz-feinschliff-before-heart-{0,45,90}.png`,
+`…-before-gem-{0,45,90}.png`, `…-before-kontaktbogen.png`,
+`…-before-3d.json` („before“ == K0-Baseline).
