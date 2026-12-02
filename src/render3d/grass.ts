@@ -142,6 +142,49 @@ export function grassHeightScale(height: number): number {
   return GRASS_HEIGHT_MIN + (GRASS_HEIGHT_MAX - GRASS_HEIGHT_MIN) * t;
 }
 
+// --- Laternen-Lichtantwort (K2): Shader-Konstanten + numerischer Zwilling ----
+
+/** Toon-Ring-Grenzen der Laternen-Zone (band3 im Fragment). */
+export const GRASS_LANTERN_BANDS = [0.03, 0.12, 0.3] as const;
+/** Maximaler Helligkeits-Gain im Pool (Mix-Ziel von `light`). */
+export const GRASS_LANTERN_GAIN = 2.1;
+/** Farbton aussen (kühl/dunkler) und innen (warm/heller) — K2. */
+export const GRASS_LANTERN_COOL: readonly [number, number, number] = [0.86, 0.94, 1.05];
+export const GRASS_LANTERN_WARM: readonly [number, number, number] = [1.22, 1.02, 0.74];
+
+/**
+ * Numerischer Zwilling der Laternen-Zone im Fragment (K2): dieselbe Ringformel
+ * wie im Shader — `att²·(0,35 + 0,65·ld)` mit den `GRASS_LANTERN_BANDS` —,
+ * Ergebnis als Stufe 0 … 1 (== `lan` im GLSL). Der Shader ist die Wirkung;
+ * diese Funktion pinnt das VORZEICHEN des Gradienten in Tests (hell/warm innen,
+ * dunkel/kühl aussen). `ndlUp` ist das dot(n, Lichtrichtung) aus dem Shader
+ * (-1 … 1, Default 0 = senkrecht).
+ */
+export function grassLanternZone(distM: number, radiusM: number, ndlUp = 0): number {
+  const lr = Math.max(1, radiusM);
+  const att = Math.min(1, Math.max(0, 1 - distM / lr));
+  const ld = Math.min(1, Math.max(0, 0.5 + 0.5 * ndlUp));
+  const x = att * att * (0.35 + 0.65 * ld);
+  const [a, b, c] = GRASS_LANTERN_BANDS;
+  return x < a ? 0 : x < b ? 1 / 3 : x < c ? 2 / 3 : 1;
+}
+
+/** Helligkeits-Faktor der Laterne (1 ausserhalb … GRASS_LANTERN_GAIN innen). */
+export function grassLanternLightFactor(distM: number, radiusM: number, ndlUp = 0): number {
+  return 1 + (GRASS_LANTERN_GAIN - 1) * Math.pow(grassLanternZone(distM, radiusM, ndlUp), 0.8);
+}
+
+/** Farbton-Mix der Laterne: kühl aussen -> warm innen (Kanal-Faktoren). */
+export function grassLanternTint(zone: number): { r: number; g: number; b: number } {
+  const t = Math.min(1, Math.max(0, zone * 1.5));
+  const mix = (cool: number, warm: number): number => cool + (warm - cool) * t;
+  return {
+    r: mix(GRASS_LANTERN_COOL[0], GRASS_LANTERN_WARM[0]),
+    g: mix(GRASS_LANTERN_COOL[1], GRASS_LANTERN_WARM[1]),
+    b: mix(GRASS_LANTERN_COOL[2], GRASS_LANTERN_WARM[2]),
+  };
+}
+
 // --- reine Shader-/Textur-Helfer (testbar ohne WebGL) -----------------------
 
 /**
@@ -520,9 +563,10 @@ const FRAG = /* glsl */ `
     // Gras blieb im Pool kühl. Jetzt: innen heller + warm (1,22/1,02/0,74),
     // außerhalb des Radius kühl + dunkler (0,86/0,94/1,05). Rein Uniform-/
     // Shader-Ebene — kein neuer Draw-Call, kein zweites Material.
-    float lan = band3(att * att * (0.35 + 0.65 * ld), 0.03, 0.12, 0.30) / 3.0;
-    float light = base * mix(1.0, 2.1, pow(lan, 0.8));
-    vec3 warm = mix(vec3(0.86, 0.94, 1.05), vec3(1.22, 1.02, 0.74), clamp(lan * 1.5, 0.0, 1.0));
+    float lan = band3(att * att * (0.35 + 0.65 * ld), ${GRASS_LANTERN_BANDS.map((v) => v.toFixed(2)).join(", ")}) / 3.0;
+    float light = base * mix(1.0, ${GRASS_LANTERN_GAIN.toFixed(2)}, pow(lan, 0.8));
+    vec3 cool = vec3(${GRASS_LANTERN_COOL.map((v) => v.toFixed(2)).join(", ")});
+    vec3 warm = mix(cool, vec3(${GRASS_LANTERN_WARM.map((v) => v.toFixed(2)).join(", ")}), clamp(lan * 1.5, 0.0, 1.0));
 
     gl_FragColor = vec4(alb * light * warm, 1.0);
   }
