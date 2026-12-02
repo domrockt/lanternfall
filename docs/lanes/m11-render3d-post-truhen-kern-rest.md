@@ -110,3 +110,23 @@ finale Build liegt bei 0,52 %. Kein Gate wurde abgeschwächt: der Wert steht so 
 Commit `81a614918` (Hebel, ×1,22-Zwischenstand) → finaler Stand in K4-Commit.
 Shots: `shots/abnahme/m11-post-truhen-kern-{vorher,nachher}-truhe-1280x720.png`,
 `shots/abnahme/m11-post-truhen-kern-kontaktbogen.png`.
+
+## K4 (#35328) — Test, Doku, Abschluss
+
+`tests/render3d-post-truhen-kern.test.ts` (7/7) pinnt den Vertrag:
+- `HIGHLIGHT_WHITE = { lo: 0.78, hi: 0.84, gain: 1.25 }` und `gain > 1/0,85`;
+- Shader: genau ein Term (`float wpL …`, `smoothstep(0.78, 0.84, wpL)`,
+  `min(color * 1.25, vec3(1.0))`), keine neue Uniform/kein neues Target;
+- Reihenfolge Split-Toning → Weisspunkt → Chroma-Floor → Grain (Grade/Exposure davor);
+- Schatten/Mitten (Luma ≤ 0,78) **bitgleich**, Kern (Luma 0,841/0,904 wie gemessen)
+  erreicht ≥ 250/255, nie dunkler, Kanal-Klemme 1,0, Hue-Verhältnis ohne Klemme erhalten;
+- Mittel-Luma-Delta auf der gemessenen Frame-Verteilung ≤ 2/255.
+
+Verifikation: `npx tsc --noEmit` rc=0 · `npm run build` rc=0 ·
+`npm test` **6345 passed / 1 skipped (585 Dateien)** rc=0 · Probe-Läufe 0 JS-Fehler,
+Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+
+**Offen / Einschränkung (ehrlich):** die Probe rendert nur 1280x720; ein nativer 2560-Shot war
+mit der eingefrorenen Probe (Schreibschutz nach 5 Bearbeitungen, Supervisor 04:0xZ) nicht
+erzeugbar. Der Kontaktbogen liefert dafür 2x-Nearest-Crops (effektiv 2560-Detail) — kein
+hochskaliertes Full-Frame als „2560-Beleg".
