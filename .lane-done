@@ -1,0 +1,9 @@
+m11-render3d-hitstop-lokal — lokaler Hitstop (Sim-Freeze) im 3D-Entry
+- Hebel: src/render3d/simSource.ts HitStopClock (Z. 319) + requestImpactHitStop (Z. 1167) + Skip in advance (Z. 1180); src/render3d/main.ts setHitStopDefault (Z. 2498), __lf3d.hitStop (Z. 2091). Trigger: Boss-/Elite-/Evo-Treffer; Kappung 120 ms, 60 ms Request, Cooldown 3500 ms.
+- Freeze (Boss, 20 s): 4 vollstaendige Segmente 66,7 ms / 4 Renderframes, Freeze-Anteil 1,44 %, 14 Requests / 5 granted / 9 Cooldown-Ablehnungen, 0 JS-Fehler. (Erstes Fenstersegment 20,6 ms durch Sampler-Start abgeschnitten.)
+- Determinismus: 10 Sim-Minuten / exakt 36 000 Ticks Default vs. ?hitstop=0 -> diff [] (Level/XP/Kills/Bosse/Truhen/alive/Gegnersummen identisch), Default spielte 2 Stops. Wanduhr-Probe: Default 207 Ticks Rueckstand = Freeze-Versatz (erwartet).
+- FPS/Draw (180 s): steady fpsMin 51 -> 58 (+7), fpsAvg 59,83 -> 59,99, Draw 37,77/46 -> 37,77/46 (+-0), 0 Requests bei Startwaffe (Kleintreffer triggern nicht), 0 JS-Fehler, Renderer Intel Mesa.
+- Suite: tsc rc=0, build rc=0, vitest 584 Dateien / 6321 Tests gruen (1 skipped).
+- AD: PASS 3,6/5 (Schwelle 3,5) auf shots/abnahme/m11-hitstop-freeze-vergleich.png; Folgehebel (Kontur/Funkenkranz/Sichel-Taper) in der Lane-Doku.
+- Belege: ~/games/.evidence/m11-render3d-hitstop-lokal/{before,after,after2,nachher,parity,parity-equal-tick}.json; Doku docs/lanes/m11-render3d-hitstop-lokal.md.
+- Offen: echtes "gleicher Tick"-Bildpaar nur per Video-Screencast (Screenshot-Latenz ~100 ms > 60 ms Stop).
