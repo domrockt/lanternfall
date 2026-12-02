@@ -41,6 +41,10 @@ nicht neu erfinden. Kein Re-Bake ohne konkreten AD-Defekt mit Datei:Zeile.
   ausgelieferte v25-Atlas; die blau-graue Anmutung im Spiel kommt aus dem Mondlicht der
   Szene (grüne Moos-Albedo unter blauem Nachtlicht), nicht aus einem anderen Asset.
 
+*Karte #37064 abgeschlossen: Ist-Stand + Live-Shots + Render-Pfad-Beleg (`atlas.png`/
+`atlas_normal.png` geladen, kein bridge/GLB) stehen oben; main-SHAs per
+`merge-base --is-ancestor` geprüft.*
+
 ## K1 — Rebase/Vertrag (Karte #37065)
 
 Der Rebase ist durch den Rest-Merge erledigt; auf dem Lane-Branch war nichts nachzuziehen
