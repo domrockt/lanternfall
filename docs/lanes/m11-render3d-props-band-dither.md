@@ -76,4 +76,115 @@ Abnahme-Bilder (git): `shots/abnahme/m11-props-band-vorher-1280x720-crop4x.png`,
 
 ## K1 — Fix
 
-_(folgt.)_
+`src/render3d/materials.ts` (nur diese Datei; `lights.ts`/`props.ts`/`post.ts`/
+`terrain.ts`/`details.ts` unangetastet):
+
+- `PROP_BAND_DITHER_M = 0.012`, `PROP_BAND_DITHER_CELLS_PER_M = 48` (≈2,1 cm
+  ≈ 1-2 px in der Spielkamera). Amplitude ±12 mm ⇒ Isolinie wandert ≈ ±1 px.
+- `BAND_GLSL`: `lfPropBayerRow` / `lfPropBayer4` (Bayer-4x4 als `mix`-Kette,
+  GLSL1/ES3-sicher, Wert 0…15/16 — 1:1 wie der Pool-Fix der Vorgaenger-Lane).
+- `BAND_FRAG`: `lfDitherM = (lfPropBayer4(vLFWorld.xz * 48.0) - 0.5) * 0.024;`
+  `lfDist = length(lfToL) + lfDitherM;` — **nur** die Distanz vor `lfAtt` wird
+  verschoben. Die gepinnte Band-Zeile
+  `lfBand3(lfAtt * lfAtt * (0.35 + 0.65 * lfLd), 0.05, 0.20, 0.42)` bleibt
+  unveraendert, Ringe/Radius/Gain ebenso. Kein Zeitterm, kein Textur-Lookup,
+  keine Per-Frame-Aenderung ⇒ weltgekoppelt und zwischen Frames stabil.
+- Neue reine Funktionen (testbar, JS-Spiegel des GLSL):
+  `propBandBayer4(wx,wz)` (Permutation 0…15/16), `propBandDitherOffset(wx,wz)`
+  (±12 mm), `lanternBandTermDithered(dist, ndl, wx, wz)`. Auf glatten Flaechen
+  und ausserhalb des Radius ist das Ergebnis identisch zu `lanternBandTerm`
+  (die Verschiebung kann nur innerhalb ±12 mm um eine Isolinie die Stufe
+  wechseln), Ausgabe bleibt in {0, 0.32, 0.62, 1} — kein Fullbright.
+- `applyToonBands` bleibt idempotent (`userData.lfToonBands`), Injektion
+  unveraendert: genau EIN `#include <opaque_fragment>`-Patch, EIN Dither-Term,
+  Instanz-Weltposition (`instanceMatrix`) unveraendert.
+
+## K2 — Gates (Test + Messung)
+
+Test: `tests/m11-props-band-dither.test.ts` (13 `it`-Bloecke) pinnt Permutation
+ohne Bias, Determinismus, Amplitude, 0-Dither auf glatten Flaechen/ausserhalb
+des Radius, beide Stufen an der Schwelle, nur die vier Lookdev-Stufen,
+Shader-Injektion (ein Term, ein opaque_fragment-Patch, Instanzpfad, kalibrierte
+Konstanten, keine Zeitabhaengigkeit) und Idempotenz.
+
+Gruene Suiten (ein Lauf): `m11-props-band-dither` (13), `m11-look-toon-lichtbaender`
+(23), `render3d-props-matband`, `render3d-nahband-decals`,
+`m11-laternenpool-kontur` → **57/57 Tests gruen**, `npx tsc --noEmit` rc=0,
+`npm run build` rc=0.
+
+### Nachher-Messung und ihr Urteil (ehrlich: Gate NICHT zertifizierbar)
+
+| Metrik | 1280 vorher | 1280 nachher | 1280 nachher2 (gleicher Code) | 640 vorher | 640 nachher | Gate |
+|---|---|---|---|---|---|---|
+| stairs.median_px | 1 | 1 | 1 | 1 | 1 | <= 2 ✔ |
+| **stairs.share_ge4_pct** | **1,9** | **1,7** | **1,1** | **2,5** | **1,2** | <= 1,5 (1280 FAIL/unklar) |
+| stairs_far.share_ge4_pct (Kontrolle, Band aus) | 2,4 | 1,1 | 1,7 | 3,0 | 2,4 | muss gleich bleiben |
+| Kern-Luma | 75,47 | 61,61 | 70,32 | 74,47 | 67,61 | +-3 (FAIL, s.u.) |
+| warm_pct | 1,8 | 1,9 | 1,9 | 1,9 | 2,1 | +-1 pp ✔ |
+| Ringstufen / value_steps | 6/6 | 6/7 | 6/7 | 6/6 | 6/6 | >= 3 ✔ |
+| Draw-Calls | 57 | 58 | 58 | 57 | 58 | +0 (FAIL) |
+| Dreiecke | 525326 | 549692 | 549692 | 525326 | 549692 | – |
+| Determinismus im Lauf (SHA-256) | gleich | gleich | gleich | gleich | gleich | pixelgleich ✔ |
+| JS-Fehler | 0 | 0 | 0 | 0 | 0 | 0 ✔ |
+| Renderer | Mesa Intel (RPL-S) ANGLE | dito | dito | dito | dito | kein SwiftShader ✔ |
+
+**Warum das kein PASS ist (Belege, nicht Meinung):** die eingefrorene Probe
+friert den Frame zwar INNERHALB eines Laufs (dt = 0, deterministisch), aber
+NICHT zwischen Laeufen. Der Mock-Pfad stellt 300 orbitierende Gegner in den
+Frame; ihre Position beim Freeze haengt von der Boot-Zeit ab.
+
+- Identischer Code, zwei Laeufe (`nachher` vs `nachher2`, 1280): **42 614 Pixel
+  (4,6 %) unterscheiden sich**, `share_ge4_pct` 1,7 vs 1,1, Kern-Luma 61,6 vs
+  70,3. Gleiche Dreieckszahl (549 692) ⇒ Geometrie identisch, Unterschied ist
+  Beleuchtungs-/Flicker-Phase und Gegner-/Gras-Lage.
+- Deshalb bewegt sich auch die FERN-Kontrolle (Bandstufe 0, vom Dither
+  nachweislich NICHT beruehrbar) zwischen den Laeufen: 2,4 → 1,1 bzw. 1,7.
+- `vorher` vs `nachher` (1280): 171 631 Pixel (18,6 %) und 525 326 vs 549 692
+  Dreiecke — die beiden Laeufe zeigen also nicht denselben Frameinhalt; der
+  Vergleich ist methodisch nicht belastbar.
+- Der beobachtete Effekt (1,9 → 1,7 bei 1280; 2,5 → 1,2 bei 640) liegt damit
+  innerhalb des Rauschbands von ±0,6 pp; er ist NICHT als Fix-Wirkung belegbar.
+
+**Folgebedarf (fuer den Lead, nicht in dieser Lane baubar):** ein A/B im SELBEN
+Frame — z. B. Mock-Gegner abstellbar (`?enemies=0`) und/oder ein
+`?banddither=0`-Schalter auf `PROP_BAND_DITHER_M`, plus Frame-Index im URL.
+Ohne das kann keine Prop-Kanten-Metrik gegen `<= 1,5 %` zertifiziert werden.
+
+## K3 — Sicht (ohne AD-Freigabe, da Gate 1 FAIL)
+
+Vorher/Nachher-Crops 4x (1280) und 640 (4x) liegen als
+`shots/abnahme/m11-props-band-vorher-*` / `…-nachher-*`. Befund bei 4x
+Sichtpruefung: die Requisiten-Silhouetten sind unveraendert, Pool/Terrain-Baender
+lesen unveraendert; ein 1-2-px-Dithersaum ist an den Requisiten **nicht sicher
+ausmachbar** (die Kanten liegen bereits bei 1-2 px, s. Metrik). Ein
+Art-Director-Urteil `>= 4,0/5` wurde daher NICHT eingeholt — es waere ohne
+messbaren Gewinn nicht belegbar.
+
+## K4 — Doku + Abschluss
+
+Diese Datei. **`.lane-done` wird NICHT gesetzt**: Gate 1 (`share_ge4_pct <= 1,5`
+bei 1280) ist nicht zertifiziert (1,7 im Lauf, 1,1 im Wiederholungslauf), Gate 5
+(AD >= 4,0) ist nicht eingeholt. Der Fix (12 mm, 48 Zellen/m, weltgekoppelt,
+getestet) bleibt als Branch-Stand erhalten; er ist verhaltensneutral, solange
+niemand ihn abnimmt.
+
+## Offene Punkte
+
+1. **Messaufloesung**: eingefrorene Probe ist nur INNERHALB eines Laufs
+   deterministisch; fuer Vorher/Nachher braucht es ein Same-Frame-A/B
+   (Mock-Gegner aus + `?banddither=0`, s. K2).
+2. **2:1-Alternation im aeusseren Saumdrittel** (Kann-Punkt der
+   Vorgaenger-Lane) ist NICHT gebaut — hier ausdruecklich offen.
+3. Die Metrik ist teilweise textur-/silhouettendominiert (Fern-Kontrolle
+   liegt in derselben Groessenordnung wie NEAR). Ein kuenftiges Werkzeug sollte
+   nur Gradienten mit radialer Richtung zaehlen (Bandrand ist tangential zur
+   Iso-Distanz-Linie).
+4. `applyToonBands` erreicht die Props erst mit dem Material-Patch-Tick
+   (`lights.ts:373`, alle 60 Frames) — im Messframe ist das Band aktiv
+   (`lfToonBands = true` an allen 8 Prop-`MeshToonMaterial`, Diagnose-Lauf),
+   aber ein Frame-fuer-Frame-A/B direkt nach dem Laden kann das Band noch
+   verpassen. Kein Defekt, nur eine Messfalle.
+5. Echte Prop-Band-Kanten sind am Ist bereits 1-2 px; der vermutete
+   4-8-px-Defekt der Lane-Doku (offener Punkt 2 der Vorgaenger-Lane) ist an
+   Requisiten NICHT reproduziert. Wenn Optik-Bedarf besteht, ist der Hebel
+   nicht die Schwelle, sondern die *Sichtbarkeit* des Bandes (Gain/Tint).
