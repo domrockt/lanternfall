@@ -17,6 +17,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createSimBindSource,
+  FROST_SLOW_TIME_S,
   THORN_SPEC,
   THORN_STORM_SPEC,
   type SimBindSource,
@@ -113,10 +114,10 @@ function thornLife(id: string, hourglassLevel: number): number {
 
 describe("K1 frost: Slow + Freeze tragen die Sanduhr (v1 fireFrost)", () => {
   it("Slow 1,4 s × (1 + durationPct/100), ohne Sanduhr exakt der v1-Wert", () => {
-    const FROST_SLOW_S = 1.4; // v1 fireFrost: e.slowTimer = max(..., 1.4)
-    expect(frostTimers(0).slow).toBe(FROST_SLOW_S);
-    expect(frostTimers(1).slow).toBeCloseTo(FROST_SLOW_S * durationFactor(1), 10);
-    expect(frostTimers(5).slow).toBeCloseTo(FROST_SLOW_S * durationFactor(5), 10);
+    // v1 fireFrost setzt den Slow-Timer auf genau diese Konstante.
+    expect(frostTimers(0).slow).toBe(FROST_SLOW_TIME_S);
+    expect(frostTimers(1).slow).toBeCloseTo(FROST_SLOW_TIME_S * durationFactor(1), 10);
+    expect(frostTimers(5).slow).toBeCloseTo(FROST_SLOW_TIME_S * durationFactor(5), 10);
   });
 
   it("Freeze der Stufe (L8 aus WEAPONS.frost) skaliert mit der Sanduhr", () => {
@@ -149,8 +150,9 @@ describe("K1 Bot/aus bitgleich: ohne Aggregat bleibt Faktor 1,0", () => {
     const e = p.entities[p.entities.length - 1];
     e.hp = 1000;
     p.fireDirectWeapon(frost, "frost");
-    expect(e.slowTimer).toBe(1.4);
-    expect(e.freezeTimer).toBe(frost.freeze);
+    expect(e.slowTimer).toBe(FROST_SLOW_TIME_S);
+    // Faktor 1,0 heisst: exakt der SSOT-Wert der Basiswaffe, nicht "was die Waffe sagt".
+    expect(e.freezeTimer).toBe(WEAPONS.frost.levels[7].freeze);
 
     for (const q of p.projectiles) q.active = false;
     p.fireThornFan(weaponOf(p, "thorn_storm"));
