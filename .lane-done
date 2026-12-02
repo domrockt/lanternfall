@@ -1,0 +1,15 @@
+Lane m11-render3d-post-truhen-kern-rest (#35324-#35328) — Weisskern im Post-Composite
+Hebel: src/render3d/post.ts HIGHLIGHT_WHITE (lo 0,78 / hi 0,84 / gain 1,25) — EIN Term nach
+Split-Toning, Kanal-Gain nur im obersten Luma-Band (Gate 0 darunter, Mitten/Schatten bitgleich).
+Vorher -> Nachher (1280x720 Live-Frame, Mesa Intel RPL-S, 0 JS-Fehler):
+  Luma-Max live 248 (DOM-HUD; HUD-frei/ROI 230,6) -> 254,2 (ROI 251,7-254,2)
+  Anteil >250: Ganzbild 0,000 % -> 0,52 % (Truhen-ROI 1,05-1,17 %); Referenz ?post=0: 255 / 0,305 %
+  AD-Messung: Weissflaeche 3.013 px (135x42), Deckelband 207/162/137 vs 209/173/144 = erhalten
+Tests: tests/render3d-post-truhen-kern.test.ts 7/7 neu, 12 Korridor-Dateien 149/149 unveraendert,
+npm test 6345 passed / 1 skipped, tsc+build rc=0, keine Pin-Abschwaechung, crushBShare 0 %.
+AD-Urteil: PASS 4/5 (K3). Belege: ~/games/.evidence/m11-render3d-post-truhen-kern-rest/
+Offen: (1) Ganzbild-Tor 1,0 % >250 nicht erreicht — Referenz desselben Frames hat 0,305 %
+(Attributions-Frame hatte 13x mehr Weissflaeche); Probe-JSON final daher pass=false, zusaetzlich
+Mittel-Delta -3,21 = Welt-/Phasen-Streuung zwischen Laeufen (deterministischer Beleg: <=2/255).
+(2) Vorher/Nachher nicht im selben Lauf/Slot/Phase (Probe eingefroren, kein Laufzeit-Schalter).
+(3) Nativer 2560-Shot fehlt — 2x-Nearest-Crops statt Hochskalierung.
