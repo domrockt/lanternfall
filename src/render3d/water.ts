@@ -320,9 +320,9 @@ export const REED_RIM_TINT = WATER_LOOK_COLORS.glint;
 export const MOON_PATH_WOBBLE_K = 0.0020;
 export const MOON_PATH_WOBBLE_CAP_M = 24;
 export const MOON_PATH_WOBBLE_F1 = 4.2;
-export const MOON_PATH_WOBBLE_F2 = 11.0;
+export const MOON_PATH_WOBBLE_F2 = 9.0;
 export const MOON_PATH_WOBBLE_P2 = 2.3;
-export const MOON_PATH_WOBBLE_MIX2 = 0.9;
+export const MOON_PATH_WOBBLE_MIX2 = 0.6;
 
 /** Laterale Wellen-Auslenkung (m) an der Pfadkante — rein, deterministisch. */
 export function moonPathEdgeWobbleAt(pAlong: number, pDist: number): number {
