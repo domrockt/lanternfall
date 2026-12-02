@@ -15,14 +15,14 @@ export const EVOLUTION_WEAPONS: Partial<Record<WeaponAnyId, WeaponDef>> = {
     implemented: true,
     iconColor: 18,
     levels: [
-      { level: 1, damage: 14, cooldown: 0.78, count: 2, pierce: 0, speed: 190, knockback: 30 },
-      { level: 2, damage: 15, cooldown: 0.74, count: 2, pierce: 0, speed: 195, knockback: 31 },
-      { level: 3, damage: 17, cooldown: 0.70, count: 2, pierce: 0, speed: 200, knockback: 32 },
-      { level: 4, damage: 19, cooldown: 0.66, count: 3, pierce: 0, speed: 205, knockback: 33 },
-      { level: 5, damage: 21, cooldown: 0.62, count: 3, pierce: 0, speed: 210, knockback: 34 },
-      { level: 6, damage: 23, cooldown: 0.58, count: 3, pierce: 0, speed: 215, knockback: 35 },
-      { level: 7, damage: 27, cooldown: 0.54, count: 4, pierce: 0, speed: 220, knockback: 36 },
-      { level: 8, damage: 30, cooldown: 1.1, count: 2, pierce: 0, speed: 230, knockback: 38 },
+      { level: 1, damage: 14, cooldown: 0.78, count: 2, pierce: 0, speed: 190, knockback: 30, radius: 8 },
+      { level: 2, damage: 15, cooldown: 0.74, count: 2, pierce: 0, speed: 195, knockback: 31, radius: 8 },
+      { level: 3, damage: 17, cooldown: 0.70, count: 2, pierce: 0, speed: 200, knockback: 32, radius: 8 },
+      { level: 4, damage: 19, cooldown: 0.66, count: 3, pierce: 0, speed: 205, knockback: 33, radius: 8 },
+      { level: 5, damage: 21, cooldown: 0.62, count: 3, pierce: 0, speed: 210, knockback: 34, radius: 8 },
+      { level: 6, damage: 23, cooldown: 0.58, count: 3, pierce: 0, speed: 215, knockback: 35, radius: 8 },
+      { level: 7, damage: 27, cooldown: 0.54, count: 4, pierce: 0, speed: 220, knockback: 36, radius: 8 },
+      { level: 8, damage: 30, cooldown: 1.1, count: 2, pierce: 0, speed: 230, knockback: 38, radius: 8 },
       // m10-mira-dps-corridor (K2, 2026-11-28): phoenix L8 war mit 4 Funken/0,48 s
       // (250 Basis-DPS) die Melt-Ursache — mira erreicht ember:8 schon bei Minute ~4,
       // bekommt die Evolution über das Level-up-Angebot VOR Boss 1 und meltet die
@@ -83,18 +83,21 @@ export const EVOLUTION_WEAPONS: Partial<Record<WeaponAnyId, WeaponDef>> = {
     name: "Dornensturm",
     behavior: "thorn_storm",
     description: "Dornen-Wirbel in alle Richtungen, Durchschlag unendlich.",
+    // radius = Trefferradius des Dornen-Projektils (px, SSOT der Lane
+    // m11-render3d-thorn-storm-radius-ssot) — vorher lag der Wert als Literal
+    // in THORN_STORM_SPEC. effektiveRadius skaliert ihn mit areaPct.
     maxLevel: 8,
     implemented: true,
     iconColor: 31,
     levels: [
-      { level: 1, damage: 26, cooldown: 0.9, count: 10, pierce: 999, speed: 250, knockback: 18 },
-      { level: 2, damage: 29, cooldown: 0.86, count: 11, pierce: 999, speed: 255, knockback: 19 },
-      { level: 3, damage: 32, cooldown: 0.82, count: 12, pierce: 999, speed: 260, knockback: 20 },
-      { level: 4, damage: 35, cooldown: 0.78, count: 13, pierce: 999, speed: 265, knockback: 21 },
-      { level: 5, damage: 38, cooldown: 0.74, count: 14, pierce: 999, speed: 270, knockback: 22 },
-      { level: 6, damage: 42, cooldown: 0.70, count: 15, pierce: 999, speed: 275, knockback: 23 },
-      { level: 7, damage: 46, cooldown: 0.66, count: 16, pierce: 999, speed: 280, knockback: 24 },
-      { level: 8, damage: 52, cooldown: 0.60, count: 18, pierce: 999, speed: 290, knockback: 26 },
+      { level: 1, damage: 26, cooldown: 0.9, count: 10, pierce: 999, speed: 250, knockback: 18, radius: 5 },
+      { level: 2, damage: 29, cooldown: 0.86, count: 11, pierce: 999, speed: 255, knockback: 19, radius: 5 },
+      { level: 3, damage: 32, cooldown: 0.82, count: 12, pierce: 999, speed: 260, knockback: 20, radius: 5 },
+      { level: 4, damage: 35, cooldown: 0.78, count: 13, pierce: 999, speed: 265, knockback: 21, radius: 5 },
+      { level: 5, damage: 38, cooldown: 0.74, count: 14, pierce: 999, speed: 270, knockback: 22, radius: 5 },
+      { level: 6, damage: 42, cooldown: 0.70, count: 15, pierce: 999, speed: 275, knockback: 23, radius: 5 },
+      { level: 7, damage: 46, cooldown: 0.66, count: 16, pierce: 999, speed: 280, knockback: 24, radius: 5 },
+      { level: 8, damage: 52, cooldown: 0.60, count: 18, pierce: 999, speed: 290, knockback: 26, radius: 5 },
     ],
   },
   thunder_seal: {

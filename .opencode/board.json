@@ -57039,27 +57039,38 @@
       "id": 34993,
       "title": "m11-render3d-thorn-storm-radius-ssot K0 Ist-Radius + Baseline-Probe",
       "description": "Aufnahme (Verify-first, keine Produktionsdatei patchen): radius je thorn_storm-Stufe aus src/data/evolution-weapons.ts + THORN_STORM_SPEC/THORN_SPEC in simSource.ts als Tabelle in docs/lanes/m11-render3d-thorn-storm-radius-ssot.md. scripts/m11-thorn-radius-probe.mjs: 10 s thorn_storm im Default-Pfad, JSON (Trefferzahl, Treffer/s, Projektil-Radius) nach ~/games/.evidence/. Abnahme: Ist-Tabelle mit Datei:Zeile + baseline-JSON committet, Probe laeuft reproduzierbar (2 Laeufe gleiche Zahl).",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T01:29:28Z",
           "by": "build",
           "text": "todo → doing: K0 start: Ist-Radius + 10-s-Baseline-Probe (verify-first, Produktionscode tabu)"
+        },
+        {
+          "at": "2026-12-02T01:36:16Z",
+          "by": "build",
+          "text": "doing → review: K0 fertig: Ist-Radius je Stufe (alle ohne Feld, effektiv 5 px) + Baseline 10 s = 125 Treffer, p.radius 5, w.radius 8 (Hourglass L5: w.radius 12, p.radius weiter 5). Beleg ~/games/.evidence/m11-render3d-thorn-storm-radius-ssot/vorher.json. Commit 730c57b43."
         }
       ],
       "created": "2026-12-02T01:29:25Z",
-      "updated": "2026-12-02T01:29:28Z"
+      "updated": "2026-12-02T01:36:16Z"
     },
     {
       "id": 34994,
       "title": "m11-render3d-thorn-storm-radius-ssot K1 radius in Evo-Tabelle + Guard",
       "description": "radius:5 in jede thorn_storm-Stufe in src/data/evolution-weapons.ts (nur radius, andere Werte unangetastet). Guard-Test: jede implemented Evo mit Projektil-Behavior fuehrt radius. Abnahme: grep zeigt 8x radius:5 bei thorn_storm, Test rot wenn eine Stufe ohne radius, tsc gruen, Diff nur radius-Zeilen.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T01:36:16Z",
+          "by": "build",
+          "text": "todo → doing: K1 start: radius:5 in alle thorn_storm-Stufen + Guard-Test"
+        }
+      ],
       "created": "2026-12-02T01:29:25Z",
-      "updated": "2026-12-02T01:29:25Z"
+      "updated": "2026-12-02T01:36:16Z"
     },
     {
       "id": 34995,
