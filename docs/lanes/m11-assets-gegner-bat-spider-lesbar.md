@@ -146,3 +146,37 @@ liegen bei 7–8. G3 im Wortlaut („≥ 6 Beine im Umriss erkennbar“) ist erf
 Komponenten-Zählung als alleinige Metrik nicht — beide Zahlen stehen im Test/Beleg.
 Resthebel: Beine über einen 2-px-Spalt an der Hüfte trennen (würde als abgesetzte
 Beine lesen) oder eine Bein-Tip-Zählung (radiale Zacken) als G3-Metrik festlegen.
+
+## K3 — Re-Bake + ASTC-Bindung (#34660)
+
+`npm run build` (dist) → `ASTCENC=~/tmp/astc-fetch/node_modules/@astcenc/linux-x64/bin/astcenc-avx2 node scripts/m11-atlas-ktx2-bake.mjs`.
+Das astcenc-Binär war nach dem Temp-Cleanup weg; über `npm i astcenc@4.3.1-9` in `~/tmp/astc-fetch`
+wiederhergestellt (Werkzeug, nicht im Repo). Bake wählt wie zuvor **4×4** (Qualitätsgate).
+
+| Manifest-Feld | vor dem Re-Bake | nach dem Re-Bake |
+|---|---|---|
+| vkFormat / block | 158 / 4×4 | 158 / 4×4 |
+| edge / blocks | 2304 / 6 | 2304 / 6 |
+| levelCount | 12 | 12 |
+| compressedBytes | 7078048 | 7078048 |
+| **checksum (FNV-1a-32)** | 3268502120 | **3079868645** |
+| sheetSetSha256 | 557a18be… | 7066f67c… |
+| ktx2Sha256 | 4e193f73… | 0a403d93… |
+
+**Bindungs-Beleg im Spiel (ohne `?noastc=1`, Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S))`):**
+
+| Viewport | compressed.format | bytes (ASTC vs RGBA8+Mips) | „ASTC-Atlas veraltet“ | JS-Fehler |
+|---|---|---|---|---|
+| 640×360 | **ASTC** 4×4 | 7 078 048 vs 28 311 552 | **0** | 0 |
+| 1280×720 | **ASTC** 4×4 | 7 078 048 vs 28 311 552 | **0** | 0 |
+
+Belege: `~/games/.evidence/m11-assets-gegner-bat-spider-lesbar/ingame-astc-640x360.{json,png}`,
+`…/ingame-astc-1280x720.{json,png}`. Wichtig für Nachbauer: der Bake schreibt nach `public/`,
+das Prüf-Dist muss die neuen `atlas-combined.*` enthalten (sonst meldet der Stale-Schutz
+korrekt „veraltet“ — genau das passierte beim ersten Prüflauf und ist kein Produktfehler).
+
+**In-Game-Werte nach dem Fix** (`--ingame --tag nachher`, gepinnte Instanzen, 3 ON/OFF-Paare):
+bat Median **57,7** (K0 57,6, Zielband 45–58 ✓), spider Median **61,5** (K0 60,9 — am Messort
+schon vor dem Fix 2,9 über der Obergrenze; der Atlas-Median des Sheets ist dagegen von 52,2 auf
+49,9 **gesunken**, das Sheet ist also nicht heller geworden). Der AD-Wert 31–34 stammt aus einer
+anderen Lichtzone (K0-Befund), beide Quellen stehen oben nebeneinander.
