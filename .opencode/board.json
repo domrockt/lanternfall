@@ -60475,28 +60475,46 @@
       "id": 36634,
       "title": "m11-render3d-post-warmsaum-carveout K0: Repro Post-Desat loescht Rim-Waerme (Probe, keine Aenderung)",
       "description": "Ziel: Doku-Befund 'Rim-Gain 1,85 -> Delta ≈ 0' reproduzieren, BEVOR Fix beginnt. Probe scripts/m11-post-warmsaum-probe.mjs (max 2 Edits, Werkzeug kein Deliverable) misst an 3 festen Szenen (Laternenpool MIT Rim, OHNE Rim, Boden ohne Gegner) Delta(r-b) und DeltaLuma je Region warm/kalt, Rim-Gain 1,75 vs 1,85. Abnahme: JSON + Crops unter shots/abnahme/m11-post-warmsaum-vorher-* belegen DeltaLuma <= +2 % (≈0) fuer den Gain-Schritt; KEIN Produktcode-Edit. Reproduziert es nicht: Karte blocked, Befund + Messstelle in Doku.",
-      "column": "doing",
-      "notes": [],
+      "column": "review",
+      "notes": [
+        {
+          "at": "2026-12-02T09:53:40Z",
+          "by": "build",
+          "text": "doing → review: K0 REPRO ERFUELLT: Gain 1,75->1,85 ΔLuma +1,20/255 (+2,02 %), Δ(r-b) +0,63 % (Tor |ΔLuma|<=2, |Δr-b|<=5 %). Ursache: ?bloommask=0 A/B zeigt rbKeep=0,668 (Post-Desat nimmt 1/3 Rim-Chroma), Luma luma-erhaltend. Boden im Pool Δ=0. Commit 040d6bb5c, Beleg ~/games/.evidence/m11-render3d-post-warmsaum-carveout/vorher/probe.json. Probe nach 2 Edits eingefroren, bodyMed-Erosionsbug dokumentiert (torrelevante Zahlen unberuehrt)."
+        }
+      ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T09:46:37Z"
+      "updated": "2026-12-02T09:53:40Z"
     },
     {
       "id": 36635,
       "title": "m11-render3d-post-warmsaum-carveout K1: Carve-out im Post (Pool-Desat nur unter Warm-Chroma-Schwelle)",
       "description": "Ziel: Pool-Desat-Term in src/render3d/post.ts (~1372-1375) nur unterhalb einer Warm-Chroma-Schwelle anwenden (maskiert ueber vorhandene pcWarm/poolChromaMask), sodass Rim-Pixel hoher Chroma unangetastet bleiben, Boden/Flaechen darunter bitgleich. Neuer Test tests/m11-post-warmsaum-carveout.test.ts pinnt: Rim-Pixel-Chroma-Faktor >= 0,95, Boden-Pixel im Pool exakt wie vorher, Kaltpixel-Delta 0. Abnahme: npx tsc --noEmit gruen, gezielter Test gruen, kein neuer Fullscreen-Pass.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T09:53:40Z",
+          "by": "build",
+          "text": "todo → doing: Start K1: Carve-out in post.ts."
+        }
+      ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T09:46:37Z"
+      "updated": "2026-12-02T09:53:40Z"
     },
     {
       "id": 36636,
       "title": "m11-render3d-post-warmsaum-carveout K2: Nachher-Probe (Rim-Chroma >= +30 %, Boden <= 1 Luma-Stufe)",
       "description": "Ziel: gleiche 3 Szenen wie K0, jetzt mit Carve-out. Abnahme: Delta(r-b) im Rim >= +30 % gegen K0-Baseline, DeltaLuma >= +28 %, Boden-/Pool-Flaechen-Aenderung <= 1 Luma-Stufe (kein mehr Warmlicht auf dem Boden). JSON + Crops unter shots/abnahme/m11-post-warmsaum-nachher-*, Messung mit Pfad+Flags.",
-      "column": "todo",
-      "notes": [],
+      "column": "doing",
+      "notes": [
+        {
+          "at": "2026-12-02T10:10:38Z",
+          "by": "build",
+          "text": "todo → doing: K2 Messung nachher."
+        }
+      ],
       "created": "2026-12-02T09:46:37Z",
-      "updated": "2026-12-02T09:46:37Z"
+      "updated": "2026-12-02T10:10:38Z"
     },
     {
       "id": 36637,

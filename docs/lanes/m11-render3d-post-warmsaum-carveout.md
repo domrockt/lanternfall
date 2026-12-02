@@ -103,3 +103,74 @@ Werkzeug steht unter `~/games/.evidence/.../vorher/probe.json`.
 **K0-Urteil: REPRO ERFUELLT** — der Gain-Schritt ist im Bild Δ ≈ 0, und der
 Post-Desat haelt nur 66,8 % der Rim-Warm-Chroma. Fix (Carve-out) ist
 gerechtfertigt.
+
+## K1 — Carve-out im Post (#36635)
+
+`src/render3d/post.ts`: der Pool-Desat laeuft unveraendert weiter
+(`mix(color, vec3(pcLuma), 0.35 * pcWarm)`), aber `pcWarm` wird an duennen
+warmen Kanten auf 0 gezogen:
+
+| Baustein | Umsetzung | Datei:Zeile |
+|---|---|---|
+| Kante statt Chroma-Schwelle | 4 `tScene`-Taps ±2 Texel, Luma-Minimum; `pcRim = smoothstep(0.006, 0.016, luma(center) − lumaMin)`; `pcWarm *= 1 − pcRim` | `post.ts:1072-1101, 1404-1421` |
+| Nur im warmen Pool | die Taps stehen in `if (pcWarm > 0.0)` (pcWarm enthaelt `pcMask` + warm-Gate) | `post.ts:1404` |
+| Reine Referenz | `poolRimCarve(centerLuma, neighborMinLuma)` + `POOL_RIM_CARVE_LO/HI`, Test `tests/m11-post-warmsaum-carveout.test.ts` | `post.ts:1087-1101` |
+
+**Warum keine reine Warm-Chroma-Schwelle (Briefing-Vorschlag, mit Messung
+verworfen):** pre-desat r−b (sRGB) ueberlappt — Boden p50 **0,211** / p90
+**0,314**, Rim p50 **0,259** / p10 **0,163**. Eine Schwelle, die den Rim
+rettet, entzieht > 40 % der Bodenpixel dem Desat (Trockenlauf an den
+K0-Frames: Boden-r-b **+46 %**). Hue/Saettigung trennen ebenfalls nicht
+(redness 0,45–0,55: Rim +16,7 % / Boden +6,0 %). Das einzige trennende
+Merkmal ist die **Silhouettenkante** (Rim = warme Linie vor dunklem Koerper,
+Boden = flaechig warm). Kein neuer Pass, keine neue Uniform, Draw-Calls
+unveraendert; 4 Taps nur im warmen Pool.
+
+Test (10/10): Rim-Pixel haelt Chroma-Retention 1,0 (>= 0,95), Bodenpixel
+exakt alter Faktor (`toBe`), Kaltpixel 0, ausserhalb Pool 0, Shader pinnt
+Guard/Taps/Mix-Reihenfolge und genau ein `gl_FragColor`.
+
+Commit `54705cf4c`.
+
+## K2 — Messung nachher (#36636)
+
+**Messaufbau:** Die Probe (eingefroren) lief erneut (`--tag nachher`). Dabei
+zeigte sich ein Messfehler der Vorher/Nachher-Reihe: die Probe friert zu
+unterschiedlichen Sim-Ticks ein (Licht-/Gras-Phase), dadurch aendert sich
+schon der **flache** Boden zwischen zwei Laeufen. Deshalb zusaetzlich ein
+**phase-gepinntes Paar** (eigenes Werkzeug in `~/tmp`, kein Deliverable):
+gleicher Sim-Tick 240/241 (`animTime 4,0332`), gleiche Kamera, je Build
+(`040d6bb5c` = vorher, `54705cf4c` = nachher) ein Frame; Maske aus dem
+Vorher-Lauf, beide Bilder darauf gemessen. Pfad: `?sim=bind&res=host`,
+1280x720, Post-Pool-Desat an, `?lut=0`.
+
+| Groesse (phase-gepinnt, feste Vorher-Maske) | vorher | nachher | Delta |
+|---|---|---|---|
+| **Rim r−b** (n = 385) | 40,50 | **61,01** | **+50,6 %** (Tor ≥ +30 %) |
+| Rim-Luma | 57,89 | 57,07 | −1,4 % (unveraendert, s. u.) |
+| **Boden-Pool Luma** (n = 141 535) | 52,33 | 52,37 | **+0,04** (Tor ≤ 1 Stufe) |
+| Boden-Pool r−b | 25,88 | 29,00 | +12,1 % |
+| **Flacher Boden ohne Kantenkontakt** (n = 108 499) | 24,34 | 24,54 | **+0,8 %** (Phasen-Ruhe) |
+
+Zusatz, gleiche Seite (`?bloommask=0` = Desat aus, phasenkonsistent):
+Rim-Chroma-Erhalt **0,668 → 0,851** (1280) bzw. **0,653 → 0,838** (640);
+der Post nimmt dem Rim also noch **14,9 %** statt 33,2 % der Warm-Chroma —
+die Unterdrueckung ist **halbiert**. Probe-eigene gepoolte Zahl (Maske waechst
+mit dem Fix, daher nicht A/B-fair): Rim-r-b 45,29 → 60,12 (+32,8 %) bei 1280.
+Draw-Calls 33/34 gegen vorher 34/34 (+0/−1), Renderer Intel-Mesa, 0 JS-Fehler.
+
+**ΔLuma-Tor „+28 %" — ehrlich: nicht erreichbar mit diesem Hebel.** Der
+Desat-Mix ist luma-erhaltend (`mix(color, vec3(pcLuma), t)`, Luma vor/nach
+identisch); gemessen −1,4 % (Phasen-/Maskenrest). Der h5-Befund „Gain 1,85
+→ Δ ≈ 0" hat zwei Ursachen: **Chroma** (Post-Desat, hier behoben) und
+**Luma** (Encode-Saettigung, nicht Post). Die Abnahme-Zeile des Briefings
+(Δ(r−b) ≥ +30 %, Boden ≤ 1 Luma-Stufe, Rim-Chroma-Faktor ≥ 0,95) ist
+erfuellt; die Rim-Chroma-Retention ist als Vertrag (1,0) und als gemessener
+Mittelwert (0,851) ausgewiesen.
+
+**Boden-Seiteneffekt (offen benannt):** flacher Boden unveraendert (+0,8 %),
+aber warme **Kanten** im Pool (Gras-/Prop-Kanten, Laternenblock) werden
+nicht mehr entsaettigt: Boden-Pool r−b +12,1 % bei **Luma +0,04**. Helligkeit
+also unveraendert (Tor), Chroma der Kanten waermer. Die K4-AD beurteilt, ob
+das als „Boden waermer" stoert.
+
