@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36991,
+  "next": 36992,
   "cards": [
     {
       "id": 1,
@@ -60898,6 +60898,15 @@
       "notes": [],
       "created": "2026-12-02T10:27:11Z",
       "updated": "2026-12-02T10:27:11Z"
+    },
+    {
+      "id": 36991,
+      "title": "m11-render3d-lichtung-kern-wear Folge: orange Kastenfläche unten mittig (AD-B-Nebenbefund)",
+      "description": "Nebenbefund von art-director B auf den LIVE-Shots der Lane m11-render3d-lichtung-kern-wear (640/1280, Entry ?res=host&sim=bind, LUT aus): flache, einfarbig orange Kastenfläche unten mittig (640 x≈0,40–0,47 / y≈0,84–0,90; 1280 analog), kein Verlauf, keine Kante — Defektklasse 'gemalte orange Platte', NICHT der Lichtungskern (der ist gefixt). Abnahme: Ursache im Renderpfad benannt (Quad/Prop/Decal, Datei:Zeile) + Fix + A/B-Shot + AD >= 4,0/5. Kandidaten: assets/world/detail-set.ts, src/render3d/details.ts — nicht Teil der Kern-Wear-Lane.",
+      "column": "backlog",
+      "notes": [],
+      "created": "2026-12-02T10:54:45Z",
+      "updated": "2026-12-02T10:54:45Z"
     }
   ]
 }

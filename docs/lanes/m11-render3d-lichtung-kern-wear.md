@@ -110,8 +110,60 @@ A/B-Beleg: `~/games/.evidence/m11-render3d-lichtung-kern-wear/vergleich-live-bef
 (links VORHER orange Platte, rechts NACHHER graubrauner abgetretener Boden mit
 sichtbaren Wear-Flecken), Mock-Paar `vergleich-mock-before-after-640.png`.
 
-AD-Urteil: _(zwei unabhängige art-director-Gutachten laufen)_
+AD-Urteil **Gutachter A (unabhängige Session, PASS): 4,0/5** — Tor ≥ 4,0
+erreicht. Eigene Gegenmessung im LIVE-640-Kernfenster rechts (x390–470/y140–200,
+ohne Laterne): vorher S 39,9 %/L 16,9 % → nachher **S 20,8 %/L 10,8 %**
+(−48 % S, −36 % L); Live-md5 bestätigt. Befund: „gemalte orange Platte" weg,
+3–4 gezackte Wear-Flecken sichtbar, kein Dither. Nicht blockierende
+4,5+-Wünsche: Lichtungsrand noch zu glatte Ellipse/konzentrische Bogenbänder,
+1,15-m-Korn im Nahband etwas schwach. Kommentar-Drift 42 %/48 % behoben.
+
+AD-Urteil **Gutachter B (unabhängige Session, PASS): 4,0/5** — Tor knapp
+erreicht. Eigene Gegenmessung Mock 640/1280: S 29,7/29,8 % (vorher 44,9/45,2),
+Luma 12,9/13,0 % (vorher 20,2/20,3); LIVE S 36,1/37,1 %; Live-md5 bestätigt.
+Befund: Kern liest als Erd-/Trampelboden, nicht als orange Platte; Wear noch
+grob/weich (zwei Oktaven, konzentrischer heller Ring), Rand weiter glatte
+Ellipse. Nicht blockierend.
+
+**AD-Gesamt: PASS 4,0/5 (beide unabhängigen Gutachten).** Nicht blockierende
+4,5+-Wünsche (beide Gutachter): Lichtungsrand ausfransen (Moos/Gras-Kerben,
+Dither statt hellem Bogen), dritte hochfrequente Wear-Oktave (~0,2–0,4 m) für
+Trittkorn, hellen Ring um den Helden brechen.
+
+**Nebenbefund B (eigene Karte, nicht diese Lane):** flache einfarbig orange
+Kastenfläche unten mittig (LIVE 640 x≈0,40–0,47/y≈0,84–0,90) — separate
+„orange Platte", kein Lichtungsboden → #36991 (backlog).
 
 ## K4 — Doku / Abschluss
 
-_(offen)_
+Gates (alle mit Beleg):
+
+| Gate | Soll | Ist | Beleg |
+|---|---|---|---|
+| Kern-Sättigung | ≥ 30 % unter K0 | **−34,1 % / −34,4 %** | `lichtung-kern-{before,after}.json` |
+| Kern-Luma vs Band | ±10 % | **0,920 / 0,954** | dito |
+| Luma-Stufen | ≥ 3 | **6** | dito |
+| Determinismus | bitgleich | 2 Läufe 29,6/10,3 identisch; Test | `afterc.log`, `kern-after2` |
+| Draw-Calls | ±0 | **33 = 33** (Geometries 31, Texturen 45) | `before/after.json` |
+| Suite / tsc / build | grün | 6545 pass, rc=0, rc=0 | `npm test`, `tsc`, `build` |
+| AD | ≥ 4,0/5 | **4,0/5 (A) + 4,0/5 (B)** | zwei unabhängige Sessions |
+
+Shots (Tracked, `shots/abnahme/`):
+`m11-lichtung-kern-after-live-640x360.png` (`c07ff61a17412f4f0ed89c7ad78b240e`),
+`…-after-live-1280x720.png` (`2268c63a5ca50ce15cb4f53646793307`),
+`…-before-live-640x360.png` (`3b0dd838c8fcf55f4e6eee4829741bfc`),
+`…-before-live-1280x720.png` (`375cc07d951db1d9591571b9f66efcae`).
+
+Render-Pfade: Gate-Zahlen = kontrolliert `render3d/index.html?res=host&mock=1`
+(LUT Default aus, kein `?sim`, Seed 1234); AD = LIVE
+`render3d/index.html?res=host&sim=bind` (LUT Default aus). Der ausgelieferte
+Default-Pfad ist `?sim=bind` — die LIVE-Shots zeigen ihn.
+
+Offene Punkte (nicht blockierend, aus AD 4,5+-Wünschen): Lichtungsrand
+ausfransen (Moos/Gras-Kerben, Dither statt hellem Bogen), dritte
+hochfrequente Wear-Oktave (~0,2–0,4 m) für Trittkorn, hellen Ring um den
+Helden brechen. Nebenbefund „orange Kastenfläche unten mittig" → #36991.
+
+Vor dem Commit geprüft: `git status --short` clean (bis auf Board/Doku),
+keine `zz/`/`.tmp/`-Reste, Evidence nur unter
+`~/games/.evidence/m11-render3d-lichtung-kern-wear/`.

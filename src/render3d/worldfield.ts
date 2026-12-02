@@ -1284,7 +1284,7 @@ void main() {
   // die Anhebung bringt den unbelichteten Boden ins Zielband 15–25 % Luminanz.
   // Die alte 0.9/0.78-Ramp (Chevron-Fix) bleibt weich, nur heller.
   vec3 litCol = applyToonRamp(albedo * vTint * moor, n, vWorld, ${TERRAIN_RAMP.mid.toFixed(2)}, ${TERRAIN_RAMP.low.toFixed(2)});
-  // K1 (m11-render3d-lichtung-kern-wear): 42 % Entsaettigung der fertig
+  // K1 (m11-render3d-lichtung-kern-wear): 48 % Entsaettigung der fertig
   // belichteten Bodenfarbe im Lichtungskern. Die Laternen-Waerme setzt sonst
   // eine Saettigungs-Untergrenze, die der Albedo-Hebel allein nicht senkt.
   // Luminanz bleibt exakt (Mix mit eigenem Luma) — kein Helligkeits-Gate.
