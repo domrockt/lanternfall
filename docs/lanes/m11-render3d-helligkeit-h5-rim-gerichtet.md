@@ -1,0 +1,60 @@
+# m11-render3d-helligkeit-h5-rim-gerichtet
+
+Worktree `/home/ai/games/lf-lanes/m11-render3d-helligkeit-h5-rim-gerichtet`,
+Branch gleichlautend. Nachfolger der am 2026-12-01T23:36 gemergten Lane
+`m11-render3d-helligkeit-nachbesser-h3-klassenlift` (Commit `c7d44750f`,
+AD **PASS 4/5**, Nachbesserungen nicht blockierend). Diese Lane poliert **Form
+und Farbe des Saums**, nicht die Helligkeit.
+
+## Vorab fixierte Grenzen (VOR dem Messlauf, Lead-Entscheidung)
+
+1. **R1 NEU:** im unbelichteten Stand `Körper-Median − Ring-Median >= 8`; in
+   belichteten Ständen (laternenkreis / lichtrand / dof-oben)
+   `dEdge = P90(Körper) − Ring-Mittel >= 8`. Tor: >= 80 % der Einzelprüfungen
+   der dunklen Klassen. (Begründung: der beleuchtete Boden liegt mit
+   64–71/255 selbst in der Post-Schulter; Körper über Ring+8 wäre dort
+   Selbstbeleuchtung — genau der AD-FAIL 2/5.)
+2. **AD-Korridor:** `bodyMed <= ringMed + 25` UND `bodyMed <= 110` in **allen**
+   Ständen/Klassen (darf nicht schlechter werden als der gemergte Stand).
+3. **Helle Klassen bytegleich:** `wisp`, `skeleton`, `bogzombie`
+   Körper-Median je Stand ±0,5 gegen Vorher (Faktor 1,0).
+4. **innerStd** `>= Vorher − 0,5` bei >= 90 % der Prüfungen.
+5. **Saum gerichtet:** Lichtseite (Richtung Laterne) warm ≈ `#c8875a`,
+   Schattenseite kalter Steel-Saum; kein rundum gleicher Saum.
+6. **witchling:** Klassen-Übergang endet bei `1,02 × Schwelle` (heute 1,12,
+   ~3 % Restlift) → helle Klassen exakt 1,0.
+7. **Belegbild Zielmaßstab:** >= 10 dunkle Gegner im Laternenkreis,
+   Figur 6–8 % Bildhöhe, Held 8–10 %; plus Vorher/Nachher einer hellen Klasse
+   (`skeleton`).
+8. **Verbot:** kein erneuter Lift über `bodyMed <= ringMed + 25`; kein
+   `post.ts`/`lights.ts`/`materials.ts`-Eingriff; keine neuen Meshes/Texturen/
+   Passes; Draw-Calls +0; fpsMin höchstens 2 unter Vorher.
+
+## K0 — Probe-Kopie + VORHER-Messung
+
+Probe `scripts/m11-helligkeit-h5-rim-probe.mjs` = Kopie der h4-Probe
+(`scripts/m11-helligkeit-h4-klassenlift-probe.mjs`) mit unveränderten Kameras,
+Ständen (2,0 / 2,88 / 6,0 m + DOF-Tiefensuche), Seeds und A/B/C-Maske.
+**2 Probe-Edits, danach eingefroren:**
+
+1. Lane-/Shot-Präfix h4→h5, Gates nach Ziffer 1–3 oben (`R1h5`, `ADkorridor`,
+   `hellBytegleich`), `--merge` (zweiter Prozess je Auflösung ohne JSON-Verlust).
+2. Beleg-Framing auf die 6–8 %-Fraktion begrenzt (Klassen mit `quadM`
+   1,00–1,30 m) + `--merge`-Deep-Merge je Auflösung.
+
+Ein VORHER-Messlauf (eigener Prozess, `timeout 240`, rc=0) deckte **beide**
+Auflösungen ab; ein kurzer Beleg-Nachlauf (3 Klassen, `--merge`) korrigierte
+das Beleg-Framing (erster Versuch 4,3–15,4 % Bildhöhe → nicht Zielmaßstab).
+
+| VORHER (gemergter Stand c7d44750f, Faktor 3,2) | Wert |
+|---|---|
+| Renderer | `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, `EXT_color_buffer_float=true` |
+| Klassen | 30/30 real, 0 Fallback |
+| JS-Fehler | 0 |
+| Szene-lumaMean | 56,11 (1280×720) / 56,35 (2560×1600) |
+| Albedo-Schwelle | 0,3386 sRGB (86,3/255); 14 dunkle / 16 helle Klassen |
+| Beleg Zielmaßstab | 12/12 dunkle Gegner im Laternenkreis, 10 im 6–8 %-Band, Held 8,46 % |
+
+Belege: `~/games/.evidence/m11-helligkeit-h5-rim-gerichtet/vorher/`,
+JSON-Kopie `shots/abnahme/m11-helligkeit-h5-vorher-probe.json`,
+Bilder `shots/abnahme/m11-helligkeit-h5-vorher-*`.
