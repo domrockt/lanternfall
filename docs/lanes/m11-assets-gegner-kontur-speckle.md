@@ -122,9 +122,32 @@ Alpha-BBox/Pixelzahl bitgleich, Toene 8 -> 8, Innen-Median 0 Delta, Mittel
 +0,24..+1,65 (`refine-write.json`, `k2.json`). Sichtvergleich K1|K2 in 4x:
 Speckle in Gesicht/Rock weg, Silhouette und Schattierung unveraendert.
 
-## K3 — Rebake (#35196)
+## K3 — Rebake + ASTC live (#35196)
 
-_offen_
+Werkzeug astcenc war lokal nicht vorhanden (Vorgaenger-`~/tmp/...` abgeraeumt):
+`astcenc-5.7.1-linux-x64.zip` von ARM-GitHub nach `~/tmp/astcenc/`, Aufruf mit
+`ASTCENC=~/tmp/astcenc/bin/astcenc-avx2`. Kein flock (Encode, keine FPS-Messung).
+
+1. `npm run build` (dist mit dem Sheet-Stand nach K2).
+2. `ASTCENC=… node scripts/m11-atlas-ktx2-bake.mjs` -> neues
+   `public/v2/enemies/atlas-combined.{json,ktx2}`, Qualitaetsgate waehlt **4x4**
+   (6x6: maxDiff 209 / pctOver8 1,89 % / 39,5 dB; 4x4: 58 / 0,26 % / 48,3 dB).
+   Bake deterministisch: zwei Laeufe -> identische `checksum 2066068931`,
+   `payloadSha256 8b4525a1…`.
+3. **Wichtig:** `npm run build` NACH dem Bake wiederholen — der erste `dist`
+   trug noch das alte Manifest, deshalb meldete `--verify-bind` zuerst
+   "ASTC veraltet". Nach dem Rebuild ist der Guard gueltig.
+4. `node scripts/m11-atlas-ktx2-bake.mjs --verify-bind` -> **PASS**:
+   `format ASTC 4x4, 7 078 048 B` statt `28 311 552 B` RGBA8+Mipmaps,
+   12 Level, 2304², 34 Klassen, `sheetsReady true`, 0×404, **0 JS-Fehler**,
+   Renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+
+Manifest-Konsistenz (`manifest-check.json`): 27 Sheets = 27 Verzeichnisse mit
+`atlas.png`, **0 Hash-Abweichungen**, 0 fehlend/extra, alle 26 `SHEET_CLASSES`
+enthalten, `blocks 6`, `edge 2304`, `vkFormat 158` (4x4). `sheet.json`-Slots
+unveraendert (nicht geschrieben). Belege:
+`~/games/.evidence/m11-assets-gegner-kontur-speckle/{verify-bind,manifest-check}.json`
++ Bake-Report (`~/games/.evidence/m11-render3d-atlas-compress/ktx2-bake-report.json`).
 
 ## K4 — NACHHER + Ingame (#35197)
 
