@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35324,
+  "next": 35349,
   "cards": [
     {
       "id": 1,
@@ -57943,6 +57943,51 @@
       "notes": [],
       "created": "2026-12-02T02:06:32Z",
       "updated": "2026-12-02T02:06:32Z"
+    },
+    {
+      "id": 35344,
+      "title": "m11-look-lut-reaktivierung K0: Basis-Check nach Hebel 1/2 (Luma/Relief, 3 Seeds, lut=0)",
+      "description": "Lane m11-look-lut-reaktivierung, K0 (Verify-first, harte Zeitbox 20 min, Produktionsdateien tabu). Messauftrag: `git log --oneline main | grep -i 'lichtung|toon'` belegen + lookmetrics des Default-Frames (1280x720, Spiel-Kamera, 3 Seeds 90210/90211/90212, HUD aus) mit `node scripts/m11-look-lut-probe.mjs --query lut=0`. AKZEPTANZ: die drei Ist-Zahlen (luma_mean, flat_run_pct, value_steps) + commit-sha der Hebel 1/2 stehen in docs/lanes/m11-look-lut-reaktivierung.md; Band geprueft (luma 30-48, flat_run deutlich <45). Liegt die Basis nicht im Band: dokumentieren, NICHT am LUT drehen.",
+      "column": "doing",
+      "notes": [],
+      "created": "2026-12-02T03:26:39Z",
+      "updated": "2026-12-02T03:26:39Z"
+    },
+    {
+      "id": 35345,
+      "title": "m11-look-lut-reaktivierung K1: A/B derselbe Frame ?lut=0 vs ?lut=1 (3 Seeds, lookmetrics + Pixel-Diff)",
+      "description": "Lane m11-look-lut-reaktivierung, K1. Owner engine-dev. Derselbe Frame/Seed, nur der Flag unterscheidet die Laeufe; bestehendes scripts/m11-look-lut-probe.mjs (kein neues Werkzeug, max. 2 Probe-Edits). AKZEPTANZ: JSON+PNG je Seed fuer lut=0 und lut=1 in ~/games/.evidence/m11-look-lut-reaktivierung/, Tabelle palette_pct/luma/warm/green/value_steps/edge/flat_run/Rot-Anteil VORHER/NACHHER, pixel-diff berechnet, 0 JS-Fehler, Renderer-String Mesa (kein SwiftShader).",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T03:26:39Z",
+      "updated": "2026-12-02T03:26:39Z"
+    },
+    {
+      "id": 35346,
+      "title": "m11-look-lut-reaktivierung K2: AD-Urteil gegen LUT-Stand (Vorbild Lookdev Stufe 3)",
+      "description": "Lane m11-look-lut-reaktivierung, K2. art-director mit Skill scene-review-vs-target, Vorbild ~/games/.lookdev/shots/lookdev-stage3.png (NICHT das KI-Zielbild). PASS >= 4/5 -> Default ?lut=1 (Vertragswechsel im Commit begruenden), Test-Pins der Lane m11-look-lut-default-aus auf neuen Vertrag, Rot-Anteil nicht < Vorher-2pp. FAIL -> Default bleibt ?lut=0, belegte Hebelliste (Datei:Zeile) + Empfehlung an den Lead in der Doku; Lane endet trotzdem mit .lane-done. AKZEPTANZ: AD-Note + Urteil + Belege im Doku-Abschnitt.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T03:26:39Z",
+      "updated": "2026-12-02T03:26:39Z"
+    },
+    {
+      "id": 35347,
+      "title": "m11-look-lut-reaktivierung K3: Technik-Gates (fpsMin, Draw-Calls, build, tsc, tests, 0 JS-Fehler)",
+      "description": "Lane m11-look-lut-reaktivierung, K3. fpsMin auf dem Tablet-/Perf-Profil hoechstens 2 unter ?lut=0 (flock games/.lf-perf.lock fuer Echtzeitmessung), Draw-Calls/Frame +0 gegenueber lut=0, 0 JS-Fehler in der Probe, npm run build rc=0, npx tsc --noEmit rc=0, npm test gruen. AKZEPTANZ: alle Zahlen + rc in der Lane-Doku.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T03:26:39Z",
+      "updated": "2026-12-02T03:26:39Z"
+    },
+    {
+      "id": 35348,
+      "title": "m11-look-lut-reaktivierung K4: Doku (Vorher/Nachher, AD-Note, Entscheidung) + .lane-done",
+      "description": "Lane m11-look-lut-reaktivierung, K4. docs/lanes/m11-look-lut-reaktivierung.md vollstaendig: Vorher/Nachher-Tabelle, AD-Note, Entscheidung Default lut=0|1, player-view-check-Notiz (APK v1 Phaser -> nicht anwendbar, Gate M11), offene Punkte. AKZEPTANZ: Doku enthaelt alle Gates aus dem Briefing, git status ohne Reste, .lane-done mit 5-10 Zeilen Zusammenfassung + Messwerten committet.",
+      "column": "todo",
+      "notes": [],
+      "created": "2026-12-02T03:26:39Z",
+      "updated": "2026-12-02T03:26:39Z"
     }
   ]
 }
