@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35412,
+  "next": 35477,
   "cards": [
     {
       "id": 1,
@@ -58493,6 +58493,62 @@
       ],
       "created": "2026-12-02T02:31:17Z",
       "updated": "2026-12-02T03:51:30Z"
+    },
+    {
+      "id": 35472,
+      "title": "m11-render3d-bodenband-bruch-r2 K0",
+      "description": "m11-render3d-bodenband-bruch-r2 K0 Vorher messen. Probe scripts/m11-bodenband-bruch-probe.mjs (deterministischer Einzelframe, WorldField+LightsRig, 3 Azimut-Posen p0/120/240). Abnahme: band_break_share fuer 3 Posen + Plateau-Level + Crop gemessen, Baseline-JSON nach ~/games/.evidence/m11-render3d-bodenband-bruch-r2 committet (Skript+JSON), Zahl in der Lane-Doku. Keine Produktdatei geaendert.",
+      "column": "doing",
+      "assignee": "env-artist",
+      "notes": [
+        {
+          "at": "2026-12-02T04:10:54Z",
+          "by": "build",
+          "text": "todo → doing: K0 Messauftrag: Probe bauen, Baseline 3 Posen messen, committen."
+        }
+      ],
+      "created": "2026-12-02T04:10:52Z",
+      "updated": "2026-12-02T04:10:54Z"
+    },
+    {
+      "id": 35473,
+      "title": "m11-render3d-bodenband-bruch-r2 K1",
+      "description": "K1 Ursache isolieren: worldfield.ts vs lights.ts-Band-Patch. A/B mit --variant base|warpoff|hashoff (Probe patcht nur den Shader-String der Page): belegen, ob der Bruch aus dem Weltraum-Noise-Warp (0,95-Loben / 0,33-m-Hash) oder aus der Per-Vertex-Normale kommt. Abnahme: Messzeile je Variante (band_break_share) + benannter Hebel Datei:Zeile in der Lane-Doku. Nur ein Hebel wird gebaut.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T04:10:52Z",
+      "updated": "2026-12-02T04:10:52Z"
+    },
+    {
+      "id": 35474,
+      "title": "m11-render3d-bodenband-bruch-r2 K2",
+      "description": "K2 Fix direkt in src/render3d/worldfield.ts (Band-Schwelle geglaettet / Detail-Normal), so dass die Isophoten am Ring durchlaufen. Abnahme: band_break_share faellt (Ziel -60 % gegen K0), drei harte Stufen bleiben (levelGaps >= 15), Laternenkern +-1 Luma, keine fremde Datei im Diff, npx tsc --noEmit gruen.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T04:10:52Z",
+      "updated": "2026-12-02T04:10:52Z"
+    },
+    {
+      "id": 35475,
+      "title": "m11-render3d-bodenband-bruch-r2 K3",
+      "description": "K3 Abnahme: band_break_share -60 % relativ zu K0 (3 Posen), Stufen-Erhalt (Plateau-Level +-4 gegen Baseline, Gaps >= 15), LUT/Rim-Pfade unberuehrt (Pixel-Diff ausserhalb Band-ROI <= 0,5 %), fpsMin >= 58 (640x360, flock, Renderer benannt), Draw-Calls +-0, 3-4 Tris, tests/m11-bodenband-bruch.test.ts pinnt Schwelle+Stufen, npm run build + npx vitest run gruen, 0 JS-Fehler.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T04:10:52Z",
+      "updated": "2026-12-02T04:10:52Z"
+    },
+    {
+      "id": 35476,
+      "title": "m11-render3d-bodenband-bruch-r2 K4",
+      "description": "K4 Doku docs/lanes/m11-render3d-bodenband-bruch-r2.md (Vorher/Nachher-Tabelle, Hebel Datei:Zeile, offene Punkte) + AD-Urteil Bodenband-Crop >= 3,8/5 + .lane-done mit Abnahmetabelle. Abnahme: .lane-done im Worktree, Doku committed, AD-Zahl belegt.",
+      "column": "todo",
+      "assignee": "env-artist",
+      "notes": [],
+      "created": "2026-12-02T04:10:52Z",
+      "updated": "2026-12-02T04:10:52Z"
     }
   ]
 }
