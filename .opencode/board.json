@@ -56250,27 +56250,38 @@
       "id": 34806,
       "title": "m11-look-lut-default-aus K0: Vorher-Beleg main (Default-Frame + ?lut=1, Pixel-Diff)",
       "description": "Frame 1280x720 Spiel-Kamera Default (LUT heute an) und ?lut=1 auf main-Stand; Pixel-Diff beider in % + palette_pct/luma in docs/lanes/m11-look-lut-default-aus.md. Werkzeug: scripts/m11-look-lut-probe.mjs. Kriterium: Zahlen + Bildpfade in .evidence dokumentiert, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T00:23:15Z",
           "by": "build",
           "text": "todo → doing: K0 Messauftrag, Probe scripts/m11-look-lut-probe.mjs, Zeitbox 20 min"
+        },
+        {
+          "at": "2026-12-02T00:52:00Z",
+          "by": "build",
+          "text": "doing → review: K0 fertig: deterministische 900-Frame-Messung, Default == ?lut=1 bitgleich (0,00%), Default vs ?lut=0 99,9986% => LUT im Default an. Commit b0acb8ef0. Belege ~/games/.evidence/m11-look-lut-default-aus/before-*"
         }
       ],
       "created": "2026-12-02T00:23:11Z",
-      "updated": "2026-12-02T00:23:15Z"
+      "updated": "2026-12-02T00:52:00Z"
     },
     {
       "id": 34807,
       "title": "m11-look-lut-default-aus K1: Default-Flip resolveLutEnabled (Default AUS, ?lut=1 opt-in)",
       "description": "src/render3d/paletteLut.ts: resolveLutEnabled default false, ?lut=1 true, ?lut=0 false, unbekannte Werte false. Kein LUT-Wert/Palette/post.ts-Term geaendert. Kriterium: npx tsc --noEmit gruen, Commit.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:52:00Z",
+          "by": "build",
+          "text": "todo → doing: K1 angenommen: Default-Flip in src/render3d/paletteLut.ts"
+        }
+      ],
       "created": "2026-12-02T00:23:11Z",
-      "updated": "2026-12-02T00:23:11Z"
+      "updated": "2026-12-02T00:52:00Z"
     },
     {
       "id": 34808,
