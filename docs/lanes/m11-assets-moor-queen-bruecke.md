@@ -308,3 +308,24 @@ darüber hinaus um Zonen-Recolor, Kontur und Rauschfilter ergänzt.
 - Ghost-v9-Arbeitsstand vor dem Rebase gesichert: `stash@{0}` („ghost-v9 vor moor-merge“,
   atlas `dbb32f15…`, bake.mjs +48/−8); Snapshot zusätzlich
   `~/games/.evidence/m11-assets-moor-queen-bruecke/snapshot-20261202-0948/`.
+
+## Rest-Merge in main (2026-12-02T10:33Z, Ops-Nachzug Vera 10:22)
+
+Der Close-Merge `66f7da54f` hatte die Lane bei `7d53bb38c` geschnitten; die danach
+entstandenen Lane-Commits (`3f7bc6ec3`, `caab4ae01`, `b831d0342`, `47e883780` —
+Bake v20/v21/v25 + `LINEAR_ALBEDO_BOSSES`) waren stranded. Nachzug:
+
+- Lane via `rebase --onto main 7d53bb38c` auf main gesetzt (Kette `c9eefa2c9`,
+  `a1da5370f`, `200cf89fb`, `402104aed`); Konflikte nur in dieser Doku und in
+  `src/render3d/bosses.ts` (FORGE_JOBS-Kommentar) — beide Absichten erhalten.
+- `git merge --no-ff` → **`d1aee86f4`**. Abbruchkriterium geprüft: keine schwarzen
+  Streifen im Spielfeld. Belege `shots/merge-m11-assets-moor-queen-bruecke-check-960.png`
+  und `-check-1280.png` (`--wait 4000`, 0 JS-Fehler) + `.json`-Sidecars.
+- **AD 3,0/5 FAIL — Budget-Close, keine Abnahme:** v25 ist ein Bake-Hebel ohne neues
+  art-director-Urteil; AD-Punkte (Kontur/Trennink, Frame-4-Hop, Rauschen) bleiben in #36964.
+- Ausgelieferter Atlas: v25, sha256 `d209dffe64c797c4…9c4e41fc` (1024², 81 442 B).
+  Messung v25 unverändert 0,893×/1,982×, 0 JS-Fehler; `npm run build` rc=0,
+  Volllauf 604 Dateien / 6 546 Tests grün (1 skipped).
+- `.lane-done` ist nicht in main (Close-Merge `347ce7fca`); nichts zu entfernen.
+- Board: alle Lane-Karten existierten bereits aus dem Close-Merge
+  (#36960–#36965) — keine Neuanlage nötig, keine `review`/`doing`-Karte offen.
