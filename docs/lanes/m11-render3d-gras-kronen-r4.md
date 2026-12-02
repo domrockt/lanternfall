@@ -1,0 +1,114 @@
+# Lane m11-render3d-gras-kronen-r4
+
+**Auftrag (Briefing):** Die Gras-Kronen aus R3 (main `665bcedca`, AD **3,7/5**, Tor 4,0)
+durch echte Kronen-Silhouetten ersetzen. Kernsatz des art-director: „R3 tauscht
+Nadel-Rauschen gegen Heckenscheibe — die Texturenmetriken sind gruen, das Bild ist es nicht."
+Der Supervisor-Stopp galt nur dem R3-Zeitbudget, nicht dem Thema.
+
+**Vorbild:** `~/games/.lookdev/lookdev.js` `grassTexture` (goldene Lookdev-Szene) —
+viele duenne Halme, ungleiche Laengen, leichte Neigung, Spitzen heller. Portiert wird
+der HEBEL (Kronenaufbau als getrennte Halme mit eigener Spitzenzeile), nicht der Code.
+Abnahme-Methodik: Skill `scene-review-vs-target`.
+
+**Karten:** #36129 K0 · #36130 K1 · #36131 K1b · #36132 K2/K3 · #36133 K4.
+**Probe:** `scripts/m11-gras-optik-r3-probe.mjs` (Kopie der R3-Probe, nur Praefix/Evidence
+auf `m11-gras-r4-*` umgestellt; Messdefinition unveraendert). 640x360, Default-Pfad
+`?sim=bind`, Spiel-Kamera. Keine FPS-Messung in der Probe → ohne flock; die einzige
+FPS-Messung (`m11-grasebene-einbau-perf.mjs`) lief unter `flock /home/ai/games/.lf-perf.lock`.
+Evidence: `~/games/.evidence/m11-render3d-gras-kronen-r4/`, Abnahme-Bilder
+`shots/abnahme/m11-gras-r4-*`.
+
+---
+
+## K0 — Baseline VOR Code (#36129)
+
+**Stand:** main-Stand der Lane-Basis (R3-Gras, `src/render3d/grass.ts` unveraendert).
+Renderer **ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)** — gueltig, kein
+SwiftShader. 0 JS-Fehler in allen Probe-Laeufen.
+
+**p0-Serie (`--label base --runs 3`):**
+
+| Lauf | green | edge | steps | Luma | Crop green | Calls | Tris | Spitzen | foot_rect |
+|---|---|---|---|---|---|---|---|---|---|
+| base-r1 | 11,7 | 10,9 | 5 | 34,7 | 10,1 | 33,5 | 410 881 | 0 | 0 |
+| base-r2 | 11,6 | 10,8 | 5 | 34,7 | 9,9 | 33,5 | 411 177 | 0 | 0 |
+| base-r3 | 11,7 | 10,9 | 5 | 34,6 | 10,0 | 33,5 | 410 996 | 0 | 0 |
+
+**Azimut (`--label azimut --poses 3 --runs 1`):** green **11,7 / 14,7 / 16,8** ·
+edge 10,9 / 10,6 / 12,1 · steps 5 / 5 / 5 · Calls 33,5 / 33,9 / 36,7 · Tris 410,8–411,2 k ·
+Spitzen/foot_rect 0. (p1/p2 liegen wie in R3 ueber dem green-Tor 14 — Szenenstand der
+Posen, nicht die Textur; Abnahme-Anker ist die p0-Serie.)
+
+**Textur-Metriken (Live-Textur):** `single_px_spikes = 0`, `foot_rect_share = 0`
+(R3-Stand haelt die beiden R3-Ziele). Textur-Maske 16×: `~/games/.evidence/…/tex-r3-16x.png`.
+
+**fpsMin-Baseline** (`flock`, Mesa RPL-S, `perf-before/grasebene-perf.json`):
+grass-on **59,9 / 60,0**, grass-off 57,1 (Streuung des Kontrollfensters).
+
+**Die 5 AD-Must-fix-Punkte aus `docs/lanes/m11-render3d-gras-optik-r3.md` (Z. 280-317),
+woertlich — keiner gilt als erledigt:**
+
+| # | Punkt | AD-Urteil R3 | Beleg des AD |
+|---|---|---|---|
+| 1 | Fuss-Trapez | **TEILWEISE** | Trapez in der Textur (4/6, 1/2, 3/5, 1/3) und `foot_rect_share` 0 stimmen; aber Var. 0 endet in einer 4-px-durchgehenden Zeile, im Bild zwei 1-px-Zinken mit 2-px-Luecke |
+| 2 | Tussock max 1–2 Zeilen / 2 px + ueberhaengender Faecher | **TEILWEISE** | Fuss 1–2 px erfuellt; der Faecher haengt nicht ueber — Var. 1 ist eine geschlossene Keule (Krone 4 px durchgehend) |
+| 3 | Archetyp-Kontur | **TEILWEISE** | „mittel/rund" gut; „breit" = flache 9-px-Deckelzeile statt gewoelbt; „hoch" nicht faserig (Keule); im Bild fast nur Groessenunterschied |
+| 4 | Spitzen >= 2 px / keine 1-px-Einzelpixel | **NICHT erfuellt (Buchstabe)** | keine ABGELOESTEN Spitzen mehr (14 → 0 stimmt), aber 1-px-Zaehne/Luecken in der Krone (Var. 0 y09 x10, Var. 3 y09 x9; Bild p0 y236) und 8–12-px-Slabs statt 2-px-Spitzen |
+| 5 | Sub-2-px-Tufts cullen | **NICHT erfuellt (Spielpose)** | Schwelle 2 px greift bei ~4,4 px kleinstem Tuft nicht; im 6×-Zoom stehen 1–2-px-Bueschel im Fernband |
+
+**AD-Hebel fuer eine R4 (aus derselben Doku):**
+1. **Krone aufbrechen:** keine durchgehende >= 3-px-Zeile oben; je 2–3 getrennte
+   2-px-Inseln auf **verschiedenen Zeilen** (Hoehenversatz >= 2 px, Luecke >= 2 Texel);
+   1-px-Zaehne auf 2 px verbreitern oder entfernen. Ziel: Zackenkamm statt Deckplatte.
+2. **Fuss + Platzierung:** Fusszeile als 3-px-Trapez ohne 2-Zinken-Luecke, G-Band
+   monoton (kein dunkel–hell–dunkel), im Feld mehr Hoehen-/Rotations-Jitter (>= ±25 %),
+   sonst verschmelzen zwei Bueschel zur 12-px-Hecke.
+
+---
+
+## K1 — Kronenform, Form-Variante 1 (#36130)
+
+**Problem im R3-Code (belegt am Textur-Dump):** alle Halme einer Variante teilten
+`spread`/`dome`: die Spitzen lagen auf 1–2 gemeinsamen Zeilen und verschmolzen dort zu
+durchgehenden Zeilen — Var. 0 = 6-px-Platte (y5/y6), Var. 1 = geschlossene Keule
+(y5–y10 4–6 px), Var. 2 = 10-px-Deckel (y8/y9). Genau das ist die „Heckenscheibe".
+
+**Hebel (Form-Variante 1):**
+- `src/render3d/grass.ts:326-373` — `GrassForm` traegt jetzt eine explizite **Krone**
+  (`crown: {root, tip, top}[]`) statt `blades/spread/dome/width/tipRun`. Jeder Halm hat
+  eigene Wurzel im Fuss, eigene Spitzen-x und eine eigene oberste Zeile; Hoehenversatz
+  zwischen Nachbarhalmen >= 2 Zeilen, Spitzen-Luecke im Kamm 2–5 Texel.
+- `src/render3d/grass.ts:428-448` — Halmaufbau: 2-px-Saeule (keine 1-px-Zaehne), Bogen
+  (60 % der Spreizung am Fuss, Rest bis zur Spitze), Drift max. 1 px/Zeile → immer mit
+  der Zeile darunter verbunden, Wurzeln liegen im Fuss (kein aufgesetzter Kamm).
+- `src/render3d/grass.ts:421-427` — Fuss bleibt Trapez (3 px unter 5 px), G-Anker an
+  derselben Hoehenformel wie die Halme (kein Helligkeitssprung zwischen Fuss und Halm).
+- `src/render3d/grass.ts:446` — **G-Band monoton je ZEILE** (`y / hMax`, Exponent 0,8)
+  statt je Halm: auf einer Zeile liegen alle Halme auf demselben Tonwert (AD-Hebel
+  „kein dunkel–hell–dunkel"), oben wird es heller.
+
+**Textur-Dump Form-Variante 1 (16×: `~/games/.evidence/…/tex-form1-16x.png`):**
+keine durchgehende Zeile >= 3 px oberhalb der Fuss-Mergezone; Spitzen-Inseln 2 px,
+Gaps im Kamm 2–5 Texel; Var. 0 = 3 gespreizte Halme (Hoehe 8), Var. 1 = 2 ungleiche
+Faeden (Hoehe 16), Var. 2/3 = 3 Halme mit hoher Mitte (Hoehe 12/13).
+
+**Probe Form-Variante 1 (`--label form1-azimut --poses 3`, Mesa RPL-S, 0 JS-Fehler):**
+
+| Pose | green | edge | steps | Crop green | Calls | Tris | Spitzen | foot_rect |
+|---|---|---|---|---|---|---|---|---|
+| p0 | 10,0 | 8,5 | 5 | 9,8 | 33,5 | 410 950 | 0 | 0 |
+| p1 | 11,9 | 8,8 | 5 | 17,1 | 34,3 | 410 561 | 0 | 0 |
+| p2 | 13,4 | 9,6 | 5 | 14,6 | 36,7 | 411 794 | 0 | 0 |
+
+**Einordnung (ehrlich):**
+- Kronen lesen im Bild als Bueschel aus getrennten, nach oben auslaufenden Halmen mit
+  ungleichen Spitzen — keine Deckelzeile mehr (Nahband 6× und p0–p2-Crops).
+- `green_pct` p0 faellt von 11,7 auf **10,0** (unteres Tor-Ende 10): die schlankere Krone
+  deckt weniger Alpha-Flaeche ab. `edge` faellt 10,9 → 8,5 (Tor >= 5,5).
+- `value_steps` im Crop p2 = 4 (R3: 5–6) — Vollbild bleibt 5.
+- Risiko, das der AD entscheiden muss: die schlanken Halme koennen als „Gabel/Kralle"
+  statt als Gras gelesen werden (Variante 2 waere dann ein kompakterer Faecher).
+
+**Belege:** `shots/abnahme/m11-gras-r4-form1-azimut-r1-p0..p2(-crop3x).png`,
+`~/games/.evidence/m11-render3d-gras-kronen-r4/nahband6x-form1-azimut-r1-p0..p2.png`,
+`tex-form1-16x.png`, `m11-gras-r4-form1-azimut-summary.json`.

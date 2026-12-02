@@ -320,7 +320,7 @@ export function grassTuftScreenHeightPx(
  * eigene Wurzel im Fuss, eigenes Spitzen-x und eigene oberste Zeile. Zwischen
  * benachbarten Saeulen bleiben ab der Teilung >= 2 leere Texel, und keine Zeile
  * oberhalb des Fusses ist breiter als 2 px (kein Deckel, Zackenkamm).
- * Konturen: 0 breit = 3 weit gespreizte, niedrige Halme (gewoelbt),
+ * Konturen: 0 breit = 4 weit gespreizte, niedrige Halme (gewoelbt),
  * 1 hoch = 2 schmale, hohe Faeden, 2/3 mittel = 3 Halme mit hoher Mitte (Kuppel).
  */
 export interface GrassCrownBlade {
@@ -346,29 +346,29 @@ export interface GrassForm {
 }
 
 export const GRASS_FORMS: readonly GrassForm[] = [
-  // 0 breiter Horst: 3 niedrige, weit gespreizte Halme (x1..14, Hoehe 8).
+  // 0 breiter Horst: 3 flache, weit gespreizte Halme, Zackenkamm (Spanne 13, Hoehe 8).
   { footW: 5, footRows: 2, crown: [
     { root: 5, tip: 1, top: 5 },
-    { root: 7, tip: 7, top: 7 },
-    { root: 9, tip: 13, top: 7 },
+    { root: 7, tip: 6, top: 7 },
+    { root: 8, tip: 13, top: 7 },
   ], hMin: 5, hMax: 7 },
-  // 1 hoher Tussock: 2 hohe, duenne Faeden (x5..10, Hoehe 16).
+  // 1 hoher Tussock: 2 ungleich hohe Faeden, weit gespreizt (Spanne 7, Hoehe 16).
   { footW: 2, footRows: 2, crown: [
-    { root: 7, tip: 5, top: 12 },
-    { root: 7, tip: 9, top: 15 },
-  ], hMin: 12, hMax: 15 },
-  // 2 mittlerer Horst: hohe Mitte, tiefe Raender (x2..11, Hoehe 12).
+    { root: 7, tip: 3, top: 11 },
+    { root: 7, tip: 8, top: 15 },
+  ], hMin: 11, hMax: 15 },
+  // 2 mittlerer Horst: hohe senkrechte Mitte, tiefe Raender (Spanne 9, Hoehe 12).
   { footW: 5, footRows: 2, crown: [
-    { root: 5, tip: 2, top: 7 },
+    { root: 5, tip: 2, top: 6 },
     { root: 6, tip: 6, top: 11 },
-    { root: 8, tip: 10, top: 8 },
-  ], hMin: 7, hMax: 11 },
-  // 3 mittlerer Tussock: Kuppel mit hoeherer Mitte (x3..12, Hoehe 13).
+    { root: 9, tip: 10, top: 7 },
+  ], hMin: 6, hMax: 11 },
+  // 3 mittlerer Tussock: hohe Mitte, weiter Bogen links/rechts (Spanne 12, Hoehe 13).
   { footW: 3, footRows: 2, crown: [
-    { root: 6, tip: 3, top: 8 },
+    { root: 6, tip: 2, top: 6 },
     { root: 7, tip: 7, top: 12 },
-    { root: 8, tip: 11, top: 9 },
-  ], hMin: 8, hMax: 12 },
+    { root: 8, tip: 12, top: 8 },
+  ], hMin: 6, hMax: 12 },
 ];
 
 /**
@@ -421,24 +421,28 @@ export function buildGrassTextureData(seed: number): Uint8Array {
       const t = f.footRows > 1 ? y / (f.footRows - 1) : 1;
       const w = y === 0 ? Math.max(1, f.footW - (f.footW > 2 ? 2 : 1)) : f.footW;
       const off = Math.floor((f.footW - w) / 2);
-      const h = Math.round(255 * (0.12 + 0.88 * (y / f.hMax)));
+      const h = Math.round(255 * (0.12 + 0.88 * Math.pow(y / f.hMax, 0.8)));
       for (let ww = 0; ww < w; ww++) px(footX + off + ww, y, h);
     }
     for (const blade of f.crown) {
       const root = blade.root + shift;
       const tip = blade.tip + shift;
       const rows = Math.max(1, blade.top - f.footRows);
-      // Spreizung im unteren Drittel: die Halme faechern sofort auf ihre
-      // Spitzenposition auf (max. 1 px/Zeile = verbunden) und steigen dann
-      // senkrecht — sonst verschmelzen benachbarte Halme zu einer Keule.
+      // Spreizung: die Halme faechern am Fuss sofort auf (60 % der Strecke),
+      // der Rest verteilt sich bis zur Spitze — Bogen statt Pfosten. Drift max.
+      // 1 px/Zeile, damit der Halm mit der Zeile darunter verbunden bleibt.
       const bend = Math.min(3, rows);
       let x = root;
       for (let y = f.footRows; y <= blade.top; y++) {
-        const t = Math.min(1, (y - f.footRows + 1) / bend);
+        // Bogen: 60 % der Spreizung sofort (Faecher am Fuss), die restlichen
+        // 40 % verteilt bis zur Spitze — der Halm ist eine Kurve, kein Pfosten.
+        const t = Math.min(1, 0.6 * Math.min(1, (y - f.footRows + 1) / bend)
+          + 0.4 * ((y - f.footRows) / rows));
         const want = Math.round(root + (tip - root) * t);
         if (want > x) x = Math.min(x + 1, want);
         else if (want < x) x = Math.max(x - 1, want);
-        const h = Math.round(255 * (0.12 + 0.88 * (y / f.hMax)));
+        // 2-px-Saeule (AD-Must-fix 4: Spitzen >= 2 px, keine 1-px-Zaehne).
+        const h = Math.round(255 * (0.12 + 0.88 * Math.pow(y / f.hMax, 0.8)));
         for (let ww = 0; ww < 2; ww++) px(x + ww, y, h);
       }
     }

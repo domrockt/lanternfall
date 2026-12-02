@@ -1,0 +1,24 @@
+{
+  "lane": "m11-render3d-gras-kronen-r4",
+  "karte": "K0 (#36129)",
+  "stand": "main-Basis der Lane (R3-Gras, 665bcedca), VOR jeder Code-Aenderung",
+  "probe": "scripts/m11-gras-optik-r3-probe.mjs --label base/azimut",
+  "viewport": [640, 360],
+  "query": "?sim=bind",
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "jsErrors": 0,
+  "p0Serie": [
+    { "lauf": "base-r1", "green_pct": 11.7, "edge_pct": 10.9, "value_steps": 5, "luma_mean": 34.7, "crop_green": 10.1, "drawCalls": 33.5, "tris": 410881 },
+    { "lauf": "base-r2", "green_pct": 11.6, "edge_pct": 10.8, "value_steps": 5, "luma_mean": 34.7, "crop_green": 9.9, "drawCalls": 33.5, "tris": 411177 },
+    { "lauf": "base-r3", "green_pct": 11.7, "edge_pct": 10.9, "value_steps": 5, "luma_mean": 34.6, "crop_green": 10.0, "drawCalls": 33.5, "tris": 410996 }
+  ],
+  "azimut": [
+    { "pose": "p0", "green_pct": 11.7, "edge_pct": 10.9, "value_steps": 5, "drawCalls": 33.5 },
+    { "pose": "p1", "green_pct": 14.7, "edge_pct": 10.6, "value_steps": 5, "drawCalls": 33.9 },
+    { "pose": "p2", "green_pct": 16.8, "edge_pct": 12.1, "value_steps": 5, "drawCalls": 36.7 }
+  ],
+  "textur": { "single_px_spikes": 0, "foot_rect_share": 0.0 },
+  "fps": { "grassOn": [59.9, 60.0], "grassOff": [57.1], "tool": "scripts/m11-grasebene-einbau-perf.mjs", "flock": "/home/ai/games/.lf-perf.lock", "json": "~/games/.evidence/m11-render3d-gras-kronen-r4/perf-before/grasebene-perf.json" },
+  "adR3": { "note": 3.7, "tor": 4.0, "urteil": "FAIL", "kernsatz": "R3 tauscht Nadel-Rauschen gegen Heckenscheibe — die Texturmetriken sind gruen, das Bild ist es nicht." },
+  "evidence": "~/games/.evidence/m11-render3d-gras-kronen-r4/"
+}
