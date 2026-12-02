@@ -1,0 +1,15 @@
+# Lane m11-render3d-vfx-trefferblitz-r7 — .lane-done
+
+Ziel: blocked-Stand der Vorlane `-premult` (081b2db0e, AD-R6 3,7/5) ueber das AD-Tor 3,8 bringen.
+Ergebnis: **AD R7 = 3,9/5 PASS** (Lesbarkeit 3,9 · Form 4,0 · Palette 4,5 · Abbau 4,5 · storm/lantern 3,8).
+Hebel (nur `src/render3d/fx.ts`, HIT-Shader, ein gemeinsamer Zweig): Kern premultiplied
+`mix(tex.rgb, ink, 0.45)` mit a=0,55 rampengebunden (ersetzt additive candleWhite), Rand als
+Bild-px-Kante `max(|dFdx(tex.a)|,|dFdy(tex.a)|)` -> 1,00 px (8 Nachbar-Samples entfallen).
+Messung: Randbreite 1,00 Bild-px in 11/12 Crops (vorher 1,00-2,65; 640 = 1280);
+Kern auf Knochen 216,9: Luma 139-175 (Delta -42..-78), Ganz-Frame maxDelta -101..-145 (R6: 0);
+auf dunklem Grund +25..+67 (heller). Draw-Calls 33-36 (+0), Texturen/Meshes/Attribute +0.
+Regression: Tod/Truhe dunkler 0,000 %, heller 0,248 % (max +79), in beiden Richtungen.
+Gates: tsc rc=0 · build rc=0 · vitest 598 Dateien / 6492 Tests gruen (1 skip) · 0 JS-Fehler.
+Karten: #36213 K0 · #36214 K1 · #36215 K2 · #36216 K3 (AD PASS) · #36217 K4.
+Offen (eigene Karten): Probe-Crop-Zentrierung/f0-f3-Kontrolle (Bodenpunkt vs. Sprite, HIT-TTL),
+Hit-Sprite-Familie `fx.ts:1631`, Mindestgroesse `fx.ts:1519` (AD-Resthebel bis 4,0).
