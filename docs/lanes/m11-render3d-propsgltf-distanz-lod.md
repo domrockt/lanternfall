@@ -58,7 +58,73 @@ Dominante Ferntypen: `geroell-steine` (48 × 974 Tris, d50 = 77 m) und `geroell-
 
 ## K1 — Distanz-LOD im Prop-Pfad
 
-(Stand: in Arbeit — siehe unten „Umsetzung")
+**Architektur-Entscheidung (belegt in K0):** Ein Frame-Cull kann die Kulisse nicht mehr
+erreichen — `propsGltf.ts` backt die GLB-Instanzen je (Atlas, castShadow) in EIN gemergtes
+Mesh (Lane m11-render3d-propsgltf-instancing-w2, Draw-Call-Budget). Ein gemergtes Mesh hat
+keine Instanzen für `mesh.count`/`setDrawRange`-Auswahl (Distanz ist kameradynamisch).
+Deshalb **Build-Zeit-LOD deterministisch aus Weltposition + Seed** — exakt der Briefing-
+Wortlaut „kein Zufall pro Frame": die Auswahl ist statisch, es gibt kein Pop-In durch den LOD.
+
+Umsetzung `src/render3d/props.ts` (SSOT, rein + getestet):
+- `propLodAnkerQuote(distM, struktur)` / `propLodAnkerSichtbar(distM, hashUnit, struktur)`:
+  ≤ 30 m 1,00 · 30–45 m 0,60 · 45–60 m 0,40 · 60–90 m 0,25 · > 90 m 0.
+  Quoten EINMALIG aus der K0-Anker-Verteilung gerechnet (Analyse-Regel 3):
+  30–45 m 58 013 Tris, 45–60 m 27 782, 60–90 m 83 844 (davon Geröll-Wandfuß 69 624).
+- `propLodStruktur(key)` + `PROP_LOD_STRUKTUR_KEYS`: Zäune/Mauern/Säulen/Treppen/Torbögen/
+  Obelisk bleiben vollständig (keine Löcher in geschlossenen Linien).
+- `propLodHashUnit(x, z, salt)` + `propLodSalt(key)`: stabiler 32-bit-Hash (Math.imul,
+  Avalanche) → gleiche Instanz = gleiche Entscheidung in jedem Lauf, je Typ gesalzen.
+- `propRimSichtbar` (Rim-Band 45 m), `propShadowSichtbar` (Schatten-Band 25 m),
+  `propLodQuote`/`propLodSichtbar` (Frame-LOD für den InstancedMesh-Rest: Pilz + Zaun-Fallback,
+  Kamera-Nahband 45 m — dadurch kann der Frame-LOD nie eine Instanz ≤ 8 m um den Spieler
+  treffen: Kamera dist 25 + 8 ≤ 33 m < 45 m).
+
+Verdrahtung `src/render3d/propsGltf.ts`: Filter VOR Registry/Bake (`lodKeep`), Zähler
+`status.lodSkipped`; `glbInstances`/`fallbackInstances` zählen weiter die Budget-Auswahl
+(Trefferquote unverändert). Bake in drei Distanz-Eimern (nah/ring/fern), Sil-Rim nur aus
+nah+ring.
+
+**Messung (Beleg `~/games/.evidence/m11-render3d-propsgltf-distanz-lod/surface-nachher.json`,
+A/B `props.group.visible=false`, rAF-genaue `renderer.info`-Lesung, gleiche Pose 64/64):**
+
+| Messgröße | K0 (vorher) | K1/K2 (nachher) | Δ |
+|---|---|---|---|
+| Frame-Dreiecke | 777 444 | 455 120 | **−41,5 %** |
+| `props.group` Dreiecke | 680 586 | 356 988 | **−47,5 %** |
+| Draw-Calls Frame / props | 35 / 11 | 34 / 9 | **−1 / −2** |
+| Sil-Rim (`moonRimSilStatic`) | 283 046 | 145 794 | −48,5 % |
+| Schatten-Pass | 131 064 (16,9 %) | 30 334 (**6,7 %**) | −77 % |
+| fpsMin (p95-basiert) | 59,52 | 59,88 | +0,36 |
+| Heap (CDP nach GC) | 25,2 MB | 25,3 MB | +0,4 % |
+
+## K2 — Schatten-Pass mitziehen
+
+`merged.setDrawRange` + `mesh.onBeforeShadow`/`onAfterShadow` (three r0.187,
+WebGLShadowMap.renderObject): der Bake legt die Instanzen ≤ 25 m als **Prefix** vorn in die
+Gruppen-Geometrie; der Schatten-Pass zeichnet nur diesen Prefix, der Haupt-Pass danach wieder
+die volle Geometrie — **0 zusätzliche Draw-Calls**. Atlas-Gruppen ohne Nahband-Caster
+(Geröll-Wandfuß bei d50 ≈ 76 m) verlieren `castShadow` vollständig (`atlas1:shadow`
+castShadow = false, Geometrie bleibt sichtbar).
+
+Beleg Schatten-Anteil: `props.group`-Delta (356 988) − Summe der sichtbaren Prop-Meshes
+(326 654) = **30 334 Tris = 6,7 %** der Frame-Tris (K0: 131 064 = 16,9 %). Abnahme-Ziel
+≤ 10 % erfüllt. Hinweis Ehrlichkeit: der Direkt-A/B „DirectionalLight ausblenden" ist auf
+diesem Stand unbrauchbar (Hiding ändert die Call-Zahl und entfernt nur 88 Tris — Shader-
+Recompile), deshalb die Differenz-Methode; die Regel selbst ist als Prefix-Pin getestet.
+
+## K3 — Naht-/Pop-In-Prüfung
+
+`scripts/m11-propsgltf-lod-probe.mjs --walk --tag walk` (Beleg
+`propsgltf-lod-walk.json`): 30 Posen diagonal (56,56)→(72,72) ≈ 2-s-Fahrt, je Pose LOD AN vs.
+LOD AUS (`__lf3dPropLod.setEnabled`) **am selben Frame**:
+Nahband (≤ 8 m zur Kamera) **Diff 0 in 30/30 Frames** (`nah8DiffMax = 0`), 0 JS-Fehler,
+Renderer RPL-S. Zusätzlich strukturell: `propLodAnkerQuote(d ≤ 30 m) = 1` für jede Hash-Lage
+(Unit-Pin „Anker-LOD Nahband ≤ 30 m") ⇒ keine Instanz im Nahband kann ausgedünnt werden.
+Empirisch je Typ (K0 vs. K4, `anchorBands.perType`): nur Typen jenseits ihrer 30-m-Grenze
+verlieren Instanzen (Geröll 48→12, Platte 24→6, Totholz 14→9, Wurzel 18→13, Totholzast 20→16,
+Bush 6→2, Stone 8→2); der jeweils nächste Vertreter jedes Typs bleibt erhalten.
+Standbilder: `shots/abnahme/m11-propsgltf-lod-nachher-1280.png`, `…-nachher-640.png`,
+`…-nachher-overview.png`, Kontaktbogen `…-kontaktbogen-nahband.png` (VORHER|NACHHER, 2×).
 
 ## Messwerkzeug
 
