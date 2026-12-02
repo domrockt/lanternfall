@@ -56271,27 +56271,38 @@
       "id": 34807,
       "title": "m11-look-lut-default-aus K1: Default-Flip resolveLutEnabled (Default AUS, ?lut=1 opt-in)",
       "description": "src/render3d/paletteLut.ts: resolveLutEnabled default false, ?lut=1 true, ?lut=0 false, unbekannte Werte false. Kein LUT-Wert/Palette/post.ts-Term geaendert. Kriterium: npx tsc --noEmit gruen, Commit.",
-      "column": "doing",
+      "column": "review",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T00:52:00Z",
           "by": "build",
           "text": "todo → doing: K1 angenommen: Default-Flip in src/render3d/paletteLut.ts"
+        },
+        {
+          "at": "2026-12-02T00:53:14Z",
+          "by": "build",
+          "text": "doing → review: K1 fertig: Default AUS, ?lut=1 Opt-in, catch->false; tsc gruen, 12 Tests gruen. Commit 066f9ea8d"
         }
       ],
       "created": "2026-12-02T00:23:11Z",
-      "updated": "2026-12-02T00:52:00Z"
+      "updated": "2026-12-02T00:53:14Z"
     },
     {
       "id": 34808,
       "title": "m11-look-lut-default-aus K2: Test pinnt neuen Vertrag",
       "description": "tests/m11-look-lut-default-aus.test.ts: resolveLutEnabled(\"\")===false, \"?lut=1\"===true, \"?lut=0\"===false, \"?lut=\"===false. Alte Assertions der Merge-Lane auf neuen Vertrag ziehen, Vertragswechsel im Commit begruenden. Kriterium: npx vitest run tests/m11-look-lut-default-aus.test.ts gruen.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "engine-dev",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T00:53:14Z",
+          "by": "build",
+          "text": "todo → doing: K2 angenommen: Test pinnt neuen Vertrag"
+        }
+      ],
       "created": "2026-12-02T00:23:11Z",
-      "updated": "2026-12-02T00:23:11Z"
+      "updated": "2026-12-02T00:53:14Z"
     },
     {
       "id": 34809,
