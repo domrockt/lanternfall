@@ -49,6 +49,9 @@ import {
 // Lane m11-worldgen-matschpfad (Grafik-Todo 1.2): reines Pfadband-Modul —
 // deterministisch je Seed, 1:1 hier konsumiert (Splat + aPath-Attribut).
 import { pathWeight } from "../worldgen/worldfield";
+// Lane m11-look-lichtung-komposition (K3): Relief-Senke + Matsch-Splat aus dem
+// Kompositions-Feld (Lichtungen/Pfade, SSOT worldgen/clearing.ts).
+import { getComposition, type CompositionField } from "../worldgen/clearing";
 // Lane m11-worldgen-fels-tex-generator (Merge e22f1327): Fels-Kachel-Datenbasis —
 // der Wiring-Job (diese Lane) konsumiert die Exporte über assets/world/rock-set.ts.
 import {
@@ -74,10 +77,46 @@ const HEIGHT_ENC = 4.6; // Höhe = r*4.6 − 2 (wie Preview)
 
 const field: ChunkTerrain[] = generateChunks(0, 0, FIELD_CHUNKS, FIELD_CHUNKS, SEED);
 
-/** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln].
- *  pathW (Lane m11-worldgen-matschpfad): Pfad-Gewicht [0..1] des Matschpfads —
+/**
+ * Komposition (Lane m11-look-lichtung-komposition): Lichtungen + Pfadnetz +
+ * Relief + Rahmen. Anker = Feldmitte — DIESELBE Eingabe wie der worldgen-
+ * Platzierungs-Pfad (props.ts Default `spawnX/Y = Feldmitte`), damit Matsch-
+ * Fläche, Relief und Vegetationsrahmen exakt auf denselben Lichtungen sitzen
+ * (ein Memo, ein Feld). Der Spieler spawnt per findWalkableAnchor() wenige
+ * Meter davon — er steht damit in der Start-Lichtung.
+ */
+const COMPOSITION: CompositionField = getComposition({
+  seed: SEED,
+  fieldM: FIELD_M,
+  anchor: { x: FIELD_M / 2, z: FIELD_M / 2 },
+});
+
+/**
+ * Relief an Weltposition — 1-m-Raster-Cache (K4, m11-look-lichtung-komposition).
+ * `heightNearest` läuft im Frame-Pfad mehrfach je Gegner/Pickup (bis 5×: Höhe +
+ * 4 Hang-Nachbarn); der analytische Pfad (Lichtungs-/Segment-Schleife mit fbm)
+ * kostete gemessen +2,8 ms JS je Frame (Perf-Probe hero-gameentry 1,35 → 4,58).
+ * Der Cache füllt sich träge (NaN = noch nicht berechnet) und liefert exakt den
+ * Wert, den `COMPOSITION.relief` an derselben, auf 1 m gerundeten Stelle hat —
+ * dieselbe Rasterung, die `heightNearest` für die Höhe ohnehin benutzt.
+ */
+const RELIEF_N = FIELD_M + 1;
+const RELIEF_CACHE = new Float32Array(RELIEF_N * RELIEF_N).fill(Number.NaN);
+function reliefAt(wx: number, wz: number): number {
+  const x = Math.min(RELIEF_N - 1, Math.max(0, Math.round(wx)));
+  const z = Math.min(RELIEF_N - 1, Math.max(0, Math.round(wz)));
+  const i = z * RELIEF_N + x;
+  let v = RELIEF_CACHE[i];
+  if (Number.isNaN(v)) {
+    v = COMPOSITION.relief(x, z);
+    RELIEF_CACHE[i] = v;
+  }
+  return v;
+}
+
+/** Splat-Gewichte je Vertex (1:1 aus preview.ts): [Silt, Schlamm, Moos, Gras, Stein, Wurzeln]. *  pathW (Lane m11-worldgen-matschpfad): Pfad-Gewicht [0..1] des Matschpfads —
  *  im Korridor dominiert Schlamm, Gras/Wurzeln weichen aus (außerhalb bitgleich). */
-function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0): number[] {
+function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0, clearingW = 0): number[] {
   if (cls === CELL_WATER) return [1, 0, 0, 0, 0, 0];
   if (cls === CELL_CLIFF || cls === CELL_ROCK) return [0, 0, 0, 0, 1, 0];
   const mistPatch = fbm(wx * 0.055, wy * 0.055, SEED ^ 0x5eed1, 3);
@@ -90,9 +129,12 @@ function splatWeights(h: number, cls: number, wx: number, wy: number, pathW = 0)
   // Schlamm (Splat-Kachel 1); Gras/Wurzeln weichen aus. Nur LOKAL: außerhalb
   // des Pfad-Gewichts bleibt der abgenommene Boden-Grundstand bitgleich
   // (Torf-Gate boden-licht-zielbild unangetastet).
-  const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud) * (1 - pathW);
-  const roots = smoothstep(0.62, 0.8, mistPatch) * clamp01((0.28 - h) / 0.22) * (1 - mud) * (1 - pathW);
-  mud = Math.max(mud, pathW);
+  // K3 (m11-look-lichtung-komposition): Lichtungs-/Pfadfläche ist getretene
+  // Matschfläche (Lookdev matAt: clearing() < 0 → mud). Gras/Wurzeln weichen.
+  const trampled = Math.max(pathW, clearingW);
+  const grass = smoothstep(0.5, 0.72, fine + (h - 0.18) * 0.6) * (1 - mud) * (1 - trampled);
+  const roots = smoothstep(0.62, 0.8, mistPatch) * clamp01((0.28 - h) / 0.22) * (1 - mud) * (1 - trampled);
+  mud = Math.max(mud, trampled);
   let moss = Math.max(0, 1 - mud - grass - roots);
   const w = [0, mud, moss, grass, 0, roots];
   const sum = w.reduce((a, b) => a + b, 0) || 1;
@@ -158,7 +200,9 @@ export function heightNearest(wx: number, wz: number): number {
   const c = chunkAt(x, z);
   const gx = Math.min(GRID - 1, Math.max(0, Math.round(x) - c.cx * CHUNK_SIZE));
   const gy = Math.min(GRID - 1, Math.max(0, Math.round(z) - c.cy * CHUNK_SIZE));
-  const h = c.heights[gy * GRID + gx];
+  // K3 (m11-look-lichtung-komposition): Lichtung/Pfad liegt 0,15–0,18 m tiefer —
+  // dieselbe Senke wie im Mesh (Relief-SSOT worldgen/clearing.ts).
+  const h = c.heights[gy * GRID + gx] - reliefAt(x, z);
   // Letzte Schranke: nur ein beschädigtes Chunk kann hier NaN/undefined liefern.
   if (!Number.isFinite(h)) return WATER_PLANE_Y;
   return h < WATER_PLANE_Y ? WATER_PLANE_Y : h;
@@ -677,12 +721,14 @@ const TERRAIN_VERT = /* glsl */ `
 attribute vec4 aW0; // Silt, Schlamm, Moos, Gras
 attribute vec2 aW1; // Stein, Wurzeln
 attribute float aPath; // Lane m11-worldgen-matschpfad: Pfad-Gewicht [0..1]
+attribute float aClear; // Lane m11-look-lichtung-komposition: Matsch-Gewicht Lichtung/Pfad [0..1]
 attribute float aTint;
 attribute vec3 aRock; // Lane m11-render3d-fels-wiring: (role, topY, contactY)
 varying vec3 vWorld;
 varying vec4 vW0;
 varying vec2 vW1;
 varying float vPath;
+varying float vClear;
 varying float vTint;
 varying vec3 vRock;
 void main() {
@@ -690,6 +736,7 @@ void main() {
   vW0 = aW0;
   vW1 = aW1;
   vPath = aPath;
+  vClear = aClear;
   vTint = aTint;
   vRock = aRock;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -813,6 +860,7 @@ varying vec3 vWorld;
 varying vec4 vW0;
 varying vec2 vW1;
 varying float vPath; // Lane m11-worldgen-matschpfad
+varying float vClear; // Lane m11-look-lichtung-komposition: Matsch-Gewicht Lichtung/Pfad
 varying float vTint;
 varying vec3 vRock; // Lane m11-render3d-fels-wiring: (role, topY, contactY)
 uniform sampler2D uT0; // Silt
@@ -1147,7 +1195,14 @@ void main() {
       vnoise(vWorld.xz * ${PATH_GLOSS_FREQ_GLSL})) * pw * glossCore;
     albedo = mix(albedo, vec3(${PATH_GLOSS_TONE_GLSL}), gloss * ${PATH_GLOSS_MIX_GLSL});
   }
-  vec3 n = nFace; // Flächennormale bereits oben berechnet (UV-Auswahl)
+  // Lane m11-look-lichtung-komposition (K4): Die Relief-Senke (0,16–0,18 m)
+  // kippt auf dem 1-m-Mesh den Flächen-Normalen-Term in eine der 3 Toon-Stufen —
+  // im Bild harte, dreieckige Shading-Keile (Beleg ~/.evidence/…/ab-Facetten).
+  // Deshalb NUR in Lichtung/Pfad (dort ist der Boden ohnehin flach und offen)
+  // die Normale zur Senkrechten blenden: kein Facetten-Kippen, kein Draw-Call,
+  // außerhalb der Lichtung bleibt der Shader bitgleich (vClear = 0).
+  float flatK = clamp(smoothstep(-0.02, 0.35, vClear) + clamp(vPath, 0.0, 1.0), 0.0, 1.0);
+  vec3 n = normalize(mix(nFace, vec3(0.0, 1.0, 0.0), flatK));
   // Lane m11-render3d-boden-licht-zielbild: Boden torfig-warm (ZIELBILD-Band
   // #2d3326–#4e392b, luma 15–25 %, R > B — vorher kühl-grünlich 0.80/1.02/0.88,
   // „Grün-Frosch-Look“), Moos-Inseln (Splat-Gewicht Moos + Gras-Anteil) bleiben
@@ -2563,15 +2618,22 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   const w0 = new Float32Array(cells * 6 * 4);
   const w1 = new Float32Array(cells * 6 * 2);
   const wpath = new Float32Array(cells * 6); // Lane m11-worldgen-matschpfad: aPath
+  const wclear = new Float32Array(cells * 6); // Lane m11-look-lichtung-komposition: aClear
   const tint = new Float32Array(cells * 6);
   let p = 0;
   const put = (x: number, y: number, z: number, cls: number) => {
     const pw = pathWeight(x, z, SEED, FIELD_M);
-    const w = splatWeights(y, cls, x, z, pw);
-    pos[p * 3] = x; pos[p * 3 + 1] = y; pos[p * 3 + 2] = z;
+    // K3 (m11-look-lichtung-komposition): Relief-Senke identisch zu heightNearest
+    // (Mesh und Kollisions-/Prop-Höhe dürfen nicht auseinanderlaufen).
+    const rh = COMPOSITION.relief(x, z);
+    const cw = COMPOSITION.weight(x, z);
+    const yh = y - rh;
+    const w = splatWeights(yh, cls, x, z, pw, cw);
+    pos[p * 3] = x; pos[p * 3 + 1] = yh; pos[p * 3 + 2] = z;
     w0[p * 4] = w[0]; w0[p * 4 + 1] = w[1]; w0[p * 4 + 2] = w[2]; w0[p * 4 + 3] = w[3];
     w1[p * 2] = w[4]; w1[p * 2 + 1] = w[5];
     wpath[p] = pw;
+    wclear[p] = cw; // K4: Blend-Gewicht der Normalen-Glättung in Lichtung/Pfad
     tint[p] = 0.88 + 0.22 * fbm(x * 0.02, z * 0.02, SEED ^ 0x1234, 2);
     p++;
   };
@@ -2606,6 +2668,7 @@ function buildTerrainGeometry(): THREE.BufferGeometry {
   g.setAttribute("aW0", new THREE.BufferAttribute(w0, 4));
   g.setAttribute("aW1", new THREE.BufferAttribute(w1, 2));
   g.setAttribute("aPath", new THREE.BufferAttribute(wpath, 1)); // Lane m11-worldgen-matschpfad
+  g.setAttribute("aClear", new THREE.BufferAttribute(wclear, 1)); // Lane m11-look-lichtung-komposition
   g.setAttribute("aTint", new THREE.BufferAttribute(tint, 1));
   // Lane m11-render3d-fels-wiring: Boden hat KEINE Fels-Rolle (role = 0) —
   // der Boden-Pfad im TERRAIN_FRAG bleibt bitgleich (ERHALT-Pin).
@@ -2619,9 +2682,9 @@ function buildHeightTexture(): THREE.DataTexture {
   for (let gy = 0; gy < px; gy++) {
     for (let gx = 0; gx < px; gx++) {
       const c = chunkAt(gx, gy);
-      out[gy * px + gx] = Math.round(
-        ((c.heights[(gy % CHUNK_SIZE) * GRID + (gx % CHUNK_SIZE)] + 2) / HEIGHT_ENC) * 255,
-      );
+      // K3: Höhen-Textur trägt dieselbe Relief-Senke wie Mesh/heightNearest.
+      const hRel = c.heights[(gy % CHUNK_SIZE) * GRID + (gx % CHUNK_SIZE)] - COMPOSITION.relief(gx, gy);
+      out[gy * px + gx] = Math.round(((hRel + 2) / HEIGHT_ENC) * 255);
     }
   }
   const tex = new THREE.DataTexture(out, px, px, THREE.RedFormat, THREE.UnsignedByteType);

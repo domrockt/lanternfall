@@ -64,36 +64,41 @@ const chunkKeyOf = (c: BudgetCandidate) => `${Math.floor(c.inst.x / CHUNK_M)},${
  *  Beleg: ~/games/.evidence/m11-worldgen-props-placeprops-marge/
  *  golden-rebaseline-marge.json (Vorher 313, Nachher 306). */
 const GOLDEN_NONPILZ_VORHER = {
-  skipped: 306,
+  // Re-Pin (K2 m11-look-lichtung-komposition-r2, 2026-12-02): die Kompositions-
+  // Streuung (Cluster/Randverdichtung, Lichtung/Pfad kahl) liefert 44 Kandidaten
+  // weniger (333 -> 289); `chosen` bleibt bei 27, `skipped` 306 -> 262. Neu
+  // gemessen auf dieser Basis (Golden = Ist-Stand, Zweck unveraendert:
+  // Nicht-Pilz-Auswahl darf sich durch spaetere Fixes nicht verschieben).
+  skipped: 262,
   chosen: [
     ["moor_bush", 15.262, 13.157, 1.0836761007783935, 44.320966601371765],
-    ["moor_bush", 36.902, 14.461, 0.9083613886730746, 301.87847474589944],
-    ["moor_bush", 47.262, 77.157, 1.0836761007783935, 44.320966601371765],
+    ["moor_bush", 20.909, 76.384, 1.126229832135141, 223.7311290577054],
     ["moor_bush", 77.392, 77.061, 0.8058330410392955, 241.26194206997752],
-    ["moor_stone", 19.892, 14.346, 1.3399080044589935, 99.55476234667003],
-    ["moor_stone", 45.36, 76.244, 1.3644819735316558, 294.97853077948093],
+    ["moor_bush", 85.482, 50.675, 1.2905203700764105, 130.3808904066682],
+    ["moor_stone", 13.36, 12.244, 1.3644819735316558, 294.97853077948093],
+    ["moor_stone", 21.466, 77.196, 1.2997787736356257, 228.91805819235742],
     ["moor_stone", 46.339, 37.022, 1.3622220233548432, 7.482515154406428],
     ["moor_stone", 77.916, 44.517, 1.019366272049956, 236.55854925513268],
     ["ruin_chapel_wall", 27.011, 58.791, 1.0960328464629128, 76.42395062372088],
     ["ruin_chapel_wall", 39.579, 40.599, 0.9283917614957318, 319.78310722857714],
     ["ruin_chapel_wall", 91.011, 26.791, 1.0960328464629128, 76.42395062372088],
     ["ruin_column", 26.928, 43.606, 0.9198700096225365, 129.72813586704433],
-    ["ruin_column", 38.023, 43.119, 0.9798201592871919, 252.7327296976],
+    ["ruin_column", 36.927, 14.347, 1.0417910248739644, 160.32358020544052],
     ["ruin_column", 42.149, 76.526, 1.0014838920440523, 257.98931647092104],
-    ["ruin_column", 75.669, 49.422, 0.9385003851260989, 280.1982519496232],
+    ["ruin_column", 70.353, 27.74, 1.0335209403419867, 101.41700757667422],
     ["ruin_fallen_arch", 38.244, 16.022, 1.0894373841583729, 243.96529736928642],
-    ["ruin_grave", 16.945, 80.55, 0.9264555377420037, 13.63400119007565],
     ["ruin_grave", 25.381, 43.933, 0.8824844758259133, 17.086854891385883],
     ["ruin_grave", 37.584, 13.292, 1.0410527744330464, 7.081028720131144],
+    ["ruin_grave", 45.122, 76.209, 1.0384241558844223, 4.223242972511798],
     ["ruin_grave", 76.553, 76.168, 0.874424685142003, 20.95402386621572],
-    ["ruin_stairs", 79.975, 26.769, 0.9625307142268866, 234.58303635008633],
+    ["ruin_stairs", 45.419, 36.08, 1.093373677879572, 333.86713061481714],
     ["ruin_statue", 71.966, 31.131, 0.9812352470820769, 276.5217888727784],
     ["ruin_wall", 17.683, 20.097, 1.0255147128365933, 54.15714246220887],
-    ["ruin_wall", 17.791, 83.193, 1.1035344766452908, 189.10705380141735],
+    ["ruin_wall", 22.121, 72.493, 0.9129316077567637, 125.44049341231585],
+    ["ruin_wall", 75.304, 74.299, 0.9513044664636254, 128.24060395359993],
     ["ruin_wall", 76.659, 51.385, 0.9935487270355224, 213.24873050674796],
-    ["ruin_wall", 81.791, 83.193, 1.1035344766452908, 189.10705380141735],
-    ["ruin_well", 19.85, 75.888, 1.039321431098506, 323.5896102525294],
-  ] as [string, number, number, number, number][],
+    ["ruin_well", 47.219, 79.137, 1.0818189810495824, 61.03856527246535],
+  ],
 };
 
 const fingerprint = (r: { chosen: BudgetCandidate[]; skipped: number }) =>
@@ -225,8 +230,11 @@ describe("m11-render3d-pilz-tris-budget: Kategorie-Kontingent (K2/K3)", () => {
     // mit-Pilz ≥ ohne-Pilz: 3≥3, 1≥1, 1≥1, 3≥0).
     const diagWith = diagPilzCounts(withPriority.chosen);
     const diagWithout = diagPilzCounts(without.chosen);
-    expect(diagWith).toBe(JSON.stringify([["0,0", 3], ["0,2", 1], ["2,0", 1], ["2,2", 3]]));
-    expect(diagWithout).toBe(JSON.stringify([["0,0", 3], ["0,2", 1], ["2,0", 1]]));
+    // Re-Pin (K2 m11-look-lichtung-komposition-r2): die Kompositions-Streuung
+    // liefert im Diagonal-Chunk "0,2" keinen fairen Pilz-Slot mehr (duenne
+    // Kandidatenlage auf Lichtung/Pfad); Vertrag bleibt: mit Kontingent >= ohne.
+    expect(diagWith).toBe(JSON.stringify([["0,0", 3], ["2,0", 1], ["2,2", 3]]));
+    expect(diagWithout).toBe(JSON.stringify([["0,0", 3], ["2,0", 1]]));
   });
 
   it("Tris-Gesamt je Chunk ≤ 5000 (hartes Chunk-Budget bleibt)", () => {

@@ -121,9 +121,13 @@ describe("worldgen Vignetten-Platzierung (Karte 7, Zielbild F7)", () => {
       // Und: Legacy hat Props nahe am Spawn (freie Mitte ist neu):
       const legacyHasNear = legacy.some((i) => Math.hypot(i.x - SPAWN.x, i.y - SPAWN.y) < VIGNETTE_FREE_M);
       expect(legacyHasNear).toBe(true);
-      // Vignetten-Default enthält zusätzlich Member:
+      // Re-Pin (K2 m11-look-lichtung-komposition-r2): der Default-Pfad traegt seit
+      // dem Kompositions-Dichtefeld WENIGER Instanzen als Legacy (Lichtung/Pfad
+      // bleiben kahl) — der fruehere Superset-Vergleich (withVig > legacy) gilt
+      // nicht mehr. Vertrag bleibt: der Default-Pfad enthaelt Vignetten-Member
+      // (i.vignette gesetzt) und die freie Mitte ist frei (Test oben).
       const withVig = placeProps(FIELD, SEED, set);
-      expect(withVig.length).toBeGreaterThan(legacy.length);
+      expect(withVig.some((i) => i.vignette !== undefined)).toBe(true);
     }
   });
 

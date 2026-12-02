@@ -8,6 +8,10 @@
 
 import type { PropSet } from "../../assets/world/prop-set";
 import { CELL_WALKABLE, CELL_WATER, CHUNK_SIZE, type ChunkTerrain } from "./terrain";
+// Lane m11-look-lichtung-komposition (K2): Cluster + Randverdichtung statt
+// gleichmäßiger Streuung — Dichtefeld aus dem Kompositions-Feld (SSOT worldgen).
+import { getComposition } from "./clearing";
+import { placementDensity } from "./placement";
 import { MAX_PROP_TRIANGLES, MAX_TREE_TRIANGLES, SHADOW_HEIGHT_M, TEXEL_DENSITY } from "../../assets/world/prop-set";
 
 /**
@@ -147,6 +151,15 @@ export function placePropsForChunk(
           const d = Math.sqrt(dx * dx + dy * dy);
           const t = Math.min(1, Math.max(0, (d - VIGNETTE_BAND_INNER_M) / (VIGNETTE_BAND_OUTER_M - VIGNETTE_BAND_INNER_M)));
           pEff = p * (VIGNETTE_SCATTER_INNER + (VIGNETTE_SCATTER_EDGE - VIGNETTE_SCATTER_INNER) * t);
+          // K2 (m11-look-lichtung-komposition): Cluster groß-mittel-klein mit
+          // Randverdichtung — Lichtung/Pfad bleiben kahl. Multipliziert den
+          // radialen Gradienten (der bleibt als Fern-Ausdünnung erhalten).
+          // NICHT für die vier Ruinen-Landmarks (K4-Befund: die Dichte löschte
+          // ruin_well/ruin_stairs/ruin_fallen_arch feldweit aus, die Präsenz-
+          // Garantie setzte sie danach an anderer Stelle neu → 5 statt 4
+          // Landmarks, Sight-Anker sprang 59 m weg). Landmarks sind Fokus-
+          // punkte, keine Vegetation — Platzierung bleibt bitgleich.
+          if (opts?.densityAt && !RUIN_LANDMARK_TYPE_IDS.includes(recipe.id)) pEff *= opts.densityAt(wx0, wy0);
         }
         if (hash3(i, j, seedT) >= pEff) continue;
         const jx = (0.3 + 0.4 * hash3(i * 2 + 1, j, seedT)) * cellSize;
@@ -312,6 +325,13 @@ export interface PlacementOptions {
   /** Spawn-/Anker-Position (Default: Feldmitte). */
   spawnX?: number;
   spawnY?: number;
+  /**
+   * Dichtefeld 0..2 je Weltposition (Lane m11-look-lichtung-komposition, K2).
+   * Default im Nicht-Legacy-Pfad: Cluster + Randverdichtung aus
+   * `src/worldgen/placement.ts` (Lichtungen/Pfade bleiben kahl). Explizit
+   * setzbar für A/B-Messungen.
+   */
+  densityAt?: (x: number, y: number) => number;
 }
 
 /**
@@ -719,6 +739,16 @@ export function placeProps(field: ChunkTerrain[], seed: number, set: PropSet, op
   const chapelI = minCX * PER_CHUNK + Math.floor(hash3(31, 17, seedVig) * (nCX * PER_CHUNK));
   const chapelJ = minCY * PER_CHUNK + Math.floor(hash3(73, 29, seedVig) * (nCY * PER_CHUNK));
 
+  // K2 (m11-look-lichtung-komposition): Default-Dichtefeld. Das Kompositions-
+  // Feld wird aus Seed + Feldkante + Anker gebaut (Memo, identisch für Moor- und
+  // Ruinen-Set) — Cluster groß-mittel-klein, Randverdichtung, kahl auf
+  // Lichtung/Pfad. `densityAt` explizit überschreibbar (A/B-Messung).
+  const composition = getComposition({
+    seed,
+    fieldM: nCX * CHUNK_SIZE,
+    anchor: { x: spawnX, z: spawnY },
+  });
+
   const internal: InternalOptions = {
     vignettes: true,
     freeRadiusM: o.freeRadiusM ?? VIGNETTE_FREE_M,
@@ -728,13 +758,30 @@ export function placeProps(field: ChunkTerrain[], seed: number, set: PropSet, op
     field,
     chapelI,
     chapelJ,
+    densityAt: o.densityAt ?? ((x, y) => placementDensity(x, y, composition)),
   };
   for (const chunk of field) out.push(...placePropsForChunk(chunk, seed, set, internal));
   // Präsenz-Garantie: kein Rezept verschwindet feldweit (Default-Pfad).
   placePresenceGuarantee(field, seed, set, out, internal);
   // Auch feldweit sortieren → Reihenfolge unabhängig von der Chunk-Feld-Reihenfolge.
   out.sort(comparePropInstances);
-  return rejectFeldrandMarge(out, field);
+  // K4b (m11-look-lichtung-komposition-r2): Landmark je Typ genau 1× feldweit.
+  // Befund: mit der dünneren Kompositions-Streuung bleibt je Chunk mehr Rest-
+  // Tri-Budget übrig, wodurch `triLoad + triangleBudget` die Statue bis zu 3×
+  // durchließ (Kontrakt der Sight-/Wisp-Pins: "je 1 Instanz"). Das ist die
+  // minimale Entkopplung; die volle Entkopplung (Landmarks in eigenem Pass
+  // außerhalb des Tri-Budgets) ist Folgekarte "Landmark-Platzierung vom Budget
+  // entkoppeln". Deterministisch: `out` ist sortiert, es bleibt die erste.
+  const seenLandmark = new Set<string>();
+  return rejectFeldrandMarge(
+    out.filter((p) => {
+      if (!RUIN_LANDMARK_TYPE_IDS.includes(p.typeId)) return true;
+      if (seenLandmark.has(p.typeId)) return false;
+      seenLandmark.add(p.typeId);
+      return true;
+    }),
+    field,
+  );
 }
 
 /**

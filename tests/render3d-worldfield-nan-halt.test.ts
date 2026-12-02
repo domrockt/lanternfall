@@ -21,6 +21,7 @@ import {
   heightNearest,
   walkableAt,
 } from "../src/render3d/worldfield";
+import { getComposition } from "../src/worldgen/clearing";
 import {
   CELL_CLIFF,
   CELL_ROCK,
@@ -32,14 +33,22 @@ import {
   type ChunkTerrain,
 } from "../src/worldgen/terrain";
 
-/** Unabhängige Referenz: Nearest-Rasterhöhe (1-m-Gitter) + Wasserlinien-Bindung. */
+/** Kompositions-Relief des LIVE-Feldes (Soll-Form K2, m11-look-lichtung-komposition:
+ *  heightNearest trägt seit dem Kompositions-Hebel die Lichtungs-/Pfad-Senke).
+ *  Gleiche Parameter wie src/render3d/worldfield.ts: Seed 1234, 128 m, Anker Mitte.
+ *  Nur für die Live-FIELD-Referenz — Fremd-Seed-Raster (generateChunks) haben
+ *  keine Komposition. */
+const RELIEF = getComposition({ seed: 1234, fieldM: FIELD_M, anchor: { x: FIELD_M / 2, z: FIELD_M / 2 } });
+
+/** Unabhängige Referenz: Nearest-Rasterhöhe (1-m-Gitter) − Relief + Wasserlinien-Bindung. */
 function refHeight(chunks: ChunkTerrain[], x: number, z: number): number {
   const cx = Math.min(FIELD_CHUNKS - 1, Math.max(0, Math.floor(x / CHUNK_SIZE)));
   const cy = Math.min(FIELD_CHUNKS - 1, Math.max(0, Math.floor(z / CHUNK_SIZE)));
   const c = chunks[cy * FIELD_CHUNKS + cx];
   const gx = Math.min(GRID - 1, Math.max(0, Math.round(x) - c.cx * CHUNK_SIZE));
   const gy = Math.min(GRID - 1, Math.max(0, Math.round(z) - c.cy * CHUNK_SIZE));
-  const raw = c.heights[gy * GRID + gx];
+  const rel = chunks === FIELD ? RELIEF.relief(Math.round(x), Math.round(z)) : 0;
+  const raw = c.heights[gy * GRID + gx] - rel;
   return raw < WATER_PLANE_Y ? WATER_PLANE_Y : raw;
 }
 
@@ -131,7 +140,9 @@ describe("worldfield-nan-halt: gültige Samples bleiben bitgleich (Pins)", () =>
       for (let x = 0; x < FIELD_M; x++) {
         const h = heightNearest(x, z);
         const ref = refHeight(FIELD, x, z);
-        if (h !== ref) throw new Error(`bitgleich verletzt bei (${x}, ${z}): ${h} !== ${ref}`);
+        // Toleranz 1e-6 (K2 m11-look-lichtung-komposition-r2): das Relief kommt aus
+        // dem Float32-Cache in worldfield.ts, die Referenz rechnet Float64.
+        if (Math.abs(h - ref) > 1e-6) throw new Error(`Raster-Referenz verletzt bei (${x}, ${z}): ${h} !== ${ref}`);
         if (ref === WATER_PLANE_Y) water++;
         else land++;
       }
