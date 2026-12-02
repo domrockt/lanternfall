@@ -35,7 +35,11 @@ nicht neu erfinden. Kein Re-Bake ohne konkreten AD-Defekt mit Datei:Zeile.
 - **Render-Pfad-Hinweis (wichtig für jedes AD-Urteil):** im **Default**-Pfad rendert
   moor_queen als Billboard aus diesem Atlas. Der GLB-Prop-Pfad (`MoorQueenPropLayer`) ist
   nur über `?propProbe=moor-queen` (`src/render3d/main.ts:2585`) erreichbar und hat keine
-  Spiel-Aufrufstelle. Das gezeigte Live-Bild ist also der Atlas, nicht der GLB.
+  Spiel-Aufrufstelle. Belegt über `performance.getEntriesByType("resource")` im Lauf:
+  geladen werden `…/v2/bosses/moor_queen/boss.json`, **`…/atlas.png`**, `…/atlas_normal.png`
+  — kein `bridge.json`, kein `moor-queen/model.glb`. Das gezeigte Live-Bild ist also der
+  ausgelieferte v25-Atlas; die blau-graue Anmutung im Spiel kommt aus dem Mondlicht der
+  Szene (grüne Moos-Albedo unter blauem Nachtlicht), nicht aus einem anderen Asset.
 
 ## K1 — Rebase/Vertrag (Karte #37065)
 
