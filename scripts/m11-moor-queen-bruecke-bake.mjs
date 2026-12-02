@@ -40,9 +40,16 @@ const FRAMES = 8;
 const HEIGHT_M = 2.5; // WORLD_HEIGHT_M.moor_queen
 const HOP_AMP = (RECIPE.hop_amp ?? 0.1) * HEIGHT_M; // 0,25 m
 const SQUASH = RECIPE.squash ?? 0.12;
-/** Füllgrad wie bone_lord/hollow_king: Inhalt ~0,84 der Zelle (gemessen: bone_lord
- *  Medianhöhe 111 px, moor_queen-GLB-Bake 107 px bei 128 px Zelle). */
-const FIT_FRACTION = 0.84;
+/** Füllgrad wie bone_lord/hollow_king: Inhalt ~0,90 der Zelle (gemessen: bone_lord
+ *  Medianhöhe 111 px bei 128 px Zelle; 0,84 ergab nur 95 px, weil Hop/Squash die
+ *  Figur zusätzlich staucht). */
+const FIT_FRACTION = 0.9;
+/** Belichtungs-Gain vor dem Paletten-Snap. Der Boss-Shader rechnet
+ *  pow(c.rgb, 2.2) * light (0,25-0,8) und gibt ohne Gamma-Encode aus — dunkles
+ *  Moos stirbt dort. Die PASS-Bosse liegen als helle Palette-Farben im Sheet
+ *  (bone_lord: bone/boneLight/hotRed); ohne Lift rendert die Moorkönigin fast
+ *  schwarz (Beleg before-lift in der Lane-Doku). */
+const EXPOSURE = 1.85;
 
 const log = (m) => console.log(`[moor-queen-bake] ${m}`);
 
@@ -92,7 +99,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const CELL = ${CELL}, DIRS = ${DIRS}, FRAMES = ${FRAMES}, H = ${HEIGHT_M};
-const HOP = ${HOP_AMP}, SQUASH = ${SQUASH}, FIT = ${FIT_FRACTION};
+const HOP = ${HOP_AMP}, SQUASH = ${SQUASH}, FIT = ${FIT_FRACTION}, EXPOSURE = ${EXPOSURE};
 // Palette (src/palette.ts, 32 Farben) — gleiche Snap-Stufe wie postprocessBoss.
 const PAL = [
  [0x06,0x07,0x0c],[0x0a,0x0e,0x16],[0x10,0x17,0x24],[0x17,0x20,0x2e],
@@ -106,11 +113,22 @@ const PAL = [
 ];
 // Glut/Augen-Familie für die Emissive-Maske (PAL 18..22).
 const GLOW = new Set([18,19,20,21,22]);
+// Für die Moorkönigin erlaubte Palette-Familien: Nacht/Ink (0-3,6,7), Glut/Gold
+// (14-22), Blut (23,25), Moos (28-31). Knochen-/Dunst-Töne (8-13), Stahl (4,5)
+// und fleshWarm (27) sind AUS — sie erzeugten nach dem Belichtungs-Lift weiße
+// und rote Sprenkel auf Körper und Moos-Sockel (Bake 1, siehe Lane-Doku).
+const ALLOWED = new Set([0,1,2,3,6,7,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31]);
+// Untere Zellhälfte: nur Moos + Nacht/Ink. Die Moos-Sockel-Textur der GLB hat
+// braune Sprenkel, die sonst als Glut-Familie durchschlagen (Bake 1/2: rote
+// Konfetti-Punkte auf dem Sockel = AD-Killer "no speckles").
+const ALLOWED_LOWER = new Set([0,1,2,3,6,7,28,29,30,31]);
 
-function snapToPalette(r,g,b){
+function snapToPalette(r,g,b,lowerHalf){
   // gewichtete Distanz (Grün stärker, Blau schwächer) — hält Moos im Moos-Zweig
-  let best=0, bd=1e18;
+  const set = lowerHalf ? ALLOWED_LOWER : ALLOWED;
+  let best=30, bd=1e18;
   for(let i=0;i<PAL.length;i++){
+    if(!set.has(i)) continue;
     const dr=r-PAL[i][0], dg=g-PAL[i][1], db=b-PAL[i][2];
     const d=dr*dr*1.0+dg*dg*1.6+db*db*0.55;
     if(d<bd){bd=d;best=i;}
@@ -201,7 +219,8 @@ window.__bake = async (glbUrl) => {
   for(let i=0;i<A.length;i+=4){
     const a=A[i+3]>127;
     if(!a){ A[i]=0;A[i+1]=0;A[i+2]=0;A[i+3]=0; E[i+3]=0; continue; }
-    const pi=snapToPalette(A[i],A[i+1],A[i+2]);
+    const py=Math.floor((i/4)/albedo.width)%CELL;
+    const pi=snapToPalette(Math.min(255,A[i]*EXPOSURE),Math.min(255,A[i+1]*EXPOSURE),Math.min(255,A[i+2]*EXPOSURE), py>=CELL*0.5);
     const p=PAL[pi];
     A[i]=p[0];A[i+1]=p[1];A[i+2]=p[2];A[i+3]=255;
     if(GLOW.has(pi)){ E[i]=p[0];E[i+1]=p[1];E[i+2]=p[2];E[i+3]=255; }
