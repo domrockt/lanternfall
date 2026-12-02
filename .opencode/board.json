@@ -55866,17 +55866,22 @@
       "id": 34688,
       "title": "@engine-dev m11-look-gras-cluster Folge: Gras-Ebene von der ink-Kontur ausnehmen (post.ts)",
       "description": "AD-Befund (Runde 4, PASS 4/5 nur mit dieser Folge): die 1-px-ink-Kontur des Depth-Passes umfaehrt jeden Gras-Halm (1 231 / 777 / 889 Pixel Palette-0 im 2-px-Umfeld von Gras, Lookdev-Referenz 132; Beleg ~/games/.evidence/m11-look-gras-cluster/lookgras-ad10-p0.png, 6-9x-Crop). Bei 14-30 px Buescheln liest das als 'Aufkleber mit Umriss'. Abnahme: Alpha-Test-Quads der Gras-Ebene (src/render3d/grass.ts, mesh.name 'grass-mesh') aus der Kontur-Maske nehmen (eigene Objekt-ID/Depth-Maske) oder Kanten erst ab Tiefendifferenz > 1 px ziehen; AD-Crop zeigt 14-30-px-Bueschel ohne schwarze Schnitte; ink-Pixel im 2-px-Umfeld <= 200; Draw-Calls +0 (post-Pass); 0 JS-Fehler. Datei post.ts ist fremd -> Claim/Disponent.",
-      "column": "backlog",
+      "column": "doing",
       "assignee": "engine-dev",
       "notes": [
         {
           "at": "2026-12-02T05:40:18Z",
           "by": "build",
           "text": "Lane m11-render3d-gras-ink-maske angenommen (K0 Baseline zuerst, Probe-Skript einmalig)."
+        },
+        {
+          "at": "2026-12-02T05:58:06Z",
+          "by": "build",
+          "text": "backlog → doing: K0 gemessen (Default ink_px_grass2px=0, lut=1 420-2138) - ink ist LUT-Artefakt, Default-LUT aus seit 066f9ea8d; AD laeuft."
         }
       ],
       "created": "2026-12-01T23:32:54Z",
-      "updated": "2026-12-02T05:40:18Z"
+      "updated": "2026-12-02T05:58:06Z"
     },
     {
       "id": 34689,

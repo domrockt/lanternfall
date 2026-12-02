@@ -111,7 +111,19 @@ Busch mit dunklem Fuß-Gradienten.
   Gate ≤ 200 erfüllt, **ohne** Produktänderung nachweisbar (Ursache + Schalter-A/B oben).
 - Kontaktbogen 6×-Crop: 14–30-px-Büschel im Default ohne schwarze Schnitte; das Gras
   liest weiter als Gras (kein flächiger Blob). Beleg siehe Sicht-Beleg A/B.
-- art-director-Note: siehe unten (Nachtrag).
+- art-director-Note: **PASS, 4/5** (Kriterium „kein ink-Umriss / Gras bleibt Gras";
+  Zitat + Abzug unten in K3). Belege: 6×-A/B `ab-kontur-6x.png`, Vollframes.
+
+**Harte Gates (ohne Produktänderung, auf dem Commit-Stand dieser Lane):**
+
+| Gate | Ergebnis |
+|---|---|
+| `npx tsc --noEmit` | rc=0 |
+| `npm run build` | rc=0 (`lf-3d-entry-build` 17 Prop-GLBs kopiert) |
+| `npm test` | **6422 passed, 1 skipped** (593 Dateien), 0 neue Fails |
+| 0 JS-Fehler | 0 in allen 12 Probe-Läufen |
+| Draw-Calls | 33–37 (K0-Stand; kein Post-Pass hinzugefügt → +0) |
+| fpsMin | nicht gemessen (keine Echtzeit-/Frame-Änderung; Karte ohne Produktcode) |
 
 ## Probe-Grenzen (ehrlich)
 
@@ -132,6 +144,39 @@ Die Probe brauchte vor dem ersten erfolgreichen Lauf vier **mechanische** Korrek
 2-Edit-Regel eingefroren (`chmod a-w`). **Kein Metric-/Definitions-Edit nach dem ersten
 Lauf**; die Zahlen oben stammen aus dem eingefrorenen Skript (`k0-vor`) bzw. einer
 1-Zeilen-URL-Kopie ohne Metrikänderung (`k0-lut1`).
+
+## K3 — Abschluss
+
+**Hebel (Datei:Zeile):** Die ink-Kontur ist der LUT-Term im Composite
+`src/render3d/post.ts:1386-1389` (`if (uLutOn > 0.5) { dithered = color + bayer4; color = lutSnap(dithered); }`)
+→ `src/render3d/paletteLut.ts` (`lutSnap`, OKLab-Nearest). Kein Objekt-/Depth-Kontur-Pass
+vorhanden. Der verbleibende dunkle Saum ist die Fuß-Rampe
+`src/render3d/grass.ts:775` (`GRASS_FOOT_DARK` / `GRASS_FOOT_BAND`, Z. 101/105).
+
+**Vorher/Nachher (`ink_px_grass2px`, gleiche Probe/Seeds/Viewports):**
+
+| Stand | 1280 p0/p1/p2 | 640 p0/p1/p2 | Gate ≤ 200 |
+|---|---|---|---|
+| AD-Beleg 01.12. (`?lut=1`, damaliger Default) | 1 231 / 777 / 889 | — | FAIL |
+| K0 heute, `?lut=1` (Opt-in) | 2 138 / 2 123 / 1 522 | 503 / 594 / 420 | FAIL (nur LUT-Pfad) |
+| **K0/K2 heute, Default (`lut=0`, ausgeliefert)** | **0 / 0 / 0** | **0 / 0 / 0** | **PASS** |
+
+**art-director-Urteil (K2):** **PASS, Note 4/5** für „kein ink-Umriss / Gras bleibt Gras"
+(nicht Szenen-Gesamtnote). Zitat: „Ein durchlaufender schwarzer Rand ist an keinem
+Büschel zu sehen: die Kante ist grün→Boden, nicht grün→Schwarz." … „Links im
+`?lut=1`-Bild … harter, 1 px breiter Palette-0-Saum … genau den ‚Aufkleber'-Eindruck.
+Rechts (Default) fehlt dieser Saum vollständig." Abzug auf 4: boxige Billboard-Flanken /
+einfarbiger Körper im 8–10×-Zoom — **nicht der ink-Saum**, Form/Detail (Karte #36078
+bzw. #35155 in `grass.ts`). Belege: `ab-kontur-6x.png` (6×-A/B) + 6 Vollframes.
+
+**Fazit:** Karte #34688 ist mit ihrem Abnahmekriterium (`ink_px_grass2px ≤ 200` im
+Default, 14–30-px-Büschel ohne schwarze Schnitte, AD ≥ 4) **erfüllt**; ein
+Produktcode-Eingriff in `post.ts` war nicht nötig und wäre im Default wirkungslos
+gewesen. Der Resthebel (Fuß-Monotonie/Flanken) liegt in der fremd geclaimten
+`grass.ts` und ist dort bereits als #36078/#35155 gebucht.
+
+**Test-/Build-Status:** `npx tsc --noEmit` rc=0 · `npm run build` rc=0 ·
+`npm test` 6422 passed / 1 skipped (593 Dateien) · 0 JS-Fehler in 12 Probe-Läufen.
 
 ## Offene Punkte / Folgebedarf
 
