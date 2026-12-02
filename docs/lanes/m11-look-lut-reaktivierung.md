@@ -158,3 +158,62 @@ Der APK-Default ist v1 (Phaser); der Paletten-LUT liegt hinter `?r=three` und da
 hinter der v2-Umschaltung. Für diese Lane gilt der Briefing-Satz:
 **„nicht anwendbar, Gate-Entscheidung M11"** — der Hebel ist im ausgelieferten
 Phaser-Pfad nicht erreichbar, ein Geräte-Screenshot des APK würde den LUT-Stand nicht zeigen.
+
+---
+
+## K2 — AD-Urteil (art-director, `scene-review-vs-target`, Vorbild Lookdev Stufe 3)
+
+**Note: 3/5 — FAIL.** Der AD hat den Kontaktbogen, beide 1280×720-Vollbilder und
+die Seeds 90211/90212 angesehen und gegen `~/games/.lookdev/shots/lookdev-stage3.png`
+gehalten (nicht gegen das KI-Zielbild).
+
+| Kriterium | Note | Beleg des AD |
+|---|---|---|
+| Größe/Komposition | 4 | Held ≈ 60 px ≈ 8,3 % der Bildhöhe; `focal_ratio` 1,20–1,21 = Vorbild 1,21 |
+| Licht | 3 | Laternenpool vorhanden, aber überhell: heller Rost `#7a331a` 14.004 px (1,5 %) vs. Vorbild 4.552 px (0,5 %) = ×3,1; dunkle Stufe `#2b1410` 12.189 px (1,3 %) vs. 69.388 px (7,5 %) = ÷5,7 |
+| Farbe/Palette | 3 | `palette_pct` 100 = Vorbild 100 (Pluspunkt, `?lut=0` = 0). Aber Verteilung kippt: `#3d5a38` marsh 4,8 % vs. 0,19 % (×26), `#22382a` mossDark 6,1 % vs. 16,9 % (÷2,8) |
+| Stimmung | 3 | Nacht bleibt (luma 34,2 vs. 32,5; warm 6,4 vs. 7,7), Boden liest grüne Fläche statt dunkles Moor; `flat_run_pct` 14,2–14,8 vs. 3,2 |
+| **Detail/Rauschen/Kontur** | **2** | 542 flache 8×8-Blöcke (15,1 %) vs. Vorbild 117 (3,2 %): Pool zerfällt in konzentrische Platten mit rohen Treppenrändern; 1-px-Konfetti **im** Pool (Zeilenscan y=380/420: 22/27 % grüne Pixel vs. 2/3 % im Vorbild; im Hero-Kasten 3.351 px `#3d5a38` zwischen 8.957 px `#7a331a`) |
+| Lesbarkeit/Rot | 3 | Held und Requisiten klar, Vordergrund/Hintergrund über Vignette getrennt, Pool-Hue bleibt rostrot; Gegner im Abnahmeframe nicht eindeutig ansprechbar (in beiden A/B-Frames, also nicht LUT-bedingt) |
+| Animation | n/a | Einzelframe, A/B derselbe Frame (900 Frames/15 s, Seed 90210); 37/37 Draw-Calls, 0 JS-Fehler |
+
+**AD zur Streitfrage „roter Teppich":** Er kippt nicht über die Flächengröße, sondern
+über Helligkeit/Flachheit — die helle Roststufe ist ×3 überrepräsentiert, die dunkle
+Maroon-Stufe ÷5,7 unterrepräsentiert, der Pool ist zu 15 % flache Platte und mit
+grünem 1-px-Konfetti durchsetzt. Vorbild III hat Rost, aber als dunkel-maroon
+gesprenkelte Fläche, nicht als helle glatte Orange-Scheibe.
+Kein 4×4-Gitter (Dither 0,01) — der sichtbare Defekt ist Einzelpixel-Rauschen.
+
+### Entscheidung (Briefing K2, FAIL-Zweig)
+
+**Default bleibt `?lut=0`.** `resolveLutEnabled` bleibt unverändert (verlangt `lut=1`);
+LUT, Palette, `post.ts` und Basis-Helligkeit werden in dieser Lane nicht angefasst.
+Der LUT-Bau selbst ist nicht der Fehler — die drei Gates `palette_pct`, `luma`, `warm`
+sind grün, `flat_run` liegt mit 14,2–14,8 knapp unter der 15-%-Grenze, die Note fällt
+über Pool-Fläche (15,1 % flach), fehlende Maroon-Stufe und das grüne Konfetti im Pool.
+
+### Hebelliste für den Lead (Datei:Zeile, belegt)
+
+1. **Dither/Grain snappt im Warm-Pool auf Grün** — `src/render3d/post.ts:1310`
+   (`hash12` → `uGrain`) und `:1322-1324` (`bayer4` + `lutSnap`): Dither nur zwischen
+   benachbarten Warm-Tönen zulassen, Grain im Pool dämpfen. Claim: Palette-/post-Lane.
+   Erwartung: das 1-px-Konfetti (22/27 % grüne Pixel im Pool) verschwindet.
+2. **Lichtpool-Quelle zu glatt** — `src/render3d/materials.ts:85` (`lanternBandTerm`)
+   mit `TOON_BAND_THRESHOLDS` (`:56`): 32-Texel-Mottling, damit die Quantisierung
+   organische Flecken statt konzentrischer Platten erzeugt. Claim: `env-artist`.
+3. **Gras zu hell** — `src/render3d/grass.ts:199-200` (Rampe `marsh`/`marshLight`):
+   Quellhelligkeit runter; `#3d5a38` ist mit 4,8 % ×26 über dem Vorbild (0,19 %).
+   Claim: Gras-Lane (`m11-render3d-gras-optik-tonwert`-Familie).
+4. **Fehlende dunkle Torf-/Maroon-Palettenfarbe** — `src/palette.ts:36-45`: zwischen
+   `emberDark` (`0x4d2214`, Index 15) und `bloodNight` (`0x3d1220`, Index 23) gibt es
+   keinen dunklen Welt-Ton; ohne ihn hält der Pool die Maroon-Stufe nicht. Claim: Palette-Lane.
+5. **Gegner im Abnahmeframe nicht ansprechbar** — unabhängig vom LUT (beide A/B-Bilder),
+   gehört in eine Scene-/Spawn-Karte, nicht in diese Lane.
+6. **Veralteter Kommentar** — `src/render3d/post.ts:1375` sagt „Default an, ?lut=0 = A/B",
+   der Code defaultet aus. Keine Optik-Wirkung; beim nächsten `post.ts`-Job richtigstellen
+   (in dieser Lane ist `post.ts` tabu).
+
+**Empfehlung an den Lead:** LUT-Flip erst nach Hebel 1 (Pool-Mottling/Dither im Pool)
+und Hebel 3 (dunkle Palette-Stufe) neu bewerten. Die A/B-Messung dieser Lane
+(`~/games/.evidence/m11-look-lut-reaktivierung/`, 37/37 Draw-Calls, derselbe Frame)
+ist die Baseline dafür; es ist **keine** neuer LUT-Bau nötig.
