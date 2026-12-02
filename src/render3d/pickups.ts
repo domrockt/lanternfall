@@ -305,9 +305,14 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
       for (let x = a; x <= b; x++) {
         let c: number = body;
         // 3 Toon-Stufen (Licht / Grund / Schatten) + warme Mittelstufe unten.
-        if ((y === 8 && x >= 4 && x <= 8) || (y === 9 && x >= 4 && x <= 7) || (y === 10 && x >= 5 && x <= 8)) c = mid;
-        if (x >= 10 || (y >= 8 && x >= 9) || y >= 12) c = dark;
-        if ((y <= 2 && x <= 2) || (y === 0 && x >= 7 && x <= 9)) c = hot;
+        // Schattenkante folgt der SILHOUETTE (rowEnd-1), nicht einer geraden
+        // Senkrechten (AD-R1: 3-Texel-Platte wirkte wie ein Fremdkörper).
+        const rowEnd = Math.max(...shape[y].map((sp) => sp[1]));
+        const rowStart = Math.min(...shape[y].map((sp) => sp[0]));
+        if ((y === 8 || y === 9) && x >= 4 && x <= 7) c = mid;
+        if (y === 10 && x >= 5 && x <= 6) c = mid;
+        if (x >= rowEnd - 1 || y >= 12) c = dark;
+        if (y <= 2 && x <= rowStart + 2) c = hot;
         P(X0 + x, top + y, c);
         filled.add(`${X0 + x},${top + y}`);
         bodyPx.add(`${X0 + x},${top + y}`);
@@ -317,12 +322,11 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
       }
     }
   }
-  // Laternen-Fenster (2×2 glow im Zentrum) + Rim-Glints nur auf dem Körper.
-  P(X0 + 5, top + 5, glow);
-  P(X0 + 6, top + 5, glow);
-  P(X0 + 5, top + 6, glow);
-  P(X0 + 6, top + 6, glow);
-  P(X0 + 2, top + 1, white); // einziger Rim-Glint (Licht oben links)
+  // Innen-Highlight: 2-px-Diagonalstrich auf dem linken Lappen (AD-R1: der
+  // 2×2-Creme-Block las als Loch/Button) + 1 Rim-Glint (Licht oben links).
+  P(X0 + 3, top + 3, glow);
+  P(X0 + 2, top + 4, glow);
+  P(X0 + 2, top + 1, white);
   // Laternenflamme: 2 Texel flameBright IM Kerbengrund (y1) — sitzt zwischen
   // den Lappen statt als Leiste darüber (AD-Befund 1).
   P(X0 + 5, top + 1, flame);
@@ -344,7 +348,11 @@ function drawHeart(ctx: CanvasRenderingContext2D, ox: number): void {
   }
   for (const key of halo) {
     const [x, y] = key.split(",").map(Number);
-    P(x, y, glow);
+    // Rim gerichtet (AD-R1): Schattenseite unten rechts zwei Palettenschritte
+    // tiefer (Flamme statt Creme) — der Ring ist sonst rundum gleich hell und
+    // die Lichtrichtung geht an der Kontur verloren.
+    const shadeSide = y >= top + 9 && y <= top + 12 && x >= X0 + 7;
+    P(x, y, shadeSide ? C.flame : glow);
   }
 }
 

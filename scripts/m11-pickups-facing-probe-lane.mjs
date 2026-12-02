@@ -513,7 +513,7 @@ if (m && m.gem && m.heart) {
   const abnahme = join(REPO, "shots/abnahme");
   mkdirSync(abnahme, { recursive: true });
   if (MODE === "after") {
-    writeFileSync(join(abnahme, "m11-pickups-facing-after.json"), JSON.stringify(result, null, 2));
+    writeFileSync(join(abnahme, "m11-pickups-herz-facing-after.json"), JSON.stringify(result, null, 2));
     if (result.pass && result.contactSheet) {
       for (const f of Object.values(result.shots)) {
         copyFileSync(join(OUT, f), join(abnahme, f.replace(`pickups-after-`, "m11-pickups-herz-facing-")));

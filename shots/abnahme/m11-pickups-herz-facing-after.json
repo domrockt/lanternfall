@@ -1,0 +1,171 @@
+{
+  "script": "scripts/m11-pickups-facing-probe.mjs",
+  "mode": "after",
+  "at": "2026-12-02T00:02:27.994Z",
+  "scenario": "Kamera-Facing: Instanz-Quaternion = Kamera-Quaternion (render() mit Kamera-Arg) + onBeforeRender-Fallback ohne Arg",
+  "gatesFixed": {
+    "G1": "Renderer gueltig (kein SwiftShader/llvmpipe/software)",
+    "G2": "0 JS-Fehler",
+    "G3": "mesh.count == erwartete Instanzen (gem 1, heart 1, elite 3, fallback 1)",
+    "G4": "Frontal sichtbar: gem/heart >= 60 px",
+    "G5": "before: Seitenhoehe(90) < 50 % Frontalhoehe (Gem UND Herz), Ist 0 px",
+    "G6": "after: Seitenhoehe(90) >= 80 % Frontalhoehe (Gem, Herz, Elite, Fallback), Gem/Herz > 0 px",
+    "G7": "after: |Hoehe 0/45 - before| <= 1 px (Gem UND Herz)",
+    "G8": "after: Draw-Calls +0 UND Texturen +0 gegen before",
+    "G9": "after: p95-Frame-Zeit <= before + 0.05 ms",
+    "G10": "after: Verhaltens-Fingerprint == before"
+  },
+  "shots": {
+    "gem0": "pickups-after-gem-0.png",
+    "gem45": "pickups-after-gem-45.png",
+    "gem90": "pickups-after-gem-90.png",
+    "heart0": "pickups-after-heart-0.png",
+    "heart45": "pickups-after-heart-45.png",
+    "heart90": "pickups-after-heart-90.png"
+  },
+  "contactSheet": "pickups-after-kontaktbogen.png",
+  "rendererString": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "rendererValid": true,
+  "errors": [],
+  "metrics": {
+    "gem": {
+      "frontal": {
+        "heightPx": 31,
+        "widthPx": 32,
+        "pixels": 488,
+        "meshCount": 1,
+        "calls": 1
+      },
+      "deg45": {
+        "heightPx": 31,
+        "widthPx": 32,
+        "pixels": 488,
+        "meshCount": 1,
+        "calls": 1
+      },
+      "side": {
+        "heightPx": 31,
+        "widthPx": 32,
+        "pixels": 488,
+        "meshCount": 1,
+        "calls": 1
+      }
+    },
+    "heart": {
+      "frontal": {
+        "heightPx": 75,
+        "widthPx": 65,
+        "pixels": 3510,
+        "meshCount": 1,
+        "calls": 1
+      },
+      "deg45": {
+        "heightPx": 75,
+        "widthPx": 65,
+        "pixels": 3510,
+        "meshCount": 1,
+        "calls": 1
+      },
+      "side": {
+        "heightPx": 75,
+        "widthPx": 65,
+        "pixels": 3518,
+        "meshCount": 1,
+        "calls": 1
+      }
+    },
+    "elite": {
+      "frontal": {
+        "heightPx": 104,
+        "widthPx": 99,
+        "pixels": 4404,
+        "meshCount": 3,
+        "calls": 1
+      },
+      "deg45": {
+        "heightPx": 104,
+        "widthPx": 99,
+        "pixels": 4404,
+        "meshCount": 3,
+        "calls": 1
+      },
+      "side": {
+        "heightPx": 104,
+        "widthPx": 99,
+        "pixels": 4399,
+        "meshCount": 3,
+        "calls": 1
+      }
+    },
+    "fallback": {
+      "side": {
+        "heightPx": 31,
+        "widthPx": 32,
+        "pixels": 488,
+        "meshCount": 1,
+        "calls": 1
+      }
+    },
+    "frame": {
+      "p50": 0,
+      "p95": 0.10000000149011612,
+      "calls": 1,
+      "textures": 1,
+      "instances": 14
+    },
+    "fingerprint": "{\"gems\":[[\"small\",2,65.2228,56.9211,0.023,0.0173,2,true],[\"small\",2,85.6006,69.3716,-0.0451,-0.0494,2,true],[\"large\",18,116.1101,40.0676,0.0772,0.0013,2,true],[\"large\",18,115.0698,44.1559,0.0577,0.0781,2,true],[\"large\",18,109.1081,39.2633,-0.0543,-0.0138,2,true],[\"small\",2,137.7003,58.5997,0.0319,0.0488,2,true],[\"small\",2,162.4164,73.142,0.0454,0.0214,2,true],[\"medium\",6,184.8097,34.418,0.0152,-0.1048,2,true],[\"medium\",6,213.6174,56.6331,0.1055,0.0119,2,true]],\"hearts\":[[120,120,2],[180,180,2]],\"collected\":0}"
+  },
+  "gates": {
+    "G1_renderer": {
+      "pass": true,
+      "value": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+    },
+    "G2_errors": {
+      "pass": true,
+      "value": []
+    },
+    "G3_instances": {
+      "pass": true,
+      "value": "gem=1 heart=1 elite=3 fallback=1"
+    },
+    "G4_frontalVisible": {
+      "pass": false,
+      "value": "gem=31px heart=75px (Tor >= 60 px)"
+    },
+    "G6_sideRatio": {
+      "pass": true,
+      "value": "gem=100.0% heart=100.0% elite=100.0% fallback=31px (Tor >= 80%, Gem/Herz > 0 px)"
+    },
+    "G7_angleFidelity": {
+      "pass": true,
+      "value": "gem dH(0)=0px dH(45)=0px heart dH(0)=0px dH(45)=0px (Tor <= 1 px)"
+    },
+    "G8_cost": {
+      "pass": true,
+      "value": "calls 1->1, textures 1->1 (Tor +0/+0)"
+    },
+    "G9_frameTime": {
+      "pass": true,
+      "value": "p95 0.10000000149011612->0.10000000149011612 ms (d=0) (Tor <= +0.05 ms)"
+    },
+    "G10_behavior": {
+      "pass": true,
+      "value": "Fingerprint identisch"
+    }
+  },
+  "pass": false,
+  "comparison": {
+    "gem_dH_0": 0,
+    "gem_dH_45": 0,
+    "heart_dH_0": 0,
+    "heart_dH_45": 0,
+    "callsBefore": 1,
+    "callsAfter": 1,
+    "texturesBefore": 1,
+    "texturesAfter": 1,
+    "p95Before": 0.10000000149011612,
+    "p95After": 0.10000000149011612,
+    "p95Delta": 0,
+    "fingerprintEqual": true
+  }
+}

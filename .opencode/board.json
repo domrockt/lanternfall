@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 34614,
+  "next": 34619,
   "cards": [
     {
       "id": 1,
@@ -55478,6 +55478,62 @@
       ],
       "created": "2026-12-01T22:45:17Z",
       "updated": "2026-12-01T22:45:17Z"
+    },
+    {
+      "id": 34614,
+      "title": "m11-render3d-pickups-herz-optik K0 VERIFY-FIRST: Ist-Probe (facing) + Cell-Zeilenprofil, Gates fixieren",
+      "description": "Abnahme: `node scripts/m11-pickups-facing-probe.mjs after` (Baseline) + eigene `scripts/m11-pickups-herz-probe.mjs` (Pixelprofil Herz-Cell: Breite je Zeile, Deckel-/Bodenringhoehe, Halo-Abstand, Koerperbreite) laufen, JSON+PNG nach ~/games/.evidence/m11-render3d-pickups-herz-optik/, Ist-Werte (Zahl+Einheit+Datei:Zeile) in docs/lanes/. Keine Produktionsdatei patchen. Zeitbox 20 min.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T23:28:44Z",
+      "updated": "2026-12-01T23:28:44Z"
+    },
+    {
+      "id": 34615,
+      "title": "m11-render3d-pickups-herz-optik K1 Herz-Koerper umzeichnen (Lappen/Kerbe/Spitze)",
+      "description": "drawHeart: lesbare Herz-Silhouette (G1) mit 3 Toon-Stufen; Deckel flameBright <=2 Texel und nicht volle Breite (G2); Bodenring <=1 Texel, coneDown-Spitze bleibt Spitze (G3); Koerper ~12 Texel breit (G4); Zellgeometrie 16-Texel-Fenster/ox=96/Atlas-Cell 3 unveraendert. Abnahme: tsc rc=0, Herz-Probe zeigt G1-G4.",
+      "column": "doing",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-01T23:44:37Z",
+          "by": "build",
+          "text": "todo → doing: Start: drawHeart neu (12x14 Koerper, Kerbe 2 Texel, Spitze, 4 Toon-Toene), Deckel = 1-Zeilen-Flamme in der Kerbe."
+        }
+      ],
+      "created": "2026-12-01T23:28:44Z",
+      "updated": "2026-12-01T23:44:37Z"
+    },
+    {
+      "id": 34616,
+      "title": "m11-render3d-pickups-herz-optik K2 Halo anliegend 1 px um die echte Silhouette",
+      "description": "G5: 0 freistehende Halo-Bloecke, Pixel-Abstand Halo->Koerper <=1 px (per Flood/Distanz im Probe-JSON); Rim-Glints lanternWhite nur auf dem Koerper. Abnahme: Herz-Probe `haloDetachedBlocks==0`, tsc rc=0.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T23:28:44Z",
+      "updated": "2026-12-01T23:28:44Z"
+    },
+    {
+      "id": 34617,
+      "title": "m11-render3d-pickups-herz-optik K3 Messung + AD-Abnahme (3 Azimut-Crops, G8 >=3.5/5)",
+      "description": "Facing-Probe after gegen Baseline (G6: Gem 0/45 0 px Diff, Herz 90 >0 +-1 px), Herz-Probe G1-G5 im JSON, 3 Azimut-Crops + Kontaktbogen nach shots/abnahme/m11-pickups-herz-*.png, art-director-Urteil einholen, Vorher/Nachher-Tabelle in die Doku.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T23:28:44Z",
+      "updated": "2026-12-01T23:28:44Z"
+    },
+    {
+      "id": 34618,
+      "title": "m11-render3d-pickups-herz-optik K4 Tests (Gates mechanisch) + Doku + .lane-done",
+      "description": "tests/m11-pickups-herz-optik.test.ts pinnt Deckel-/Bodenringhoehe, Halo-Abstand, Koerperbreite, Zell-Geometrie 16 Texel, Draw-Call-Farbrollen; npm test gruen, npm run build rc=0; Doku docs/lanes/m11-render3d-pickups-herz-optik.md + .lane-done mit Zahlen.",
+      "column": "todo",
+      "assignee": "engine-dev",
+      "notes": [],
+      "created": "2026-12-01T23:28:44Z",
+      "updated": "2026-12-01T23:28:44Z"
     }
   ]
 }
