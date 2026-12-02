@@ -89,7 +89,7 @@ Freeze, Slow, Orbit-Standzeit und thorn-Leben auf den Basiswerten fest.
 „frost 1,4 s → 1,4 · (1 + durationPct/100 je Stufe)" fest — der Bind-Pfad folgt dem Briefing. Wer die
 v1-Symmetrie zurück will, dreht genau eine Zeile (`hitEnemyDirect`).
 
-**Tests (`tests/m11-waffen-dauer-mods.test.ts`, 10):** frost Slow + Freeze, thorn + thorn_storm,
+**Tests (`tests/m11-waffen-dauer-mods.test.ts`, 11):** frost Slow + Freeze, thorn + thorn_storm (L0/L1/L5),
 lantern inkl. Rebuild-Erhalt, Bot-Bitgleichheit (slow 1,4 s und life 1,2 s **exakt**), Evo-Kurve.
 Alle Erwartungswerte sind `Basis × (1 + PASSIVES.hourglass.levels[n].mods.durationPct / 100)`.
 
@@ -136,6 +136,9 @@ Tabelle, damit ein späterer Umbau nicht unbemerkt davonläuft.
 | G5 Trefferband | flail ≤ 110 px, frost ≤ 84 px | **67,5 / 49,0 px** | gleich |
 | G6 JS-Fehler | 0 | **0** | 0 |
 
+Die Probe enthält **12 Gate-Einträge** (G1/G2/G3, vier „kein Projektil"-Gates, thorn-Fan ohne Homing,
+ember-Homing, zwei Trefferbänder, 0 JS-Fehler) — **12/12 PASS**.
+
 Zusatzlauf 1280×720: Offscreen 0,0 %, Gegner im Bild 6,33, TTK 1,5 s — ebenfalls grün.
 
 **Draw-Calls/Frame:** die Änderung liegt komplett im Sim-Pfad; kein Renderer-File im Diff
@@ -147,6 +150,15 @@ Frame-Zeit: p50/p95 **16,7 / 16,8 ms** (= 60 FPS); je Lauf genau eine Start-Spit
 On-Demand-Transform der Dev-Quelle) — der `fpsMin`-Wert ist dadurch nicht aussagekräftig, deshalb wird
 p95 berichtet. Der gemessene Startbuild (kael/flail, keine Sanduhr, keine Evo) ist vor/nach dem Fix
 bitgleich, die Zahlen gelten also als Vorher **und** Nachher.
+
+**Wichtig zur Aussagekraft:** die Paritäts-Probe läuft im **Basiswaffen-Pfad** (Builds enden bei
+`flail`/`ember`/`frost`/`lantern`, keine Evolution). Die Zahlen oben belegen also,
+dass der **Dauer-Fix** die Parität nicht verschiebt — **nicht** die Evo-Kurve. Die Evo-Änderung aus K3 ist
+per Struktur-Test gepinnt (alle 6 Evos: damage/count/radius/duration/status/chain/weaponId gegen
+`EVOLUTION_WEAPONS` L8, Negativprobe: mit Basis-Def fallen 4 Pins) und hier nur rechnerisch bezifferbar:
+`thorn_storm` L8 feuert je Salve 18×52 statt 7×28 Schaden (≈ 4,8× je Salve bei −3 % Abklingzeit),
+`eternal_winter` L8 54/1,5 s/86 statt frost 27/1,6 s/78. Eine gemessene Evo-DPS/TTK-Kurve ist
+**offener Punkt 5** (eigene Karte, braucht eine Evo-Variante der Probe).
 
 **Grün:** `npx tsc --noEmit` rc=0, `npm run build` rc=0, `npx vitest run` **571 Dateien / 6183 Tests grün**
 (keine Fremd-Fails).
@@ -192,3 +204,7 @@ Kein flock nötig (reine Sim-Ticks, kein WebGL/Frame-Timing). Die Probe wurde vo
    gehört nicht zu dieser Karte.
 4. **`eternal_winter` läuft im Bind als frost-Puls**, nicht als v1-Dauer-Aura (`updateWinter`). Die neuen
    Evo-Werte (slow 0,65 / freeze 1,2) greifen jetzt, die Aura-Semantik bleibt eine eigene Karte.
+5. **Keine gemessene Evo-DPS/TTK-Kurve:** K3 ist über die v1-Tabelle gepinnt (Struktur), die
+   Paritäts-Probe evolviert nie. Wer die Evo-Balance beurteilen will, braucht eine Evo-Variante der Probe.
+6. **Probe-Skriptkopf** nennt noch den nackten `node scripts/…`-Aufruf; lauffähig ist er nur mit dem
+   Resolve-Hook (siehe Abschnitt oben). Die Datei ist seit dem Supervisor-Freeze schreibgeschützt.

@@ -241,7 +241,7 @@ const DIRECT_HIT_WEAPON_BEHAVIORS: ReadonlySet<string> = new Set([
 const FLAIL_HALF_ARC_RAD = Math.PI / 2.2;
 
 /** v1 `CombatSystem.fireFrost`: Slow haelt 1,4 s (Freeze kommt aus der Stufe). */
-const FROST_SLOW_TIME_S = 1.4;
+export const FROST_SLOW_TIME_S = 1.4;
 
 /** v1 `CombatSystem.fireThorn`: Fächer 0,85 rad, Leben 1,2 s, Trefferradius 4 px. */
 const THORN_FAN_SPREAD_RAD = 0.85;
