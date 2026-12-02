@@ -12,12 +12,10 @@
  *  4. Grenz-Pins der drei Luma-Gates (K0-Baseline → K2-Nachher): außen
  *     ≥ +6 Luma in ≥ 60 % der Stichproben, innen ±1, Pilzlicht ±1.
  *  5. Der Pilzlicht-Pfad (Sprite 6, isMush) bleibt unverändert.
- *  6. Fremde Claims unangetastet (Quell-Grep + best-effort git diff):
+ *  6. Fremde Claims unangetastet (Quell-Grep, ortsunabhaengig):
  *     lights.ts, worldfield.ts, terrain.ts.
  */
 import { describe, expect, it } from "vitest";
-// @ts-ignore — Node-Typen sind im Repo nicht installiert; Vitest stellt fs/path bereit.
-import { execSync } from "node:child_process";
 // @ts-ignore
 import { readFileSync } from "node:fs";
 // @ts-ignore
@@ -178,38 +176,22 @@ describe("K3: fremde Claims unangetastet", () => {
     }
   });
 
-  it("best-effort git diff: die drei Dateien sind nicht in diesem Branch-Diff", () => {
-    // Warum die Scope-Pruefung (01.12.): Diese Assertion war der Claim-Schutz der
-    // Lane m11-render3d-decal-lichtterm (0dec2f37b, Merge 4c42c8f83). Als geteilter
-    // Repo-Test ist "nicht im Diff gegen main" aber positionsabhaengig: auf main ist
-    // der Diff leer, in JEDER anderen Lane, die worldfield.ts/terrain.ts legitim
-    // aendert, wurde sie falsch rot (belegt: Lane m11-worldgen-weltkachel-4m-satz
-    // 6056/6057, mit --exclude 6056/6056). Deshalb wertet sie nur auf dem Branch der
-    // urspruenglichen Lane aus; der Grep oben ("keine Marke dieser Lane") bleibt auf
-    // jedem Branch aktiv und ist der ortsunabhaengige Claim-Schutz.
-    const branch = (() => {
-      try {
-        return execSync("git branch --show-current", { cwd: root, encoding: "utf8" }).trim();
-      } catch {
-        return ""; // detached HEAD / kein git -> Diff-Pruefung nicht auswerten
-      }
-    })();
-    if (!branch.includes("decal-lichtterm")) return;
-    let files: string[] = [];
-    try {
-      const base = execSync("git merge-base main HEAD", { cwd: root, encoding: "utf8" }).trim();
-      files = execSync(`git diff --name-only ${base} HEAD`, { cwd: root, encoding: "utf8" })
-        .split("\n")
-        .filter(Boolean);
-    } catch {
-      files = []; // main/merge-base nicht vorhanden (z. B. flacher Klon) → Grep oben gilt.
-    }
-    if (files.length === 0) return;
-    // lights.ts ist seit 2026-12-01 (Lane m11-render3d-fx-licht-ssot-rest,
-    // claims.json) claimfrei und wird dort legitim geändert (WISP/Glint an die
-    // FX-Licht-SSOT) — der Claim dieser Lane umfasste nur worldfield/terrain.
-    for (const f of ["src/render3d/worldfield.ts", "src/render3d/terrain.ts"]) {
-      expect(files, `${f} darf nicht im Lane-Diff sein`).not.toContain(f);
+  it("Quell-Grep: keine Decal-Lichtterm-Konstanten in den drei Fremddateien", () => {
+    // Vertragsaenderung 02.12.2026 (Lane m11-tests-guard-branch-lokal, #35680):
+    // Der frueherere Case "best-effort git diff" pinnte
+    // `git diff --name-only $(git merge-base main HEAD) HEAD` und war damit
+    // branch-lokal: derselbe Commit/Inhalt war auf Branch "wg-guard-probe" gruen
+    // und auf "m11-decal-lichtterm-probe" rot (Belege in
+    // docs/lanes/m11-tests-guard-branch-lokal.md, K1). Gemeint war nie ein
+    // Branch-Diff, sondern: die Marke/Konstanten dieser Lane stehen nicht in
+    // fremden Dateien. Der Quell-Grep prueft das ortsunabhaengig auf main wie
+    // in jeder Lane (v1-baseline.test.ts:35 nutzt git nur fuer --is-ancestor
+    // eines festen Baseline-Commits und bleibt davon unberuehrt).
+    for (const f of ["src/render3d/lights.ts", "src/render3d/worldfield.ts", "src/render3d/terrain.ts"]) {
+      const src = read(f);
+      expect(src, `${f}: decal-lichtterm-Marker`).not.toContain("decal-lichtterm");
+      expect(src, `${f}: DECAL_MOON_-Konstante`).not.toContain("DECAL_MOON_");
+      expect(src, `${f}: LANTERN_TERM_-Marker`).not.toContain("LANTERN_TERM_");
     }
   });
 });

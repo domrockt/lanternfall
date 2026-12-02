@@ -59214,27 +59214,38 @@
       "id": 35679,
       "title": "m11-tests-guard-branch-lokal K1: K0-Repro Branch-Guard",
       "description": "Lane m11-tests-guard-branch-lokal, Wegwerf-Branch von main, 1 Kommentarzeile in src/render3d/worldfield.ts, tests/m11-decal-lichtterm.test.ts laufen lassen.\n\nAbnahme: FAIL mit Zitat+Zaehler belegt; derselbe Inhalt auf Branch ohne 'decal-lichtterm' im Namen ist gruen (Branch-Name entscheidet, nicht Produkt); Probe-Branch/Worktree restlos entfernt, kein src/-Diff auf der Lane.",
-      "column": "doing",
+      "column": "review",
       "assignee": "coder",
       "notes": [
         {
           "at": "2026-12-02T04:57:56Z",
           "by": "build",
           "text": "todo → doing: K0-Repro auf Wegwerf-Branch (git worktree unter ~/tmp), Lane-Branch bleibt unberuehrt."
+        },
+        {
+          "at": "2026-12-02T05:00:28Z",
+          "by": "build",
+          "text": "doing → review: K1 PASS: gleicher Commit 6ad918654, Branch wg-guard-probe 14/14 rc=0 vs. m11-decal-lichtterm-probe 1 failed/13 passed rc=1 (AssertionError worldfield.ts). Belege ~/games/.evidence/m11-tests-guard-branch-lokal/k1-*.log, Commit 1dd30a23f."
         }
       ],
       "created": "2026-12-02T04:57:41Z",
-      "updated": "2026-12-02T04:57:56Z"
+      "updated": "2026-12-02T05:00:28Z"
     },
     {
       "id": 35680,
       "title": "m11-tests-guard-branch-lokal K2: Diff-Case auf Quell-Grep umstellen",
       "description": "Lane m11-tests-guard-branch-lokal, tests/m11-decal-lichtterm.test.ts: Case 'best-effort git diff' durch Inhaltspruefung ersetzen (kein decal-lichtterm-Marker in lights/worldfield/terrain), keine git merge-base/diff-HEAD-Nutzung mehr.\n\nAbnahme: grep 'git merge-base main HEAD' / 'git diff --name-only' in der Datei = 0; Datei-Test 14/14 gruen auf der Lane UND auf Probe-Branch mit worldfield-Kommentarzeile; nur Testdatei geaendert.",
-      "column": "todo",
+      "column": "doing",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T05:00:55Z",
+          "by": "build",
+          "text": "todo → doing: Case ersetzen durch Quell-Grep (decal-lichtterm/DECAL_MOON_/LANTERN_TERM_), execSync-Import entfernen."
+        }
+      ],
       "created": "2026-12-02T04:57:41Z",
-      "updated": "2026-12-02T04:57:41Z"
+      "updated": "2026-12-02T05:00:55Z"
     },
     {
       "id": 35681,

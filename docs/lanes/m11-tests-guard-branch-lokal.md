@@ -40,7 +40,27 @@ Damit ist belegt: identischer Produktinhalt, nur der Branch-Name entscheidet üb
 Case prüft keine Produkteigenschaft. Der Wegwerf-Branch/Worktree wird nach dem Nachher-PASS in K2
 restlos entfernt; auf der Lane liegt kein `src/`-Diff.
 
-## K2 — Fix (offen)
+## K2 — Fix: Case auf Quell-Grep umgestellt
+
+`tests/m11-decal-lichtterm.test.ts`:
+- Der Case „best-effort git diff: … Branch-Diff" ist ersetzt durch „Quell-Grep: keine
+  Decal-Lichtterm-Konstanten in den drei Fremddateien". Er prueft in
+  `lights.ts`/`worldfield.ts`/`terrain.ts` drei ortsunabhaengige Marker: `decal-lichtterm`,
+  `DECAL_MOON_`, `LANTERN_TERM_` (der im Briefing genannte Marker existiert im Repo nicht,
+  grep = 0; der reale Lane-Marker ist `decal-lichtterm` — beide werden geprueft).
+- `execSync`-Import entfernt: die Datei enthaelt keinen git-Aufruf mehr (`git`/`execSync`
+  nur noch als Kommentartext, K3-Sweep zaehlt Kommentare nicht).
+- Der inhaltliche Case 1 („lights.ts / worldfield.ts / terrain.ts tragen keine Marke dieser
+  Lane") bleibt wortgleich erhalten. Testzahl bleibt **14**.
+
+| Lauf (gleicher Teststand) | Ergebnis | rc | Beleg |
+|---|---|---|---|
+| Lane-Branch `m11-tests-guard-branch-lokal` | **14/14** | 0 | `npx vitest run tests/m11-decal-lichtterm.test.ts` |
+| Wegwerf-Branch `m11-decal-lichtterm-probe` mit worldfield-Kommentar-Commit `6ad918654` | **14/14** (K1 vorher: 1 failed / 13 passed) | 0 | `~/games/.evidence/m11-tests-guard-branch-lokal/k2-nachher-probe-branch.log` |
+| Gegenprobe: `decal-lichtterm`-Marke in `worldfield.ts` (probe, nicht committet) | **2 failed \| 12 passed** | 1 | `~/games/.evidence/m11-tests-guard-branch-lokal/k2-gegenprobe-marker.log` |
+
+Damit ist (a) der K0-FAIL auf demselben Wegwerf-Branch nachher gruen und (b) der inhaltliche
+Schutz feuert weiterhin, wenn die Marke wirklich in einer Fremddatei steht.
 
 ## K3 — Sweep (offen)
 
