@@ -131,6 +131,9 @@ nicht dem Gras zugeordnet (Gras-AUS-Fenster im selben Lauf 33,2 ms).
 Belege: `~/games/.evidence/m11-render3d-grasebene-einbau/grasebene-perf.json`.
 0 JS-Fehler in beiden Läufen, Messung unter `flock /home/ai/games/.lf-perf.lock`.
 
----
+**Einordnung „Default-Pfad":** gemeint ist der render3d-Einstieg
+(`src/render3d/index.html?sim=bind`) ohne Probe-Route; Phaser bleibt bis
+M11-gate der Spiel-Standard (`?r=three`).
 
 ---
+
