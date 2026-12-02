@@ -287,3 +287,19 @@ Probe `--tag k3-nachher` PASS (6/6, spawns==shots, 0 JS-Fehler). Der volle `npx 
 598 parallelen Workern 10 Last-Flakes in fremden Dateien (terrain, hazard-tex-cap, bossmirror, moor-nahband,
 groundtex, hit-evo-atlas, simsource-elite, worldfield-water, pool-wasch, weltkachel); dieselben 11 Dateien
 seriell (`--no-file-parallelism`) = 107/107 gruen → keine Regression dieser Lane.
+
+---
+
+## Merge in main (2026-12-02, Argus-Entscheid)
+
+- **Rebase auf main** (12 Commits, Board-Konflikte je Commit mit main-Stand geloest), danach
+  `git merge --no-ff m11-render3d-waffen-schuss-live` → Merge-Commit `3b50ecf32`.
+- `.lane-done` gab es nicht (Lane endete ohne Fertig-Signal), nichts zu entfernen.
+- **Guard Sim/Budget:** `git diff HEAD^ HEAD -- src/sim src/logic` ist leer — nur `src/render3d/*`
+  plus Doku/Test/Probe/Screenshots kamen dazu. Draw-Calls aus K2: 38,75 → 38,75 (+0, iGPU).
+- **Kontroll-Shots nach dem Merge** (0 JS-Fehler, kein schwarzes Canvas, Szene normal):
+  `shots/merge-merge-m11-render3d-waffen-schuss-live-check-960.png` (960x540),
+  `...-check-1280.png` (1280x720), `...-check-three.png` (`?r=three`), Sidecars `.json`.
+- **Board:** Lane-Karten neu angelegt als #36764 (K0, done), #36765 (K1, done),
+  #36766 (K2, done), #36767 (K3, blocked, mit Historie + AD-Befund); #34688 (fremd) nicht uebernommen.
+- **Offen:** flail-Sichel-Rest → Folge-Job `m11-render3d-waffen-schuss-fix-r2` (Hebelliste oben).

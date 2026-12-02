@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 36682,
+  "next": 36768,
   "cards": [
     {
       "id": 1,
@@ -60659,6 +60659,70 @@
       ],
       "created": "2026-12-02T09:35:12Z",
       "updated": "2026-12-02T10:04:05Z"
+    },
+    {
+      "id": 36764,
+      "title": "m11-render3d-waffen-schuss-live K0: Beleg VOR Fix (Schuss-Sprites je Waffe)",
+      "description": "Probe scripts/m11-waffen-schuss-probe.mjs (playwright, 1280x720, ?sim=bind&combat=player&simBuild=<6 Waffen L8>): 10-s-Feuerzyklus, zaehlt inerte Sicht-Schuesse (visual) und Renderer-Spawns pro Waffe, 6 Einzelbilder + Kontaktbogen. Abnahme: Vorher-JSON mit Zahl je Waffe in ~/games/.evidence/m11-render3d-waffen-schuss-live/vorher.json, Luecke als Zahl dokumentiert, ein Commit. (lane #36193, Merge 3b50ecf32)",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T10:10:48Z",
+          "by": "build",
+          "text": "lane #36193 Historie (uebernommen): 06:14 todo→doing K0 Messauftrag (Probe bauen, Vorher-Zahlen je Waffe, max 1 Messlauf). 06:28 doing→review: K0 belegt Messseite 4/6 (ember/thorn/storm/lantern ja, flail+frost 0), Renderer-Spawns 100/Sampler 93, Bildseite 6/6 spawns==Schuesse; Beleg ~/games/.evidence/m11-render3d-waffen-schuss-live/vorher.json, Commits 142ed0813+fa68065eb. 07:20 review→done: K0 Beleg committet (142ed0813), 4/6 Vorher-Zahl + Kontaktbogen."
+        }
+      ],
+      "created": "2026-12-02T10:10:24Z",
+      "updated": "2026-12-02T10:10:48Z"
+    },
+    {
+      "id": 36765,
+      "title": "m11-render3d-waffen-schuss-live K1: Fix nur bei K0-Luecke (Fire-Events -> spawnWeaponFx)",
+      "description": "Nur wenn K0 < 6/6: Drain der Fire-Events in src/render3d/main.ts (feedLiveWeaponVfx) -> fx.spawnWeaponFx(weaponVfxPlan(id), ...) gleiche Signatur; in simSource.ts hoechstens Fire-Event tick-gestempelt praezisieren. Kein Balance-Touch, keine neuen Assets, kein Doppel-Sprite. Abnahme: tsc + gezielte Tests gruen, ein Commit. (lane #36194, Merge 3b50ecf32)",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T10:10:48Z",
+          "by": "build",
+          "text": "lane #36194 Historie (uebernommen): 06:29 todo→doing: Fire-Event tick-gestempelt fuer Direkt-Schuss ohne Treffer + Timer v1-gebunden; main.ts drain in feedLiveWeaponVfx + spawnsByWeapon-Messhook. 06:43 doing→review: Fix in 5a73e9bad (simSource emitDirectShotVisual, 1 Sprite je Cooldown-Fenster), Gameplay/Timer unveraendert, tsc+build+6473 Tests gruen. 07:20 review→done."
+        }
+      ],
+      "created": "2026-12-02T10:10:24Z",
+      "updated": "2026-12-02T10:10:48Z"
+    },
+    {
+      "id": 36766,
+      "title": "m11-render3d-waffen-schuss-live K2: Nachmessung 6/6 + 0 Doppel + Calls +0",
+      "description": "Gleiche Probe nach dem Fix: 6/6 Waffen >=1 sichtbares Schuss-Sprite je Feuerzyklus, 0 Doppel-Sprites (Sprite je Schuss = 1), 0 JS-Fehler, Draw-Calls im M25-Fenster +0 (flock .lf-perf.lock, Renderer-String im Beleg). Abnahme: nachher.json + Beleg in der Lane-Doku, ein Commit. (lane #36195, Merge 3b50ecf32)",
+      "column": "done",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T10:10:48Z",
+          "by": "build",
+          "text": "lane #36195 Historie (uebernommen): 06:43 todo→doing Nachmessung. 06:53 doing→review PASS in e1e29b48a: Default-Build 20 s spawnsByWeapon ember12 flail24 frost11 thorn189 storm3 lantern10 = 6/6; Bildseite spawns==shots (60/60, 11/11, 4/4, 91/91, 6/6, 4/4) = 0 Doppel; 0 JS-Fehler; M25 Calls vorher 38,75 vs nachher 38,75 (+0, iGPU). Belege ~/games/.evidence/m11-render3d-waffen-schuss-live/{nachher,m25-vorher,m25-nachher}.json. 07:20 review→done."
+        }
+      ],
+      "created": "2026-12-02T10:10:24Z",
+      "updated": "2026-12-02T10:10:48Z"
+    },
+    {
+      "id": 36767,
+      "title": "m11-render3d-waffen-schuss-live K3: Doku + AD-Abnahme Kontaktbogen",
+      "description": "docs/lanes/m11-render3d-waffen-schuss-live.md mit Vorher/Nachher-Zahlen und Hebel (Datei:Zeile); Kontaktbogen shots/abnahme/m11-waffen-schuss-kontaktbogen.png; AD-Urteil 'jede Waffe liest sich als eigene Form' >= 4,0. .lane-done nur bei AD >= 4,0 und 6/6. Abnahme: AD-Urteil belegt, ein Commit. (lane #36196, Merge 3b50ecf32)",
+      "column": "blocked",
+      "assignee": "engine-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T10:10:48Z",
+          "by": "build",
+          "text": "lane #36196 Historie (uebernommen): 06:53 todo→doing K3. 07:20 doing→blocked AD FAIL 3,3/5 (Tor 4,0): flail-Sichel unsichtbar, Schuss-Quads zu klein; Beleg docs/lanes/m11-render3d-waffen-schuss-live.md, 890f1ba3d. 08:54 blocked→doing Fortsetzung. 09:20 doing→blocked AD-Runde 3 = FAIL 3,2/5 (ember 4,0 · flail 2,0 · frost 3,4 · thorn 3,4 · storm 3,5 · lantern 3,0); flail-Decal wird gezeichnet (A/B setGroundVisible, kind=2 radiusPx=94) — Fehler ist Form/Kontrast; AD-Hebel in main.ts (Kette+Kopf-Quads) flail ~2,0 -> 3,5-3,8; Gate 4,0 nur mit Fremddateien (fx.ts:1449-1456/1494/283-310, weaponsVfx.ts:450/83/597-605, groundFx.ts:115-119/73, Sprite-Rebakes). Kein .lane-done. MERGE 2026-12-02 Argus-Entscheid: Branch als Basis in main (Merge 3b50ecf32, Tests gruen, Calls +0, Sim bitgleich, kein Regress); flail-Sichel-Rest -> Folge-Job m11-render3d-waffen-schuss-fix-r2. Karte bleibt blocked bis AD >= 4,0."
+        }
+      ],
+      "created": "2026-12-02T10:10:24Z",
+      "updated": "2026-12-02T10:10:48Z"
     }
   ]
 }
