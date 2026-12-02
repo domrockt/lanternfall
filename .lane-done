@@ -1,0 +1,22 @@
+Lane m11-assets-boss-gesichter — Gesicht + Augen fuer pale_shepherd und coven_priesterin (2026-12-02).
+
+Ergebnis: beide Boss-Atlanten tragen jetzt ein lesbares Auge je Gesichts-Richtung.
+- Augen-Stempel 4x3 px (Profil 3x3): 1-px Fassung emberShadow (PAL 14), Iris lantern/amber (21/20),
+  1-px Glutkern lanternWhite (PAL 13) -> Peak 248 in 5/5 Gesichts-Richtungen je Boss
+  (d0 front, d1 3/4, d2 Profil, d6 Profil, d7 3/4). d3/d4/d5 sind Rueckansichten ohne Gesicht
+  (Forge-Quelle) -> Briefing-Ziel "6/8" mit diesem Asset nicht erreichbar, 5/5 ist das Maximum.
+- Gesichtsflaeche in drei Paletten-Wertstufen quantisiert (pale boneLight/bone/paleMist,
+  coven candleWhite/flameBright/emberOrange).
+- Silhouette unveraendert: opake Pixelzahl + BBox je Richtung exakt wie K0 (0 % Delta),
+  Alpha aller Pixel unveraendert, nur Palettenfarben (932 px pale / 1035 px coven geaendert).
+- Fremde Assets bytegleich: alle anderen public/v2/bosses/**-Atlanten + atlas-combined.* (sha256 im Test).
+- Werkzeug reproduzierbar: node scripts/m11-boss-gesichter-bake.mjs paint --write
+  (Rezepte tragen die Spezifikation als _face-note).
+- Gates: npx tsc --noEmit rc=0, npm run build rc=0, npx vitest run 590 Dateien / 6396 Tests gruen
+  (davon tests/m11-boss-gesichter.test.ts 16/16).
+
+Offen (dokumentiert in docs/lanes/m11-assets-boss-gesichter.md, K3 "Offene Punkte"):
+1. In-Game-Render-Messung fehlt: scripts/m11-boss-gesichter-probe.mjs render ist eingefroren und
+   defekt (bare "three"-Specifier, project()-Ursprung, 12-px-Clusterdeckel) -> Fixpunkte fuer die
+   Freigabe durch den Lead stehen in der Lane-Doku.
+2. AD-Urteil >= 3,5/5 offen (Kontrolle): Kontaktboegen + 16x-Augencrops liegen in shots/abnahme/.
