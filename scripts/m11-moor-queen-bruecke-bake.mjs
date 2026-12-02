@@ -118,14 +118,22 @@ const GLOW = new Set([18,19,20,21,22]);
 // und fleshWarm (27) sind AUS — sie erzeugten nach dem Belichtungs-Lift weiße
 // und rote Sprenkel auf Körper und Moos-Sockel (Bake 1, siehe Lane-Doku).
 const ALLOWED = new Set([0,1,2,3,6,7,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31]);
+// Körper OHNE Glut/Gold (18-22): die helle Brust-/Hautstelle der GLB fiel sonst in
+// den Glut-Zweig und leuchtete im Shader als Emissive-Maske (Beleg: orange Brust in
+// ~/games/.evidence/.../after4-visual-moor_queen-1280x720.png). Nur die Kopf-/
+// Kronen-Zone darf Glut treffen (Krone + Bernsteinaugen), der Körper bleibt
+// Moos/Nacht/Blut.
+const ALLOWED_BODY = new Set([0,1,2,3,6,7,14,15,16,17,23,24,25,26,28,29,30,31]);
 // Untere Zellhälfte: nur Moos + Nacht/Ink. Die Moos-Sockel-Textur der GLB hat
 // braune Sprenkel, die sonst als Glut-Familie durchschlagen (Bake 1/2: rote
 // Konfetti-Punkte auf dem Sockel = AD-Killer "no speckles").
 const ALLOWED_LOWER = new Set([0,1,2,3,6,7,28,29,30,31]);
+/** Kopf-/Kronen-Zone (Anteil der Zellhöhe von oben): hier ist Glut erlaubt. */
+const CROWN_ZONE = 0.34;
 
-function snapToPalette(r,g,b,lowerHalf){
+function snapToPalette(r,g,b,lowerHalf,crownZone){
   // gewichtete Distanz (Grün stärker, Blau schwächer) — hält Moos im Moos-Zweig
-  const set = lowerHalf ? ALLOWED_LOWER : ALLOWED;
+  const set = lowerHalf ? ALLOWED_LOWER : crownZone ? ALLOWED : ALLOWED_BODY;
   let best=30, bd=1e18;
   for(let i=0;i<PAL.length;i++){
     if(!set.has(i)) continue;
@@ -220,7 +228,7 @@ window.__bake = async (glbUrl) => {
     const a=A[i+3]>127;
     if(!a){ A[i]=0;A[i+1]=0;A[i+2]=0;A[i+3]=0; E[i+3]=0; continue; }
     const py=Math.floor((i/4)/albedo.width)%CELL;
-    const pi=snapToPalette(Math.min(255,A[i]*EXPOSURE),Math.min(255,A[i+1]*EXPOSURE),Math.min(255,A[i+2]*EXPOSURE), py>=CELL*0.5);
+    const pi=snapToPalette(Math.min(255,A[i]*EXPOSURE),Math.min(255,A[i+1]*EXPOSURE),Math.min(255,A[i+2]*EXPOSURE), py>=CELL*0.5, py<CELL*CROWN_ZONE);
     const p=PAL[pi];
     A[i]=p[0];A[i+1]=p[1];A[i+2]=p[2];A[i+3]=255;
     if(GLOW.has(pi)){ E[i]=p[0];E[i+1]=p[1];E[i+2]=p[2];E[i+3]=255; }

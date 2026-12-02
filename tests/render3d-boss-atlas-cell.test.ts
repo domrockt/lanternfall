@@ -156,18 +156,19 @@ describe("Atlas-Dateien 128 px (public/v2, nach Build)", () => {
     }
   });
 
-  it("Brücken unangetastet: bell_golem cellPx 160 (B3); moor_queen ist seit 2026-12-02 forge 128", () => {
+  it("Wechsel: moor_queen forge 128 (seit 2026-12-02), bell_golem bleibt Brücke 160 (B3)", () => {
     const bell = JSON.parse(readFileSync(new URL("bell_golem/boss.json", BOSSES_DIR).pathname, "utf8"));
     expect(bell.source).toBe("v1-sprite");
     expect(bell.cellPx).toBe(160);
     expect(validateManifest(bell)).toEqual([]);
-    // moor_queen: Forge-Atlas statt ×2-Brücke (Lane m11-assets-moor-queen-bruecke).
+    // moor_queen: Forge-Atlas statt ×2-Brücke (Lane m11-assets-moor-queen-bruecke K2 —
+    // löst das alte Soll "moor_queen bleibt B1" ab; Austausch-Mechanismus unverändert).
     const moor = JSON.parse(readFileSync(new URL("moor_queen/boss.json", BOSSES_DIR).pathname, "utf8"));
     expect(moor.source).toBe("forge");
     expect(moor.cellPx).toBe(128);
     expect(moor.cols).toBe(8);
     expect(moor.rows).toBe(8);
-    expect(validateManifest(moor)).toEqual([]);
+    expect(validateManifest(moor), validateManifest(moor).join("; ")).toEqual([]);
   });
 });
 
