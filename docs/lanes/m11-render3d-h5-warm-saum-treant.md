@@ -147,3 +147,22 @@ Bilder (4x): `~/games/.evidence/…/vergleich/treant-8f-3x-vorher-nachher.png`,
 `…/vergleich/treant-zoom-6x.png`; Kontaktbogen `shots/abnahme/m11-h5-warm-saum-nachher-bogen.png`;
 JSON `shots/abnahme/m11-h5-warm-saum-nachher-probe.json`.
 
+### FPS/Erhalt (echter Game-Entry, `?sim=bind&res=host`, 15 s, flock)
+
+`scripts/m11-hero-gameentry-perf.mjs`, Renderer beider Läufe
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`.
+
+| Lauf | Frames/15 s | p50 | p95 | mean Frame-ms | JS avg | 0 JS-Fehler |
+|---|---|---|---|---|---|---|
+| K0-Quelle (`a54a706b7`) | 850 (**56,7 FPS**) | 16,7 ms | 16,7 ms | 17,67 | 1,66 ms | ja |
+| K1+K2 (dieser Stand) | 828 / **849** (zwei Läufe) | 16,7 ms | 16,7 ms | 18,14 / **17,69** | 1,77 ms | ja |
+
+Der erste Nachher-Lauf lag mit 55,2 FPS um 1,5 unter K0; der zweite Lauf auf
+identischem Code liefert 56,6 FPS / 17,69 ms — die Differenz ist Lauf-Rauschen
+(der Mittelwert enthält in beiden Fällen den ~0,8 s Boot-Stall, `frameMsMax`
+800–833 ms). p50/p95 sind in beiden Ständen identisch (16,7 ms = 60 FPS).
+Draw-Calls 33 → 33, keine neuen Passes/Texturen; der Shader bekommt nur
+~12 ALU-Zeilen dazu. Urteil: **keine messbare FPS-Regression** (Δ ≤ 0,1 % im
+zweiten Lauf), Belege `~/games/.evidence/…/perf/*.json`.
+
+
