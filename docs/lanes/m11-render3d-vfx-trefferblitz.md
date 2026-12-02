@@ -381,3 +381,41 @@ Zusätzlich ist der HIT-Decal nach 0,12 s TTL weg: f3 ist KEIN blitzfreier
 Kontrollframe des Sprites, sondern „kein Sprite". Die harte Kern-Aussage stützt
 sich deshalb auf den Ganz-Frame-Beleg + den Shader-/Formel-Test, nicht auf die
 f0−f3-Probe-Crops (die weiterhin Rand/Draw-Calls/Frame-Takt belegen).
+
+## K2 — Regressions-A/B + Verträge (vor AD)
+
+Werkzeug `~/tmp/.../normalquad-ab.mjs` (R6-Werkzeug, gleiche Methode: frische
+Seite je Fall, Sim eingefroren, A = ohne FX, B = DEATH+CHEST über
+`fx.ring.pushDeath/pushChest`, C = 2,5 s später; Ganz-Frame 1280x720,
+Schwelle ±20 Luma). `errors: []`, Renderer Mesa RPL-S gültig.
+Belege: `…/regression-r7/normalquad-ab-r7.json` + `tod-truhe-{a,b,c}.png`.
+
+| Fall | dunkler durch FX | heller durch FX | min/max Δ | Urteil |
+|---|---|---|---|---|
+| Tod + Truhe (B−A) | **0,000 %** | 0,248 % | 0 / +79 | additiv, keine Abdunklung |
+| Tod + Truhe (B−C), Gegenrichtung | **0,000 %** | 0,248 % | 0 / +79 | reproduziert |
+| HIT-Blitz (Kontrolle, B−A) | 0,000 %* | 0,044 % | 0 / +46 | Blitz-Rand im Ganz-Frame zu klein |
+
+\* Der Ink-Rand ist im 921 600-Pixel-Frame zu klein für die 0,000-%-Auflösung
+(1-px-Band um ~55-px-Sprite ≈ 200 px = 0,02 %); die Rand-Wirkung steht in der
+Crop-Messung (K1: `dark%` 0,10–4,46 %, min Δ -145).
+
+**Draw-Calls / Texturen / Meshes:** K1 ändert nur den Fragment-Shader des
+BESTEHENDEN Quad-Materials. Probe-Calls f0/f3/steady = 33–36 — identisch zur
+K0-Basis (dieselbe Streuung ohne Blitz) → **+0**. Texturen **+0** (kein neues
+Sampling-Ziel; die 8 Nachbar-Samples aus R6 sind sogar entfallen), Meshes
+**+0** (Gruppe bleibt 4), Instanz-Attribute **+0** (iFlash aus R6 unverändert).
+
+**Verträge:** `npx vitest run tests/m11-render3d-vfx-trefferblitz.test.ts
+tests/render3d-fx-sprite-filter.test.ts` → 25/25 grün (Ring bleibt additiv,
+Quad premultiplied); Sim-Parität 600 Ticks ohne/mit FxLayer im selben Lauf
+grün (Test „gleicher Seed + gleiche Ticks"). `npx tsc --noEmit` rc=0.
+**JS-Fehler:** `errors: []` in Probe (r7-basis/r7-kern/r7-kern2), Ganz-Frame-
+Runs (640+1280) und A/B.
+
+**Vertragsänderung (begründet):** `FX_HIT_FLASH_COLOR` (candleWhite, additiv)
+entfällt; neu sind `FX_HIT_FLASH_CORE_INK_MIX=0.45`, `FX_HIT_FLASH_CORE_ALPHA=0.55`,
+`FX_HIT_FLASH_CORE_FULL_LEVEL=0.75`, `FX_HIT_FLASH_RIM_EDGE_LO/HI=0.4/1.3`.
+Der Test pinnte in R6 „Kern additiv, Rand dunkel"; neues Soll (AD-R6-Befund 1:
+Kern auf Knochen unsichtbar): Kern ebenfalls premultiplied und damit auf hellen
+Körpern dunkel. Grund + Zahlen: K1-Abschnitt und `c541d9a4d`.
