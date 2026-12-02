@@ -256,7 +256,9 @@ window.__bake = async (glbUrl) => {
     const a=A[i+3]>127;
     if(!a){ A[i]=0;A[i+1]=0;A[i+2]=0;A[i+3]=0; E[i+3]=0; continue; }
     const py=Math.floor((i/4)/albedo.width)%CELL;
-    const lower=py>=CELL*0.5, crown=py<CELL*CROWN_ZONE;
+    // Sockelband (letzte ~12 % der Zelle) = nur Moos+Nacht (Sockel-Rauschen);
+    // Körper/Mantel darüber wird normal gesnappt und eine Stufe heller gezogen.
+    const lower=py>=CELL*0.88, crown=py<CELL*CROWN_ZONE;
     let pi=snapToPalette(Math.min(255,A[i]*EXPOSURE),Math.min(255,A[i+1]*EXPOSURE),Math.min(255,A[i+2]*EXPOSURE), lower, crown);
     // Körper-Rampe eine Stufe heller (AD-Bake-5: meanLuma 93 vs 131-170 der PASS-Bosse;
     // im Nacht-Shader stirbt mossNight/mossDark). Nur oberhalb der Zellmitte, nicht im
