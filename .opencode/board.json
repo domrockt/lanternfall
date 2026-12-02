@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 35416,
+  "next": 35417,
   "cards": [
     {
       "id": 1,
@@ -58524,21 +58524,49 @@
       "id": 35414,
       "title": "merge-m11-render3d-entry-hud K3: Merge --no-ff mit Quellenangabe",
       "description": "git merge --no-ff m11-render3d-entry-hud; Merge-Commit-Text nennt Quelle (Triage K0 #1). Abnahme: merge-base --is-ancestor rc=0, git log -2 zeigt Merge.",
-      "column": "todo",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:07:09Z",
+          "by": "build",
+          "text": "todo → done: Merge-Commit 1124e6c22 (--no-ff), Quelle Triage K0 #1. git merge-base --is-ancestor m11-render3d-entry-hud main = rc=0; git log -2 zeigt Merge. Doku-Konflikt: Branch-Fassung + Merge-Abschnitt."
+        }
+      ],
       "created": "2026-12-02T04:00:08Z",
-      "updated": "2026-12-02T04:00:08Z"
+      "updated": "2026-12-02T04:07:09Z"
     },
     {
       "id": 35415,
       "title": "merge-m11-render3d-entry-hud K4: Nachweis tsc/build/vitest + 2 Kontroll-Shots HUD-Kern",
       "description": "npx tsc --noEmit rc=0, npm run build rc=0, npx vitest run gruen inkl. tests/render3d-entry-hud.test.ts. Shots 640x360 + 1280x720 --wait 4000 nach shots/merge-m11-render3d-entry-hud-check-*.png, HUD-Kern (Herzen/HP, XP, Level, Timer) sichtbar. Zahlen im Doku-Abschnitt Merge.",
-      "column": "todo",
+      "column": "done",
       "assignee": "coder",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-02T04:07:10Z",
+          "by": "build",
+          "text": "todo → done: Dieser K4-Commit: tsc rc=0, build rc=0 (2 s), vitest 588 Dateien/6372 Tests gruen (1 skipped, 42 s), inkl. render3d-entry-hud (11) + main-bossmirror-live (12). Shots 640x360+1280x720 (--wait 4000, 0 JS-Fehler): LV 1, HP-Leiste, XP-Band, Timer, KILL sichtbar. Branch-JSON: pass=true, Renderer ANGLE Mesa Intel RPL-S, Backing=CSS k=1 in allen 4 Laeufen."
+        }
+      ],
       "created": "2026-12-02T04:00:08Z",
-      "updated": "2026-12-02T04:00:08Z"
+      "updated": "2026-12-02T04:07:10Z"
+    },
+    {
+      "id": 35416,
+      "title": "m11-render3d-entry-hud-groesse: HUD-Inhalts-Stufe an Anzeigehoehe koppeln (AD-R2-Offenpunkt)",
+      "description": "Belegt (AD R2, docs/lanes/m11-render3d-entry-hud.md): v2 zeichnet 7 px Cap-Height in Anzeigepixeln, v1 ~14 px bei 720p (Referenz art-polish-hud-16.png 'LV 31' ~15 px) -> HUD-Kern bei 1280/1080 halb so gross wie v1. Hebel: hudContentScaleStep (src/render3d/hud.ts, 1280-Referenz) an die Anzeigehoehe koppeln (ganzzahlige Stufe, Nearest, kein Resampling). Abnahme: Cap-Height 14 +-1 px bei 720p/1080p in 1280er + 1920er Shot, 1:1-Raster bleibt (Level-Zone 24x7 bei 640), 0 Ueberlappungen, Draw-Calls +0, p95 nicht schlechter, AD >=4/5. Zusatz: dpr-2-Geraete-Shot (2560er-Backing) als Bildbeleg.",
+      "column": "backlog",
+      "assignee": "ui-dev",
+      "notes": [
+        {
+          "at": "2026-12-02T04:09:38Z",
+          "by": "build",
+          "text": "Aus Lane-Card #33783 uebernommen (Merge-Job merge-m11-render3d-entry-hud-r2, Quelle Triage K0 #1). Referenziert in docs/lanes/m11-render3d-entry-hud.md, AD-R2-Offenpunkt 1."
+        }
+      ],
+      "created": "2026-12-02T04:09:35Z",
+      "updated": "2026-12-02T04:09:38Z"
     }
   ]
 }

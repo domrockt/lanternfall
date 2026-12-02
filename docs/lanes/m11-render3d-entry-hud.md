@@ -281,3 +281,30 @@ Merge-Job `merge-m11-render3d-entry-hud-r2`, Arbeit auf `main` (Branch im Lane-W
 - `git merge --no-ff m11-render3d-entry-hud`; einziger Konflikt: diese Doku (beide Seiten
   hatten angehaengt) — Branch-Fassung uebernommen, dieser Abschnitt angehaengt.
 - `.lane-done` nicht uebernommen; `board.json` bleibt main-Stand.
+
+**Nachweis auf main (K4, nach Merge `1124e6c22`)**
+- `npx tsc --noEmit` → **rc=0**.
+- `npm run build` → **rc=0**, 2 s (vite „built in 1.19 s", 17 Prop-GLBs kopiert).
+- `npx vitest run` → **rc=0**, **588 Dateien / 6372 Tests gruen**, 1 skipped, 42 s.
+  Darunter `tests/render3d-entry-hud.test.ts` (11) und
+  `tests/main-bossmirror-live.test.ts` (12) — gezielt vorab: 2 Dateien / 23 Tests gruen.
+- Kontroll-Shots (Bind-Entry `?sim=bind&combatMode=player&debug=1`, `--wait 4000`,
+  0 JS-Fehler): `shots/merge-m11-render3d-entry-hud-check-640x360.png` und
+  `…-check-1280x720.png`. Sicht: „LV 1" 1:1 scharf, „HP"-Label + rote HP-Leiste,
+  XP-Band, Timer „00:03" mittig, „KILL 0" rechts.
+- HUD-Messwerte aus dem gemergten Branch-JSON (`shots/abnahme/m11-entry-hud-nachher.json`,
+  `pass=true`, Renderer **ANGLE Mesa Intel RPL-S** — kein SwiftShader):
+
+| Lauf | HUD-Backing (= CSS, k) | Strip | HP | XP | Level | Timer |
+|---|---|---|---|---|---|---|
+| native-1280x720 | 1152x720 (k=1) | 13824 | 954 | 5720 | 168 | 210 |
+| native-640x360 | 576x360 (k=1) | 6912 | 954 | 2840 | 168 | 210 |
+| host-1280x720 | 1280x720 (k=1) | 15360 | 954 | 6360 | 168 | 210 |
+| host-640x360 | 640x360 (k=1) | 7680 | 954 | 3160 | 168 | 210 |
+
+**Fremddatei-Ausnahme `tests/main-bossmirror-live.test.ts`:** der Waechter pinnte den
+Rohtext `hudViewModelWithBoss(lowRes.w, lowRes.h, lastHudState)` (auf `3e387c30a` noch
+woertlich vorhanden). Mit der Nachbesserung plant das VM auf `hudRes` — der exakte Pin
+waere rot geworden, obwohl der Vertrag (VM ueber `hudViewModelWithBoss` + Banner-Hook,
+kein Demo-Doppelbau) unveraendert ist. Deshalb wurde der Pin auf
+`(?:lowRes|hudRes)` gelockert (im Lane-Commit `e40a5a4d4` begruendet), **nicht** geloescht.
