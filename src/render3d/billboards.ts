@@ -219,8 +219,12 @@ export const BILLBOARD_RIM_COLOR: Readonly<[number, number, number]> = [0.55, 0.
 // Laternenkreises aus (kein Warm-Saum im Mondlicht).
 /** Warmer Saum auf der Lichtseite: #c8875a (200/135/90 sRGB) → linear. */
 export const BILLBOARD_RIM_WARM_COLOR: Readonly<[number, number, number]> = [0.586, 0.247, 0.101];
+/** Kalter Steel-Saum der Schattenseite: #93a0ad, entsättigt ins Neutralgrau
+ *  (K2: behebt den Lila/Rosa-Saum bei treant/bat — Chroma 0,13 statt 0,39
+ *  der alten paleMist-Farbe [0,55/0,68/1,0]). */
+export const BILLBOARD_RIM_STEEL_COLOR: Readonly<[number, number, number]> = [0.298, 0.359, 0.426];
 /** Abstand (m) ausserhalb des Laternenkreises, über den der Warm-Anteil des
- *  Saums auf 0 ausklingt (kalter Saum bleibt). */
+ *  Saums auf 0 ausklingt (Steel-Saum bleibt). */
 export const BILLBOARD_RIM_WARM_FADE_M = 1.2;
 
 /**
@@ -529,8 +533,11 @@ export function billboardMoonKeyTerm(ndl: number, rimF: number, isEdge: number):
 // Maximal-Lift, additiv im sRGB-Luma:
 /** Max. Atlas-Bloecke im Uniform-Array (Atlas heute 6×6 = 36 Bloecke, Reserve). */
 export const BILLBOARD_CLASS_LUMA_MAX = 64;
-/** Relative Breite des Uebergangs der Klassenschwelle (1,0..1,12 × Schwelle). */
-export const BILLBOARD_CLASS_THRESHOLD_SPAN = 0.12;
+/** Relative Breite des Uebergangs der Klassenschwelle (1,0..1,02 × Schwelle).
+ *  K2 dieser Lane: 0,12 → 0,02. witchling (Albedo 0,372 = 1,099×Schwelle) lag
+ *  im alten 1,12-Übergang und bekam ~3 % Restlift; mit 1,02 ist das Gate dort
+ *  exakt 0 (helle Klassen bytegleich, Faktor 1,0). */
+export const BILLBOARD_CLASS_THRESHOLD_SPAN = 0.02;
 /** Mindest-Relativabstand der beiden Albedo-Cluster (log): darunter gilt die
  *  Verteilung als nicht trennbar → Schwelle 0 = kein Lift (alter Zustand). */
 export const BILLBOARD_CLASS_MIN_SPLIT = 0.15;
@@ -1266,7 +1273,7 @@ void main() {
   float lfWarmW = (lfWarmT * lfWarmT * (3.0 - 2.0 * lfWarmT))
     * (1.0 - smoothstep(${BILLBOARD_LANTERN_RADIUS}, ${(BILLBOARD_LANTERN_RADIUS + BILLBOARD_RIM_WARM_FADE_M).toFixed(2)}, distH));
   vec3 lfRimCol = mix(
-    vec3(${BILLBOARD_RIM_COLOR.map((v) => v.toFixed(3)).join(", ")}),
+    vec3(${BILLBOARD_RIM_STEEL_COLOR.map((v) => v.toFixed(3)).join(", ")}),
     vec3(${BILLBOARD_RIM_WARM_COLOR.map((v) => v.toFixed(3)).join(", ")}),
     lfWarmW);
   float lfDarkEdge = 1.0 - smoothstep(${BILLBOARD_DARK_EDGE_LUMA_LO.toFixed(3)}, ${BILLBOARD_DARK_EDGE_LUMA_HI.toFixed(3)}, lfBaseLuma);

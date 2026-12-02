@@ -9,10 +9,13 @@
 import { describe, expect, it } from "vitest";
 import {
   BILLBOARD_CLASS_DARK_FACTOR,
+  BILLBOARD_CLASS_THRESHOLD_SPAN,
   BILLBOARD_FRAG,
   BILLBOARD_RIM_COLOR,
+  BILLBOARD_RIM_STEEL_COLOR,
   BILLBOARD_RIM_WARM_COLOR,
   BILLBOARD_RIM_WARM_FADE_M,
+  billboardClassLiftGate,
   billboardRimWarmWeight,
 } from "../src/render3d/billboards";
 
@@ -68,11 +71,41 @@ describe("K1: gerichteter Saum", () => {
     );
   });
 
+  it("Steel-Saum ist entsättigt (kein Lila/Rosa bei treant/bat)", () => {
+    const [sr, sg, sb] = BILLBOARD_RIM_STEEL_COLOR;
+    const chroma = Math.max(sr, sg, sb) - Math.min(sr, sg, sb);
+    expect(chroma).toBeLessThan(0.15); // Neutralgrau statt paleMist-Blau (0,39)
+    expect(sb).toBeGreaterThan(sr); // minimal kühl, kein Rosa
+    expect(BILLBOARD_FRAG).toContain(
+      `vec3(${BILLBOARD_RIM_STEEL_COLOR.map((v) => v.toFixed(3)).join(", ")})`,
+    );
+  });
+
   it("Mond-Rim (ausserhalb des Kreises) bleibt unverändert gepinnt", () => {
     expect(BILLBOARD_RIM_COLOR).toEqual([0.55, 0.68, 1.0]);
   });
 
   it("Lift-Helligkeit ist NICHT mitgewachsen (Faktor 3,2 bleibt)", () => {
     expect(BILLBOARD_CLASS_DARK_FACTOR).toBe(3.2);
+  });
+});
+
+/** Gemessene Albedo-Schwelle der h4/h5-Probe (2-Means auf log, 86,3/255). */
+const SCHWELLE = 0.3386;
+
+describe("K2: witchling-Grenze 1,02 × Schwelle", () => {
+  it("Übergang endet bei 1,02 (nicht mehr 1,12)", () => {
+    expect(BILLBOARD_CLASS_THRESHOLD_SPAN).toBe(0.02);
+    expect(billboardClassLiftGate(SCHWELLE * 1.02, SCHWELLE)).toBe(0);
+  });
+
+  it("witchling (0,3722) bekommt exakt Gate 0 → Faktor 1,0", () => {
+    expect(billboardClassLiftGate(0.3722, SCHWELLE)).toBe(0);
+  });
+
+  it("dunkle Klassen bleiben voll geliftet", () => {
+    expect(billboardClassLiftGate(SCHWELLE * 0.9, SCHWELLE)).toBe(1);
+    expect(billboardClassLiftGate(0.1235, SCHWELLE)).toBe(1); // treant
+    expect(billboardClassLiftGate(0.3008, SCHWELLE)).toBe(1); // toad
   });
 });

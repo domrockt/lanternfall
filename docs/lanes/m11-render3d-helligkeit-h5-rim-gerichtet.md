@@ -58,3 +58,25 @@ das Beleg-Framing (erster Versuch 4,3–15,4 % Bildhöhe → nicht Zielmaßstab)
 Belege: `~/games/.evidence/m11-helligkeit-h5-rim-gerichtet/vorher/`,
 JSON-Kopie `shots/abnahme/m11-helligkeit-h5-vorher-probe.json`,
 Bilder `shots/abnahme/m11-helligkeit-h5-vorher-*`.
+
+## K1 — Gerichteter Saum (`src/render3d/billboards.ts`)
+
+| Baustein | Umsetzung | Datei:Zeile |
+|---|---|---|
+| Warm-Farbe Lichtseite | `BILLBOARD_RIM_WARM_COLOR` = #c8875a sRGB → linear [0,586/0,247/0,101] | `billboards.ts:220` |
+| Richtungsgewicht | `billboardRimWarmWeight(nx,ny,lightX,lightY,near)`: Laternenrichtung horizontal · Kamera-Rechts (`viewMatrix[0]`), verglichen mit Alpha-Bevel-Normale `n.xy` | `billboards.ts:239` |
+| Shader | `lfWarmW` = smoothstep(0,45/0,85 der Seitenlage) × Fade `1-smoothstep(2,45, 3,65 m)`; `lfRimCol = mix(kalt, warm, lfWarmW)` ersetzt den rundum-gleichen Cool-Fill am Körper-Saum | `billboards.ts:1218` |
+| Erhalt | Basis-Mond-Rim/Nacht-Rim/Mond-Key unverändert (eigene, gepinnte Zeilen); Warm-Anteil ausserhalb des Laternenkreises exakt 0 | `billboards.ts:1198` |
+
+## K2 — Saum-Entsättigung + witchling-Grenze
+
+| Baustein | Umsetzung | Datei:Zeile |
+|---|---|---|
+| Steel-Saum | `BILLBOARD_RIM_STEEL_COLOR` = #93a0ad linear [0,298/0,359/0,426]; Chroma 0,13 statt 0,39 der alten paleMist-Farbe → kein Lila/Rosa bei treant/bat; Klassen-Albedo unberührt | `billboards.ts:222` |
+| witchling | `BILLBOARD_CLASS_THRESHOLD_SPAN` 0,12 → **0,02**; witchling (0,372 = 1,099 × Schwelle) liegt damit ausserhalb → Gate exakt 0, Faktor 1,0 | `billboards.ts:516` |
+
+**Vertragsänderung (begründet):** `tests/render3d-helligkeit-h4-klassenlift.test.ts`
+pinnte den Übergangspunkt bei 1,05 × Schwelle. Die Lead-Entscheidung dieser Karte
+setzt das Übergangsende auf 1,02 × Schwelle; der Test prüft den Übergang jetzt bei
+1,01 × und ist inhaltlich unverändert (monoton, an den Enden 1/0). Kein Lift-Wert
+wurde geändert (`BILLBOARD_CLASS_DARK_FACTOR` bleibt 3,2).
