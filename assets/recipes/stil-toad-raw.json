@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-toad-raw",
+ "image": "[lokal]/.forge/input/serie-toad.png",
+ "description": "upright bloated giant toad, warty wet olive-brown skin, swollen belly, broad head, short strong legs, four legs, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

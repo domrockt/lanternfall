@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "umg-friedhof",
+ "variants": 1,
+ "seed": 7,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/docs/v3/ref/ZIELBILD.png"
+ ],
+ "description": "photorealistic dark fantasy horror film still, same film as reference, realistic weathered natural materials, muted desaturated cold moonlight, wet surfaces, no cartoon, no miniature, no toy, no text, old overgrown graveyard: crooked weathered gravestones in several shapes, rusty wrought iron crosses, open graves with earth mounds, ruined moss-covered rubble stone wall, rusty iron fence, an old lantern on a post, fallen deadwood"
+}

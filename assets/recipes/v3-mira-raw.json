@@ -1,0 +1,9 @@
+{
+  "kind": "prop",
+  "name": "v3-mira-raw",
+  "image": "[lokal]/.forge/done/20261223-150659-v3-mira-konzept2-4604/v3-mira-konzept2_v3.png",
+  "description": "upright hooded wanderer woman in A-pose, worn grey-brown hooded cloak with ragged hem, deep hood, dark leather boots, arms spread away from body, plain light grey background, no lantern",
+  "finish": 40000,
+  "emissive": false,
+  "advanced": {"cleanup": "rebuild", "surface_maps": true, "texture_size": 2048}
+}

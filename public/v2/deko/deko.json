@@ -1,0 +1,652 @@
+{
+ "version": 1,
+ "stuecke": {
+  "eisentor": {
+   "name": "Grosses Eisentor",
+   "masse": {
+    "hoehe": 4.0,
+    "breite": 4.5,
+    "tiefe": 0.3
+   },
+   "stufen": {
+    "nah": "eisentor.glb",
+    "mittel": "eisentor-mittel.glb",
+    "fern": "eisentor-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 4.5,
+    "tiefe": 0.3
+   },
+   "zustaende": {
+    "zu": {
+     "datei": "eisentor.glb"
+    },
+    "offen": {
+     "datei": "eisentor.glb",
+     "hinweis": "Fluegel um Y drehen: links +100 Grad, rechts -100 Grad"
+    }
+   },
+   "vorderseite": "+Z",
+   "hinweise": "Zwei Knoten fluegel-links / fluegel-rechts, Angelpunkte bei x=-2.25 / +2.25 m, Drehung um Y."
+  },
+  "eisenspitzen": {
+   "name": "Eisenspitzen Mauerkrone",
+   "masse": {
+    "hoehe": 0.62,
+    "breite": 2.0,
+    "tiefe": 0.14
+   },
+   "stufen": {
+    "nah": "eisenspitzen.glb",
+    "fern": "eisenspitzen-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 2.0,
+    "tiefe": 0.14
+   },
+   "vorderseite": "+Z",
+   "hinweise": "2.0-m-Segment, auf Mauerkrone setzen (Unterkante y=0), wiederholbar.",
+   "zustaende": {}
+  },
+  "gruft": {
+   "name": "Gruft (Ost)",
+   "masse": {
+    "hoehe": 4.2,
+    "breite": 5.0,
+    "tiefe": 6.0
+   },
+   "stufen": {
+    "nah": "gruft.glb",
+    "mittel": "gruft-mittel.glb",
+    "fern": "gruft-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 5.0,
+    "tiefe": 6.0
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Treppe fuehrt im Portal nach unten in Schwarz; Gittertor von innen aufgebogen. Front +Z, Aufgang 3 Stufen an der Vorderseite. Blockiert 5.0 x 6.0 m."
+  },
+  "grab-aufgebrochen-a": {
+   "name": "Aufgebrochenes Grab A",
+   "masse": {
+    "hoehe": 1.62,
+    "breite": 1.52,
+    "tiefe": 2.62
+   },
+   "stufen": {
+    "nah": "grab-aufgebrochen-a.glb",
+    "mittel": "grab-aufgebrochen-a-mittel.glb",
+    "fern": "grab-aufgebrochen-a-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 0.9,
+    "tiefe": 2.0
+   },
+   "groundY": 0.9,
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Grube 0.9x2.0 m, 0.9 m tief (groundY=0.9: Modell um -0.9 m setzen, Bodenausschnitt 1.5x2.7 m). Skelett steigt aus der Mitte.",
+   "loch": {
+    "breite": 0.94,
+    "tiefe": 2.04
+   }
+  },
+  "grab-aufgebrochen-b": {
+   "name": "Aufgebrochenes Grab B",
+   "masse": {
+    "hoehe": 1.62,
+    "breite": 1.52,
+    "tiefe": 2.62
+   },
+   "stufen": {
+    "nah": "grab-aufgebrochen-b.glb",
+    "mittel": "grab-aufgebrochen-b-mittel.glb",
+    "fern": "grab-aufgebrochen-b-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 0.9,
+    "tiefe": 2.0
+   },
+   "groundY": 0.9,
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Grube 0.9x2.0 m, 0.9 m tief (groundY=0.9: Modell um -0.9 m setzen, Bodenausschnitt 1.5x2.7 m). Skelett steigt aus der Mitte.",
+   "loch": {
+    "breite": 0.94,
+    "tiefe": 2.04
+   }
+  },
+  "grab-aufgebrochen-c": {
+   "name": "Aufgebrochenes Grab C",
+   "masse": {
+    "hoehe": 1.62,
+    "breite": 1.52,
+    "tiefe": 2.62
+   },
+   "stufen": {
+    "nah": "grab-aufgebrochen-c.glb",
+    "mittel": "grab-aufgebrochen-c-mittel.glb",
+    "fern": "grab-aufgebrochen-c-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 0.9,
+    "tiefe": 2.0
+   },
+   "groundY": 0.9,
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Grube 0.9x2.0 m, 0.9 m tief (groundY=0.9: Modell um -0.9 m setzen, Bodenausschnitt 1.5x2.7 m). Skelett steigt aus der Mitte.",
+   "loch": {
+    "breite": 0.94,
+    "tiefe": 2.04
+   }
+  },
+  "grab-aufgebrochen": {
+   "name": "Aufgebrochenes Grab (3 Arten)",
+   "masse": {
+    "hoehe": 1.62,
+    "breite": 1.52,
+    "tiefe": 2.62
+   },
+   "stufen": {
+    "nah": "grab-aufgebrochen-a.glb",
+    "mittel": "grab-aufgebrochen-a-mittel.glb",
+    "fern": "grab-aufgebrochen-a-fern.glb"
+   },
+   "zustaende": {
+    "a": {
+     "datei": "grab-aufgebrochen-a.glb",
+     "hinweis": "Erde von unten hochgedrueckt, zerbrochener Sargdeckel schraeg"
+    },
+    "b": {
+     "datei": "grab-aufgebrochen-b.glb",
+     "hinweis": "Sargdeckel zersplittert, Erdklumpen einseitig ausgeworfen"
+    },
+    "c": {
+     "datei": "grab-aufgebrochen-c.glb",
+     "hinweis": "Gebrochene Steinplatte, Erde quillt aus der Mitte"
+    }
+   },
+   "groundY": 0.9,
+   "vorderseite": "+Z",
+   "hinweise": "Grube 0.9x2.0 m, 0.9 m tief, Erdwall +0.35 m. groundY=0.9.",
+   "loch": {
+    "breite": 0.94,
+    "tiefe": 2.04
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 0.9,
+    "tiefe": 2.0
+   }
+  },
+  "mausoleum": {
+   "name": "Mausoleum (Suedwest)",
+   "masse": {
+    "hoehe": 3.8,
+    "breite": 4.0,
+    "tiefe": 4.5
+   },
+   "stufen": {
+    "nah": "mausoleum.glb",
+    "mittel": "mausoleum-mittel.glb",
+    "fern": "mausoleum-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 4.0,
+    "tiefe": 4.5
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Tuer mit Lichtritze; Name ueber der Tuer herausgekratzt; blockiert 4.0x4.5 m."
+  },
+  "grabglocke": {
+   "name": "Grab mit Glocke",
+   "masse": {
+    "hoehe": 1.22,
+    "breite": 0.85,
+    "tiefe": 0.9
+   },
+   "stufen": {
+    "nah": "grabglocke.glb",
+    "mittel": "grabglocke-mittel.glb",
+    "fern": "grabglocke-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 0.85,
+    "tiefe": 0.9
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Eiserne Grabglocke mit oxidiertem Gruen und Haengerost auf Moossteinsockel (K31)."
+  },
+  "kindergrab": {
+   "name": "Kindergrab",
+   "masse": {
+    "hoehe": 0.56,
+    "breite": 0.52,
+    "tiefe": 0.92
+   },
+   "stufen": {
+    "nah": "kindergrab.glb",
+    "mittel": "kindergrab-mittel.glb",
+    "fern": "kindergrab-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.46
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Kleiner schiefer Stein mit Lamm-Relief und Namen, Moos (K31)."
+  },
+  "beinhaus-nische": {
+   "name": "Beinhaus-Nische in der Mauer",
+   "masse": {
+    "hoehe": 2.0,
+    "breite": 2.4,
+    "tiefe": 0.8
+   },
+   "stufen": {
+    "nah": "beinhaus.glb",
+    "mittel": "beinhaus-mittel.glb",
+    "fern": "beinhaus-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 2.4,
+    "tiefe": 0.8
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "In eine Mauer einlassen (Rueckseite +0.4 m); Schaedelreihen, in der obersten Reihe fehlt einer."
+  },
+  "familiengrab": {
+   "name": "Familiengrab mit Eisengitter",
+   "masse": {
+    "hoehe": 1.3,
+    "breite": 3.0,
+    "tiefe": 3.0
+   },
+   "stufen": {
+    "nah": "familiengrab.glb",
+    "mittel": "familiengrab-mittel.glb",
+    "fern": "familiengrab-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 3.0,
+    "tiefe": 3.0
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "5 Namen (ANNA, KARL, ELSA, OTTO, MARIA) und ein frisches Grab mehr in der vorderen Mitte; Torfluegel leicht offen."
+  },
+  "sarkophag": {
+   "name": "Steinsarkophag",
+   "masse": {
+    "hoehe": 1.1,
+    "breite": 1.0,
+    "tiefe": 2.3
+   },
+   "stufen": {
+    "nah": "sarkophag.glb",
+    "mittel": "sarkophag-mittel.glb",
+    "fern": "sarkophag-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 1.0,
+    "tiefe": 2.3
+   },
+   "zustaende": {
+    "zu": {
+     "datei": "sarkophag.glb",
+     "hinweis": "Deckel geschlossen"
+    },
+    "offen": {
+     "datei": "sarkophag-offen.glb",
+     "hinweis": "Deckel verschoben, Kratzspuren innen, schwarzer Spalt"
+    }
+   },
+   "vorderseite": "+Z",
+   "hinweise": "2.3 m lang; Laengsseiten mit Reliefs (Schaedel, Drapierung). Zustand offen = Deckel seitlich verschoben."
+  },
+  "kerze": {
+   "name": "Kerzenstummel",
+   "masse": {
+    "hoehe": 0.16,
+    "breite": 0.16,
+    "tiefe": 0.16
+   },
+   "stufen": {
+    "nah": "kerze.glb",
+    "mittel": "kerze-mittel.glb",
+    "fern": "kerze-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.08
+   },
+   "zustaende": {
+    "an": {
+     "datei": "kerze-an.glb",
+     "hinweis": "Flamme als Leuchtflaeche (Knoten flamme), keine Lichtquelle"
+    },
+    "aus": {
+     "datei": "kerze.glb",
+     "hinweis": "erloschen"
+    }
+   },
+   "vorderseite": "+Z",
+   "hinweise": "Wachsstummel mit Wachspfuetze, Nasen und Docht (K31)."
+  },
+  "kranz": {
+   "name": "Vertrockneter Kranz",
+   "masse": {
+    "hoehe": 0.14,
+    "breite": 0.52,
+    "tiefe": 0.52
+   },
+   "stufen": {
+    "nah": "kranz.glb",
+    "fern": "kranz-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.26
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Gemeinsamer Kleinteile-Atlas (512)."
+  },
+  "kette": {
+   "name": "Eisenkette",
+   "masse": {
+    "hoehe": 0.1,
+    "breite": 0.95,
+    "tiefe": 0.45
+   },
+   "stufen": {
+    "nah": "kette.glb",
+    "fern": "kette-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.475
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Gemeinsamer Kleinteile-Atlas (512); auf Boden legen."
+  },
+  "schaufel": {
+   "name": "Schaufel im Erdwall",
+   "masse": {
+    "hoehe": 1.12,
+    "breite": 0.32,
+    "tiefe": 0.4
+   },
+   "stufen": {
+    "nah": "schaufel.glb",
+    "fern": "schaufel-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.2
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Gemeinsamer Kleinteile-Atlas (512)."
+  },
+  "laterne-rest": {
+   "name": "Laternenrest",
+   "masse": {
+    "hoehe": 0.36,
+    "breite": 0.34,
+    "tiefe": 0.34
+   },
+   "stufen": {
+    "nah": "laterne-rest.glb",
+    "fern": "laterne-rest-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.17
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Gemeinsamer Kleinteile-Atlas (512)."
+  },
+  "kraehe": {
+   "name": "Kraehe (sitzend)",
+   "masse": {
+    "hoehe": 0.36,
+    "breite": 0.28,
+    "tiefe": 0.42
+   },
+   "stufen": {
+    "nah": "kraehe.glb",
+    "mittel": "kraehe-mittel.glb",
+    "fern": "kraehe-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.21
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Kraehe mit aufgespannten Federn und Schnabel, Spannweite 0,46 m (K31)."
+  },
+  "vase": {
+   "name": "Umgekippte Vase",
+   "masse": {
+    "hoehe": 0.32,
+    "breite": 0.46,
+    "tiefe": 0.52
+   },
+   "stufen": {
+    "nah": "vase.glb",
+    "fern": "vase-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.26
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Gemeinsamer Kleinteile-Atlas (512)."
+  },
+  "schaedel": {
+   "name": "Schaedel",
+   "masse": {
+    "hoehe": 0.22,
+    "breite": 0.2,
+    "tiefe": 0.26
+   },
+   "stufen": {
+    "nah": "schaedel.glb",
+    "mittel": "schaedel-mittel.glb",
+    "fern": "schaedel-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.13
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Gealterter menschlicher Schaedel mit Kiefer (K31)."
+  },
+  "spinnweben": {
+   "name": "Spinnweben",
+   "masse": {
+    "hoehe": 0.55,
+    "breite": 0.55,
+    "tiefe": 0.12
+   },
+   "stufen": {
+    "nah": "spinnweben.glb",
+    "mittel": "spinnweben-mittel.glb",
+    "fern": "spinnweben-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.275
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Duene zerfranste Spinnweben-Fetzen mit haengenden Faeden (K31)."
+  },
+  "kreuz-klein": {
+   "name": "Kleines Eisenkreuz",
+   "masse": {
+    "hoehe": 0.78,
+    "breite": 0.42,
+    "tiefe": 0.24
+   },
+   "stufen": {
+    "nah": "kreuz-klein.glb",
+    "fern": "kreuz-klein-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.21
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Gemeinsamer Kleinteile-Atlas (512)."
+  },
+  "sensenmann-denkmal": {
+   "name": "Sensenmann-Denkmal",
+   "masse": {
+    "hoehe": 3.0,
+    "breite": 1.55,
+    "tiefe": 1.1
+   },
+   "stufen": {
+    "nah": "sensenmann-denkmal.glb",
+    "mittel": "sensenmann-denkmal-mittel.glb",
+    "fern": "sensenmann-denkmal-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.62
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Am runden Platz; verwitterte Steinfigur mit Kapuze, gefalteten Haenden und senkrechter Sense (K31). Blockiert Kreis r=0.62 m."
+  },
+  "kopflose-heilige": {
+   "name": "Kopflose Heilige",
+   "masse": {
+    "hoehe": 2.1,
+    "breite": 1.151,
+    "tiefe": 0.708
+   },
+   "stufen": {
+    "nah": "kopflose-heilige.glb",
+    "mittel": "kopflose-heilige-mittel.glb",
+    "fern": "kopflose-heilige-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.55
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Kopf liegt am Sockel und blickt zum Weg; blockiert Kreis r=0.45 m."
+  },
+  "kniende-trauernde": {
+   "name": "Kniende Trauernde",
+   "masse": {
+    "hoehe": 1.2,
+    "breite": 0.531,
+    "tiefe": 0.678
+   },
+   "stufen": {
+    "nah": "kniende-trauernde.glb",
+    "mittel": "kniende-trauernde-mittel.glb",
+    "fern": "kniende-trauernde-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.4
+   },
+   "zustaende": {},
+   "vorderseite": "+Z",
+   "hinweise": "Moos wie Traenen auf den Wangen; blockiert Kreis r=0.5 m."
+  },
+  "weinender-engel": {
+   "name": "Weinender Engel (3 Posen)",
+   "masse": {
+    "hoehe": 2.4,
+    "breite": 1.345,
+    "tiefe": 1.02
+   },
+   "stufen": {
+    "nah": "weinender-engel.glb",
+    "mittel": "weinender-engel-mittel.glb",
+    "fern": "weinender-engel-fern.glb"
+   },
+   "kollision": {
+    "form": "kreis",
+    "radius": 0.65
+   },
+   "zustaende": {
+    "pose1": {
+     "datei": "weinender-engel.glb",
+     "hinweis": "Haende vor dem Gesicht"
+    },
+    "pose2": {
+     "datei": "weinender-engel-pose2.glb",
+     "hinweis": "Haende gesenkt/gefaltet"
+    },
+    "pose3": {
+     "datei": "weinender-engel-pose3.glb",
+     "hinweis": "schaut durch die Finger"
+    }
+   },
+   "vorderseite": "+Z",
+   "hinweise": "Gleiche Figur, 3 Posen; blockiert Kreis r=0.65 m."
+  },
+  "wasserspeier": {
+   "name": "Wasserspeier (Varianten)",
+   "masse": {
+    "hoehe": 1.0,
+    "breite": 0.645,
+    "tiefe": 0.862
+   },
+   "stufen": {
+    "nah": "wasserspeier-a.glb",
+    "mittel": "wasserspeier-a-mittel.glb",
+    "fern": "wasserspeier-a-fern.glb"
+   },
+   "kollision": {
+    "form": "rechteck",
+    "breite": 0.645,
+    "tiefe": 0.862
+   },
+   "zustaende": {
+    "a": {
+     "datei": "wasserspeier-a.glb",
+     "hinweis": "Variante A"
+    },
+    "b": {
+     "datei": "wasserspeier-b.glb",
+     "hinweis": "Variante B (gespiegelt)"
+    }
+   },
+   "vorderseite": "+Z",
+   "hinweise": "Auf Mauerpfeiler setzen (Sockel 0.75x0.92 m); Varianten leicht verschieden."
+  }
+ }
+}

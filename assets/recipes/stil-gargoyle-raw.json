@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-gargoyle-raw",
+ "image": "[lokal]/.forge/input/serie-gargoyle.png",
+ "description": "upright stone gargoyle demon with large bat wings, horns, cracked grey stone skin with green moss, muscular humanoid body, arms away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-trauernde",
+ "image": "[lokal]/.forge/done/20261223-194047-deko-trauernde-6296/deko-trauernde_v1.png",
+ "description": "weathered stone statue of a kneeling mourning woman in a hooded robe, head bowed, hands folded in her lap, green moss running down her cheeks like tears, grey stone with cracks, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

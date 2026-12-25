@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "umg2-kapelle",
+ "variants": 2,
+ "seed": 21,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/docs/v3/konzepte-umgebung/20261223-172527-umg-kapelle-ad78.png"
+ ],
+ "description": "photorealistic weathered gothic stone chapel from the same film as reference, three-quarter view from front and slightly above, all edges visible, complete building with steep dark slate roof, pointed gothic arch doorway with open black doorway, stone tracery windows, irregular rough stone masonry, ivy climbing the walls, cracks and moss, isolated single object on plain light gray studio background, soft neutral overcast light, full building in frame, no ground, no trees, no people, no text, no cartoon, no miniature, no toy"
+}

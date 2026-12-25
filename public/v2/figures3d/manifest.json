@@ -1,0 +1,4151 @@
+{
+ "skeleton": {
+  "id": "skeleton",
+  "heightM": 1.66,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 9352,
+  "verts": 11663,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "skeleton",
+   "tris": 9352,
+   "verts": 11663,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "skeleton",
+   "tris": 1827,
+   "verts": 3058,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "skeleton",
+   "tris": 2500,
+   "verts": 3951,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  },
+  "variants": [
+   {
+    "nearBin": "geo_near_v1.bin",
+    "farBin": "geo_far_v1.bin",
+    "tris": 9352,
+    "farTris": 1827
+   },
+   {
+    "nearBin": "geo_near_v2.bin",
+    "farBin": "geo_far_v2.bin",
+    "tris": 9352,
+    "farTris": 1827
+   },
+   {
+    "nearBin": "geo_near_v3.bin",
+    "farBin": "geo_far_v3.bin",
+    "tris": 9352,
+    "farTris": 1827
+   },
+   {
+    "nearBin": "geo_near_v4.bin",
+    "farBin": "geo_far_v4.bin",
+    "tris": 9352,
+    "farTris": 1827
+   },
+   {
+    "nearBin": "geo_near_v5.bin",
+    "farBin": "geo_far_v5.bin",
+    "tris": 9352,
+    "farTris": 1827
+   }
+  ]
+ },
+ "mira": {
+  "id": "mira",
+  "heightM": 1.7,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": true,
+  "lantern": [
+   0.0,
+   1.05,
+   0.3
+  ],
+  "tris": 2620,
+  "verts": 2473,
+  "frames": 26,
+  "clips": {
+   "walk": [
+    0,
+    10
+   ],
+   "attack": [
+    10,
+    6
+   ],
+   "hit": [
+    16,
+    4
+   ],
+   "death": [
+    20,
+    6
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "roughness": true,
+  "bones": 21,
+  "tablet": {
+   "glb": "model_tablet.glb",
+   "tris": 5999,
+   "verts": 7421,
+   "maps": 1024
+  }
+ },
+ "kael": {
+  "id": "kael",
+  "heightM": 1.79,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": true,
+  "lantern": null,
+  "tris": 8997,
+  "verts": 13081,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "kael",
+   "tris": 8997,
+   "verts": 13081,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "kael",
+   "tris": 800,
+   "verts": 961,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20
+ },
+ "bat": {
+  "id": "bat",
+  "heightM": 0.33,
+  "hover": 0.18,
+  "style": "flyer",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8999,
+  "verts": 11483,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "bat",
+   "tris": 8999,
+   "verts": 11483,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "bat",
+   "tris": 800,
+   "verts": 980,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 6,
+  "mid": {
+   "id": "bat",
+   "tris": 2500,
+   "verts": 3674,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "mudling": {
+  "id": "mudling",
+  "heightM": 1.04,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8992,
+  "verts": 14798,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "mudling",
+   "tris": 8992,
+   "verts": 14798,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "mudling",
+   "tris": 800,
+   "verts": 892,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "mudling",
+   "tris": 2500,
+   "verts": 4486,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "bog_rat": {
+  "id": "bog_rat",
+  "heightM": 0.38,
+  "hover": 0.0,
+  "style": "quad",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8996,
+  "verts": 13948,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "bog_rat",
+   "tris": 8996,
+   "verts": 13948,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "bog_rat",
+   "tris": 800,
+   "verts": 1015,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 8,
+  "mid": {
+   "id": "bog_rat",
+   "tris": 2500,
+   "verts": 3998,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "wisp": {
+  "id": "wisp",
+  "heightM": 0.57,
+  "hover": 0.35,
+  "style": "ghost",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8999,
+  "verts": 10428,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": true,
+  "roughness": true,
+  "near": {
+   "id": "wisp",
+   "tris": 8999,
+   "verts": 10428,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "wisp",
+   "tris": 800,
+   "verts": 1143,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 6,
+  "mid": {
+   "id": "wisp",
+   "tris": 2500,
+   "verts": 3502,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "crow": {
+  "id": "crow",
+  "heightM": 0.52,
+  "hover": 0.22,
+  "style": "flyer",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8999,
+  "verts": 11897,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "crow",
+   "tris": 8999,
+   "verts": 11897,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "crow",
+   "tris": 798,
+   "verts": 873,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 6,
+  "mid": {
+   "id": "crow",
+   "tris": 2500,
+   "verts": 3895,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "bogzombie": {
+  "id": "bogzombie",
+  "heightM": 1.66,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8989,
+  "verts": 13863,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "bogzombie",
+   "tris": 8989,
+   "verts": 13863,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "bogzombie",
+   "tris": 800,
+   "verts": 1040,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "bogzombie",
+   "tris": 2500,
+   "verts": 4327,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "toad": {
+  "id": "toad",
+  "heightM": 0.62,
+  "hover": 0.0,
+  "style": "blob",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 9000,
+  "verts": 11702,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "toad",
+   "tris": 9000,
+   "verts": 11702,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "toad",
+   "tris": 764,
+   "verts": 1368,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 6,
+  "mid": {
+   "id": "toad",
+   "tris": 2500,
+   "verts": 3192,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "ghoul": {
+  "id": "ghoul",
+  "heightM": 1.66,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8994,
+  "verts": 12532,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "ghoul",
+   "tris": 8994,
+   "verts": 12532,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "ghoul",
+   "tris": 800,
+   "verts": 1068,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "ghoul",
+   "tris": 2499,
+   "verts": 3951,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "witchling": {
+  "id": "witchling",
+  "heightM": 1.66,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8990,
+  "verts": 12716,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "witchling",
+   "tris": 8990,
+   "verts": 12716,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "witchling",
+   "tris": 800,
+   "verts": 917,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "witchling",
+   "tris": 2499,
+   "verts": 3887,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "slime": {
+  "id": "slime",
+  "heightM": 0.85,
+  "hover": 0.0,
+  "style": "blob",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8999,
+  "verts": 13370,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "slime",
+   "tris": 8999,
+   "verts": 13370,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "slime",
+   "tris": 800,
+   "verts": 1487,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 6,
+  "mid": {
+   "id": "slime",
+   "tris": 2500,
+   "verts": 4309,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "scarecrow": {
+  "id": "scarecrow",
+  "heightM": 1.66,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8994,
+  "verts": 13367,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "scarecrow",
+   "tris": 8994,
+   "verts": 13367,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "scarecrow",
+   "tris": 800,
+   "verts": 962,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "scarecrow",
+   "tris": 2499,
+   "verts": 4074,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "wolf": {
+  "id": "wolf",
+  "heightM": 0.74,
+  "hover": 0.0,
+  "style": "quad",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8998,
+  "verts": 12127,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "wolf",
+   "tris": 8998,
+   "verts": 12127,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "wolf",
+   "tris": 800,
+   "verts": 819,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 8,
+  "mid": {
+   "id": "wolf",
+   "tris": 2500,
+   "verts": 4008,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "banshee": {
+  "id": "banshee",
+  "heightM": 1.66,
+  "hover": 0.2,
+  "style": "ghost",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8998,
+  "verts": 12527,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "banshee",
+   "tris": 8998,
+   "verts": 12527,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "banshee",
+   "tris": 800,
+   "verts": 912,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "banshee",
+   "tris": 2500,
+   "verts": 4142,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "golem": {
+  "id": "golem",
+  "heightM": 2.28,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8990,
+  "verts": 13641,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "golem",
+   "tris": 8990,
+   "verts": 13641,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "golem",
+   "tris": 800,
+   "verts": 923,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "golem",
+   "tris": 2500,
+   "verts": 4338,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "spider": {
+  "id": "spider",
+  "heightM": 0.57,
+  "hover": 0.0,
+  "style": "spider",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8981,
+  "verts": 13449,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "spider",
+   "tris": 8981,
+   "verts": 13449,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "spider",
+   "tris": 800,
+   "verts": 1178,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 8,
+  "mid": {
+   "id": "spider",
+   "tris": 2500,
+   "verts": 4215,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "cultist": {
+  "id": "cultist",
+  "heightM": 1.66,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8998,
+  "verts": 11716,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "cultist",
+   "tris": 8998,
+   "verts": 11716,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "cultist",
+   "tris": 800,
+   "verts": 902,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "cultist",
+   "tris": 2500,
+   "verts": 3994,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "bomber": {
+  "id": "bomber",
+  "heightM": 1.66,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8998,
+  "verts": 12256,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "bomber",
+   "tris": 8998,
+   "verts": 12256,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "bomber",
+   "tris": 800,
+   "verts": 927,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "bomber",
+   "tris": 2500,
+   "verts": 3899,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "knight": {
+  "id": "knight",
+  "heightM": 2.28,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8337,
+  "verts": 13675,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "knight",
+   "tris": 8337,
+   "verts": 13675,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "knight",
+   "tris": 958,
+   "verts": 1959,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "knight",
+   "tris": 2500,
+   "verts": 4406,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "harpy": {
+  "id": "harpy",
+  "heightM": 1.04,
+  "hover": 0.35,
+  "style": "flyer",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8993,
+  "verts": 13004,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "harpy",
+   "tris": 8993,
+   "verts": 13004,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "harpy",
+   "tris": 800,
+   "verts": 1013,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 6,
+  "mid": {
+   "id": "harpy",
+   "tris": 2500,
+   "verts": 3948,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "lich": {
+  "id": "lich",
+  "heightM": 1.66,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8995,
+  "verts": 13373,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "lich",
+   "tris": 8995,
+   "verts": 13373,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "lich",
+   "tris": 800,
+   "verts": 1129,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "lich",
+   "tris": 2500,
+   "verts": 4261,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "wraith": {
+  "id": "wraith",
+  "heightM": 1.66,
+  "hover": 0.22,
+  "style": "ghost",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8994,
+  "verts": 12087,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "wraith",
+   "tris": 8994,
+   "verts": 12087,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "wraith",
+   "tris": 800,
+   "verts": 953,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "wraith",
+   "tris": 2499,
+   "verts": 3717,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "treant": {
+  "id": "treant",
+  "heightM": 1.9,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8996,
+  "verts": 13980,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "treant",
+   "tris": 8996,
+   "verts": 13980,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "treant",
+   "tris": 800,
+   "verts": 1131,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "treant",
+   "tris": 2500,
+   "verts": 4510,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "imp": {
+  "id": "imp",
+  "heightM": 1.66,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8993,
+  "verts": 12959,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": true,
+  "roughness": true,
+  "near": {
+   "id": "imp",
+   "tris": 8993,
+   "verts": 12959,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "imp",
+   "tris": 800,
+   "verts": 997,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "imp",
+   "tris": 2500,
+   "verts": 4025,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "horror": {
+  "id": "horror",
+  "heightM": 1.66,
+  "hover": 0.28,
+  "style": "ghost",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8991,
+  "verts": 13043,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "horror",
+   "tris": 8991,
+   "verts": 13043,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "horror",
+   "tris": 800,
+   "verts": 974,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "horror",
+   "tris": 2500,
+   "verts": 3860,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "centipede": {
+  "id": "centipede",
+  "heightM": 0.47,
+  "hover": 0.0,
+  "style": "spider",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8999,
+  "verts": 12372,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "centipede",
+   "tris": 8999,
+   "verts": 12372,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "centipede",
+   "tris": 800,
+   "verts": 918,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 8,
+  "mid": {
+   "id": "centipede",
+   "tris": 2500,
+   "verts": 4096,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "gargoyle": {
+  "id": "gargoyle",
+  "heightM": 1.23,
+  "hover": 0.3,
+  "style": "flyer",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 9000,
+  "verts": 10869,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "gargoyle",
+   "tris": 9000,
+   "verts": 10869,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "gargoyle",
+   "tris": 800,
+   "verts": 1060,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 6,
+  "mid": {
+   "id": "gargoyle",
+   "tris": 2500,
+   "verts": 3655,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "reaper_bat": {
+  "id": "reaper_bat",
+  "heightM": 0.52,
+  "hover": 0.45,
+  "style": "flyer",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8994,
+  "verts": 12745,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "reaper_bat",
+   "tris": 8994,
+   "verts": 12745,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "reaper_bat",
+   "tris": 800,
+   "verts": 959,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 6,
+  "mid": {
+   "id": "reaper_bat",
+   "tris": 2499,
+   "verts": 4157,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "abom": {
+  "id": "abom",
+  "heightM": 2.18,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8992,
+  "verts": 12940,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "abom",
+   "tris": 8992,
+   "verts": 12940,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "abom",
+   "tris": 800,
+   "verts": 896,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "abom",
+   "tris": 2500,
+   "verts": 3926,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "voidcaller": {
+  "id": "voidcaller",
+  "heightM": 1.66,
+  "hover": 0.22,
+  "style": "ghost",
+  "boss": false,
+  "hero": false,
+  "lantern": null,
+  "tris": 8995,
+  "verts": 10923,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "voidcaller",
+   "tris": 8995,
+   "verts": 10923,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "voidcaller",
+   "tris": 798,
+   "verts": 1221,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20,
+  "mid": {
+   "id": "voidcaller",
+   "tris": 2500,
+   "verts": 3570,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_mittel.bin",
+   "json": "geo_mittel.json"
+  }
+ },
+ "moor_queen": {
+  "id": "moor_queen",
+  "heightM": 3.23,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": true,
+  "hero": false,
+  "lantern": null,
+  "tris": 16996,
+  "verts": 25337,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "moor_queen",
+   "tris": 16996,
+   "verts": 25337,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "moor_queen",
+   "tris": 800,
+   "verts": 1199,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20
+ },
+ "bone_lord": {
+  "id": "bone_lord",
+  "heightM": 3.32,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": true,
+  "hero": false,
+  "lantern": null,
+  "tris": 17000,
+  "verts": 23881,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "bone_lord",
+   "tris": 17000,
+   "verts": 23881,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "bone_lord",
+   "tris": 800,
+   "verts": 1212,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20
+ },
+ "pale_shepherd": {
+  "id": "pale_shepherd",
+  "heightM": 3.32,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": true,
+  "hero": false,
+  "lantern": null,
+  "tris": 19619,
+  "verts": 23745,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "pale_shepherd",
+   "tris": 19619,
+   "verts": 23745,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "pale_shepherd",
+   "tris": 800,
+   "verts": 1032,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20
+ },
+ "bell_golem": {
+  "id": "bell_golem",
+  "heightM": 3.32,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": true,
+  "hero": false,
+  "lantern": null,
+  "tris": 16997,
+  "verts": 24628,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "bell_golem",
+   "tris": 16997,
+   "verts": 24628,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "bell_golem",
+   "tris": 800,
+   "verts": 1430,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20
+ },
+ "coven": {
+  "id": "coven",
+  "heightM": 3.32,
+  "hover": 0.06,
+  "style": "ghost",
+  "boss": true,
+  "hero": false,
+  "lantern": null,
+  "tris": 16999,
+  "verts": 22861,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "coven",
+   "tris": 16999,
+   "verts": 22861,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "coven",
+   "tris": 800,
+   "verts": 1259,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20
+ },
+ "hollow_king": {
+  "id": "hollow_king",
+  "heightM": 3.32,
+  "hover": 0.0,
+  "style": "humanoid",
+  "boss": true,
+  "hero": false,
+  "lantern": null,
+  "tris": 16996,
+  "verts": 23209,
+  "frames": 54,
+  "clips": {
+   "walk": [
+    0,
+    24
+   ],
+   "attack": [
+    24,
+    12
+   ],
+   "hit": [
+    36,
+    6
+   ],
+   "death": [
+    42,
+    12
+   ]
+  },
+  "glb": true,
+  "maps": 2048,
+  "midMaps": 1024,
+  "farMaps": 512,
+  "emissive": false,
+  "roughness": true,
+  "near": {
+   "id": "hollow_king",
+   "tris": 16996,
+   "verts": 23209,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_near.bin",
+   "json": "geo_near.json"
+  },
+  "far": {
+   "id": "hollow_king",
+   "tris": 800,
+   "verts": 1204,
+   "frames": 54,
+   "clips": {
+    "walk": [
+     0,
+     24
+    ],
+    "attack": [
+     24,
+     12
+    ],
+    "hit": [
+     36,
+     6
+    ],
+    "death": [
+     42,
+     12
+    ]
+   },
+   "bin": "geo_far.bin",
+   "json": "geo_far.json"
+  },
+  "bones": 20
+ }
+}

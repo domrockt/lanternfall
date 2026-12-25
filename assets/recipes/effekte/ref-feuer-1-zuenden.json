@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "variants": 1,
+ "seed": 1,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/ZIELBILD.png"
+ ],
+ "name": "ref-feuer-1-zuenden",
+ "description": "In einer dunklen Moorlandschaft bei Mondnacht steht eine Hexe in der Ferne; in ihrer ausgestreckten Hand entzuendet sich gerade ein kleiner Feuerball, glühende Glut zwischen den Fingern, warmes oranges Licht auf Hand und Mantel, kleine Funken, fotorealistischer Dark-Fantasy-Film, kein Cartoon, keine Miniatur, kein Text"
+}

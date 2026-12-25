@@ -1,0 +1,9 @@
+{
+  "name": "fx-thunder-seal-bodensiegel",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#4e5f6e", "#8fa0a6", "#f2edd8", "#fff8e6"],
+  "description": "Painted pixel-art storm seal sigil effect sprite: a flat circular rune seal seen from above, built from jagged crack lines radiating from the center like a shattered glass plate, bright candle-white crack cores with pale mist edges and deep fog-blue outer cracks, small runic notch marks on the ring, crisp hand-painted edges, isolated on pure black background, no scene, no ground texture, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: thunder_seal boden-siegel (Blitz-Risse wie REF-Kristallkanten, Flipbook 4), palette [12,9,7]."
+}

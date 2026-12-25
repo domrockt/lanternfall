@@ -1,0 +1,14 @@
+{
+ "name": "boss-bell-golem",
+ "description": "Massive rigid bell golem statue: a giant heavy cast-gold church bell IS the torso (matte gold #ffd77a with deep warm gold shading #ef9130, three warm gold tones only, broad soft shading, no white streaks), solid thick cast metal. The bell profile widens evenly and steadily from the rounded bell shoulders down to a wide flared bell mouth rim as a thick rounded band at the bottom — a solid metal bell shape, absolutely no clothing, no fabric, no hem, no skirt, no drape, nothing that reads as a garment. Huge round stone arms (light grey stone #8fa0a6 with cool mid grey #4e5f6e shading) with oversized round stone fists attach at the bell shoulders, a small dark stone head sits on top between huge stone shoulders with two glowing amber eyes (#ffb84d), thick short sturdy stone legs with chunky block feet, small moss green accents (#3d5a38) sitting flat on the stone. One single rigid object, chunky cast shapes, no thin parts, no dangling pieces, nothing floating. Stylised 3D game prop render, bright even lighting, plain light grey background",
+ "kind": "prop",
+ "image": "~/.assetforge/done/20261129-160348-boss-bell-golem-53f7/concept.png",
+ "finish": 20000,
+ "px": 512,
+ "advanced": {
+  "surface_maps": false,
+  "height_m": 2.8
+ },
+ "pin_colors": ["#ffd77a", "#ef9130", "#ffb84d", "#8fa0a6"],
+ "_lane-note": "Lane m11-assets-bell-golem-prop (K1, 2026-11-29 16:35Z Vorgabe-Wunsch, 16:45Z Schmiede-Kanal bestaetigt). Das geriggte Modell las sich fuer Vorgabe als 'Kleid' — nicht abnahmefaehig. Neubau als Prop OHNE Rig aus dem guten Konzept 53f7 (Vorgabe 16:29Z via claude + Lane-Briefing): kind prop (ein Objekt, kein Rig, keine Cloth-Sim moeglich), image = Konzept-Quelle done/20261129-160348-boss-bell-golem-53f7/concept.png, finish 20000 (Boss-Detailgrad), px 512, surface_maps false (mattes Gold bleibt Gold statt braun/weiss), height_m 2.8 (Boss-Welthoehen-Band 2,4-3,0 m). Gold-Palette #ffd77a/#ef9130 + 3 warme Goldtoene ohne Weiss-Streaks gehalten; Profil-Regel 'widens evenly and steadily, no fabric/hem/skirt' explizit gegen die Kleid-Lesung. Bewegung kommt spaeter prozedural (Bindungs-Karte in einer Render-Lane, bosses.ts) — dieses Rezept liefert nur die statische GLB + Kontaktbogen."
+}

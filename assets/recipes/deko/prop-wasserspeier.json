@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-wasserspeier",
+ "image": "[lokal]/.forge/done/20261223-193418-deko-wasserspeier-d214/deko-wasserspeier_v1.png",
+ "description": "weathered stone gargoyle statue, crouching horned winged demon creature on a low stone block, open mouth water spout, clawed feet, grey stone with moss and lichen, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

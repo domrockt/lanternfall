@@ -1,0 +1,40 @@
+{
+  "id": "horror",
+  "label": "Augenhorror — Prop-Rezept OHNE Rig (Schweber-Klasse 5/6 der 13 Nicht-Humanoide)",
+  "source": "src/data/enemies.ts#horror (ranged, tier 4, hotRed, radius 10)",
+  "class": "floater",
+  "rig": "none — Koerper als Prop-Parts, Schwebe-Animation prozedural (procHover, Animationsspec unten); KEIN Bodenkontakt: unklare dunkle Masse mit hängenden Ranken schwebt, Kontaktschatten als weiche kleine Ellipse am Boden. Weg aus Lane m11-wolf-proc-pilot art-director-Freigabe (PASS 4/5); Schweber-Zeile der Empfehlungstabelle",
+  "triangleBudget": 200,
+  "heightM": 1.35,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "parts": [
+    { "name": "masse", "shape": "box", "sizeM": [0.62, 0.5, 0.56], "offsetM": [0, 1.3, 0], "colorRole": "nightSlate (Kernmasse — dunkle Masse, Silhouette statt Detail)" },
+    { "name": "stirn", "shape": "box", "sizeM": [0.44, 0.3, 0.4], "offsetM": [0, 1.62, -0.06], "colorRole": "nightMid (Stirn-/Scheitel-Masse, versetzt — unklarer Umriss)" },
+    { "name": "augeGrossLinks", "shape": "box", "sizeM": [0.1, 0.12, 0.06], "offsetM": [-0.16, 1.38, 0.3], "colorRole": "hotRed (Auge gross links, emissive — C.hotRed wie src/data/enemies.ts)" },
+    { "name": "augeGrossRechts", "shape": "box", "sizeM": [0.1, 0.12, 0.06], "offsetM": [0.16, 1.38, 0.3], "colorRole": "hotRed (Auge gross rechts, emissive)" },
+    { "name": "augeKleinLinks", "shape": "box", "sizeM": [0.06, 0.06, 0.05], "offsetM": [-0.27, 1.22, 0.28], "colorRole": "crimson (Auge klein links versetzt, emissive — asymmetrische Augen = unheimlich)" },
+    { "name": "augeKleinRechts", "shape": "box", "sizeM": [0.06, 0.06, 0.05], "offsetM": [0.27, 1.22, 0.28], "colorRole": "crimson (Auge klein rechts versetzt, emissive)" },
+    { "name": "rankeVornLinks", "shape": "cylinder", "sizeM": [0.09, 0.5, 0.09], "offsetM": [-0.2, 0.87, 0.32], "colorRole": "night (Ranke vorn links, haengt VOR der Masse-Front — Unterende y 0.62)" },
+    { "name": "rankeVornRechts", "shape": "cylinder", "sizeM": [0.09, 0.45, 0.09], "offsetM": [0.2, 0.875, 0.32], "colorRole": "night (Ranke vorn rechts, kuerzer — Unterende y 0.65)" },
+    { "name": "rankeHintenLinks", "shape": "cylinder", "sizeM": [0.09, 0.48, 0.09], "offsetM": [-0.18, 0.84, -0.14], "colorRole": "nightMid (Ranke hinten links — Unterende y 0.6)" },
+    { "name": "rankeHintenRechts", "shape": "cylinder", "sizeM": [0.09, 0.52, 0.09], "offsetM": [0.18, 0.81, -0.14], "colorRole": "nightMid (Ranke hinten rechts, laengst — Unterende y 0.55, kein Bodenkontakt)" }
+  ],
+  "animation": {
+    "kind": "procHover",
+    "note": "Gleiche Spec-Klasse wie wisp-prop.json (procHover): koerperweiter Bob ueber hoverM + bodyBobM, Phase je NAMED Part in bobPhaseDeg. Unheimlich-traege: fps 4 (vs. wisp 6), kleinere Amplitude 0.04 — Masse schwebt schwer. Die 4 Ranken hängen mit 4 verschiedenen Phasen (0/90/180/270) → sie treiben wellenfoermig gegeneinander, der Umriss bleibt unklar (Silhouette statt Detail). scalePulse bewusst NICHT vorhanden (kein Bodenkontakt, kein Squash).",
+    "frames": 4,
+    "fps": 4,
+    "hoverM": 1.3,
+    "bodyBobM": [-0.04, 0, 0.04, 0],
+    "bobAmplitudeM": 0.04,
+    "bobPhaseDeg": {
+      "stirn": 90,
+      "rankeVornLinks": 0,
+      "rankeVornRechts": 90,
+      "rankeHintenLinks": 180,
+      "rankeHintenRechts": 270
+    }
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 6 Boxen x 12 = 72, 4 Zylinder (6 Seg) x 24 = 96 → 168 <= Budget 200 <= MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightSlate/nightMid/night/hotRed/crimson); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. heightM 1.35 = Hover-Flughoehe (+42 % vs. wisp 0.95; tier 4, radius 10 vs. 6), castsShadow daran gekoppelt (> SHADOW_HEIGHT_M 0.7): Schatten-Ellipse kleiner als Blob/Wolf aber groesser als wisp (Masse). Kein Part beruehrt den Boden (tiefste Ranke, Unterende y 0.55 > 0.25). Korrektur art-director Runde 6 (29.11.): Ranken verlaengert/gesenkt — Unterende y 0.55-0.65 (0.40-0.50 m unter der Masse-Unterkante 1.05), vordere Ranken auf z 0.32 VOR die Masse-Front (0.28) gehaengt, damit die Kennung '4 hängende Ranken' aus dem Front-oben-Blick robust lesbar bleibt; Tri-Budget unberuehrt. Umriss unklar gehalten: zwei versetzte dunkle Massen + 4 ungleiche hängende Ranken, keine Kanten/Details — nur die 4 rot-glühenden Augen lesen. Unterscheidung zum wisp (gleiche Klasse): groesser, dunkel (keine warme Rolle), 4 statt 2 Augen in hotRed/crimson statt glow, Ranken statt Schweif-Wisps."
+}

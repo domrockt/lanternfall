@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-k31-kindergrab",
+ "image": "[lokal]/.forge/done/20261224-063331-deko-k31-kindergrab-3d30/deko-k31-kindergrab_v2.png",
+ "description": "small old stone child gravestone with rounded top, leaning crooked, carved lamb relief above chiseled name, grey weathered cracked stone with green moss at base and in letters, plain light gray background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

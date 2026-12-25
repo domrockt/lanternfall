@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-k31-grabglocke",
+ "image": "[lokal]/.forge/done/20261224-063423-deko-k31-grabglocke2-1f51/deko-k31-grabglocke2_v2.png",
+ "description": "old iron grave bell hanging from a short rusty forged iron post with curved hanger arm on a low square mossy stone base, oxidized green verdigris patina with brown rust, flared bell lip, clapper visible, heavy weathered cast iron, plain light gray background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

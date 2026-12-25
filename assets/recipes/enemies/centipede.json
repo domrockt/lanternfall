@@ -1,0 +1,8 @@
+{
+ "name": "centipede",
+ "kind": "character",
+ "description": "A chibi-like small bone centipede-person standing upright on two clearly separated thin bone legs with feet flat on the ground: a compact segmented body of stacked overlapping chitin plates in pale bone grey (#B8C4C2) with lighter plate edges (#D9DDCD), the plate stack is the main mass and the head is a small rounded plate cap on top of it (about one third of the body height); several pairs of short thick bone leg stubs with clear gaps along both flanks, each at least two pixels wide, no hair-thin needles; two big round amber glowing eyes (#E8A33C) with a dark socket ring, set on the front of the head and angled slightly outward so every side profile shows one complete glowing amber eye; short stubby antennae; chitin plates with clean flat shading in three distinct tones, thick solid outline, bold simple silhouette, in A-pose facing the camera, full body visible, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35,
+ "pin_colors": ["#B8C4C2", "#D9DDCD"], "advanced": {"cleanup": "rebuild"},
+ "_lane": "m11-assets-gegner-8typen-reforge-w3 K2 Anlauf 2 (Gruppe W, AD-FAIL): Abzuege Anlauf 1 (20261201-131754-centipede-2fc8, AD 2/5): Weiss-/Grau-Drift statt bone/boneLight, 0 Amber-Pixel (weisse Augenscheiben), Kopf zu gross (45-50 %), nur 4 duenne Rippen + 1-Px-Haarbeine -> Skelett-/Ameisen-Silhouette, wackelnde Frames. Beschreibung korrigiert um genau diese Punkte + advanced cleanup rebuild. Kein advanced.height_m."
+}

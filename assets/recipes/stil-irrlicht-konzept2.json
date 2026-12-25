@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-irrlicht-konzept2",
+ "variants": 2,
+ "seed": 42,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/moorleiche.png"
+ ],
+ "description": "photorealistic dark fantasy horror film entity, natural worn materials, full body, front view, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A single floating cold will-o-wisp flame, no human body, no standing figure, no arms, no legs; pale blue-green ghost fire with a faint hinted human skull face inside the flame, tattered wisps of mist and ash trailing, small and eerie"
+}

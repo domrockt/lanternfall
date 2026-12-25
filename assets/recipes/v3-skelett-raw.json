@@ -1,0 +1,9 @@
+{
+  "kind": "prop",
+  "name": "v3-skelett-raw",
+  "image": "[lokal]/.forge/done/20261223-150604-v3-skelett-konzept-62c0/v3-skelett-konzept_v3.png",
+  "description": "upright blue-grey weathered skeleton creature in A-pose, large smooth skull, broad ribcage, long arms and legs, large hands and feet, plain light grey background, no clothes, no weapon",
+  "finish": 40000,
+  "emissive": false,
+  "advanced": {"cleanup": "rebuild", "surface_maps": true, "texture_size": 2048}
+}

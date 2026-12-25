@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "deko-k31-grabglocke",
+ "variants": 2,
+ "seed": 106,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/ort-friedhof.png"
+ ],
+ "description": "photorealistic old iron grave bell about 60 cm tall hanging from a rusty forged iron hanger bracket, oxidized green verdigris patina with flaking brown rust, flared bell lip, clapper visible underneath, small iron crown loop and chain, heavy weathered cast iron, photorealistic weathered prop from a dark fantasy horror film set, single object, neutral overcast light, plain light gray studio background, full object in frame, no ground, no other objects, no readable text, no cartoon, no miniature, no toy"
+}

@@ -1,0 +1,9 @@
+{
+  "name": "fx-flail-einschlag",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#4e5f6e", "#8fa0a6", "#b8c4c2", "#d9ddcd", "#fff8e6"],
+  "description": "Painted pixel-art metal impact burst effect sprite: heavy steel-grey shock burst, blunt metal shard splinters flying outward with pale bone-steel edges, small cracked impact star in the center, a few detached grit dots, crisp hand-painted facets, bold silhouette, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: flail einschlag."
+}

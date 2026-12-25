@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-bomber-raw",
+ "image": "[lokal]/.forge/input/serie-bomber.png",
+ "description": "upright walking giant rotten mushroom creature, fat pale brown spotted cap, dark gills, swollen stem with root legs, arms away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

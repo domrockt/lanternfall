@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-cultist-raw",
+ "image": "[lokal]/.forge/input/serie-cultist.png",
+ "description": "upright hooded cultist in rotting dark brown robe, face hidden behind cracked bone mask, rope belt, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-angel-pose2",
+ "image": "[lokal]/.forge/done/20261223-194142-deko-angel-pose2-b161/deko-angel-pose2_v1.png",
+ "description": "weathered stone statue of a mourning angel with large folded feathered wings, long carved robe, hands clasped at its chest, head bowed with closed eyes, standing on a low stone plinth, grey stone with moss and cracks, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

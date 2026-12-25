@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-coven-raw",
+ "image": "[lokal]/.forge/input/serie-coven.png",
+ "description": "upright trio of gaunt witches in ragged dark robes, tall priestess with antler crown in center and two hooded acolytes, pale worn faces, arms away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

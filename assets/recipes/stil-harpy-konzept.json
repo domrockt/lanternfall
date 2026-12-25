@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-harpy-konzept",
+ "variants": 2,
+ "seed": 111,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/moorleiche.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, relaxed A-pose, arms away from the body, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A gaunt moor harpy, ragged grey-brown feathered wings, hooked beak, pale hollow eyes, no big eyes, clawed bird feet, tattered feathers, arms away"
+}

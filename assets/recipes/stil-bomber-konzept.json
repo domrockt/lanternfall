@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-bomber-konzept",
+ "variants": 2,
+ "seed": 109,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/moorleiche.png"
+ ],
+ "description": "photorealistic dark fantasy horror film still, natural worn materials, full body, front view, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A walking rotten giant mushroom creature, fat pale brown spotted cap, dark gills, swollen stem with root legs, leaking spore dust, no eyes, sick and swollen"
+}

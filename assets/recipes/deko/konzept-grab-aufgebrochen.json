@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "deko-grab-aufgebrochen",
+ "variants": 2,
+ "seed": 47,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/.forge/done/20261223-184059-deko-gruft-e52a/deko-gruft_v1.png"
+ ],
+ "description": "photorealistic broken open grave from the same dark fantasy horror film as reference, rectangular pit dug into dark earth with a heap of fresh soil pushed up from below around the rim, splintered wooden coffin lid planks sticking up out of the grave, broken coffin box visible in the pit, dark wet mud, roots and sparse grass, three-quarter view from slightly above, full grave in frame, no skeleton, no people, isolated single object on plain light gray studio background, soft neutral overcast light slightly from above, full object in frame, no ground, no other objects, no readable text, no cartoon, no miniature, no toy"
+}

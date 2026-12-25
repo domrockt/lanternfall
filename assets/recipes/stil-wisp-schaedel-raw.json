@@ -1,0 +1,9 @@
+{
+ "kind": "prop",
+ "name": "stil-wisp-schaedel-raw",
+ "image": "[lokal]/.forge/done/20261224-001715-stil-wisp-schaedel-konzept-6178/stil-wisp-schaedel-konzept_v1.png",
+ "description": "small pale blue-grey weathered human skull, clean separate object, front view, dark empty eye sockets and nasal cavity, individual teeth, cracked bone with stains, plain light grey background, no fire, no flames, no smoke, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {"cleanup": "rebuild", "surface_maps": true, "texture_size": 2048}
+}

@@ -1,0 +1,10 @@
+{
+ "kind": "bild",
+ "name": "deko-mausoleum",
+ "variants": 2,
+ "seed": 35,
+ "width": 1024,
+ "height": 1024,
+ "refs": ["[lokal]/.forge/done/20261223-184059-deko-gruft-e52a/deko-gruft_v1.png"],
+ "description": "photorealistic old gothic stone mausoleum from the same dark fantasy horror film as reference, small chapel-like tomb building with pointed gable roof, pointed arch doorway with heavy iron door slightly ajar, a thin warm light glowing from the door crack, the carved family name above the door violently scratched out, weathered grey stone blocks with real joints, cracks, moss on roof and base, isolated single building on plain light gray studio background, soft neutral overcast light slightly from above, three-quarter view showing all sides, full building in frame, no ground, no trees, no people, no readable text, no cartoon, no miniature, no toy"
+}

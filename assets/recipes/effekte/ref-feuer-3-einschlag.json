@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "variants": 1,
+ "seed": 1,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/ZIELBILD.png"
+ ],
+ "name": "ref-feuer-3-einschlag",
+ "description": "Ein Feuerball schlaegt auf dem nassen Moorboden bei Nacht ein: hoher Flammenstoss mit glühendem Kern, auseinanderfliegende Funken und Glut, dunkle Rauchwolke, verbrannte Brandstelle am Boden, eine Silhouette eines Skeletts wird warm angestrahlt, fotorealistischer Dark-Fantasy-Film, kein Cartoon, keine Miniatur, kein Text"
+}

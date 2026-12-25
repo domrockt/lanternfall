@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-moor_queen-raw",
+ "image": "[lokal]/.forge/input/serie-moor_queen.png",
+ "description": "upright drowned moor queen in rotting black-green gown, gaunt woman, blue-grey skin, long wet black hair, crown of twisted antlers and roots, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

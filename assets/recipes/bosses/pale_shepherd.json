@@ -1,0 +1,11 @@
+{
+ "name": "boss-pale-shepherd",
+ "description": "A chibi-like tall gaunt shepherd with a large head and short sturdy body, a pale grey hood shaped like thick curly wool hugging the skull clear of the face, a pale thin face with faintly glowing amber eyes, wearing a pale grey thick wool tunic ending above the knees with thick solid fabric folds, clearly visible bare lower legs in pale grey leg wraps and sturdy dark leather boots, a chunky braided rope belt as part of the tunic fabric, nothing hanging from the body, no separate or dangling objects, no staff, no cloak, clean flat pale grey and bone colors with three distinct shading tones, no speckles, no noise pixels, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, stylised 3D game character render, bright even lighting, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35,
+ "_face-note": "Lane m11-assets-boss-gesichter K1/K2 (2026-12-02): Gesichtsflaeche im fertigen Atlas in DREI Paletten-Wertstufen quantisiert (boneLight/bone/paleMist, Luma-Baender, Lichtrichtung bleibt); Augenpaar je Gesichts-Richtung d0/d1/d2/d6/d7 als 4x3-px-Stempel (Profil 3x3) — 1-px dunkle Fassung emberShadow (PAL 14), Iris lantern (21) + amber (20), 1-px Glutkern lanternWhite (PAL 13, Luma 248). Reproduzierbar mit `node scripts/m11-boss-gesichter-bake.mjs paint --write` (Schreibt nur auf bereits opake Pixel, Silhouette bleibt). d3/d4/d5 sind Rueckansichten ohne Gesicht. Gate: Augen-Peak 248 in 5/5 Gesichts-Richtungen, Silhouette 0 % Delta, nur Palettenfarben.",
+ "_lane-note": "m11-render3d-boss-atlas-rerender K2 Versuch 3 (2026-11-29T16:2xZ): Hebel laut Forge-Fehlermeldung 91fb/8e6a (NOT_ANIMATED: Auto-Rig erkennt dicke Woll-Robe nicht als Humanoid) — Robe-Endung mid-shin -> Tunika oberhalb Knie + sichtbare Beine (Leg-Wraps + Stiefel), Umhang/Stab ausgeschlossen, A-Pose beibehalten. px 512 (512-Render-Pipeline, Wuensche 21:45Z). Silhouetten-Risiko (art-director-PASS galt der Robe) ist belegt und wird in der Abnahme geprueft."
+}

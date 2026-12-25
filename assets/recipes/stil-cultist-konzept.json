@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-cultist-konzept",
+ "variants": 2,
+ "seed": 108,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/mira.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, relaxed A-pose, arms away from the body, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A hooded cultist in rotting dark brown robe, face hidden in shadow behind a cracked bone mask, rope belt, empty hands, arms away"
+}

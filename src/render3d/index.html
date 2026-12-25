@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Lanternfall — HD-2D Renderer Spike (r=three)</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; background: #06070c; overflow: hidden; touch-action: none; overscroll-behavior: none; }
+    body { display: flex; align-items: center; justify-content: center; }
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+    #lf3d-status {
+      /* K2 (Lane m11-render3d-res-stufen-auto): Default UNSICHTBAR — in Roh-
+         Laeufen ueberdeckte der Status die linke HUD-Ecke (K0: 158-1560 px²).
+         Nur `?debug=1` blendet ihn ein (main.ts, createRenderer). */
+      display: none;
+      position: fixed; left: 8px; top: 8px; z-index: 10;
+      color: #f2edd8; font: 11px ui-monospace, monospace;
+      text-shadow: 1px 1px 0 #06070c; pointer-events: none;
+    }
+    /* Tablet: ruhiger Ladebildschirm, bevor die erste Szene gerendert wird. */
+    #lf-loading {
+      position: fixed; inset: 0; z-index: 100; display: none;
+      flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 42%, #161b28 0%, #0a0c13 48%, #05060a 100%);
+      color: #e8dcc0; font: 500 clamp(18px, 2.4vw, 34px) Georgia, "Times New Roman", serif;
+      text-align: center; pointer-events: none; letter-spacing: .04em;
+    }
+    #lf-loading .title { font-size: clamp(28px, 4vw, 58px); letter-spacing: .16em; color: #f2e4c2; text-shadow: 0 2px 18px rgba(255,170,90,.25); }
+    #lf-loading .step { margin-top: 18px; font: 500 clamp(14px, 1.5vw, 22px) ui-monospace, monospace; color: #c8b895; letter-spacing: .08em; }
+    #lf-loading .bar { width: min(54vw, 660px); height: 12px; margin-top: 24px; border: 1px solid #6b5d45; background: #0b0d14; box-shadow: inset 0 0 8px #000; }
+    #lf-loading .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #7d5c30, #e8b76a); box-shadow: 0 0 12px rgba(232,183,106,.5); transition: width .1s linear; }
+    #lf-loading .pct { margin-top: 12px; font: 600 15px ui-monospace, monospace; color: #9a917e; letter-spacing: .1em; }
+    /* Test-Hinweis (Query ?test=1): oben mittig, gut lesbar, bleibt stehen. */
+    #lf-test-hinweis {
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 120;
+      display: none; padding: 8px 20px; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      background: rgba(8,10,16,.86); border: 1px solid rgba(232,183,106,.6); border-radius: 6px;
+      color: #ffd9a0; font: 700 clamp(14px, 1.9vw, 26px) ui-monospace, monospace;
+      text-shadow: 0 1px 2px #000; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="lf3d-status">render3d boot…</div>
+  <div id="lf-loading" aria-live="polite">
+    <div class="title">LANTERNFALL</div>
+    <div class="step" id="lf-loading-step">Lade …</div>
+    <div class="bar"><div class="fill" id="lf-loading-fill"></div></div>
+    <div class="pct" id="lf-loading-pct">0 %</div>
+  </div>
+  <div id="lf-test-hinweis"></div>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get("quality") === "tablet") {
+        var l = document.getElementById("lf-loading");
+        if (l) l.style.display = "flex";
+      }
+      if (p.has("test")) {
+        var t = document.getElementById("lf-test-hinweis");
+        if (t) {
+          var v = p.get("test");
+          t.textContent = "Team testet gerade: " + (v && v !== "1" ? v : "Messung");
+          t.style.display = "block";
+        }
+      }
+    })();
+  </script>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "fx-eternal-winter-aura",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#2a3547", "#3a4a5c", "#8fa0a6", "#d9ddcd"],
+  "description": "Painted pixel-art cold aura effect sprite: a low flat disc of drifting frost fog with jagged frost shard silhouettes standing on its rim, pale mist highlights on the fog folds, dark blue-grey depth between the folds, small ice dots floating above, hand-painted crisp edges, isolated on pure black background, no character, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: eternal_winter aura (dauerhafte Frost-Aura, Flipbook 8)."
+}

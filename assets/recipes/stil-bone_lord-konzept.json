@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-bone_lord-konzept",
+ "variants": 2,
+ "seed": 31,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/skelett.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, relaxed A-pose, arms away from the body, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A towering skeletal bone lord in ancient tattered black funeral robes, crowned skull with iron band, ribs and spine visible, bony hands, tattered cape, regal and terrible"
+}

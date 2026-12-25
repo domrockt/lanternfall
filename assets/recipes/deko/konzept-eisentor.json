@@ -1,0 +1,10 @@
+{
+ "kind": "bild",
+ "name": "deko-eisentor",
+ "variants": 2,
+ "seed": 33,
+ "width": 1024,
+ "height": 1024,
+ "refs": ["[lokal]/ort-friedhof.png"],
+ "description": "photorealistic tall weathered wrought iron cemetery gate from the same dark fantasy horror film as reference, two symmetrical gate leaves with vertical bars, spear finials, scrollwork and a pointed arched crest, dark rusted forged iron with flaking rust and lichen, slightly ajar, isolated single gate on plain light gray studio background, soft neutral overcast light slightly from above, full gate in frame, front view, no stone pillars, no fence, no ground, no other objects, no text, no cartoon, no miniature, no toy"
+}

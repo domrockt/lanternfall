@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-weinender-engel-pose1",
+ "image": "[lokal]/.forge/done/20261223-184059-deko-weinender-engel-abf5/deko-weinender-engel_v1.png",
+ "description": "weathered stone statue of a mourning angel in a long robe with folded feathered wings, both hands pressed over its face, standing on a low stone plinth, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

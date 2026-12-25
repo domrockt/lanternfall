@@ -1,0 +1,9 @@
+{
+ "name": "skeleton",
+ "description": "A chibi-like skeletal marsh warrior with a large skull head, short sturdy body and chunky boots, clean bone-white skeleton body with no skin at all, three wide solid dark rib bands across the chest and ribcage with clean straight edges, bony arms and legs with simple rounded bone joints, every bone is one solid flat fill with no mottling and no speckles at all, the skull keeps strong carved face features that stay clearly visible in profile: one large dark round eye socket and a protruding jaw, deep hollow dark eye sockets with a faint amber glow inside, tattered dull grey burial cloth wrapped firmly around the hips and legs as part of the body, ragged cloth edges, clean flat bone colors with three distinct shading tones, large smooth flat shaded areas, dither only as small transition bands at color edges, thick solid bone shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, the face stays clearly readable from every angle including side views with one visible dark eye, face fully visible and evenly lit without shadows, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35
+}

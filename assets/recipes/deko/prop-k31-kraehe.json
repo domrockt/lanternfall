@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-k31-kraehe",
+ "image": "[lokal]/.forge/done/20261224-063331-deko-k31-kraehe-844d/deko-k31-kraehe_v2.png",
+ "description": "black raven perched on a small flat mossy stone, both wings spread showing long black flight feathers, long black beak, clawed feet, head in profile, matte sooty black plumage, plain light gray background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

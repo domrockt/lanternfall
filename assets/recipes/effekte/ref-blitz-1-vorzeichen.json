@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "variants": 1,
+ "seed": 1,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/ZIELBILD.png"
+ ],
+ "name": "ref-blitz-1-vorzeichen",
+ "description": "Dunkle Gewitterwolken ueber einem Moorfriedhof bei Nacht leuchten von innen kalt blauweiss auf, eine Ahnung eines kommenden Blitzes, Bäume und Grabsteine in kaltem Streiflicht, fotorealistischer Dark-Fantasy-Film, kein Cartoon, keine Miniatur, kein Text"
+}

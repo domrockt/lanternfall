@@ -1,0 +1,10 @@
+{
+ "kind": "bild",
+ "name": "deko-gruft",
+ "variants": 2,
+ "seed": 32,
+ "width": 1024,
+ "height": 1024,
+ "refs": ["[lokal]/ort-friedhof.png"],
+ "description": "photorealistic old stone cemetery crypt entrance from the same dark fantasy horror film as reference, squat mossy gothic stone mausoleum stairwell built into the earth with a wide stone portal, stone steps descending into pitch black darkness, a rusty wrought iron gate bent open from the inside, heavy stone blocks with real joints, cracks, moss on top, mud at the base, isolated single building on plain light gray studio background, soft neutral overcast light slightly from above, three-quarter view showing all sides, no ground, no trees, no people, no text, no cartoon, no miniature, no toy"
+}

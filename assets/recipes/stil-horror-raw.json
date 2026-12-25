@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-horror-raw",
+ "image": "[lokal]/.forge/input/serie-horror.png",
+ "description": "upright gaunt pale humanoid horror covered in many small eyes, exposed skull face, tattered pale skin apron with moss and roots, long arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

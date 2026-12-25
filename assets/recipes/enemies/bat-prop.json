@@ -1,0 +1,41 @@
+{
+  "id": "bat",
+  "label": "Nachtflatterer (Fledermaus) — Flieger-Prop-Rezept OHNE Biped-Rig (gleiche Spec-Klasse wie crow-prop.json)",
+  "source": "src/data/enemies.ts#bat (Bestiarium; Flieger-Zeile aus docs/lanes/m11-wolf-proc-pilot.md)",
+  "class": "flyer",
+  "rig": "none — Koerper als Prop-Parts, Fluegelschlag prozedural (wingAnglesDeg analog legAnglesDeg); KEIN Bodenkontakt-Gang: Schwebeflug mit Koerper-Bob, Kontaktschatten als kleine Ellipse am Boden",
+  "triangleBudget": 132,
+  "heightM": 1.0,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "parts": [
+    { "shape": "box", "sizeM": [0.22, 0.2, 0.26], "offsetM": [0, 0.62, 0], "colorRole": "nightMid (Fell, Rumpf — rundlicher als Kraehe)" },
+    { "shape": "box", "sizeM": [0.16, 0.14, 0.16], "offsetM": [0, 0.72, 0.12], "colorRole": "nightMid (Kopf)" },
+    { "shape": "cone", "sizeM": [0.06, 0.12, 0.06], "offsetM": [-0.05, 0.8, 0.1], "colorRole": "night (Ohr links — kraehen-starkes Kennzeichen)" },
+    { "shape": "cone", "sizeM": [0.06, 0.12, 0.06], "offsetM": [0.05, 0.8, 0.1], "colorRole": "night (Ohr rechts)" },
+    { "name": "wingLeft", "shape": "box", "sizeM": [0.72, 0.03, 0.22], "offsetM": [-0.46, 0.66, 0], "colorRole": "night (Flughaut links, breiter als Kraehe)" },
+    { "name": "wingRight", "shape": "box", "sizeM": [0.72, 0.03, 0.22], "offsetM": [0.46, 0.66, 0], "colorRole": "night (Flughaut rechts)" },
+    { "shape": "box", "sizeM": [0.06, 0.03, 0.1], "offsetM": [0, 0.6, -0.17], "colorRole": "night (Schwanzstummel)" },
+    { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [-0.05, 0.74, 0.2], "colorRole": "glow (Auge links, emissive)" },
+    { "shape": "box", "sizeM": [0.03, 0.03, 0.02], "offsetM": [0.05, 0.74, 0.2], "colorRole": "glow (Auge rechts, emissive)" }
+  ],
+  "animation": {
+    "kind": "procFlyFlap",
+    "note": "Identische Spec-Klasse wie crow-prop.json (procFlyFlap): wingAnglesDeg spiegerverfaengt (wingLeft = -wingRight), positiv = Aufschlag; Renderer negiert links. Groessere Schwinge (34 Grad) und groesserer Bob als die Kraehe — schwerfaelligerer, flappriger Schlag.",
+    "frames": 4,
+    "fps": 8,
+    "pivotsM": {
+      "wingLeft": [-0.11, 0.68, 0],
+      "wingRight": [0.11, 0.68, 0]
+    },
+    "swingDeg": 34,
+    "wingAnglesDeg": [
+      { "wingLeft": 34, "wingRight": -34 },
+      { "wingLeft": 12, "wingRight": -12 },
+      { "wingLeft": -34, "wingRight": 34 },
+      { "wingLeft": -12, "wingRight": 12 }
+    ],
+    "bodyBobM": [-0.045, 0.0, 0.045, 0.0]
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie wolf-prop.json): 7 Boxen x 12 Tri = 84, 2 Kegel (6 Seg) x 12 = 24 → 108 <= Budget 132 <= MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightMid/night/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. heightM = Hover-Flughoehe (1.0 m), castsShadow daran gekoppelt; Schatten-Ellipse kleiner/mittiger als Pilot (uebernommener Offenpunkt). Silhouette vs. Kraehe: Fluegelspanne 1.64 m vs. 1.18 m (spitze-zu-spitze) bei deutlich rundlicherem Rumpf + Ohren statt Schnabel/Schwanzfedern; Schwinge 34 vs. 28 Grad."
+}

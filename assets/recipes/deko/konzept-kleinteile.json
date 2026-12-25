@@ -1,0 +1,13 @@
+{
+ "kind": "bild",
+ "name": "deko-kleinteile",
+ "variants": 2,
+ "seed": 46,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/.forge/done/20261223-184059-deko-eisentor-fa24/deko-eisentor_v1.png",
+  "[lokal]/.forge/done/20261223-184059-deko-gruft-e52a/deko-gruft_v1.png"
+ ],
+ "description": "photorealistic set of small old cemetery props from the same dark fantasy horror film as reference arranged in a neat row: wax candle stubs, a dry twig wreath, a rusty iron chain, an old shovel stuck in a little earth heap, a broken iron lantern, a sitting black crow, a tipped stone vase with dry stems, a human skull, a small iron cross, seen from slightly above, isolated single object on plain light gray studio background, soft neutral overcast light slightly from above, full object in frame, no ground, no other objects, no readable text, no cartoon, no miniature, no toy"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-pale_shepherd-raw",
+ "image": "[lokal]/.forge/input/serie-pale_shepherd.png",
+ "description": "upright tall gaunt pale shepherd in ragged grey hooded cloak, skull-like pale face, gnarled wooden staff, bones hanging at belt, arms away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

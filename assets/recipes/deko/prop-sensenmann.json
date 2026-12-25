@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-sensenmann",
+ "image": "[lokal]/.forge/done/20261223-190522-deko-sensenmann-f936/deko-sensenmann_v1.png",
+ "description": "weathered stone statue of a hooded Grim Reaper with a skull face, long carved robe, holding a stone hourglass in one hand and a long stone scythe in the other, standing on a stone plinth, moss and cracks, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

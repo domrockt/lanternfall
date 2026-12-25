@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-sarkophag",
+ "image": "[lokal]/.forge/done/20261223-190522-deko-sarkophag-3ea6/deko-sarkophag_v1.png",
+ "description": "weathered stone sarcophagus with carved skull reliefs on the sides, heavy stone lid pushed partly aside, dark interior, moss and cracks, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

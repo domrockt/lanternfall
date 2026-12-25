@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-k31-kerze",
+ "image": "[lokal]/.forge/done/20261224-063331-deko-k31-kerze-e787/deko-k31-kerze_v1.png",
+ "description": "unlit cream tallow candle stub with melted wax pool at base, thick wax drips, bent charred black wick, matte aged wax, plain light gray background, no flame, no props",
+ "finish": 30000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

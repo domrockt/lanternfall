@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-reaper_bat-raw",
+ "image": "[lokal]/.forge/input/serie-reaper_bat.png",
+ "description": "upright giant dark furry bat creature with wide leathery wings, sharp teeth, long legs, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

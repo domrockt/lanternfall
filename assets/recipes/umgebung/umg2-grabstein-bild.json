@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "umg2-grabstein",
+ "variants": 2,
+ "seed": 22,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/docs/v3/konzepte-umgebung/20261223-172527-umg-friedhof-2309.png"
+ ],
+ "description": "photorealistic weathered old stone gravestone from the same film as reference, single tall rounded-top headstone leaning slightly, irregular chipped edges, carved cross and worn inscription, dark moss and lichen in cracks, isolated single object on plain light gray studio background, soft neutral overcast light, full stone in frame, no ground, no other objects, no text on background, no cartoon, no miniature, no toy"
+}

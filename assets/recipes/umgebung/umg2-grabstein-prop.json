@@ -1,0 +1,9 @@
+{
+ "kind": "prop",
+ "name": "umg2-grabstein",
+ "image": "[lokal]/assets/recipes/umgebung/refs/umg2-grabstein.png",
+ "description": "weathered old stone gravestone, rounded top, carved cross and worn inscription, dark moss and lichen in cracks, plain light grey background, no ground, no other objects",
+ "finish": 9000,
+ "emissive": false,
+ "advanced": {"cleanup": "rebuild", "surface_maps": true, "texture_size": 1024}
+}

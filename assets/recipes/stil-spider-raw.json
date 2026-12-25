@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-spider-raw",
+ "image": "[lokal]/.forge/input/serie-spider.png",
+ "description": "upright giant grey-brown bog spider, eight long jointed legs, bulbous abdomen, many small eyes, hairy body, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

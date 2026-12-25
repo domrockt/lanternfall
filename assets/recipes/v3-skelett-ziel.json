@@ -1,0 +1,8 @@
+{
+  "kind": "character",
+  "name": "v3-skelett-ziel",
+  "image": "[lokal]/.forge/input/skelett-ziel.png",
+  "description": "A stylized 3D game character of a crouching skeleton creature, matching the reference image: one large smooth round bone skull with deep dark empty eye sockets, dark nasal cavity and a row of individual teeth, hunched forward posture with a curved spine, thin bony neck, visible individual curved rib arches forming an open ribcage, narrow pelvis, very long thin bony arms with rounded joint ends and large skeletal hands with long separate finger bones reaching down, thin bent bony legs with large skeletal feet with separate toe bones, no boots, no clothes, no armor, no weapon, warm ivory bone material with darker crevices and subtle cracks, matte with slight sheen, stylized PBR 3D miniature, soft even lighting, plain light grey background, full body, three-quarter view facing camera, A-pose with arms slightly away from body",
+  "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35,
+  "advanced": {"cleanup": "rebuild", "arms_away": 15, "surface_maps": true, "texture_size": 1024, "height_m": 1.15}
+}

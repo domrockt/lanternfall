@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-fledermaus-konzept",
+ "variants": 2,
+ "seed": 20,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/skelett.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A real sick giant bat, ragged torn leathery wings spread wide, gaunt furry body with bare patchy skin, bony limbs, small dull dark eyes, no big eyes, sharp little teeth, damp matted fur, eerie and diseased"
+}

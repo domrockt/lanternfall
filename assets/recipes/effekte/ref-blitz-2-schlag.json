@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "variants": 1,
+ "seed": 1,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/ZIELBILD.png"
+ ],
+ "name": "ref-blitz-2-schlag",
+ "description": "Ein gewaltiger verzweigter Blitz schlaegt aus dunklen Wolken senkrecht auf einen Moorfriedhof bei Nacht ein; grelle blauweise Hauptbahn mit vielen Verzweigungen, grelles Licht, Schlagschatten von Grabsteinen und Baeumen, Regen und Dunst, fotorealistischer Dark-Fantasy-Film, kein Cartoon, keine Miniatur, kein Text"
+}

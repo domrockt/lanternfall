@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-slime-konzept2",
+ "variants": 2,
+ "seed": 150,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/moorleiche.png"
+ ],
+ "description": "photorealistic dark fantasy horror film still, natural wet materials, single creature, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A shapeless mound of dark translucent moor slime and mud, glistening wet surface, bones and twisted roots suspended inside the jelly, dripping ooze, no human body, no woman, no face, no eyes, no arms, no legs, just a heavy oozing blob"
+}

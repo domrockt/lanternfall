@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-mudling-raw",
+ "image": "[lokal]/.forge/done/20261223-162700-stil-mudling-konzept-426a/stil-mudling-konzept_v1.png",
+ "description": "upright hunched swamp creature made of wet mud, twisted roots and bones, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

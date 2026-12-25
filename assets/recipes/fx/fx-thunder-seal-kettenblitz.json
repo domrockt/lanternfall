@@ -1,0 +1,9 @@
+{
+  "name": "fx-thunder-seal-kettenblitz",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#4e5f6e", "#8fa0a6", "#f2edd8", "#fff8e6"],
+  "description": "Painted pixel-art chain lightning segment effect sprite: one horizontal jagged lightning segment zigzagging from lower left to upper right, bright candle-white core, pale mist edge glow, deep fog-blue outer band, one forked offshoot branching downward at the middle, crisp hand-painted edges, bold clear silhouette, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: thunder_seal kettenblitz-Segment (Kette ueber 8 Ziele)."
+}

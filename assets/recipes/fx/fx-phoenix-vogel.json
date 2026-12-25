@@ -1,0 +1,9 @@
+{
+  "name": "fx-phoenix-vogel",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#a84a21", "#cf6b26", "#ef9130", "#ffb84d", "#ffeeb0"],
+  "description": "Painted pixel-art fire bird effect sprite: a phoenix with spread wings made of torn flame tongue shards, brightest pale-amber core on breast and head, deep ember-red wing tips, separate flying spark splinters around the wings, crisp hand-painted facet edges, bold clear silhouette, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: phoenix vogel (Flipbook 8), palette [20,18,19]."
+}

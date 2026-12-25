@@ -1,0 +1,8 @@
+{
+  "kind": "character",
+  "name": "v3-mira-ziel",
+  "image": "[lokal]/.forge/input/mira-ziel.png",
+  "description": "A stylized 3D game character of a small hooded lantern girl matching the reference image: a large rounded dark blue-grey hood and knee-length cloak with soft cloth folds, the hood pulled low so the pale warm face is partly in soft shadow but the eyes are visible, a dark crimson scarf wrapped around the neck, both hands holding a chunky warm glowing amber lantern in front of the chest as the main light source with dark metal frame and bright golden glass, dark leather boots, no pointed hat, no long cone, no brim, no loose dangling objects, muted night palette, stylized PBR 3D miniature, soft even lighting, plain light grey background, full body, three-quarter view facing camera, A-pose with arms slightly away from body",
+  "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35,
+  "advanced": {"cleanup": "rebuild", "arms_away": 12, "surface_maps": true, "texture_size": 2048, "height_m": 1.35}
+}

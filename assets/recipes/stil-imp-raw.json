@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-imp-raw",
+ "image": "[lokal]/.forge/input/serie-imp.png",
+ "description": "upright small glowing ember imp, charred dark red skin, small horns, clawed hands, cracked glowing chest, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-horror-konzept",
+ "variants": 2,
+ "seed": 116,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/moorleiche.png"
+ ],
+ "description": "photorealistic dark fantasy horror film still, natural worn materials, full body, front view, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A floating mass of pale swollen flesh covered with many small dark eyes and small mouths, wet and veined, no big eyes, disturbing and heavy"
+}

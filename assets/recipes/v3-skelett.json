@@ -1,0 +1,12 @@
+{
+  "name": "v3-skelett",
+  "description": "A chibi-like skeleton warrior with a large clean bone-white skull, short sturdy body and chunky boots, bright bone-white skeleton body with no skin at all, dark empty eye sockets with tiny amber glow, three clean dark rib gaps across the chest, solid rounded bone arms and legs, clear bold human silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, no cloth, no armour, no weapon, no shield, clean flat bone colors with three distinct shading tones, large smooth flat shaded areas, stylised 3D game character render, bright well-lit colors, plain light grey background",
+  "move": "walk",
+  "px": 512,
+  "dirs": 8,
+  "frames": 8,
+  "elev": 35,
+  "pin_colors": ["#d9ddcd", "#b8c4c2"],
+  "accent_colors": ["#ffb84d"],
+  "eye_color": "#ffb84d"
+}

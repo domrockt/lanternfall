@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-witchling-konzept",
+ "variants": 2,
+ "seed": 101,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/mira.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, relaxed A-pose, arms away from the body, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A young haggard swamp witch apprentice in tattered dark wool robes, pale tired face, wild wet hair, small bone charms, empty hands, no light source"
+}

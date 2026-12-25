@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-wolf-raw",
+ "image": "[lokal]/.forge/input/serie-wolf.png",
+ "description": "upright giant black shadow wolf, matted dark fur, glowing pale eyes, long fangs, four legs, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

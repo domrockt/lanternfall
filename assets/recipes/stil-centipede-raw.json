@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-centipede-raw",
+ "image": "[lokal]/.forge/input/serie-centipede.png",
+ "description": "upright giant pale skeletal centipede insect with segmented carapace, many long jointed legs, long antennae, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

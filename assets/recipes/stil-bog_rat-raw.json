@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-bog_rat-raw",
+ "image": "[lokal]/.forge/input/serie-bog_rat.png",
+ "description": "upright giant moor rat, long body, matted dark fur, naked ringed tail, sharp teeth, four legs, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

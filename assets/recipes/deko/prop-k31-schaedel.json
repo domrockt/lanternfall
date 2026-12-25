@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-k31-schaedel",
+ "image": "[lokal]/.forge/done/20261224-063331-deko-k31-schaedel-a621/deko-k31-schaedel_v1.png",
+ "description": "aged human skull with lower jaw resting on the ground, three-quarter view, ivory grey-brown bone with fine cracks, dark empty eye sockets and nasal opening, visible teeth, matte dry weathered bone, plain light gray background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "view-scarecrow-back",
+ "variants": 1,
+ "seed": 201,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/assets/concepts/scarecrow.png"
+ ],
+ "description": "exactly the same creature as the reference image, same pose, same proportions, same framing, same soft neutral overcast studio light, plain light gray background, view from directly behind (back view), showing the back of the body, full body, photorealistic dark fantasy horror film creature, natural worn materials, no cartoon, no miniature, no toy. tattered rotting scarecrow on a wooden cross frame, burlap sack head with stitched hollow face, ragged dark coat, straw and moss, bare feet"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-bat-raw",
+ "image": "[lokal]/.forge/input/serie-bat.png",
+ "description": "upright giant sick bat, leathery wings spread wide, gaunt furry body, big ears, small dull eyes, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

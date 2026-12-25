@@ -1,0 +1,43 @@
+{
+  "id": "reaper_bat",
+  "label": "Nachtsense (reaper_bat) — Flieger-Prop-Rezept OHNE Biped-Rig (gleiche Spec-Klasse wie crow/bat-prop.json, Abschluss der Flieger-Klasse)",
+  "source": "src/data/enemies.ts#reaper_bat (Bestiarium: Nachtsense, tier 4, flying; Flieger-Zeile aus docs/lanes/m11-wolf-proc-pilot.md)",
+  "class": "flyer",
+  "rig": "none — Koerper als Prop-Parts, Fluegelschlag prozedural (wingAnglesDeg analog legAnglesDeg); KEIN Bodenkontakt-Gang: Schwebeflug mit Koerper-Bob (Hover-Drift ueber der Grundlinie), Kontaktschatten als kleiner Bodenfleck am Boden",
+  "triangleBudget": 170,
+  "heightM": 1.15,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "parts": [
+    { "shape": "box", "sizeM": [0.36, 0.32, 0.3], "offsetM": [0, 0.78, -0.02], "colorRole": "nightDeep (Umhang, Schulterpartie — Sensen-/Umhang-Silhouette)" },
+    { "shape": "box", "sizeM": [0.3, 0.26, 0.24], "offsetM": [0, 0.5, -0.02], "colorRole": "nightDeep (Umhang-Saum, schwebt ueber der Grundlinie)" },
+    { "shape": "box", "sizeM": [0.24, 0.24, 0.18], "offsetM": [0, 0.76, 0.1], "colorRole": "nightMid (Brustfell vor dem Umhang)" },
+    { "shape": "box", "sizeM": [0.2, 0.16, 0.18], "offsetM": [0, 0.96, 0.12], "colorRole": "nightMid (Kopf)" },
+    { "shape": "cone", "sizeM": [0.26, 0.18, 0.26], "offsetM": [0, 1.03, 0.1], "colorRole": "nightDeep (Kapuze — unheimliches Kennzeichen, sitzt ueber der Kopf-Front)" },
+    { "shape": "box", "sizeM": [0.035, 0.8, 0.035], "offsetM": [0.3, 0.74, 0.06], "colorRole": "nightSlate (Sensenstiel)" },
+    { "shape": "box", "sizeM": [0.46, 0.03, 0.13], "offsetM": [0.5, 1.13, 0.06], "colorRole": "nightSlate (Sensenblatt — greift seitlich ueber die Silhouette hinaus)" },
+    { "name": "wingLeft", "shape": "box", "sizeM": [0.85, 0.03, 0.26], "offsetM": [-0.52, 0.8, 0], "colorRole": "night (Flughaut links, breiter als Nachttier-Schwester bat)" },
+    { "name": "wingRight", "shape": "box", "sizeM": [0.85, 0.03, 0.26], "offsetM": [0.52, 0.8, 0], "colorRole": "night (Flughaut rechts)" },
+    { "shape": "box", "sizeM": [0.035, 0.035, 0.02], "offsetM": [-0.055, 0.97, 0.22], "colorRole": "glow (Auge links, emissive)" },
+    { "shape": "box", "sizeM": [0.035, 0.035, 0.02], "offsetM": [0.055, 0.97, 0.22], "colorRole": "glow (Auge rechts, emissive)" }
+  ],
+  "animation": {
+    "kind": "procFlyFlap",
+    "note": "Gleiche Spec-Klasse wie crow/bat-prop.json (procFlyFlap): wingAnglesDeg spiegelverkehrt (wingLeft = -wingRight), positiv = Aufschlag; Renderer negiert beide Seiten gleich. Groesste Schwinge (40 Grad) und groesster Bob (±0.055 m) der Flieger-Klasse — langsam-lastiger, sense-schwingender Schlag. Hover-Drift ueber der Grundlinie: bodyBobM hebt/ senkt den ganzen Koerper, kein Part beruehrt den Boden.",
+    "frames": 4,
+    "fps": 8,
+    "pivotsM": {
+      "wingLeft": [-0.1, 0.86, 0],
+      "wingRight": [0.1, 0.86, 0]
+    },
+    "swingDeg": 40,
+    "wingAnglesDeg": [
+      { "wingLeft": 40, "wingRight": -40 },
+      { "wingLeft": 14, "wingRight": -14 },
+      { "wingLeft": -40, "wingRight": 40 },
+      { "wingLeft": -14, "wingRight": 14 }
+    ],
+    "bodyBobM": [-0.055, 0.0, 0.055, 0.0]
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz wie bat-prop.json): 10 Boxen x 12 Tri = 120, 1 Kegel (6 Seg) x 12 = 12 → 132 <= Budget 170 <= MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts (nightDeep/nightMid/night/nightSlate/glow); Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. heightM = Hover-Flughoehe (1.15 m, hoechster Flieger), castsShadow daran gekoppelt; Schatten-Ellipse kleiner/mittiger als Pilot (uebernommener Offenpunkt). Silhouette vs. bat: Fluegelspanne 1.89 m vs. 1.64 m (spitze-zu-spitze), groesser/lastiger; Kennzeichen: Umhang (2 Panel) + Kapuze + Sense (Stiel + seitlich ueberstehendes Blatt) statt Ohren/Schnabel — lesbar unterscheidbar vom Nachttier. Glow-Augen mit 0.02 m Ueberstand vor der Kopf-Frontflaeche (z-Fighting-Lehre)."
+}

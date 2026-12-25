@@ -1,0 +1,9 @@
+{
+ "kind": "prop",
+ "name": "umg2-kapelle",
+ "image": "[lokal]/assets/recipes/umgebung/refs/umg2-kapelle.png",
+ "description": "weathered gothic stone chapel with steep slate roof, pointed arch doorway with open black door, stone tracery windows, ivy climbing the walls, cracks and moss, plain light grey background, no ground, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {"cleanup": "rebuild", "surface_maps": true, "texture_size": 2048}
+}

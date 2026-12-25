@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-scarecrow-konzept",
+ "variants": 2,
+ "seed": 103,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/moorleiche.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, relaxed A-pose, arms away from the body, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A tattered rotting scarecrow on a wooden cross frame, burlap sack head with stitched hollow face, ragged dark coat, straw and moss, empty sleeves"
+}

@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "view-toad-left",
+ "variants": 1,
+ "seed": 201,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/assets/concepts/toad.png"
+ ],
+ "description": "exactly the same creature as the reference image, same pose, same proportions, same framing, same soft neutral overcast studio light, plain light gray background, view from its left side (side view), facing right in the picture, full body, photorealistic dark fantasy horror film creature, natural worn materials, no cartoon, no miniature, no toy. huge bloated poisonous toad, warty olive-green and pale cream skin, broad mouth, sitting crouched"
+}

@@ -1,0 +1,9 @@
+{
+ "name": "v3-kael",
+ "description": "A chibi-like stocky iron monk with a large head, short sturdy body and chunky boots, a stern middle-aged man with open dark eyes and a short grey beard, clean flat warm skin, a close-fitting rounded dark grey cowl hugging the skull and pushed back clear of the face, fabric ends at the neck, no pointed tip, no cone, no hat, a short knee-length deep forest green tunic with a wide dark leather belt and a chunky solid amber lantern buckle as part of the belt, smooth solid mid-grey iron chain bands across the chest and shoulders as part of the tunic, deep umber brown trousers tucked into chunky boots, no loose hanging fabric, no separate or dangling objects, clean flat fabric colors with three distinct shading tones, thick solid shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down 45 degrees with a clear gap from the body, hands open, palms down, face fully visible and evenly lit, stylised 3D game character render, soft even lighting, plain light grey background",
+ "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35,
+ "pin_colors": ["#2a3547", "#6b7c86", "#22382a", "#7a331a"],
+ "accent_colors": ["#ffb84d"],
+ "eye_color": "#ffb84d",
+ "rim_color": "on"
+}

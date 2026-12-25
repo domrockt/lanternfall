@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-harpy-raw",
+ "image": "[lokal]/.forge/input/serie-harpy.png",
+ "description": "upright gaunt moor harpy, ragged grey feathered wings spread, hooked beak, stringy black hair, clawed feet, arms away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

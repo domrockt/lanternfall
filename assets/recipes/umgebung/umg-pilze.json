@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "umg-pilze",
+ "variants": 1,
+ "seed": 7,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/docs/v3/ref/ZIELBILD.png"
+ ],
+ "description": "photorealistic dark fantasy horror film still, same film as reference, realistic weathered natural materials, muted desaturated cold moonlight, wet surfaces, no cartoon, no miniature, no toy, no text, small faint glowing pale cyan mushrooms at most shin high, single and in tiny groups of two or three at the base of gnarled tree roots and old gravestones, subtle soft glow, dark wet moss and mud around them"
+}

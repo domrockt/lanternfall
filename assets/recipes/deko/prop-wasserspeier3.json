@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-wasserspeier3",
+ "image": "[lokal]/.forge/done/20261223-200711-deko-wasserspeier3-341f/deko-wasserspeier3_v1.png",
+ "description": "weathered stone gargoyle statue, one compact crouching horned creature on a square stone block, hunched rounded body, folded wings held close, short thick horns, broad snarling face, solid heavy stone sculpture, grey stone with moss and cracks, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

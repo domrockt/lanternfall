@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "menue-mira-halbfigur",
+ "variants": 2,
+ "seed": 14,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/docs/v3/ref/stil/mira.png"
+ ],
+ "description": "photorealistic dark fantasy horror film still, half figure portrait from waist up, a young hooded woman with pale face and tired eyes wearing a weathered grey-brown wool coat, holding a glowing warm iron lantern in front of her chest, lit from below by warm lantern light, dark misty graveyard with blurred tombstones and cold moonlit fog behind, cinematic, shallow depth of field, muted desaturated colors, no cartoon, no miniature, no toy, no text"
+}

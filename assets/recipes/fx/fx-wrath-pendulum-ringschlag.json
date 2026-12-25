@@ -1,0 +1,9 @@
+{
+  "name": "fx-wrath-pendulum-ringschlag",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#7a331a", "#a84a21", "#ffb84d", "#ffd77a", "#ffeeb0"],
+  "description": "Painted pixel-art golden ring strike effect sprite: a full circular ring built from wedge-shaped gold segments like a crown of faceted shards, bright pale-gold outer edge on every wedge, deep ember-brown underside, small detached gold spark dots around the ring, crisp hand-painted facet edges, bold clear silhouette, isolated on pure black background, no weapon, no chain, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: wrath_pendulum ring-schlag (360-Grad-Schwung, Flipbook 6), palette [21,20,16]."
+}

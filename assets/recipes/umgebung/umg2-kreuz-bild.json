@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "umg2-kreuz",
+ "variants": 2,
+ "seed": 23,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/docs/v3/konzepte-umgebung/20261223-172527-umg-friedhof-2309.png"
+ ],
+ "description": "photorealistic rusty wrought iron cemetery cross from the same film as reference, single old dark iron cross with flared decorative ends and hammered surface, rust and lichen patches, isolated single object standing upright on plain light gray studio background, soft neutral overcast light, full cross in frame, no ground, no other objects, no cartoon, no miniature, no toy"
+}

@@ -1,0 +1,9 @@
+{
+  "name": "fx-thorn-storm-wirbel",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#16261e", "#22382a", "#3d5a38", "#6f9b58", "#ffb84d"],
+  "description": "Painted pixel-art thorn whirlwind effect sprite: a spiral ring of curved thorn splinters swirling around a small amber core point in the center, thorn shards with pale marsh-green edges and dark moor undersides following the spiral motion, long overlapping splinter trails, a few detached thorn dots, crisp hand-painted facet edges, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: thorn_storm wirbel (Dornen-Wirbel in alle Richtungen, Flipbook 8), palette [30,31,20]."
+}

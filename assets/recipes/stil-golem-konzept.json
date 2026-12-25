@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-golem-konzept",
+ "variants": 2,
+ "seed": 106,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/moorleiche.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, relaxed A-pose, arms away from the body, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A hulking peat golem made of dark wet mud, twisted roots, stones and bone fragments, heavy shoulders and arms, small sunken head, no eyes"
+}

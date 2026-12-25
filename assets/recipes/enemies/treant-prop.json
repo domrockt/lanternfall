@@ -1,0 +1,54 @@
+{
+  "id": "treant",
+  "label": "Faulbaum — Prop-Rezept OHNE Rig (Sonderform 2/2 der 13 Nicht-Humanoide, Lane m11-proc-anim-sonderformen)",
+  "source": "src/data/enemies.ts#treant (tank, tier 3, emberShadow)",
+  "class": "walker-root",
+  "rig": "none — Baum-Waechter als Prop-Parts ohne Humanoid-Rig: Stamm (2 Zylinder-Stufen) + Aeste + Wurzel-Fuesse + Moos-Krone; schwerer Wank-Schritt + Ast-Schwingen prozedural (Animationsspec unten). Weg nach Wolf-Pilot (docs/lanes/m11-wolf-proc-pilot.md, art-director-Freigabe PASS 4/5).",
+  "triangleBudget": 228,
+  "heightM": 2.1,
+  "castsShadow": true,
+  "texelDensity": 32,
+  "shadowM": { "rx": 0.55, "rz": 0.62, "cx": 0, "cz": 0.02 },
+  "parts": [
+    { "shape": "cylinder", "sizeM": [0.4, 0.35, 0.4], "offsetM": [0, 0, 0], "colorRole": "emberShadow (Stamm-Basisband, Faulbaum = C.emberShadow, dunkel geerdet — Zylinder sind basisverankert: offset = Unterkante)", "group": "torso" },
+    { "shape": "cylinder", "sizeM": [0.34, 0.7, 0.34], "offsetM": [0, 0.2, 0], "colorRole": "emberBrown (Stamm unten)", "group": "torso" },
+    { "shape": "cylinder", "sizeM": [0.26, 0.65, 0.26], "offsetM": [0, 0.8, 0], "colorRole": "emberBrown (Stamm oben)", "group": "torso" },
+    { "shape": "cone", "sizeM": [0.9, 0.55, 0.9], "offsetM": [0, 1.55, 0], "colorRole": "mossDark (Moos-Krone)", "group": "torso" },
+    { "shape": "box", "sizeM": [0.62, 0.18, 0.62], "offsetM": [0, 1.5, 0], "colorRole": "mossNight (Kronen-Unterseite, 1 Stufe dunkler)", "group": "torso" },
+    { "shape": "cylinder", "sizeM": [0.08, 0.55, 0.08], "offsetM": [-0.16, 1.25, 0.05], "colorRole": "emberBrown (Ast links)", "group": "branchLeft" },
+    { "shape": "cylinder", "sizeM": [0.08, 0.55, 0.08], "offsetM": [0.16, 1.25, -0.05], "colorRole": "emberBrown (Ast rechts)", "group": "branchRight" },
+    { "shape": "box", "sizeM": [0.16, 0.12, 0.16], "offsetM": [-0.42, 1.68, 0.05], "colorRole": "mossDark (Ast-Spitze links, ragt aus der Krone heraus, schwingt mit)", "group": "branchLeft" },
+    { "shape": "box", "sizeM": [0.16, 0.12, 0.16], "offsetM": [0.42, 1.68, -0.05], "colorRole": "mossDark (Ast-Spitze rechts, ragt aus der Krone heraus, schwingt mit)", "group": "branchRight" },
+    { "shape": "box", "sizeM": [0.05, 0.09, 0.03], "offsetM": [-0.09, 1.35, 0.13], "colorRole": "glow (Hohlauge links, emissive)", "group": "torso" },
+    { "shape": "box", "sizeM": [0.05, 0.09, 0.03], "offsetM": [0.09, 1.35, 0.13], "colorRole": "glow (Hohlauge rechts, emissive)", "group": "torso" },
+    { "shape": "box", "sizeM": [0.2, 0.18, 0.52], "offsetM": [-0.24, 0.09, 0.04], "colorRole": "emberBrown (Wurzel-Fuss links — emberDark-Top kippt per Toon+Snap ins Blutrote)", "group": "rootLeft" },
+    { "shape": "box", "sizeM": [0.2, 0.18, 0.52], "offsetM": [0.24, 0.09, -0.04], "colorRole": "emberBrown (Wurzel-Fuss rechts)", "group": "rootRight" },
+    { "shape": "box", "sizeM": [0.2, 0.1, 0.2], "offsetM": [0.06, 0.95, 0.15], "colorRole": "mossNight (Moos-Tuft am Stamm)", "group": "torso" }
+  ],
+  "animation": {
+    "kind": "procSwayStep",
+  "note": "Schwerer Wank-Schritt: die Wurzel-Fuesse (group=rootLeft/rootRight) rotieren langsam und mit kleinen Winkeln um ihre Pivots (x-Achse) — Diagonal-Gang wie Wolf-Pilot, aber traege (fps 5); der ganze Koerper wankt zusaetzlich um die z-Achse (bodyRollDeg um den Boden-Punkt [0,0,0]) und bobbt (bodyBobM). Ast-Schwingen: Parts mit group=branchLeft/branchRight rotieren um ihre Basis-Pivots (z-Achse) gegenphasig zum Schritt (swayM). 4 Frames, Render-Pilot zeigt Frames 0..3 als PNG. HINWEIS Renderer: Zylinder sind basisverankert (offsetM = Unterkante, Boxen zentriert) — Stamm-Offsets sind darauf abgestimmt, damit der Stamm bis y=0 reicht (art-director-Korrektur 29.11.: schwebender Stamm).",
+    "frames": 4,
+    "fps": 5,
+    "legPivotsM": { "rootLeft": [-0.24, 0.18, 0.04], "rootRight": [0.24, 0.18, -0.04] },
+    "legGroups": { "rootLeft": "rootLeft", "rootRight": "rootRight" },
+    "legPhase": [
+      { "rootLeft": 14, "rootRight": -14 },
+      { "rootLeft": 5, "rootRight": -5 },
+      { "rootLeft": -14, "rootRight": 14 },
+      { "rootLeft": -5, "rootRight": 5 }
+    ],
+    "bodyBobM": [0.03, 0.0, 0.03, 0.0],
+    "bodyRollDeg": [2.5, 0.0, -2.5, 0.0],
+    "bodyRollPivotM": [0, 0, 0],
+    "swayGroups": { "branchLeft": "branchLeft", "branchRight": "branchRight" },
+    "swayPivotsM": { "branchLeft": [-0.16, 1.25, 0.05], "branchRight": [0.16, 1.25, -0.05] },
+    "swayM": [
+      { "branchLeft": -14, "branchRight": 14 },
+      { "branchLeft": -5, "branchRight": 5 },
+      { "branchLeft": 14, "branchRight": -14 },
+      { "branchLeft": 5, "branchRight": -5 }
+    ]
+  },
+  "forgeNotes": "Tri-Zaehlung (Schmiede-Referenz): 5 Zylinder (6 Seg) x 24 = 120, 1 Kegel (6 Seg) = 12, 8 Boxen x 12 = 96 → 228 ≤ MAX_PROP_TRIANGLES (1500). Palettenrollen aus src/palette.ts; Toon-Licht 3 Stufen (Leitfaden §6.2), 32 Texel/m. Korrektur 1. Probe-Sichtprüfung (29.11.): Stamm emberBrown statt emberShadow (versank im dunklen Toon-Step, las sich als schwarzer Pfeiler) — emberShadow nur noch als Basisband; Ast-Spitzen nach außen gesetzt (±0.34), damit das Ast-Schwingen (swayM) lesbar wird. Pilot-Rollout übernommen: Kontaktschatten opak (ink) + weicher Aussenring (nightDeep), Ellipse kleiner/mittig (shadowM), Wurzel-Fuesse emberDark ≥ 2 Stufen über Boden night — vor Lauf-Messung prüfen, sonst im Probe-Skript anheben. Frames 1/3 differenzieren (±4° Passing-Pose, Roll ±2.5° nur auf Stance-Frames), Ast-Schwingen gegenphasig zum Schritt (±9°/±3°)."
+}

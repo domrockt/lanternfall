@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-wisp-raw",
+ "image": "[lokal]/.forge/input/serie-wisp.png",
+ "description": "floating cold will-o-wisp flame with faint skull face, pale blue-green ghost fire, trailing wisps of mist and ash, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

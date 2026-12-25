@@ -1,0 +1,9 @@
+{
+ "name": "v3-ghoul",
+ "description": "A chibi-like crouching marsh ghoul with a large head, short sturdy body and chunky boots, gaunt pale blue-grey skin with darker slate shadows, a wide grinning mouth with small pale fangs, large dark hollow eye sockets with a faint amber glow that stay clearly readable from every angle including side views, hunched shoulders, long bony arms with clawed hands held out from the body, tattered dark slate-blue rags wrapped around the waist and legs as part of the body, ragged cloth edges, clean flat colors with three distinct shading tones, thick solid shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, stylised 3D game character render, soft even lighting, plain light grey background",
+ "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35,
+ "pin_colors": ["#3a4a5c", "#4e5f6e", "#8fa0a6", "#17202e"],
+ "accent_colors": ["#ffb84d"],
+ "eye_color": "#ffb84d",
+ "rim_color": "on"
+}

@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-centipede-konzept",
+ "variants": 2,
+ "seed": 117,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/skelett.png"
+ ],
+ "description": "photorealistic dark fantasy horror film still, natural worn materials, full body, front view, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A real giant bone-coloured centipede, segmented chitin plates, many jointed legs, long antennae, small dull eyes, no big eyes, natural arthropod anatomy, not humanoid"
+}

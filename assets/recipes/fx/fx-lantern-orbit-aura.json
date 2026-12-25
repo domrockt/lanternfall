@@ -1,0 +1,9 @@
+{
+  "name": "fx-lantern-orbit-aura",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#7a331a", "#a84a21", "#ffb84d", "#ffeeb0"],
+  "description": "Painted pixel-art warm orbit aura effect sprite: a loose ring of three small ghost-light flames circling an empty center, each flame a tongue shape with amber core and pale glow rim, connected by a faint warm ember trail arc, a few tiny floating light dots like dust sparks, crisp hand-painted edges, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: lantern orbit-aura (kreisende Lichter, Flipbook 6)."
+}

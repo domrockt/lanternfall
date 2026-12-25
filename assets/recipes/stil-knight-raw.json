@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-knight-raw",
+ "image": "[lokal]/.forge/input/serie-knight.png",
+ "description": "upright cursed knight in dark rusty plate armor, corroded helm, tattered tabard, empty gauntlets, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

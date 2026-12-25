@@ -1,0 +1,13 @@
+{
+ "kind": "bild",
+ "name": "stil-pale_shepherd-konzept",
+ "variants": 2,
+ "seed": 31,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/moorleiche.png",
+  "[lokal]/skelett.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, relaxed A-pose, arms away from the body, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A tall gaunt pale shepherd in ragged grey hooded cloak, hollow pale face, long crooked iron shepherd staff, bones and skulls hanging at belt, ghostly and stern"
+}

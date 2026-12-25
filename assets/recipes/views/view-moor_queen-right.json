@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "view-moor_queen-right",
+ "variants": 1,
+ "seed": 201,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/assets/concepts/moor_queen.png"
+ ],
+ "description": "exactly the same creature as the reference image, same pose, same proportions, same framing, same soft neutral overcast studio light, plain light gray background, view from its right side (side view), facing left in the picture, full body, photorealistic dark fantasy horror film creature, natural worn materials, no cartoon, no miniature, no toy. gaunt drowned moor queen, blue-grey skin, long wet black hair, crown of twisted antlers and roots, rotting black-green gown covered in moss, long arms"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-bone_lord-raw",
+ "image": "[lokal]/.forge/input/serie-bone_lord.png",
+ "description": "upright towering skeletal bone lord in ancient tattered black funeral robes, iron crown on skull, ribs visible, bony hands, arms away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

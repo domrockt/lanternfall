@@ -1,0 +1,9 @@
+{
+  "name": "fx-eternal-winter-einschlag",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#2a3547", "#3a4a5c", "#8fa0a6", "#d9ddcd", "#fff8e6"],
+  "description": "Painted pixel-art ice impact burst effect sprite: a low crown of sharp ice shards erupting upward from a central point, faceted crystal splinters with pale white rim edges and dark glacier-blue undersides, a few flying ice dots, crisp hand-painted facet edges, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: eternal_winter einschlag (Eisspitzen-Krone)."
+}

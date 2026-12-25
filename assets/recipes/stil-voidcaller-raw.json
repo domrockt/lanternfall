@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-voidcaller-raw",
+ "image": "[lokal]/.forge/input/serie-voidcaller.png",
+ "description": "upright tall hooded void caller in long dark starry robe with deep hood and pale mask face, long sleeves, dark gloved hands, arms away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

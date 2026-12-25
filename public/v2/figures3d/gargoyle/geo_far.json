@@ -1,0 +1,26 @@
+{
+ "id": "gargoyle",
+ "tris": 800,
+ "verts": 1060,
+ "frames": 54,
+ "clips": {
+  "walk": [
+   0,
+   24
+  ],
+  "attack": [
+   24,
+   12
+  ],
+  "hit": [
+   36,
+   6
+  ],
+  "death": [
+   42,
+   12
+  ]
+ },
+ "bin": "geo_far.bin",
+ "json": "geo_far.json"
+}

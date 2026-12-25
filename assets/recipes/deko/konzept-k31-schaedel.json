@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "deko-k31-schaedel",
+ "variants": 2,
+ "seed": 102,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/ort-friedhof.png"
+ ],
+ "description": "photorealistic aged human skull with lower jaw resting on the ground, three-quarter view, ivory grey-brown bone with fine cracks, dark empty eye sockets and nasal opening, visible teeth, matte dry weathered bone, photorealistic weathered prop from a dark fantasy horror film set, single object, neutral overcast light, plain light gray studio background, full object in frame, no ground, no other objects, no readable text, no cartoon, no miniature, no toy"
+}

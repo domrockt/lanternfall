@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "umg-teiche",
+ "variants": 1,
+ "seed": 7,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/docs/v3/ref/ZIELBILD.png"
+ ],
+ "description": "photorealistic dark fantasy horror film still, same film as reference, realistic weathered natural materials, muted desaturated cold moonlight, wet surfaces, no cartoon, no miniature, no toy, no text, natural swamp pond with irregular muddy banks sloping gently into almost black still water reflecting the full moon and bare tree branches, reeds and cattails, a fallen dead log at the bank, no stone ring, no concrete edge"
+}

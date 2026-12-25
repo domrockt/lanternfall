@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-hollow_king-raw",
+ "image": "[lokal]/.forge/input/serie-hollow_king.png",
+ "description": "upright towering hollow king in rotten black regal robes and tall jagged iron crown, skull face in deep shadow, skeletal hands, tattered mantle, arms away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

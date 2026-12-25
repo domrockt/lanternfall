@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "variants": 1,
+ "seed": 1,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/ZIELBILD.png"
+ ],
+ "name": "ref-blitz-3-einschlag",
+ "description": "Einschlag eines Blitzes auf nassen Moorboden bei Nacht: helle Druckwelle breitet sich am Boden aus, aufgeworfene Erdbrocken und Steine, Funken, aufsteigender Dampf, ein verzweigter schwarzer Brandfleck mit glühenden Rändern im Kreis von etwa zwei Metern, Skelette werden angestrahlt, fotorealistischer Dark-Fantasy-Film, kein Cartoon, keine Miniatur, kein Text"
+}

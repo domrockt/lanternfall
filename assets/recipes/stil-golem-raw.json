@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-golem-raw",
+ "image": "[lokal]/.forge/input/serie-golem.png",
+ "description": "upright hulking peat golem made of dark bog earth, roots and stones, moss and twigs, heavy arms, small head, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

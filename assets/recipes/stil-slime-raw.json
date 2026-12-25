@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-slime-raw",
+ "image": "[lokal]/.forge/input/serie-slime.png",
+ "description": "upright bog slime blob of dark green wet mud, glistening ragged surface, small half-sunk skull and bones, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

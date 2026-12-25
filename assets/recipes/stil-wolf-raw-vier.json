@@ -1,0 +1,9 @@
+{
+ "kind": "prop",
+ "name": "stil-wolf-raw-vier",
+ "image": "[lokal]/.forge/done/20261224-001715-stil-wolf-konzept-seite-c905/stil-wolf-konzept-seite_v1.png",
+ "description": "quadruped black wolf standing on four legs, side view facing right, all four legs clearly visible and planted on the ground, matted black fur with bare scabby skin, gaunt ribs, long fangs, bushy tail, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {"cleanup": "rebuild", "surface_maps": true, "texture_size": 2048}
+}

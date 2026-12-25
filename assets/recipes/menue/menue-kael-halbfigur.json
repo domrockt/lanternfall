@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "menue-kael-halbfigur",
+ "variants": 2,
+ "seed": 15,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/docs/v3/ref/stil/kael.png"
+ ],
+ "description": "photorealistic dark fantasy horror film still, half figure portrait from waist up, a stern older monk in a hood and worn chainmail tunic with rope belt and iron chain, weathered face, holding a heavy iron chain flail over his shoulder, lit by warm lantern light from the side, dark misty graveyard with blurred tombstones and cold moonlit fog behind, cinematic, shallow depth of field, muted desaturated colors, no cartoon, no miniature, no toy, no text"
+}

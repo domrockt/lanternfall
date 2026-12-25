@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-kael-raw",
+ "image": "[lokal]/.forge/input/serie-kael.png",
+ "description": "upright stern iron monk in worn dark chainmail hauberk and ragged brown-grey hooded robe, rope belt with chain flail, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

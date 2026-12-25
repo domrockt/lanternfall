@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "deko-k31-spinnwebe",
+ "image": "[lokal]/.forge/done/20261224-063331-deko-k31-spinnwebe-7fd4/deko-k31-spinnwebe_v1.png",
+ "description": "tattered dusty grey-white cobweb hanging in ragged torn sheets with holes and wispy loose threads, thin frayed silk draped between two upper points, irregular not a grid, translucent dusty grey fiber, plain light gray background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 2048,
+  "upright": true
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-bogzombie-raw",
+ "image": "[lokal]/docs/v3/ref/stil/moorleiche.png",
+ "description": "upright undead bog zombie in A-pose, ragged mossy shroud and rope belt, exposed ribs and withered arms, long wet hair, arms spread away from body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

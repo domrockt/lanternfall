@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-wraith-raw",
+ "image": "[lokal]/.forge/input/serie-wraith.png",
+ "description": "upright hooded wraith in dark tattered cloak, skeletal hands, face in deep shadow, floating ragged hem, arms slightly away from body, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

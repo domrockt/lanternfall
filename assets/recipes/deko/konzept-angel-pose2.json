@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "deko-angel-pose2",
+ "variants": 2,
+ "seed": 51,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/ort-friedhof.png"
+ ],
+ "description": "photorealistic weathered stone cemetery statue from the same dark fantasy horror film as reference, a mourning angel in a long carved robe with large folded feathered wings on a low stone plinth, its hands LOWERED from the face and clasped together at its chest, the carved stone face clearly visible with closed eyes and a sorrowful expression, head bowed, cracked grey stone with moss and rain streaks, isolated single statue on plain light gray studio background, soft neutral overcast light slightly from above, full statue in frame, no ground, no other objects, no text, no cartoon, no miniature, no toy"
+}

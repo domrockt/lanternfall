@@ -1,0 +1,26 @@
+{
+ "id": "reaper_bat",
+ "tris": 8994,
+ "verts": 12745,
+ "frames": 54,
+ "clips": {
+  "walk": [
+   0,
+   24
+  ],
+  "attack": [
+   24,
+   12
+  ],
+  "hit": [
+   36,
+   6
+  ],
+  "death": [
+   42,
+   12
+  ]
+ },
+ "bin": "geo_near.bin",
+ "json": "geo_near.json"
+}

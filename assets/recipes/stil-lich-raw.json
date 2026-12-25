@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-lich-raw",
+ "image": "[lokal]/.forge/input/serie-lich.png",
+ "description": "upright small withered lich in tattered dark robes, skull-like face, thin iron crown, bony hands, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-bell_golem-konzept",
+ "variants": 2,
+ "seed": 31,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/skelett.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, relaxed A-pose, arms away from the body, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A huge mossy stone and rusted iron golem with a great cracked church bell for a head and torso, heavy blocky arms, hanging iron clapper, roots and moss, ancient and terrible"
+}

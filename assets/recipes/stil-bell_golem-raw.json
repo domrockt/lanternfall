@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-bell_golem-raw",
+ "image": "[lokal]/.forge/input/serie-bell_golem.png",
+ "description": "upright huge mossy stone and rusted iron golem with a great cracked church bell for head and torso, heavy blocky arms, hanging bell clapper, roots and moss, arms away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-lich-konzept",
+ "variants": 2,
+ "seed": 112,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/skelett.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, relaxed A-pose, arms away from the body, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A small withered lich in tattered dark robes, skull-like face, thin iron crown, bony hands, empty hands, no weapon, no glow"
+}

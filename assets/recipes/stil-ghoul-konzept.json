@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "name": "stil-ghoul-konzept",
+ "variants": 2,
+ "seed": 100,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/moorleiche.png"
+ ],
+ "description": "photorealistic dark fantasy horror film creature, real anatomy and proportions, natural worn materials, full body, front view, relaxed A-pose, arms away from the body, soft neutral overcast studio light, plain light gray background, no cartoon, no miniature, no toy. A gaunt hunched ghoul, grey diseased skin stretched over ribs, long clawed hands, ragged loincloth, hollow dark eyes, no big eyes, crouched predatory posture"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "ruinen-kapelle",
+  "kind": "prop",
+  "px": 512,
+  "finish": 1500,
+  "image": "~/.assetforge/done/20261129-144919-ruinen-kapelle-konzept-60b8/ruinen-kapelle-konzept_v2.png",
+  "pin_colors": [
+    "#a78361",
+    "#959899"
+  ],
+  "advanced": {
+    "surface_maps": false
+  }
+}

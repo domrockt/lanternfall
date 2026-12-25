@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-scarecrow-raw",
+ "image": "[lokal]/.forge/input/serie-scarecrow.png",
+ "description": "upright tattered scarecrow on wooden cross frame, burlap sack head with stitched hollow face, ragged dark coat, straw and moss, empty sleeves, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

@@ -1,0 +1,65 @@
+{
+ "id": "lantern-heart",
+ "label": "Heiltrank — bauchige dunkle Glasphiole mit gedeckt dunkelrot glimmender Fluessigkeit und Etikett mit dunkelrotem Kreuz, am Boden liegend (K72)",
+ "source": "K72 (LEITUNG): ersetzt das rote Comic-Herz. Bauchige Phiole aus dunklem Moosglas (mossNight/mossDark, mattes Randlicht fogBlue/mist/paleMist), gedeckte dunkelrote Fluessigkeit (bloodNight/blood/crimson), Korken (emberBrown/emberDark), schmutziges Papier-Etikett (bone/boneLight) mit dunkelrotem Kreuz (blood), EIN kleines warmes Glimmen (flameBright + emberOrange) als Akzent, Kontaktschatten (ink). Kein hotRed, kein Neon, kein Aussen-Halo.",
+ "class": "pickup",
+ "rig": "none — liegende Phiole am Boden (kein Schweben, kein Bob); Kamera-Facing wie die Gems, Zelle unten = Boden",
+ "triangleBudget": 128,
+ "heightM": 0.18,
+ "castsShadow": true,
+ "texelDensity": 32,
+ "parts": [
+  {
+   "shape": "sphere",
+   "sizeM": [0.13, 0.13, 0.13],
+   "offsetM": [-0.025, 0.065, 0],
+   "colorRole": "mossNight/mossDark (bauchiger dunkler Glasflaeschenkoerper, liegend; matte Oberflaeche)"
+  },
+  {
+   "shape": "cylinder",
+   "sizeM": [0.045, 0.08, 0.045],
+   "offsetM": [0.07, 0.105, 0],
+   "colorRole": "mossDark (kurzer Hals schraeg nach oben rechts)"
+  },
+  {
+   "shape": "cylinder",
+   "sizeM": [0.05, 0.055, 0.05],
+   "offsetM": [0.105, 0.135, 0],
+   "colorRole": "emberBrown/emberDark (Korken im Hals)"
+  },
+  {
+   "shape": "sphere",
+   "sizeM": [0.10, 0.07, 0.06],
+   "offsetM": [-0.025, 0.035, 0],
+   "colorRole": "bloodNight/blood/crimson (gedeckte dunkelrote Fluessigkeit in der unteren Koerperhaelfte)"
+  },
+  {
+   "shape": "box",
+   "sizeM": [0.065, 0.055, 0.004],
+   "offsetM": [-0.02, 0.075, 0.065],
+   "colorRole": "bone/boneLight mit blood (Papier-Etikett mit dunkelrotem Kreuz, Trank-/Heil-Lesbarkeit)"
+  },
+  {
+   "shape": "box",
+   "sizeM": [0.008, 0.008, 0.004],
+   "offsetM": [-0.015, 0.045, 0.068],
+   "colorRole": "flameBright/emberOrange (kleines warmes Glimmen in der Fluessigkeit, emissive; 2 Texel)"
+  },
+  {
+   "shape": "box",
+   "sizeM": [0.16, 0.006, 0.07],
+   "offsetM": [0, 0.003, 0],
+   "colorRole": "ink (Kontaktschatten am Boden)"
+  }
+ ],
+ "animation": {
+  "kind": "staticGround",
+  "note": "K72: liegt am Boden — kein Hover, kein Bob, keine Drehung; die Kamera-Facing-Rotation der Pickup-Ebene bleibt.",
+  "frames": 8,
+  "fps": 8,
+  "yawStepDeg": 0,
+  "hoverBaseM": 0.0,
+  "bodyBobM": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+ },
+ "forgeNotes": "K72-Ersatz fuer das Herz: liegende bauchige Phiole (Kugelkoerper x4..17/y15..27, Hals+Korken schraeg x18..27/y5..14, Kontaktschatten y28..31). Dunkles Moosglas mit mattem Randlicht, gedeckte Dunkelrot-Fluessigkeit, Etikett mit dunkelrotem Kreuz, 2 Texel warmes Glimmen (flameBright+emberOrange), kein hotRed/Neon, kein Halo. Hoehe 0,18 m real (Laenge), renderseitig 0,85 m fuer Lesbarkeit im Gedraenge; max. 6 gleichzeitig (MAX_VISIBLE_HEARTS)."
+}

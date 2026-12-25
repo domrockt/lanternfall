@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-witchling-raw",
+ "image": "[lokal]/.forge/input/serie-witchling.png",
+ "description": "upright young witch in tattered black robe, pale face, dark hair, empty hands, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

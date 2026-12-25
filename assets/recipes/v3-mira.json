@@ -1,0 +1,9 @@
+{
+ "name": "v3-mira",
+ "description": "A chibi-like hooded lantern girl with a large head, short sturdy body and chunky boots, wearing a short rounded dark slate-blue hood that ends at the shoulders and covers her hair, no pointed tip, no long cone, no hat, no brim, a pale warm face fully visible and evenly lit with big open dark eyes, a short vivid crimson-red scarf wrapped around her neck and shoulders, a dark blue-grey knee-length tunic and short cape, both hands at her sides, in her right hand a chunky solid glowing amber lantern fused to her sleeve as part of her arm, lantern with dark metal frame and bright warm yellow glass, no separate or dangling objects, dark leather boots, clean flat fabric colors with three distinct shading tones, thick solid shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, stylised 3D game character render, soft even lighting, plain light grey background",
+ "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35,
+ "pin_colors": ["#2a3547", "#3a4a5c", "#7a1f2e", "#ffb84d", "#ffd77a"],
+ "accent_colors": ["#ffb84d", "#ffd77a"],
+ "eye_color": "#ffb84d",
+ "rim_color": "on"
+}

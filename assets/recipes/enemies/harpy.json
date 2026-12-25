@@ -1,0 +1,9 @@
+{
+ "name": "harpy",
+ "description": "A chibi-like small moor harpy girl with a large head, short sturdy body and two clearly visible legs below the short feathered body, each leg a separate solid form ending in a chunky bird foot with three front toes as firm shapes, brown-green feathered arms folded close along the sides — the arms themselves are her larger wings, lying tight against the body without extra wing structures on the back, strictly warm brown and green feathers with cream tips and a dark brown outline, a round feathered head in the same warm brown with a short wide beak firmly attached flat to the face that never stretches away from the head, big bright eyes, a small tuft of feathers growing directly from the top of the skull as part of the head, smooth uninterrupted flat feather color areas with three distinct shading tones, large smooth flat shaded areas, dither only as small transition bands at color edges, thick solid feather shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, no separate or dangling objects, stylised 3D game character render, bright well-lit vibrant colors, plain light grey background",
+ "move": "walk",
+ "px": 512,
+ "dirs": 8,
+ "frames": 8,
+ "elev": 35
+}

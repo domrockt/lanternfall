@@ -1,0 +1,9 @@
+{
+  "name": "fx-wrath-pendulum-einschlag",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#7a331a", "#a84a21", "#ffb84d", "#ffd77a", "#ffeeb0"],
+  "description": "Painted pixel-art golden impact burst effect sprite: heavy gold shard splinters bursting outward from a central impact star, bright lantern-gold edges, deep ember-brown shadows between the shards, a few detached spark dots, crisp hand-painted facets, bold silhouette, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: wrath_pendulum einschlag."
+}

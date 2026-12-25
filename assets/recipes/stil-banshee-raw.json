@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-banshee-raw",
+ "image": "[lokal]/.forge/input/serie-banshee.png",
+ "description": "floating drowned woman in torn pale grey shroud, long wet black hair, hollow dark eyes, open mouth, pale mist around feet, arms slightly away, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

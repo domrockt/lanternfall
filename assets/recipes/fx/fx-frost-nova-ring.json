@@ -1,0 +1,9 @@
+{
+  "name": "fx-frost-nova-ring",
+  "kind": "picture",
+  "px": 512,
+  "variants": 4,
+  "pin_colors": ["#2a3547", "#3a4a5c", "#8fa0a6", "#d9ddcd", "#fff8e6"],
+  "description": "Painted pixel-art ice ring effect sprite: a circular wreath of sharp faceted ice crystals around an empty dark center, every crystal shard with a pale white rim light on one edge and dark glacier-blue underside, shards of varied size and angle like shattered glass, scattered small ice dots and sparkles around the wreath, crisp hand-painted facets, isolated on pure black background, no scene, no ground, no text, no border frame",
+  "herkunft": "Spec-Tabelle K1: frost nova-ring — direktes Zitat REF-effekt-winter (Kranz facettierter Eiskristalle)."
+}

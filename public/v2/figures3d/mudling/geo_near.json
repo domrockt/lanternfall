@@ -1,0 +1,26 @@
+{
+ "id": "mudling",
+ "tris": 8992,
+ "verts": 14798,
+ "frames": 54,
+ "clips": {
+  "walk": [
+   0,
+   24
+  ],
+  "attack": [
+   24,
+   12
+  ],
+  "hit": [
+   36,
+   6
+  ],
+  "death": [
+   42,
+   12
+  ]
+ },
+ "bin": "geo_near.bin",
+ "json": "geo_near.json"
+}

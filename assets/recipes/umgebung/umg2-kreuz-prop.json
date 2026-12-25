@@ -1,0 +1,9 @@
+{
+ "kind": "prop",
+ "name": "umg2-kreuz",
+ "image": "[lokal]/assets/recipes/umgebung/refs/umg2-kreuz.png",
+ "description": "rusty wrought iron cemetery cross with flared decorative ends and hammered surface, rust and lichen patches, standing upright, plain light grey background, no ground, no other objects",
+ "finish": 6000,
+ "emissive": false,
+ "advanced": {"cleanup": "rebuild", "surface_maps": true, "texture_size": 1024}
+}

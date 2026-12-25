@@ -1,0 +1,12 @@
+{
+ "kind": "bild",
+ "variants": 1,
+ "seed": 1,
+ "width": 1024,
+ "height": 1024,
+ "refs": [
+  "[lokal]/ZIELBILD.png"
+ ],
+ "name": "ref-feuer-2-flug",
+ "description": "Ein kleiner echter Feuerball von etwa 40 cm Durchmesser fliegt ueber einen dunklen nassen Moorboden bei Nacht; glühender gelbweisser Kern, züngelnde orange-rote Flammen, lodernder Schweif mit Funken, heisser Rauch, der Boden unter ihm warm beleuchtet, fotorealistischer Dark-Fantasy-Film, kein Cartoon, keine Miniatur, kein Text"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-ghoul-raw",
+ "image": "[lokal]/.forge/input/serie-ghoul.png",
+ "description": "upright gaunt ghoul crouching, grey leathery skin, long clawed arms, ragged loincloth, hollow eyes, arms spread away from body in A-pose, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

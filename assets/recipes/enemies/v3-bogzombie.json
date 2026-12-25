@@ -1,0 +1,9 @@
+{
+ "name": "v3-bogzombie",
+ "description": "A chibi-like shambling marsh undead with a large head, short sturdy body and chunky boots, muted olive-green swamp skin with darker moss stains on the shoulders, large dark hollow eye sockets with a faint amber glow that stay clearly readable from every angle including side views, tattered dull brown-grey burial cloth wrapped firmly around the torso and legs as part of the body, one shoulder visibly higher from a permanent stoop, ragged cloth edges, clean flat fabric colors with three distinct shading tones, thick solid shapes, clear bold silhouette, in A-pose facing the camera, full body, arms angled down about 45 degrees with a clear gap from the body, hands open, palms facing down, face fully visible and evenly lit without shadows, stylised 3D game character render, soft even lighting, plain light grey background",
+ "move": "walk", "px": 512, "dirs": 8, "frames": 8, "elev": 35,
+ "pin_colors": ["#3d5a38", "#6f9b58", "#7a331a", "#4e5f6e"],
+ "accent_colors": ["#ffb84d"],
+ "eye_color": "#ffb84d",
+ "rim_color": "on"
+}

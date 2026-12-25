@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "stil-crow-raw",
+ "image": "[lokal]/.forge/input/serie-crow.png",
+ "description": "upright real carrion crow, ragged black feathers, hunched body, long heavy grey beak, scaly legs, wings folded, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}
