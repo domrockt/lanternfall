@@ -39,6 +39,7 @@ import {
 } from "../src/render3d/lights";
 import { FIREFLY_LIGHT_RADIUS } from "../src/render3d/lights";
 import { PROP_PILZ_EMISSIVE } from "../src/render3d/props";
+import { VORRAT_PC } from "../src/render3d/licht/vorrat";
 
 beforeAll(() => {
   const ctx2d = {
@@ -171,15 +172,13 @@ describe("m11-render3d-pilz-punktlicht K1 — isPilzMesh (Fallback + GLB-Pfad)",
 });
 
 describe("m11-render3d-pilz-punktlicht K1 — LightsRig-Bindung", () => {
-  it("genau PILZ_LIGHT_COUNT Lichter im Rig, türkis, castShadow aus", () => {
+  it("K335: keine eigenen Pilz-PointLights mehr; nur der feste Vorrat (PC 10, alle sichtbar)", () => {
     const scene = new THREE.Scene();
-    const rig = new LightsRig(scene);
-    expect(rig.pilzLights).toHaveLength(PILZ_LIGHT_COUNT);
-    for (const l of rig.pilzLights) {
-      expect(l.color.getHex()).toBe(PILZ_LIGHT_COLOR);
-      expect(l.castShadow).toBe(false);
-      expect(l.distance).toBe(PILZ_LIGHT_RADIUS);
-    }
+    new LightsRig(scene);
+    const lights: THREE.PointLight[] = [];
+    scene.traverse((o) => { if ((o as THREE.PointLight).isPointLight) lights.push(o as THREE.PointLight); });
+    expect(lights).toHaveLength(VORRAT_PC);
+    for (const l of lights) expect(l.visible).toBe(true);
   });
 
   it("Bindung: Cluster unterm Spieler skipped (Laterne gewinnt), Band 4–14 m gewählt", () => {
@@ -215,7 +214,6 @@ describe("m11-render3d-pilz-punktlicht K1 — LightsRig-Bindung", () => {
     scene.add(pilzMeshAt([[90, 0, 90], [90.3, 0, 90.2]])); // weit weg von (10,10)
     rig.update(10, 10, 7.25);
     expect(rig.pilzActiveCount).toBe(0);
-    for (const l of rig.pilzLights) expect(l.intensity).toBe(0);
     for (const u of rig.pilzLightInfo) expect(u.intensity).toBe(0);
   });
 

@@ -10,11 +10,20 @@ import { FPS_AUTO, FPS_MAX, clampFpsSetting, fpsSettingLabel, probeDeviceNode, s
 // APK-Bridge, siehe src/logic/panel-hz.ts).
 import { setPanelHzPref } from "../logic/panel-hz";
 
+export type DamageNumbersSetting = boolean | "little";
+
+export function normalizeDamageNumbers(v: unknown, fallback: DamageNumbersSetting): DamageNumbersSetting {
+  if (v === "little") return "little";
+  if (v === false || v === "off" || v === "0") return false;
+  if (v === true || v === "all" || v === "1") return true;
+  return fallback;
+}
+
 export interface Options {
   music: number;        // 0..1
   sfx: number;          // 0..1
   shake: boolean;
-  damageNumbers: boolean;
+  damageNumbers: DamageNumbersSetting;
   /** Alle Audio-Ausgaben stumm (Master-Mute, Vorrang vor Musik/SFX). */
   muted: boolean;
   /** M8: 0 = automatisch (n aus Gerätehöhe/360), 2..6 = feste Gerätepixel-Stufe. */
@@ -99,7 +108,7 @@ export function loadOptions(storage: StorageLike | null | undefined): Options {
       music: clampVolume(num(parsed.music, DEFAULT_OPTIONS.music)),
       sfx: clampVolume(num(parsed.sfx, DEFAULT_OPTIONS.sfx)),
       shake: bool(parsed.shake, DEFAULT_OPTIONS.shake),
-      damageNumbers: bool(parsed.damageNumbers, DEFAULT_OPTIONS.damageNumbers),
+      damageNumbers: normalizeDamageNumbers(parsed.damageNumbers, DEFAULT_OPTIONS.damageNumbers),
       muted: bool(parsed.muted, DEFAULT_OPTIONS.muted),
       scale: clampScale(num(parsed.scale, DEFAULT_OPTIONS.scale)),
       fps: clampFpsSetting(parsed.fps),
@@ -116,7 +125,7 @@ export function saveOptions(storage: StorageLike | null | undefined, options: Op
       music: clampVolume(options.music),
       sfx: clampVolume(options.sfx),
       shake: Boolean(options.shake),
-      damageNumbers: Boolean(options.damageNumbers),
+      damageNumbers: normalizeDamageNumbers(options.damageNumbers, DEFAULT_OPTIONS.damageNumbers),
       muted: Boolean(options.muted),
       scale: clampScale(options.scale),
       fps: clampFpsSetting(options.fps),
@@ -125,10 +134,10 @@ export function saveOptions(storage: StorageLike | null | undefined, options: Op
 }
 
 /** Setzt einen Wert validiert; gibt die neuen Optionen zurück (mutiert nicht). */
-export function setOption(options: Options, key: keyof Options, value: number | boolean): Options {
+export function setOption(options: Options, key: keyof Options, value: number | boolean | string): Options {
   const next = { ...options };
   if (key === "shake") next.shake = Boolean(value);
-  else if (key === "damageNumbers") next.damageNumbers = Boolean(value);
+  else if (key === "damageNumbers") next.damageNumbers = normalizeDamageNumbers(value, next.damageNumbers);
   else if (key === "muted") next.muted = Boolean(value);
   else if (key === "scale") next.scale = clampScale(Number(value));
   else if (key === "fps") {
@@ -154,7 +163,7 @@ export function optionValueLabel(options: Options, row: number): string {
     case 0: return `${Math.round(options.music * 100)}%`;
     case 1: return `${Math.round(options.sfx * 100)}%`;
     case 2: return options.shake ? "AN" : "AUS";
-    case 3: return options.damageNumbers ? "AN" : "AUS";
+    case 3: return options.damageNumbers === false ? "AUS" : options.damageNumbers === "little" ? "WENIG" : "ALLE";
     case 4: return options.muted ? "STUMM" : "AN";
     case 5: return scaleLabel(options.scale);
     // M10-mobile-fps-cap: AUTO zeigt den aufgelösten Wert ("60" am Geräteknoten,
@@ -171,7 +180,12 @@ export function stepOption(options: Options, row: number, delta: number): Option
     return setOption(options, key, Math.round((options[key] + delta * OPTION_STEP) * 10) / 10);
   }
   if (row === 2) return setOption(options, "shake", !options.shake);
-  if (row === 3) return setOption(options, "damageNumbers", !options.damageNumbers);
+  if (row === 3) {
+    const steps: DamageNumbersSetting[] = [false, "little", true];
+    const idx = Math.max(0, steps.indexOf(normalizeDamageNumbers(options.damageNumbers, true)));
+    const next = (idx + (delta > 0 ? 1 : steps.length - 1)) % steps.length;
+    return setOption(options, "damageNumbers", steps[next]);
+  }
   if (row === 4) return setOption(options, "muted", !options.muted);
   if (row === 5) {
     // M8: Zyklus AUTO → 2X → 3X → … → 6X → AUTO (1X ist nur Fit-Rückfall).

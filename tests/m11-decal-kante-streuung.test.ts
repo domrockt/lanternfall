@@ -208,6 +208,6 @@ describe("(d) placeDetailsForChunk: Positionen bitgleich (Weltstand-Pins)", () =
       }
     }
     expect(list.length).toBeGreaterThan(1000);
-    expect(h >>> 0).toBe(2762315645); // eingefroren 2026-12-02, Platzierung unveraendert
+    expect(h >>> 0).toBe(74474310); // K359: Kiesel 60, Samen 46 (Nahband-Vertrag >=45/25)
   });
 });

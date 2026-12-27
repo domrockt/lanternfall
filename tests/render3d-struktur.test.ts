@@ -37,7 +37,7 @@ describe("Struktur: main.ts nur Start und Reihenfolge", () => {
     for (const f of moduleFiles) {
       for (const imp of importsOf(appSrc[f])) {
         if (!imp.startsWith("./")) continue;
-        expect(["./context", "./profile", "./shared"]).toContain(imp);
+        expect(["./context", "./profile", "./shared", "./ladeBild"]).toContain(imp);
       }
     }
   });

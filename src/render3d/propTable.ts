@@ -166,6 +166,23 @@ export const PROP_MODELS: Record<string, PropModelEntry> = {
   "grasbusch-b": { file: "grasbusch-b.glb", fallback: null, heightM: 0.5, rotationY: FACING_CAMERA, near: "grasbusch-b.glb", far: "grasbusch-b-fern.glb", nearMaxM: 26, castShadow: false },
   "stein-gross": { file: "stein-gross.glb", fallback: "moor-mooskiesel.glb", heightM: 1.2, rotationY: FACING_CAMERA, near: "stein-gross.glb", far: "stein-gross-fern.glb", nearMaxM: 26 },
   "stein-mittel": { file: "stein-mittel.glb", fallback: "moor-mooskiesel.glb", heightM: 0.85, rotationY: FACING_CAMERA, near: "stein-mittel.glb", far: "stein-mittel-fern.glb", nearMaxM: 26 },
+  // --- K446 Friedhofs-Requisiten (UMGEBUNG, eigene Schmiede-Modelle) ---
+  "offenes-grab-k446": {
+    file: "offenes-grab-k446.glb", fallback: null, heightM: 1.55, rotationY: FACING_CAMERA,
+    near: "offenes-grab-k446.glb", far: "offenes-grab-k446-fern.glb", nearMaxM: 26, castShadow: false,
+  },
+  "baum-seil": {
+    file: "baum-seil.glb", fallback: null, heightM: 5.2, rotationY: FACING_CAMERA,
+    near: "baum-seil.glb", far: "baum-seil-fern.glb", nearMaxM: 28,
+  },
+  "leichenkarren": {
+    file: "leichenkarren.glb", fallback: null, heightM: 1.55, rotationY: FACING_CAMERA,
+    near: "leichenkarren.glb", far: "leichenkarren-fern.glb", nearMaxM: 28,
+  },
+  "laternenpfahl-schief": {
+    file: "laternenpfahl-schief.glb", fallback: null, heightM: 2.85, rotationY: FACING_CAMERA,
+    near: "laternenpfahl-schief.glb", far: "laternenpfahl-schief-fern.glb", nearMaxM: 28,
+  },
 };
 
 export const PROP_V3_BASE_URL = "/v2/props-v3";
@@ -226,6 +243,7 @@ const EXACT_FACING = new Set([
   "ruinen-mauer-fragment", "kapelle", "grabstein-hoch", "grabstein-klein",
   "mauerrest", "moor-leuchtpilz", "leuchtpilz-gross", "leuchtpilz-klein",
   "grab-1", "grab-2", "grab-3", "grab-4", "grab-5", "eisenkreuz", "offenes-grab", "bruchsteinmauer", "zaun", "eiche-a", "eiche-b", "eiche-c",
+  "offenes-grab-k446", "baum-seil", "leichenkarren", "laternenpfahl-schief",
 ]);
 
 /** Yaw eines Modells: Vorderseite zur Kamera, kleine natuerliche Streuung. */

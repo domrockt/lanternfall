@@ -1236,7 +1236,10 @@ void main() {
   // flipY=false → Canvas-Zeile 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
   vec2 uvCell = cellPx / edge + vec2(mx, 1.0 - vUv.y) / edge;
   vec4 c = texture2D(uAtlas, uvCell);
-  if (c.a < ${BILLBOARD_ALPHA_TEST.toFixed(2)}) discard; // Alpha-Test, kein Blending
+  // Weiche Deckung ueber fwidth (alphaToCoverage): Haare/Mantelsaum/Kreuze
+  // werden an der Kante gedeckt statt hart ausgestanzt.
+  float lfCov = smoothstep(${BILLBOARD_ALPHA_TEST.toFixed(2)}, ${BILLBOARD_ALPHA_TEST.toFixed(2)} + max(fwidth(c.a), 1e-4), c.a);
+  if (lfCov <= 0.0) discard;
 
   // Bevel-Normale (K2): Silhouetten-Kanten kippen zur Außenseite → Laterne/
   // Mond treffen die zugewandte Seite (Zielbild: Licht-Seite + Schattenseite).
@@ -1452,7 +1455,7 @@ void main() {
   // v3-Figur: Trefferblitz (warmer Aufheller) und Todes-Ausblendung.
   col = mix(col, vec3(1.0, 0.82, 0.55), clamp(vAnim.x * 0.55, 0.0, 0.55));
   col *= mix(1.0, 0.22, clamp(vAnim.y, 0.0, 1.0));
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, lfCov);
 }
 `;
 
@@ -1638,6 +1641,7 @@ export class BillboardLayer {
     const material = new THREE.ShaderMaterial({
       vertexShader: BILLBOARD_VERT,
       fragmentShader: BILLBOARD_FRAG,
+      alphaToCoverage: true,
       uniforms: {
         uAtlas: { value: this.atlas.texture },
         uNormal: { value: buildBevelNormalTexture(this.atlas.texture) },

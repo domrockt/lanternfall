@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { PostPipeline } from "./post";
 import { GAME_CAM_SPEC } from "./cameraSpec";
+import { LichtVorrat } from "./licht/vorrat";
 
 interface DekoLevels { nah: string; mittel?: string; fern?: string; }
 interface DekoEntry {
@@ -228,7 +229,7 @@ const SHOWCASE_LAYOUT: Array<{ key: string; state?: string; x: number; z: number
   { key: "sarkophag", state: "offen", x: 7.9, z: -1.1, rot: 0.45 },
   { key: "familiengrab", x: -8.0, z: -3.4, rot: 0.15 },
   { key: "grabglocke", x: -1.9, z: -2.3, rot: 0.1 },
-  { key: "kindergrab", x: 0.9, z: -2.7, rot: -0.2 },
+  { key: "kindergrab", x: 0.7, z: -1.35, rot: -0.2 },
   { key: "beinhaus-nische", x: -9.7, z: 1.6, rot: 0.35 },
   { key: "wasserspeier", state: "a", x: 5.5, z: 0.9, rot: -0.45 },
   { key: "wasserspeier", state: "b", x: -5.4, z: 1.0, rot: 0.45 },
@@ -236,13 +237,13 @@ const SHOWCASE_LAYOUT: Array<{ key: string; state?: string; x: number; z: number
   { key: "grab-aufgebrochen", state: "b", x: 2.1, z: -4.4, rot: -0.1 },
   { key: "grab-aufgebrochen", state: "c", x: 5.1, z: -4.6, rot: 0.15 },
   { key: "eisenspitzen", x: -9.7, z: 1.6, rot: 0.35, y: 2.0 },
-  { key: "kerze", state: "an", x: -1.0, z: 1.9, rot: 0 },
-  { key: "kerze", state: "aus", x: 1.1, z: 2.1, rot: 0.4 },
+  { key: "kerze", state: "an", x: -1.25, z: -3.95, rot: 0 },
+  { key: "kerze", state: "aus", x: 0.95, z: -4.35, rot: 0.4 },
   { key: "kranz", x: -3.0, z: -1.8, rot: 0.2 },
   { key: "kette", x: 2.2, z: 1.6, rot: 0.6 },
   { key: "schaufel", x: 3.6, z: -3.2, rot: 1.1 },
   { key: "laterne-rest", x: -5.2, z: -0.9, rot: 0.5 },
-  { key: "kraehe", x: 4.6, z: 1.2, rot: -0.7 },
+  { key: "kraehe", x: 0.55, z: -3.55, rot: -0.5 },
   { key: "vase", x: -2.4, z: 2.0, rot: 0.2 },
   { key: "schaedel", x: 0.0, z: -4.2, rot: 0.6 },
   { key: "spinnweben", x: 1.75, z: 3.75, rot: 0.04, y: 1.05, scale: 5.5 },
@@ -348,12 +349,10 @@ export async function startDekoScene(): Promise<void> {
   scene.add(fill);
 
   const glowTex = makeGlowTex();
-  const lanternLights: Array<{ l: THREE.PointLight; base: number; ph: number }> = [];
-  function addLantern(x: number, y: number, z: number, intensity = 48, dist = 15): THREE.PointLight {
-    const l = new THREE.PointLight(0xff9a4a, intensity, dist, 2);
-    l.position.set(x, y, z);
-    lanternLights.push({ l, base: intensity, ph: lanternLights.length * 1.7 });
-    scene.add(l);
+  const vorrat = new LichtVorrat(scene, 4);
+  const lanternLights: Array<{ pos: THREE.Vector3; base: number; dist: number; ph: number }> = [];
+  function addLantern(x: number, y: number, z: number, intensity = 48, dist = 15): void {
+    lanternLights.push({ pos: new THREE.Vector3(x, y, z), base: intensity, dist, ph: lanternLights.length * 1.7 });
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.75, depthWrite: false, fog: false }));
     sp.position.set(x, y, z);
     sp.scale.set(1.0, 1.0, 1);
@@ -361,7 +360,6 @@ export async function startDekoScene(): Promise<void> {
     const core = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false }));
     core.position.set(x, y, z);
     scene.add(core);
-    return l;
   }
 
   const normalMap = await loadTex("/v2/textures/ground/mud/normal.jpg", false).catch(() => null);
@@ -513,11 +511,24 @@ export async function startDekoScene(): Promise<void> {
   }
   let frames = 0;
   const t0 = performance.now();
+  let lastT = t0;
   const loop = () => {
-    const t = (performance.now() - t0) / 1000;
-    for (const L of lanternLights) {
-      L.l.intensity = L.base * (1 + 0.07 * Math.sin(t * 7.3 + L.ph) + 0.04 * Math.sin(t * 13.1 + L.ph * 2.1));
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - lastT) / 1000);
+    lastT = now;
+    const t = (now - t0) / 1000;
+    for (let i = 0; i < lanternLights.length; i++) {
+      const L = lanternLights[i];
+      vorrat.melde({
+        id: `deko-laterne-${i}`,
+        pos: L.pos,
+        farbe: 0xff9a4a,
+        staerke: L.base * (1 + 0.07 * Math.sin(t * 7.3 + L.ph) + 0.04 * Math.sin(t * 13.1 + L.ph * 2.1)),
+        reichweite: L.dist,
+        vorrang: 1.0,
+      });
     }
+    vorrat.update(dt, camera);
     const turn = (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) - (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0);
     const move = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0);
     if (stueck) {

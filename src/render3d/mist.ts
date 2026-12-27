@@ -106,6 +106,11 @@ export class MistField {
       const d = Math.hypot(x - px, z - pz);
       const k = Math.min(1, Math.max(0, (d - 3.0) / 6.5));
       mat.opacity = b.op * (0.45 + 0.55 * k);
+      const rec = (this.group.userData as { recede?: { x: number; z: number; r: number; k: number } }).recede;
+      if (rec && rec.k > 0.001) {
+        const rd = Math.hypot(x - rec.x, z - rec.z);
+        mat.opacity *= 1 - rec.k * Math.max(0, 1 - rd / Math.max(0.1, rec.r)) * 0.9;
+      }
       mat.color.setRGB(0.60 + (0.54 - 0.60) * k, 0.53 + (0.60 - 0.53) * k, 0.44 + (0.67 - 0.44) * k);
     }
   }

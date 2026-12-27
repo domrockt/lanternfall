@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "k446-engel-gestuerzt",
+ "image": "[lokal]/.forge/done/20261226-183541-k446-engel2-konzept-0a11/k446-engel2-konzept_v2.png",
+ "description": "Fallen weeping angel marble statue broken into TWO separate stone pieces half sunk in dark wet earth: upper torso with bowed head and one large feathered wing standing tilted, and broken lower robed legs with bare feet lying separately beside it with a clear gap between the pieces, cracked pale grey weathered marble with dark moss and mud at the base, dark desaturated colors, chunky readable silhouette from above, photorealistic dark fantasy film prop, solid closed mesh, no living creature, no intact full figure, no round plinth, no bright white, no text, no ground plane, no shadow plane",
+ "finish": 4500,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 1024,
+  "height_m": 1.55
+ }
+}

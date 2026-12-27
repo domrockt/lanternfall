@@ -35,8 +35,9 @@ const NEW_RECIPES = ["detail_clod", "detail_mushlight", "detail_bone"] as const;
  */
 const MIN_PER_TYPE: Record<string, number> = {
   detail_tuft: 620, // Ist 945 (vorher 1 950)
-  detail_pebble: 260, // Ist 391 (vorher 1 207)
-  detail_leaf: 130, // Ist 202 (vorher 541)
+  // K353: helle Sprenkel halbiert (Dichte 77->38 / 46->23); Floors entsprechend.
+  detail_pebble: 130, // Ist ~195 (vorher 391)
+  detail_leaf: 65, // Ist ~101 (vorher 202)
   detail_clod: 150, // Ist 241 (vorher 895)
   detail_mushlight: 80, // Ist 102 (unverändert)
   detail_bone: 120, // Ist 179 (vorher 528)

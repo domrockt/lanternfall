@@ -213,6 +213,17 @@ export interface OrtProp {
   /** Optional: Neigung in Radiant (z. B. umgestuerzter Engel). */
   tiltX?: number;
   tiltZ?: number;
+  /** K340: fester Zustand aus friedhof.fest.json (gefallen/zerbrochen). */
+  zustand?: "gefallen" | "zerbrochen";
+  /** K340: Ort aus der Tabelle in friedhof.fest.json. */
+  ort?: string;
+  /** K340: Breite/Tiefe als Zielmasse skalieren (flache Erdhuegel). */
+  stretch?: boolean;
+  /** K431: Geschichten-Gruppe, Hauptstueck und Nebel-Ausduennung um es. */
+  gruppe?: string;
+  istHaupt?: boolean;
+  nebelFreiM?: number;
+  nebelDichte?: number;
 }
 
 export interface OrtLight {

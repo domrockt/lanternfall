@@ -3,7 +3,7 @@
  * UI/Debug ändern sie; Änderungen werden sofort persistiert und an
  * interessierte Laufzeit-Hooks (z. B. CSS-Skalierung) gemeldet.
  */
-import { DEFAULT_OPTIONS, clampScale, clampVolume, loadOptions, saveOptions, setOption, type Options, type StorageLike } from "./options";
+import { DEFAULT_OPTIONS, clampScale, clampVolume, loadOptions, normalizeDamageNumbers, saveOptions, setOption, type Options, type StorageLike } from "./options";
 import { clampFpsSetting } from "../logic/fps-cap";
 
 function storage(): StorageLike | null {
@@ -35,7 +35,7 @@ function normalizeOptions(next: Partial<Options>): Options {
     music: clampVolume(num(next.music, DEFAULT_OPTIONS.music)),
     sfx: clampVolume(num(next.sfx, DEFAULT_OPTIONS.sfx)),
     shake: bool(next.shake, DEFAULT_OPTIONS.shake),
-    damageNumbers: bool(next.damageNumbers, DEFAULT_OPTIONS.damageNumbers),
+    damageNumbers: normalizeDamageNumbers(next.damageNumbers, DEFAULT_OPTIONS.damageNumbers),
     muted: bool(next.muted, DEFAULT_OPTIONS.muted),
     scale: clampScale(num(next.scale, DEFAULT_OPTIONS.scale)),
     fps: clampFpsSetting(next.fps),
@@ -70,7 +70,7 @@ export function setSettings(next: Options): Options {
   return getSettings();
 }
 
-export function changeSetting(key: keyof Options, value: number | boolean): Options {
+export function changeSetting(key: keyof Options, value: number | boolean | string): Options {
   // Gate: unbekannte Schluessel (Tippfehler in Debug-/Test-Aufrufen) werden
   // verworfen, statt via setOption-else-Zweig ein Junk-Feld anzufuegen.
   if (!(key in DEFAULT_OPTIONS)) return getSettings();

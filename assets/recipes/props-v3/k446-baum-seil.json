@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "k446-baum-seil",
+ "image": "[lokal]/.forge/done/20261226-183307-k446-baum-konzept-eb36/k446-baum-konzept_v1.png",
+ "description": "Old gnarled dead tree with thick twisted dark bark trunk, bare crooked branches, one large branch sawn off leaving a pale cut stump, a thick frayed rope hanging down from a high branch ending in a noose loop, dark desaturated brown and grey bark, moss and mud at the roots, chunky readable silhouette from above, photorealistic dark fantasy film prop, solid closed mesh, no leaves, no person, no hanging body, no bright colors, no text, no ground plane, no shadow plane",
+ "finish": 4600,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 1024,
+  "height_m": 5.2
+ }
+}

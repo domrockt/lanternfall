@@ -1,0 +1,30 @@
+{
+  "format": "lf-hoehe-friedhof-v1",
+  "datei": "friedhof.hoehe.bin",
+  "breite": 145,
+  "hoehe": 121,
+  "rasterM": 0.5,
+  "x0": -36.0,
+  "z0": -30.0,
+  "x1": 36.0,
+  "z1": 30.0,
+  "encoding": "uint16-le",
+  "minH": -1.2,
+  "maxH": 3.2,
+  "bytes": 35090,
+  "sha256": "7e38797c1d3fc372e1bb83d73b47235b62dc3a2bcad39831e23b2b8ebc629e0e",
+  "proben": {
+    "platz": -0.0,
+    "kapelle": 1.837,
+    "torNord": 0.615,
+    "grabfeldNW": 1.4,
+    "gruftEingang": 0.021,
+    "gruftHinten": 2.4,
+    "armenfeld": -0.455,
+    "teichMitte": -0.9,
+    "teichUferOst": -0.58,
+    "suedmauer": 0.43
+  },
+  "minIst": -0.9,
+  "maxIst": 2.4
+}

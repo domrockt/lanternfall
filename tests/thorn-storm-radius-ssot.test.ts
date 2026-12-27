@@ -133,12 +133,12 @@ describe("thorn_storm Radius-Paritaet (K0/K2)", () => {
     expect(r.projectileRadius).toBe(tableLevel8.radius);
   });
 
-  it("10-s-Trefferzahl Pin (K0-Baseline 125; v3 M2: 142 durch Kranz an Blickrichtung)", () => {
+  it("10-s-Trefferzahl Pin (K0-Baseline 125; v3 M2: 142; K341 R2: 215 mit +25 % Dornen-Tempo)", () => {
     // Baseline: (interner Beleg)
     // v3 M1: Skeleton-Fruehwelle aenderte die Zahl auf 124.
     // v3 M2 (bewusste Balance-Aenderung, LOG): Thorn-Sturm-Kranz folgt der
     // Blickrichtung (statt Vollkreis) -> 142 Treffer in 10 s.
-    expect(tenSecondHits().hits).toBe(142);
+    expect(tenSecondHits().hits).toBe(215);
   }, 30000);
 
   it("kein radius-Literal im thorn-Pfad: THORN_STORM_SPEC traegt nur Flugdaten", () => {

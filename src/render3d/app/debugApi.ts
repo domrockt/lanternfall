@@ -14,9 +14,90 @@ import { SeededRng } from "../../logic/rng";
 import { levelupOfferSeed } from "../hud";
 import type { HeroId } from "../hero";
 import type { PropsStatus } from "../propsGltf";
+import { hochladen } from "../../laden/hochladen";
+import { beweisStand, beweisReset, bauZeichen } from "../beweis";
+import { sammleMaengel } from "../maengel";
+import { worldToLocal } from "../orte/ortGeometry";
+import { wispSkullSlot } from "../effekte/wispSkull";
+
+
+function _segRect3D(ax:number,ay:number,az:number,bx:number,by:number,bz:number,cx:number,cz:number,w:number,d:number,h:number):boolean{
+  const dx=bx-ax,dy=by-ay,dz=bz-az; let t0=0,t1=1;
+  const slab=(p:number,dd:number,lo:number,hi:number):boolean=>{
+    if(Math.abs(dd)<1e-9) return p>=lo&&p<=hi;
+    let a=(lo-p)/dd,b=(hi-p)/dd; if(a>b){const t=a;a=b;b=t;}
+    if(a>t0) t0=a; if(b<t1) t1=b; return t0<=t1;
+  };
+  if(!slab(ax-cx,dx,-w*0.5,w*0.5)) return false;
+  if(!slab(az-cz,dz,-d*0.5,d*0.5)) return false;
+  return slab(ay,dy,0,h);
+}
+function _segCircle3D(ax:number,ay:number,az:number,bx:number,by:number,bz:number,cx:number,cz:number,r:number,h:number):boolean{
+  const dx=bx-ax,dy=by-ay,dz=bz-az,fx=ax-cx,fz=az-cz,a=dx*dx+dz*dz;
+  if(a<1e-12) return fx*fx+fz*fz<=r*r&&ay>=0&&ay<=h;
+  let t=-(fx*dx+fz*dz)/a; if(t<0)t=0; if(t>1)t=1;
+  const nx=ax+dx*t-cx,nz=az+dz*t-cz;
+  if(nx*nx+nz*nz>r*r) return false;
+  const y=ay+dy*t; return y>=0&&y<=h;
+}
+function _sichtBlockiert(od:any,ax:number,ay:number,az:number,bx:number,by:number,bz:number):boolean{
+  if(!od) return false;
+  for(const o of od.obstacles||[]){
+    if(!o.blocksSight) continue;
+    const hit=o.shape==="rect"?_segRect3D(ax,ay,az,bx,by,bz,o.x,o.z,o.w||0,o.d||0,o.heightM):_segCircle3D(ax,ay,az,bx,by,bz,o.x,o.z,o.r||0,o.heightM);
+    if(hit) return true;
+  }
+  for(const p of od.props||[]){
+    if(p.kind==="open-grave"||p.kind==="lantern") continue;
+    const fallen=Math.abs(p.tiltX||0)>1.0||Math.abs(p.tiltZ||0)>1.0;
+    const effH=(fallen?Math.min(p.heightM,0.9):p.heightM)+0.25;
+    if(effH<=0.15) continue;
+    if(p.kind==="tree"){
+      if(_segCircle3D(ax,ay,az,bx,by,bz,p.x,p.z,Math.max(0.4,(p.widthM||3)*0.28),effH)) return true;
+    } else {
+      const w=p.widthM||0.8,d=p.depthM||0.4;
+      if(_segCircle3D(ax,ay,az,bx,by,bz,p.x,p.z,Math.max(w,d)*0.5+0.15,effH)) return true;
+    }
+  }
+  for(const w of od.walls||[]){
+    const horizontal=w.side==="north"||w.side==="south";
+    const lo=horizontal?Math.min(w.from.x,w.to.x):Math.min(w.from.z,w.to.z);
+    const hi=horizontal?Math.max(w.from.x,w.to.x):Math.max(w.from.z,w.to.z);
+    const fixed=horizontal?w.from.z:w.from.x;
+    const cx=horizontal?(lo+hi)*0.5:fixed, cz=horizontal?fixed:(lo+hi)*0.5;
+    const sw=horizontal?hi-lo:w.thicknessM, sd=horizontal?w.thicknessM:hi-lo;
+    let hit=_segRect3D(ax,ay,az,bx,by,bz,cx,cz,sw,sd,w.heightM);
+    if(hit){
+      const along=horizontal?bx:bz;
+      for(const op of w.openings||[]) if(Math.abs(along-op.at)<op.widthM*0.5) hit=false;
+    }
+    if(hit) return true;
+  }
+  return false;
+}
+function _terrainBlockiert(cam:{x:number,y:number,z:number},wx:number,ty:number,wz:number):boolean{
+  for(let t=0.06;t<0.95;t+=0.06){
+    const lx=cam.x+(wx-cam.x)*t, lz=cam.z+(wz-cam.z)*t, ly=cam.y+(ty-cam.y)*t;
+    if(heightNearest(lx,lz)>ly+0.04) return true;
+  }
+  return false;
+}
+function _gegnerVerdeckt(od:any,cam:{x:number,y:number,z:number},wx:number,gy:number,wz:number,h:number,blockers?:Array<{x:number,z:number,r:number,h:number}>):boolean{
+  const cl=od?worldToLocal(od,cam.x,cam.z):null, tl=od?worldToLocal(od,wx,wz):null;
+  for(const k of [0.55]){
+    const ty=gy+h*k;
+    let blockiert=od?_sichtBlockiert(od,cl!.x,cam.y,cl!.z,tl!.x,ty,tl!.z):false;
+    if(!blockiert) blockiert=_terrainBlockiert(cam,wx,ty,wz);
+    if(!blockiert && od && blockers) for(const b of blockers){
+      if(_segCircle3D(cl!.x,cam.y,cl!.z,tl!.x,ty,tl!.z,b.x,b.z,b.r,b.h)){blockiert=true;break;}
+    }
+    if(!blockiert) return false;
+  }
+  return true;
+}
 
 export function createDebugApi(ctx: AppContext): any {
-  const { scene, renderer, post, lights, lowRes, anchor, resFactor, camera, sim, source, injected, bindSource, playerCombat } = ctx;
+  const { scene, renderer, post, lights, lowRes, anchor, resFactor, camera, sim, source, injected, bindSource, playerCombat, profile } = ctx;
   const prewarmPromise = ctx.prewarmPromise;
   const setTestHinweis = ctx.setTestHinweis;
   const setLoading = ctx.setLoading;
@@ -54,8 +135,6 @@ export function createDebugApi(ctx: AppContext): any {
   setLoading: (p: number, step: string) => setLoading(p, step),
   renderer: () => renderer,
   postPipe: () => post,
-  // ZIEL 2: SGSR1 vs. bilineare Vergroesserung am selben Frame umschalten.
-  setUpscale: (mode: "sgsr" | "linear") => post.setUpscaleMode(mode),
   finishMs: () => ctx.loop?.finishMs?.() ?? { avg: 0, max: 0 },
   lights: () => lights,
   rendererString: (() => {
@@ -84,7 +163,10 @@ export function createDebugApi(ctx: AppContext): any {
   },
   resFactor,
   groundReady: Promise.all([world.groundReady, groundProps.ready, grassBushes.ready, mushrooms.ready]),
-  damageNumbers: { count: () => damageNumbers.count(), clear: () => damageNumbers.clear() },
+  damageNumbers: { count: () => damageNumbers.count(), summary: () => damageNumbers.summary(), clear: () => damageNumbers.clear() },
+  // K518: Kampf-Feedback (Canvas-Ebene) fuer Messung/Waechter, nur lesen.
+  combat: () => ctx.flow?.feedbackDebug?.() ?? null,
+  k531: { state: () => ctx.k531?.debug?.() ?? null },
   dynRes: {
     enabled: () => ctx.resolution.dynResEnabled,
     scale: () => ctx.resolution.dynScale,
@@ -98,6 +180,118 @@ export function createDebugApi(ctx: AppContext): any {
   projectToScreen: (x: number, z: number, y = 0.8) => {
     const v = new THREE.Vector3(x, y, z).project(camera);
     return { x: (v.x + 1) * 0.5 * lowRes.w, y: (1 - v.y) * 0.5 * lowRes.h };
+  },
+  // STRUKTUR K354: Beweis-Zaehler + Maengel aus dem echten Lauf + Bauzeichen.
+  maengel: () => sammleMaengel({
+    scene, figure3d, figureBoss3d, figureHero3d, sim, sourceKind: source.kind,
+    propsStatus: (props as any)?.status, tablet: profile.tablet, lowRes,
+  }),
+  beweis: () => ({
+    ...beweisStand(),
+    bau: bauZeichen(),
+    maengel: sammleMaengel({
+      scene, figure3d, figureBoss3d, figureHero3d, sim, sourceKind: source.kind,
+      propsStatus: (props as any)?.status, tablet: profile.tablet, lowRes,
+    }),
+  }),
+  beweisReset: () => { beweisReset(); return true; },
+  gegnerSicht: () => {
+    const W = typeof window !== "undefined" ? window.innerWidth : 1920;
+    const H = typeof window !== "undefined" ? window.innerHeight : 1080;
+    const hm = ctx.figures?.figure3d?.manifestData ?? null;
+    const od = ctx.ortDef ?? null;
+    const arrX = (sim as any).x as Float32Array | undefined;
+    const arrZ = (sim as any).z as Float32Array | undefined;
+    const arrT = (sim as any).type as Uint8Array | undefined;
+    const n = Math.min(arrX?.length ?? 0, 1024);
+    const blockers: Array<{x:number,z:number,r:number,h:number}> = [];
+    if (od) {
+      const pl = worldToLocal(od, sim.playerX, sim.playerZ);
+      blockers.push({ x: pl.x, z: pl.z, r: 0.5, h: 1.9 });
+      const bv = bindSource?.bossView;
+      if (bv) for (let bi = 0; bi < bv.count; bi++) {
+        if (!bv.alive[bi]) continue;
+        const bl = worldToLocal(od, bv.x[bi], bv.z[bi]);
+        blockers.push({ x: bl.x, z: bl.z, r: 2.6, h: (WORLD_HEIGHT_M as Record<string, number>)[bv.bossIds[bi]] ?? 2 });
+      }
+      const dy = (sim as any).dying;
+      if (dy && dy.count) for (let di = 0; di < Math.min(dy.count, 1024); di++) {
+        const did = TYPE_CLASS_IDS[dy.type[di]] ?? "";
+        const dh = (hm && hm[did]?.heightM) || 1.2;
+        const dl = worldToLocal(od, dy.x[di], dy.z[di]);
+        blockers.push({ x: dl.x, z: dl.z, r: Math.max(0.35, dh * 0.28), h: dh });
+      }
+    }
+    const out: any[] = [];
+    const v = new THREE.Vector3();
+    const wispPose = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, fx: 0, fz: 1 };
+    for (let i = 0; i < n; i++) {
+      const x = arrX![i], z = arrZ![i];
+      if (!Number.isFinite(x) || !Number.isFinite(z) || x < -500 || z < -500) continue;
+      // K551: nur lebende Slots pruefen (tote Slots bleiben im SoA geparkt).
+      const ev = (sim as any).simView?.enemies;
+      const flagsArr = (sim as any).flags ?? ev?.flags;
+      const hpArr = (sim as any).hp ?? ev?.hp;
+      if (flagsArr && (flagsArr[i] & 1) === 0) continue;
+      if (hpArr && !(hpArr[i] > 0)) continue;
+      const age = (sim as any).spawnAge ? (sim as any).spawnAge[i] : 999;
+      if (age < 1.0) continue; // noch in der Auftauch-Animation
+      const type = arrT ? arrT[i] : 0;
+      const classId = TYPE_CLASS_IDS[type] ?? `type${type}`;
+      const h = (hm && hm[classId]?.heightM) || 1.2;
+      const hover = (hm && hm[classId]?.hover) || 0;
+      // Sichtbarer Rueckstoss (nur Darstellung) aus der Figurenschicht, damit
+      // der Kasten den gezeichneten Gegner trifft; die Liste kommt aus der Sim.
+      const f3: any = ctx.figures?.figure3d;
+      let vx = x, vz = z;
+      if (f3?.slotDrawX && Number.isFinite(f3.slotDrawX[i]) && f3.slotDrawX[i] !== 0) {
+        vx = f3.slotDrawX[i]; vz = f3.slotDrawZ[i];
+      }
+      let gy = f3?.slotDrawY ? f3.slotDrawY[i] : heightNearest(vx, vz) + hover;
+      // K434: Der Wisp-Schaedel schwebt in Modellhoehe (~0,67 m, WISP_SKULL_TRACK),
+      // nicht auf gy+hover. Ohne diese Hoehe lag der Messkasten unter dem Koerper.
+      if (classId === "wisp" && wispSkullSlot(i, wispPose)) {
+        vx = wispPose.x; vz = wispPose.z;
+        gy = wispPose.y - h * 0.5;
+      }
+      v.set(vx, gy, vz).project(camera);
+      if (v.z > 1 || v.z < -1) continue;
+      const ndcX = v.x, ndcY = v.y;
+      if (Math.abs(ndcX) > 1 || ndcY < -1.05 || ndcY > 1.05) continue;
+      if (_gegnerVerdeckt(od, camera.position, vx, gy, vz, h, blockers)) continue;
+      // K467: Der Sichtkasten umfasst die ganze senkrechte Figur im Bild.
+      // Bei der 50-Grad-Kamera wandert der Kopf am Bildrand durch die
+      // Perspektive seitlich weg (Bogzombie links: Fuss x~103, Kopf x~47);
+      // ein nur um den Fuss zentrierter Kasten verfehlt den Koerper und
+      // meldet einen sichtbaren Gegner faelschlich als verdeckt.
+      const halfW = Math.max(0.15, h * 0.25);
+      const ce = camera.matrixWorld.elements;
+      const cl = Math.hypot(ce[0], ce[2]) || 1;
+      const ux = ce[0] / cl, uz = ce[2] / cl;
+      let sx0 = Infinity, sx1 = -Infinity, sy0 = Infinity, sy1 = -Infinity;
+      for (const yy of [gy, gy + h]) {
+        for (const s of [-1, 1]) {
+          v.set(vx + ux * halfW * s, yy, vz + uz * halfW * s).project(camera);
+          const px = (v.x * 0.5 + 0.5) * W;
+          const py = (1 - (v.y * 0.5 + 0.5)) * H;
+          if (px < sx0) sx0 = px;
+          if (px > sx1) sx1 = px;
+          if (py < sy0) sy0 = py;
+          if (py > sy1) sy1 = py;
+        }
+      }
+      const bx0 = Math.floor(sx0), by0 = Math.floor(sy0);
+      const bx1 = Math.ceil(sx1), by1 = Math.ceil(sy1);
+      if (bx0 < 0 || by0 < 0 || bx1 > W || by1 > H) continue;
+      if (bx1 - bx0 < 4 || by1 - by0 < 4) continue;
+      out.push({
+        slot: i, classId, x: +x.toFixed(2), z: +z.toFixed(2), heightM: +h.toFixed(2),
+        drawX: f3?.slotDrawX ? +f3.slotDrawX[i].toFixed(2) : null,
+        drawZ: f3?.slotDrawZ ? +f3.slotDrawZ[i].toFixed(2) : null,
+        box: { x0: bx0, y0: by0, x1: bx1, y1: by1 },
+      });
+    }
+    return out;
   },
   simSource: {
     kind: source.kind,
@@ -120,7 +314,17 @@ export function createDebugApi(ctx: AppContext): any {
   landmarksReady: landmarks.ready,
   // M0-Abnahme: Sim in festen 60-Hz-Ticks vorspulen (fester Seed, gleiche
   // Tickfolge wie Echtzeit; Level-up-Panel wird mit Angebot 0 aufgeloest).
-  advanceSim: (seconds: number) => ctx.hud.advanceSimInternal(seconds),
+  advanceSim: async (seconds: number) => {
+    // STRUKTUR L3: erst alles bis zur Zielzeit sicher laden, dann springen.
+    const ziel = source.animTime() + Math.max(0, Number(seconds) || 0);
+    if (ctx.sicherBis) await ctx.sicherBis(ziel);
+    return ctx.hud.advanceSimInternal(seconds);
+  },
+  sicherBis: (tS: number) => (ctx.sicherBis ? ctx.sicherBis(tS) : Promise.resolve()),
+  ladePlan: () => ctx.ladePlan ?? null,
+  ladePlanTick: (tS: number) => ctx.ladePlanTick?.(tS),
+  hochladen: () => hochladen.stats(),
+  startBereit: () => ctx.startBereit === true,
   // K1 (m11-render3d-hud-levelup-verkabelung): deterministischer XP-Hook für
   // Probe/Abnahme — echter Level-Up-Moment (grantXp → applyXp-SSOT → Ring →
   // drain → Feed → Panel), Muster bosses.spawn (Debug-Inszenierung, kein
@@ -251,6 +455,19 @@ export function createDebugApi(ctx: AppContext): any {
     : null,
   // K2 (m11-render3d-scene-abnahme): Szenen-Zustand für Probe/Abnahme —
   // Requisiten-Proben (Nah-Shot-Inszenierung), Licht-Bindung, Biom-Gewichte.
+  // K335 (KAMERA): Beleg-Hook fuer deterministische Licht-/Effektbilder im
+  // pausierten Lauf — meldet alle Quellen fuer das aktuelle Bild und wendet
+  // den Licht-Vorrat mit festem dt an (kein Spielverhalten).
+  licht: {
+    schritt: (dt: number) => {
+      ctx.lighting.update(0);
+      ctx.world.update(0);
+      ctx.effects.spellVfx?.debugStep(dt, camera);
+      ctx.lighting.endeBild(dt, camera);
+      return ctx.lighting.vorrat.stand();
+    },
+    stand: () => ctx.lighting.vorrat.stand(),
+  },
   sceneInfo: () => ({
     propSamples: ctx.world.props.status.samples,
     glbInstances: ctx.world.props.status.glbInstances,
@@ -411,6 +628,12 @@ export function createDebugApi(ctx: AppContext): any {
     ready: () => ctx.figures.figure3d.ready,
     heroReady: () => ctx.figures.figureHero3d.ready,
     bossReady: () => ctx.figures.figureBoss3d.ready,
+    sicher: (id: string) => ctx.figures.figure3d.sicher(id),
+    bereit: (id: string) => ctx.figures.figure3d.bereit(id),
+    bossSicher: (id: string) => ctx.figures.figureBoss3d.sicher?.(id) ?? Promise.resolve(),
+    bossBereit: (id: string) => ctx.figures.figureBoss3d.bereit?.(id) ?? false,
+    unbereitFehler: () => ctx.figures.figure3d.unbereitFehler,
+    bossUnbereitFehler: () => ctx.figures.figureBoss3d.unbereitFehler ?? 0,
     stats: () => ({
       vat: ctx.figures.figure3d.stats(),
       sprite: ctx.figures.figureSprite.stats(),
@@ -440,6 +663,7 @@ export function createDebugApi(ctx: AppContext): any {
     bosses: () => ctx.figures.figureBoss3d,
     setHeroFacing: (angle: number | null) => ctx.figures.figureHero3d.setFacing(angle),
     setShadows: (v: boolean) => { ctx.figures.figure3d.shadowsEnabled = v; },
+    setVisible: (v: boolean) => { ctx.figures.figure3d.group.visible = v; return v; },
   },
   // K2/K3-Beleg: HUD-Overlay-Zustand für Probe/Verify (Ops ganzzahlig,
   // Raster-Zähler = Glyph-Rebuilds; stehendes HUD -> konstant). lastState/
@@ -527,6 +751,12 @@ export function createDebugApi(ctx: AppContext): any {
       clear: () => ctx.effects.wispVfx?.clear(),
       lights: () => ctx.effects.wispVfx?.lightInfo() ?? [],
     },
+    // K314 (EFFEKTE): sichtbare Gegner-/Boss-Geschosse — nur Mess-Hook.
+    enemyShots: {
+      metrics: () => ctx.effects.enemyShotsVfx?.metrics() ?? null,
+      counters: () => ctx.effects.enemyShotsVfx?.counters() ?? null,
+      clear: () => ctx.effects.enemyShotsVfx?.clear(),
+    },
   },
   // K2 (Lane m11-render3d-weapon-vfx-live): Beleg-Hook des Live-Waffen-VFX —
   // spawns zählt die echten spawnWeaponFx-Aufrufe des Frame-Pfads, projectiles
@@ -580,5 +810,6 @@ export function createDebugApi(ctx: AppContext): any {
   },
   };
   (window as unknown as Record<string, unknown>).__lf3d = api;
+  (window as unknown as Record<string, unknown>).__lf3dCtx = ctx;
   return api;
 }

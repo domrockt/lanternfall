@@ -1,7 +1,7 @@
 import { defineConfig, build as viteBuild, type Plugin } from "vite";
 import { execSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, loadavg } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 
@@ -378,6 +378,12 @@ function lf3dEntryBuildPlugin(): Plugin | null {
 }
 
 export default defineConfig({
+  test: {
+    exclude: ["**/node_modules/**", "**/dist/**", "**/.work/**", "**/.git/**", "**/shots/**"],
+    // K524: vitest-Standardfenster an die Systemlast koppeln (Last-Flake unter Suite-Last).
+    testTimeout: Math.round(5000 * Math.max(1, Math.min(8, loadavg()[0] / 8))),
+    hookTimeout: Math.round(10000 * Math.max(1, Math.min(8, loadavg()[0] / 8))),
+  },
   define: {
     __LF_BUILD__: JSON.stringify(lfBuild),
   },

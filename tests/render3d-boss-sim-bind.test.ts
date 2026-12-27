@@ -116,6 +116,9 @@ describe("K2 BossMirror: Feldform + PARK_M-Parken inaktiver Slots", () => {
   it("Bewegung tick-genau: Boss läuft Richtung Spieler (Catch-up-Pfad), facing = Oktant", () => {
     const src = createSimBindSource();
     src.debugSpawnBoss(0);
+    // K448: moor_queen hat 2,2 s Auftritt (unbeweglich); danach laeuft sie.
+    const p = src as unknown as { bossState: Array<{ emergeTimer?: number } | null> };
+    if (p.bossState[0]) p.bossState[0]!.emergeTimer = 0;
     src.stepTick();
     const before = src.bossSlot(0);
     for (let i = 0; i < 120; i++) src.stepTick();
@@ -175,6 +178,11 @@ describe("K4 Despawn/Tod: sauber, deterministisch, keine Leichen", () => {
     const lantern = new THREE.Vector3(0, 1, 0);
     src.debugSpawnBoss(0); // moor_queen (Bridge: 1 Entry)
     src.stepTick();
+    // K448: waehrend des Auftritts ist der Boss unverwundbar; fuer den
+    // Todestest den Auftritt beenden (die Tod-in-Stufen-Pruefung ist K448).
+    const p = src as unknown as { bossState: Array<{ emergeTimer?: number } | null> };
+    if (p.bossState[0]) p.bossState[0]!.emergeTimer = 0;
+    src.stepTick();
     expect(layer.syncMirror(src.bossView, lantern, src.tick.value)).toBe(1);
     expect(layer.visibleCount).toBe(1);
     const entry = layer.entries.find((e) => e.boss === "moor_queen")!;
@@ -182,7 +190,9 @@ describe("K4 Despawn/Tod: sauber, deterministisch, keine Leichen", () => {
     expect(entry.mesh.position.x).toBeCloseTo(src.bossView.x[0], 5);
     expect(entry.mesh.position.z).toBeCloseTo(src.bossView.z[0], 5);
     expect(entry.mesh.position.y).toBe(heightNearest(entry.mesh.position.x, entry.mesh.position.z));
-    // Tod → Despawn: Mesh unsichtbar, Schatten-Skala 0
+    // Tod → Despawn (Bestandsvertrag des v1-Billboard-Fallbacks): Mesh
+    // unsichtbar, Schatten-Skala 0. Die 2,0-s-Todstufen der 3D-Figur sind
+    // K448 und werden in tests/animation-k448-boss.test.ts geprueft.
     src.hurtBoss(0, BOSSES[0].hp);
     expect(layer.syncMirror(src.bossView, lantern, src.tick.value)).toBe(0);
     expect(layer.visibleCount).toBe(0);

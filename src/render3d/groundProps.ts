@@ -162,11 +162,11 @@ function placeOrtDecals(
         if (footprints.length < (tablet ? 28 : 110)) {
           footprints.push({ x: wx2, y: heightAt(wx2, wz2) + 0.014, z: wz2, yaw: yaw + 0.12, s: s * 0.96 });
         }
-      } else if (h > (onPath ? 0.72 : 0.46) && leaves.length < (tablet ? 90 : 520)) {
+      } else if (h > (onPath ? 0.72 : 0.46) && leaves.length < (tablet ? 24 : 120)) {
         const yaw = hash01(gx, gz, 0x7081) * Math.PI * 2;
         const s = 0.17 + hash01(gx, gz, 0x8191) * 0.14;
         leaves.push({ x: w.x, y, z: w.z, yaw, s });
-      } else if (nearPath && h > 0.86 && pebbleDecals.length < (tablet ? 24 : 80)) {
+      } else if (nearPath && h > 0.86 && pebbleDecals.length < (tablet ? 8 : 20)) {
         const yaw = hash01(gx, gz, 0x92a1) * Math.PI * 2;
         const s = 0.22 + hash01(gx, gz, 0xa3b1) * 0.14;
         pebbleDecals.push({ x: w.x, y, z: w.z, yaw, s });
@@ -188,6 +188,12 @@ export class GroundPebbleField {
   ) {
     this.group.name = "ground-pebbles";
     scene.add(this.group);
+    // K340: Fuer feste Orte (Friedhof) gibt es keine Streuung/Kleinkram ohne
+    // Ort mehr; Kiesel, Laub und Steine stehen als feste Props in der JSON.
+    if (ort) {
+      this.ready = Promise.resolve();
+      return;
+    }
     if (typeof document === "undefined") {
       this.ready = Promise.resolve();
       return;
@@ -298,11 +304,22 @@ export class GroundPebbleField {
     tex.generateMipmaps = true;
     tex.anisotropy = 4;
     const mat = new THREE.MeshStandardMaterial({
-      map: tex, alphaTest: 0.40, transparent: false, roughness: 0.62, metalness: 0.0,
-      envMapIntensity: 0.18, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      map: tex, alphaTest: 0.40, alphaToCoverage: true, transparent: false, roughness: 0.92, metalness: 0.0,
+      // K300: helle Bodensprenkel (Laub/Kiesel) deutlich schwaecher, vor allem im Laternenkreis.
+      color: new THREE.Color().setRGB(0.30, 0.28, 0.25),
+      envMapIntensity: 0.10, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       depthWrite: true, side: THREE.DoubleSide,
     });
     mat.name = "ground-decal-atlas";
+    // K387: Fussspuren weich, erdfarben und kaum sichtbar statt schwarzer
+    // Doppelstriche: eigene halbtransparente Matte ohne harten Alpha-Test.
+    const footMat = new THREE.MeshStandardMaterial({
+      map: tex, alphaTest: 0.04, transparent: true, opacity: 0.30, roughness: 1.0, metalness: 0.0,
+      color: new THREE.Color().setRGB(1.0, 0.90, 0.78),
+      envMapIntensity: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      depthWrite: false, side: THREE.DoubleSide,
+    });
+    footMat.name = "ground-decal-footprints";
     const cellGeo = (col: number, row: number): THREE.PlaneGeometry => {
       const g = new THREE.PlaneGeometry(1, 1);
       g.rotateX(-Math.PI / 2);
@@ -317,9 +334,10 @@ export class GroundPebbleField {
     const buildCell = (
       col: number, row: number,
       items: { x: number; y: number; z: number; yaw: number; s: number }[],
+      material: THREE.Material = mat,
     ): void => {
       if (items.length === 0) return;
-      const mesh = new THREE.InstancedMesh(cellGeo(col, row), mat, items.length);
+      const mesh = new THREE.InstancedMesh(cellGeo(col, row), material, items.length);
       mesh.name = "ground-decal-mesh";
       mesh.castShadow = false;
       mesh.receiveShadow = true;
@@ -344,7 +362,7 @@ export class GroundPebbleField {
     };
     if (ort && ortHeightAt) {
       const placed = placeOrtDecals(ort, tablet, ortHeightAt);
-      buildCell(0, 0, placed.footprints);
+      buildCell(0, 0, placed.footprints, footMat);
       buildCell(1, 0, placed.leaves);
       buildCell(0, 1, placed.pebbleDecals);
       return;
@@ -402,7 +420,7 @@ export class GroundPebbleField {
         s: 0.16 + hash01(i, 13, 0xe7f1) * 0.15,
       });
     }
-    buildCell(0, 0, footprints);
+    buildCell(0, 0, footprints, footMat);
     buildCell(1, 0, leaves);
     buildCell(0, 1, pebbleDecals);
   }

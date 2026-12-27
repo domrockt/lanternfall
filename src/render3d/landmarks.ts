@@ -252,7 +252,7 @@ export class LandmarkField {
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.generateMipmaps = true;
     const mat = new THREE.MeshBasicMaterial({
-      map: tex, color: new THREE.Color(0x0c1218), alphaTest: 0.38,
+      map: tex, color: new THREE.Color(0x0c1218), alphaTest: 0.38, alphaToCoverage: true,
       transparent: false, side: THREE.DoubleSide, fog: true, depthWrite: true,
     });
     mat.name = "far-tree-silhouette";
@@ -572,6 +572,7 @@ export class LandmarkField {
           emissive: srcMat?.emissive ? srcMat.emissive.clone() : new THREE.Color(0x000000),
           emissiveIntensity: srcMat?.emissiveIntensity ?? 1,
           alphaTest: srcMat?.alphaTest ?? 0,
+          alphaToCoverage: (srcMat?.alphaTest ?? 0) > 0,
           transparent: srcMat?.transparent ?? false,
           normalScale: srcMat?.normalScale ? srcMat.normalScale.clone() : new THREE.Vector2(1, 1),
           side: THREE.DoubleSide,

@@ -275,7 +275,9 @@ void main() {
   // das Sheet seitenverkehrt (SPIEGEL von heroCellUv — synchron halten).
   vec2 uv = vec2((uFrame + 1.0 - vUv.x) / uCols, (uRow + 1.0 - vUv.y) / uRows);
   vec4 c = texture2D(uSheet, uv);
-  if (c.a < 0.5) discard; // Alpha-Test statt Blending (§6.3)
+  // Weiche Deckung ueber fwidth (alphaToCoverage) statt harter Stanzung.
+  float heroCov = smoothstep(0.5, 0.5 + max(fwidth(c.a), 1e-4), c.a);
+  if (heroCov <= 0.0) discard;
 
   // Toon-Licht 3 Stufen: Mond-Basis + Laterne nach Distanz (wie billboards.ts,
   // Fake-Normale Front; Palettenfarben → linear mit EINER pow(2.2)-Stufe —
@@ -294,7 +296,7 @@ void main() {
   // v3-Figur: Trefferblitz + Todes-Ausblendung.
   col = mix(col, vec3(1.0, 0.82, 0.55), clamp(uHit * 0.55, 0.0, 0.55));
   col *= mix(1.0, 0.22, clamp(uDeath, 0.0, 1.0));
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, heroCov);
 }
 `;
 
@@ -354,6 +356,8 @@ export class HeroBillboard {
       vertexShader: HERO_VERT,
       fragmentShader: HERO_FRAG,
       transparent: true, // Muss 2: transparente Pass → Held über dem Glow-Decal (s. HERO_RENDER_ORDER)
+      blending: THREE.NoBlending,
+      alphaToCoverage: true,
       uniforms: {
         uSheet: { value: heroTexture(sheet.img) },
         uCols: { value: sheet.cols },

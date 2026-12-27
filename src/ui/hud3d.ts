@@ -6,6 +6,7 @@
  */
 import { iconUrl } from "./icons";
 import type { BossBannerViewModel, HudViewModelWithBoss } from "../render3d/hud";
+import { getSettings } from "../audio/settings";
 
 export interface Hud3d {
   readonly element: HTMLDivElement;
@@ -17,10 +18,45 @@ export interface Hud3d {
 
 const MAX_SLOTS = 12;
 
+/* K447 (MENUES): ruhige Rueckmeldung an der HUD-Leiste. Reine Zeitfunktionen,
+ * damit sie ohne DOM testbar sind und auch auf dem Tablet (CSS-Animationen
+ * aus) per Inline-Stil laufen. */
+export const XP_FLASH_S = 0.25;
+export const HP_JOLT_S = 0.22;
+export const HP_JOLT_PX = 4;
+export const LOW_HP_RATIO = 0.25;
+export const LOW_HP_PULSE_S = 1.6;
+
+/** Erfahrung eingesammelt: kurzes Aufleuchten 1 -> 0 in 0,25 s. */
+export function xpFlashStrength(ageS: number): number {
+  if (!(ageS >= 0) || ageS >= XP_FLASH_S) return 0;
+  return 1 - ageS / XP_FLASH_S;
+}
+
+/** Lebensleiste zuckt kurz (gedaempfter Sinus, max. 4 px, 0,22 s). */
+export function hpJoltPx(ageS: number): number {
+  if (!(ageS >= 0) || ageS >= HP_JOLT_S) return 0;
+  const k = 1 - ageS / HP_JOLT_S;
+  return Math.sin((ageS / HP_JOLT_S) * Math.PI * 3) * HP_JOLT_PX * k;
+}
+
+/** Leben unter 30 %: ruhiger Puls 0..1 (Periode 1,6 s), sonst 0. */
+export function lowHpPulse(timeS: number, hpRatio: number): number {
+  if (!(hpRatio > 0) || hpRatio >= LOW_HP_RATIO) return 0;
+  return 0.5 + 0.5 * Math.sin((timeS / LOW_HP_PULSE_S) * Math.PI * 2);
+}
+
 /** Restzeit bis zum Boss als m:ss (z. B. 270 -> "4:30"). */
 export function formatBossCountdown(seconds: number): string {
   const s = Math.max(0, Math.ceil(Number.isFinite(seconds) ? seconds : 0));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+
+/** Setzt einen Inline-Stil nur bei echter Aenderung (Tablet-Budget). */
+function putStyle(el: HTMLElement, prop: string, val: string): void {
+  const st = el.style as unknown as Record<string, string>;
+  if (st[prop] !== val) st[prop] = val;
 }
 
 export function createHud3d(): Hud3d {
@@ -52,15 +88,18 @@ export function createHud3d(): Hud3d {
     <div class="lf-hud-right">
       <div class="lf-hud-time">00:00</div>
       <div class="lf-hud-boss-next"></div>
-      <div class="lf-hud-kills">0 Kills</div>
+      <div class="lf-hud-kills">0 Gegner</div>
     </div>
     <div class="lf-hud-evo"></div>`;
   document.body.appendChild(el);
 
   const left = el.querySelector<HTMLDivElement>(".lf-hud-left")!;
   const levelNum = el.querySelector<HTMLDivElement>(".lf-hud-level b")!;
+  const hpWrap = el.querySelector<HTMLDivElement>(".lf-hud-hp")!;
+  const hpTrack = el.querySelector<HTMLDivElement>(".lf-hud-hp-track")!;
   const hpFill = el.querySelector<HTMLDivElement>(".lf-hud-hp-fill")!;
   const hpNum = el.querySelector<HTMLSpanElement>(".lf-hud-hp-num")!;
+  const xpTrack = el.querySelector<HTMLDivElement>(".lf-hud-xp-track")!;
   const xpFill = el.querySelector<HTMLDivElement>(".lf-hud-xp-fill")!;
   const slotsEl = el.querySelector<HTMLDivElement>(".lf-hud-slots")!;
   const right = el.querySelector<HTMLDivElement>(".lf-hud-right")!;
@@ -79,6 +118,9 @@ export function createHud3d(): Hud3d {
   let lastMaxHp = -1;
   let lastHpPct = -1;
   let lastXpPct = -1;
+  let lastXpRatioRaw = -1;
+  let hpJoltStart = -100;
+  let xpFlashStart = -100;
   let lastTime = "";
   let lastKills = -1;
   let lastSlotCount = -1;
@@ -138,6 +180,7 @@ export function createHud3d(): Hud3d {
       changed++;
       flashLeft();
     }
+    const nowS = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
     if (st.hp !== lastHp || st.maxHp !== lastMaxHp) {
       const drop = lastHp >= 0 && st.hp < lastHp;
       lastHp = st.hp;
@@ -145,7 +188,10 @@ export function createHud3d(): Hud3d {
       const shown = Math.max(0, Math.round(st.hp));
       hpNum.textContent = String(shown);
       changed++;
-      if (drop) flashLeft();
+      if (drop) {
+        flashLeft();
+        hpJoltStart = nowS;
+      }
     }
     const pct = st.maxHp > 0 ? Math.max(0, Math.min(100, (st.hp / st.maxHp) * 100)) : 0;
     const pctInt = Math.round(pct);
@@ -156,10 +202,44 @@ export function createHud3d(): Hud3d {
     }
     const xpPct = Math.max(0, Math.min(100, st.xpRatio * 100));
     const xpInt = Math.round(xpPct);
+    if (lastXpRatioRaw >= 0 && st.xpRatio > lastXpRatioRaw + 1e-5) {
+      xpFlashStart = nowS;
+    }
+    lastXpRatioRaw = st.xpRatio;
     if (xpInt !== lastXpPct) {
       lastXpPct = xpInt;
       xpFill.style.width = `${xpInt}%`;
       changed++;
+    }
+    // K447: Bild-Feedback nur mit Schalter "Bildwackeln" an (alles abschaltbar).
+    const feedbackOn = getSettings().shake !== false;
+    const ratioNow = st.maxHp > 0 ? st.hp / st.maxHp : 0;
+    if (feedbackOn) {
+      const jolt = hpJoltPx(nowS - hpJoltStart);
+      putStyle(hpTrack, "transform", jolt !== 0 ? `translateX(${jolt.toFixed(2)}px)` : "");
+      const pulse = lowHpPulse(nowS, ratioNow);
+      if (ratioNow > 0 && ratioNow < LOW_HP_RATIO) {
+        putStyle(hpTrack, "boxShadow", `0 0 0 1px rgba(255,96,74,${(0.20 + 0.16 * pulse).toFixed(3)}),0 0 ${(6 + 5 * pulse).toFixed(1)}px rgba(190,42,28,${(0.16 + 0.14 * pulse).toFixed(3)})`);
+        putStyle(hpFill, "opacity", (0.80 + 0.16 * pulse).toFixed(3));
+      } else {
+        putStyle(hpTrack, "boxShadow", "");
+        putStyle(hpFill, "opacity", "");
+      }
+      const xf = xpFlashStrength(nowS - xpFlashStart);
+      if (xf > 0) {
+        putStyle(xpFill, "boxShadow", `0 0 ${(6 + 10 * xf).toFixed(1)}px rgba(255,206,130,${(0.45 + 0.5 * xf).toFixed(3)}),0 0 0 1px rgba(255,236,196,${(0.35 + 0.55 * xf).toFixed(3)})`);
+        putStyle(xpTrack, "boxShadow", `0 0 ${(4 + 7 * xf).toFixed(1)}px rgba(255,180,90,${(0.25 + 0.45 * xf).toFixed(3)})`);
+      } else {
+        putStyle(xpFill, "boxShadow", "");
+        putStyle(xpTrack, "boxShadow", "");
+      }
+    } else {
+      putStyle(hpWrap, "transform", "");
+      putStyle(hpTrack, "transform", "");
+      putStyle(hpTrack, "boxShadow", "");
+      putStyle(hpFill, "opacity", "");
+      putStyle(xpFill, "boxShadow", "");
+      putStyle(xpTrack, "boxShadow", "");
     }
     const timeText = vm.top.timer.text;
     if (timeText !== lastTime) {
@@ -170,7 +250,7 @@ export function createHud3d(): Hud3d {
     if (st.kills !== lastKills) {
       const up = lastKills >= 0 && st.kills > lastKills;
       lastKills = st.kills;
-      killsEl.textContent = `${st.kills} Kills`;
+      killsEl.textContent = `${st.kills} Gegner`;
       changed++;
       if (up) flashRight();
     }
@@ -213,7 +293,7 @@ export function createHud3d(): Hud3d {
         lastBossName = boss.bossName;
         bossNameEl.textContent = boss.phase === "active"
           ? boss.bossName
-          : `Ein Boss erwacht: ${boss.bossName}`;
+          : `Ein Wächter erwacht: ${boss.bossName}`;
         changed++;
       }
       const ratio = boss.phase === "active" ? Math.round(boss.bossRatio * 100) : 0;
@@ -234,7 +314,7 @@ export function createHud3d(): Hud3d {
       : -1;
     if (nextSec !== lastBossNextSec) {
       lastBossNextSec = nextSec;
-      const nextText = nextSec >= 0 ? `Boss in ${formatBossCountdown(nextSec)}` : "";
+      const nextText = nextSec >= 0 ? `Wächter in ${formatBossCountdown(nextSec)}` : "";
       if (nextText !== lastBossNextText) {
         lastBossNextText = nextText;
         bossNextEl.textContent = nextText;

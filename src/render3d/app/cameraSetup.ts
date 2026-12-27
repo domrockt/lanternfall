@@ -12,15 +12,20 @@ import { applyGameCamera, effectiveFovDeg } from "../gameCamera";
 import { GAME_CAM_FAR_M } from "../cameraSpec";
 import { cullOrtFieldFar } from "../gameCull";
 import { heightNearest } from "../worldfield";
+import { kameraHoeheFolgen } from "../orte/hoehe";
 import { wispRuinAnchors } from "../details";
 import { createForegroundFade } from "../foregroundFade";
 import { setViewAspect } from "../viewField";
+import { bossKameraOffset } from "../bossKamera";
+import { createK531Kampf } from "../k531Kampf";
 
 export function createCameraSetup(ctx: AppContext) {
   const { profile, q, scene, camera, sim, lowRes } = ctx;
   const cameraRig = createCameraRig({ tablet: profile.tablet });
   scene.add(cameraRig.group);
   ctx.cameraRig = cameraRig;
+  const k531 = createK531Kampf(ctx);
+  ctx.k531 = k531;
   const foregroundFade = createForegroundFade(scene);
 
   let camName: CamName = "game";
@@ -39,8 +44,8 @@ export function createCameraSetup(ctx: AppContext) {
   let sightFocusY: number | null = numParam(q.get("sightFocusY"));
   let sightDollyM: number | null = numParam(q.get("sightDolly"));
   const camAnchorScratch = { x: 0, z: 0, fromProp: false };
-  // Dezenter Vorausblick der Spielkamera in Laufrichtung (max 1,5 m, weich).
-  let camLeadX = 0, camLeadZ = 0, camLeadLastT = -1, camLeadLastPx = 0, camLeadLastPz = 0;
+  // K368: Kamera-Bodenhoehe folgt gedaempft (0,5 s), hoechstens 2 cm je Bild.
+  let camGroundY = Number.NaN;
 
   function attachProps(props: any, view: any): void {
     void props.ready.then(() => {
@@ -87,24 +92,15 @@ export function createCameraSetup(ctx: AppContext) {
     const world = ctx.world?.world;
     const setup = CAM_SETUP[camName];
     const tSec = (ctx.frame?.tSec ?? ctx.source.animTime());
+    k531.update(ctx.frame?.realDt ?? dt);
     if (camName === "game") {
-      // Vorausblick in Laufrichtung: weich, hoechstens 1,5 m (Spielbarkeit bei
-      // flacher Kamera, Kamera-Werte selbst unveraendert).
-      const dtLead = camLeadLastT < 0 ? 0 : Math.min(0.1, Math.max(0, tSec - camLeadLastT));
-      if (dtLead > 0) {
-        const vx = (sim.playerX - camLeadLastPx) / dtLead;
-        const vz = (sim.playerZ - camLeadLastPz) / dtLead;
-        const tx = Math.max(-1.5, Math.min(1.5, vx * 0.22));
-        const tz = Math.max(-1.5, Math.min(1.5, vz * 0.22));
-        const k = 1 - Math.exp(-dtLead * 4.0);
-        camLeadX += (tx - camLeadX) * k;
-        camLeadZ += (tz - camLeadZ) * k;
-        const len = Math.hypot(camLeadX, camLeadZ);
-        if (len > 1.5) { camLeadX *= 1.5 / len; camLeadZ *= 1.5 / len; }
-      }
-      camLeadLastT = tSec; camLeadLastPx = sim.playerX; camLeadLastPz = sim.playerZ;
-      sightCloseupAnchor(sim.playerX + camLeadX, sim.playerZ + camLeadZ, null, camAnchorScratch);
-      const groundY = heightNearest(camAnchorScratch.x, camAnchorScratch.z);
+      // K531: weiches Folgen (0,15 s) + Vorausblick bis 0,8 m, kein Nachschwingen.
+      // Hoehe/Winkel/Abstand bleiben aus GAME_CAM_SPEC unveraendert.
+      const follow = k531.followCamera(dt, sim.playerX, sim.playerZ);
+      sightCloseupAnchor(follow.x, follow.z, null, camAnchorScratch);
+      const groundTarget = heightNearest(camAnchorScratch.x, camAnchorScratch.z);
+      camGroundY = kameraHoeheFolgen(camGroundY, groundTarget, dt);
+      const groundY = camGroundY;
       const aspect = lowRes.w / Math.max(1, lowRes.h);
       setViewAspect(aspect);
       const fovEff = effectiveFovDeg(GAME_CAM_SPEC);
@@ -112,6 +108,18 @@ export function createCameraSetup(ctx: AppContext) {
       const sx = Math.round(camAnchorScratch.x / texel) * texel;
       const sz = Math.round(camAnchorScratch.z / texel) * texel;
       applyGameCamera(camera, sx, sz, groundY, GAME_CAM_SPEC, aspect);
+      // K448: kleines deterministisches Wackeln beim Boss-Auftritt (Default 0).
+      const kw = bossKameraOffset(ctx.source.tickNow?.() ?? 0);
+      if (kw.x !== 0 || kw.y !== 0 || kw.z !== 0) {
+        camera.position.x += kw.x;
+        camera.position.y += kw.y;
+        camera.position.z += kw.z;
+      }
+      // Blickhoehe bleibt 0,6 m ueber Mira (auch wenn die Kamera-Hoehe nachzieht).
+      const miraY = heightNearest(sim.playerX, sim.playerZ);
+      camera.lookAt(sx, miraY + GAME_CAM_SPEC.lift, sz);
+      camera.updateMatrixWorld();
+      k531.applyShake(camera);
     } else if (setup.eye && setup.target) {
       camera.fov = setup.fov;
       camera.updateProjectionMatrix();
@@ -143,6 +151,7 @@ export function createCameraSetup(ctx: AppContext) {
     if (moonCam && (moonCam.layers.mask & 4) === 0) moonCam.layers.enable(2);
     if (ctx.world?.ortField) cullOrtFieldFar(ctx.world.ortField, camera, GAME_CAM_FAR_M, gameMode);
     foregroundFade.update(camera, sim.playerX, heightNearest(sim.playerX, sim.playerZ), sim.playerZ, dt);
+    ctx.world?.ortField?.updateFestFade?.(camera, sim.playerX, heightNearest(sim.playerX, sim.playerZ), sim.playerZ, dt);
   }
 
   function updateWorldRim(): void {

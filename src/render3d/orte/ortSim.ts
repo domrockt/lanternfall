@@ -24,6 +24,7 @@ import {
   pointInSource,
   resolveCircleInto,
   segmentBlocked,
+  slideMoveInto,
   sourcePointValid,
   surfaceAt,
   terrainFactorAt,
@@ -232,6 +233,30 @@ export class OrtRuntime {
     this.resolvePxInto(px, py, radiusPx, ignoreObstacles, false, out);
   }
 
+  /** K371: Gegner-Schritt mit Abgleiten (nur Eindringanteil streichen). */
+  slideEnemyStepInto(
+    fromPx: number, fromPy: number, toPx: number, toPy: number,
+    radiusPx: number, ignoreObstacles: boolean,
+    out: { x: number; y: number; hit: boolean },
+  ): void {
+    const fx = this.cx - fromPx / PX_PER_M;
+    const fz = this.cz - fromPy / PX_PER_M;
+    const tx = this.cx - toPx / PX_PER_M;
+    const tz = this.cz - toPy / PX_PER_M;
+    const r = slideMoveInto(this.ort, fx, fz, tx, tz, radiusPx / PX_PER_M, this.tmpResolve, ignoreObstacles, false);
+    out.x = (this.cx - r.x) * PX_PER_M;
+    out.y = (this.cz - r.z) * PX_PER_M;
+    out.hit = r.hit;
+  }
+
+  /** K371: Flussfeld-Distanz am Weltpunkt (px) fuer die Seitenwahl am Hindernis. */
+  flowDistanceAtPx(px: number, py: number): number {
+    const lx = this.cx - px / PX_PER_M;
+    const lz = this.cz - py / PX_PER_M;
+    const idx = gridIndexAt(this.grid, lx, lz);
+    return idx >= 0 ? this.flowDist[idx] : FLOW_UNREACHABLE;
+  }
+
   resolveEnemyStep(
     px: number,
     py: number,
@@ -267,7 +292,7 @@ export class OrtRuntime {
       }
     }
     if (start < 0) return false;
-    if (!force && tick - this.lastFlowTick < FLOW_INTERVAL_TICKS && start === this.lastFlowCell) return false;
+    if (!force && start === this.lastFlowCell) return false;
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     this.lastFlowTick = tick;
     this.lastFlowCell = start;

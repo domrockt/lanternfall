@@ -37,6 +37,7 @@ uniform float uKind;
 uniform float uSeed;
 uniform float uTime;
 uniform float uIntensity;
+uniform float uPhoenix;
 uniform vec3 uTBase[TONGUES];
 uniform vec3 uTDir[TONGUES];
 uniform vec3 uTMeta[TONGUES];
@@ -85,17 +86,20 @@ float fbm2(vec3 p) {
   return 0.58 * vnoise(p) + 0.28 * vnoise(p * 2.03 + vec3(3.1, -1.7, 2.3));
 }
 
-// Farbrampe: dunkelrot (aussen) -> rot -> orange -> gelb -> gelbweiss (Kern).
+// Farbrampe nach Temperatur (K438): dunkelrot (aussen, durchscheinend) ->
+// rot -> orange -> gelb -> hellgelb nur im innersten Drittel. Keine HDR-Werte
+// weit ueber 1, sonst brennt das additive Volumen zu einer flachen gelben
+// Scheibe aus (K438-Ursache).
 vec3 fireRamp(float temp) {
-  vec3 deep = vec3(0.46, 0.020, 0.004);
-  vec3 red = vec3(0.95, 0.080, 0.006);
-  vec3 orange = vec3(1.35, 0.42, 0.035);
-  vec3 yellow = vec3(1.85, 1.18, 0.30);
-  vec3 whiteHot = vec3(2.65, 2.25, 1.55);
-  vec3 col = mix(deep, red, smoothstep(0.08, 0.28, temp));
-  col = mix(col, orange, smoothstep(0.26, 0.52, temp));
-  col = mix(col, yellow, smoothstep(0.52, 0.78, temp));
-  col = mix(col, whiteHot, smoothstep(0.82, 1.0, temp));
+  vec3 deep = vec3(0.26, 0.016, 0.003);
+  vec3 red = vec3(0.68, 0.070, 0.008);
+  vec3 orange = vec3(1.22, 0.36, 0.035);
+  vec3 yellow = vec3(1.46, 0.96, 0.32);
+  vec3 lightYellow = vec3(1.68, 1.40, 0.78);
+  vec3 col = mix(deep, red, smoothstep(0.08, 0.30, temp));
+  col = mix(col, orange, smoothstep(0.28, 0.54, temp));
+  col = mix(col, yellow, smoothstep(0.54, 0.80, temp));
+  col = mix(col, lightYellow, smoothstep(0.84, 1.0, temp));
   return col;
 }
 
@@ -106,20 +110,70 @@ vec2 field(vec3 p, vec3 F, vec3 U, vec3 S, vec3 np, float n1, float n2) {
     // --- Flug: Kugel + 7 Flammenzungen nach hinten oben ---
     float R = uHeadR;
     float rad = length(q);
-    float edgeR = R * (0.82 + 0.24 * n1 + 0.17 * n2);
-    float headMask = smoothstep(edgeR, edgeR * 0.60, rad);
-    float coreR = R * 0.40 * (0.84 + 0.32 * n2);
-    float core = smoothstep(coreR * 1.40, coreR * 0.45, rad) * headMask;
-    float yellow = smoothstep(coreR * 2.10, coreR * 0.80, rad) * headMask;
-    float temp = headMask * mix(0.18, 0.52, smoothstep(edgeR, edgeR * 0.50, rad));
-    temp = max(temp, yellow * 0.80);
-    temp = max(temp, core);
-    float dens = headMask * (0.62 + 0.42 * n2) + core * 0.9;
+    float edgeR = R * (0.90 + 0.22 * n1 + 0.14 * n2);
+    float headMask = smoothstep(edgeR, edgeR * 0.55, rad);
+    float coreR = R * 0.48 * (0.86 + 0.24 * n2);
+    float core = smoothstep(coreR * 1.30, coreR * 0.42, rad) * headMask;
+    float mid = smoothstep(R * 0.84, R * 0.38, rad) * headMask;
+    float temp = headMask * mix(0.12, 0.28, smoothstep(edgeR, edgeR * 0.45, rad));
+    temp = max(temp, mid * 0.38);
+    temp = max(temp, core * 0.92);
+    float rimFade = smoothstep(edgeR, edgeR * 0.72, rad);
+    float dens = headMask * (0.32 + 0.36 * rimFade) * (0.76 + 0.34 * n2) + core * 0.28;
+    // K452 Phoenixschwarm: Vogelform aus der Draufsicht (Kopf/Koerper,
+    // zwei zurueckgestreifte Schwingen, Schweiffaecher). Gleiche Shader-
+    // familie wie der Glutfunke, nur die Silhouette traegt die Fluegel.
+    if (uPhoenix > 0.5) {
+      vec3 toCamP = normalize(cameraPosition - uHead);
+      vec3 RtP = cross(F, toCamP);
+      RtP = length(RtP) > 0.001 ? normalize(RtP) : S;
+      float lat = dot(q, RtP);
+      float fwd = dot(q, F);
+      float bs = clamp((0.12 - fwd) / 0.72, 0.0, 1.0);
+      float bf = 0.12 - 0.72 * bs;
+      float bd = sqrt(lat * lat + (fwd - bf) * (fwd - bf));
+      float br = R * mix(1.02, 0.34, bs) * (0.86 + 0.26 * n2);
+      float bodyM = smoothstep(br, br * 0.30, bd);
+      float bodyD = bodyM * (0.62 + 0.34 * n2);
+      float bodyT = bodyM * mix(0.42, 0.20, bs);
+      float W = uTailLen * 0.70;
+      float wingD = 0.0;
+      float wingT = 0.0;
+      for (int sd = -1; sd <= 1; sd += 2) {
+        float w = lat * float(sd);
+        float wn = clamp(w / W, 0.0, 1.0);
+        float chord = mix(0.27, 0.055, wn) * (0.60 + 0.75 * n2);
+        float centerF = -0.04 - 0.80 * w;
+        float feather = 0.72 + 0.28 * smoothstep(0.25, 0.75, n1);
+        float wm = smoothstep(chord, chord * 0.18, abs(fwd - centerF));
+        wm *= smoothstep(W, W * 0.82, w) * smoothstep(-0.03, 0.07, w);
+        wm *= feather * smoothstep(0.18, 0.58, n1 * 0.72 + n2 * 0.44);
+        wingD = max(wingD, wm * 1.02);
+        wingT = max(wingT, wm * mix(0.30, 0.10, wn));
+      }
+      dens = max(dens, max(bodyD, wingD)) * 0.38;
+      temp = max(temp, max(bodyT, wingT));
+    }
     // Flammenzungen: 7 Laengen um den Kopf verteilt (Basen/Richtungen als
     // Uniforms vorberechnet, keine Trigonometrie je Sample); Wellung ueber
     // das stroemende Rauschen.
     float tdens = 0.0;
     float theat = 0.0;
+    // K452: durchgehender Schweifkern direkt hinter dem Kopf (0,8-1,1 m,
+    // ausgefranst), damit der Marsch den Schweif nicht zwischen Stichproben
+    // verliert.
+    float fwdQ = dot(q, F);
+    if (fwdQ < R * 0.25) {
+      float fs = clamp(-fwdQ / max(uTailLen, 0.10), 0.0, 1.0);
+      vec3 qr = q - F * fwdQ;
+      float tdist = length(qr);
+      float trR = R * mix(0.98, 0.34, fs) * (0.78 + 0.38 * n1);
+      float tm = smoothstep(trR, trR * 0.22, tdist);
+      tm *= smoothstep(-0.02, 0.06, fs) * (1.0 - smoothstep(0.90, 1.0, fs));
+      tm *= 0.60 + 0.40 * smoothstep(0.18, 0.62, n1 * 0.6 + n2 * 0.5);
+      tdens = max(tdens, tm * (0.72 - 0.10 * fs));
+      theat = max(theat, tm * mix(0.28, 0.10, fs));
+    }
     if (dot(q, F) < R * 0.35 && rad > coreR * 0.80) {
       // Zungenfaecher in der Kamerabildebene um die Flugachse: so bleiben
       // alle 7 Zungen als einzelne, nach hinten auslaufende Flammenzungen
@@ -134,7 +188,8 @@ vec2 field(vec3 p, vec3 F, vec3 U, vec3 S, vec3 np, float n1, float n2) {
         vec3 td = uTDir[i];
         vec3 radial = Rt * tb.x + Ut * tb.y;
         vec3 base = uHead + radial * (R * tb.z) - F * (R * 0.20);
-        float len = td.x;
+        // Flackernde Zungenlaenge (unregelmaessig je Zunge).
+        float len = td.x * (0.78 + 0.22 * sin(uTime * 19.0 + float(i) * 2.7 + uSeed * 3.1));
         float r0 = R * td.y;
         vec3 d = normalize(-F * 0.86 + radial * td.z + Ut * uTMeta[i].x);
         vec3 pb = p - base;
@@ -142,58 +197,42 @@ vec2 field(vec3 p, vec3 F, vec3 U, vec3 S, vec3 np, float n1, float n2) {
         vec3 cl = base + d * (s * len) + curl * (s * s);
         float dist = length(p - cl);
         float u1 = max(0.0, 1.0 - s);
-        float taper = pow(u1, 0.82) * (1.0 - 0.30 * s);
-        float tr = r0 * taper * (0.82 + 0.30 * n2) + 0.004;
+        float taper = pow(u1, 0.30) * (1.0 - 0.20 * s);
+        float tr = r0 * taper * (0.86 + 0.28 * n2) + 0.004;
         float m = smoothstep(tr, tr * 0.22, dist) * smoothstep(0.0, 0.06, s + 0.06);
-        m *= 0.80 + 0.20 * smoothstep(0.20, 0.64, n1 + 0.40 * n2);
-        tdens = max(tdens, m);
-        theat = max(theat, m * mix(0.95, 0.56, s) * (0.88 + 0.12 * n1));
+        m *= 0.74 + 0.26 * smoothstep(0.18, 0.62, n1 + 0.40 * n2);
+        // Zungenspitze dunkelrot und duenn, Basis orange.
+        tdens = max(tdens, m * (0.84 - 0.16 * s));
+        theat = max(theat, m * mix(0.32, 0.12, s) * (0.88 + 0.12 * n1));
       }
     }
-    dens = max(dens, tdens * (1.0 + 0.32 * n2));
+    dens = max(dens, tdens * (1.0 + 0.28 * n2));
     temp = max(temp, theat);
     return vec2(dens, temp);
   } else if (uKind < 1.5) {
-    // --- Einschlag: Flammensaeule 1,2 m hoch ---
-    float H = uTailLen;
-    float h = q.y;
-    float hn = clamp(h / max(H, 0.05), 0.0, 1.0);
-    float rho = length(q.xz);
-    float prof = uHeadR * pow(max(0.0, 1.0 - hn), 0.62) * (0.72 + 0.52 * n1);
-    float m = smoothstep(prof, prof * 0.32, rho) * smoothstep(-0.02, 0.05, h) * (1.0 - smoothstep(H * 0.90, H * 1.02, h));
-    float dens = m * (0.64 + 0.48 * n2);
-    float temp = m * mix(0.66, 0.40, hn);
-    float tdens = 0.0;
-    float theat = 0.0;
-    for (int i = 0; i < 5; i++) {
-      float fi = float(i);
-      float ang = fi * 1.2566 + uSeed * 1.3;
-      float hv = hash11(fi * 5.13 + uSeed * 2.7);
-      vec2 off = vec2(cos(ang), sin(ang)) * (uHeadR * (0.20 + 0.28 * hv));
-      float hi = H * (0.56 + 0.44 * hv);
-      float hh = clamp(h / max(hi, 0.05), 0.0, 1.0);
-      vec2 sway = vec2(sin(hh * 4.0 - uTime * 8.0 + fi * 2.1), cos(hh * 3.4 - uTime * 6.5 + fi * 1.7)) * (0.055 * hh * hh);
-      float d = length(q.xz - off - sway);
-      float lr = uHeadR * (0.54 + 0.28 * hv) * pow(max(0.0, 1.0 - hh), 0.74) * (0.66 + 0.62 * n2) + 0.004;
-      float lm = smoothstep(lr, lr * 0.26, d) * smoothstep(-0.02, 0.06, h) * (1.0 - smoothstep(hi * 0.94, hi * 1.02, h));
-      tdens = max(tdens, lm);
-      theat = max(theat, lm * mix(0.95, 0.52, hh) * (0.80 + 0.20 * n1));
-    }
-    float core = smoothstep(uHeadR * 0.78, uHeadR * 0.14, rho) * (1.0 - smoothstep(0.0, H * 0.70, h)) * (0.55 + 0.45 * n2);
-    temp = max(temp, max(theat, core * 0.98));
-    return vec2(max(dens, tdens * (0.66 + 0.46 * n2)), temp);
+    // --- Einschlagblitz (K438): kompakte Kugel <= 0,5 m, 0,08 s ---
+    float R = uHeadR;
+    float rad = length(q);
+    float edgeR = R * (0.90 + 0.20 * n1);
+    float m = smoothstep(edgeR, edgeR * 0.38, rad);
+    float coreR = R * 0.24;
+    float core = smoothstep(coreR * 1.25, coreR * 0.35, rad);
+    float temp = max(m * mix(0.32, 0.70, smoothstep(edgeR, edgeR * 0.25, rad)), core * 0.92);
+    float dens = m * (0.36 + 0.38 * n2) + core * 0.34;
+    return vec2(dens, temp);
   } else {
     // --- Einzelne Flamme am Boden (Nachbrennen / Brennen am Gegner) ---
+    // K438: orange/rot, gelb nur winzig am Fuss; kein ausgebranntes Gelb.
     float H = uTailLen;
     float h = q.y;
     float hn = clamp(h / max(H, 0.05), 0.0, 1.0);
-    vec2 sway = vec2(sin(hn * 5.0 - uTime * 10.0 + uSeed * 3.0), cos(hn * 4.0 - uTime * 8.0 + uSeed * 5.0)) * (0.065 * hn * hn);
+    vec2 sway = vec2(sin(hn * 5.0 - uTime * 10.0 + uSeed * 3.0), cos(hn * 4.0 - uTime * 8.0 + uSeed * 5.0)) * (0.045 * hn * hn);
     float d = length(q.xz - sway);
-    float rad = uHeadR * pow(max(0.0, 1.0 - hn), 0.70) * (0.68 + 0.58 * n1) + 0.004;
-    float m = smoothstep(rad, rad * 0.24, d) * smoothstep(-0.01, 0.04, h) * (1.0 - smoothstep(H * 0.93, H * 1.02, h));
-    float core = smoothstep(uHeadR * 0.58, uHeadR * 0.10, d) * (1.0 - smoothstep(0.0, H * 0.55, h));
-    float temp = max(m * mix(0.86, 0.32, hn), core * 0.95);
-    float dens = m * (0.58 + 0.46 * n2);
+    float rad = uHeadR * pow(max(0.0, 1.0 - hn), 0.68) * (0.72 + 0.48 * n1) + 0.003;
+    float m = smoothstep(rad, rad * 0.28, d) * smoothstep(-0.01, 0.04, h) * (1.0 - smoothstep(H * 0.90, H * 1.02, h));
+    float core = smoothstep(uHeadR * 0.46, uHeadR * 0.06, d) * (1.0 - smoothstep(0.0, H * 0.42, h));
+    float temp = max(m * mix(0.52, 0.18, hn), core * 0.64);
+    float dens = m * (0.46 + 0.28 * n2) + core * 0.14;
     return vec2(dens, temp);
   }
 }
@@ -227,9 +266,9 @@ void main() {
     vec2 f = field(p, F, U, S, np, n1, n2);
     if (f.x > 0.003) {
       vec3 col = fireRamp(clamp(f.y, 0.0, 1.0));
-      acc += col * f.x * stepLen * 2.55 * uIntensity;
+      acc += col * f.x * stepLen * 4.4 * uIntensity;
       alpha += f.x * stepLen * 0.55;
-      if (alpha > 3.4) break;
+      if (alpha > 2.4) break;
     }
   }
   if (alpha < 0.004) discard;
@@ -258,6 +297,7 @@ void main() {
       uSeed: { value: 1 },
       uTime: { value: 0 },
       uIntensity: { value: 1 },
+      uPhoenix: { value: 0 },
       uTBase: { value: Array.from({ length: TONGUES }, () => new THREE.Vector3()) },
       uTDir: { value: Array.from({ length: TONGUES }, () => new THREE.Vector3()) },
       uTMeta: { value: Array.from({ length: TONGUES }, () => new THREE.Vector3()) },
@@ -279,10 +319,13 @@ export interface FireVolume {
   mat: THREE.ShaderMaterial;
   x: number; y: number; z: number;
   dirX: number; dirY: number; dirZ: number;
+  vx: number; vz: number;
   headR: number; tailLen: number;
   age: number; life: number;
   seed: number;
   intensity: number;
+  /** K452: Phoenixschwarm zeigt Vogelform (Fluegel + Koerper + Schweif). */
+  phoenix: boolean;
   /** Referenz fuer "Gegner brennt kurz" (Meter; folgt dem Gegner, solange er lebt). */
   follow?: { x: number; z: number; yGround: number; alive: boolean } | null;
   baseY: number;
@@ -312,7 +355,7 @@ function writeTongueUniforms(u: Record<string, THREE.IUniform>, v: FireVolume): 
     const ang = (fi / TONGUES) * Math.PI * 2 + (hv - 0.5) * 0.42 + v.seed * 0.71;
     // uTBase = (cos, sin, Basisradius/R); uTDir = (Laenge, r0/R, Radialanteil)
     bases[i].set(Math.cos(ang), Math.sin(ang), 0.58 + 0.22 * hv);
-    dirs[i].set(v.tailLen * (0.84 + 0.42 * hv), 0.27 + 0.11 * hv3, 0.34 + 0.22 * hv2);
+    dirs[i].set(v.tailLen * (0.86 + 0.26 * hv), 0.58 + 0.18 * hv3, 0.30 + 0.20 * hv2);
     metas[i].set((hv2 - 0.5) * 0.12 + 0.03, 0, 0);
   }
 }
@@ -343,9 +386,9 @@ export class FireVolumeSystem {
       this.group.add(mesh);
       this.volumes.push({
         active: false, kind: "flight", mesh, mat,
-        x: 0, y: 0, z: 0, dirX: 1, dirY: 0, dirZ: 0,
+        x: 0, y: 0, z: 0, dirX: 1, dirY: 0, dirZ: 0, vx: 0, vz: 0,
         headR: SPELL_FX.fireball.coreRadiusM, tailLen: SPELL_FX.fireball.tailLengthM,
-        age: 0, life: 1, seed: i + 1, intensity: 1, follow: null, baseY: 0,
+        age: 0, life: 1, seed: i + 1, intensity: 1, phoenix: false, follow: null, baseY: 0,
       });
     }
     this.shells = new FlameShellSystem(scene, tier, tier.maxFireVolumes);
@@ -389,17 +432,17 @@ export class FireVolumeSystem {
     return oldest;
   }
 
-  spawnFlight(x: number, y: number, z: number, dirX: number, dirZ: number, seed: number): FireVolume | null {
+  spawnFlight(x: number, y: number, z: number, dirX: number, dirZ: number, seed: number, phoenix = false): FireVolume | null {
     const v = this.take("flight");
     if (!v) return null;
     v.active = true; v.kind = "flight";
     v.x = x; v.y = y; v.z = z;
     const l = Math.hypot(dirX, dirZ) || 1;
     v.dirX = dirX / l; v.dirY = 0; v.dirZ = dirZ / l;
-    v.headR = SPELL_FX.fireball.coreRadiusM * 0.55;
-    v.tailLen = SPELL_FX.fireball.tailLengthM * 0.25;
-    v.age = 0; v.life = 999; v.seed = seed; v.intensity = 1.35;
-    v.follow = null; v.baseY = y;
+    v.headR = SPELL_FX.fireball.coreRadiusM * 0.12;
+    v.tailLen = SPELL_FX.fireball.tailLengthM * 0.05;
+    v.age = 0; v.life = 999; v.seed = seed; v.intensity = 1.28; v.phoenix = phoenix;
+    v.vx = 0; v.vz = 0; v.follow = null; v.baseY = y;
     v.mesh.visible = true;
     return v;
   }
@@ -408,24 +451,25 @@ export class FireVolumeSystem {
     const v = this.take("impact");
     if (!v) return;
     v.active = true; v.kind = "impact";
-    v.x = x; v.y = y + 0.02; v.z = z;
+    v.x = x; v.y = y + 0.20; v.z = z;
     v.dirX = 0; v.dirY = 1; v.dirZ = 0;
-    v.headR = 0.26;
-    v.tailLen = SPELL_FX.fireball.impactHeightM;
-    v.age = 0; v.life = 0.55; v.seed = seed; v.intensity = 1.45;
-    v.follow = null; v.baseY = y + 0.02;
+    v.headR = SPELL_FX.fireball.emberFlashRadiusM;
+    v.tailLen = 0.34;
+    v.age = 0; v.life = SPELL_FX.fireball.emberFlashS; v.seed = seed; v.intensity = 2.0; v.phoenix = false;
+    v.vx = 0; v.vz = 0; v.follow = null; v.baseY = y + 0.20;
     v.mesh.visible = true;
   }
 
-  spawnAfterburn(x: number, y: number, z: number, seed: number, scale = 1): void {
+  spawnAfterburn(x: number, y: number, z: number, seed: number, scale = 1, dirX = 0, dirZ = 0, speed = 0): void {
     const v = this.take("afterburn");
     if (!v) return;
     v.active = true; v.kind = "afterburn";
     v.x = x; v.y = y + 0.02; v.z = z;
     v.dirX = 0; v.dirY = 1; v.dirZ = 0;
-    v.headR = 0.105 * scale; v.tailLen = 0.50 * scale;
-    v.age = 0; v.life = SPELL_FX.fireball.afterburnS * (0.65 + 0.35 * scale);
-    v.seed = seed; v.intensity = 1.45;
+    v.vx = dirX * speed; v.vz = dirZ * speed;
+    v.headR = 0.14 * scale; v.tailLen = 0.60 * scale;
+    v.age = 0; v.life = SPELL_FX.fireball.emberAfterburnS;
+    v.seed = seed; v.intensity = 2.2; v.phoenix = false;
     v.follow = null; v.baseY = y + 0.02;
     v.mesh.visible = true;
   }
@@ -436,9 +480,10 @@ export class FireVolumeSystem {
     v.active = true; v.kind = "burn";
     v.x = x; v.y = y + 0.02; v.z = z;
     v.dirX = 0; v.dirY = 1; v.dirZ = 0;
-    v.headR = 0.085; v.tailLen = 0.40;
-    v.age = 0; v.life = SPELL_FX.fireball.burnS;
-    v.seed = seed; v.intensity = 0.95;
+    v.vx = 0; v.vz = 0;
+    v.headR = 0.072; v.tailLen = 0.34;
+    v.age = 0; v.life = SPELL_FX.fireball.emberBurnS;
+    v.seed = seed; v.intensity = 1.4; v.phoenix = false;
     v.follow = follow ?? null;
     v.baseY = y + 0.02;
     v.mesh.visible = true;
@@ -454,25 +499,27 @@ export class FireVolumeSystem {
       v.age += dt;
       if (v.kind === "flight") {
         // Flughoehe/Hauptradius kommen vom Orts-Sync; hier nur Entzuendung/Flackern.
-        const ig = Math.min(1, v.age / SPELL_FX.fireball.igniteS);
+        const ig = Math.min(1, v.age / 0.25);
         const ease = 1 - (1 - ig) * (1 - ig);
-        v.headR = SPELL_FX.fireball.coreRadiusM * (0.55 + 0.45 * ease);
-        v.tailLen = SPELL_FX.fireball.tailLengthM * (0.25 + 0.75 * ease);
-        v.intensity = (1.35 - 0.35 * ease) * (0.94 + 0.06 * Math.sin(time * 31 + v.seed * 5.3));
+        v.headR = SPELL_FX.fireball.coreRadiusM * (0.12 + 0.88 * ease * ease);
+        v.tailLen = SPELL_FX.fireball.tailLengthM * (0.05 + 0.95 * ease * ease);
+        v.intensity = (1.28 - 0.10 * ease) * (0.94 + 0.06 * Math.sin(time * 31 + v.seed * 5.3));
       } else if (v.kind === "impact") {
         const t = Math.min(1, v.age / v.life);
-        const grow = Math.min(1, v.age / 0.08);
+        const grow = Math.min(1, v.age / 0.02);
         const e = 1 - (1 - grow) * (1 - grow);
-        v.headR = 0.26 * (0.88 + 0.16 * e);
-        v.tailLen = SPELL_FX.fireball.impactHeightM * (0.55 + 0.45 * e);
-        v.intensity = Math.pow(1 - t, 1.15) * 1.18;
+        v.headR = SPELL_FX.fireball.emberFlashRadiusM * (0.92 + 0.08 * e);
+        v.tailLen = 0.34;
+        v.intensity = Math.pow(1 - t, 0.6) * 2.0;
         if (t >= 1) { v.active = false; v.mesh.visible = false; continue; }
       } else if (v.kind === "afterburn") {
         const t = Math.min(1, v.age / v.life);
         const flick = 0.82 + 0.18 * Math.sin(time * 23 + v.seed * 7.1);
-        v.headR = 0.105 * (1 - 0.35 * t) * flick;
-        v.tailLen = 0.50 * (1 - 0.25 * t) * flick;
-        v.intensity = (1 - t * t) * flick * 1.45;
+        v.x += v.vx * dt; v.z += v.vz * dt;
+        const burst = Math.min(1, v.age / 0.05);
+        v.headR = 0.14 * (1 - 0.30 * t) * flick * (0.65 + 0.35 * burst);
+        v.tailLen = 0.60 * (1 - 0.18 * t) * flick * (0.70 + 0.30 * burst);
+        v.intensity = Math.pow(1 - t, 0.65) * flick * 2.2;
         if (t >= 1) { v.active = false; v.mesh.visible = false; continue; }
       } else if (v.kind === "burn") {
         if (v.follow && v.follow.alive) {
@@ -483,25 +530,30 @@ export class FireVolumeSystem {
         v.y = v.baseY;
         const t = Math.min(1, v.age / v.life);
         const flick = 0.8 + 0.2 * Math.sin(time * 27 + v.seed * 3.7);
-        v.headR = 0.085 * (1 - 0.35 * t) * flick;
-        v.tailLen = 0.40 * (1 - 0.25 * t) * flick;
-        v.intensity = (1 - t) * (0.9 + 0.1 * flick);
+        v.headR = 0.072 * (1 - 0.35 * t) * flick;
+        v.tailLen = 0.34 * (1 - 0.25 * t) * flick;
+        v.intensity = (1 - t) * (1.4 + 0.1 * flick);
         if (t >= 1) { v.active = false; v.mesh.visible = false; continue; }
       }
       const dirLen = Math.hypot(v.dirX, v.dirY, v.dirZ) || 1;
       const dx = v.dirX / dirLen, dy = v.dirY / dirLen, dz = v.dirZ / dirLen;
       let cx: number, cy: number, cz: number, bound: number;
       if (v.kind === "flight") {
-        // Kopf + Zungen: Mitte leicht nach hinten/oben verschieben.
-        cx = v.x - dx * v.tailLen * 0.22;
-        cy = v.y + v.tailLen * 0.14;
-        cz = v.z - dz * v.tailLen * 0.22;
-        bound = v.headR * 1.55 + v.tailLen * 0.80;
+        // Kopf + Zungen (Phoenix: Fluegel bis 0,7*tailLen seitlich): Mitte
+        // leicht nach hinten/oben verschieben, Kugel gross genug.
+        cx = v.x - dx * v.tailLen * 0.32;
+        cy = v.y + v.tailLen * 0.12;
+        cz = v.z - dz * v.tailLen * 0.32;
+        // Enge Kugel (kleinerer Schritt = Zungen nicht uebersprungen):
+        // Kopf bei +0,32L, Schweifspitze bei -0,68L vom Kugelmittelpunkt.
+        bound = v.phoenix
+          ? Math.max(v.headR * 1.5 + v.tailLen * 0.38, v.tailLen * 0.86 + v.headR * 0.5)
+          : Math.max(v.headR * 1.15 + v.tailLen * 0.32, v.tailLen * 0.70 + v.headR * 0.55);
       } else if (v.kind === "impact") {
         cx = v.x;
-        cy = v.y + v.tailLen * 0.50;
+        cy = v.y;
         cz = v.z;
-        bound = v.tailLen * 0.62 + v.headR * 1.7;
+        bound = Math.min(0.5, v.headR * 1.8);
       } else {
         cx = v.x;
         cy = v.y + v.tailLen * 0.50;
@@ -523,6 +575,7 @@ export class FireVolumeSystem {
       u.uSeed.value = v.seed;
       u.uTime.value = time;
       u.uIntensity.value = v.intensity;
+      u.uPhoenix.value = v.phoenix ? 1 : 0;
       if (v.kind === "flight") writeTongueUniforms(u, v);
     }
     this.shells.mesh.visible = this.tech !== "raymarch";

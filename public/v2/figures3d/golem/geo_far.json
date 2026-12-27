@@ -1,7 +1,7 @@
 {
  "id": "golem",
  "tris": 800,
- "verts": 923,
+ "verts": 924,
  "frames": 54,
  "clips": {
   "walk": [

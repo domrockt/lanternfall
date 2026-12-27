@@ -15,11 +15,12 @@ export interface PointLike {
  */
 export class SpatialHash<T extends PointLike> {
   readonly cellSize: number;
-  private readonly inv: number;
+  /** K469: fuer den direkten Zellendurchlauf im Horden-/Trennungs-Hot-Path. */
+  readonly inv: number;
   /** Zellkoordinaten [-2048, 6144) px abgedeckt (Welt 0..4096 plus Rand). */
-  private readonly minCell: number;
-  private readonly dim: number;
-  private readonly grid: (T[] | undefined)[];
+  readonly minCell: number;
+  readonly dim: number;
+  readonly grid: (T[] | undefined)[];
   private readonly usedIdx: number[] = [];
   /** Zellen außerhalb des flachen Bereichs (praktisch nie benutzt). */
   private readonly overflow = new Map<number, T[]>();

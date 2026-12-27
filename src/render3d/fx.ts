@@ -65,6 +65,7 @@ import { SIM_EVENT, SIM_WEAPON_ID, SIM_WEAPON_ID_BY_ID, type SimEvent, type SimE
 import { chestGlowPhase } from "../sim/systems-chest";
 import { heightNearest } from "./worldfield";
 import { GroundFxLayer, GROUND_FX_ANCHOR_MAX_M, GROUND_FX_BACKSWING_DELAY_S, groundFxHalfExtentM } from "./groundFx";
+import { DeathEmberSystem, DEATH_EMBERS_PC, DEATH_EMBERS_TABLET, emberPointScale, emberMaxPx } from "./effekte/deathEmbers";
 import { liveWeaponRadiusPx } from "./weaponRadiusLive";
 import type { WeaponVfxPlan, WeaponVfxSpriteSet } from "./weaponsVfx";
 import {
@@ -96,7 +97,6 @@ export const FX_RING_CAPACITY = 16;
 /** Lebensdauern in Sekunden (deterministische Vertragswerte, K4 testet sie). */
 export const FX_TTL = {
   hit: 0.12,
-  death: 0.45,
   chest: 1.4,
   bossRing: 1.0,
   levelUpRing: 0.9,
@@ -105,7 +105,6 @@ export const FX_TTL = {
 /** Kantenlänge der Billboard-Glows in Metern (Basis; Treffer skaliert leicht). */
 export const FX_SIZE = {
   hit: 1.0,
-  death: 1.3,
   chest: 1.6,
 } as const;
 
@@ -114,7 +113,6 @@ export const FX_INTENSITY = {
   hitBase: 0.35,
   hitPerDamage: 1 / 60,
   hitMax: 1.0,
-  death: 0.85,
   chest: 0.9,
   bossRing: 0.8,
   levelUpRing: 0.7,
@@ -123,7 +121,6 @@ export const FX_INTENSITY = {
 /** Effektmittelpunkt über dem Boden (m) je Billboard-Art (reviewer Sollte 2). */
 export const FX_HEIGHT = {
   hit: 0.9,
-  death: 0.55,
   chest: 0.7,
 } as const;
 
@@ -603,6 +600,8 @@ export function fxHitTintForSimWeapon(weaponId: number): [number, number, number
  * Tonstufen (202/225) im Frame getrennt, ohne den Treffer unsichtbar zu machen.
  */
 export const FX_HIT_SPRITE_GAIN = 0.62;
+/** K351: Daempfung des prozeduralen Treffer-Scheins (keine helle Flaeche). */
+export const FX_HIT_MASK_GAIN = 0.32;
 
 /**
  * Hit-Blitz-Overlay (Lane m11-render3d-vfx-trefferblitz-rest K2): der
@@ -668,7 +667,6 @@ export const FX_HIT_FLASH_CONTOUR = palTriple(0); // ink
  */
 export const FX_HIT_FLASH_RIM_ALPHA = 0.8;
 
-const DEATH_COLOR = palTriple(17); // emberOrange — verlöschende Glut
 const CHEST_COLOR = palTriple(21); // lantern — warmes Truhen-Glow
 const BOSS_RING_COLOR = palTriple(25); // crimson — Bossauftritt (Gefahr)
 const LEVEL_UP_RING_COLOR = palTriple(22); // glow — Level-Up (warmes Glühen)
@@ -775,6 +773,8 @@ export interface FxLayerOptions {
    * das Objekt je Frame; ohne Option liegt der Ring am Ursprung.
    */
   levelUpAnchor?: { x: number; z: number };
+  /** K513: Ersatz fuer den entfernten LEVEL_UP-Bodenring (Funkenwirbel an der Laterne). */
+  onLevelUp?: (x: number, z: number) => void;
   /**
    * Nutzungs-Cap/LOD (Lane m11-render3d-fx-cap-500): Obergrenzen gerendeter
    * Instanzen + LOD-Schwellen (Meter). Defaults: FX_CAP_DEFAULT / FX_LOD.
@@ -803,6 +803,22 @@ export interface FxLayerOptions {
    * Nur Mess-/Test-Hebel — die Spiellogik liest ihn nie.
    */
   hitFlashFrames?: number;
+  /**
+   * K351: Treffer-Zusatz-FX (Funken, Splitter, Staub) ausserhalb der
+   * Billboard-Gruppe. Wird je HIT-Event mit Weltposition (Meter), Schaden und
+   * Waffenkennung gerufen; ohne Option unveraendert (Tests/Node).
+   */
+  onHit?: (xMeters: number, zMeters: number, damage: number, weaponId: number) => void;
+  /**
+   * K474: HIT-Einschlag-Quad fuer bestimmte Waffen ueberspringen (z. B. flail,
+   * dessen Treffer als Funke + Knochensplitter in BladeArcLayer laufen).
+   * `onHit` wird weiter gerufen; ohne Option bleibt das Verhalten bitgleich.
+   */
+  hitImpactSkip?: (weaponId: number) => boolean;
+  /** K411: Todes-Funken (Punktgroesse in der Zeichenflaeche); Defaults PC/720. */
+  tablet?: boolean;
+  lowResH?: () => number;
+  fovDeg?: () => number;
 }
 
 /** Zähler/Telemetrie der Ebene (Probe K3 + Test K4). */
@@ -838,6 +854,8 @@ export interface FxMetrics {
   groundFrame: number;
   /** Abstand Spawn-Punkt → Decal-Zentrum (m; >0 = Spieleranker gegriffen). */
   groundCentreDist: number;
+  /** K411: lebende Todes-Funken (hoechstens 12) im letzten update. */
+  liveEmbers: number;
 }
 
 /* --- Shader: Billboard-Glows (eine Attribut-Gruppe = ein Draw-Call) --- */
@@ -1118,6 +1136,7 @@ const RING_VERT = /* glsl */ `
 attribute vec4 iPos;   // x, Boden-Y, z, Radius (m)
 attribute vec4 iCol;   // r, g, b, Intensitaet
 attribute vec2 iMeta;  // age01, reserviert
+attribute vec2 iTilt;  // K368: Gelaendegefaelle (dh/dx, dh/dz)
 varying vec2 vP;
 varying vec4 vCol;
 varying float vAge;
@@ -1126,6 +1145,7 @@ void main() {
   vCol = iCol;
   vAge = iMeta.x;
   vec3 p = iPos.xyz + vec3(position.x, 0.0, position.y) * iPos.w;
+  p.y += (iTilt.x * position.x + iTilt.y * position.y) * iPos.w;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
@@ -1338,6 +1358,7 @@ function buildRingMesh(capacity: number): {
   pos: THREE.InstancedBufferAttribute;
   col: THREE.InstancedBufferAttribute;
   meta: THREE.InstancedBufferAttribute;
+  tilt: THREE.InstancedBufferAttribute;
   geo: THREE.InstancedBufferGeometry;
   uniforms: Record<string, THREE.IUniform>;
 } {
@@ -1349,9 +1370,11 @@ function buildRingMesh(capacity: number): {
   const pos = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const col = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const meta = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+  const tilt = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
   geo.setAttribute("iPos", pos);
   geo.setAttribute("iCol", col);
   geo.setAttribute("iMeta", meta);
+  geo.setAttribute("iTilt", tilt);
   geo.instanceCount = 0;
   base.dispose();
   const uniforms: Record<string, THREE.IUniform> = { uTime: { value: 0 } };
@@ -1367,7 +1390,7 @@ function buildRingMesh(capacity: number): {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 10;
-  return { mesh, pos, col, meta, geo, uniforms };
+  return { mesh, pos, col, meta, tilt, geo, uniforms };
 }
 
 /**
@@ -1394,6 +1417,7 @@ export class FxLayer implements SimEventHandler {
     groundRadiusPx: 0,
     groundFrame: 0,
     groundCentreDist: 0,
+    liveEmbers: 0,
   };
 
   /** Feste Slot-Objekte (Inspektion für Probe/Test — nie neu angelegt). */
@@ -1423,6 +1447,7 @@ export class FxLayer implements SimEventHandler {
 
   private readonly ring: SimEventRing;
   private readonly levelUpAnchor: { x: number; z: number } | null;
+  private readonly onLevelUp: FxLayerOptions["onLevelUp"];
 
   // Cap/LOD-Konfiguration (K2, Defaults FX_CAP_DEFAULT/FX_LOD) + Zustand:
   private readonly capQuads: number;
@@ -1433,6 +1458,8 @@ export class FxLayer implements SimEventHandler {
   private readonly multiQuad: boolean;
   /** Hit-Blitz-Dauer in Render-Frames (K2; 0 = aus). */
   private readonly hitFlashFrames: number;
+  private readonly onHit: FxLayerOptions["onHit"];
+  private readonly hitImpactSkip: FxLayerOptions["hitImpactSkip"];
   private readonly bandCount: number;
   /** Distanzbaender (Konstruktor-Vorallokation — kein Alloc im Hot Path). */
   private readonly bandCounts: Int32Array;
@@ -1442,6 +1469,11 @@ export class FxLayer implements SimEventHandler {
 
   private readonly quadMesh: ReturnType<typeof buildQuadMesh>;
   private readonly ringMesh: ReturnType<typeof buildRingMesh>;
+  /** K411: kleine steigende Todes-Funken statt grosser DEATH-Scheiben. */
+  private readonly embers: DeathEmberSystem;
+  private readonly tablet: boolean;
+  private readonly lowResH: () => number;
+  private readonly fovDeg: () => number;
   /**
    * Runtime-Atlas der FX-Sprites (Lane m11-render3d-fx-sprites-bind K2):
    * lazy im Konstruktor gestartet (null in node — Tests/CI rendern prozedural).
@@ -1459,6 +1491,7 @@ export class FxLayer implements SimEventHandler {
   constructor(scene: THREE.Scene, ring: SimEventRing, options: FxLayerOptions = {}) {
     this.ring = ring;
     this.levelUpAnchor = options.levelUpAnchor ?? null;
+    this.onLevelUp = options.onLevelUp;
     this.capQuads = Math.max(1, Math.min(FX_QUAD_CAPACITY, options.capQuads ?? FX_CAP_DEFAULT.quads));
     this.capRings = Math.max(1, Math.min(FX_RING_CAPACITY, options.capRings ?? FX_CAP_DEFAULT.rings));
     this.lodNearM = Math.max(0, options.lodNearM ?? FX_LOD.nearM);
@@ -1470,12 +1503,18 @@ export class FxLayer implements SimEventHandler {
     this.multiQuad = options.multiQuad ?? FX_MULTI_QUAD;
     const flash = options.hitFlashFrames ?? FX_HIT_FLASH_FRAMES;
     this.hitFlashFrames = Number.isFinite(flash) ? Math.max(0, Math.min(16, Math.floor(flash))) : FX_HIT_FLASH_FRAMES;
+    this.onHit = options.onHit;
+    this.hitImpactSkip = options.hitImpactSkip;
+    this.tablet = options.tablet === true;
+    this.lowResH = options.lowResH ?? (() => (typeof window !== "undefined" ? window.innerHeight : 720));
+    this.fovDeg = options.fovDeg ?? (() => 45);
     this.bandCount = Math.min(FX_LOD.maxBands, Math.max(1, Math.ceil(this.lodFarM / FX_LOD.bandM)));
     this.bandCounts = new Int32Array(FX_LOD.maxBands);
     this.quadMesh = buildQuadMesh(FX_QUAD_CAPACITY);
     this.ringMesh = buildRingMesh(FX_RING_CAPACITY);
     this.spriteAtlas = loadFxSpriteAtlas();
-    this.group.add(this.quadMesh.mesh, this.ringMesh.mesh, this.ground.group, this.groundLight.group);
+    this.embers = new DeathEmberSystem();
+    this.group.add(this.quadMesh.mesh, this.ringMesh.mesh, this.embers.points, this.ground.group, this.groundLight.group);
     scene.add(this.group);
     const quads: FxQuadSlot[] = new Array(FX_QUAD_CAPACITY);
     for (let i = 0; i < FX_QUAD_CAPACITY; i++) {
@@ -1508,6 +1547,13 @@ export class FxLayer implements SimEventHandler {
     if (event.kind === SIM_EVENT.HIT) {
       const wx = pxToM(event.x);
       const wz = pxToM(event.y);
+      const wid = event.weaponId ?? SIM_WEAPON_ID.NONE;
+      // K474: Treffer-FX dieser Waffe laufen ausserhalb (z. B. flail-Funke +
+      // Knochensplitter in BladeArcLayer); onHit bleibt der gemeinsame Kanal.
+      if (this.hitImpactSkip?.(wid)) {
+        this.onHit?.(wx, wz, Math.max(0, event.aux), wid);
+        return;
+      }
       const slot = this.quads[this.quadCursor];
       if (slot.active) this.metrics.droppedQuads++;
       this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
@@ -1542,15 +1588,16 @@ export class FxLayer implements SimEventHandler {
       // Hit-Blitz (K2 dieser Lane): 3 Render-Frames additiv aufhellen. Gilt
       // fuer JEDEN HIT-Slot — alle 6 Basiswaffen laufen durch diesen Zweig.
       slot.flashFrames = this.hitFlashFrames;
+      this.onHit?.(wx, wz, Math.max(0, event.aux), event.weaponId ?? SIM_WEAPON_ID.NONE);
       return;
     }
     if (event.kind === SIM_EVENT.DEATH) {
+      // K411: keine grosse weiche Glut-Scheibe (1,3 m Billboard) mehr, sondern
+      // wenige kleine aufsteigende Funken (<=12 gesamt, <=4 px im 720p-Bild).
       const wx = pxToM(event.x);
       const wz = pxToM(event.y);
-      const slot = this.quads[this.quadCursor];
-      if (slot.active) this.metrics.droppedQuads++;
-      this.quadCursor = (this.quadCursor + 1) % FX_QUAD_CAPACITY;
-      this.writeQuad(slot, event.kind, wx, wz, FX_HEIGHT.death, FX_SIZE.death, FX_TTL.death, DEATH_COLOR, FX_INTENSITY.death, seedPhase);
+      const gy = heightNearest(wx, wz);
+      this.embers.spawnBurst(wx, gy + 0.55, wz, this.tablet ? DEATH_EMBERS_TABLET : DEATH_EMBERS_PC);
       return;
     }
     if (event.kind === SIM_EVENT.CHEST) {
@@ -1562,25 +1609,32 @@ export class FxLayer implements SimEventHandler {
       this.writeQuad(slot, event.kind, wx, wz, FX_HEIGHT.chest, FX_SIZE.chest, FX_TTL.chest, CHEST_COLOR, FX_INTENSITY.chest, seedPhase);
       return;
     }
-    if (event.kind === SIM_EVENT.BOSS || event.kind === SIM_EVENT.LEVEL_UP) {
-      const wx = event.kind === SIM_EVENT.BOSS ? pxToM(event.x) : (this.levelUpAnchor?.x ?? 0);
-      const wz = event.kind === SIM_EVENT.BOSS ? pxToM(event.y) : (this.levelUpAnchor?.z ?? 0);
+    if (event.kind === SIM_EVENT.LEVEL_UP) {
+      // K513: kein Bodenring um die Spielfigur mehr; stattdessen meldet die
+      // Ebene den Aufstieg an den 3D-Funkenwirbel (an der Laterne).
+      const wx = this.levelUpAnchor?.x ?? 0;
+      const wz = this.levelUpAnchor?.z ?? 0;
+      this.onLevelUp?.(wx, wz);
+      return;
+    }
+    if (event.kind === SIM_EVENT.BOSS) {
+      const wx = pxToM(event.x);
+      const wz = pxToM(event.y);
       const slot = this.rings[this.ringCursor];
       if (slot.active) this.metrics.droppedRings++;
       this.ringCursor = (this.ringCursor + 1) % FX_RING_CAPACITY;
-      const boss = event.kind === SIM_EVENT.BOSS;
       slot.active = true;
       slot.kind = event.kind;
       slot.x = wx;
       slot.z = wz;
       slot.groundY = heightNearest(wx, wz);
-      slot.radius = boss ? FX_RING.bossStart : FX_RING.levelUpStart; // wächst mit age01 im update
+      slot.radius = FX_RING.bossStart;
       slot.age = 0;
-      slot.ttl = boss ? FX_TTL.bossRing : FX_TTL.levelUpRing;
-      slot.r = boss ? BOSS_RING_COLOR[0] : LEVEL_UP_RING_COLOR[0];
-      slot.g = boss ? BOSS_RING_COLOR[1] : LEVEL_UP_RING_COLOR[1];
-      slot.b = boss ? BOSS_RING_COLOR[2] : LEVEL_UP_RING_COLOR[2];
-      slot.intensity = boss ? FX_INTENSITY.bossRing : FX_INTENSITY.levelUpRing;
+      slot.ttl = FX_TTL.bossRing;
+      slot.r = BOSS_RING_COLOR[0];
+      slot.g = BOSS_RING_COLOR[1];
+      slot.b = BOSS_RING_COLOR[2];
+      slot.intensity = FX_INTENSITY.bossRing;
       return;
     }
     // SPAWN (und künftige Arten) erzeugt bewusst kein Licht — Budget §10.
@@ -1858,6 +1912,11 @@ export class FxLayer implements SimEventHandler {
       this.groundLight.setAtlasTexture(this.spriteAtlas.texture);
     }
 
+    const lowH = this.lowResH();
+    this.embers.setPointScale(emberPointScale(lowH, this.fovDeg()));
+    this.embers.setMaxPx(emberMaxPx(lowH));
+    this.embers.update(dt);
+    this.metrics.liveEmbers = this.embers.count;
     this.updateQuads(dt);
     this.updateRings(dt);
     // Boden-Decals (K1/K2): eigener Draw-Call, eigene Zeitachse (hold-Ticks).
@@ -1963,8 +2022,6 @@ export class FxLayer implements SimEventHandler {
         intensity *=
           (FX_CHEST_RAMP.floor + FX_CHEST_RAMP.span * phase) *
           (1.0 - FX_CHEST_RAMP.pulseDepth + FX_CHEST_RAMP.pulseDepth * Math.sin(this.time * FX_CHEST_RAMP.pulseFreq + s.seed));
-      } else if (s.kind === SIM_EVENT.DEATH) {
-        intensity *= 1.0 - age01; // Verlöschen
       } else if (s.kind === WEAPON_FX_KIND.signature) {
         // Evo-Signatur: nichtlineares Verlöschen (art-director K5) — sqrt hält
         // den Kern länger auf Signaturhelligkeit, das Ende fällt schneller.
@@ -1987,16 +2044,21 @@ export class FxLayer implements SimEventHandler {
       // Sprite-Pfad (K2 + K5-Fix): aktive Sprite-Instanzen modulieren mit der
       // AD-Korrektur-Farbe (weaponVfxSpriteModColor), der Masken-Fallback
       // bleibt bei der getINTEN Instanz-Farbe (Pin-Vertrag unverändert).
-      const useSprite = spriteReady && s.spriteTile >= 0 && s.spriteFrames > 0;
+      // K351: Treffer-Sterne aus dem Atlas werden nicht mehr gezeichnet — der
+      // HIT-Slot bleibt nur als kurzer weicher, dunkler Warm-Schein stehen
+      // (Funken/Splitter/Staub liefert HitVfxLayer). Waffen-/Evo-Sprites
+      // bleiben unveraendert.
+      const isHit = s.kind === SIM_EVENT.HIT;
+      const useSprite = !isHit && spriteReady && s.spriteTile >= 0 && s.spriteFrames > 0;
       const o = live * 4;
       posArr[o] = s.x;
       posArr[o + 1] = s.groundY + s.height;
       posArr[o + 2] = s.z;
-      posArr[o + 3] = s.size * (s.kind === SIM_EVENT.DEATH ? 1.0 - age01 * 0.5 : 1.0);
+      posArr[o + 3] = s.size;
       colArr[o] = useSprite ? s.spriteModR : s.tintR;
       colArr[o + 1] = useSprite ? s.spriteModG : s.tintG;
       colArr[o + 2] = useSprite ? s.spriteModB : s.tintB;
-      colArr[o + 3] = useSprite ? intensity * s.spriteGain : intensity;
+      colArr[o + 3] = useSprite ? intensity * s.spriteGain : (isHit ? intensity * FX_HIT_MASK_GAIN : intensity);
       metaArr[live * 4] = age01;
       metaArr[live * 4 + 1] = s.seed;
       metaArr[live * 4 + 2] = s.form;
@@ -2006,7 +2068,7 @@ export class FxLayer implements SimEventHandler {
       spriteArr[live * 4] = s.spriteTile;
       spriteArr[live * 4 + 1] = s.spriteFrames;
       spriteArr[live * 4 + 2] = 0; // reserviert
-      spriteArr[live * 4 + 3] = spriteReady && s.spriteTile >= 0 && s.spriteFrames > 0 ? 1 : 0;
+      spriteArr[live * 4 + 3] = useSprite ? 1 : 0;
       // Hit-Blitz (K2): Render-Frame-Takt. Der Zaehler sinkt NUR, wenn der
       // Slot wirklich geschrieben (gerendert) wird — LOD/Cap-Skip verbraucht
       // keinen Blitz-Frame. Ab 0 exakt 0.0 -> Shader-Branch aus (bitgleich).
@@ -2034,10 +2096,11 @@ export class FxLayer implements SimEventHandler {
    * bewusst KEIN Distanz-LOD: Boss-/Level-Up-Ringe sind seltene, spiel-
    * relevante Signale (FX_LOD-Doku). */
   private updateRings(dt: number): void {
-    const { pos, col, meta, geo } = this.ringMesh;
+    const { pos, col, meta, tilt, geo } = this.ringMesh;
     const posArr = pos.array as Float32Array;
     const colArr = col.array as Float32Array;
     const metaArr = meta.array as Float32Array;
+    const tiltArr = tilt.array as Float32Array;
     let activeCount = 0;
     for (let i = 0; i < FX_RING_CAPACITY; i++) {
       const s = this.rings[i];
@@ -2064,7 +2127,7 @@ export class FxLayer implements SimEventHandler {
         allowance--;
       }
       const age01 = s.age / s.ttl;
-      const maxR = s.kind === SIM_EVENT.BOSS ? FX_RING.bossMax : FX_RING.levelUpMax;
+      const maxR = FX_RING.bossMax;
       const radius = s.radius + (maxR - s.radius) * age01;
       s.radius = radius; // am Slot lesbar (Probe/Test)
       const o = live * 4;
@@ -2080,6 +2143,12 @@ export class FxLayer implements SimEventHandler {
       colArr[o + 3] = s.intensity;
       metaArr[live * 2] = age01;
       metaArr[live * 2 + 1] = 0;
+      // K368: Ring legt sich an die Gelaendeneigung.
+      const d = 0.5;
+      const hx = (heightNearest(s.x + d, s.z) - heightNearest(s.x - d, s.z)) / (2 * d);
+      const hz = (heightNearest(s.x, s.z + d) - heightNearest(s.x, s.z - d)) / (2 * d);
+      tiltArr[live * 2] = hx;
+      tiltArr[live * 2 + 1] = hz;
       live++;
     }
     geo.instanceCount = live;
@@ -2088,6 +2157,7 @@ export class FxLayer implements SimEventHandler {
       pos.needsUpdate = true;
       col.needsUpdate = true;
       meta.needsUpdate = true;
+      tilt.needsUpdate = true;
     }
     this.metrics.liveRings = activeCount;
     this.metrics.renderedRings = live;

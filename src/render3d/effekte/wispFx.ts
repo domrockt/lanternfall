@@ -28,7 +28,9 @@ import type { SimView } from "../mockSim";
 import { heightNearest } from "../worldfield";
 import { ENEMY_LIST } from "../../data";
 import { FX_LIGHT_V2 } from "../fxLights";
+import { findeVorrat, type LichtVorrat } from "../licht/vorrat";
 import { SparkSystem, SmokeSystem } from "./particles";
+import { wispSkullSlot, wispSkullDying, type WispSkullPose } from "./wispSkull";
 
 /** Sim-Typ-Index des Irrlichts (ENEMY_LIST-Reihenfolge; Mock-Typ 1 = wisp). */
 export const WISP_TYPE_INDEX = ENEMY_LIST.findIndex((e) => e.id === "wisp");
@@ -40,43 +42,57 @@ export const WISP_FX = {
   skullHoverM: 0.35,
   /** GLB-Bounds y 0..0.645 -> Schaedelmitte ueber Grund (0.35 + 0.3225). */
   skullCenterM: 0.6725,
-  /** Flammenzentrum leicht ueber der Schaedelmitte (Zungen steigen auf). */
-  flameLiftM: 0.08,
-  /** Aussenradien der Flammenzonen (etwa Schaedelgroesse, leicht breiter). */
-  radiusXZ: 0.29,
-  radiusY: 0.42,
+  /** K198: Flammenzentrum am Schaedelknochen (Kopfbone, Augenhoehe/Krone). */
+  flameLiftM: 0.0,
+  /** K198: Flamme umhuellt den Schaedel und ist doppelt so hoch wie er. */
+  radiusXZ: 0.34,
+  radiusY: 0.57,
   /** Staffelung der drei Huellen relativ zur Aussenform. */
-  shellScale: [0.36, 0.70, 1.0] as readonly number[],
+  shellScale: [0.32, 0.66, 1.0] as readonly number[],
   /** Huellenhoehe relativ zur Aussenhoehe (Kern kompakter). */
-  shellScaleY: [0.42, 0.80, 1.0] as readonly number[],
-  /** Mittlere Anhebung je Huelle (Kern sitzt als Krone ueber dem Schaedel). */
-  shellLiftM: [0.18, 0.13, 0.02] as readonly number[],
-  /** Helligkeit je Huelle (additiv, Kern am hellsten). */
-  shellIntensity: [1.0, 0.64, 0.60] as readonly number[],
-  /** Farben linear: Kern weiss-cyan, Mitte cyan-gruen, aussen blau-gruen. */
+  shellScaleY: [0.38, 0.72, 1.0] as readonly number[],
+  /** Anhebung je Huelle: Kern an den Augen, aussen bis zur Schaedeldecke. */
+  shellLiftM: [0.0, 0.06, 0.02] as readonly number[],
+  /** K198: Kern sitzt an den Augenhoehlen (Versatz entlang Blickrichtung, m). */
+  eyeCoreOffsetM: 0.08,
+  /** Schaedel-Halbmasse fuer die K198-Abstandsmessung (m). */
+  skullRadiusM: 0.24,
+  /** Helligkeit je Huelle (additiv, Kern am hellsten, aussen klar sichtbar). */
+  shellIntensity: [1.05, 0.90, 0.85] as readonly number[],
+  /** K198: Farben linear blau: Kern weiss-blau, Mitte blau, aussen tiefblau. */
   shellColorLow: [
-    [0.42, 1.10, 1.00],
-    [0.04, 0.55, 0.48],
-    [0.018, 0.18, 0.34],
+    [0.12, 0.35, 1.10],
+    [0.015, 0.12, 0.60],
+    [0.008, 0.06, 0.28],
   ] as readonly [number, number, number][],
   shellColorHigh: [
-    [1.55, 2.10, 1.98],
-    [0.28, 1.32, 1.02],
-    [0.06, 0.72, 0.66],
+    [0.55, 0.95, 2.20],
+    [0.06, 0.32, 1.40],
+    [0.02, 0.16, 0.85],
   ] as readonly [number, number, number][],
   /** Kalte Lichtfarbe fuer Umgebungsreaktion (FX-Licht-SSOT, Türkis 171°). */
   lightColor: FX_LIGHT_V2.mushroomMirror,
   /** Basisintensitaet je Wisp-Licht (cd) — Laterne hat 66 cd. */
   lightBase: 1.45,
   lightDistance: 2.7,
-  /** Kleiner gemalter Kaltlicht-Fleck am Boden (Radius m, additive Stärke). */
-  groundRadiusM: 0.50,
-  groundIntensity: 0.46,
+  /** Kleiner gemalter Kaltlicht-Fleck am Boden (Radius m, additive Stärke).
+   * K198: deutlich kleiner/schwaecher, kein grosser tuerkiser Fleck am Boden. */
+  groundRadiusM: 0.30,
+  groundIntensity: 0.18,
   /** Pulsbereich der Flamme (unregelmaessig, klein: Wisp ist klein). */
   pulseMin: 0.86,
   pulseMax: 1.14,
+  /** K198: Lauern (kaum Bewegung) macht die Flamme ruhiger und heller. */
+  lurkSpeedMin: 0.12,
+  lurkSpeedMax: 0.38,
+  lurkPulseDamp: 0.45,
+  lurkBright: 0.32,
   /** Anlauf beim Auftauchen (s). */
   appearS: 0.38,
+  /** K198: Tod - kurzes Aufflackern (s) und Erloeschen (s). */
+  deathFlarePeakS: 0.07,
+  deathFlareFadeS: 0.25,
+  deathFlareGain: 2.2,
   /** Partikel-Lebensdauern (s). */
   emberLifeMin: 0.42,
   emberLifeMax: 0.82,
@@ -149,6 +165,30 @@ export function wispShapeKey(sig: Readonly<Record<string, string | number | bool
   return keys.map((k) => `${k}=${sig[k]}`).join("|");
 }
 
+/**
+ * K198: groesste Luecke (m) zwischen Flammenhuelle und Schaedel ueber 8 Phasen
+ * (Puls/Erscheinen worst case). 0 = Flamme sitzt am Schaedel (Augen/Krone).
+ */
+export function wispFlameGapM(): number {
+  let maxGap = 0;
+  for (let k = 0; k < 8; k++) {
+    const phase = k / 8;
+    const pulse = WISP_FX.pulseMin + (WISP_FX.pulseMax - WISP_FX.pulseMin) * (0.5 + 0.5 * Math.sin(phase * Math.PI * 2));
+    const sizeK = 0.94 * (0.86 + 0.14 * pulse);
+    for (let s = 0; s < WISP_FX.shellScale.length; s++) {
+      const lateral = s === 0 ? WISP_FX.eyeCoreOffsetM : 0;
+      const lift = WISP_FX.shellLiftM[s];
+      const r = Math.min(
+        WISP_FX.radiusXZ * WISP_FX.shellScale[s] * sizeK,
+        WISP_FX.radiusY * WISP_FX.shellScaleY[s] * sizeK,
+      );
+      const gap = Math.hypot(lateral, lift) - r - WISP_FX.skullRadiusM;
+      if (gap > maxGap) maxGap = gap;
+    }
+  }
+  return Math.max(0, maxGap);
+}
+
 /** Deterministischer Puls 0..1 aus Seed (kein RNG, kein Frame-Alloc). */
 export function wispFlamePulse(time: number, seed: number): number {
   const a = Math.sin(time * 7.3 + seed * 11.7) * 0.55;
@@ -177,7 +217,9 @@ export function selectNearestWisps(
   cz: number,
   out: Int32Array,
 ): number {
-  const n = Math.min(Math.max(0, Math.floor(alive)), sim.type.length, out.length);
+  // K198: out.length begrenzt nur die Auswahl, nicht den Scan-Bereich; sonst
+  // fehlen Wisps ab Slot 64 (z. B. 8:00-Welle nach vielen Skeletten) komplett.
+  const n = Math.min(Math.max(0, Math.floor(alive)), sim.type.length);
   const cap = Math.min(Math.max(0, Math.floor(maxWisps)), out.length);
   if (cap === 0) return 0;
   const maxD2 = WISP_FX.maxDistanceM * WISP_FX.maxDistanceM;
@@ -216,6 +258,7 @@ attribute float iIntensity;
 attribute float iShell;
 uniform float uTime;
 uniform float uPc;
+uniform float uFast;
 varying vec3 vWorld;
 varying vec3 vCenter;
 varying vec3 vNrm;
@@ -295,9 +338,15 @@ void main() {
   vec2 tf = tongueField(ang + (n1 - 0.5) * 0.55, tSeed, t, tCount, mix(1.0, 0.92, uPc));
   float tongue = tf.x;
   float tongueK = mix(smoothstep(0.10, 0.66, tongue), smoothstep(0.12, 0.64, tongue), uPc);
-  float hVarT = (0.45 + 0.55 * tf.y) * (0.85 + 0.15 * fbm3(vec3(cos(ang) * 1.8, sin(ang) * 1.8, iSeed * 7.3 + t * 0.22)));
-  float hVarP = (0.35 + 0.65 * tf.y) * (0.82 + 0.18 * fbm3(vec3(cos(ang) * 1.8, sin(ang) * 1.8, iSeed * 7.3 + t * 0.22)));
-  float hVar = mix(hVarT, hVarP, uPc);
+  float hVar;
+  if (uFast > 0.5 && uPc < 0.5) {
+    // K359: Tablet rechnet nur den Tablet-Zweig (PC-Zweig war toter Code).
+    hVar = (0.45 + 0.55 * tf.y) * (0.85 + 0.15 * fbm3(vec3(cos(ang) * 1.8, sin(ang) * 1.8, iSeed * 7.3 + t * 0.22)));
+  } else {
+    float hVarT = (0.45 + 0.55 * tf.y) * (0.85 + 0.15 * fbm3(vec3(cos(ang) * 1.8, sin(ang) * 1.8, iSeed * 7.3 + t * 0.22)));
+    float hVarP = (0.35 + 0.65 * tf.y) * (0.82 + 0.18 * fbm3(vec3(cos(ang) * 1.8, sin(ang) * 1.8, iSeed * 7.3 + t * 0.22)));
+    hVar = mix(hVarT, hVarP, uPc);
+  }
   float sep = smoothstep(-0.20, 0.45, p.y) * (1.0 - coreK);
   float radialT = mix(mix(1.00, 0.80, upN), mix(1.08, 0.30, upN), 1.0 - coreK);
   float radialP = mix(mix(1.00, 0.80, upN), mix(1.06, 0.34, upN), 1.0 - coreK);
@@ -318,13 +367,14 @@ void main() {
   float swayK = smoothstep(-0.1, 1.0, p.y) * iScale.y;
   q.x += sin(t * 2.7 + iSeed * 6.1 + p.y * 2.2) * 0.070 * swayK;
   q.z += cos(t * 2.3 + iSeed * 4.7 + p.y * 2.0) * 0.055 * swayK;
-  // Fahrtwind: obere Flammenteile wehen entgegen der Bewegung nach hinten.
-  float trail = min(1.5, sp) * (0.10 + 0.16 * upN) * iScale.y * 0.55;
+  // Fahrtwind: nur die oberen Zungenspitzen wehen entgegen der Bewegung nach
+  // hinten; der Flammenfuss bleibt am Schaedelknochen (K198 <= 0,15 m).
+  float trailK = smoothstep(0.10, 0.95, p.y);
+  float trail = min(2.2, sp) * 0.42 * trailK * iScale.y * 0.85;
   q.xz -= velN.xz * trail;
-  // Flammenmantel sitzt leicht HINTER dem Schaedel (Kamerarichtung): der
-  // Schaedel bleibt lesbar, die Zungen umrahmen ihn an Seiten und Krone.
-  vec3 toCam = normalize(cameraPosition - iCenter);
-  vec3 center = iCenter - toCam * (0.10 + (2.0 - iShell) * 0.06);
+  // K198: Flamme entspringt am Schaedel (Augenhoehlen/Krone), kein loser
+  // Versatz neben dem Schaedel; nur die oberen Zungen wehen im Fahrtwind nach.
+  vec3 center = iCenter;
   vec3 world = center + q;
   vWorld = world;
   vCenter = center;
@@ -342,6 +392,7 @@ const FLAME_FRAG = /* glsl */ `
 precision highp float;
 uniform float uTime;
 uniform float uPc;
+uniform float uFast;
 varying vec3 vWorld;
 varying vec3 vCenter;
 varying vec3 vNrm;
@@ -390,42 +441,58 @@ void main() {
   vec3 col;
   float dens;
   if (vShell < 0.5) {
-    // Heller Kern: weiss-cyan, kompakt und ruhig.
-    vec3 colT = mix(vec3(0.42, 1.10, 1.00), vec3(1.55, 2.10, 1.98), smoothstep(0.25, 0.78, n));
-    float densT = soft * (0.55 + 0.45 * smoothstep(0.24, 0.72, n * 0.8 + n2 * 0.2)) * (0.68 + 0.32 * smoothstep(-0.4, 0.6, vUp));
-    // K154 PC: blasser eisiger Kern, weicher, nicht ausgebrannt.
-    vec3 colP = mix(vec3(0.55, 0.74, 0.92), vec3(1.15, 1.45, 1.75), smoothstep(0.30, 0.84, n));
-    float densP = softPc * (0.55 + 0.38 * smoothstep(0.30, 0.78, n * 0.8 + n2 * 0.2)) * (0.64 + 0.34 * smoothstep(-0.4, 0.6, vUp));
-    col = mix(colT, colP, uPc);
-    dens = mix(densT, densP, uPc);
+    // Heller Kern: weiss-blau, kompakt und ruhig.
+    if (uFast > 0.5 && uPc < 0.5) {
+      col = mix(vec3(0.12, 0.35, 1.10), vec3(0.55, 0.95, 2.20), smoothstep(0.25, 0.78, n));
+      dens = soft * (0.62 + 0.38 * smoothstep(0.24, 0.72, n * 0.8 + n2 * 0.2)) * (0.68 + 0.32 * smoothstep(-0.4, 0.6, vUp));
+    } else {
+      vec3 colT = mix(vec3(0.12, 0.35, 1.10), vec3(0.55, 0.95, 2.20), smoothstep(0.25, 0.78, n));
+      float densT = soft * (0.62 + 0.38 * smoothstep(0.24, 0.72, n * 0.8 + n2 * 0.2)) * (0.68 + 0.32 * smoothstep(-0.4, 0.6, vUp));
+      vec3 colP = mix(vec3(0.14, 0.32, 1.00), vec3(0.48, 0.82, 1.95), smoothstep(0.30, 0.84, n));
+      float densP = softPc * (0.62 + 0.38 * smoothstep(0.30, 0.78, n * 0.8 + n2 * 0.2)) * (0.64 + 0.34 * smoothstep(-0.4, 0.6, vUp));
+      col = mix(colT, colP, uPc);
+      dens = mix(densT, densP, uPc);
+    }
   } else if (vShell < 1.5) {
-    // Mittlere Flamme: cyan-gruen mit zerrissenen Zungen.
-    vec3 colT = mix(vec3(0.04, 0.55, 0.48), vec3(0.28, 1.32, 1.02), smoothstep(0.28, 0.82, n));
-    float tongueMask = smoothstep(0.12, 0.50, vTongue);
-    float shape = smoothstep(0.22, 0.62, n * 0.76 + n2 * 0.24 + vUp * 0.10) * tongueMask;
-    float densT = soft * shape * (0.55 + 0.45 * smoothstep(-0.45, 0.55, vUp));
-    // K154 PC: blaugrau gedaempft, durchscheinend, Zungen mit Luecken.
-    vec3 colP = mix(vec3(0.16, 0.28, 0.40), vec3(0.46, 0.66, 0.88), smoothstep(0.28, 0.82, n));
-    float tongueMaskP = smoothstep(0.18, 0.58, vTongue);
-    float shapeP = smoothstep(0.20, 0.60, n * 0.74 + n2 * 0.26 + vUp * 0.12) * tongueMaskP;
-    float wispP = 0.65 + 0.35 * smoothstep(0.18, 0.64, n2);
-    float densP = softPc * shapeP * wispP * (0.58 + 0.40 * smoothstep(-0.45, 0.55, vUp));
-    col = mix(colT, colP, uPc);
-    dens = mix(densT, densP, uPc);
+    // Mittlere Flamme: blau mit zerrissenen Zungen.
+    if (uFast > 0.5 && uPc < 0.5) {
+      col = mix(vec3(0.015, 0.12, 0.60), vec3(0.06, 0.32, 1.40), smoothstep(0.28, 0.82, n));
+      float tongueMask = smoothstep(0.12, 0.50, vTongue);
+      float shape = smoothstep(0.22, 0.62, n * 0.76 + n2 * 0.24 + vUp * 0.10) * tongueMask;
+      dens = soft * shape * (0.62 + 0.38 * smoothstep(-0.45, 0.55, vUp));
+    } else {
+      vec3 colT = mix(vec3(0.015, 0.12, 0.60), vec3(0.06, 0.32, 1.40), smoothstep(0.28, 0.82, n));
+      float tongueMask = smoothstep(0.12, 0.50, vTongue);
+      float shape = smoothstep(0.22, 0.62, n * 0.76 + n2 * 0.24 + vUp * 0.10) * tongueMask;
+      float densT = soft * shape * (0.62 + 0.38 * smoothstep(-0.45, 0.55, vUp));
+      vec3 colP = mix(vec3(0.04, 0.10, 0.42), vec3(0.10, 0.28, 0.95), smoothstep(0.28, 0.82, n));
+      float tongueMaskP = smoothstep(0.18, 0.58, vTongue);
+      float shapeP = smoothstep(0.20, 0.60, n * 0.74 + n2 * 0.26 + vUp * 0.12) * tongueMaskP;
+      float wispP = 0.70 + 0.30 * smoothstep(0.18, 0.64, n2);
+      float densP = softPc * shapeP * wispP * (0.64 + 0.36 * smoothstep(-0.45, 0.55, vUp));
+      col = mix(colT, colP, uPc);
+      dens = mix(densT, densP, uPc);
+    }
   } else {
-    // Aussenmantel: tiefes Blau-Gruen, zerfranst (Luecken zwischen Zungen).
-    vec3 colT = mix(vec3(0.018, 0.18, 0.34), vec3(0.06, 0.72, 0.66), smoothstep(0.35, 0.86, n));
-    float tongueMask = smoothstep(0.12, 0.50, vTongue);
-    float edge = smoothstep(0.28, 0.68, n * 0.80 + n2 * 0.20 + vUp * 0.08) * tongueMask;
-    float densT = soft * edge * 0.86;
-    // K154 PC: schmaler, dunklerer Aussenrand, duenne Zungen mit Luecken.
-    vec3 colP = mix(vec3(0.08, 0.15, 0.25), vec3(0.28, 0.44, 0.62), smoothstep(0.35, 0.86, n));
-    float tongueMaskP = smoothstep(0.20, 0.60, vTongue);
-    float edgeP = smoothstep(0.24, 0.64, n * 0.78 + n2 * 0.22 + vUp * 0.10) * tongueMaskP;
-    float wispP = 0.60 + 0.40 * smoothstep(0.20, 0.66, n2);
-    float densP = softPc * edgeP * wispP * 0.82;
-    col = mix(colT, colP, uPc);
-    dens = mix(densT, densP, uPc);
+    // Aussenmantel: tiefes Blau, zerfranst (Luecken zwischen Zungen).
+    if (uFast > 0.5 && uPc < 0.5) {
+      col = mix(vec3(0.008, 0.06, 0.28), vec3(0.02, 0.16, 0.85), smoothstep(0.35, 0.86, n));
+      float tongueMask = smoothstep(0.12, 0.50, vTongue);
+      float edge = smoothstep(0.28, 0.68, n * 0.80 + n2 * 0.20 + vUp * 0.08) * tongueMask;
+      dens = soft * edge * 0.92;
+    } else {
+      vec3 colT = mix(vec3(0.008, 0.06, 0.28), vec3(0.02, 0.16, 0.85), smoothstep(0.35, 0.86, n));
+      float tongueMask = smoothstep(0.12, 0.50, vTongue);
+      float edge = smoothstep(0.28, 0.68, n * 0.80 + n2 * 0.20 + vUp * 0.08) * tongueMask;
+      float densT = soft * edge * 0.92;
+      vec3 colP = mix(vec3(0.03, 0.06, 0.24), vec3(0.08, 0.18, 0.68), smoothstep(0.35, 0.86, n));
+      float tongueMaskP = smoothstep(0.20, 0.60, vTongue);
+      float edgeP = smoothstep(0.24, 0.64, n * 0.78 + n2 * 0.22 + vUp * 0.10) * tongueMaskP;
+      float wispP = 0.66 + 0.34 * smoothstep(0.20, 0.66, n2);
+      float densP = softPc * edgeP * wispP * 0.92;
+      col = mix(colT, colP, uPc);
+      dens = mix(densT, densP, uPc);
+    }
   }
   float a = dens * vIntensity;
   gl_FragColor = vec4(col * a, 1.0);
@@ -501,6 +568,11 @@ export interface WispFxMetrics {
   tail: number;
   lights: number;
   maxLight: number;
+  /** K198: groesste Flammen-Intensitaet (Lauern heller) und Anzahl ruhiger Wisps. */
+  maxIntensity: number;
+  lurkWisps: number;
+  /** K257: groesster Abstand Flammenzentrum/Licht/Bodenlicht zum Schaedelknochen (m) im letzten Bild. */
+  skullGapM: number;
 }
 
 export interface WispFxOptions {
@@ -526,7 +598,7 @@ export class WispVfxLayer {
   private readonly gIntensity: Float32Array;
   private readonly embers: SparkSystem;
   private readonly tail: SmokeSystem;
-  private readonly lights: THREE.PointLight[] = [];
+  private vorrat: LichtVorrat | null;
   private readonly iCenter: Float32Array;
   private readonly iScale: Float32Array;
   private readonly iVel: Float32Array;
@@ -546,8 +618,10 @@ export class WispVfxLayer {
   private time = 0;
   private frameId = 0;
   private lightScale = 1;
-  private lastMetrics: WispFxMetrics = { wisps: 0, flames: 0, groundGlow: 0, embers: 0, tail: 0, lights: 0, maxLight: 0 };
+  private lastMetrics: WispFxMetrics = { wisps: 0, flames: 0, groundGlow: 0, embers: 0, tail: 0, lights: 0, maxLight: 0, maxIntensity: 0, lurkWisps: 0, skullGapM: 0 };
   private lightInfoCache: { x: number; y: number; z: number; intensity: number }[] = [];
+  private readonly skullPose: WispSkullPose = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, fx: 0, fz: 1 };
+  private readonly dyingPose: WispSkullPose = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, fx: 0, fz: 1 };
 
   constructor(opts: WispFxOptions) {
     this.scene = opts.scene;
@@ -578,10 +652,12 @@ export class WispVfxLayer {
     geo.setAttribute("iSeed", new THREE.InstancedBufferAttribute(this.iSeed, 1).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute("iIntensity", new THREE.InstancedBufferAttribute(this.iIntensity, 1).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute("iShell", new THREE.InstancedBufferAttribute(this.iShell, 1).setUsage(THREE.DynamicDrawUsage));
+    const wispAlt = typeof location !== "undefined" && new URLSearchParams(location.search).get("wispalt") === "1";
+    const wispFast = wispAlt ? 0 : 1;
     this.flameMat = new THREE.ShaderMaterial({
       vertexShader: FLAME_VERT,
       fragmentShader: FLAME_FRAG,
-      uniforms: { uTime: { value: 0 }, uPc: { value: opts.tablet ? 0 : 1 } },
+      uniforms: { uTime: { value: 0 }, uPc: { value: opts.tablet ? 0 : 1 }, uFast: { value: wispFast } },
       transparent: true,
       depthWrite: false,
       depthTest: true,
@@ -635,13 +711,9 @@ export class WispVfxLayer {
     this.tail.points.renderOrder = 5;
     this.group.add(this.embers.points, this.tail.points);
 
-    for (let i = 0; i < this.tier.lights; i++) {
-      const l = new THREE.PointLight(WISP_FX.lightColor, 0, WISP_FX.lightDistance, 2);
-      l.castShadow = false;
-      l.layers.enable(1);
-      this.group.add(l);
-      this.lights.push(l);
-    }
+    // K335: Wisp-Lichter melden sich am festen Licht-Vorrat an (keine eigenen
+    // PointLights; Anzahl sichtbarer Lichter bleibt konstant).
+    this.vorrat = findeVorrat(this.scene);
   }
 
   private rand(): number {
@@ -671,8 +743,9 @@ export class WispVfxLayer {
     this.tail.clear();
     this.flameMesh.count = 0;
     this.groundMesh.count = 0;
-    for (const l of this.lights) l.intensity = 0;
-    this.lastMetrics = { wisps: 0, flames: 0, groundGlow: 0, embers: 0, tail: 0, lights: 0, maxLight: 0 };
+    this.lightInfoCache.length = this.tier.lights;
+    for (let i = 0; i < this.tier.lights; i++) this.lightInfoCache[i] = { x: 0, y: 0, z: 0, intensity: 0 };
+    this.lastMetrics = { wisps: 0, flames: 0, groundGlow: 0, embers: 0, tail: 0, lights: 0, maxLight: 0, maxIntensity: 0, lurkWisps: 0, skullGapM: 0 };
   }
 
   metrics(): WispFxMetrics {
@@ -692,13 +765,20 @@ export class WispVfxLayer {
     this.tail.setPointScale(pointScale);
 
     const maxW = this.tier.maxWisps;
-    const nW = selectNearestWisps(sim, alive, maxW, sim.playerX, sim.playerZ, this.selected);
+    // K198: Scan-Bereich = alle belegten Slots. In der Sim ist view.count die
+    // Kapazitaet (tote/geparkte Slots haben type 0); auf der Buehne ist count
+    // 0 und `alive` die aktive Anzahl, sonst wuerden alte Slots mitgelesen.
+    const scanN = Math.min((sim as SimView & { enemyCount?: () => number }).enemyCount?.() ?? Math.max(Math.floor(alive), Math.floor(sim.count || 0)), sim.type.length);
+    const nW = selectNearestWisps(sim, scanN, maxW, sim.playerX, sim.playerZ, this.selected);
     const shells = WISP_FX.shellScale.length;
     let inst = 0;
     let groundInst = 0;
     let emberCount = 0;
     let lightCount = 0;
     let maxLight = 0;
+    let maxIntensity = 0;
+    let lurkWisps = 0;
+    let maxSkullGap = 0;
 
     // Fuer die Lichter die zwei naechsten Wisp-Slots bestimmen (ohne Alloc).
     let near0 = -1, near1 = -1, d0 = Infinity, d1 = Infinity;
@@ -710,8 +790,8 @@ export class WispVfxLayer {
       if (d2 < d0) { d1 = d0; near1 = near0; d0 = d2; near0 = i; }
       else if (d2 < d1) { d1 = d2; near1 = i; }
     }
-    for (const l of this.lights) l.intensity = 0;
-    this.lightInfoCache.length = this.lights.length;
+    const vorrat = this.vorrat ?? (this.vorrat = findeVorrat(this.scene));
+    this.lightInfoCache.length = this.tier.lights;
 
     // Kamerarichtung (XZ) fuer die Glut: Glutpunkte bevorzugt auf der
     // sichtbaren Schaedelhaelfte, damit sie nicht hinter dem Schaedel liegen.
@@ -748,7 +828,14 @@ export class WispVfxLayer {
       const x = sim.x[i];
       const z = sim.z[i];
       const gy = heightNearest(x, z);
-      const cy = gy + WISP_FX.skullCenterM + WISP_FX.flameLiftM;
+      // K198: Flamme/Glut/Licht haengen am Schaedelknochen (nach der Animation
+      // aus figure3d.update gelesen), nicht an der Sim-Wurzel.
+      const hasSkull = wispSkullSlot(i, this.skullPose);
+      const sx = hasSkull ? this.skullPose.x : x;
+      const sy = hasSkull ? this.skullPose.y : gy + WISP_FX.skullCenterM + WISP_FX.flameLiftM;
+      const sz = hasSkull ? this.skullPose.z : z;
+      const sgy = hasSkull ? heightNearest(sx, sz) : gy;
+      const cy = sy;
       const vx = Number.isFinite(sim.vx?.[i]) ? sim.vx[i] : 0;
       const vz = Number.isFinite(sim.vz?.[i]) ? sim.vz[i] : 0;
       const age = sim.spawnAge ? sim.spawnAge[i] : 999;
@@ -758,16 +845,29 @@ export class WispVfxLayer {
       const appearE = appear * appear * (3 - 2 * appear);
       if (appearE <= 0.001) continue;
       const seed = this.slotSeed[i];
-      const pulse = wispFlamePulse(this.time, seed) * (0.92 + 0.16 * seed);
+      // K198: Lauern (kaum Bewegung) -> Flamme ruhiger (Puls gedaempft) und
+      // heller (Form/Glut, nicht das Umgebungslicht); Licht bleibt schwach.
+      const speed = Math.hypot(vx, vz);
+      const lurk = 1 - Math.max(0, Math.min(1, (speed - WISP_FX.lurkSpeedMin) / (WISP_FX.lurkSpeedMax - WISP_FX.lurkSpeedMin)));
+      const pulseRaw = wispFlamePulse(this.time, seed) * (0.92 + 0.16 * seed);
+      const pulse = pulseRaw + (1 - pulseRaw) * WISP_FX.lurkPulseDamp * lurk;
+      const bright = 1 + WISP_FX.lurkBright * lurk;
+      if (lurk > 0.5) lurkWisps++;
       const sizeK = (0.94 + 0.12 * seed) * appearE;
 
       // --- Flammen-Huellen ---
+      // K198: Blickrichtung des Schaedels (Kopfbone) fuer den Augen-Kern.
+      const fdx = sim.playerX - x, fdz = sim.playerZ - z;
+      const fl = Math.hypot(fdx, fdz);
+      const fnx = hasSkull ? this.skullPose.fx : (fl > 1e-4 ? fdx / fl : 0);
+      const fnz = hasSkull ? this.skullPose.fz : (fl > 1e-4 ? fdz / fl : 1);
       for (let s = 0; s < shells; s++) {
         if (inst >= maxW * shells) break;
         const o = inst * 3;
-        this.iCenter[o] = x;
-        this.iCenter[o + 1] = cy + WISP_FX.shellLiftM[s] * appearE;
-        this.iCenter[o + 2] = z;
+        const eye = s === 0 ? WISP_FX.eyeCoreOffsetM * appearE : 0;
+        this.iCenter[o] = sx + fnx * eye;
+        this.iCenter[o + 1] = sy + WISP_FX.shellLiftM[s] * appearE;
+        this.iCenter[o + 2] = sz + fnz * eye;
         this.iScale[o] = WISP_FX.radiusXZ * WISP_FX.shellScale[s] * sizeK;
         this.iScale[o + 1] = WISP_FX.radiusY * WISP_FX.shellScaleY[s] * sizeK;
         this.iScale[o + 2] = WISP_FX.radiusXZ * WISP_FX.shellScale[s] * sizeK;
@@ -775,20 +875,24 @@ export class WispVfxLayer {
         this.iVel[o + 1] = 0;
         this.iVel[o + 2] = vz;
         this.iSeed[inst] = seed + s * 3.71;
-        this.iIntensity[inst] = WISP_FX.shellIntensity[s] * pulse * appearE;
+        this.iIntensity[inst] = WISP_FX.shellIntensity[s] * pulse * bright * appearE;
+        if (this.iIntensity[inst] > maxIntensity) maxIntensity = this.iIntensity[inst];
         this.iShell[inst] = s;
+        const fg = Math.hypot(this.iCenter[o] - sx, this.iCenter[o + 1] - sy, this.iCenter[o + 2] - sz);
+        if (fg > maxSkullGap) maxSkullGap = fg;
         inst++;
       }
+      if (0.04 > maxSkullGap) maxSkullGap = 0.04;
 
       // --- Kleiner Kaltlicht-Fleck am Boden ---
       if (groundInst < this.tier.maxWisps) {
         const go = groundInst * 3;
-        this.gCenter[go] = x;
-        this.gCenter[go + 1] = gy + 0.035;
-        this.gCenter[go + 2] = z;
+        this.gCenter[go] = sx;
+        this.gCenter[go + 1] = sgy + 0.035;
+        this.gCenter[go + 2] = sz;
         this.gRadius[groundInst] = WISP_FX.groundRadiusM * (0.94 + 0.12 * seed) * appearE;
         this.gSeed[groundInst] = seed;
-        this.gIntensity[groundInst] = WISP_FX.groundIntensity * pulse * appearE;
+        this.gIntensity[groundInst] = WISP_FX.groundIntensity * pulse * bright * appearE;
         groundInst++;
       }
 
@@ -797,10 +901,12 @@ export class WispVfxLayer {
       while (this.slotEmberAcc[i] >= 1) {
         this.slotEmberAcc[i] -= 1;
         const a = this.rand() * Math.PI * 2;
-        const rad = 0.07 + this.rand() * 0.20;
-        const ex = x + Math.cos(a) * rad + camNx * 0.16;
-        const ez = z + Math.sin(a) * rad + camNz * 0.16;
-        const ey = gy + WISP_FX.skullHoverM + 0.06 + this.rand() * 0.54;
+        // K198: Glut entspringt am Schaedelknochen (<= 0,15 m), nur der
+        // Funkenflug danach zieht nach oben/weg.
+        const rad = 0.03 + this.rand() * 0.07;
+        const ex = sx + Math.cos(a) * rad + camNx * 0.03;
+        const ez = sz + Math.sin(a) * rad + camNz * 0.03;
+        const ey = sy - 0.10 + this.rand() * 0.20;
         const hot = this.rand();
         // K154: PC-Funken kalt blau-weiss statt gruen-gelb; Tablet unveraendert.
         const pcCold = this.tier.name === "pc";
@@ -824,11 +930,11 @@ export class WispVfxLayer {
         this.slotTailAcc[i] -= 1;
         const lat = (this.rand() - 0.5) * 0.20;
         const back = 0.18 + this.rand() * 0.16;
-        const sx = x - camNx * back - vx * 0.08 - camNz * lat;
-        const sz = z - camNz * back - vz * 0.08 + camNx * lat;
-        const sy = cy + 0.16 + this.rand() * 0.22;
+        const tx = sx - camNx * back - vx * 0.08 - camNz * lat;
+        const tz = sz - camNz * back - vz * 0.08 + camNx * lat;
+        const ty = cy + 0.16 + this.rand() * 0.22;
         this.tail.spawn(
-          sx, sy, sz,
+          tx, ty, tz,
           -vx * 0.30 - camNx * (0.22 + this.rand() * 0.18) - camNz * lat * 0.5,
           0.45 + this.rand() * 0.35,
           -vz * 0.30 - camNz * (0.22 + this.rand() * 0.18) + camNx * lat * 0.5,
@@ -843,8 +949,8 @@ export class WispVfxLayer {
         this.slotAshAcc[i] -= 1;
         const lat = (this.rand() - 0.5) * 0.22;
         const back = 0.16 + this.rand() * 0.14;
-        const ax = x - camNx * back - vx * 0.10 - camNz * lat;
-        const az = z - camNz * back - vz * 0.10 + camNx * lat;
+        const ax = sx - camNx * back - vx * 0.10 - camNz * lat;
+        const az = sz - camNz * back - vz * 0.10 + camNx * lat;
         const ay = cy + 0.15 + this.rand() * 0.24;
         this.tail.spawn(
           ax, ay, az,
@@ -860,21 +966,115 @@ export class WispVfxLayer {
 
       // --- Umgebungslicht (nur naechste Wisps) ---
       if (i === near0 || i === near1) {
-        const li = lightCount < this.lights.length ? lightCount : -1;
+        const li = lightCount < this.tier.lights ? lightCount : -1;
         if (li >= 0) {
-          const l = this.lights[li];
           const level = wispLightLevel(this.time, seed) * appearE * this.lightScale;
-          l.position.set(x, cy - 0.04, z);
-          l.intensity = level;
+          if (level > 0) {
+            vorrat?.melde({
+              id: `wispfx-${i}`,
+              pos: { x: sx, y: sy - 0.04, z: sz },
+              farbe: WISP_FX.lightColor,
+              staerke: level,
+              reichweite: WISP_FX.lightDistance,
+              vorrang: 0.8,
+            });
+          }
           if (level > maxLight) maxLight = level;
-          this.lightInfoCache[li] = { x, y: cy - 0.04, z, intensity: level };
+          this.lightInfoCache[li] = { x: sx, y: sy - 0.04, z: sz, intensity: level };
           lightCount++;
         }
       }
     }
 
-    for (let li = lightCount; li < this.lights.length; li++) {
-      this.lights[li].intensity = 0;
+    // K198: Tod - Flamme flackert kurz auf und erlischt, folgt dem fallenden
+    // Schaedelknochen (sim.dying, nach figure3d.update).
+    const dying = sim.dying;
+    if (dying && dying.count > 0) {
+      const nd = Math.min(dying.count, SLOT_CAP);
+      let bestJ = -1, bestD2 = 64, bestX = 0, bestY = 0, bestZ = 0, bestEnv = 0;
+      for (let j = 0; j < nd; j++) {
+        if (dying.type[j] !== WISP_TYPE_INDEX) continue;
+        const dAge = dying.age[j];
+        const totalS = WISP_FX.deathFlarePeakS + WISP_FX.deathFlareFadeS;
+        if (!(dAge >= 0 && dAge < totalS)) continue;
+        const env = dAge < WISP_FX.deathFlarePeakS
+          ? 0.8 + (WISP_FX.deathFlareGain - 0.8) * (dAge / WISP_FX.deathFlarePeakS)
+          : Math.max(0, WISP_FX.deathFlareGain * Math.pow(1 - (dAge - WISP_FX.deathFlarePeakS) / WISP_FX.deathFlareFadeS, 1.5));
+        if (env <= 0.001) continue;
+        const dx0 = dying.x[j], dz0 = dying.z[j];
+        const dgy = heightNearest(dx0, dz0);
+        const hasD = wispSkullDying(j, this.dyingPose);
+        const px = hasD ? this.dyingPose.x : dx0;
+        const py = hasD ? this.dyingPose.y : dgy + WISP_FX.skullCenterM;
+        const pz = hasD ? this.dyingPose.z : dz0;
+        const fnx = hasD ? this.dyingPose.fx : 0;
+        const fnz = hasD ? this.dyingPose.fz : 1;
+        const dseed = hash01(9000 + j, 1);
+        const sizeK = (0.94 + 0.12 * dseed) * (1.0 + 0.16 * env);
+        for (let s = 0; s < shells; s++) {
+          if (inst >= maxW * shells) break;
+          const o = inst * 3;
+          const eye = s === 0 ? WISP_FX.eyeCoreOffsetM : 0;
+          this.iCenter[o] = px + fnx * eye;
+          this.iCenter[o + 1] = py + WISP_FX.shellLiftM[s];
+          this.iCenter[o + 2] = pz + fnz * eye;
+          this.iScale[o] = WISP_FX.radiusXZ * WISP_FX.shellScale[s] * sizeK;
+          this.iScale[o + 1] = WISP_FX.radiusY * WISP_FX.shellScaleY[s] * sizeK;
+          this.iScale[o + 2] = WISP_FX.radiusXZ * WISP_FX.shellScale[s] * sizeK;
+          this.iVel[o] = 0; this.iVel[o + 1] = 0; this.iVel[o + 2] = 0;
+          this.iSeed[inst] = dseed + s * 3.71;
+          this.iIntensity[inst] = WISP_FX.shellIntensity[s] * env * 0.95;
+          if (this.iIntensity[inst] > maxIntensity) maxIntensity = this.iIntensity[inst];
+          this.iShell[inst] = s;
+          const fg = Math.hypot(this.iCenter[o] - px, this.iCenter[o + 1] - py, this.iCenter[o + 2] - pz);
+          if (fg > maxSkullGap) maxSkullGap = fg;
+          inst++;
+        }
+        if (0.04 > maxSkullGap) maxSkullGap = 0.04;
+        // Glutburst beim Aufflackern.
+        const burst = Math.min(4, Math.floor(dt * 110 * env));
+        for (let b = 0; b < burst; b++) {
+          const a = this.rand() * Math.PI * 2;
+          const rad = 0.04 + this.rand() * 0.08;
+          const hot = this.rand();
+          this.embers.spawn(
+            px + Math.cos(a) * rad, py - 0.08 + this.rand() * 0.16, pz + Math.sin(a) * rad,
+            Math.cos(a) * (0.25 + this.rand() * 0.45), 0.45 + this.rand() * 0.65, Math.sin(a) * (0.25 + this.rand() * 0.45),
+            0.35 + this.rand() * 0.45, 0.055 + this.rand() * 0.04,
+            0.35 + hot * 0.30, 0.62 + hot * 0.38, 0.95 + hot * 0.25,
+            -0.35, 1.9,
+          );
+        }
+        if (groundInst < this.tier.maxWisps) {
+          const go = groundInst * 3;
+          this.gCenter[go] = px; this.gCenter[go + 1] = dgy + 0.035; this.gCenter[go + 2] = pz;
+          this.gRadius[groundInst] = WISP_FX.groundRadiusM * (0.94 + 0.12 * dseed);
+          this.gSeed[groundInst] = dseed;
+          this.gIntensity[groundInst] = WISP_FX.groundIntensity * env;
+          groundInst++;
+        }
+        const dd2 = (dx0 - sim.playerX) * (dx0 - sim.playerX) + (dz0 - sim.playerZ) * (dz0 - sim.playerZ);
+        if (dd2 < bestD2) { bestD2 = dd2; bestJ = j; bestX = px; bestY = py; bestZ = pz; bestEnv = env; }
+      }
+      if (bestJ >= 0 && lightCount < this.tier.lights) {
+        const level = WISP_FX.lightBase * bestEnv * this.lightScale;
+        if (level > 0) {
+          vorrat?.melde({
+            id: `wispfx-tod-${bestJ}`,
+            pos: { x: bestX, y: bestY - 0.04, z: bestZ },
+            farbe: WISP_FX.lightColor,
+            staerke: level,
+            reichweite: WISP_FX.lightDistance,
+            vorrang: 1.2,
+          });
+        }
+        if (level > maxLight) maxLight = level;
+        this.lightInfoCache[lightCount] = { x: bestX, y: bestY - 0.04, z: bestZ, intensity: level };
+        lightCount++;
+      }
+    }
+
+    for (let li = lightCount; li < this.tier.lights; li++) {
       this.lightInfoCache[li] = { x: 0, y: 0, z: 0, intensity: 0 };
     }
 
@@ -907,6 +1107,9 @@ export class WispVfxLayer {
       tail: this.tail.count,
       lights: lightCount,
       maxLight,
+      maxIntensity,
+      lurkWisps,
+      skullGapM: maxSkullGap,
     };
   }
 
@@ -919,10 +1122,5 @@ export class WispVfxLayer {
     this.groundMat.dispose();
     this.embers.dispose();
     this.tail.dispose();
-    for (const l of this.lights) {
-      l.removeFromParent();
-      l.dispose();
-    }
-    this.lights.length = 0;
   }
 }

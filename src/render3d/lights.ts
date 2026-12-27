@@ -62,6 +62,10 @@ import {
 } from "./details";
 import { heightNearest } from "./worldfield";
 import { installBakedCorner, type BakedCorner } from "./bakedCorner";
+import { updateBodenNebelState, setBodenNebelLicht } from "./nebel/bodenNebel";
+import { LichtVorrat, VORRAT_PC, VORRAT_TABLET } from "./licht/vorrat";
+import "./licht/abstand";
+import { LANTERN_SHADOW } from "./licht/schatten";
 
 const MOON_BOUNDS = 28; // Shadow-Kamera ±28 m um den Spieler
 const MOON_DIST = 38; // Abstand des Mond-Frames vom Spieler (Schatten-Swimming-Grenze)
@@ -88,9 +92,20 @@ const MOON_DIR = new THREE.Vector3(-0.8, 0.3, -0.52).normalize();
  *  1 Laterne (warm, 2000 K), 2 Mond (kalt, oben links), 3 Pilze, 4 Gluehwuermchen.
  *  Die Richtung zeigt vom Ziel zum Mond (Weltrichtung der Himmelsscheibe) und
  *  passt zur sichtbaren Mondposition oben links in der Spielkamera. */
-export const CLEAN_MOON_DIR = new THREE.Vector3(0.4268, 0.065, 0.902).normalize();
+// K368: Mond 30 Grad ueber dem Horizont (Plan 28-32 Grad), Azimut unveraendert.
+export const CLEAN_MOON_DIR = new THREE.Vector3(0.370405, 0.5, 0.782815).normalize();
 export const LIGHT_RIG = {
-  lantern: { color: 0xffa050, intensity: 11, distance: 16, decay: 1, height: 1.6, shadowMap: 1024, flickerHz: 6.736, flickerAmp: 0.09 },
+  lantern: {
+    // Grundstand (basis-1800) bleibt die Vorlage: Farbe, Gesamtstaerke,
+    // Reichweite und Hoehe des warmen Scheins unveraendert. Das Licht wird
+    // nur auf Punkt + Schatten-Spot aufgeteilt, damit die Schattenkarte
+    // 35-55 % des Laternenlichts nimmt (weiche, nicht schwarze Schatten).
+    color: 0xffa050, intensity: 11, distance: 16, decay: 1, height: 1.6,
+    shadowMap: 512, shadowRange: 12.0, shadowHeight: 4.0, shadowAngleDeg: 150,
+    shadowStrength: 1.0, spotFactor: 0.91, pointFactor: 0.36,
+    spotPenumbra: 0.35, spotDecay: 1.0,
+    flickerHz: 6.736, flickerAmp: 0.09,
+  },
   moon: { color: 0xaec2de, intensity: 3.6, mapSize: 2048, bounds: 36, shadowRadius: 6 },
   hemi: { sky: 0x3b6a92, ground: 0x1c1714, intensity: 2.2 },
   env: { intensity: 1.08 },
@@ -998,8 +1013,14 @@ export class LightsRig {
   readonly lanternGlow: THREE.Sprite;
   /** K4 Runde 2: Laternen-Silhouette (Körper unter dem Glow). */
   readonly lanternBody: THREE.Sprite;
-  /** Warme Akzent-Lichter an Laternenpfählen (nach dem Lazy-Bind gefüllt). */
-  readonly accents: THREE.PointLight[] = [];
+  /** K335: fester Licht-Vorrat (genau n PointLights, immer sichtbar). */
+  readonly vorrat: LichtVorrat;
+  /** K406-neu: EINE 512er-Schattenkarte von oben statt 6x1024-Punktlicht. */
+  readonly lanternShadow: THREE.SpotLight;
+  readonly lanternShadowTarget: THREE.Object3D;
+  /** Warme Akzent-Quellen an Laternenpfählen (nach dem Lazy-Bind gefüllt). */
+  readonly accents: { id: string; pos: THREE.Vector3; base: number; distance: number }[] = [];
+  private readonly vorratExtern: boolean;
   private readonly moonTarget = new THREE.Object3D();
   private readonly sceneRef: THREE.Scene;
   private bindAttempts = 0;
@@ -1013,9 +1034,7 @@ export class LightsRig {
     uLanternPos: { value: new THREE.Vector3(0, LANTERN_HEIGHT, 0) },
     uLanternParams: { value: new THREE.Vector2(LANTERN_REACTION_GAIN, LANTERN_RADIUS) },
   };
-  /** K3 (glow-punktlicht): ≤ 4 echte Punktlichter an den dem Spieler nächsten
-   *  Glühwürmchen — Streulicht auf Boden/Umgebung, Radius begrenzt. */
-  readonly fireflyLights: THREE.PointLight[] = [];
+  /** K3 (glow-punktlicht): ≤ 4 Glühwürmchen-Quellen (Platz im Vorrat). */
   private readonly fireflyUniforms: FireflyUniforms = {
     uFireflyLights: {
       value: Array.from({ length: FIREFLY_LIGHT_COUNT }, () => new THREE.Vector4(0, 0, 0, 0)),
@@ -1032,8 +1051,7 @@ export class LightsRig {
   fireflyActiveCount = 0;
   /** K3-Beleg: wie viele Materialien mit der Laterne-Reaktion gepatcht sind. */
   lanternReactionCount = 0;
-  /** K1 (pilz-punktlicht): ≤ 3 echte Punktlichter an Leuchtpilz-Clustern. */
-  readonly pilzLights: THREE.PointLight[] = [];
+  /** K1 (pilz-punktlicht): nur noch Shader-Uniforms; Pilze brauchen kein Licht. */
   private readonly pilzUniforms: PilzUniforms = {
     uPilzLights: {
       value: Array.from({ length: PILZ_LIGHT_COUNT }, () => new THREE.Vector4(0, 0, 0, 0)),
@@ -1058,9 +1076,7 @@ export class LightsRig {
   pilzClusterCount = 0;
   pilzReactionCount = 0;
 
-  /** K2 (tuerkis-korridor): ≤ 4 türkis Punktlichter — 2 spieler-nah, 2
-   *  frame-nah am ground-Referenz-Frame (Verteilung s. WISP_LIGHT_* oben). */
-  readonly wispLights: THREE.PointLight[] = [];
+  /** K2 (tuerkis-korridor): ≤ 4 türkis Quellen — 2 spieler-nah, 2 frame-nah. */
   private readonly wispUniforms: WispUniforms = {
     uWispLights: {
       value: Array.from({ length: WISP_LIGHT_COUNT }, () => new THREE.Vector4(0, 0, 0, 0)),
@@ -1086,9 +1102,11 @@ export class LightsRig {
   private bakedCorner: BakedCorner | null = null;
   private bakedCornerStarted = false;
 
-  constructor(scene: THREE.Scene, tablet = false) {
+  constructor(scene: THREE.Scene, tablet = false, vorrat?: LichtVorrat) {
     this.tablet = tablet;
     this.sceneRef = scene;
+    this.vorratExtern = !!vorrat;
+    this.vorrat = vorrat ?? new LichtVorrat(scene, tablet ? VORRAT_TABLET : VORRAT_PC);
     // Umgebungslicht + IBL: kalte Nacht-Basis (B4/A4), Schatten bleiben blau.
     // HemisphereLight bleibt als API/Tint-Objekt erhalten, rendert aber nicht:
     // sie erzeugt auf den VAT-Figuren schwarze Schatten-Kämme. Stattdessen
@@ -1098,8 +1116,17 @@ export class LightsRig {
     scene.add(this.hemi);
     // K79: Tablet ohne PMREM-IBL (zu teuer auf Adreno: alle PBR-Materialien
     // sampelten CubeUV), Aufhellung angehoben statt 3,5x zu hell wie vorher.
-    this.ambient = new THREE.AmbientLight(LIGHT_RIG.hemi.sky, LIGHT_RIG.hemi.intensity * 0.62);
+    this.ambient = new THREE.AmbientLight(LIGHT_RIG.hemi.sky, LIGHT_RIG.hemi.intensity * 1.9);
     scene.add(this.ambient);
+    if (this.tablet) {
+      // K293: Ersatz fuer das fehlende PMREM-IBL des Tablets auf senkrechten
+      // Suedflaechen (Mausoleum-Oberwand lag sonst als glattes Blau im Schatten).
+      const fill = new THREE.DirectionalLight(0xa8c4e0, 4.2);
+      fill.position.set(0, 7, -28);
+      fill.target.position.set(0, 0, 0);
+      scene.add(fill);
+      scene.add(fill.target);
+    }
     if (!this.tablet) {
       scene.environment = makeNightEnvironmentTexture();
       scene.environmentIntensity = LIGHT_RIG.env.intensity;
@@ -1127,58 +1154,45 @@ export class LightsRig {
     scene.add(this.moonTarget);
     this.moon.target = this.moonTarget;
 
-    // Laterne am Spieler: warm ~2000 K, quadratischer Abfall, wirft Schatten (B1/B2).
-    this.lantern = new THREE.PointLight(
-      LIGHT_RIG.lantern.color, LIGHT_RIG.lantern.intensity, LIGHT_RIG.lantern.distance, LIGHT_RIG.lantern.decay,
+    // Laterne am Spieler: Platz 1 im festen Vorrat. K406-neu: kein
+    // 6-Seiten-Punktlicht-Schatten mehr; EINE 512er-Schattenkarte kommt vom
+    // Spot 4 m ueber dem Boden an der Laterne, Blick senkrecht nach unten.
+    this.lantern = this.vorrat.lights[0];
+    this.lantern.color.setHex(LIGHT_RIG.lantern.color);
+    this.lantern.distance = LIGHT_RIG.lantern.distance;
+    this.lantern.decay = LIGHT_RIG.lantern.decay;
+    this.lantern.castShadow = false;
+    this.lanternShadowTarget = new THREE.Object3D();
+    this.lanternShadowTarget.name = "laterne-schatten-ziel";
+    scene.add(this.lanternShadowTarget);
+    this.lanternShadow = new THREE.SpotLight(
+      LIGHT_RIG.lantern.color, 0, LIGHT_RIG.lantern.shadowRange,
+      THREE.MathUtils.degToRad(LIGHT_RIG.lantern.shadowAngleDeg * 0.5),
+      LIGHT_RIG.lantern.spotPenumbra, LIGHT_RIG.lantern.spotDecay,
     );
-    this.lantern.castShadow = true;
-    this.lantern.shadow.mapSize.set(LIGHT_RIG.lantern.shadowMap, LIGHT_RIG.lantern.shadowMap);
-    this.lantern.shadow.camera.near = 0.25;
-    this.lantern.shadow.camera.far = LIGHT_RIG.lantern.distance;
-    this.lantern.shadow.bias = -0.002;
-    this.lantern.shadow.normalBias = 0.03;
-    this.lantern.shadow.autoUpdate = false;
-    this.lantern.shadow.needsUpdate = true;
-    scene.add(this.lantern);
+    this.lanternShadow.name = "laterne-schatten";
+    this.lanternShadow.castShadow = true;
+    this.lanternShadow.shadow.mapSize.set(LIGHT_RIG.lantern.shadowMap, LIGHT_RIG.lantern.shadowMap);
+    this.lanternShadow.shadow.camera.near = 0.1;
+    this.lanternShadow.shadow.camera.far = LIGHT_RIG.lantern.shadowRange + 0.5;
+    this.lanternShadow.shadow.bias = -0.0015;
+    this.lanternShadow.shadow.normalBias = 0.04;
+    this.lanternShadow.shadow.intensity = LIGHT_RIG.lantern.shadowStrength;
+    this.lanternShadow.shadow.radius = tablet ? 2.0 : 2.4;
+    this.lanternShadow.shadow.autoUpdate = false;
+    this.lanternShadow.shadow.needsUpdate = true;
+    // Nur Layer 2 wirft in die Laternenkarte (Gegner, Grabsteine, Mira, Bauten).
+    this.lanternShadow.shadow.camera.layers.set(2);
+    this.lanternShadow.layers.enable(1);
+    this.lanternShadow.target = this.lanternShadowTarget;
+    scene.add(this.lanternShadow);
 
-    // K3 (glow-punktlicht): 4 Punktlichter (Deckel laut Briefing) für die
-    // Glühwürmchen — Positionen/Intensität kommen deterministisch aus
-    // t + Welt-Hash (update), castShadow aus (Budget §10, kein Welt-Licht).
-    for (let i = 0; i < FIREFLY_LIGHT_COUNT; i++) {
-      const l = new THREE.PointLight(FIREFLY_LIGHT_COLOR, 0, FIREFLY_LIGHT_RADIUS, 2);
-      l.castShadow = false;
-      if (this.tablet) l.visible = false;
-      scene.add(l);
-      this.fireflyLights.push(l);
-    }
-
-    // K1 (pilz-punktlicht): ≤ 3 kühltürkise Punktlichter für Leuchtpilz-Cluster —
-    // Positionen kommen deterministisch aus dem Prop-Layer (Bind + Cluster-Bau
-    // im bindAccents/updatePilzLights), kleiner Radius, kein Schatten (§10).
-    for (let i = 0; i < PILZ_LIGHT_COUNT; i++) {
-      const l = new THREE.PointLight(PILZ_LIGHT_COLOR, 0, PILZ_LIGHT_RADIUS, 2);
-      l.castShadow = false;
-      if (this.tablet) l.visible = false;
-      scene.add(l);
-      this.pilzLights.push(l);
-    }
     // K2 (fernglint-basis): Texturen EINMALIG; Sprites/Scheiben werden lazig
     // beim Cluster-Bind angelegt (ensurePilzGlowPool) — Build-Zeit-Allokation,
     // 0 im Frame. K2 (pilzglow-kappe-dampf): Glow = weicher Kern-Falloff,
     // Scheibe = eigene breite Smooth-Rampe (keine Band-/Dither-Kante).
     this.pilzGlowTex = makePilzGlowTexture(PILZ_GLOW_TEX_SIZE);
     this.pilzBaseTex = makePilzBaseTexture();
-
-    // K2 (tuerkis-korridor): 4 türkis Punktlichter an den Irrlichtern —
-    // Positionen/Intensität kommen deterministisch aus t + Welt-Hash (update),
-    // Nacht-Tor über wispNightK (SSOT daynight.ts, Spiegel der WISP-Punkte).
-    for (let i = 0; i < WISP_LIGHT_COUNT; i++) {
-      const l = new THREE.PointLight(WISP_LIGHT_COLOR, 0, WISP_LIGHT_RADIUS, 2);
-      l.castShadow = false;
-      if (this.tablet) l.visible = false;
-      scene.add(l);
-      this.wispLights.push(l);
-    }
 
     // K2/K4: sichtbare Quelle = Laternen-KÖRPER (Silhouette, Pixel-Bänder) +
     // additiver Glow (Pixel-Stufen) an der Lichtposition — die Quelle muss im
@@ -1271,7 +1285,7 @@ export class LightsRig {
   }
 
   /** Folgt dem Spieler (Laterne exakt, Mond-Frame mitverschieben gegen Shadow-Swimming). */
-  update(px: number, pz: number, t: number): void {
+  update(px: number, pz: number, t: number, lanternK = 1): void {
     // K2 (schatten-budget): Schatten-Pass nur im MOON_SHADOW_TAKT-Raster
     // anfordern (rein: moonShadowNeedsUpdate) — amortisiert halbiert das die
     // Schatten-Dreiecke/Calls, max. 1 Frame alte Schatten-Map.
@@ -1284,12 +1298,24 @@ export class LightsRig {
     } else if (moonShadowNeedsUpdate(this.moonShadowFrame)) {
       this.moon.shadow.needsUpdate = true;
     }
-    if (this.moonShadowFrame % 4 === 1) this.lantern.shadow.needsUpdate = true;
+    if (this.moonShadowFrame % 60 === 1) {
+      // Statische Schattenwerfer (Bauten, Baeume, Mauern) zusaetzlich auf
+      // Layer 2 heben, damit die Laternenkarte sie sieht; Layer 0 bleibt fuer
+      // den Mond unveraendert. Spaet geladene Props werden so nachgezogen.
+      this.sceneRef.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || !m.castShadow || (o.name || "").startsWith("fig3d-")) return;
+        m.layers.enable(2);
+      });
+    }
     this.lantern.position.set(px, LIGHT_RIG.lantern.height, pz);
     const flicker = Math.sin(t * LIGHT_RIG.lantern.flickerHz) * LIGHT_RIG.lantern.flickerAmp;
     // K178: auf dem Tablet ist die Laterne das einzige dynamische Licht und
     // war fuer die 50-Grad-Draufsicht zu schwach (Boden/Heldin kaum lesbar).
-    this.lantern.intensity = LIGHT_RIG.lantern.intensity * (1 + flicker) * (this.tablet ? 1.35 : 1);
+    const lk = Math.max(0, Math.min(1, lanternK));
+    const gesamt = LIGHT_RIG.lantern.intensity * (1 + flicker) * (this.tablet ? 1.35 : 1) * lk;
+    this.lantern.intensity = gesamt * LIGHT_RIG.lantern.pointFactor;
+    this.lanternShadow.intensity = gesamt * LIGHT_RIG.lantern.spotFactor;
     if (this.tablet && !this.bakedCornerStarted) {
       const bc = installBakedCorner(this.sceneRef, [CLEAN_MOON_DIR.x, CLEAN_MOON_DIR.y, CLEAN_MOON_DIR.z]);
       if (bc) { this.bakedCorner = bc; this.bakedCornerStarted = true; }
@@ -1308,6 +1334,25 @@ export class LightsRig {
       this.moon.position
         .set(px, 0, pz)
         .addScaledVector(CLEAN_MOON_DIR, MOON_DIST);
+    }
+
+    // K349: Nebelzustand (Zeit, Miras Spur, Laterne) fuer den Post-Nebel.
+    updateBodenNebelState(px, pz, t, {
+      x: this.lantern.position.x,
+      y: this.lantern.position.y,
+      z: this.lantern.position.z,
+      intensity: this.lantern.intensity,
+    });
+    // K361: Licht-Slots 1-3 aus dem K335-Vorrat (ohne Mira-Laterne/Held-Licht,
+    // das sitzt schon in Slot 0). Stand des letzten Bildes, weich mit fade.
+    let nebelSlot = 1;
+    for (const platz of this.vorrat.stand()) {
+      if (nebelSlot > 3) break;
+      if (platz.platz === 0 || !platz.quelle || platz.quelle === "held" || platz.intensity <= 0) continue;
+      const l = this.vorrat.lights[platz.platz];
+      if (!l) continue;
+      setBodenNebelLicht(nebelSlot, l.position.x, l.position.y, l.position.z, Math.min(1.2, platz.intensity / 11), [l.color.r, l.color.g, l.color.b]);
+      nebelSlot++;
     }
 
     // K2 (nebel-senken): Nebelband an die Terrainhöhe unter dem Spieler
@@ -1340,14 +1385,58 @@ export class LightsRig {
     // K3: gepatchte Materialien (Boden-Detail) reagieren auf die Laterne —
     // Position + Flacker-Gain in die geteilten Uniforms (Referenz-geteilt).
     this.lanternUniforms.uLanternPos.value.copy(this.lantern.position);
-    this.lanternUniforms.uLanternParams.value.x = LANTERN_REACTION_GAIN * (1 + flicker);
+    this.lanternUniforms.uLanternParams.value.x = LANTERN_REACTION_GAIN * (1 + flicker) * lk;
 
+
+    // K335: Laterne fest auf Platz 1 melden.
+    this.vorrat.melde({
+      id: "laterne",
+      pos: this.lantern.position,
+      farbe: LIGHT_RIG.lantern.color,
+      staerke: this.lantern.intensity,
+      reichweite: this.lantern.distance,
+      vorrang: 1e6,
+      decay: LIGHT_RIG.lantern.decay,
+    });
 
     // Akzent-Lichter flackern mit Phase (kein Synchron-Flirren), Basis ACCENT_INTENSITY
     for (let i = 0; i < this.accents.length; i++) {
       const a = this.accents[i];
-      a.intensity = LIGHT_RIG.accent.intensity + Math.sin(t * 6.3 + i * 2.1) * 1.2 + Math.sin(t * 11.7 + i) * 0.4;
+      const staerke = LIGHT_RIG.accent.intensity + Math.sin(t * 6.3 + i * 2.1) * 1.2 + Math.sin(t * 11.7 + i) * 0.4;
+      this.vorrat.melde({
+        id: a.id,
+        pos: a.pos,
+        farbe: LIGHT_RIG.accent.color,
+        staerke,
+        reichweite: a.distance,
+        vorrang: 0.9,
+      });
     }
+
+    // Eigenstaendige Szenen (Buehne/Proben) treiben den Vorrat selbst; die
+    // App ruft vorrat.update(dt, camera) am Ende des Bildes auf.
+    if (!this.vorratExtern) this.vorrat.update(1 / 30, null);
+  }
+
+  /**
+   * K406-neu: Schattenkamera 4 m ueber dem Boden an der Laterne, Blick nach
+   * unten; Matrix und Tiefenkarte fuer den Tablet-Boden mitziehen.
+   */
+  syncLanternShadow(_t: number, _groundY: number, _dt: number, _tablet = false): void {
+    const s = this.lanternShadow;
+    const p = this.lantern.position;
+    const gy = heightNearest(p.x, p.z);
+    const sh = LIGHT_RIG.lantern.shadowHeight;
+    s.position.set(p.x, gy + sh, p.z);
+    this.lanternShadowTarget.position.set(p.x, gy, p.z);
+    this.lanternShadowTarget.updateMatrixWorld();
+    s.updateMatrixWorld();
+    s.shadow.updateMatrices(s);
+    s.shadow.needsUpdate = true;
+    const map = s.shadow.map?.depthTexture ?? null;
+    LANTERN_SHADOW.uLanternShadowMap.value = map;
+    LANTERN_SHADOW.uLanternShadowMatrix.value.copy(s.shadow.matrix);
+    LANTERN_SHADOW.uLanternShadowOn.value = map ? 1 : 0;
   }
 
   /**
@@ -1372,7 +1461,6 @@ export class LightsRig {
     this.fireflyActiveCount = n;
     const uniforms = this.fireflyUniforms.uFireflyLights.value;
     for (let i = 0; i < FIREFLY_LIGHT_COUNT; i++) {
-      const light = this.fireflyLights[i];
       const u = uniforms[i];
       if (i < n) {
         const bi = this.fireflySelectBuf[i];
@@ -1382,11 +1470,18 @@ export class LightsRig {
         const x = base.x + drift[0];
         const y = this.fireflyBaseYs[bi] + drift[1];
         const z = base.y + drift[2];
-        light.position.set(x, y, z);
-        light.intensity = LIGHT_RIG.firefly.intensity * glow;
+        if (!this.tablet) {
+          this.vorrat.melde({
+            id: `glueh-${bi}`,
+            pos: { x, y, z },
+            farbe: FIREFLY_LIGHT_COLOR,
+            staerke: LIGHT_RIG.firefly.intensity * glow,
+            reichweite: FIREFLY_LIGHT_RADIUS,
+            vorrang: 0.55,
+          });
+        }
         u.set(x, y, z, glow);
       } else {
-        light.intensity = 0; // kein Welt-Licht: außerhalb der Auswahl aus
         u.set(0, 0, 0, 0);
       }
     }
@@ -1505,7 +1600,6 @@ export class LightsRig {
     if (clusters === null || clusters.length === 0) {
       this.pilzActiveCount = 0;
       for (let i = 0; i < PILZ_LIGHT_COUNT; i++) {
-        this.pilzLights[i].intensity = 0;
         this.pilzUniforms.uPilzLights.value[i].set(0, 0, 0, 0);
       }
       return;
@@ -1518,7 +1612,6 @@ export class LightsRig {
     this.pilzActiveCount = n;
     const uniforms = this.pilzUniforms.uPilzLights.value;
     for (let i = 0; i < PILZ_LIGHT_COUNT; i++) {
-      const light = this.pilzLights[i];
       const u = uniforms[i];
       if (i < n) {
         const c = clusters[this.pilzSelectBuf[i]];
@@ -1527,11 +1620,10 @@ export class LightsRig {
         const ph = detailSwayPhase(Math.round(c.x * 8), Math.round(c.z * 8));
         const pulse = 0.82 + 0.18 * Math.sin(t * 1.7 + ph * 6.283);
         const inten = pulse;
-        light.position.set(c.x, c.y + PILZ_LIGHT_HEIGHT, c.z);
-        light.intensity = LIGHT_RIG.mushroom.intensity * inten;
+        // K335: Pilze sind reine Bodenflecken; die leuchtende Scheibe traegt
+        // die Wirkung, kein eigenes PointLight.
         u.set(c.x, c.y + PILZ_LIGHT_HEIGHT, c.z, inten);
       } else {
-        light.intensity = 0; // außerhalb der Auswahl aus
         u.set(0, 0, 0, 0);
       }
     }
@@ -1595,14 +1687,24 @@ export class LightsRig {
         const x = base.x + drift[0];
         const y = this.wispBaseYs[bi] + drift[1];
         const z = base.y + drift[2];
-        this.wispLights[li].position.set(x, y, z);
-        this.wispLights[li].intensity = LIGHT_RIG.wisp.intensity * glow;
+        if (!this.tablet) {
+          const staerke = LIGHT_RIG.wisp.intensity * glow;
+          if (staerke > 0) {
+            this.vorrat.melde({
+              id: `wisp-${bi}`,
+              pos: { x, y, z },
+              farbe: WISP_LIGHT_COLOR,
+              staerke,
+              reichweite: WISP_LIGHT_RADIUS,
+              vorrang: 0.7,
+            });
+          }
+        }
         uniforms[li].set(x, y, z, glow);
         li++;
       }
     }
     for (; li < WISP_LIGHT_COUNT; li++) {
-      this.wispLights[li].intensity = 0; // außerhalb der Auswahl aus
       uniforms[li].set(0, 0, 0, 0);
     }
     // Beleg: aktiv = Intensität > 0 (Nacht-Tor ⇒ alle aus ⇒ 0 aktiv).
@@ -1688,11 +1790,12 @@ export class LightsRig {
         for (let i = 0; i < mesh.count && this.accents.length < MAX_ACCENTS; i++) {
           mesh.getMatrixAt(i, this.matrix);
           this.matrix.decompose(this.pos, this.quat, this.scale);
-          const light = new THREE.PointLight(LIGHT_RIG.accent.color, LIGHT_RIG.accent.intensity, LIGHT_RIG.accent.distance, LIGHT_RIG.accent.decay);
-          light.position.set(this.pos.x, this.pos.y + 2.3, this.pos.z);
-          light.castShadow = false;
-          this.sceneRef.add(light);
-          this.accents.push(light);
+          this.accents.push({
+            id: `akzent-${this.accents.length}`,
+            pos: new THREE.Vector3(this.pos.x, this.pos.y + 2.3, this.pos.z),
+            base: LIGHT_RIG.accent.intensity,
+            distance: LIGHT_RIG.accent.distance,
+          });
         }
       }
     }

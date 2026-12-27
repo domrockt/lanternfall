@@ -105,15 +105,16 @@ export function mushroomInstances(tablet = false): { gross: Shroom[]; klein: Shr
   const grossList: Shroom[] = [];
   const kleinList: Shroom[] = [];
   for (const c of clusters) {
-    const n = (tablet ? 1 : 2) + Math.floor(hash2(Math.round(c.x * 3), Math.round(c.z * 3), 97) * (tablet ? 2 : 3));
+    // K387: 3 bis 7 Huete je Gruppe (Tablet 3-5), verschiedene Groessen.
+    const n = 3 + Math.floor(hash2(Math.round(c.x * 3), Math.round(c.z * 3), 97) * (tablet ? 3 : 5));
     for (let k = 0; k < n; k++) {
       const a = hash2(Math.round(c.x * 5) + k, Math.round(c.z * 5), 131) * Math.PI * 2;
-      const off = 0.16 + 0.34 * hash2(k, Math.round(c.x + c.z), 17);
+      const off = 0.18 + 0.44 * hash2(k, Math.round(c.x + c.z), 17);
       const mx = c.x + Math.cos(a) * off;
       const mz = c.z + Math.sin(a) * off;
       const r1 = hash2(Math.round(mx * 7), Math.round(mz * 7), 19);
       const gross = !tablet && r1 < 0.42;
-      const s = (gross ? 0.34 + r1 * 0.42 : 0.50 + r1 * 0.38) * (tablet ? 0.55 : 1.0);
+      const s = (gross ? 0.30 + r1 * 0.22 : 0.26 + r1 * 0.18) * (tablet ? 0.72 : 1.0);
       const item: Shroom = {
         x: mx, z: mz, y: heightNearest(mx, mz),
         yaw: hash2(k, Math.round(mx * 3 + mz), 41) * Math.PI * 2,
@@ -163,8 +164,9 @@ export class MushroomField {
     points.name = "mushroom-glows";
     points.frustumCulled = false;
     points.renderOrder = 3;
-    this.glowPoints = points;
-    this.group.add(points);
+    // K300: kein Leuchtfleck am Boden (Glow-Punkte nicht einhaengen).
+    this.glowPoints = null;
+    void points;
     scene.add(this.group);
     if (typeof document === "undefined") {
       this.ready = Promise.resolve();
@@ -194,13 +196,16 @@ export class MushroomField {
       const prep = (src: { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial } | null, name: string) => {
         if (!src) return null;
         const mat = src.mat;
-        // Baked-Farbe als Emissive-Karte: Kappe leuchtet tuerkis, Stiel kaum.
-        mat.emissive = new THREE.Color(0x2fb3a4);
-        mat.emissiveMap = mat.map ?? null;
-        mat.emissiveIntensity = tablet ? 0.5 : 1.25;
-        mat.color.setRGB(0.82, 0.92, 0.88);
-        mat.roughness = Math.max(0.45, mat.roughness ?? 0.7);
-        mat.envMapIntensity = 0.45;
+        // K387: dunkelbraun/moosige, feuchte Huete (feuchte Oberflaeche =
+        // niedrigere Rauheit); Leuchten nur gedeckt blaugruen, kein tuerkiser
+        // Emissive-Map-Fleck auf der Kappe.
+        mat.emissive = new THREE.Color(0x1f4a43);
+        mat.emissiveMap = null;
+        mat.emissiveIntensity = 0.18;
+        mat.color.setRGB(0.42, 0.36, 0.24);
+        mat.roughness = 0.52;
+        mat.metalness = 0;
+        mat.envMapIntensity = 0.25;
         mat.side = THREE.DoubleSide;
         const mesh = new THREE.InstancedMesh(src.geo, mat, MAX_MUSHROOMS);
         mesh.name = name;

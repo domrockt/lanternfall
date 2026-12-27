@@ -333,8 +333,10 @@ varying float vAlpha;
 void main() {
   if (vAlpha <= 0.0) discard;
   vec4 c = texture2D(uTex, vUv);
-  if (c.a < 0.5) discard;          // Alpha-Test (binäres PNG-Alpha)
-  gl_FragColor = vec4(c.rgb * uGain, vAlpha);
+  // Weiche Kante ueber fwidth statt harter Stanzung (Deckung skaliert vAlpha).
+  float fxCov = smoothstep(0.5, 0.5 + max(fwidth(c.a), 1e-4), c.a);
+  if (fxCov <= 0.0) discard;
+  gl_FragColor = vec4(c.rgb * uGain, vAlpha * fxCov);
 }
 `;
 

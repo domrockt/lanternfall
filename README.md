@@ -51,6 +51,9 @@ npm test
 npm run preview
 ```
 
+Damit der Ordner klein bleibt, enthält er je Gegnerart nur eine Körperform. Die weiteren Varianten stecken in
+den fertigen Fassungen für Windows und Android.
+
 `npm run dev` startet den Entwicklungsserver, `npm run build` baut die Seite
 nach `dist/` (Startseite ist v3), `npm run preview` liefert den Build lokal aus
 und `npm test` führt die Tests aus.

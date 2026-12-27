@@ -79,6 +79,17 @@ import {
 import { FX_LIGHT_V2 } from "./fxLights";
 import { propModelCandidates, propModelEntry, propModelYaw } from "./propTable";
 import { createMoonRim, createMoonRimSil, type MoonRimLayer, type MoonRimSilLayer } from "./eliteRim";
+import { toTabletLambert } from "./tabletMaterial";
+
+/** K359: Tablet-Props als Lambert (Karte/Normalen/Emissive/Farbe bleiben),
+ *  ?proppbr=1 erzwingt PBR fuer den Geraete-A/B. */
+function tabletPropMaterial(mat: THREE.MeshStandardMaterial, tablet: boolean): THREE.Material {
+  if (!tablet) return mat;
+  if (typeof location !== "undefined" && new URLSearchParams(location.search).get("proppbr") === "1") return mat;
+  const lam = toTabletLambert(mat);
+  lam.userData = mat.userData;
+  return lam;
+}
 
 /** Worldgen-Rezepte mit Einzel-GLB → Rezeptname + gemessene Dreiecke (K1). */
 export interface PropGlbBinding {
@@ -1398,10 +1409,21 @@ export class PropFieldGltf {
       side: THREE.DoubleSide,
     });
     mat.envMapIntensity = 0.8;
-    if (recipe.includes("leuchtpilz")) mat.userData.lfPilz = true;
+    if (recipe.includes("leuchtpilz")) {
+      // K387: dunkelbraun/moosige feuchte Huete, gedecktes Blaugruen statt
+      // tuerkiser Leuchtkappe/Scheibe.
+      mat.color.setRGB(0.42, 0.36, 0.24);
+      mat.emissive = new THREE.Color(0x1f4a43);
+      mat.emissiveMap = null;
+      mat.emissiveIntensity = 0.18;
+      mat.roughness = 0.52;
+      mat.metalness = 0;
+      mat.userData.lfPilz = true;
+    }
     mat.userData.lfKeep = true;
-    this.pbrMatCache.set(recipe, mat);
-    return mat;
+    const out = tabletPropMaterial(mat, this.tablet) as unknown as THREE.MeshStandardMaterial;
+    this.pbrMatCache.set(recipe, out);
+    return out;
   }
   /**
    * Mond-Rim-Ebene (Lane m11-render3d-mond-rim-bind K1/K7): wird im Build nach
@@ -1551,13 +1573,13 @@ export class PropFieldGltf {
       }
       // v3 M1: Zaun-Fallback nicht mehr schwarz (nightTint + Ambient 0,45
       // drueckten ihn auf #050505) — wetterbraunes Holz bleibt lesbar.
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = tabletPropMaterial(new THREE.MeshStandardMaterial({
         color: typeId === "ruin_fence" ? new THREE.Color().setRGB(0.16, 0.14, 0.11) : new THREE.Color(fb.color),
         roughness: 0.85,
         metalness: 0.0,
         emissive: fb.emissive ?? 0x000000,
         emissiveIntensity: fb.emissive ? 0.45 : 1,
-      });
+      }), this.tablet);
       const mesh = new THREE.InstancedMesh(fb.geo, mat, keptFb.length);
       mesh.castShadow = !this.tablet;
       if (typeId === "ruin_fence") mesh.visible = false;
@@ -1626,13 +1648,13 @@ export class PropFieldGltf {
         // Fehlgeschlagene Ladung → Low-Poly-Ersatz an denselben Positionen.
         const fb = fallbackPropFor(typeId);
         if (fb && list.length > 0) {
-          const mat = new THREE.MeshStandardMaterial({
+          const mat = tabletPropMaterial(new THREE.MeshStandardMaterial({
             color: new THREE.Color(fb.color),
             roughness: 0.85,
             metalness: 0.0,
             emissive: fb.emissive ?? 0x000000,
             emissiveIntensity: fb.emissive ? 0.45 : 1,
-          });
+          }), this.tablet);
           const mesh = new THREE.InstancedMesh(fb.geo, mat, list.length);
           mesh.castShadow = true;
           mesh.receiveShadow = true;

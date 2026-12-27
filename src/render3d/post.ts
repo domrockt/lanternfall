@@ -10,6 +10,17 @@
 import * as THREE from "three";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
+import {
+  KNACKIG_CLAMP_HI, KNACKIG_CLAMP_LO, KNACKIG_GRAIN, KNACKIG_PC_SHARPEN,
+} from "./knackig";
+import {
+  BODEN_NEBEL_GLSL,
+  BODEN_NEBEL_MIX_GLSL,
+  makeBodenNebelUniforms,
+  syncBodenNebelUniforms,
+  type BodenNebelUniforms,
+} from "./nebel/bodenNebel";
+import { k543FogAlt, k543SchattenAlt } from "./shaderAlt";
 
 export const CLEAN_TONE_MAPPING = THREE.ACESFilmicToneMapping;
 export const CLEAN_EXPOSURE = 0.96;
@@ -21,7 +32,7 @@ const DOF_STRENGTH = 0.62;
 const DOF_SHARP_UV = 0.35;
 const DOF_FULL_UV = 0.5;
 const VIGNETTE_STRENGTH = 0.52;
-const GRAIN_AMPLITUDE = 0.004;
+const GRAIN_AMPLITUDE = KNACKIG_GRAIN;
 
 /** Kompatibilitaets-Hook fuer bestehende Probes (nur Messwerte). */
 export const postTimeHook: Record<string, unknown> = {
@@ -51,6 +62,24 @@ void main() {
 }
 `;
 
+const NEBEL_FRAG = /* glsl */ `
+uniform sampler2D tScene;
+varying vec2 vUv;
+${BODEN_NEBEL_GLSL}
+void main() {
+  vec3 color = texture2D(tScene, vUv).rgb;
+  gl_FragColor = bodenNebelBerechnen(color, vUv);
+}
+`;
+
+const DUST_DEPTH_FRAG = /* glsl */ `
+uniform sampler2D tDepth;
+varying vec2 vUv;
+void main() {
+  gl_FragColor = vec4(texture2D(tDepth, vUv).x, 0.0, 0.0, 1.0);
+}
+`;
+
 const BLUR_FRAG = /* glsl */ `
 uniform sampler2D tSrc;
 uniform vec2 uDir;
@@ -65,6 +94,35 @@ void main() {
 }
 `;
 
+// K543: Tiefe (tSceneDepth) und Schattentiefe (tShadow.g) duerfen nicht in
+// mediump (16 Bit, ~10 Mantissenbits) gelesen/verrechnet werden: bei 20 m
+// linearisiert ein 0,001-Schritt der Tiefe zu ~0,2 m und zerlegt die
+// Schattenkante in waagerechte Balken. highp + NearestFilter (Ziel-RT) haelt
+// die Zeilen stabil.
+const schattenMixGlsl = (hoch: boolean): string => {
+  const q = hoch ? "highp " : "";
+  return /* glsl */ `
+uniform ${q}sampler2D tShadow;
+uniform ${q}sampler2D tSceneDepth;
+uniform float uShadowOn;
+uniform vec3 uShadowColor;
+uniform ${q}vec2 uShadowNearFar;
+vec3 lfSchatten(vec3 scene, vec2 uv) {
+  if (uShadowOn < 0.5) return scene;
+  ${q}vec4 m = texture2D(tShadow, uv);
+  ${q}float d = texture2D(tSceneDepth, uv).x;
+  ${q}float near = uShadowNearFar.x;
+  ${q}float far = uShadowNearFar.y;
+  ${q}float lin = (2.0 * near * far) / (far + near - (d * 2.0 - 1.0) * (far - near));
+  if (m.r > 0.002 && lin + 0.06 >= m.g) {
+    scene = mix(scene, uShadowColor, clamp(m.r, 0.0, 1.0));
+  }
+  return scene;
+}
+`;
+};
+const SCHATTEN_MIX_GLSL = schattenMixGlsl(true);
+
 const COMPOSITE_FRAG = /* glsl */ `
 uniform sampler2D tScene;
 uniform sampler2D tBloom;
@@ -74,6 +132,7 @@ uniform sampler2D tFog;
 uniform float uAoStrength;
 uniform float uFogStrength;
 uniform vec2 uTexel;
+${SCHATTEN_MIX_GLSL}
 uniform float uBloom;
 uniform float uDof;
 uniform float uFocus;
@@ -82,6 +141,7 @@ uniform float uGrain;
 uniform float uTime;
 uniform float uExposure;
 varying vec2 vUv;
+${BODEN_NEBEL_MIX_GLSL}
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -89,8 +149,23 @@ float hash12(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 
+// PC-Endpass: gleiche Schaerfung wie Tablet, aber 0,30 statt 0,55 (K353).
+vec3 pcSharp(vec2 uv) {
+  vec3 e = texture2D(tScene, uv).rgb;
+  vec2 q = uTexel * 0.75;
+  vec3 n = texture2D(tScene, uv + vec2(q.x, q.y)).rgb;
+  vec3 m = texture2D(tScene, uv - vec2(q.x, q.y)).rgb;
+  vec3 o = texture2D(tScene, uv + vec2(q.x, -q.y)).rgb;
+  vec3 u = texture2D(tScene, uv + vec2(-q.x, q.y)).rgb;
+  vec3 lo = min(e, min(min(n, m), min(o, u)));
+  vec3 hi = max(e, max(max(n, m), max(o, u)));
+  vec3 mi = (n + m + o + u) * 0.25;
+  return clamp(e + (e - mi) * ${KNACKIG_PC_SHARPEN.toFixed(2)}, lo * ${KNACKIG_CLAMP_LO.toFixed(2)}, hi * ${KNACKIG_CLAMP_HI.toFixed(2)});
+}
+
 void main() {
-  vec3 scene = texture2D(tScene, vUv).rgb;
+  vec3 scene = pcSharp(vUv);
+  scene = lfSchatten(scene, vUv);
   if (uAoStrength > 0.0) {
     float ao = texture2D(tAO, vUv).r;
     scene *= mix(1.0, ao, uAoStrength);
@@ -118,9 +193,9 @@ void main() {
   float edgeFog = smoothstep(0.42, 0.98, length((vUv - vec2(0.5, 0.46)) * vec2(1.05, 1.0)));
   color = mix(color, color * 0.86 + vec3(0.07, 0.10, 0.14), edgeFog * 0.16);
 
-  // Sehr milde Koernung gegen Banding in dunklen Verlaeufen
+  // Sehr milde Koernung gegen Banding in dunklen Verlaeufen (nativ, halbiert)
   float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  float g = (hash12(vUv * vec2(1280.0, 720.0) + fract(uTime * 0.731) * 61.7) - 0.5) * uGrain;
+  float g = (hash12(vUv / uTexel + fract(uTime * 0.731) * 61.7) - 0.5) * uGrain;
   color += g * (1.0 - clamp(luma, 0.0, 1.0));
 
   color = max(color, vec3(0.0));
@@ -136,6 +211,9 @@ void main() {
   float darkK = 1.0 - smoothstep(0.008, 0.18, satL);
   color += vec3(0.008, 0.0085, 0.0095) * darkK;
   color *= uExposure;
+  // K349 R3: Nebel NACH dem Schatten-Lift einmischen, sonst frisst der
+  // K102-Lift (0,008 linear) die dunklen Schwaden in dunklen Bildteilen auf.
+  color = bodenNebelEinmischen(color, vUv);
   gl_FragColor = vec4(color, 1.0);
 }
 `;
@@ -177,7 +255,7 @@ void main() {
 }
 `;
 
-const TABLET_COMPOSITE_FRAG = /* glsl */ `
+const tabletCompositeFrag = (schattenAlt: boolean): string => /* glsl */ `
 precision mediump float;
 uniform sampler2D tScene;
 uniform sampler2D tBloom;
@@ -187,82 +265,13 @@ uniform float uGrain;
 uniform highp float uTime;
 uniform float uToneExposure;
 uniform highp vec4 uViewportInfo; // xy=1/Szenengroesse, zw=Szenengroesse
-uniform float uUpscale; // 1 = SGSR1 (BSD-3-Clause Qualcomm), 0 = bilinear
-uniform float uEdgeThreshold;
-uniform float uEdgeSharpness;
-uniform float uDeltaClamp;
+uniform vec2 uOutputSize; // native Leinwandgroesse (Grain)
 varying vec2 vUv;
+${BODEN_NEBEL_MIX_GLSL}
+${schattenMixGlsl(!schattenAlt)}
 
-// SGSR1 (Snapdragon Game Super Resolution v1, mobile shader)
-// Copyright (c) 2025 Qualcomm Innovation Center, Inc. SPDX-License-Identifier: BSD-3-Clause
-float sgsrLanczos2(float x) {
-  float wA = x - 4.0;
-  float wB = x * wA - wA;
-  wA *= wA;
-  return wB * wA;
-}
-vec2 sgsrWeightY(float dx, float dy, float c, float st) {
-  float x = ((dx * dx) + (dy * dy)) * 0.55 + clamp(abs(c) * st, 0.0, 1.0);
-  float w = sgsrLanczos2(x);
-  return vec2(w, w * c);
-}
-float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-vec4 gatherL(vec2 coord) {
-  vec2 t = uViewportInfo.xy * 0.5;
-  return vec4(
-    luma(textureLod(tScene, coord + vec2(-t.x, -t.y), 0.0).rgb),
-    luma(textureLod(tScene, coord + vec2( t.x, -t.y), 0.0).rgb),
-    luma(textureLod(tScene, coord + vec2(-t.x,  t.y), 0.0).rgb),
-    luma(textureLod(tScene, coord + vec2( t.x,  t.y), 0.0).rgb)
-  );
-}
-vec3 sgsrScene(vec2 uv) {
-  vec3 base = textureLod(tScene, uv, 0.0).rgb;
-  float baseL = luma(base);
-  vec4 color = vec4(base, baseL);
-  vec2 imgCoord = uv * uViewportInfo.zw + vec2(-0.5, 0.5);
-  vec2 imgCoordPixel = floor(imgCoord);
-  vec2 coord = imgCoordPixel * uViewportInfo.xy;
-  vec2 pl = imgCoord - imgCoordPixel;
-  vec4 left = gatherL(coord);
-  float edgeVote = abs(left.z - left.y) + abs(baseL - left.y) + abs(baseL - left.z);
-  if (edgeVote > uEdgeThreshold) {
-    coord.x += uViewportInfo.x;
-    vec4 right = gatherL(coord + vec2(uViewportInfo.x, 0.0));
-    vec4 upDown;
-    upDown.xy = gatherL(coord + vec2(0.0, -uViewportInfo.y)).wz;
-    upDown.zw = gatherL(coord + vec2(0.0, uViewportInfo.y)).yx;
-    float mean = (left.y + left.z + right.x + right.w) * 0.25;
-    left -= vec4(mean);
-    right -= vec4(mean);
-    upDown -= vec4(mean);
-    color.w = baseL - mean;
-    float sum = abs(left.x) + abs(left.y) + abs(left.z) + abs(left.w)
-      + abs(right.x) + abs(right.y) + abs(right.z) + abs(right.w)
-      + abs(upDown.x) + abs(upDown.y) + abs(upDown.z) + abs(upDown.w);
-    float st = 2.181818 / max(sum, 1e-5);
-    vec2 aWY = sgsrWeightY(pl.x, pl.y + 1.0, upDown.x, st);
-    aWY += sgsrWeightY(pl.x - 1.0, pl.y + 1.0, upDown.y, st);
-    aWY += sgsrWeightY(pl.x - 1.0, pl.y - 2.0, upDown.z, st);
-    aWY += sgsrWeightY(pl.x, pl.y - 2.0, upDown.w, st);
-    aWY += sgsrWeightY(pl.x + 1.0, pl.y - 1.0, left.x, st);
-    aWY += sgsrWeightY(pl.x, pl.y - 1.0, left.y, st);
-    aWY += sgsrWeightY(pl.x, pl.y, left.z, st);
-    aWY += sgsrWeightY(pl.x + 1.0, pl.y, left.w, st);
-    aWY += sgsrWeightY(pl.x - 1.0, pl.y - 1.0, right.x, st);
-    aWY += sgsrWeightY(pl.x - 2.0, pl.y - 1.0, right.y, st);
-    aWY += sgsrWeightY(pl.x - 2.0, pl.y, right.z, st);
-    aWY += sgsrWeightY(pl.x - 1.0, pl.y, right.w, st);
-    float finalY = aWY.y / max(aWY.x, 1e-5);
-    float maxY = max(max(left.y, left.z), max(right.x, right.w));
-    float minY = min(min(left.y, left.z), min(right.x, right.w));
-    finalY = clamp(uEdgeSharpness * finalY, minY, maxY);
-    float deltaY = clamp(finalY - color.w, -uDeltaClamp, uDeltaClamp);
-    color.rgb = max(color.rgb + deltaY, vec3(0.0));
-  }
-  return color.rgb;
-}
-
+// K359: Tablet-Composite liest die Szene bilinear (1 Tap); Nachschaerfung
+// am Reden-Geraet abgeschaltet (Flimmern 6,86 vs 6,69 + ~1,3 ms, s. Bericht).
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
@@ -291,7 +300,8 @@ vec3 toSRGB(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
 void main() {
-  vec3 color = uUpscale > 0.5 ? sgsrScene(vUv) : texture2D(tScene, vUv).rgb;
+  vec3 color = texture2D(tScene, vUv).rgb;
+  color = lfSchatten(color, vUv);
   vec3 bloom = texture2D(tBloom, vUv).rgb * uBloom;
   color += bloom;
   float vig = 1.0 - uVignette * smoothstep(0.34, 0.8, distance(vUv, vec2(0.5)));
@@ -302,7 +312,7 @@ void main() {
   float edgeFog = smoothstep(0.42, 0.98, length((vUv - vec2(0.5, 0.46)) * vec2(1.05, 1.0)));
   color = mix(color, color * 0.86 + vec3(0.07, 0.10, 0.14), edgeFog * 0.16);
   float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  float g = (hash12(vUv * vec2(1280.0, 720.0) + fract(uTime * 0.731) * 61.7) - 0.5) * uGrain;
+  float g = (hash12(vUv * uOutputSize + fract(uTime * 0.731) * 61.7) - 0.5) * uGrain;
   color += g * (1.0 - clamp(luma, 0.0, 1.0));
   color = max(color, vec3(0.0));
   float sl = dot(color, vec3(0.2126, 0.7152, 0.0722));
@@ -312,6 +322,7 @@ void main() {
   color *= mix(vec3(1.0), vec3(1.12, 1.0, 0.86), hiK);
   float satL = dot(color, vec3(0.2126, 0.7152, 0.0722));
   color = mix(vec3(satL), color, 1.08);
+  color = bodenNebelEinmischen(color, vUv);
   color = toSRGB(acesFilmic(color));
   gl_FragColor = vec4(color, 1.0);
 }
@@ -373,8 +384,18 @@ export class PostPipeline {
   private dofEnabled: boolean;
   private width: number;
   private height: number;
+  private outputWidth: number;
+  private outputHeight: number;
   private time = 0;
   private ultraHooks: UltraPostHooks | null = null;
+  private readonly nebelUniforms: BodenNebelUniforms;
+  private nebelRT!: THREE.WebGLRenderTarget;
+  private nebelQuad!: FullscreenQuad;
+  private schattenRT!: THREE.WebGLRenderTarget;
+  private dustDepthRT!: THREE.WebGLRenderTarget;
+  private dustCopyQuad!: FullscreenQuad;
+  private nebelScene: THREE.Scene | null = null;
+  private nebelSceneAktiv = false;
   private readonly whiteTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   private readonly blackTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 
@@ -385,6 +406,8 @@ export class PostPipeline {
     this.tablet = tablet;
     this.width = width;
     this.height = height;
+    this.outputWidth = width;
+    this.outputHeight = height;
     this.samples = Math.max(1, Math.min(8, Math.floor(samples)));
     this.dofEnabled = true;
     renderer.toneMapping = CLEAN_TONE_MAPPING;
@@ -392,6 +415,28 @@ export class PostPipeline {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.sceneRT = this.makeSceneRT(width, height);
+    this.nebelUniforms = makeBodenNebelUniforms();
+    this.nebelRT = this.makeNebelRT(width, height);
+    this.nebelQuad = new FullscreenQuad(new THREE.ShaderMaterial({
+      vertexShader: FULLSCREEN_VERT,
+      fragmentShader: NEBEL_FRAG,
+      uniforms: { ...this.nebelUniforms, tScene: { value: null } },
+      // K543: Nebel rechnet Weltposition/Rauschkoordinaten aus der Tiefe;
+      // mediump (K488) verlor ueber 64 Nachkommastellen -> Zeilenstreifen.
+      precision: tablet && k543FogAlt() ? "mediump" : "highp",
+      depthTest: false,
+      depthWrite: false,
+    }));
+    this.schattenRT = this.makeSchattenRT(width, height);
+    this.dustDepthRT = this.makeDustDepthRT(width, height);
+    this.dustCopyQuad = new FullscreenQuad(new THREE.ShaderMaterial({
+      vertexShader: FULLSCREEN_VERT,
+      fragmentShader: DUST_DEPTH_FRAG,
+      uniforms: { tDepth: { value: null } },
+      depthTest: false,
+      depthWrite: false,
+    }));
+    this.bindNebelDepth();
     if (tablet) {
       // K47: Bloom-Zwischenbilder auf 1/4 (statt 1/2) — spart Fuellrate bei
       // gleicher weicher Glut (nur helle Quellen, niedrig aufgeloest).
@@ -424,13 +469,17 @@ export class PostPipeline {
       }));
       this.tabletCompositeQuad = new FullscreenQuad(new THREE.ShaderMaterial({
         vertexShader: FULLSCREEN_VERT,
-        fragmentShader: TABLET_COMPOSITE_FRAG,
+        fragmentShader: tabletCompositeFrag(k543SchattenAlt()),
         uniforms: {
           tScene: { value: null }, tBloom: { value: null },
           uBloom: { value: 0.42 }, uVignette: { value: VIGNETTE_STRENGTH },
           uGrain: { value: GRAIN_AMPLITUDE }, uTime: { value: 0 }, uToneExposure: { value: CLEAN_EXPOSURE },
           uViewportInfo: { value: new THREE.Vector4(1 / width, 1 / height, width, height) },
-          uUpscale: { value: 1 }, uEdgeThreshold: { value: 8 / 255 }, uEdgeSharpness: { value: 2.0 }, uDeltaClamp: { value: 23 / 255 },
+          uOutputSize: { value: new THREE.Vector2(width, height) },
+          tShadow: { value: null }, tSceneDepth: { value: null },
+          uShadowOn: { value: 0 }, uShadowColor: { value: new THREE.Color(0.045, 0.028, 0.018) },
+          uShadowNearFar: { value: new THREE.Vector2(0.5, 300) },
+          ...this.nebelUniforms,
         },
         depthTest: false,
         depthWrite: false,
@@ -498,6 +547,10 @@ export class PostPipeline {
         uGrain: { value: GRAIN_AMPLITUDE },
         uTime: { value: 0 },
         uExposure: { value: 1.0 },
+        tShadow: { value: null }, tSceneDepth: { value: null },
+        uShadowOn: { value: 0 }, uShadowColor: { value: new THREE.Color(0.045, 0.028, 0.018) },
+        uShadowNearFar: { value: new THREE.Vector2(0.5, 300) },
+        ...this.nebelUniforms,
       },
       depthTest: false,
       depthWrite: false,
@@ -522,6 +575,10 @@ export class PostPipeline {
   }
 
   private makeSceneRT(width: number, height: number): THREE.WebGLRenderTarget {
+    // K349 R2: Tiefe fuer den Nebel-Durchgang aus dem aufgeloesten Bild lesen.
+    const depthTexture = new THREE.DepthTexture(width, height, THREE.UnsignedIntType);
+    depthTexture.minFilter = THREE.NearestFilter;
+    depthTexture.magFilter = THREE.NearestFilter;
     const rt = this.tablet
       ? new THREE.WebGLRenderTarget(width, height, {
           type: THREE.HalfFloatType,
@@ -530,7 +587,8 @@ export class PostPipeline {
           depthBuffer: true,
           stencilBuffer: false,
           generateMipmaps: false,
-          resolveDepthBuffer: false,
+          depthTexture,
+          resolveDepthBuffer: true,
           storeMultisampledDepthBuffer: false,
         })
       : new THREE.WebGLRenderTarget(width, height, {
@@ -539,9 +597,149 @@ export class PostPipeline {
           magFilter: THREE.LinearFilter,
           depthBuffer: true,
           generateMipmaps: false,
+          depthTexture,
         });
     rt.samples = this.samples;
     return rt;
+  }
+
+  /** K496: Schattenmaske (halbe Aufloesung, Tiefe = naechster Schattenpunkt). */
+  private makeSchattenRT(width: number, height: number): THREE.WebGLRenderTarget {
+    return new THREE.WebGLRenderTarget(
+      Math.max(1, Math.round(width * 0.5)),
+      Math.max(1, Math.round(height * 0.5)),
+      {
+        type: THREE.HalfFloatType,
+        // K543: G traegt die lineare Kameratiefe; LINEAR filterte Tiefe und
+        // Abdunklung zusammen und verschmierte die Kante. NEAREST erhaelt
+        // jeden Maskenpixel exakt (nur ?k543=schatten/alt stellt LINEAR zurueck).
+        minFilter: k543SchattenAlt() ? THREE.LinearFilter : THREE.NearestFilter,
+        magFilter: k543SchattenAlt() ? THREE.LinearFilter : THREE.NearestFilter,
+        depthBuffer: true,
+        stencilBuffer: false,
+        generateMipmaps: false,
+      },
+    );
+  }
+
+  /** K486: Tiefenkopie (1/4) fuer die weiche Trefferstaub-Blende. */
+  private makeDustDepthRT(width: number, height: number): THREE.WebGLRenderTarget {
+    return new THREE.WebGLRenderTarget(
+      Math.max(1, Math.round(width * 0.25)),
+      Math.max(1, Math.round(height * 0.25)),
+      {
+        type: THREE.HalfFloatType,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        depthBuffer: false,
+        stencilBuffer: false,
+        generateMipmaps: false,
+      },
+    );
+  }
+
+  /** K496: projizierte Schatten in die Maske zeichnen (einmal je Bild). */
+  private renderSchatten(scene: THREE.Scene, camera: THREE.Camera): void {
+    const ud = scene.userData as Record<string, unknown>;
+    const ss = ud.schattenScene as THREE.Scene | undefined;
+    const active = !!ss && ss.visible !== false && ud.schattenAktiv === true;
+    const cam = camera as THREE.PerspectiveCamera;
+    const near = cam.near ?? 0.5;
+    const far = cam.far ?? 300;
+    for (const q of [this.compositeQuad, this.tabletCompositeQuad]) {
+      if (!q) continue;
+      const u = (q.mesh.material as THREE.ShaderMaterial).uniforms;
+      u.uShadowOn.value = active ? 1 : 0;
+      u.tShadow.value = this.schattenRT.texture;
+      u.tSceneDepth.value = this.sceneRT.depthTexture;
+      (u.uShadowNearFar.value as THREE.Vector2).set(near, far);
+    }
+    if (!active || !ss) return;
+    const r = this.renderer;
+    const prevAuto = r.autoClear;
+    r.setRenderTarget(this.schattenRT);
+    r.clear();
+    r.render(ss, camera);
+    r.setRenderTarget(null);
+    r.autoClear = prevAuto;
+  }
+
+  /** K486: Trefferstaub nach der Szene mit Tiefenvergleich zeichnen. */
+  private renderHitDust(scene: THREE.Scene, camera: THREE.Camera): void {
+    const ud = scene.userData as Record<string, unknown>;
+    const dustScene = ud.hitDustScene as THREE.Scene | undefined;
+    if (!dustScene || dustScene.visible === false || ud.hitDustActive !== true) return;
+    const depthTex = this.sceneRT.depthTexture;
+    if (!depthTex) return;
+    const r = this.renderer;
+    const pts = ud.hitDustPoints as THREE.Points | undefined;
+    const mat = pts?.material as THREE.ShaderMaterial | undefined;
+    if (this.tablet) {
+      // K566: am Tablet keine zusaetzliche Tiefenkopie je Bild (neuer K486-
+      // Posten); Staub bleibt sichtbar, nur ohne weiche Tiefenblende.
+      if (mat?.uniforms) mat.uniforms.uSoftOn.value = 0;
+    } else {
+      const cm = this.dustCopyQuad.mesh.material as THREE.ShaderMaterial;
+      cm.uniforms.tDepth.value = depthTex;
+      r.setRenderTarget(this.dustDepthRT);
+      this.dustCopyQuad.render(r);
+      if (mat?.uniforms) {
+        const cam = camera as THREE.PerspectiveCamera;
+        mat.uniforms.uSoftOn.value = 1;
+        mat.uniforms.tSoftDepth.value = this.dustDepthRT.texture;
+        (mat.uniforms.uSoftRes.value as THREE.Vector2).set(this.width, this.height);
+        (mat.uniforms.uSoftNearFar.value as THREE.Vector2).set(cam.near ?? 0.1, cam.far ?? 100);
+        mat.uniforms.uSoftRange.value = 0.35;
+      }
+    }
+    const prevAuto = r.autoClear;
+    r.autoClear = false;
+    r.setRenderTarget(this.sceneRT);
+    r.render(dustScene, camera);
+    r.autoClear = prevAuto;
+  }
+
+  /** K349 R2: kleiner Nebel-Durchgang in halber Szenengroesse. */
+  private makeNebelRT(width: number, height: number): THREE.WebGLRenderTarget {
+    // PC: halbe Szenengroesse (640x360). K488: Tablet 1/4 (320x200 bei 1280x800),
+    // der Nebel ist grossflaechig und wird tiefenrichtig hochgezogen.
+    const sc = this.tablet ? 0.25 : 0.5;
+    return new THREE.WebGLRenderTarget(Math.max(1, Math.round(width * sc)), Math.max(1, Math.round(height * sc)), {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: false,
+      stencilBuffer: false,
+      generateMipmaps: false,
+    });
+  }
+
+  private bindNebelDepth(): void {
+    this.nebelUniforms.tDepth.value = this.sceneRT.depthTexture;
+    this.nebelUniforms.tNebelFarbe.value = this.nebelRT.texture;
+    (this.nebelUniforms.uNebelFarbeTexel.value as THREE.Vector2).set(1 / this.nebelRT.width, 1 / this.nebelRT.height);
+  }
+
+  private nebelAktiv(scene: THREE.Scene): boolean {
+    if (this.nebelScene !== scene) {
+      this.nebelScene = scene;
+      this.nebelSceneAktiv = !!scene.getObjectByName("ort-terrain");
+    } else if (!this.nebelSceneAktiv) {
+      this.nebelSceneAktiv = !!scene.getObjectByName("ort-terrain");
+    }
+    return this.nebelSceneAktiv;
+  }
+
+  private renderNebel(camera: THREE.Camera, scene: THREE.Scene): void {
+    const r = this.renderer;
+    const fu = this.nebelQuad.mesh.material as THREE.ShaderMaterial;
+    fu.uniforms.tScene.value = this.sceneRT.texture;
+    this.nebelUniforms.tDepth.value = this.sceneRT.depthTexture;
+    syncBodenNebelUniforms(this.nebelUniforms, camera, this.time, this.nebelAktiv(scene));
+    this.nebelUniforms.tNebelFarbe.value = this.nebelRT.texture;
+    (this.nebelUniforms.uNebelFarbeTexel.value as THREE.Vector2).set(1 / this.nebelRT.width, 1 / this.nebelRT.height);
+    r.setRenderTarget(this.nebelRT);
+    this.nebelQuad.render(r);
   }
 
   /** MSAA-Stufe wechseln (high 4, tablet 2). */
@@ -551,6 +749,7 @@ export class PostPipeline {
     this.samples = v;
     this.sceneRT.dispose();
     this.sceneRT = this.makeSceneRT(this.width, this.height);
+    this.bindNebelDepth();
   }
 
   setUltraHooks(hooks: UltraPostHooks | null): void {
@@ -574,10 +773,14 @@ export class PostPipeline {
   get isChestExpoEnabled(): boolean { return false; }
   setChestExpoTuning(_g: number, _b: number): void { /* entfernt */ }
   setBloomEnabled(on: boolean): void { this.bloomEnabled = on; }
-  /** Tablet-Endpass: SGSR1 (default) oder einfache bilineare Vergroesserung. */
-  setUpscaleMode(mode: "sgsr" | "linear"): void {
+  /** Tablet-Endpass: native Leinwandgroesse fuer Grain (Szene bleibt klein). */
+  setOutputSize(width: number, height: number): void {
+    this.outputWidth = Math.max(1, Math.round(width));
+    this.outputHeight = Math.max(1, Math.round(height));
     const cm = this.tabletCompositeQuad?.mesh.material as THREE.ShaderMaterial | undefined;
-    if (cm?.uniforms.uUpscale) cm.uniforms.uUpscale.value = mode === "linear" ? 0 : 1;
+    if (cm?.uniforms.uOutputSize) {
+      (cm.uniforms.uOutputSize.value as THREE.Vector2).set(this.outputWidth, this.outputHeight);
+    }
   }
   setSmaaEnabled(on: boolean): void { this.smaaEnabled = on; }
   setDofEnabled(on: boolean): void {
@@ -592,6 +795,11 @@ export class PostPipeline {
     this.height = height;
     this.sceneRT.dispose();
     this.sceneRT = this.makeSceneRT(width, height);
+    const nsc = this.tablet ? 0.25 : 0.5;
+    this.nebelRT.setSize(Math.max(1, Math.round(width * nsc)), Math.max(1, Math.round(height * nsc)));
+    this.schattenRT.setSize(Math.max(1, Math.round(width * 0.5)), Math.max(1, Math.round(height * 0.5)));
+    this.dustDepthRT.setSize(Math.max(1, Math.round(width * 0.25)), Math.max(1, Math.round(height * 0.25)));
+    this.bindNebelDepth();
     const bw = Math.max(1, Math.round(width * (this.tablet ? 0.25 : BLOOM_SCALE)));
     const bh = Math.max(1, Math.round(height * (this.tablet ? 0.25 : BLOOM_SCALE)));
     this.bloomA.setSize(bw, bh);
@@ -617,12 +825,16 @@ export class PostPipeline {
   private renderTablet(scene: THREE.Scene, camera: THREE.Camera): void {
     const r = this.renderer;
     r.setRenderTarget(this.sceneRT);
-    r.clear();
+    // K522: renderer.autoClear ist an; ein zusaetzliches r.clear() war doppelt.
     r.render(scene, camera);
+    this.renderSchatten(scene, camera);
+    this.renderHitDust(scene, camera);
+    this.renderNebel(camera, scene);
+    const srcTex = this.sceneRT.texture;
     const cm = this.tabletCompositeQuad!.mesh.material as THREE.ShaderMaterial;
     if (this.bloomEnabled) {
       const bm = this.brightQuad.mesh.material as THREE.ShaderMaterial;
-      bm.uniforms.tSrc.value = this.sceneRT.texture;
+      bm.uniforms.tSrc.value = srcTex;
       r.setRenderTarget(this.bloomA);
       this.brightQuad.render(r);
       const blm = this.tabletBlurQuad!.mesh.material as THREE.ShaderMaterial;
@@ -631,13 +843,12 @@ export class PostPipeline {
       r.setRenderTarget(this.bloomB);
       this.tabletBlurQuad!.render(r);
     }
-    cm.uniforms.tScene.value = this.sceneRT.texture;
-    cm.uniforms.tBloom.value = this.bloomEnabled ? this.bloomB.texture : this.sceneRT.texture;
+    cm.uniforms.tScene.value = srcTex;
+    cm.uniforms.tBloom.value = this.bloomEnabled ? this.bloomB.texture : srcTex;
     cm.uniforms.uBloom.value = this.bloomEnabled ? 0.42 : 0.0;
     cm.uniforms.uTime.value = this.time;
     r.setRenderTarget(null);
     this.tabletCompositeQuad!.render(r);
-    r.setRenderTarget(null);
     postTimeHook.tSec = this.time;
   }
 
@@ -652,6 +863,8 @@ export class PostPipeline {
     r.setRenderTarget(this.sceneRT);
     r.clear();
     r.render(scene, camera);
+    this.renderSchatten(scene, camera);
+    this.renderHitDust(scene, camera);
 
     if (this.ultraHooks) {
       this.ultraHooks.afterScene(r, camera, this.width, this.height);
@@ -661,6 +874,8 @@ export class PostPipeline {
       cu.tFog.value = this.ultraHooks.fogTexture ?? this.blackTex;
       cu.uFogStrength.value = this.ultraHooks.fogTexture ? this.ultraHooks.fogStrength : 0;
     }
+
+    this.renderNebel(camera, scene);
 
     if (this.bloomEnabled && this.blurQuad) {
       const bm = this.brightQuad.mesh.material as THREE.ShaderMaterial;
@@ -718,6 +933,11 @@ export class PostPipeline {
     this.ultraHooks?.dispose?.();
     this.whiteTex.dispose();
     this.blackTex.dispose();
+    this.nebelRT.dispose();
+    this.nebelQuad.dispose();
+    this.schattenRT.dispose();
+    this.dustDepthRT.dispose();
+    this.dustCopyQuad.dispose();
     this.sceneRT.dispose();
     this.compositeRT?.dispose();
     this.bloomA.dispose();

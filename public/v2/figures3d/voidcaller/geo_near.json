@@ -1,8 +1,8 @@
 {
  "id": "voidcaller",
- "tris": 8995,
- "verts": 10923,
- "frames": 54,
+ "tris": 9095,
+ "verts": 10986,
+ "frames": 78,
  "clips": {
   "walk": [
    0,
@@ -19,6 +19,10 @@
   "death": [
    42,
    12
+  ],
+  "idle": [
+   54,
+   24
   ]
  },
  "bin": "geo_near.bin",

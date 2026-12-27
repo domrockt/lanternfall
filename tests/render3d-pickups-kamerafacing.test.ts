@@ -260,8 +260,12 @@ describe("PickupsLayer — Kamera-Facing (K1/K2, m11-render3d-pickups-kamerafaci
     fillAllKinds(layer);
     layer.render(LANTERN, 0.5, cameraAt(90));
     layer.render(LANTERN, 0.6, cameraAt(45));
-    expect(scene.children.length).toBe(1); // keine neue Render-Ebene
+    // K510: Pickups + Bodenschein + Aufhebe-Flug + Hand-Aufleuchten (4 InstancedMeshes).
+    expect(scene.children.length).toBe(4);
     expect(scene.children[0]).toBe(layer.mesh);
+    expect(scene.children[1]).toBe(layer.healGlowMesh);
+    expect(scene.children[2]).toBe(layer.flightMesh);
+    expect(scene.children[3]).toBe(layer.flashMesh);
     const mat = layer.mesh.material as THREE.ShaderMaterial;
     expect(mat).toBe(layer.mesh.material); // dasselbe Material (kein Tausch je Frame)
     expect(Object.keys(mat.uniforms)).toEqual(["uAtlas", "uLantern", "uTime"]); // keine neue Textur
@@ -302,6 +306,8 @@ describe("PickupsLayer — Kamera-Facing (K1/K2, m11-render3d-pickups-kamerafaci
     heartMatrix.decompose(v3, q4, s3);
     expect(s3.x).toBeCloseTo(pickupHeightM(PICKUP_CELL_HEART), 6); // Float32-Instanzmatrix
     expect(s3.x).toBeCloseTo(HEAL_HEIGHT_M, 6); // Float32-Instanzmatrix (K72: 0.85)
-    expect(q4.angleTo(cam.quaternion)).toBeLessThan(1e-6);
+    // K510: langsames Drehen um die Blickachse (lokal Z) laesst die
+    // Plane-Normale kameragerecht; der Winkel zur Kamera dreht sich nur um Z.
+    expect(Math.abs(instanceNormal(layer, 0).dot(viewDir(cam)))).toBeGreaterThan(0.999);
   });
 });

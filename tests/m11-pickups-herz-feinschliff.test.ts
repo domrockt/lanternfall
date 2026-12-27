@@ -1,30 +1,15 @@
 /**
- * K72 (LEITUNG): Detail-Pins fuer die neue Heiltrank-Zelle 3 (liegende
- * bauchige Phiole aus dunklem Glas mit Etikett/Kreuz; ersetzt das rote
- * Comic-Herz). Geprueft wird die GEZEICHNETE Zelle (Canvas-Stub ueber
- * `fillRect`, Muster `tests/m11-pickups-herz-optik.test.ts`).
- *
- * K1 Material: dunkles Moosglas (mossNight/mossDark) mit mattem Randlicht
- *    (fogBlue/mist/paleMist), kein weisses Glas-Glanzlicht/Neon.
- * K2 Fluessigkeit + Glimmen: bloodNight/blood/crimson, genau 1 Texel
- *    flameBright + 1 Texel emberOrange als warmer Akzent, kein hotRed.
- * K3 Details: fetter Korken (emberBrown/emberDark) oben rechts, Etikett
- *    (bone/boneLight) mit dunkelrotem Kreuz (blood), Kontaktschatten (ink)
- *    nur am Boden unter dem Kugelkoerper.
- * K4 Kosten: 5 Zellen, Heiltrank-Zelle <= 200 fillRects, nur PAL-Farben.
+ * K447 (MENUES): Detail-Pins der Heiltrank-Zelle 3 (bauchige Phiole aus
+ * dunklem Glas, dunkelrot glimmender Inhalt, Wachsverschluss, kein Etikett/
+ * Kreuz/Gruen). Ersetzt die alten K72-Etikett-Pins; Grund: weisses Etikett
+ * mit rotem Kreuz war modern und brach den Stil (Team-Bildurteil).
  */
 import { describe, expect, it } from "vitest";
 import { C, PAL } from "../src/palette";
-import { PICKUP_CELL, PICKUP_CELL_HEART, makePickupAtlasTexture } from "../src/render3d/pickups";
+import { PICKUP_CELL, PICKUP_CELLS, PICKUP_CELL_HEART, HEAL_HEIGHT_M, HEAL_GLOW_RADIUS_M, pickupHeightM, makePickupAtlasTexture } from "../src/render3d/pickups";
+import { GAME_CAM_SPEC } from "../src/render3d/cameraSpec";
 
-interface Op {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  color: number;
-}
-
+interface Op { x: number; y: number; w: number; h: number; color: number }
 function recordAtlas(): Op[] {
   const ops: Op[] = [];
   let fill = -1;
@@ -34,24 +19,17 @@ function recordAtlas(): Op[] {
   };
   Object.defineProperty(ctx, "fillStyle", {
     get: () => "#000000",
-    set: (v: string) => {
-      fill = parseInt(String(v).replace("#", ""), 16);
-    },
+    set: (v: string) => { fill = parseInt(String(v).replace("#", ""), 16); },
   });
   const canvas = { width: 0, height: 0, getContext: () => ctx };
   const g = globalThis as { document?: unknown };
   const prev = g.document;
   g.document = { createElement: () => canvas };
-  try {
-    makePickupAtlasTexture();
-  } finally {
-    g.document = prev;
-  }
+  try { makePickupAtlasTexture(); } finally { g.document = prev; }
   return ops;
 }
-
-const OX = PICKUP_CELL_HEART * PICKUP_CELL; // 96
-const W = PICKUP_CELL; // 32
+const OX = PICKUP_CELL_HEART * PICKUP_CELL;
+const W = PICKUP_CELL;
 const ops = recordAtlas();
 const grid: number[][] = Array.from({ length: W }, () => new Array<number>(W).fill(-1));
 for (const op of ops) {
@@ -64,19 +42,16 @@ for (const op of ops) {
     }
   }
 }
-
 const idx = (...names: (keyof typeof C)[]) => names.map((n) => PAL[C[n]]);
-const GLASS_DARK = new Set<number>(idx("mossNight", "mossDark"));
+const GLASS_DARK = new Set<number>(idx("ink", "nightDeep", "night", "nightMid", "nightSlate"));
 const RIM = new Set<number>(idx("fogBlue", "mist", "paleMist"));
 const LIQUID = new Set<number>(idx("bloodNight", "blood", "crimson"));
-const CORK = new Set<number>(idx("emberBrown", "emberDark"));
-const LABEL = new Set<number>(idx("bone", "boneLight"));
 const SHADOW = new Set<number>(idx("ink"));
+const GREEN = new Set<number>(idx("mossNight", "mossDark", "marsh", "marshLight"));
+const LABEL = new Set<number>(idx("bone", "boneLight"));
 const ALLOWED = new Set<number>([
-  ...GLASS_DARK, ...RIM, ...LIQUID, ...CORK, ...LABEL, ...SHADOW,
-  PAL[C.nightDeep], PAL[C.flameBright], PAL[C.emberOrange],
+  ...GLASS_DARK, ...RIM, ...LIQUID, ...SHADOW, PAL[C.flameBright], PAL[C.emberOrange],
 ]);
-
 interface Pt { x: number; y: number; c: number }
 const pts = (pred: (c: number) => boolean): Pt[] => {
   const out: Pt[] = [];
@@ -84,113 +59,62 @@ const pts = (pred: (c: number) => boolean): Pt[] => {
   return out;
 };
 const bbox = (p: Pt[]) => ({
-  minX: Math.min(...p.map((q) => q.x)),
-  maxX: Math.max(...p.map((q) => q.x)),
-  minY: Math.min(...p.map((q) => q.y)),
-  maxY: Math.max(...p.map((q) => q.y)),
+  minX: Math.min(...p.map((q) => q.x)), maxX: Math.max(...p.map((q) => q.x)),
+  minY: Math.min(...p.map((q) => q.y)), maxY: Math.max(...p.map((q) => q.y)),
 });
 const all = pts(() => true);
 const glassDark = pts((c) => GLASS_DARK.has(c));
 const rim = pts((c) => RIM.has(c));
 const liquid = pts((c) => LIQUID.has(c));
-const cork = pts((c) => CORK.has(c));
-const corkBrown = pts((c) => c === PAL[C.emberBrown]);
-const label = pts((c) => LABEL.has(c));
 const shadow = pts((c) => SHADOW.has(c));
 const glintHi = pts((c) => c === PAL[C.flameBright]);
 const glintLow = pts((c) => c === PAL[C.emberOrange]);
 
-describe("K1 Material: dunkles Moosglas mit mattem Randlicht", () => {
-  it("Glasflaeche dominiert, Randlicht bleibt schmal und matt (kein Weiss-Glanz)", () => {
-    expect(glassDark.length).toBeGreaterThanOrEqual(60);
-    expect(rim.length).toBeGreaterThanOrEqual(20);
+describe("K447 Material: dunkles, neutrales Glas mit mattem Randlicht", () => {
+  it("Glasflaeche dominiert, Randlicht schmal, kein Weiss/Gruen/Neon", () => {
+    expect(glassDark.length).toBeGreaterThanOrEqual(70);
+    expect(rim.length).toBeGreaterThanOrEqual(15);
     expect(rim.length).toBeLessThanOrEqual(70);
     const used = new Set(all.map((p) => p.c));
-    for (const bad of ["glow", "lanternWhite", "candleWhite", "amber", "lantern", "flame", "emberShadow", "hotRed", "fleshWarm"] as const) {
+    for (const bad of ["glow", "lanternWhite", "candleWhite", "amber", "lantern", "flame", "emberShadow", "hotRed", "fleshWarm", "mossNight", "mossDark", "marsh", "marshLight", "bone", "boneLight"] as const) {
       expect(used.has(PAL[C[bad]]), bad).toBe(false);
     }
-    // Randlicht liegt am oberen/linken Glasrand, nicht als Aussen-Halo.
-    const gb = bbox([...glassDark, ...rim]);
-    for (const p of rim) {
-      expect(p.x).toBeGreaterThanOrEqual(gb.minX);
-      expect(p.x).toBeLessThanOrEqual(gb.maxX);
-      expect(p.y).toBeGreaterThanOrEqual(gb.minY);
-      expect(p.y).toBeLessThanOrEqual(gb.maxY);
-    }
+    expect(pts((c) => GREEN.has(c))).toHaveLength(0);
+    expect(pts((c) => LABEL.has(c))).toHaveLength(0);
   });
 });
 
-describe("K2 Fluessigkeit + warmes Glimmen", () => {
-  it("gedecktes Dunkelrot (bloodNight/blood/crimson), genau 2 warme Texel darin", () => {
+describe("K447 Inhalt + Wachs", () => {
+  it("dunkelrot glimmende Fluessigkeit mit genau 2 warmen Texeln", () => {
     const byColor = (c: number) => liquid.filter((p) => p.c === c).length;
-    expect(byColor(PAL[C.bloodNight])).toBeGreaterThan(0);
-    expect(byColor(PAL[C.blood])).toBeGreaterThan(10);
+    expect(byColor(PAL[C.bloodNight])).toBeGreaterThan(10);
+    expect(byColor(PAL[C.blood])).toBeGreaterThan(30);
     const crimson = byColor(PAL[C.crimson]);
     expect(crimson).toBeGreaterThanOrEqual(2);
-    expect(crimson).toBeLessThanOrEqual(8);
-    expect(liquid.length).toBeGreaterThanOrEqual(25);
-    // Fluessigkeit im Glas (ausserhalb des Etiketts; das Kreuz nutzt blood).
-    const inFlask = liquid.filter((p) => !(p.x >= 8 && p.x <= 14 && p.y >= 19 && p.y <= 24));
-    const lb = bbox(inFlask);
-    expect(lb.minY).toBeGreaterThanOrEqual(22);
-    expect(lb.maxY).toBeLessThanOrEqual(27);
+    expect(crimson).toBeLessThanOrEqual(12);
     expect(glintHi).toHaveLength(1);
     expect(glintLow).toHaveLength(1);
     const g = glintHi[0];
-    expect(g.y).toBeGreaterThanOrEqual(22);
     const around = [[g.x + 1, g.y], [g.x - 1, g.y], [g.x, g.y + 1], [g.x, g.y - 1]]
       .filter(([nx, ny]) => LIQUID.has(grid[ny]?.[nx] ?? -1)).length;
     expect(around).toBeGreaterThanOrEqual(2);
-    expect(Math.abs(glintLow[0].x - g.x) + Math.abs(glintLow[0].y - g.y)).toBe(1);
+  });
+
+  it("Wachsverschluss oben (dunkelrot), kein schwarzer Schattenbalken (K510)", () => {
+    const wax = all.filter((p) => p.y <= 5 && LIQUID.has(p.c));
+    expect(wax.length).toBeGreaterThanOrEqual(12);
+    const wb = bbox(wax);
+    expect(wb.minX).toBeGreaterThanOrEqual(12);
+    expect(wb.maxX).toBeLessThanOrEqual(19);
+    expect(wb.minY).toBeLessThanOrEqual(1);
+    // K510: der schwarze Balken (ink) unter der Flasche ist entfernt.
+    expect(shadow.length).toBe(0);
+    expect(Math.max(...pts((c) => !SHADOW.has(c)).map((p) => p.y))).toBe(31);
   });
 });
 
-describe("K3 Korken, Etikett/Kreuz, Kontaktschatten", () => {
-  it("fetter Korken oben rechts (emberBrown/emberDark), Etikett mit Kreuz", () => {
-    const cb = bbox(corkBrown);
-    expect(cb.minX).toBeGreaterThanOrEqual(20);
-    expect(cb.maxX).toBeLessThanOrEqual(27);
-    expect(cb.maxX).toBeGreaterThanOrEqual(26);
-    expect(cb.minY).toBeLessThanOrEqual(8);
-    expect(cb.maxY).toBeLessThanOrEqual(10);
-    expect(corkBrown.length).toBeGreaterThanOrEqual(5);
-    expect(cork.filter((p) => p.c === PAL[C.emberDark]).length).toBeGreaterThanOrEqual(8);
-
-    const lb = bbox(label);
-    expect(lb.minX).toBe(8);
-    expect(lb.maxX).toBe(14);
-    expect(lb.minY).toBe(19);
-    expect(lb.maxY).toBe(24);
-    expect(label.length).toBeGreaterThanOrEqual(25);
-    const bone = label.filter((p) => p.c === PAL[C.bone]).length;
-    const boneLight = label.filter((p) => p.c === PAL[C.boneLight]).length;
-    expect(bone).toBeGreaterThanOrEqual(20);
-    expect(boneLight).toBeGreaterThanOrEqual(2);
-    // Dunkelrotes Kreuz im Etikett (senkrecht x=11, waagerecht y=21).
-    let cross = 0;
-    for (let y = 19; y <= 24; y++) for (let x = 8; x <= 14; x++) {
-      if ((x === 11 && y >= 20 && y <= 23) || (y === 21 && x >= 9 && x <= 13)) {
-        expect(grid[y][x], `Kreuz ${x},${y}`).toBe(PAL[C.blood]);
-        cross++;
-      }
-    }
-    expect(cross).toBe(8);
-  });
-
-  it("Kontaktschatten (ink) nur am Boden unter dem Koerper, keine dunkle Aussennaht", () => {
-    expect(shadow.length).toBeGreaterThanOrEqual(20);
-    expect(shadow.every((p) => p.y >= 29)).toBe(true);
-    expect(Math.min(...shadow.map((p) => p.y))).toBe(29);
-    expect(Math.max(...shadow.map((p) => p.y))).toBe(31);
-    const sx = bbox(shadow);
-    expect(sx.maxX - sx.minX + 1).toBeGreaterThanOrEqual(12);
-    const objectBottom = Math.max(...pts((c) => !SHADOW.has(c)).map((p) => p.y));
-    expect(objectBottom).toBe(28);
-  });
-});
-
-describe("K4 Kosten und Palette", () => {
-  it("alle Pixel in PAL/erlaubter Materialmenge, 5 Zellen, Zelle 3 <= 200 fillRects", () => {
+describe("K447 Kosten und Palette", () => {
+  it("alle Pixel in PAL/erlaubter Materialmenge, 5 Zellen, Zelle 3 <= 300 fillRects", () => {
     const used = new Set(all.map((p) => p.c));
     for (const c of used) {
       expect(PAL as readonly number[]).toContain(c);
@@ -199,6 +123,57 @@ describe("K4 Kosten und Palette", () => {
     const cells = new Set(ops.map((o) => Math.floor(o.x / PICKUP_CELL)));
     expect([...cells].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]);
     const cellOps = ops.filter((o) => o.x >= OX && o.x < OX + PICKUP_CELL);
-    expect(cellOps.length).toBeLessThanOrEqual(200);
+    expect(cellOps.length).toBeLessThanOrEqual(300);
+  });
+});
+
+
+describe("K447 optik (K524 uebernommen): Groesse, Silhouette, Schatten, Glimmpunkte", () => {
+  const object = pts((c) => !SHADOW.has(c));
+  it("sichtbare Flasche 0,30-0,38 m hoch (K510) — bei 720 Zeilen ~18 px", () => {
+    const ob = bbox(object);
+    const rows = ob.maxY - ob.minY + 1;
+    const pxPerCell = (720 / 2) / (Math.tan((GAME_CAM_SPEC.fov * Math.PI) / 360) * GAME_CAM_SPEC.dist);
+    const visibleM = (rows / PICKUP_CELL) * HEAL_HEIGHT_M;
+    expect(GAME_CAM_SPEC.dist).toBe(17);
+    expect(GAME_CAM_SPEC.fov).toBe(45);
+    expect(visibleM).toBeGreaterThanOrEqual(0.30);
+    expect(visibleM).toBeLessThanOrEqual(0.38);
+    const px = (rows / PICKUP_CELL) * HEAL_HEIGHT_M * pxPerCell;
+    expect(px).toBeGreaterThanOrEqual(15);
+    expect(px).toBeLessThanOrEqual(21);
+    expect(pickupHeightM(PICKUP_CELL_HEART)).toBeCloseTo(HEAL_HEIGHT_M, 10);
+  });
+
+  it("K510: schmal und hoch, Wachssiegel oben, kein schwarzer Balken", () => {
+    const bb = bbox(object);
+    const bw = bb.maxX - bb.minX + 1;
+    const bh = bb.maxY - bb.minY + 1;
+    expect(bw).toBeGreaterThanOrEqual(8);
+    expect(bw).toBeLessThanOrEqual(14);
+    expect(bh).toBe(32);
+    expect(bw / bh).toBeLessThan(0.5);
+    expect(bw / bh).toBeGreaterThan(0.22);
+    const waxTop = object.filter((p) => p.y <= 5);
+    expect(waxTop.length).toBeGreaterThanOrEqual(12);
+    expect(waxTop.every((p) => LIQUID.has(p.c))).toBe(true);
+    expect(bbox(waxTop).minX).toBeGreaterThanOrEqual(12);
+    expect(bbox(waxTop).maxX).toBeLessThanOrEqual(19);
+    expect(shadow).toHaveLength(0);
+    expect(bb.maxY).toBe(31);
+  });
+
+  it("genau 2 warme Glimmpunkte im Koerper (y 17..27), Glas > 60 px, Bodenschein 0,4 m", () => {
+    expect(liquid.length).toBeGreaterThanOrEqual(80);
+    expect(glintHi).toHaveLength(1);
+    expect(glintLow).toHaveLength(1);
+    const g = glintHi[0];
+    expect(g.y).toBeGreaterThanOrEqual(17);
+    expect(g.y).toBeLessThanOrEqual(27);
+    expect(glassDark.length + rim.length).toBeGreaterThan(60);
+    expect(HEAL_GLOW_RADIUS_M).toBe(0.4);
+    expect(PICKUP_CELLS).toBe(5);
+    expect([...new Set(ops.map((o) => Math.floor(o.x / PICKUP_CELL)))].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]);
+    expect(ops.filter((o) => o.x >= OX && o.x < OX + PICKUP_CELL).length).toBeGreaterThan(60);
   });
 });

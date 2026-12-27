@@ -37,6 +37,7 @@ import {
   zielEmissiveIntensity,
   zielMaterialColor,
 } from "../src/render3d/props";
+import { VORRAT_PC } from "../src/render3d/licht/vorrat";
 
 function hsv(hex: number): { h: number; s: number; v: number } {
   const r = ((hex >> 16) & 255) / 255;
@@ -128,13 +129,14 @@ describe("K2 — Irrlicht-Punktlichter (lights.ts, Muster selectFireflyLights)",
     expect(WISP_GLSL).toContain("* lfWf * 0.06");
   });
 
-  it("Rig: 4 Lichter, kein Schatten, vor dem ersten update aus", () => {
-    const r = rig();
-    expect(r.wispLights.length).toBe(WISP_LIGHT_COUNT);
-    for (const l of r.wispLights) {
-      expect(l.castShadow).toBe(false);
-      expect(l.intensity).toBe(0);
-    }
+  it("K335: Wisp-Quellen im festen Vorrat (PC 10 sichtbar), vor dem ersten update aus", () => {
+    const scene = new THREE.Scene();
+    const r = new LightsRig(scene);
+    const lights: THREE.PointLight[] = [];
+    scene.traverse((o) => { if ((o as THREE.PointLight).isPointLight) lights.push(o as THREE.PointLight); });
+    expect(lights).toHaveLength(VORRAT_PC);
+    for (const l of lights) expect(l.visible).toBe(true);
+    expect(r.wispLightInfo.every((i) => i.intensity === 0)).toBe(true);
     expect(r.wispActiveCount).toBe(0);
   });
 

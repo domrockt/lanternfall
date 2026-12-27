@@ -70,6 +70,9 @@ describe("K1 Live-Quelle: BossMirror → Boss-Banner-Felder (Seed 90210, determi
   it("HP folgt dem Mirror tick-genau: hurtBoss senkt bossHpRatio", () => {
     const src = createSimBindSource();
     src.debugSpawnBoss(0);
+    // K448: Moorqueen ist waehrend ihres 2,4-s-Auftritts unverwundbar; erst
+    // danach nimmt hurtBoss Schaden (Testintent HP-Mirror bleibt).
+    playSeconds(src, 3);
     src.hurtBoss(0, BOSSES[0].hp * 0.25);
     const live = liveBossBannerFields(src.bossView, src.view.time);
     expect(live.bossHpRatio).toBeCloseTo(0.75, 5);

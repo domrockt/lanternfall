@@ -13,6 +13,7 @@ import { changeSetting, getSettings } from "../audio/settings";
 import { getAmbient, setAmbient } from "../audio/tonSettings";
 import { FPS_30, FPS_60, FPS_AUTO } from "../logic/fps-cap";
 import { SETTINGS_BACK_ROW, stepSettingRow, type SettingsView } from "./settingsModel";
+import { metaLine, readMeta } from "../logic/meta";
 
 export type InputModality = "none" | "touch" | "keyboard" | "gamepad";
 export type FlowScreenName = "none" | "title" | "charselect" | "pause" | "settings" | "result";
@@ -182,10 +183,14 @@ export class FlowUi {
   private settingsRow = 0;
   private settingsData: {
     music: number; sfx: number; ambient: number; shake: boolean;
-    damageNumbers: boolean; fontSize: "normal" | "gross"; haptics: boolean; fps: number;
+    damageNumbers: boolean | "little"; fontSize: "normal" | "gross"; haptics: boolean; fps: number;
   } | null = null;
   private levelupEl: HTMLDivElement;
   private readonly pauseBtn: HTMLButtonElement;
+  private readonly backdropEl: HTMLDivElement;
+  private backdropPause = false;
+  private backdropChest = false;
+  private levelupTouchArmed = -1;
   private levelupOpen = false;
   private levelupOpenedAt = 0;
   private levelupData: LevelupData | null = null;
@@ -217,6 +222,10 @@ export class FlowUi {
       <div class="lf-chest" id="lf-chest" role="status" aria-live="polite"></div>
       <button type="button" class="lf-pause-btn" data-action="pause-open" aria-label="Pause" title="Pause"><span></span><span></span></button>
       <div class="lf-levelup" id="lf-levelup" role="dialog" aria-modal="true" aria-label="Stufenaufstieg"></div>`;
+    this.backdropEl = document.createElement("div");
+    this.backdropEl.id = "lf-backdrop";
+    this.backdropEl.setAttribute("aria-hidden", "true");
+    document.body.appendChild(this.backdropEl);
     document.body.appendChild(this.root);
     this.flow = this.root.querySelector<HTMLDivElement>("#lf-flow")!;
     this.bannerEl = this.root.querySelector<HTMLDivElement>("#lf-banner")!;
@@ -245,6 +254,23 @@ export class FlowUi {
       if (!card) return;
       const idx = Number(card.dataset.index);
       if (!Number.isFinite(idx)) return;
+      // K518: Fuer Daumen - erster Tipp waehlt die Karte, zweiter Tipp
+      // bestaetigt. Innerhalb der ersten 0,35 s wird nichts gewaehlt.
+      if (this.modality === "touch") {
+        if (performance.now() - this.levelupOpenedAt < LEVELUP_TAP_GUARD_MS) return;
+        if (!this.levelupOpen || !this.levelupData || this.levelupPicked >= 0) return;
+        if (this.levelupTouchArmed !== idx) {
+          this.levelupTouchArmed = idx;
+          this.levelupLocalFocus = idx;
+          this.levelupEl.querySelectorAll<HTMLElement>(".lf-lu-card").forEach((el) => {
+            el.classList.toggle("is-focus", Number(el.dataset.index) === idx);
+          });
+          this.cb.onPlaySound("xp");
+          return;
+        }
+        this.tryPickLevelup(idx);
+        return;
+      }
       this.tryPickLevelup(idx);
     };
     this.levelupEl.addEventListener("click", this.levelupClickHandler);
@@ -255,12 +281,15 @@ export class FlowUi {
       navigator.maxTouchPoints > 0
       || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches)
     );
-    this.modality = this.touchDevice ? "touch" : "none";
+    this.modality = this.touchDevice ? "touch" : "keyboard";
+    this.root.classList.toggle("lf-touch", this.touchDevice);
     this.onKeyModality = () => {
       if (!this.touchDevice) this.setModality("keyboard");
     };
     this.onPointerModality = (ev: PointerEvent) => {
-      this.setModality(ev.pointerType === "touch" ? "touch" : "none");
+      if (ev.pointerType === "touch") this.setModality("touch");
+      else if (!this.touchDevice) this.setModality("keyboard");
+      else this.setModality("none");
     };
     this.onGamepadModality = () => this.setModality("gamepad");
     window.addEventListener("keydown", this.onKeyModality, true);
@@ -294,6 +323,12 @@ export class FlowUi {
     }
   }
 
+  /** K518: Szene abdunkeln (38 %) + leicht entsaettigen, 0,2 s ein/aus. */
+  private syncBackdrop(): void {
+    const on = this.backdropPause || this.levelupOpen || this.backdropChest;
+    this.backdropEl.classList.toggle("is-on", on);
+  }
+
   private hideAllScreens(): void {
     this.flow.className = "";
     this.flow.style.display = "none";
@@ -317,19 +352,24 @@ export class FlowUi {
 
   showTitle(): void {
     this.hideBanner();
+    this.backdropPause = false;
+    this.syncBackdrop();
     this.screen = "title";
     this.titleFocus = 0;
+    const meta = readMeta();
+    const hasBest = meta.mira.runs > 0 || meta.kael.runs > 0;
+    const bestHtml = hasBest
+      ? `<div class="lf-title-best"><span>Mira: ${esc(metaLine(meta.mira))}</span><span>Kael: ${esc(metaLine(meta.kael))}</span></div>`
+      : "";
     this.showFlowScreen("lf-screen lf-title-screen is-on");
     this.flow.innerHTML = `
       <div class="lf-title-fog"></div>
-      <div class="lf-title-lantern"></div>
       <div class="lf-title-vignette"></div>
       <div class="lf-title-panel">
-        <span class="lf-rivet r1"></span><span class="lf-rivet r2"></span>
-        <span class="lf-rivet r3"></span><span class="lf-rivet r4"></span>
         <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">LANTERNFALL</span>
         ${wordmarkSvg()}
         <div class="lf-title-tag">Ein Licht in der letzten Nacht</div>
+        ${bestHtml}
         <div class="lf-title-btns">
           <button type="button" class="lf-btn lf-primary is-focus" data-action="title-start" data-title-btn="0">Beginnen</button>
           <button type="button" class="lf-btn" data-action="title-settings" data-title-btn="1">Einstellungen</button>
@@ -350,10 +390,15 @@ export class FlowUi {
 
   showCharSelect(cards: CharCardData[], selected: number): void {
     this.hideBanner();
+    this.backdropPause = false;
+    this.syncBackdrop();
     this.screen = "charselect";
     this.charIndex = selected;
     this.showFlowScreen("lf-screen lf-screen is-modal lf-char-screen is-on");
-    const cardsHtml = cards.map((c, i) => `
+    const meta = readMeta();
+    const cardsHtml = cards.map((c, i) => {
+      const best = meta[c.id === "kael" ? "kael" : "mira"];
+      return `
       <div class="lf-char-card${i === selected ? " is-sel" : ""}" data-action="char-pick" data-index="${i}" role="button" tabindex="0" aria-pressed="${i === selected}">
         <span class="lf-char-pick">Gewählt</span>
         <div class="lf-char-art"><img src="${c.portrait}" alt="${esc(c.name)}" draggable="false"></div>
@@ -363,8 +408,10 @@ export class FlowUi {
           <div class="lf-char-lead">${esc(c.lead)}</div>
           <div class="lf-char-traits">${c.traits.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
           <div class="lf-char-start">${esc(c.start)}</div>
+          <div class="lf-char-best">${esc(metaLine(best))}</div>
         </div>
-      </div>`).join("");
+      </div>`;
+    }).join("");
     const sel = cards[Math.max(0, Math.min(cards.length - 1, selected))];
     this.flow.innerHTML = `
       <div class="lf-char-head">
@@ -394,10 +441,12 @@ export class FlowUi {
 
   showPause(data: PauseData): void {
     this.hideBanner();
+    this.backdropPause = true;
+    this.syncBackdrop();
     this.screen = "pause";
     const w = data.weapons.map((x) => `${esc(x.name)} <b>Stufe ${x.level}</b>`).join(" · ") || "—";
     const p = data.passives.map((x) => `${esc(x.name)} <b>Stufe ${x.level}</b>`).join(" · ") || "—";
-    this.showFlowScreen("lf-screen is-modal is-on");
+    this.showFlowScreen("lf-screen lf-pause-screen is-on");
     this.flow.innerHTML = `
       <div class="lf-pause-box">
         <span class="lf-kicker">Die Nacht hält inne</span>
@@ -405,12 +454,12 @@ export class FlowUi {
         <div class="lf-pause-stats">
           <span>Zeit<b>${esc(data.timeText)}</b></span>
           <span>Stufe<b>${data.level}</b></span>
-          <span>Kills<b>${data.kills}</b></span>
+          <span>Gegner<b>${data.kills}</b></span>
           <span>Leben<b>${Math.max(0, Math.round(data.hp))} / ${Math.round(data.maxHp)}</b></span>
         </div>
         <div class="lf-build">
           <div class="lf-build-row"><b>Waffen:</b><span>${w}</span></div>
-          <div class="lf-build-row"><b>Powerups:</b><span>${p}</span></div>
+          <div class="lf-build-row"><b>Gaben:</b><span>${p}</span></div>
         </div>
         <div class="lf-actions">
           <button type="button" class="lf-btn lf-primary" data-action="pause-resume">Weiter</button>
@@ -423,6 +472,8 @@ export class FlowUi {
 
   showResult(data: ResultData): void {
     this.hideBanner();
+    this.backdropPause = false;
+    this.syncBackdrop();
     this.screen = "result";
     const rows = data.rows.length > 0
       ? data.rows.map((r) => `
@@ -448,7 +499,7 @@ export class FlowUi {
         <div class="lf-result-sub">${sub}</div>
         <div class="lf-result-stats">
           <div class="lf-result-stat"><div class="k">Zeit</div><div class="v">${esc(data.timeText)}</div></div>
-          <div class="lf-result-stat"><div class="k">Kills</div><div class="v">${data.kills}</div></div>
+          <div class="lf-result-stat"><div class="k">Gegner</div><div class="v">${data.kills}</div></div>
           <div class="lf-result-stat"><div class="k">Stufe</div><div class="v">${data.level}</div></div>
           <div class="lf-result-stat"><div class="k">Schaden</div><div class="v">${esc(data.totalDamageText)}</div></div>
         </div>
@@ -468,6 +519,8 @@ export class FlowUi {
   // ---------- Einstellungen ----------
   showSettings(from: "title" | "pause"): void {
     this.hideBanner();
+    this.backdropPause = from === "pause";
+    this.syncBackdrop();
     this.screen = "settings";
     this.settingsFrom = from;
     this.settingsRow = 0;
@@ -491,7 +544,7 @@ export class FlowUi {
   private renderSettings(): void {
     if (!this.settingsData) this.settingsData = this.readSettings();
     const d = this.settingsData;
-    const fpsLabel = d.fps === FPS_30 ? "30" : d.fps === FPS_60 ? "60" : "Auto";
+    const fpsLabel = d.fps === FPS_30 ? "30" : d.fps === FPS_60 ? "60" : "Selbst";
     const row = (i: number, label: string, ctl: string): string => `
       <div class="lf-set-row${i === this.settingsRow ? " is-focus" : ""}" data-row="${i}">
         <span class="lf-set-label">${label}</span>
@@ -506,7 +559,7 @@ export class FlowUi {
     const seg = (key: string, opts: { val: string; label: string; on: boolean }[]): string => `
       <div class="lf-seg" data-seg="${key}">${opts.map((o) =>
         `<button type="button" class="${o.on ? "is-on" : ""}" data-segval="${o.val}" data-segkey="${key}">${o.label}</button>`).join("")}</div>`;
-    this.showFlowScreen("lf-screen is-modal is-on");
+    this.showFlowScreen(this.settingsFrom === "pause" ? "lf-screen lf-pause-screen is-on" : "lf-screen is-modal is-on");
     this.flow.innerHTML = `
       <div class="lf-settings-box">
         <div class="lf-settings-head">
@@ -517,13 +570,17 @@ export class FlowUi {
           ${row(1, "Effekte", slider("sfx", d.sfx))}
           ${row(2, "Umgebung", slider("ambient", d.ambient))}
           ${row(3, "Bildwackeln", seg("shake", [{ val: "1", label: "An", on: d.shake }, { val: "0", label: "Aus", on: !d.shake }]))}
-          ${row(4, "Schadenszahlen", seg("damageNumbers", [{ val: "1", label: "An", on: d.damageNumbers }, { val: "0", label: "Aus", on: !d.damageNumbers }]))}
+          ${row(4, "Schadenszahlen", seg("damageNumbers", [
+            { val: "0", label: "Aus", on: d.damageNumbers === false },
+            { val: "little", label: "Wenig", on: d.damageNumbers === "little" },
+            { val: "1", label: "Alle", on: d.damageNumbers === true },
+          ]))}
           ${row(5, "Schriftgröße", seg("fontSize", [{ val: "normal", label: "Normal", on: d.fontSize === "normal" }, { val: "gross", label: "Groß", on: d.fontSize === "gross" }]))}
           ${row(6, "Vibration", seg("haptics", [{ val: "1", label: "An", on: d.haptics }, { val: "0", label: "Aus", on: !d.haptics }]))}
           ${row(7, "Bildrate", seg("fps", [
             { val: "30", label: "30", on: fpsLabel === "30" },
             { val: "60", label: "60", on: fpsLabel === "60" },
-            { val: "auto", label: "Auto", on: fpsLabel === "Auto" },
+            { val: "auto", label: "Selbst", on: fpsLabel === "Selbst" },
           ]))}
           ${row(SETTINGS_BACK_ROW, "Fertig", `<button type="button" class="lf-btn lf-primary" style="min-width:140px" data-action="settings-back">Zurück</button>`)}
         </div>
@@ -543,7 +600,7 @@ export class FlowUi {
     } else if (key === "shake") {
       changeSetting("shake", value === "1");
     } else if (key === "damageNumbers") {
-      changeSetting("damageNumbers", value === "1");
+      changeSetting("damageNumbers", value === "little" ? "little" : value === "1" ? true : false);
     } else if (key === "fontSize") {
       setFontSizePref(value === "gross" ? "gross" : "normal");
     } else if (key === "haptics") {
@@ -575,7 +632,7 @@ export class FlowUi {
       });
     };
     setSeg("shake", d.shake ? "1" : "0");
-    setSeg("damageNumbers", d.damageNumbers ? "1" : "0");
+    setSeg("damageNumbers", d.damageNumbers === "little" ? "little" : d.damageNumbers ? "1" : "0");
     setSeg("fontSize", d.fontSize);
     setSeg("haptics", d.haptics ? "1" : "0");
     setSeg("fps", d.fps === FPS_30 ? "30" : d.fps === FPS_60 ? "60" : "auto");
@@ -618,7 +675,9 @@ export class FlowUi {
     };
     const change = stepSettingRow(view, this.settingsRow, dir);
     if (!change) return true;
-    if (change.key === "shake" || change.key === "damageNumbers" || change.key === "haptics") {
+    if (change.key === "damageNumbers") {
+      this.applySetting("damageNumbers", change.value === "little" ? "little" : change.value ? "1" : "0");
+    } else if (change.key === "shake" || change.key === "haptics") {
       this.applySetting(change.key, change.value ? "1" : "0");
     } else if (change.key === "fps") {
       this.applySetting("fps", change.value === FPS_30 ? "30" : change.value === FPS_60 ? "60" : "auto");
@@ -638,12 +697,14 @@ export class FlowUi {
     if (!data || data.cards.length === 0) {
       if (this.levelupOpen) {
         this.levelupOpen = false;
+        this.levelupTouchArmed = -1;
         this.levelupEl.classList.remove("is-on");
         this.pauseBtn.classList.remove("is-off");
         this.levelupEl.innerHTML = "";
         this.levelupData = null;
         this.levelupPicked = -1;
         this.levelupSig = "";
+        this.syncBackdrop();
       }
       return;
     }
@@ -658,9 +719,11 @@ export class FlowUi {
       this.levelupLocalFocus = data.focusIndex;
       this.levelupLastExternalFocus = data.focusIndex;
       this.levelupPicked = -1;
+      this.levelupTouchArmed = -1;
       this.levelupSig = "";
       this.levelupEl.classList.add("is-on");
       this.pauseBtn.classList.add("is-off");
+      this.syncBackdrop();
     }
     // main.ts (Tastatur) verschiebt focusIndex — uebernehmen, wenn er sich aendert
     if (data.focusIndex !== this.levelupLastExternalFocus) {
@@ -737,7 +800,7 @@ export class FlowUi {
   }
 
   // ---------- Truhe / Banner / Steuerhinweis ----------
-  showChest(data: ChestData, seconds = 2.8): void {
+  showChest(data: ChestData, seconds = 2.2): void {
     this.chestEl.innerHTML = `
       <div class="lf-kicker">${data.evolution ? "Evolution" : "Truhe geöffnet"}</div>
       <div class="lf-chest-title">${esc(data.title)}</div>
@@ -749,10 +812,14 @@ export class FlowUi {
     // Reflow, damit die Einblend-Animation neu startet
     void this.chestEl.offsetWidth;
     this.chestEl.classList.add("is-on");
+    this.backdropChest = true;
+    this.syncBackdrop();
     if (this.chestTimer) clearTimeout(this.chestTimer);
     this.chestTimer = window.setTimeout(() => {
       this.chestEl.classList.remove("is-on");
       this.chestTimer = 0;
+      this.backdropChest = false;
+      this.syncBackdrop();
     }, Math.max(600, seconds * 1000));
   }
 
@@ -760,6 +827,8 @@ export class FlowUi {
     if (this.chestTimer) clearTimeout(this.chestTimer);
     this.chestTimer = 0;
     this.chestEl.classList.remove("is-on");
+    this.backdropChest = false;
+    this.syncBackdrop();
   }
 
   showBanner(text: string, life = 1.6): void {
@@ -870,6 +939,7 @@ export class FlowUi {
     this.root.removeEventListener("pointerover", this.rootPointerOverHandler);
     this.levelupEl.removeEventListener("click", this.levelupClickHandler);
     if (this.chestTimer) clearTimeout(this.chestTimer);
+    this.backdropEl.remove();
     this.root.remove();
   }
 }

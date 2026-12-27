@@ -1,8 +1,8 @@
 {
  "id": "reaper_bat",
- "tris": 800,
- "verts": 959,
- "frames": 54,
+ "tris": 900,
+ "verts": 1731,
+ "frames": 78,
  "clips": {
   "walk": [
    0,
@@ -19,6 +19,10 @@
   "death": [
    42,
    12
+  ],
+  "idle": [
+   54,
+   24
   ]
  },
  "bin": "geo_far.bin",

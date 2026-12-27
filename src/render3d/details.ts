@@ -600,11 +600,10 @@ function buildDetailData(list: DetailInstance[], upright: boolean): Float32Array
     let w = wM;
     let h = hM;
     if (!upright) {
-      // AD-R1: +-14 % ist bei 3-6-px-Stempeln sub-pixel (0 geaenderte Pixel im
-      // Kiesel-Cluster) — Amplitude auf 0,70..1,35 (Breite) bzw. 0,85..1,25
-      // (Hoehe) erhoeht, damit die Wiederholung geometrisch bricht.
-      w = wM * (0.70 + 0.65 * hashR(d.x | 0, d.y | 0, 9171));
-      h = hM * (0.85 + 0.40 * hashR(d.y | 0, d.x | 0, 9172));
+      // K353: unregelmaessigere Formen (Breite 0,55..1,50, Hoehe 0,65..1,40),
+      // damit Kiesel/Samen nicht als gleichfoermige Punkte lesen.
+      w = wM * (0.55 + 0.95 * hashR(d.x | 0, d.y | 0, 9171));
+      h = hM * (0.65 + 0.75 * hashR(d.y | 0, d.x | 0, 9172));
     }
     // Schilf steht auf der Wasserlinie (Seegrund läge zu tief).
     const hgt = d.sprite === SPRITE_REED ? -0.06 : heightNearest(d.x, d.y);
@@ -806,7 +805,8 @@ uniform float uFlat;
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 void main() {
   vec4 c = texture2D(uAtlas, vUv);
-  if (c.a < 0.5) discard;
+  float detailCov = smoothstep(0.5, 0.5 + max(fwidth(c.a), 1e-4), c.a);
+  if (detailCov <= 0.0) discard;
   // v3: flache Decals (Riss 8, Pfuetze 9, Tritte 10, Rinne 11, Moos-Insel 12,
   // Moos-Fleck 13, Wurzel 14) entfernen — keine blassblauen/-gruenen Ovale.
   if (vSprite > 7.5 && vSprite < 14.5) discard;
@@ -855,6 +855,9 @@ void main() {
   // Innen-Luma = weiter "binaer"). Nur flache Stempel, nur Nahband, Pilzlicht
   // und Halme (uFlat=0) aus.
   vec3 lit = toLinear(col) + moonTerm;
+  // K353: helle Sprenkel (Kiesel 1, Laub/Samen 2) an den Boden angleichen.
+  float speckK = (vSprite > 0.5 && vSprite < 2.5) ? 0.62 : 1.0;
+  lit *= speckK;
   // Rand-Maske in SCREEN-Raum: fwidth(vUv) ist EIN Pixel in Atlas-UV. Ein
   // Texel-Ring waere bei den grossen Decals (Rinne 2,6 m) 3-4 px dick und bei
   // den kleinen (Kiesel minifiziert) subpixel — beides falsch. Mit fwidth ist
@@ -884,7 +887,7 @@ void main() {
       mod(floor(gl_FragCoord.x * 0.5) + floor(gl_FragCoord.y * 0.5), 2.0));
     lit *= mix(1.0, seamTone, isEdge * seamOn);
   }
-  gl_FragColor = vec4(lit, 1.0);
+  gl_FragColor = vec4(lit, detailCov);
 }
 `;
 
@@ -1241,6 +1244,7 @@ function buildDetailMesh(data: Float32Array, upright: boolean, atlasTex: THREE.T
       uFlat: { value: upright ? 0 : 1 },
     },
     side: THREE.DoubleSide,
+    alphaToCoverage: true,
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
@@ -1470,9 +1474,14 @@ export class DetailLayer {
     if (opts.decals !== false) {
       if (flat.length > 0) this.group.add(buildDetailMesh(flat, false, atlasTex, this.mood));
       if (upright.length > 0) this.group.add(buildDetailMesh(upright, true, atlasTex, this.mood));
+    } else {
+      // K387: im Spiel nur die dunklen Pilzgruppen (detail_mushlight) zeigen;
+      // die hellen Irrlicht-Scheiben entfallen (keine Ringe/Scheiben mehr).
+      const mush = buildDetailData(details.filter((d) => d.recipeId === "detail_mushlight"), true);
+      if (mush.length > 0) this.group.add(buildDetailMesh(mush, true, atlasTex, this.mood));
     }
     if (fireflies.length > 0) this.group.add(buildGlowMesh(buildGlowData(fireflies), atlasTex, this.mood));
-    if (wisps.length > 0) {
+    if (wisps.length > 0 && opts.decals !== false) {
       // wisp-form K2: dediziertes rundes WISP-Sprite statt geteiltem GLOW-Sprite
       // (alpha-gewichtete Kette, nearest). Diese Lane K2: DEEPEM Alpha-Max
       // (WISP_MIP_ACCENT_LEVELS) — Kern/Dither-Ring distanzstabil, kein

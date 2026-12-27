@@ -345,7 +345,8 @@ void main() {
   float instAlpha = vData.y;
   // flipY=false → Canvas-Zeile 0 ist v=0; Plane-v=0 ist UNTEN → v kippen.
   vec4 c = texture2D(uAtlas, vec2((cell + vUv.x) / ${POWERUP_CELLS}.0, 1.0 - vUv.y));
-  if (c.a < 0.5) discard; // Alpha-Test, kein Blending
+  float powerCov = smoothstep(0.5, 0.5 + max(fwidth(c.a), 1e-4), c.a);
+  if (powerCov <= 0.0) discard;
   // Pop-Verlöschen quantisiert (3 Toon-Stufen, kein fraktales Alpha).
   if (instAlpha < 0.34) discard;
 
@@ -364,7 +365,7 @@ void main() {
   // art-director K4: dokumentiert, nicht abnahmehemmend.
   if (cell > ${POWERUP_CELL_RING}.5) light = max(light, 0.9);
   light *= mix(0.66, 1.0, instAlpha); // Pop-Verlöschen: 3 Stufen über instAlpha
-  gl_FragColor = vec4(pow(c.rgb, vec3(2.2)) * light * tint, 1.0);
+  gl_FragColor = vec4(pow(c.rgb, vec3(2.2)) * light * tint, powerCov);
 }
 `;
 
@@ -451,6 +452,7 @@ export class PowerupsLayer implements SimEventHandler {
     const material = new THREE.ShaderMaterial({
       vertexShader: POWERUP_VERT,
       fragmentShader: POWERUP_FRAG,
+      alphaToCoverage: true,
       uniforms: {
         uAtlas: { value: texture },
         uLantern: { value: new THREE.Vector3() },

@@ -72,14 +72,26 @@ function patchMaterialClone(mat: THREE.Material): THREE.Material {
   return m;
 }
 
-function patchVatMaterial(mat: THREE.Material): void {
-  const ud = mat.userData as Record<string, unknown>;
-  if (ud.lfK8FadePatched) return;
-  ud.lfK8FadePatched = true;
-  const origCompile = mat.onBeforeCompile;
-  const origKey = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (shader, renderer) => {
-    origCompile?.call(mat, shader, renderer);
+/** K359: Dither-Material nur fuer tatsaechlich ausgeblendete Gegner. Die
+ *  normale Variante bleibt ohne alphaHash/discard (early-Z), weil alphaHash auf
+ *  allen 111 Gegner-Materialien am Redmi ~1,5-2 ms kostet. */
+export function makeVatFadeMaterial(src: THREE.Material): THREE.Material {
+  // K419: Material.copy() klont userData per JSON.stringify/parse. Die
+  // VAT-Materialien tragen vatTexture (DataTexture mit grossem Puffer) in
+  // userData -> das kostete beim ersten Fade je Gegnerart 35-88 ms und
+  // erzeugte langsame Bilder. userData wird geteilt (die Shader-Uniforms
+  // haengen ohnehin als Closures an onBeforeCompile), nicht tief kopiert.
+  const userData = src.userData;
+  src.userData = {};
+  let m: THREE.Material;
+  try { m = src.clone(); } finally { src.userData = userData; }
+  m.userData = userData;
+  m.onBeforeCompile = src.onBeforeCompile;
+  m.customProgramCacheKey = src.customProgramCacheKey;
+  const origCompile = m.onBeforeCompile;
+  const origKey = m.customProgramCacheKey;
+  m.onBeforeCompile = (shader, renderer) => {
+    origCompile?.call(m, shader, renderer);
     // VAT ersetzt #include <begin_vertex> bereits im Original -> Zuweisung
     // direkt am main-Anfang (sonst bleibt vInstanceFade 0 und alles unsichtbar).
     shader.vertexShader = shader.vertexShader
@@ -92,11 +104,12 @@ function patchVatMaterial(mat: THREE.Material): void {
       .replace("#include <common>", `#include <common>\n${INSTANCED_FRAG_PARS}`)
       .replace("#include <alphahash_fragment>", "diffuseColor.a *= vInstanceFade;\n#include <alphahash_fragment>");
   };
-  mat.customProgramCacheKey = () => `${origKey ? origKey.call(mat) : ""}|k8fade`;
-  mat.alphaHash = true;
-  mat.transparent = false;
-  mat.depthWrite = true;
-  mat.needsUpdate = true;
+  m.customProgramCacheKey = () => `${origKey ? origKey.call(m) : ""}|k8fade`;
+  m.alphaHash = true;
+  m.transparent = false;
+  m.depthWrite = true;
+  m.needsUpdate = true;
+  return m;
 }
 
 function ensureInstancedFade(mesh: THREE.InstancedMesh, vat: boolean): THREE.InstancedBufferAttribute {
@@ -109,8 +122,8 @@ function ensureInstancedFade(mesh: THREE.InstancedMesh, vat: boolean): THREE.Ins
     geo.setAttribute("instanceFade", attr);
   }
   if (vat) {
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    for (const m of mats) if (m) patchVatMaterial(m);
+    // Material bleibt normal (ohne alphaHash); Fade-Klon wird erst beim
+    // tatsaechlichen Ausblenden in updateEnemies gesetzt (K359).
   } else {
     const raw = mesh.material;
     const srcMats = Array.isArray(raw) ? raw : [raw];
@@ -136,6 +149,9 @@ interface EnemyMeshState {
   attr: THREE.InstancedBufferAttribute;
   currents: Float32Array;
   prevCount: number;
+  normalMat: THREE.Material | THREE.Material[];
+  fadeMat: THREE.Material | THREE.Material[] | null;
+  usingFade: boolean;
 }
 
 export interface VerdeckungFade {
@@ -201,10 +217,17 @@ export function createVerdeckungFade(scene: THREE.Scene, opts: VerdeckungOptions
       if (!/^fig3d-/.test(mesh.name || "")) return;
       if (enemies.has(mesh)) return;
       const attr = ensureInstancedFade(mesh, true);
+      // K551: Das undurchsichtige VAT-Material bleibt im Normalfall stehen.
+      // Das Fade-Material (alphaHash) wird erst gesetzt, wenn die Figur die
+      // Spielfigur wirklich verdeckt; AlphaHash streut sonst auch bei voller
+      // Deckkraft Loecher (Tablet-Skelette durchloechert).
       enemies.set(mesh, {
         attr,
         currents: new Float32Array(attr.count).fill(1),
         prevCount: 0,
+        normalMat: mesh.material,
+        fadeMat: null,
+        usingFade: false,
       });
     });
   }
@@ -274,6 +297,10 @@ export function createVerdeckungFade(scene: THREE.Scene, opts: VerdeckungOptions
   }
 
   function updateEnemies(dt: number): void {
+    // K551: Ist die Heldengruppe ausgeblendet (Form-/Belegaufnahme), darf
+    // kein Gegner ausgeblendet werden; sonst blieben AlphaHash-Loecher.
+    const heroGroup = scene.getObjectByName("figures3d-hero");
+    const heroVisible = !heroGroup || heroGroup.visible;
     for (const [mesh, st] of enemies) {
       const count = mesh.count;
       if (count <= 0) { st.prevCount = 0; continue; }
@@ -284,7 +311,7 @@ export function createVerdeckungFade(scene: THREE.Scene, opts: VerdeckungOptions
         if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
         // Schnellfilter: nur Gegner vor Mira (Kameraseite) und in der Naehe.
         let target = 1;
-        if (z < heroZ - 0.3 && z > heroZ - 16 && Math.abs(x - heroX) < 6) {
+        if (heroVisible && z < heroZ - 0.3 && z > heroZ - 16 && Math.abs(x - heroX) < 6) {
           tmpBox.min.set(x - 0.45, y, z - 0.45);
           tmpBox.max.set(x + 0.45, y + 1.75, z + 0.45);
           tmpBox.getCenter(center);
@@ -299,7 +326,8 @@ export function createVerdeckungFade(scene: THREE.Scene, opts: VerdeckungOptions
         }
         let cur = st.currents[i] ?? 1;
         if (i >= st.prevCount) cur = 1;
-        const next = k8EnemyFadeStep(cur, target, dt);
+        // K551: ohne sichtbare Heldengruppe (Formaufnahme) sofort voll deckend.
+        const next = heroVisible ? k8EnemyFadeStep(cur, target, dt) : 1;
         if (next !== cur || st.attr.getX(i) !== next) {
           st.currents[i] = next;
           st.attr.setX(i, next);
@@ -308,6 +336,20 @@ export function createVerdeckungFade(scene: THREE.Scene, opts: VerdeckungOptions
       }
       if (touched) st.attr.needsUpdate = true;
       st.prevCount = count;
+      let anyFaded = false;
+      for (let i = 0; i < count; i++) {
+        if ((st.currents[i] ?? 1) < 0.999) { anyFaded = true; break; }
+      }
+      if (!heroVisible) anyFaded = false;
+      if (anyFaded !== st.usingFade) {
+        if (anyFaded && !st.fadeMat) {
+          st.fadeMat = Array.isArray(st.normalMat)
+            ? st.normalMat.map((m) => makeVatFadeMaterial(m))
+            : makeVatFadeMaterial(st.normalMat);
+        }
+        mesh.material = anyFaded ? st.fadeMat! : st.normalMat;
+        st.usingFade = anyFaded;
+      }
     }
   }
 

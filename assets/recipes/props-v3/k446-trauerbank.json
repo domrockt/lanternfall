@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "k446-trauerbank",
+ "image": "[lokal]/.forge/done/20261226-183307-k446-bank-konzept-2917/k446-bank-konzept_v1.png",
+ "description": "Weathered dark wooden and wrought iron mourning bench with curved iron armrests, burnt-down melted wax candles standing on the seat, dry dark withered wreaths and dead flowers draped over the backrest, dark desaturated brown wood, black rusty iron, faded dirty cream wax, moss and mud at the feet, chunky readable silhouette from above, photorealistic dark fantasy film prop, solid closed mesh, no person, no bright colors, no glowing flame, no text, no ground plane, no shadow plane",
+ "finish": 4200,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 1024,
+  "height_m": 1.05
+ }
+}

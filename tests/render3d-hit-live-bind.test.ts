@@ -112,7 +112,9 @@ describe("K3-1: SimKampf-Treffer → genau EIN HIT mit Waffe", () => {
 
   it("jeder HIT hängt an einem lebenden Slot und bleibt im Weltbereich", () => {
     const { source, ring } = bindPlayerSource(SEED, new SimEventRing(4096));
-    source.debugSpawnEnemyNearPlayer("wolf", 8, 3);
+    // K341: Gegner bremsen am Haltabstand statt in den Helden zu laufen;
+    // Spawn-Seed 3 endet ausserhalb des Flail-Sektors (Kamera +x), Seed 7 trifft.
+    source.debugSpawnEnemyNearPlayer("wolf", 8, 7);
     const hits: HitRec[] = [];
     for (let i = 0; i < 180; i++) {
       source.stepTick();

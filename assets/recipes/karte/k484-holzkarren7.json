@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "k484-holzkarren7",
+ "image": "[lokal]/.forge/done/20261227-011533-k484-holzkarren7-konzept-6cc5/k484-holzkarren7-konzept_v1.png",
+ "description": "weathered wooden hand cart from dark fantasy, two thick solid wooden disc wheels with no spokes, heavy plank box bed, two wooden shafts forward, dark aged wet wood and iron bands, no spoked wheels, no ground plane",
+ "finish": 4500,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 1024,
+  "height_m": 1.3
+ }
+}

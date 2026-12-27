@@ -1,0 +1,54 @@
+{
+ "format": "lfwm-qbin-v1",
+ "pxPerM": 32,
+ "cols": 2304,
+ "rows": 1920,
+ "widthM": 72,
+ "heightM": 60,
+ "centerWorld": {
+  "x": 64,
+  "z": 64
+ },
+ "layers": {
+  "height": {
+   "type": "u16",
+   "unit": "mm",
+   "offset": 1000,
+   "bytes": 8847360
+  },
+  "material": {
+   "type": "u8",
+   "palette": [
+    "grass",
+    "path",
+    "plaza",
+    "gravefield",
+    "water",
+    "outside",
+    "obstacle"
+   ],
+   "bytes": 4423680
+  },
+  "shadow": {
+   "type": "u8",
+   "range": [
+    0,
+    255
+   ],
+   "moon": "255 = volles Mondlicht",
+   "bytes": 4423680
+  },
+  "ao": {
+   "type": "u8",
+   "range": [
+    0,
+    255
+   ],
+   "bytes": 4423680
+  }
+ },
+ "qbinHeaderBytes": 64,
+ "ktx2Hint": "height -> R16, material/shadow/ao -> RGBA8 (Kanalpack) oder je Layer eine KTX2",
+ "qbin": "friedhof-weltkarte.qbin",
+ "bytes": 22118464
+}

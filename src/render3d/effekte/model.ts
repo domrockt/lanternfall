@@ -10,11 +10,12 @@
 
 export const SPELL_FX = {
   fireball: {
-    /** Sichtbarer Durchmesser des Flugkoerpers (0,35-0,5 m). */
-    diameterM: 0.44,
-    coreRadiusM: 0.22,
-    /** Laenge der Flammenzungen hinter dem Kopf (Fluglaenge/Hoehe <= 1,5). */
-    tailLengthM: 0.46,
+    /** Sichtbarer Durchmesser des Flugkoerpers (0,35-0,5 m); K341 R2 = 16 px Trefferflaeche. */
+    diameterM: 0.5,
+    /** K452: Kern 0,16-0,2 m (Radius), hellgelb nur im inneren Kern. */
+    coreRadiusM: 0.18,
+    /** K452: Schweif 0,8-1,1 m lang, dunkelorange ausgefranst. */
+    tailLengthM: 0.97,
     /** Anzahl Flammenzungen (5-9 laut K26). */
     tongues: 7,
     /** Hellgelbweisser Kern: Anteil am Kugeldurchmesser. */
@@ -33,6 +34,19 @@ export const SPELL_FX = {
     scorchS: 9.0,
     /** Kurzes Brennen am getroffenen Gegner. */
     burnS: 1.25,
+    /** K452: 0,06 s Blitz, 0,3 s Flammenzungen nach aussen (0,9 m), 0,5 s Rauch, 1,5 s Fleck. */
+    emberFlashS: 0.06,
+    emberAfterburnS: 0.3,
+    emberSmokeS: 0.5,
+    emberScorchS: 1.5,
+    emberBurnS: 0.2,
+    /** K452: sichtbarer Blitzdurchmesser 0,45 m (Radius 0,225 m). */
+    emberFlashRadiusM: 0.225,
+    /** K452: warmes Einschlaglicht auf Boden/Gegner im Umkreis 2 m, 0,15 s. */
+    emberImpactLightS: 0.15,
+    emberImpactLightRadiusM: 2.0,
+    /** K452: getroffener Gegner bleibt 50 ms stehen. */
+    emberHitHoldS: 0.05,
     /** Flughoehe ueber dem Boden. */
     flightHeightM: 0.95,
     /** Hoehe des Lichts ueber dem Boden. */
@@ -40,7 +54,7 @@ export const SPELL_FX = {
   },
   lightning: {
     /** Wirkradius laut GAME.md (2,0 m). */
-    radiusM: 2.0,
+    radiusM: 2.2,
     /** Wolkenhoehe ueber dem Ziel (im Bild sichtbar unter dem oberen Rand). */
     cloudHeightM: 5.0,
     /** Vorzeichen: Wolke leuchtet auf. */
@@ -128,10 +142,10 @@ export const EFFECT_TIERS: Readonly<Record<"pc" | "tablet", EffectTier>> = {
     raymarchSteps: 16,
     noiseOctaves: 3,
     smokeOctaves: 2,
-    fireSparksPerBall: 14,
-    impactSparks: 26,
-    afterburnSparks: 12,
-    burnSparks: 8,
+    fireSparksPerBall: 8,
+    impactSparks: 12,
+    afterburnSparks: 3,
+    burnSparks: 1,
     lightningSegments: 26,
     lightningBranches: 6,
     lightningChainBranches: 2,
@@ -151,13 +165,13 @@ export const EFFECT_TIERS: Readonly<Record<"pc" | "tablet", EffectTier>> = {
   },
   tablet: {
     name: "tablet",
-    raymarchSteps: 10,
+    raymarchSteps: 12,
     noiseOctaves: 2,
     smokeOctaves: 1,
     fireSparksPerBall: 6,
-    impactSparks: 10,
-    afterburnSparks: 5,
-    burnSparks: 3,
+    impactSparks: 8,
+    afterburnSparks: 2,
+    burnSparks: 1,
     lightningSegments: 16,
     lightningBranches: 5,
     lightningChainBranches: 1,

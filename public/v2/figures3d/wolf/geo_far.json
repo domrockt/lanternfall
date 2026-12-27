@@ -1,7 +1,7 @@
 {
  "id": "wolf",
- "tris": 800,
- "verts": 819,
+ "tris": 799,
+ "verts": 1316,
  "frames": 54,
  "clips": {
   "walk": [

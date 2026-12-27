@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+// @ts-ignore Node-Typen
+import process from "node:process";
 import { SpatialHash } from "../src/systems/SpatialHash";
 
 // Lane m11-tests-separation-laststabil (#23118): Last-Flake-Root-Cause —
@@ -265,12 +267,13 @@ describe("SpatialHash: Nachbar-Query fuer 500 Gegner", () => {
     hash.rebuild(items);
     const out: Item[] = [];
     const measure = () => {
-      const start = performance.now();
+      const start = process.cpuUsage();
       for (let q = 0; q < 500; q++) {
         const cx = items[Math.floor(random() * items.length)];
         hash.queryNeighbors(cx.x, cx.y, cx.radius + 10, out);
       }
-      return performance.now() - start;
+      const d = process.cpuUsage(start);
+      return (d.user + d.system) / 1000; // CPU-Zeit in ms (K524)
     };
     measure(); // Warmup (JIT, Inline-Caches) — geht nicht in die Wertung ein.
     // Lane m11-tests-separation-laststabil (#23118): Flake-Rahmen — die

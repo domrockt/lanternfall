@@ -334,3 +334,33 @@ describe("Schilf-Spiegel Sichtbarkeits-Semantik (reed-js-saum K3)", () => {
     expect(again).toBe(invisible.length);
   });
 });
+
+
+describe("wasser-w4-fein (K524 uebernommen): Taper und Dash-Kette", () => {
+  it("Erhalt (w3): Taper + Wellenprofil + Achse durchgehend Silhouette", () => {
+    expect(REED_MIRROR_TAPER_TIP).toBe(0.45);
+    const { tx, tz, segx, segz } = reedGeom();
+    for (let i = 0; i <= 10; i++) {
+      const s = i / 10;
+      expect(sil(REED.x + segx * s, REED.z + segz * s)).toBe(1);
+    }
+    expect(sil(tx, tz)).toBe(1);
+    expect(halfWAt(0.95)).toBeLessThan(halfWAt(0.05));
+  });
+
+  it("Erhalt: Dash-Kette bleibt lateral begrenzt und deterministisch", () => {
+    const pDist = 20;
+    const width = Math.max(0.4, MOON_PATH_WIDTH_NEAR_M + MOON_PATH_WIDTH_TAPER_M * pDist);
+    const dashLen = pDist * MOON_DASH_PARAMS.lenK;
+    expect(
+      moonPathDashWeightAt(
+        pDist,
+        width * MOON_DASH_PARAMS.jitter + dashLen * 0.5 + pDist * MOON_DASH_PARAMS.soft + 0.05,
+        10, 0, 7.25, width,
+      ),
+    ).toBe(0);
+    expect(moonPathDashWeightAt(pDist, 0, 10, 0, 7.25, width)).toBe(
+      moonPathDashWeightAt(pDist, 0, 10, 0, 7.25, width),
+    );
+  });
+});

@@ -11,6 +11,17 @@
  */
 import * as THREE from "three";
 import { loadAstcKtx2 } from "./ktx2";
+import { LANTERN_SHADOW } from "./licht/schatten";
+import { WAFFEN_LICHT_GLSL, waffenLichtUniforms } from "./effekte/waffenLicht";
+
+// K566: Am Tablet bricht der Waffenlicht-Loop im Boden-Shader beim ersten
+// freien Slot ab (die Uniforms sind lueckenlos von 0 an gefuellt, nach Naehe
+// zur Bildmitte sortiert). Der 8er-Loop lief je Bodenpixel durch und war der
+// teuerste neue Posten bei 40+ Gegnern (5:00/8:00).
+const WAFFEN_LICHT_GLSL_TABLET = WAFFEN_LICHT_GLSL.replace(
+  "if (lp.w <= 0.001) continue;",
+  "if (lp.w <= 0.001) break;",
+);
 
 export const GROUND_TEX_BASE = "/v2/textures/ground";
 /** Detailmaterial-Kacheln in Metern (1024 px -> 301-379 px/m). */
@@ -48,6 +59,14 @@ export type TabletGroundUniforms = {
   uNightFog: { value: THREE.Vector3 };
   uFogNear: { value: number };
   uFogFar: { value: number };
+  uLanternShadowMap: { value: THREE.Texture | null };
+  uLanternShadowMatrix: { value: THREE.Matrix4 };
+  uLanternShadowOn: { value: number };
+  uLanternShadowStrength: { value: number };
+  uLanternShadowTexel: { value: THREE.Vector2 };
+  uSpielerLaterneK: { value: number };
+  uWaffenLichtPos: { value: THREE.Vector4[] };
+  uWaffenLichtFarbe: { value: THREE.Vector4[] };
 };
 
 export function makeGroundDetailUniforms(mask: THREE.DataTexture): GroundDetailUniforms {
@@ -110,7 +129,7 @@ export const GROUND_MAP_CHUNK = /* glsl */ `
     // K111: nur dezenter Hochpass (kein 1,55-faches Aufhellen); auf Weg/Plaza
     // fast aus, damit nasse Flaeche nicht als weisse Sprenkel-Gischt kippt.
     float lDetail = dot(tile - tileC, vec3(0.2126, 0.7152, 0.0722));
-    col *= clamp(1.0 + 0.64 * lDetail * mix(0.55, 1.0, gMatte), 0.70, 1.40);
+    col *= clamp(1.0 + 0.88 * lDetail * mix(0.55, 1.0, gMatte), 0.70, 1.40);
     float h = nrh.a;
     // Grosse, neutrale Wolken (nur Helligkeit, keine sichtbare Wiederholung).
     float cloud = 0.5 + 0.5 * sin(gwp.x * 0.17 + sin(gwp.y * 0.13) * 2.1)
@@ -157,6 +176,8 @@ export const GROUND_MAP_CHUNK = /* glsl */ `
     // (sonst wird das warme Laternenlicht flach orange, K7/K90). Gras und
     // Grabfeld bleiben gedeckt (K7: Saettigung im Laternenkreis <= 0.43).
     col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, mix(0.70, 0.50, gMatte));
+    // K161: K140-Koernung/Gradient erhalten (Kontrast um 0,045 linear, Mittel bleibt).
+    col = max((col - vec3(0.020)) * 1.32 + vec3(0.020), vec3(0.0));
     // Im Laternenkreis die Materialantwort leicht anheben (Relief bleibt ueber
     // die echte Punktlicht-Quelle erhalten, kein eingebranntes Orange).
     float lantD = distance(gwp, uGroundLanternPos.xz);
@@ -168,8 +189,11 @@ export const GROUND_MAP_CHUNK = /* glsl */ `
     // Normale aus gepackter NRH (R/G) in voller Staerke; Pfuetzen flach.
     vec2 nx = nrh.rg * 2.0 - 1.0;
     vec3 nT = vec3(nx.x, sqrt(max(0.05, 1.0 - dot(nx, nx))), nx.y);
-    float ns = 4.4;
-    vec3 nW = normalize(vec3(nT.x * ns, max(0.15, nT.z), nT.y * ns));
+    // 26.12.: Y ist oben. Bis dahin stand hier (nT.z, nT.y) vertauscht: der ganze
+    // Boden wurde beleuchtet wie eine Wand nach Sueden (Lichtfleck 3 m neben Mira,
+    // Huegel unsichtbar). Waechter: tests/boden-normale.test.ts
+    float ns = 1.15;
+    vec3 nW = normalize(vec3(nT.x * ns, max(0.15, nT.y), nT.z * ns));
     gGroundN = normalize(mix(nW, vec3(0.0, 1.0, 0.0), puddle * 0.92));
     float rghBase = clamp(nrh.b, 0.08, 0.95);
     gGroundRough = mix(rghBase, 0.16, wet * 0.35);
@@ -178,6 +202,9 @@ export const GROUND_MAP_CHUNK = /* glsl */ `
     gGroundRough = mix(gGroundRough, 0.88, clamp(gRock * 0.92 + gMoss * 0.85, 0.0, 1.0));
     // K115: Weg/Pfuetze matt (0.80/0.45) statt spiegelglatt (0.17/0.045).
     gGroundRough = mix(gGroundRough, 0.80, gPath * 0.70);
+    // K161 (Vorgabe): leichte nasse Stellen auf dem Weg, Rauheit 0.35-0.5 ->
+    // mattes Glaenzen nur in Mond- und Laternenlicht (kein Spiegelstreifen).
+    gGroundRough = mix(gGroundRough, 0.44, gPath * clamp(gWetMask * 1.6, 0.0, 1.0) * 0.85);
     gGroundRough = mix(gGroundRough, 0.45, puddle * 0.94);
     gGroundPuddle = puddle;
   } else {
@@ -214,14 +241,23 @@ export function makeTabletGroundUniforms(mask: THREE.DataTexture, mood: GroundMo
     uNightFog: mood.uNightFog,
     uFogNear: { value: 12 },
     uFogFar: { value: 44 },
+    uLanternShadowMap: LANTERN_SHADOW.uLanternShadowMap,
+    uLanternShadowMatrix: LANTERN_SHADOW.uLanternShadowMatrix,
+    uLanternShadowOn: LANTERN_SHADOW.uLanternShadowOn,
+    uLanternShadowStrength: LANTERN_SHADOW.uLanternShadowStrength,
+    uLanternShadowTexel: LANTERN_SHADOW.uLanternShadowTexel,
+    ...waffenLichtUniforms,
   };
 }
 
 const TABLET_GROUND_VERT = /* glsl */ `
 varying highp vec3 vGroundWorld;
+varying highp vec3 vGroundNormalW;
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   vGroundWorld = wp.xyz;
+  // K389: Hochachse ist Y; Hangneigung aus der Flaechennormale zaehlt mit.
+  vGroundNormalW = normalize(mat3(modelMatrix) * normal);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
@@ -229,6 +265,7 @@ void main() {
 export const TABLET_GROUND_FRAG = /* glsl */ `
 precision mediump float;
 varying highp vec3 vGroundWorld;
+varying highp vec3 vGroundNormalW;
 uniform sampler2D uGroundMask;
 uniform sampler2D uGroundColor;
 uniform sampler2D uGroundNRH;
@@ -242,12 +279,41 @@ uniform vec3 uFog;
 uniform vec3 uNightFog;
 uniform float uFogNear;
 uniform float uFogFar;
+// K543: Weltposition (~50-100 m) und Tiefe nicht in mediump (16 Bit)
+// projizieren; sonst fallen Zeilen auf denselben Wert und die Schattenkante
+// zerfaellt in Streifen.
+uniform highp sampler2D uLanternShadowMap;
+uniform highp mat4 uLanternShadowMatrix;
+uniform float uLanternShadowOn;
+uniform float uLanternShadowStrength;
+uniform highp vec2 uLanternShadowTexel;
+uniform float uSpielerLaterneK;
+${WAFFEN_LICHT_GLSL_TABLET}
+
+float lfLanternShadow(highp vec3 world) {
+  if (uLanternShadowOn < 0.5) return 1.0;
+  highp vec4 sc = uLanternShadowMatrix * vec4(world, 1.0);
+  if (sc.w <= 0.0001) return 1.0;
+  highp vec3 p = sc.xyz / sc.w;
+  if (p.x <= 0.0 || p.x >= 1.0 || p.y <= 0.0 || p.y >= 1.0 || p.z >= 1.0) return 1.0;
+  float bias = 0.0025;
+  // K488: 2 statt 5 Taps (diagonal, weiche Kante bleibt; spart Sampling am Tablet).
+  highp float lit = 0.0;
+  lit += step(p.z - bias, texture2D(uLanternShadowMap, p.xy + uLanternShadowTexel * vec2(1.0, 1.0)).r);
+  lit += step(p.z - bias, texture2D(uLanternShadowMap, p.xy - uLanternShadowTexel * vec2(1.0, 1.0)).r);
+  return mix(1.0, lit * 0.5, uLanternShadowStrength);
+}
 
 void main() {
   highp vec2 wp = vGroundWorld.xz;
   vec3 col;
   vec3 N;
   float puddle = 0.0;
+  float pathWet = 0.0;
+  float gPath = 0.0;
+  // K489: Laternenabstand einmal statt zweimal (Innen- und Aussenkreis).
+  // K543: Weltabstaende/vektoren highp rechnen (Weltkoordinaten > 64).
+  highp float lantD = distance(wp, uLanternPos.xz);
   if (uGroundDetail > 0.5) {
     vec4 mask = texture2D(uGroundMask, wp / 128.0);
     // K156: 2 Texturzugriffe (Maske, Farbe) wie die K77-Probeecke; das Relief
@@ -256,17 +322,24 @@ void main() {
     vec3 tile = texture2D(uGroundColor, wp / 3.8).rgb;
     col = tile;
     float gMoss = mask.r;
-    float gPath = mask.g;
+    gPath = mask.g;
     float gRock = mask.b;
     float gWetMask = mask.a;
     float gMatte = clamp(gRock * 0.92 + gMoss * 0.92, 0.0, 1.0);
-    // Wolkenbrechung ohne Sinus (Adreno-Fragmentzeit): grobe Produktwelle.
-    float cloud = fract(wp.x * 0.081) * fract(wp.y * 0.067 + 0.37);
-    col *= mix(0.82, 1.10, cloud);
+    // K405: glatte Wolke (2 Sinus statt fract-Saegezahn). fract(wp.x*0.081)*
+    // fract(wp.y*0.067+0.37) sprang an jeder 12,35-m-/14,9-m-Grenze von 1 auf
+    // 0 -> gerade senkrechte/waagerechte Lichtkante quer durch die Welt.
+    // Mittel 0,25 wie vorher (Helligkeit PC/Tablet gleich), keine Kante.
+    float cloud = 0.25 + 0.25
+      * sin(wp.x * 0.43 + wp.y * 0.17 + 1.7)
+      * sin(wp.y * 0.49 - wp.x * 0.19 + 0.4);
+    col *= mix(0.79, 1.07, cloud);
     // K7/K90 Masken-Toenung auch im Tablet-Pfad: Moos graugruen, Grabfeld
     // dunkler braungrau, Weg/Plaza heller+kuehler (kein Orange-Boost).
     col *= mix(vec3(1.0), vec3(0.30, 0.50, 0.18), gMoss * 0.92);
-    col *= mix(vec3(1.0), vec3(0.70, 0.28, 0.10), gRock * 0.92);
+    // K161 (Rueckgabe): Grabfeld dunkel/neutral mit ALT-Luma (0.356), kein Rost, kein Blaustich.
+    // Vorher (0.70,0.28,0.10) rostig; 4a0f8628 (0.73,0.645,0.58) machte das Tablet ~1,9x zu hell.
+    col *= mix(vec3(1.0), vec3(0.40, 0.35, 0.315), gRock * 0.92);
     col *= mix(1.0, 0.48, gRock);
     col *= mix(1.0, 0.72, gMoss);
     // K111: Weg/Plaza kuehl, aber gedaempft (kein 1,28/1,64/2,10-Weissfrost);
@@ -274,25 +347,29 @@ void main() {
     col = mix(col, col * vec3(1.02, 1.12, 1.24), gPath * 0.92);
     float colL = dot(col, vec3(0.2126, 0.7152, 0.0722));
     col = mix(col, vec3(colL) * vec3(0.92, 0.99, 1.08), gPath * 0.14);
-    float puddleN = fract(wp.x * 0.23 + wp.y * 0.19);
+    // K405: Pfuetzenphase ebenfalls stetig (fract erzeugte gerade diagonale
+    // Kanten mit harten Pfuetze/Nicht-Pfuetze-Spruengen).
+    float puddleN = 0.5 + 0.5
+      * sin(wp.x * 1.45 + wp.y * 1.19 + sin(wp.y * 0.83 - wp.x * 0.71) * 1.6);
     float puddleTh = mix(0.76, 0.58, gPath);
     puddle = smoothstep(puddleTh, puddleTh + 0.21, gWetMask * 0.70 + puddleN * 0.14);
     float wet = clamp(gWetMask * 0.55 * uGroundWet, 0.0, 1.0);
     col *= mix(1.0, 0.80, wet * 0.6);
-    float pathWet = gPath * clamp(gWetMask * 0.90 + 0.35 * cloud, 0.0, 1.0);
+    pathWet = gPath * clamp(gWetMask * 0.90 + 0.35 * cloud, 0.0, 1.0);
     col *= mix(1.0, 0.74, pathWet * 0.78);
     col = mix(col, col * vec3(0.17, 0.19, 0.21), puddle * 0.92);
     col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, mix(0.72, 0.50, clamp(gMoss + gRock, 0.0, 1.0)));
-    float lantD = distance(wp, uLanternPos.xz);
+    // K161: K140-Koernung/Gradient erhalten (Kontrast um 0,045 linear, Mittel bleibt).
+    col = max((col - vec3(0.022)) * 1.32 + vec3(0.022), vec3(0.0));
     // K156: gleicher Albedo-Faktor wie PC (0.88 * 1.18 im Kreis); der warme
     // Laternenkreis kommt wie am PC additiv nach dem Licht (unten).
     col *= 0.88 * (1.0 + 0.18 * (1.0 - smoothstep(0.0, 4.8, lantD)));
-    N = vec3(0.0, 1.0, 0.0);
+    N = normalize(vGroundNormalW);
   } else {
     float cloud0 = 0.5 + 0.5 * sin(wp.x * 0.17 + sin(wp.y * 0.13) * 2.1)
                  * sin(wp.y * 0.19 + sin(wp.x * 0.11) * 1.7);
     col = mix(vec3(0.09, 0.075, 0.06), vec3(0.19, 0.15, 0.11), cloud0);
-    N = vec3(0.0, 1.0, 0.0);
+    N = normalize(vGroundNormalW);
   }
   vec3 albedo = col * uGroundGain;
   // Realistisches Licht: Mond (Fuehrung) + Himmel (Aufhellung) + Laterne (1/d^2).
@@ -303,24 +380,60 @@ void main() {
   // K156: auf die PC-Lichtwerte abgestimmt (Ambient 0x3b6a92*1,364/PI,
   // Mond 0xaec2de*3,6/PI, Laterne 0xffa050*44/PI); die fruehere blaue
   // nearFog-Waschung entfaellt.
-  vec3 moon = vec3(1.70, 2.22, 3.00) * ndl;
+  // K394: Mond auf PC-PBR-Massstab (0xaec2de linear * 3,6 / PI ~ 0.48/0.62/0.84).
+  // Vorher 1.70/2.22/3.00 (3,5x zu stark): auf Mondhaengen kippte der Boden mit
+  // der gebackenen Relief-Koernung in weisse Sprenkel (Mittel 0,31-0,37, >0,60
+  // bis 9,5 %). Kein Farbfaktor, sondern dieselbe Lichtstaerke wie am PC.
+  // K482: Mondfarbe entsaettigt (kuehl, gruenlich-grau statt tuerkis); vorher
+  // 0.62/0.82/1.10 -> Gras im Mondhang kippte auf dem Tablet ins Tuerkise.
+  vec3 moon = vec3(0.72, 0.78, 0.84) * ndl;
   vec3 amb = vec3(0.228, 0.475, 0.798);
-  vec3 Lw = uLanternPos - vGroundWorld;
+  // K394: Tablet-Filllicht (lights.ts: 0xa8c4e0, 4.2, Position 0/7/-28) auch
+  // im Boden-Shader. Vorher fehlte es hier (nur Standard-Materialien), die
+  // Rueckseiten liefen im Tablet auf 0,012 ab (PC 0,04-0,06).
+  vec3 fillDir = normalize(vec3(0.0, 7.0, -28.0));
+  vec3 fill = vec3(0.39, 0.55, 0.76) * (4.2 / 3.14159265) * max(dot(N, fillDir), 0.0);
+  highp vec3 Lw = uLanternPos - vGroundWorld;
   float ld2 = dot(Lw, Lw);
   float lantAtt = 1.0 / max(ld2, 0.30);
   float lantN = max(dot(N, Lw * inversesqrt(max(ld2, 1e-4))), 0.0);
-  vec3 lantern = vec3(1.0, 0.352, 0.08) * lantAtt * (0.15 + 0.85 * lantN) * 30.0;
-  vec3 outCol = albedo * (amb + moon + lantern);
-  // K156: warmer Laternen-Additivkreis wie im PC-Boden (K115/K111).
+  // K496: Lichtkreis-Tiefe ohne Rand: innen warmgelb, aussen dunkler und roeter.
+  float lfT = clamp((sqrt(ld2) - 1.0) / 5.0, 0.0, 1.0);
+  vec3 lanternCol = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.27, 0.05), lfT);
+  vec3 lantern = lanternCol * lantAtt * (0.15 + 0.85 * lantN) * 30.0 * uSpielerLaterneK;
+  float lfSh = lfLanternShadow(vGroundWorld);
+  vec3 outCol = albedo * (amb + moon + fill + lantern * lfSh);
+  // K161: nasse Wegstellen/Pfuetzen auch auf dem Tablet als mattes, breites
+  // Glaenzen (entspricht PC-Rauheit 0,44); weich, kein Spiegelstreifen.
+  vec3 Vd = normalize(uCamPos - vGroundWorld);
+  vec3 LwD = normalize(Lw);
+  float wetSheen = clamp(pathWet * 0.85 + puddle * 0.90, 0.0, 1.0);
+  float mSheen = pow(max(dot(N, normalize(Lm + Vd)), 0.0), 10.0);
+  float lSheen = pow(max(dot(N, normalize(LwD + Vd)), 0.0), 10.0) * lantN * min(1.0, lantAtt * 0.20);
+  outCol += (vec3(0.22, 0.27, 0.34) * mSheen + vec3(0.55, 0.30, 0.12) * lSheen) * wetSheen * 0.045;
+ // K486: kein additiver Lichtkranz/Kreis. Eigenfarbe bleibt; im
+  // Laternenlicht wird nur die Saettigung gedeckelt (Erde braun, Gras oliv,
+  // Stein grau), das echte Licht faellt stetig nach aussen.
   float lfD = distance(wp, uLanternPos.xz);
-  float lfF = 1.0 - smoothstep(0.0, 9.0, lfD);
-  lfF *= lfF;
-  outCol += vec3(0.145, 0.078, 0.036) * lfF;
-  // K156: Nebel wie PC/scene.fog (near/far aus lights.ts, smoothstep auf
+  float lfW = 1.0 - smoothstep(1.4, 4.6, lfD);
+  // Breiter, neutraler Streulicht-Anteil (sehr weich ueber 9 m, kein Kranz,
+  // keine Kreisscheibe) glaettet den Abfall und haelt die Saettigung niedrig.
+  float lfBounce = 1.0 - smoothstep(0.0, 9.0, lfD);
+  outCol += vec3(0.096, 0.067, 0.030) * lfBounce;
+  outCol += albedo * lfWaffenLicht(vGroundWorld, N) * 32.0;
+  float lfL = dot(outCol, vec3(0.2126, 0.7152, 0.0722));
+  outCol = mix(vec3(lfL), outCol, mix(1.0, 1.0, lfW));
+  // K482: weiche Tonwertkurve vor dem Nebel — hebt die dunklen Halme leicht
+  // an und senkt harte weisse Spitzen (Punkte > 2x Mittel), ohne die Farbe zu
+  // drehen; PC bleibt unveraendert.
+  outCol = pow(max(outCol, vec3(0.0)), vec3(0.94));
   // Distanz) statt fest 12..44 m — keine harte Bodenkante am Mesh-Rand.
-  vec3 gd = vGroundWorld - uCamPos;
+  highp vec3 gd = vGroundWorld - uCamPos;
   float dist = length(gd);
-  outCol = mix(outCol, uFog, smoothstep(uFogNear, uFogFar, dist));
+  float fogF = smoothstep(uFogNear, uFogFar, dist) * mix(1.0, 0.25, gPath);
+  outCol = mix(outCol, uFog, fogF);
+  // K161: Wegton auch nach Licht/Nebel warm halten (Hue 20-40, kein Blaustich).
+  outCol *= mix(vec3(1.0), vec3(0.96, 1.07, 0.80), gPath);
   gl_FragColor = vec4(outCol, 1.0);
 }
 `;
@@ -354,26 +467,37 @@ export function makeGroundMaterial(mask: THREE.DataTexture): {
   mat.userData.groundKind = "pc";
   mat.userData.groundUniforms = uniforms;
   mat.userData.groundScan = { relief: true };
+  // K228: Der flache Mond (3,7 Grad) wirft an der unebenen Mauer Krone eine
+  // schmale, hellblaue Lichtschneise mit gerader Schattenkante auf den Boden.
+  // Nur der Boden weicht die Mond-Schattenkante breit auf (14x PCF-Radius,
+  // ~3 m), Requisiten/Figuren behalten ihre Schatten; Kamera/Licht unveraendert.
+  const k228LightsBegin = THREE.ShaderChunk.lights_fragment_begin.replace(
+    "directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ]",
+    "directionalLightShadow.shadowRadius * 14.0, vDirectionalShadowCoord[ i ]",
+  );
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, waffenLichtUniforms);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${GROUND_VERT_PARS}`)
       .replace("#include <begin_vertex>", "#include <begin_vertex>\n  vGroundWorld = (modelMatrix * vec4(position, 1.0)).xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${GROUND_FRAG_PARS}`)
+      .replace("#include <common>", `#include <common>\n${GROUND_FRAG_PARS}\n${WAFFEN_LICHT_GLSL}`)
+      .replace("#include <lights_fragment_begin>", k228LightsBegin)
       .replace("#include <map_fragment>", GROUND_MAP_CHUNK)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = gGroundRough;")
-      .replace("#include <normal_fragment_maps>", "normal = normalize((viewMatrix * vec4(gGroundN, 0.0)).xyz);")
+      .replace("#include <normal_fragment_maps>", "normal = normalize(normalize(vNormal) + (viewMatrix * vec4(gGroundN.x, 0.0, gGroundN.z, 0.0)).xyz / max(gGroundN.y, 0.2));")
       .replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n  radiance *= mix(1.0, 0.06, gGroundPuddle);")
       // K90: Grabfeld/Gras matt - kein blauer Umgebungs-/Mond-Glanz, der den
       // braungruenen Albedo-Tint im flachen Kamerawinkel ueberdeckt; Weg/Plaza
       // behaelt seinen nassen Glanz (gMatte = 0).
-      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n  reflectedLight.indirectSpecular *= mix(1.0, 0.38, gGroundMatte);\n  reflectedLight.directSpecular *= mix(1.0, 0.28, gGroundMatte);")
+      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n  reflectedLight.indirectSpecular *= mix(1.0, 0.38, gGroundMatte) * mix(1.0, 0.05, gPath);\n  reflectedLight.directSpecular *= mix(1.0, 0.28, gGroundMatte) * mix(1.0, 0.30, gPath);")
       // Ausgebrannte Weissflaechen vermeiden (Pixel ueber 245): HDR-Kappe vor
       // ACES (3.0 linear -> ~243 sRGB), Glanz/Schatten bleiben erhalten.
-      .replace("#include <opaque_fragment>", "#include <opaque_fragment>\n  { float lfD = distance(vGroundWorld.xz, uGroundLanternPos.xz); float lfF = 1.0 - smoothstep(0.0, 6.0, lfD); gl_FragColor.rgb += vec3(0.150, 0.0520, 0.0145) * lfF; }\n  gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.55));");
+      .replace("#include <opaque_fragment>", "#include <opaque_fragment>\n  gl_FragColor.rgb += diffuseColor.rgb * lfWaffenLicht(vGroundWorld, vec3(0.0, 1.0, 0.0)) * 10.0;\n  { float lfD = distance(vGroundWorld.xz, uGroundLanternPos.xz); float lfW = 1.0 - smoothstep(1.4, 4.6, lfD); float lfBounce = 1.0 - smoothstep(0.0, 9.0, lfD); gl_FragColor.rgb += vec3(0.096, 0.067, 0.030) * lfBounce; float lfL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = mix(vec3(lfL), gl_FragColor.rgb, mix(1.0, 1.0, lfW)); }\n  gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.55));\n  gl_FragColor.rgb *= mix(vec3(1.0), vec3(1.12, 1.42, 0.66), gPath);")
+      // K161: Weg behaelt auch im Fernnebel seinen warmen Lehmton (Nebel auf dem Weg 35 %).
+      .replace("#include <fog_fragment>", "#ifdef USE_FOG\n  #ifdef FOG_EXP2\n    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );\n  #else\n    float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );\n  #endif\n  fogFactor *= mix(1.0, 0.25, gPath);\n  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif");
   };
-  mat.customProgramCacheKey = () => "ground-scan-v27-k111-k102";
+  mat.customProgramCacheKey = () => "ground-scan-v30-normale-k376";
   return { mat, uniforms };
 }
 
@@ -407,7 +531,7 @@ export async function loadGroundScanTextures(
       [c, nrh] = await Promise.all([
         // K79: Farbe ist linear vorgebacken (Adreno dekodiert sRGB-ASTC nicht).
         loadAstcKtx2(`${GROUND_TEX_BASE}/moor_color.ktx2`, { ...rep, colorSpace: THREE.NoColorSpace }),
-        loadAstcKtx2(`${GROUND_TEX_BASE}/moor_nrh.ktx2`, { ...rep, colorSpace: THREE.NoColorSpace }),
+        loadAstcKtx2(`/v2/struktur/moor_nrh_leer.ktx2`, { ...rep, colorSpace: THREE.NoColorSpace }),
       ]);
     } catch {
       c = null;
@@ -419,7 +543,7 @@ export async function loadGroundScanTextures(
       try {
         [c, nrh] = await Promise.all([
           loadGroundTexture(`${GROUND_TEX_BASE}/moor_color.jpg`, true),
-          loadGroundTexture(`${GROUND_TEX_BASE}/moor_nrh.png`, false),
+          loadGroundTexture(`/v2/struktur/moor_nrh_leer.png`, false),
         ]);
       } catch (e) {
         console.warn(`[${tag}] Tablet-Boden nicht geladen, grobe Farbe bleibt:`, e);

@@ -39,10 +39,12 @@ import { CELL_WALKABLE, CHUNK_SIZE, generateChunk } from "../worldgen/terrain";
 import {
   clampSpawnPoint,
   clampWorld,
+  KNOCKBACK_DECAY_PER_SEC,
   stepEnemyMovement,
   stepPlayerMovement,
   type EnemyMoveParams,
 } from "../sim/systems-movement";
+import { clampKnockbackSpeed } from "../logic/feedback";
 import { advanceSpawnBudget, elitePackCount, pickEnemy, ringSpawnOffsets, xpProgress } from "../sim/systems-waves";
 import { dawnFinished, enemyHpScale, enemySpeedScale, maxActiveEnemies, pickRecycleIndex } from "../logic/scaling";
 import { EVOLUTIONS } from "../data/evolutions";
@@ -77,7 +79,34 @@ import {
 import { damageAfterArmor } from "../logic/combat";
 import { PLAYER_INVULN } from "../config";
 import { newAiState, stepEnemyAi, type AiAction, type AiState } from "../logic/enemy-ai";
+import {
+  HORDE_FLANK_RADIUS_M,
+  HORDE_FRONT_SLOTS,
+  HORDE_MAX_ATTACKERS,
+  HORDE_ORBIT_SLOTS,
+  HORDE_OUTER_SLOTS,
+  HORDE_ROW2_SLOTS,
+  HORDE_ROW3_SLOTS,
+  HORDE_RISE_MAX_DIST_M,
+  HORDE_RISE_MIN_DIST_M,
+  hordeBreathMultiplier,
+  hordeRetry,
+  hordeRiseDuration,
+  hordeSlotPosition,
+  hordeSpawnRise,
+  hordeSpawnSideBack,
+  hordeStagger,
+  hordeTrait,
+} from "../logic/horde";
 import { nextBossAttack, bossPhase, type BossAttackDef } from "../logic/bosses";
+import {
+  BOSS_INTRO_S,
+  BOSS_RECOVER_S,
+  BOSS_STRIKE_S,
+  BOSS_TOD_S,
+  bossAusholS,
+  bossHatAuftritt,
+} from "./bossAuftritt";
 import type { Offer } from "../logic/levelup";
 import {
   BOSS_FOCUS_RADIUS_PX,
@@ -111,6 +140,14 @@ import { SIM_EVENT, SimEventRing, simWeaponIdOf, type SimEvent } from "../sim/ev
 // (nur Typen — kein Runtime-Import, kein Zyklus).
 import type { SimHitProducer, SimHitSink } from "./simEventsBridge";
 import { setLiveWeaponRadiusPx } from "./weaponRadiusLive";
+import { deathKindForWeapon } from "./bewegungK535";
+import {
+  ENEMY_SHOT_KIND,
+  enemyShotForBoss,
+  enemyShotForEnemy,
+  enemyShotOriginPx,
+  type EnemyShotKind,
+} from "./effekte/enemyShotSpec";
 import { outsideViewSpawnOffset, SPAWN_RING_RADIUS_M } from "./viewField";
 import { applyXp, type XpState } from "../sim/systems-waves";
 import {
@@ -122,13 +159,37 @@ import {
   type ProgressionBuild,
 } from "../sim/systems-progression";
 import type { SimSource } from "./mockSim";
+import {
+  BRAKE_DIST_M,
+  ENEMY_SEP_TARGET_FACTOR,
+  FOLLOW_DELAY_S,
+  PUSH_MAX_SPEED_MPS,
+  RETARGET_INTERVAL_S,
+  SECOND_ROW_GAP_M,
+  enemyBodyRadiusPx,
+  enemyHaltDistancePx,
+  enemySepTargetPx,
+} from "./enemyAbstand";
+import {
+  ANGRIFF_ART,
+  ANGRIFF_KEIN,
+  angriffDauer,
+  angriffMitteS,
+  angriffStreuung,
+  angriffFenster,
+} from "./angriffTakt";
+import type { CastGestureKind, WeaponCastPreview } from "./heroCastGesture";
 // Spur KARTE: fester Ort (Friedhof) — Kollision, Flussfeld, Wasser, Quellen.
 import type { OrtDef } from "./orte/types";
 import { OrtRuntime, OrtSpawnDirector, type SpawnPick } from "./orte/ortSim";
 import { localToWorld } from "./orte/ortGeometry";
+import { OrteLogik, ORTE, ORT_TEICH_HEILUNG } from "../logic/orte";
 
 /** Fixer Seed der Bind-Quelle (Determinismus-Tor, Test + Probe). */
 export const SIM_BIND_SEED = 90210;
+
+/** K341: Takt der Kontakttreffer (Balance: Schaden je Minute wie gruen-1800). */
+const CONTACT_HIT_INTERVAL_S = 0.86;
 
 /**
  * Welt-Seed des sichtbaren Feldes für die Begehbarkeits-Prüfung des
@@ -178,6 +239,8 @@ export interface SimBindOptions {
   ort?: OrtDef | null;
   /** Tablet-Profil: Gegnerdeckel 60 (K47/Gegnerbudget). */
   tablet?: boolean;
+  /** K430: Horden-Verhalten (Angriffskreis/Plaetze/Atmung); false = Negativkontrolle alt. */
+  horde?: boolean;
 }
 
 /** Vom Entry gesetzter Standard-Ort (Browser: Friedhof; Node-Tests: null). */
@@ -220,6 +283,9 @@ export const BIND_PLAYER_CHARACTER = "kael";
 
 /** EIGENER RNG-Salt des Level-up-Angebotsstroms (nie combatRng/Wellen-RNG). */
 export const BIND_LEVELUP_RNG_SALT = 0x5f3a2c11;
+
+/** K404: eigener Truhen-Strom des guten Bots (nie combatRng/Positionsrauschen). */
+export const BIND_CHEST_RNG_SALT = 0x22222222;
 
 /**
  * Start-Build des Spielermodus — Parität zum v1-Start
@@ -266,8 +332,16 @@ function debugStartBuild(): ProgressionBuild | null {
 const COMBAT_WEAPON_LEVEL_INDEX = 7; // L8 (letzte Stufe)
 const COMBAT_PASSIVE_LEVEL_INDEX = 4; // L5 (letzte Stufe)
 
-/** Projektil-Leben (s) — Bind-Interim: v1 ProjectilePool-Life, hier fest. */
-const PROJECTILE_LIFE_S = 2;
+/**
+ * K341 R2 (Team-Entscheid Balance): Reichweite der Flaechenwaffen +25 %
+ * (Feuer/Phoenix-Projektil, Phoenix-Explosion/Brand, Dornen-Geschwindigkeit,
+ * Blitzkette). Bild und Trefferflaeche nutzen dieselben Werte.
+ */
+export const AREA_RANGE_MUL = 1.25;
+/** Projektil-Leben (s) — Bind-Interim: v1 ProjectilePool-Life, hier fest (+25 % Reichweite). */
+const PROJECTILE_LIFE_S = 2 * AREA_RANGE_MUL;
+/** K341 R2: Erfahrung je Gegner im vollen Spiel +15 % (Balance-Ausgleich weiterer Ring). */
+export const FULL_GAME_XP_MUL = 1.15;
 /** Projektil-Treffer-Radius (px) für Waffen ohne radius-Feld (Bind-Interim). */
 const PROJECTILE_RADIUS_PX = 8;
 /** Salven-Fächer je Projektil (rad) — Bind-Interim, kein RNG. */
@@ -477,10 +551,10 @@ const STORM_VIEW_HALF_H_PX = 190;
  * src/data/weapons.ts entsprechend gesenkt, damit die Gesamtstaerke im
  * Balance-Band bleibt.
  */
-export const STORM_RADIUS_M = 2.0;
+export const STORM_RADIUS_M = 2.2;
 export const STORM_RADIUS_PX = STORM_RADIUS_M * 32;
-/** v1 Kettenblitz: Sprungweite 110 px, 0,75× Schaden, max. 8 Spruenge. */
-const STORM_CHAIN_RANGE_PX = 110;
+/** v1 Kettenblitz: Sprungweite 110 px (+25 % K341 R2), 0,75× Schaden, max. 8 Spruenge. */
+const STORM_CHAIN_RANGE_PX = 110 * AREA_RANGE_MUL;
 const STORM_CHAIN_DAMAGE_MUL = 0.75;
 const STORM_CHAIN_MAX_JUMPS = 8;
 const STORM_EVENT_CAP = 64;
@@ -792,8 +866,19 @@ export function normalizePlayerInputInto(
 const FRAME_TICKS = 8;
 /** v3-Figur: Todesanimation — Ring-Kapazität und Dauer in Sim-Sekunden. */
 const FIGURE_DYING_CAPACITY = 64;
-export const FIGURE_DYING_SECONDS = 0.45;
+export const FIGURE_DYING_SECONDS = 3.0; // K205/K206: Fall (0,4-0,7 s) + Rueckprall + 1,2 s Liegen + 0,8 s Dissolve
 const FIGURE_HIT_DECAY = 1 / 0.16; // Trefferblitz ~0,16 s
+
+/** K523: lokaler 0..1-Hash fuer Spawn-Winkel/Radius (gleiche Mischung wie hordeUnit). */
+function hordeUnitLocal(uid: number, salt: number): number {
+  let h = (Math.imul((Math.floor(uid) + 1) >>> 0, 0x9e3779b1) ^ Math.imul((salt + 1) >>> 0, 0x85ebca6b)) >>> 0;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x7feb352d) >>> 0;
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x846ca68b) >>> 0;
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
 
 /** Separierradius-Pad für die Hash-Abfrage (siehe systems-movement). */
 const SEPARATION_QUERY_PAD_PX = 10;
@@ -801,6 +886,11 @@ const SEPARATION_QUERY_PAD_PX = 10;
 /** Geister (phaser/wisp) und Flieger ignorieren Ort-Hindernisse (Bauplan). */
 function enemyIgnoresOrt(def: { flying?: boolean; archetype?: string; id?: string }): boolean {
   return !!def.flying || def.archetype === "phaser" || def.id === "wisp";
+}
+
+/** K205/K206: grosse Flieger kreisen 5..7 m um die Heldin und stuerzen im Angriff. */
+function istFlugOrbit(id: string): boolean {
+  return id === "harpy" || id === "reaper_bat";
 }
 
 /** Ein gespielter Gegner der Bind-Welt (Live-Wahrheit wie im Run-Adapter). */
@@ -811,6 +901,15 @@ interface BindEnemy {
   vy: number;
   hp: number;
   radius: number;
+  /** K341: halbe echte Modellbreite in px (nicht der alte Trefferradius). */
+  bodyRadiusPx: number;
+  /** K341: Haltabstand zu Mira in px (Mira-Radius + Koerperradius + 0,15 m). */
+  haltPx: number;
+  /** K341: Ringplatz-Winkel um Mira (rad) und Reihe (0 = Ring, 1 = dahinter). */
+  ringAngle: number;
+  ringRow: number;
+  /** K341: zusaetzlicher Abstand hinter dem Haltabstand (0 = Ring, 0,5 m = 2. Reihe, ...). */
+  ringPadPx: number;
   speed: number;
   alive: boolean;
   boss: boolean;
@@ -841,10 +940,32 @@ interface BindEnemy {
   aiSpeedMul: number;
   /** v3-Figur: Trefferblitz-Timer 0..1 (Renderer-Anim, kein Sim-Verhalten). */
   hitTimer: number;
+  /** K535: Toetende Waffenart (0 neutral, 1 Feuer, 2 Frost, 3 Blitz). */
+  deathKind: number;
+  /** K315: Angriffsbeginn in Spielzeit (s), -1 = keiner. */
+  atkStart: number;
+  /** K315: Angriffsart (ANGRIFF_ART). */
+  atkArt: number;
+  /** K315: Zielwinkel (Welt-Yaw, atan2(dx, dz)). */
+  atkZiel: number;
+  /** K315: naechster geplanter Kontaktschlag (Takt des Schadens), -1 = keiner. */
+  atkNextStart: number;
+  /** K315: Telegraph-Zustand des Vorticks (0/1). */
+  wasTelegraph: number;
+  /** K469: Angriffsprofil je Gegner einmal vorberechnet (bitgleich, spart Lookups je Tick). */
+  atkDur: number;
+  atkMitte: number;
+  atkOff: number;
   /** Ort-Auftauchen: Restdauer (s), in der der Gegner noch nicht laeuft. */
   emergeTimer: number;
   /** Ort-Auftauchen: lokaler Yaw fuer die Figuren-Spur. */
   emergeYaw: number;
+  /** K523: Gesamtdauer des Auftritts (0 = aus dem Nebel gelaufen). */
+  emergeTotal: number;
+  /** K523: Treffer war schwer (Taumelschritt + Fangschritt). */
+  hitHeavy: number;
+  /** K523: HP beim Spawn (Bezug fuer schwere Treffer). */
+  spawnHp: number;
   /** Ort: Feststeck-Erkennung (Sekunden ohne Fortschritt trotz Bewegungswunsch). */
   stuckTimer: number;
   lastX: number;
@@ -854,6 +975,41 @@ interface BindEnemy {
   stuckRingIdx: number;
   stuckRingN: number;
   stuckRingTick: number;
+  /** K430: Platz um die Heldin (0..7 innen, 8..19 aussen, ab 20 Flanke, -1 keiner). */
+  hordeSlot: number;
+  /** K430/K523: feste Streuung je UID (Phase, Tempo, Groesse, Neigung, Gang). */
+  hordePhase: number;
+  hordeTempo: number;
+  hordeSize: number;
+  hordeTilt: number;
+  hordeGait: number;
+  /** K430: Angriffs-Token (hoechstens HORDE_MAX_ATTACKERS zugleich). */
+  hordeToken: boolean;
+  /** K430: Zeitpunkt der naechsten Angriffsfrage (s). */
+  hordeRetryAt: number;
+  /** K430: Zaehler der Angriffsfragen (deterministischer Versatz). */
+  hordeAsks: number;
+  /** K430: Zeitpunkt der Token-Vergabe (s) fuer Zeitueberlauf. */
+  hordeTokenAt: number;
+  /** K469: Listenindex im kompakten entities-Array waehrend resolveRingSeparation. */
+  ringIdx: number;
+  /** K469: Hindernisse ignorieren (Flieger/Geist/Wisp), einmal je Gegner. */
+  ignoreOrt: boolean;
+  /** K371: 0,5-s-Fortschrittsfenster, seitliches Ausweichen und Trennung. */
+  tickStartX: number;
+  tickStartY: number;
+  progTime: number;
+  progWant: number;
+  progGot: number;
+  wantStep: number;
+  sepX: number;
+  sepY: number;
+  slideTime: number;
+  slideX: number;
+  slideY: number;
+  /** K205/K206: Flugkreis um die Heldin (Winkel rad, Radius px 5..7 m). */
+  flugWinkel: number;
+  flugRadius: number;
 }
 
 /** Gegner-Projektil (nur fullGame: ranged/summoner/Bosse). */
@@ -866,6 +1022,25 @@ interface BindEnemyShot {
   damage: number;
   life: number;
   active: boolean;
+  /** K314: sichtbare Art (Form/Farbe), Ursprungshoehe (Meter), Flugalter (s). */
+  kind: EnemyShotKind;
+  heightM: number;
+  age: number;
+  /** K314: visueller Ursprungsversatz (px) von Koerpermitte zu Mund/Hand/Knochen. */
+  offX: number;
+  offZ: number;
+  /** STRUKTUR K337: Absender fuer den Beweiszaehler (>=0 Gegner-Index, <=-2 Boss-Index, -1 keiner). */
+  owner: number;
+}
+
+/** K314: Einschlag eines Gegner-/Boss-Geschosses fuer die 3D-Effekt-Ebene. */
+export interface BindEnemyShotImpact {
+  /** Meter (wie die Render-Sichten). */
+  x: number;
+  y: number;
+  kind: EnemyShotKind;
+  hitPlayer: boolean;
+  tick: number;
 }
 
 /** Telegraphen-/Flächenschaden (Boss-Angriffe, fullGame). */
@@ -876,12 +1051,16 @@ interface BindHazard {
   damage: number;
   /** Restzeit bis zum Einschlag (Telegraph). */
   timer: number;
+  /** K448: urspruengliche Warnzeit (fuer dunklen Bodenriss-Fortschritt). */
+  timer0: number;
   /** Nach dem Einschlag: Restdauer der Flaeche (Giftpfuetze). */
   linger: number;
   /** Schadenstakt fuer linger-Flaechen (s). */
   tickTimer: number;
   tickInterval: number;
   active: boolean;
+  /** K315: Besitzer-Bossindex (fuer Angriffsereignis), -1 = keiner. */
+  ownerBoss: number;
 }
 
 /**
@@ -912,8 +1091,25 @@ interface BindBoss {
   pending: { timer: number; attack: BossAttackDef; x: number; y: number }[];
   /** Tod bereits verbucht (Truhe/Zähler/Dämmerung) — verhindert Doppelung. */
   defeated: boolean;
+  /** K315: Angriffsbeginn in Spielzeit (s), -1 = keiner. */
+  atkStart: number;
+  /** K315: Angriffsart (ANGRIFF_ART). */
+  atkArt: number;
+  /** K315: Zielwinkel (Welt-Yaw). */
+  atkZiel: number;
   /** Ort-Auftauchen: Restdauer (s), in der der Boss noch nicht handelt. */
   emergeTimer?: number;
+  /** K448: Gesamtdauer des Auftritts (0 = kein neuer Auftritt). */
+  emergeTotal?: number;
+  /** K448: Ausholzeit / Schlagdauer / Erholung des laufenden Angriffs. */
+  atkWindup?: number;
+  atkStrike?: number;
+  atkRecover?: number;
+  /** K448: Zielpunkt (px) des laufenden Angriffs fuer Bodenrisse. */
+  atkX?: number;
+  atkY?: number;
+  /** K448: Restzeit bis zur Belohnung nach dem Tod (2,0 s). */
+  todTimer?: number;
 }
 
 /**
@@ -936,6 +1132,19 @@ export interface BossMirrorSlot {
   readonly facing: number;
   /** false = ungespawnt/gestorben → Slot geparkt, kein Render. */
   readonly alive: boolean;
+  /** K315: Angriffsbeginn in Spielzeit (s, -1 = keiner). */
+  readonly angriffStart?: number;
+  /** K315: Angriffsart (ANGRIFF_ART). */
+  readonly angriffArt?: number;
+  /** K315: Zielwinkel (Welt-Yaw). */
+  readonly zielWinkel?: number;
+  /** K448: Auftritt Restzeit/Gesamt (s). */
+  readonly emergeT?: number;
+  readonly emergeTotal?: number;
+  /** K448: Angriffsphasen (s). */
+  readonly angriffWindup?: number;
+  readonly angriffStrike?: number;
+  readonly angriffRecover?: number;
 }
 
 /** 8-Richtungen-Octant aus einem Richtungsvektor (0 = +z, wie advanceMockSim). */
@@ -948,9 +1157,21 @@ function facingOctant(dx: number, dz: number): number {
 /**
  * Bind-Quelle: echte Sim-Kette als `SimSource` (Interface aus mockSim.ts, K2).
  */
+
+/** K303: Waffenart -> Gestentyp (Wurf, Rufen, Kreis). */
+export function gestureKindForCast(id: string, weaponId: string, behavior: string): CastGestureKind {
+  const key = id || weaponId;
+  if (key === "storm" || key === "thunder_seal" || behavior === "storm" || behavior === "thunder_seal") return "summon";
+  if (
+    key === "frost" || key === "eternal_winter" || key === "lantern" || key === "soul_beacon"
+    || behavior === "frost" || behavior === "lantern" || behavior === "eternal_winter" || behavior === "soul_beacon"
+  ) return "circle";
+  return "throw";
+}
+
 export class SimBindSource implements SimSource {
   readonly kind = "sim" as const;
-  readonly label: string;
+  label: string;
 
   /** Renderer-SoA-Sicht (mockSim-SimView-Form, Meter) — kapazitätsstabil. */
   readonly view = {
@@ -959,9 +1180,12 @@ export class SimBindSource implements SimSource {
     playerDirX: 0,
     playerDirZ: 1,
     count: 0,
-    /** Echte lebende Gegner (M1-Fix): der Render-Pfad las bisher sim.count =
-     *  Kapazitaet 1024 und zeichnete 1021 geparkte Instanzen. */
-    enemyCount: (): number => this.aliveCount,
+    /** Belegte Slots 0..count-1 (M1-Fix): der Render-Pfad las bisher
+     *  sim.count = Kapazitaet 1024 und zeichnete 1021 geparkte Instanzen.
+     *  K442: aliveCount zaehlte nur lebende Slots; lueckenbehaftete Slots
+     *  (z.B. 16/17/19/21/29) wurden dadurch nicht gezeichnet (Sichtbar-Waechter
+     *  Tablet 0:30 13/14). Belegte Slots = RealSimView.enemyCount. */
+    enemyCount: (): number => this.simView.enemyCount,
     x: new Float32Array(ENEMY_SOA_CAPACITY),
     z: new Float32Array(ENEMY_SOA_CAPACITY),
     vx: new Float32Array(ENEMY_SOA_CAPACITY),
@@ -973,6 +1197,18 @@ export class SimBindSource implements SimSource {
     hit: new Float32Array(ENEMY_SOA_CAPACITY),
     /** v3-Figur: Alter seit Spawn in s (Auftauchen, Trefferradius aus). */
     spawnAge: new Float32Array(ENEMY_SOA_CAPACITY),
+    /** K315: Angriffszustand je Slot (Spielzeit, Art, Zielwinkel). */
+    angriffStart: new Float32Array(ENEMY_SOA_CAPACITY).fill(ANGRIFF_KEIN),
+    angriffArt: new Uint8Array(ENEMY_SOA_CAPACITY),
+    zielWinkel: new Float32Array(ENEMY_SOA_CAPACITY),
+    /** K430/K523: feste Startphase/Groesse/Neigung/Gangart je UID. */
+    phase: new Float32Array(ENEMY_SOA_CAPACITY),
+    size: new Float32Array(ENEMY_SOA_CAPACITY).fill(1),
+    tilt: new Float32Array(ENEMY_SOA_CAPACITY),
+    gait: new Uint8Array(ENEMY_SOA_CAPACITY),
+    hitHeavy: new Float32Array(ENEMY_SOA_CAPACITY),
+    /** K523: Auftritt-Gesamtdauer (0 = aus dem Nebel gelaufen). */
+    emergeTotal: new Float32Array(ENEMY_SOA_CAPACITY),
     /** v3-Figur: kurze Todesanimation (Render-Ring, keine Sim-Regel). */
     dying: {
       count: 0,
@@ -982,6 +1218,8 @@ export class SimBindSource implements SimSource {
       facing: new Uint8Array(FIGURE_DYING_CAPACITY),
       frame: new Uint8Array(FIGURE_DYING_CAPACITY),
       age: new Float32Array(FIGURE_DYING_CAPACITY),
+      /** K535: Waffenart des toetenden Treffers (0 neutral, 1 Feuer, 2 Frost, 3 Blitz). */
+      kind: new Uint8Array(FIGURE_DYING_CAPACITY),
     },
     time: 0,
   };
@@ -1002,7 +1240,51 @@ export class SimBindSource implements SimSource {
     hpRatio: new Float32Array(BOSS_COUNT),
     facing: new Uint8Array(BOSS_COUNT),
     alive: new Uint8Array(BOSS_COUNT),
+    /** K315: Angriffszustand je Boss-Slot. */
+    angriffStart: new Float32Array(BOSS_COUNT).fill(ANGRIFF_KEIN),
+    angriffArt: new Uint8Array(BOSS_COUNT),
+    zielWinkel: new Float32Array(BOSS_COUNT),
+    /** K448: Auftritt (Restzeit/Gesamt) und Angriffsphasen. */
+    emergeT: new Float32Array(BOSS_COUNT),
+    emergeTotal: new Float32Array(BOSS_COUNT),
+    angriffWindup: new Float32Array(BOSS_COUNT),
+    angriffStrike: new Float32Array(BOSS_COUNT),
+    angriffRecover: new Float32Array(BOSS_COUNT),
+    angriffX: new Float32Array(BOSS_COUNT),
+    angriffZ: new Float32Array(BOSS_COUNT),
+    /** K448: aktive Boss-Trefferflaechen (Telegraph) fuer dunkle Bodenrisse. */
+    hazards: {
+      count: 0,
+      x: new Float32Array(24),
+      z: new Float32Array(24),
+      radius: new Float32Array(24),
+      timer: new Float32Array(24),
+      total: new Float32Array(24),
+      linger: new Float32Array(24),
+      owner: new Int8Array(24),
+    },
   };
+
+  /**
+   * K314: lesende Spiegelung aller aktiven Gegner-/Boss-Geschosse (Meter) —
+   * der 3D-Renderer zeichnet jedes aktive enemyShots-Objekt sichtbar.
+   */
+  readonly enemyShotView = {
+    count: 0,
+    x: new Float32Array(256),
+    z: new Float32Array(256),
+    vx: new Float32Array(256),
+    vz: new Float32Array(256),
+    radius: new Float32Array(256),
+    kind: new Uint8Array(256),
+    heightM: new Float32Array(256),
+    age: new Float32Array(256),
+    offX: new Float32Array(256),
+    offZ: new Float32Array(256),
+    owner: new Int16Array(256).fill(-1),
+  };
+  /** K314: Einschlag-Ereignisse (Flug/Wand/Spieler) seit dem letzten Drain. */
+  readonly enemyShotImpacts: BindEnemyShotImpact[] = [];
 
   /** Echter SimView-Vertrag (src/sim/view.ts) über den SoA-Kern. */
   readonly simView: RealSimView;
@@ -1027,6 +1309,18 @@ export class SimBindSource implements SimSource {
   ortRelocations = 0;
   /** Ort: Recycling weit zurueckgefallener Gegner an einer nahen Quelle. */
   ortRecycles = 0;
+
+  // ── K538: sechs entdeckbare Orte (fester Friedhof, Spielermodus) ──────────
+  /** Deterministische Orts-Logik (drei aktive Orte je Startzahl). */
+  orte: OrteLogik | null = null;
+  /** Hinweis am unteren Rand (Serie monoton, Text/Klang aus vorhandenen Klaengen). */
+  ortHinweisSerial = 0;
+  ortHinweisText = "";
+  ortHinweisKlang = "";
+  private orteRng!: SeededRng;
+  private glockeUids: number[] = [];
+  private glockeWelleLaeuft = false;
+  private waechterUid = -1;
 
 
   /**
@@ -1069,6 +1363,30 @@ export class SimBindSource implements SimSource {
   private readonly entities: BindEnemy[] = [];
   private readonly hash = new SpatialHash<BindEnemy>();
   private readonly scratch: BindEnemy[] = [];
+  /** K341: eigener Hash fuer die weiche Gegner-Gegner-Trennung (Zellgroesse 64). */
+  private readonly ringHash = new SpatialHash<BindEnemy>(64);
+  private readonly ringScratch: BindEnemy[] = [];
+  private readonly ringOrder: BindEnemy[] = [];
+  /** K469: Paarliste als Indizes + vorberechnete Werte (bitgleiche Trennung, schneller). */
+  private static readonly RING_MAX_PAIRS = 4000;
+  private readonly ringX = new Float64Array(ENEMY_SOA_CAPACITY);
+  private readonly ringY = new Float64Array(ENEMY_SOA_CAPACITY);
+  private readonly ringPairA = new Int32Array(SimBindSource.RING_MAX_PAIRS);
+  private readonly ringPairB = new Int32Array(SimBindSource.RING_MAX_PAIRS);
+  private readonly ringPairMinD = new Float64Array(SimBindSource.RING_MAX_PAIRS);
+  private readonly ringPairMinD2 = new Float64Array(SimBindSource.RING_MAX_PAIRS);
+  private readonly ringPairShareE = new Float64Array(SimBindSource.RING_MAX_PAIRS);
+  private readonly ringMoved = new Int32Array(ENEMY_SOA_CAPACITY);
+  /** K341: Spieler-Positionshistorie fuer 0,15 s Folge-Verzoegerung. */
+  private readonly playerHistX = new Float32Array(16);
+  private readonly playerHistY = new Float32Array(16);
+  private playerHistHead = 0;
+  private playerHistCount = 0;
+  private ringFormationTimer = 0;
+  /** K341: nach der Trennung neu gespawnte Gegner (Boss-Ruf/Splitter) nachziehen. */
+  private ringSpawnDirty = false;
+  /** K341: Mindesttakt zwischen zwei Kontakttreffern (DPM-Balance, Sekunden). */
+  private contactNextAt = 0;
   private readonly moveParams: EnemyMoveParams = {
     playerX: 0,
     playerY: 0,
@@ -1082,8 +1400,8 @@ export class SimBindSource implements SimSource {
     moveY: 0,
     dt: SIM_TICK_STEP,
   };
-  private readonly rng: SeededRng;
-  private readonly seed: number;
+  private rng: SeededRng;
+  private seed: number;
   private readonly playerParams = {
     dx: 0,
     dy: 0,
@@ -1139,9 +1457,11 @@ export class SimBindSource implements SimSource {
    */
   readonly combatMode: BindCombatMode | null;
   /** EIGENER RNG-Strom des Kampfs — der Wellen-Strom bleibt bitgleich. */
-  private readonly combatRng: SeededRng;
+  private combatRng: SeededRng;
   /** EIGENER Level-up-Angebotsstrom (nur "player", nie combat-/Wellen-RNG). */
-  private readonly levelUpRng: SeededRng;
+  private levelUpRng: SeededRng;
+  /** K404: eigener Truhen-Strom des guten Bots (entkoppelt von combatRng). */
+  private chestRng: SeededRng;
   /** 6 Evo-Waffen (L8-Basis + Passiv-Mods), Feuertimer je Waffe. */
   private readonly weapons: BindWeapon[] = [];
   /**
@@ -1212,6 +1532,10 @@ export class SimBindSource implements SimSource {
   private edgeHintCooldown = 0;
   /** Boss-Tod-Zeitpunkte (Sekunden) fuer Kampfdauer-Belege. */
   readonly bossDefeatLog: { index: number; at: number }[] = [];
+  /** K448: Angriffs-Ankuendigungen (Aushol-/Schlag-/Erholzeit) je Start. */
+  readonly bossAttackLog: {
+    index: number; kind: string; windupS: number; strikeS: number; recoverS: number; at: number;
+  }[] = [];
   /** Beleg (K2 m11-winter-aura-paritaet): gefeuerte Aura-Ticks (0,4-s-Kadenz). */
   winterAuraTicks = 0;
   /** Beleg (K2): Kampf-Ticks mit >=1 lebenden Ziel im Aura-Radius. */
@@ -1244,6 +1568,12 @@ export class SimBindSource implements SimSource {
    * bleibt der Deckel die Speichergrenze (kein Wachstum).
    */
   readonly fireEvents: BindFireEvent[] = [];
+  /**
+   * K303 (ANIMATION): nur lesende Schusszaehler je Waffen-Slot und die
+   * Vorschau-Sicht fuer Miras Zauber-Gesten. Aendert keinen Sim-Zustand/RNG.
+   */
+  private readonly weaponShotCounts = new Map<string, number>();
+  private readonly castPreviewBuf: WeaponCastPreview[] = [];
   /** Beleg: angenommene Evolutionen (id + Annahme-Tick). */
   readonly evolutionsAccepted: BindEvolutionAccepted[] = [];
   /** Geöffnete Chest-Director-Slots (parallel zu chestDirector, kein Re-Open). */
@@ -1263,6 +1593,21 @@ export class SimBindSource implements SimSource {
   /** Vollstaendiger Spielpfad (Browser-Spielstart); false = Bestands-Probe-Pfad. */
   readonly fullGame: boolean;
   private readonly tabletCap: boolean;
+  /** K430: Horden-Regeln aktiv (fullGame-Spielpfad; Negativkontrolle abschaltbar). */
+  private readonly horde: boolean;
+  private hordeNextStart = -1e9;
+  private hordeTokenCount = 0;
+  private hordeSlotTick = 0;
+  private hordeSpawnCount = 0;
+  private hordeFrontCount = 0;
+  private readonly hordeCandX = new Float64Array(48);
+  private readonly hordeCandZ = new Float64Array(48);
+  private readonly hordeOrder: number[] = [];
+  private readonly hordeDist: number[] = [];
+  private readonly hordeSlotOwner = new Int32Array(512);
+  private readonly hordeSlotScratch = { x: 0, y: 0, radiusM: 0 };
+  /** K430: Beleg-/Testzaehler (Token-Vergaben, Absagen, groesste gleichzeitige Angriffe). */
+  readonly hordeStats = { grants: 0, denials: 0, maxActive: 0, slotRuns: 0 };
   /** Bot-Modus im fullGame (none = menschliche Eingabe/stehen). */
   private botMode: BindBotMode;
   /** Debug-God-Mode (window.__lf.god). */
@@ -1277,12 +1622,25 @@ export class SimBindSource implements SimSource {
   hurtSerial = 0;
   lastHurtAmount = 0;
   lastHurtSource = "";
+  /** K316: Trefferrichtung vom Angreifer weg (Weltachsen x/z, normiert). */
+  lastHurtDirX = 0;
+  lastHurtDirZ = 0;
+  /** K316: Tod haelt Spielzeit/Wertung fest und bremst Gegner in 0,4 s ab. */
+  private deathHoldActive = false;
+  private deathHoldAge = 0;
+  private deathTimeFrozen = false;
+  private deathTimeS = 0;
   /** Aufgenommener Schaden je Quelle (Balance-/Diagnose-Beleg). */
   readonly damageTakenBySource: Record<string, number> = {};
+  /**
+   * K315 Test-/Beleg-Hook: wird bei jedem Schaden-/Schuss-Ausloeser der
+   * Simulation gerufen (nur gesetzt = aktiv, kein Hot-Path-Overhead).
+   */
+  debugOnAngriff?: (typ: string, art: number, zeit: number, quelle: string) => void;
   /** Schaden je Build-Slot-Id (Ergebnis-Screen, DPS-Nachweis). */
   readonly damageByWeapon: Record<string, number> = {};
   /** Getoetete Gegner/Bosse je Waffe (nur fullGame-Statistik). */
-  private readonly aiRng: SeededRng;
+  private aiRng: SeededRng;
   private readonly enemyShots: BindEnemyShot[] = [];
   private readonly hazards: BindHazard[] = [];
   private readonly burnAreas: { x: number; y: number; radius: number; damage: number; timer: number; tickTimer: number }[] = [];
@@ -1317,6 +1675,7 @@ export class SimBindSource implements SimSource {
     }
     this.fullGame = opts?.fullGame === true;
     this.tabletCap = opts?.tablet ?? defaultTablet;
+    this.horde = opts?.horde === true;
     this.botMode = opts?.bot ?? "none";
     this.godMode = opts?.god === true;
     if (opts?.character) this.playerCharacter = opts.character;
@@ -1342,6 +1701,9 @@ export class SimBindSource implements SimSource {
     this.combatRng = new SeededRng((seed ^ 0x6d2b79f5) >>> 0);
     // EIGENER Level-up-Strom (nur "player"): nie combatRng, nie Wellen-RNG.
     this.levelUpRng = new SeededRng((seed ^ BIND_LEVELUP_RNG_SALT) >>> 0);
+    this.chestRng = new SeededRng((seed ^ BIND_CHEST_RNG_SALT) >>> 0);
+    this.orteRng = new SeededRng((seed ^ 0x4f525445) >>> 0);
+    this.orte = this.ort && this.fullGame && this.combatMode === "player" ? new OrteLogik(seed) : null;
     if (this.combatMode === "player") {
       this.playerBuild = playerStartBuild(this.playerCharacter);
       this.rebuildPlayerWeapons(this.playerBuild);
@@ -1417,6 +1779,176 @@ export class SimBindSource implements SimSource {
     }
   }
 
+  /**
+   * STRUKTUR L6: Neustart ohne Seitenwechsel — setzt die Simulation in place
+   * auf den Startzustand zurueck (gleiche Objekte, gleiche Sichten, kein
+   * Neuladen). Fuer "Noch einmal" und "Zum Titel".
+   */
+  neuStarten(seed: number = this.seed): void {
+    this.seed = seed;
+    this.label = `REAL (bound, seed=${seed})`;
+    this.rng = new SeededRng(seed);
+    this.aiRng = new SeededRng((seed ^ 0x1f3d5b79) >>> 0);
+    this.combatRng = new SeededRng((seed ^ 0x6d2b79f5) >>> 0);
+    this.levelUpRng = new SeededRng((seed ^ BIND_LEVELUP_RNG_SALT) >>> 0);
+    this.chestRng = new SeededRng((seed ^ BIND_CHEST_RNG_SALT) >>> 0);
+    this.orteRng = new SeededRng((seed ^ 0x4f525445) >>> 0);
+    if (this.orte) this.orte.reset(seed);
+    this.glockeUids.length = 0;
+    this.glockeWelleLaeuft = false;
+    this.waechterUid = -1;
+    this.ortHinweisText = "";
+    this.ortHinweisKlang = "";
+    this.tick.value = 0;
+    this.clock.reset();
+    this.entities.length = 0;
+    this.soa.count = 0;
+    this.aliveCount = 0;
+    this.nextUid = 1;
+    this.spawnBudget = 0;
+    this.lastMinute = -1;
+    this.bossFlags.fill(false);
+    this.bossDue.length = 0;
+    this.bossState.fill(null);
+    this.bossSpawnLog.length = 0;
+    this.bossDefeatLog.length = 0;
+    this.bossAttackLog.length = 0;
+    this.bossesDefeatedCount = 0;
+    this.kills = 0;
+    this.chestsDroppedCount = 0;
+    this.chestsOpenedCount = 0;
+    this.chestSpawnEvents.length = 0;
+    this.chestOpenEvents.length = 0;
+    this.chestOpened.fill(false);
+    this.chestDirector.reset();
+    this.gems.gems.length = 0;
+    this.gems.pendingXp = 0;
+    for (const k of Object.keys(this.gems.stats)) {
+      (this.gems.stats as unknown as Record<string, number>)[k] = 0;
+    }
+    this.stormEvents.length = 0;
+    this.fireEvents.length = 0;
+    this.evolutionsAccepted.length = 0;
+    for (const k of Object.keys(this.damageByWeapon)) delete this.damageByWeapon[k];
+    for (const k of Object.keys(this.damageTakenBySource)) delete this.damageTakenBySource[k];
+    this.hurtSerial = 0;
+    this.lastHurtAmount = 0;
+    this.lastHurtSource = "";
+    this.healSerial = 0;
+    this.lastHealAmount = 0;
+    this.dawn = false;
+    this.dawnQueued = false;
+    this.dawnTimer = 0;
+    this.runFinished = false;
+    this.resultReason = null;
+    this.playerAlive = true;
+    this.playerInvuln = 0;
+    this.lastHurtDirX = 0;
+    this.lastHurtDirZ = 0;
+    this.deathHoldActive = false;
+    this.deathHoldAge = 0;
+    this.deathTimeFrozen = false;
+    this.deathTimeS = 0;
+    this.manualTakeover = false;
+    this.inputX = 0;
+    this.inputZ = 0;
+    this.botInputX = 0;
+    this.botInputZ = 0;
+    this.botThinkIn = 0;
+    this.lookX = 0;
+    this.lookY = 1;
+    this.projectiles.length = 0;
+    this.enemyShots.length = 0;
+    this.hazards.length = 0;
+    this.burnAreas.length = 0;
+    this.healPickups.length = 0;
+    this.heartDropQueue.length = 0;
+    this.lastShotVisualTick.clear();
+    this.playerSlotTimers.clear();
+    this.playerOrbState.clear();
+    this.weaponShotCounts.clear();
+    this.castPreviewBuf.length = 0;
+    this.edgeHintSerial = 0;
+    this.edgeHintCooldown = 0;
+    this.winterAuraTicks = 0;
+    this.winterAuraActiveTicks = 0;
+    this.killHealCounter = 0;
+    this.levelUpsEmitted = 0;
+    this.hitStopClock.reset();
+    this.events.reset();
+    this.xpState.level = 1;
+    this.xpState.xp = 0;
+    this.xpState.pendingLevelUps = 0;
+    this.view.dying.count = 0;
+    this.view.angriffStart.fill(ANGRIFF_KEIN);
+    this.view.angriffArt.fill(0);
+    this.view.zielWinkel.fill(0);
+    this.view.phase.fill(0);
+    this.view.size.fill(1);
+    this.view.tilt.fill(0);
+    this.view.gait.fill(0);
+    this.view.hitHeavy.fill(0);
+    this.view.emergeTotal.fill(0);
+    this.hordeNextStart = -1e9;
+    this.hordeTokenCount = 0;
+    this.hordeSlotTick = 0;
+    this.hordeSpawnCount = 0;
+    this.hordeFrontCount = 0;
+    this.hordeOrder.length = 0;
+    this.hordeDist.length = 0;
+    this.hordeStats.grants = 0;
+    this.hordeStats.denials = 0;
+    this.hordeStats.maxActive = 0;
+    this.hordeStats.slotRuns = 0;
+    if (this.ort) {
+      const w = localToWorld(this.ort, this.ort.playerStart.x, this.ort.playerStart.z);
+      this.px = w.x * 32;
+      this.py = w.z * 32;
+    } else {
+      this.px = WORLD_SIZE / 2;
+      this.py = WORLD_SIZE / 2;
+    }
+    this.weapons.length = 0;
+    this.lastPlayerBuildRef = null;
+    if (this.combatMode === "player") {
+      this.playerBuild = playerStartBuild(this.playerCharacter);
+      this.rebuildPlayerWeapons(this.playerBuild);
+      this.recomputePlayerVitals(true);
+      this.spawnBudget = 0.7;
+    } else {
+      this.pickupRadiusPx = PICKUP_RADIUS_BASE_PX * COMBAT_MODS.pickupRadiusMul;
+      if (this.combatActive) this.buildWeapons();
+    }
+    if (this.ortSpawn) this.ortSpawn.events.length = 0;
+    if (this.fullGame && this.combatMode === "player") {
+      for (let i = 0; i < FULL_GAME_START_GROUP.length; i++) {
+        const a = Math.PI + i * (Math.PI / 2);
+        const off = outsideViewSpawnOffset(a, SPAWN_RING_RADIUS_M);
+        const sx = this.px + mToPx(off.x);
+        const sy = this.py + mToPx(off.z);
+        if (this.ortSpawn) {
+          const pick: SpawnPick = {
+            sourceId: "start", x: sx, y: sy, yaw: 0,
+            style: i === 0 ? "fly_over" : "dig",
+            durationS: i === 0 ? 0.5 : 0.7,
+            sinkM: i === 0 ? 1.2 : 0.5,
+          };
+          this.spawnFromSource(FULL_GAME_START_GROUP[i], pick, false);
+        } else {
+          this.spawnAt(FULL_GAME_START_GROUP[i], sx, sy);
+        }
+      }
+    }
+    for (let i = 0; i < ENEMY_SOA_CAPACITY; i++) {
+      this.view.x[i] = PARK_M;
+      this.view.z[i] = PARK_M;
+    }
+    this.lastMirrorN = 0;
+    this.mirrorRenderView();
+    this.mirrorBosses();
+    this.syncPlayer(0, 0, 0, 1);
+  }
+
   /** Öffentlicher Start-Build des Spielermodus (Kopie, siehe `playerStartBuild`). */
   playerStartBuild(): ProgressionBuild {
     return playerStartBuild(this.playerCharacter);
@@ -1468,7 +2000,9 @@ export class SimBindSource implements SimSource {
   get hp(): number { return Math.round(this.playerHp); }
   get maxHp(): number { return this.playerMaxHp; }
   get alive(): boolean { return this.playerAlive; }
-  get elapsedSeconds(): number { return this.tick.value * SIM_TICK_STEP; }
+  get elapsedSeconds(): number {
+    return this.deathTimeFrozen ? this.deathTimeS : this.tick.value * SIM_TICK_STEP;
+  }
   get character(): CharacterId { return this.playerCharacter; }
   get bot(): BindBotMode { return this.botMode; }
   xpRatio(): number {
@@ -1476,6 +2010,12 @@ export class SimBindSource implements SimSource {
     const need = fullGameXpToNext(this.xpState.level);
     return Math.max(0, Math.min(1, this.xpState.xp / Math.max(1, need)));
   }
+  /** K518: Schonzeit nach dem Schliessen von Pause/Stufenaufstieg (kein Treffer). */
+  setInvulnGrace(seconds: number): void {
+    const s = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+    if (s > this.playerInvuln) this.playerInvuln = s;
+  }
+
   setGod(on: boolean): void {
     this.godMode = Boolean(on);
     if (this.godMode && this.playerHp <= 0) {
@@ -1484,6 +2024,8 @@ export class SimBindSource implements SimSource {
       if (this.resultReason === "death") {
         this.resultReason = null;
         this.runFinished = false;
+        this.deathHoldActive = false;
+        this.deathTimeFrozen = false;
       }
     }
   }
@@ -1564,6 +2106,9 @@ export class SimBindSource implements SimSource {
     this.hurtSerial++;
     this.lastHurtAmount = dmg;
     this.lastHurtSource = source;
+    const hdx = this.px - _x, hdy = this.py - _y, hl = Math.hypot(hdx, hdy);
+    this.lastHurtDirX = hl > 1e-3 ? hdx / hl : 0;
+    this.lastHurtDirZ = hl > 1e-3 ? hdy / hl : 0;
     this.damageTakenBySource[source] = (this.damageTakenBySource[source] ?? 0) + dmg;
     if (this.playerHp <= 0) {
       this.playerHp = 0;
@@ -1580,6 +2125,10 @@ export class SimBindSource implements SimSource {
     if (reason === "death") {
       this.playerHp = 0;
       this.playerAlive = false;
+      this.deathTimeS = this.tick.value * SIM_TICK_STEP;
+      this.deathTimeFrozen = true;
+      this.deathHoldActive = true;
+      this.deathHoldAge = 0;
     }
   }
 
@@ -1616,6 +2165,49 @@ export class SimBindSource implements SimSource {
     this.playerBuild = next;
     if (this.chestRewardTarget) this.chestRewardTarget.setBuild(next);
     else this.rebuildPlayerWeapons(next);
+  }
+
+  /**
+   * K404: Truhen-Angebot des guten Bots — Evolutionspfad zuerst (Fokuswaffe
+   * auf 8, passives Powerup), danach Schaden/Flaeche/Tempo (Wetzstein,
+   * Sanduhr, Buch), dann Ueberleben; Magnetamulett zuletzt. Deterministisch.
+   */
+  private goodBotChestPick(
+    offers: readonly Offer[],
+    weapons: readonly { id: string; level: number }[],
+    passives: readonly { id: string; level: number }[],
+  ): number {
+    const startW = CHARACTERS[this.playerCharacter].startWeapon;
+    let focus: { id: string; level: number } | null = null;
+    for (const w of weapons) {
+      if (EVOLUTIONS.some((e) => e.id === w.id)) continue;
+      if (w.id === startW) { focus = w; break; }
+      if (!focus || w.level > focus.level) focus = w;
+    }
+    const evo = focus ? EVOLUTIONS.find((e) => e.baseWeapon === focus!.id) : undefined;
+    let best = 0;
+    let bestScore = -Infinity;
+    for (let i = 0; i < offers.length; i++) {
+      const o = offers[i];
+      const ownedW = weapons.find((w) => w.id === o.id);
+      const ownedP = passives.find((p) => p.id === o.id);
+      const pl = ownedP?.level ?? 0;
+      let score = 0;
+      if (o.kind === "weapon") {
+        if (ownedW) score = (focus && o.id === focus.id) || o.id === startW ? 5000 + o.level * 10 : 400 + o.level * 20;
+        else score = weapons.length < 4 ? 2000 - weapons.length * 200 : 50;
+      } else {
+        if (evo && evo.passive === o.id && !ownedP) score = 4200;
+        else if (o.id === "whetstone") score = 1800 + pl * 80;
+        else if (o.id === "hourglass") score = 1600 + pl * 70;
+        else if (o.id === "tome") score = 1400 + pl * 70;
+        else if (o.id === "heart") score = 1300 + pl * 60;
+        else if (o.id === "boots") score = 1100 + pl * 60;
+        else score = 300 + pl * 20;
+      }
+      if (score > bestScore) { bestScore = score; best = i; }
+    }
+    return best;
   }
 
   /** Debug: Level-Up-Angebot waehlen (guter Bot: ausgewogene Build-Prioritaet). */
@@ -1794,6 +2386,10 @@ export class SimBindSource implements SimSource {
   stepTick(alphaOverride?: number): void {
     this.tick.value++;
     const t = this.tick.value;
+    if (this.deathHoldActive) {
+      this.stepDeathHold(alphaOverride);
+      return;
+    }
 
     // 1) Spieler: Eingabe (K1) oder — ohne Eingabe — der bisherige Bot-Pfad
     //    (deterministisch, kein Input) über den echten Sim-Kern
@@ -1905,6 +2501,7 @@ export class SimBindSource implements SimSource {
       }
     }
     this.syncPlayer(lookX, lookY, p.dx, p.dy);
+    this.recordPlayerHistory();
     // Flussfeld fuer Laufgegner (1-m-Raster, hoechstens alle 0,2 s neu).
     if (this.ortRuntime) this.ortRuntime.updateFlow(this.px, this.py, this.tick.value);
 
@@ -1962,7 +2559,11 @@ export class SimBindSource implements SimSource {
     // K149: Tablet 45 statt 60/mehr Gegner -> dichter stellen, damit Druck und
     // Erfahrung pro Minute aehnlich bleiben (PC unveraendert).
     const tabletTempo = this.fullGame && this.tabletCap ? 1.5 : 1;
-    const tempoMul = (this.fullGame ? fullGameSpawnRateMultiplier(elapsed) : 1) * tabletTempo;
+    // K430: Wellen atmen (Spitze 4 s, leicht 11 s, Mittel 1,0 -> Balance gleich).
+    const hordeBreath = this.horde && this.fullGame && this.combatMode === "player"
+      ? hordeBreathMultiplier(elapsed, this.seed)
+      : 1;
+    const tempoMul = (this.fullGame ? fullGameSpawnRateMultiplier(elapsed) : 1) * tabletTempo * hordeBreath;
     const scaled = advanceSpawnBudget(this.spawnBudget, wave.spawnRate * density * tempoMul, SIM_TICK_STEP);
     this.spawnBudget = scaled.budget;
 
@@ -2026,11 +2627,28 @@ export class SimBindSource implements SimSource {
     const dueCount = stepBossDirector(this.bossFlags, elapsed, this.dawn, due);
     for (let i = 0; i < dueCount; i++) this.spawnBossAt(due[i]);
 
+    // 2c) K538: entdeckbare Orte (1,5 s Danebenstehen, Effekte, Hinweise).
+    //     Vor der Bewegung, damit neue Gegner/Bosse im selben Tick sauber in
+    //     SoA und Cap-Recycling laufen.
+    this.stepOrte(SIM_TICK_STEP, elapsed);
+
     // 3) Bewegung: Hash neu befüllen, je Slot spiegeln → Sim-Kern-Schritt →
     //    Rückschrieb in die Entity (Reihenfolge wie Run.updateEnemies).
     this.hash.rebuild(this.entities);
+    const followX = this.followPlayerX();
+    const followY = this.followPlayerY();
+    if (this.fullGame) {
+      this.ringFormationTimer -= SIM_TICK_STEP;
+      if (this.ringFormationTimer <= 0) {
+        this.updateRingFormation(followX, followY);
+        this.ringFormationTimer = RETARGET_INTERVAL_S;
+      }
+    }
     const n = this.entities.length;
     this.soa.count = n;
+    const hordeOn = this.horde && this.fullGame && this.combatMode === "player";
+    const hordeBase = Math.atan2(this.lookY, this.lookX);
+    if (hordeOn) this.assignHordeSlots(elapsed, hordeBase);
     for (let i = 0; i < n; i++) {
       const e = this.entities[i];
       e.age += SIM_TICK_STEP;
@@ -2048,6 +2666,23 @@ export class SimBindSource implements SimSource {
         e.dirY = 0;
         this.soa.refreshFrom(i, e, e.defIndex);
         continue;
+      }
+      // K448: Gewoehnliche Gegner im Umkreis eines auftretenden Bosses laufen
+      // nicht weiter, sondern weichen (Boss-Schritt unten) 2 m zurueck.
+      if (!e.boss && !e.elite) {
+        let weicht = false;
+        for (let bi = 0; bi < BOSS_COUNT; bi++) {
+          const eb = this.bossState[bi];
+          if (!eb || !eb.alive || !bossHatAuftritt(bi) || !((eb.emergeTimer ?? 0) > 0)) continue;
+          const ex = e.x - eb.x, ey = e.y - eb.y;
+          if (ex * ex + ey * ey < (5 * 32) * (5 * 32)) { weicht = true; break; }
+        }
+        if (weicht) {
+          e.dirX = 0;
+          e.dirY = 0;
+          this.soa.refreshFrom(i, e, e.defIndex);
+          continue;
+        }
       }
       const ddx = this.px - e.x;
       const ddy = this.py - e.y;
@@ -2095,13 +2730,60 @@ export class SimBindSource implements SimSource {
         }
       }
       const defOrt = ENEMY_LIST[e.defIndex];
-      const ignoreOrt = enemyIgnoresOrt(defOrt);
+      const ignoreOrt = e.ignoreOrt;
+      if (hordeOn) {
+        const arch = defOrt.archetype;
+        if (e.hordeToken) {
+          // Angriffs-Token: direkt an die Heldin heran (Kontaktreichweite).
+          e.dirX = ddx / len;
+          e.dirY = ddy / len;
+        } else if (e.hordeSlot >= 0 && this.hordeSlotsFor(arch, e.ai, defOrt.id)) {
+          const s = this.hordeSlotScratch;
+          hordeSlotPosition(e.hordeSlot, hordeBase, elapsed, s);
+          const sx = this.px + s.x * 32;
+          const sy = this.py + s.y * 32;
+          const sdx = sx - e.x;
+          const sdy = sy - e.y;
+          const sl = Math.hypot(sdx, sdy);
+          // K371: Wand zwischen Gegner und Platz -> nicht in die Wand laufen,
+          // sondern Direktlinie/Flussfeld zum Spieler (Abgleiten bleibt).
+          const slotReach = !(this.ortRuntime && !ignoreOrt
+            && (sl < 0.5 || this.ortRuntime.isDirectBlockedPx(e.x, e.y, sx, sy)));
+          if (slotReach) {
+            if (sl > 0.5) {
+              e.dirX = sdx / sl;
+              e.dirY = sdy / sl;
+            }
+            // Nahe am Platz sanft abbremsen (kein Zittern um den Slot).
+            if (sl < 6) speedMul *= Math.max(0.25, sl / 6);
+          } else {
+            e.dirX = ddx / len;
+            e.dirY = ddy / len;
+          }
+        }
+      // K341-FUND: Haltabstand auch im Horden-Pfad bremsen (Token-Angreifer
+      // liefen vorher bis (radius+6)/32+0,14 = 0,55 m in den Helden).
+      if (len < e.haltPx + BRAKE_DIST_M * 32) {
+        const toHx = ddx / len, toHy = ddy / len;
+        const inward = e.dirX * toHx + e.dirY * toHy;
+        if (len <= e.haltPx) {
+          if (inward > 0) { e.dirX = 0; e.dirY = 0; }
+          speedMul = 0;
+        } else if (inward > 0) {
+          speedMul *= Math.max(0, Math.min(1, (len - e.haltPx) / (BRAKE_DIST_M * 32)));
+        }
+      }
+      const fo = this.flugOrbitDir(e, elapsed);
+      if (fo) { e.dirX = fo.dx; e.dirY = fo.dy; speedMul = fo.mul; }
       if (this.ortRuntime && !ignoreOrt && this.ortRuntime.isDirectBlockedPx(e.x, e.y, this.px, this.py)) {
         // Hindernis auf der Direktlinie: dem Flussfeld folgen (Abgleiten).
         this.ortRuntime.steerDirPx(e.x, e.y, this.px, this.py, this.ortSteer);
         e.dirX = this.ortSteer.x;
         e.dirY = this.ortSteer.y;
       }
+      const oldX_ = e.x, oldY_ = e.y;
+      e.tickStartX = e.x;
+      e.tickStartY = e.y;
       this.soa.refreshFrom(i, e, e.defIndex);
       const p = this.moveParams;
       p.playerX = this.px;
@@ -2110,8 +2792,10 @@ export class SimBindSource implements SimSource {
       // damit die Gegner im Ring um den Helden stehen statt zu ueberlappen.
       // v3 M1: Separation im Spielermodus +38 px (Bestands-/M1-Pins); im
       // fullGame reichen +16 px bei 300 Gegnern (weniger Nachbar-Checks).
+      // K523: Abstand untereinander 0,7-1,6 m (Trennung an der echten
+      // Koerperbreite statt am alten 2D-Trefferradius).
       p.radius = this.combatMode === "player"
-        ? e.radius + (this.fullGame ? 16 : 38)
+        ? (this.horde ? Math.max(e.bodyRadiusPx * 0.85, e.radius + 5) : e.radius + (this.fullGame ? 16 : 38))
         : e.radius;
       p.uid = e.uid;
       p.speed = e.speed * speedMul;
@@ -2126,11 +2810,77 @@ export class SimBindSource implements SimSource {
       e.y = this.soa.y[i];
       e.vx = this.soa.vx[i];
       e.vy = this.soa.vy[i];
+      // K523/K341: niemand steht in der Spielfigur (Haltabstand halten).
+      if (this.fullGame && this.combatMode === "player" && e.haltPx > 0) {
+        const pdx = e.x - this.px, pdy = e.y - this.py;
+        const pd = Math.hypot(pdx, pdy);
+        if (pd < e.haltPx) {
+          let ux: number, uy: number;
+          if (pd > 1e-4) { ux = pdx / pd; uy = pdy / pd; }
+          else { const a = e.uid * 2.399963; ux = Math.cos(a); uy = Math.sin(a); }
+          e.x = clampWorld(this.px + ux * e.haltPx);
+          e.y = clampWorld(this.py + uy * e.haltPx);
+        }
+      }
+      e.wantStep = Math.hypot(e.x - oldX_, e.y - oldY_);
+      } else {
+      e.tickStartX = e.x;
+      e.tickStartY = e.y;
+      if (this.fullGame) {
+        // K341: Haltabstand/Ring, 0,15 s Folge-Verzoegerung, weiches
+        // Wegschieben (max. 2 m/s) und Trennung ueber den SpatialHash.
+        this.stepFullGameEnemyMove(e, i, defOrt, speedMul, followX, followY, ignoreOrt);
+      } else {
+        // K341-FUND: auch im sim=bind-Pfad (fullGame=false) am Haltabstand
+        // bremsen; vorher liefen Gegner bis in die Heldenmitte.
+        if (this.combatMode === "player" && len < e.haltPx + BRAKE_DIST_M * 32) {
+          const toHx = ddx / len, toHy = ddy / len;
+          const inward = e.dirX * toHx + e.dirY * toHy;
+          if (len <= e.haltPx) {
+            if (inward > 0) { e.dirX = 0; e.dirY = 0; }
+            speedMul = 0;
+          } else if (inward > 0) {
+            speedMul *= Math.max(0, Math.min(1, (len - e.haltPx) / (BRAKE_DIST_M * 32)));
+          }
+        }
+        if (this.ortRuntime && !ignoreOrt && this.ortRuntime.isDirectBlockedPx(e.x, e.y, this.px, this.py)) {
+          // Hindernis auf der Direktlinie: dem Flussfeld folgen (Abgleiten).
+          this.ortRuntime.steerDirPx(e.x, e.y, this.px, this.py, this.ortSteer);
+          e.dirX = this.ortSteer.x;
+          e.dirY = this.ortSteer.y;
+        }
+        this.soa.refreshFrom(i, e, e.defIndex);
+        const p = this.moveParams;
+        p.playerX = this.px;
+        p.playerY = this.py;
+        // v3 M1: im Spielermodus groesserer Separation-Radius (0,7 m extra),
+        // damit die Gegner im Ring um den Helden stehen statt zu ueberlappen.
+        // v3 M1: Separation im Spielermodus +38 px (Bestands-/M1-Pins); im
+        // fullGame reichen +16 px bei 300 Gegnern (weniger Nachbar-Checks).
+        p.radius = this.combatMode === "player"
+          ? e.radius + (this.fullGame ? 16 : 38)
+          : e.radius;
+        p.uid = e.uid;
+        p.speed = e.speed * speedMul;
+        p.moveX = e.dirX;
+        p.moveY = e.dirY;
+        p.statusMul = e.freezeTimer > 0 ? 0 : e.slowTimer > 0 ? 1 - e.slowFactor : 1;
+        p.terrainFactor = this.ortRuntime && !ignoreOrt
+          ? this.ortRuntime.terrainFactorAtPx(e.x, e.y, "enemy")
+          : 1;
+        stepEnemyMovement(this.soa, i, this.hash, this.scratch, e, p);
+        e.x = this.soa.x[i];
+        e.y = this.soa.y[i];
+        e.vx = this.soa.vx[i];
+        e.vy = this.soa.vy[i];
+      }
+      }
       if (this.ortRuntime) {
         const rr = this.ortResolveScratch;
         this.ortRuntime.resolveEnemyStepInto(e.x, e.y, e.radius, ignoreOrt, rr);
         e.x = rr.x;
         e.y = rr.y;
+        if (this.fullGame && !ignoreOrt) this.updateEnemyProgress(e, SIM_TICK_STEP);
         if (this.fullGame && this.ortSpawn && e.emergeTimer <= 0) {
           // Feststeck-Erkennung: Bewegungswunsch, aber kein Fortschritt (Ecke,
           // Gedraenge im Engpass). Nach 3 s Recycling an einer nahen Quelle
@@ -2139,7 +2889,12 @@ export class SimBindSource implements SimSource {
           const wantsMove = (e.dirX !== 0 || e.dirY !== 0) && e.freezeTimer <= 0;
           const statusMul = e.freezeTimer > 0 ? 0 : e.slowTimer > 0 ? 1 - e.slowFactor : 1;
           const minStep = Math.max(0.04, e.speed * statusMul * SIM_TICK_STEP * 0.12);
-          if (wantsMove && moved < minStep) e.stuckTimer += SIM_TICK_STEP;
+          // K371: Wer am Ring steht (im eigenen Haltabstand), ist nicht
+          // festgefahren, sondern wartet auf seinen Schlagplatz; sonst
+          // recyceln volle Ringe Gegner nach 3 s grundlos weit weg.
+          const standPx = e.haltPx + (e.ringPadPx ?? 0);
+          const beyondStand = Math.hypot(e.x - this.px, e.y - this.py) > standPx + 16;
+          if (wantsMove && beyondStand && moved < minStep) e.stuckTimer += SIM_TICK_STEP;
           else e.stuckTimer = Math.max(0, e.stuckTimer - SIM_TICK_STEP * 2);
           if (e.stuckTimer > 3) {
             this.relocateOrtEnemy(e);
@@ -2210,6 +2965,26 @@ export class SimBindSource implements SimSource {
       if (!b || !b.alive) continue;
       b.age += SIM_TICK_STEP;
       if ((b.emergeTimer ?? 0) > 0) {
+        // K448: Beim Schrei (2,0-2,4 s) taumeln gewoehnliche Gegner im Umkreis
+        // 3 m 2 m zurueck (gleichmaessig ueber 0,4 s, deterministisch).
+        const total = b.emergeTotal ?? BOSS_INTRO_S;
+        const elapsed = total - (b.emergeTimer ?? 0);
+        if (elapsed >= 2.0) {
+          const pushPx = ((2 * 32) / 0.4) * SIM_TICK_STEP;
+          const r2 = 3 * 32;
+          for (let ei = 0; ei < this.entities.length; ei++) {
+            const e = this.entities[ei];
+            if (!e.alive || e.boss || e.elite) continue;
+            const ex = e.x - b.x, ey = e.y - b.y;
+            const ed = Math.hypot(ex, ey);
+            if (ed >= r2) continue;
+            let ux: number, uy: number;
+            if (ed > 1e-4) { ux = ex / ed; uy = ey / ed; }
+            else { const a = e.uid * 2.399963; ux = Math.cos(a); uy = Math.sin(a); }
+            e.x = clampWorld(e.x + ux * pushPx);
+            e.y = clampWorld(e.y + uy * pushPx);
+          }
+        }
         b.emergeTimer = Math.max(0, (b.emergeTimer ?? 0) - SIM_TICK_STEP);
         continue;
       }
@@ -2223,8 +2998,36 @@ export class SimBindSource implements SimSource {
       b.farSeconds = accrueBossCatchup(b, SIM_TICK_STEP, dist);
       const def = BOSSES[i];
       const speed = bossSpeedFor(def.speed, b.farSeconds, dist, false);
-      b.x += b.dirX * speed * SIM_TICK_STEP;
-      b.y += b.dirY * speed * SIM_TICK_STEP;
+      // K448: waehrend Ausholen/Schlag/Erholung steht der Boss (lesbarer
+      // Telegraph und 0,5 s Erholung als Schadensfenster).
+      if (this.bossAngriffLaeuft(b, this.tick.value * SIM_TICK_STEP)) continue;
+      if (this.fullGame) {
+        // K341: auch Bosse halten ihren Haltabstand (grosse Koerper mehr).
+        const haltPx = enemyHaltDistancePx(def.id);
+        const fdx = followX - b.x;
+        const fdy = followY - b.y;
+        const fdist = Math.hypot(fdx, fdy);
+        if (fdist > haltPx + 1e-3) {
+          const brake = Math.min(1, (fdist - haltPx) / (BRAKE_DIST_M * 32));
+          const step = speed * brake * SIM_TICK_STEP;
+          b.x += (fdx / fdist) * step;
+          b.y += (fdy / fdist) * step;
+        }
+        const adx = b.x - this.px;
+        const ady = b.y - this.py;
+        const adist = Math.hypot(adx, ady);
+        if (adist < haltPx) {
+          let ux: number, uy: number;
+          if (adist > 1e-4) { ux = adx / adist; uy = ady / adist; }
+          else { ux = Math.cos(i * 2.399963); uy = Math.sin(i * 2.399963); }
+          const push = Math.min(haltPx - adist, PUSH_MAX_SPEED_MPS * 32 * SIM_TICK_STEP);
+          b.x += ux * push;
+          b.y += uy * push;
+        }
+      } else {
+        b.x += b.dirX * speed * SIM_TICK_STEP;
+        b.y += b.dirY * speed * SIM_TICK_STEP;
+      }
       // Sim-Grenze (K2): Boss-Bewegung wie v1 an der Weltkante klemmen
       // (v1-Referenz: BossSystem.ts Z. 372-373) — derselbe clampWorld wie
       // der Sim-Kern, kein zweiter Margin.
@@ -2247,6 +3050,7 @@ export class SimBindSource implements SimSource {
     // 3b-bis) M2-Spielpfad: Spieler-Regeneration, Gegner-Projektile, Hazards,
     //         Boss-Angriffe und Kontaktschaden (nur fullGame, Bestands-Pfade
     //         bleiben bitgleich).
+    if (this.fullGame) this.updateEnemyAngriffe(elapsed);
     if (this.fullGame) this.stepFullGameSystems(SIM_TICK_STEP, elapsed);
 
     // 3c) Kampf (K2 m11-render3d-simsource-runsource): Waffen-Auto-Bot,
@@ -2254,6 +3058,7 @@ export class SimBindSource implements SimSource {
     //     frisch (Schritt 3), die Treffer-Queries lesen den Ist-Stand des
     //     Ticks. Ohne Combat: kein Schritt (Bestands-Pins bitgleich).
     if (this.combatActive) this.stepCombat(SIM_TICK_STEP, elapsed);
+    if (this.combatMode === "player") this.resolveRingSeparation();
 
     // 3c-bis) Truhen-Öffnung (K2 m11-sim-evo-chest-bind): Annäherung wie v1
     //     (Run.update Z. 851: chests.near(px, py, 200) → openChest). Bind:
@@ -2303,6 +3108,132 @@ export class SimBindSource implements SimSource {
     // 5) Render-Sicht spiegeln (Meter, Float32) — NUR aus dem SoA/SimView.
     this.mirrorRenderView();
     this.mirrorBosses();
+    this.mirrorEnemyShots();
+  }
+
+  // ── K538: entdeckbare Orte ─────────────────────────────────────────────────
+
+  /** Laternenlicht-Faktor aus dem Mausoleum (1 = normal, 1,1 = +10 %). */
+  get orteLichtFaktor(): number {
+    return this.orte ? this.orte.laternenLichtFaktor : 1;
+  }
+
+  /** Spieler lokal (Meter) setzen — Test-/Probe-Helfer, kein Spielverhalten. */
+  setzeSpielerLokal(lx: number, lz: number): void {
+    if (!this.ort) return;
+    const w = localToWorld(this.ort, lx, lz);
+    this.px = w.x * 32;
+    this.py = w.z * 32;
+    this.syncPlayer(this.lookX, this.lookY, 0, 0);
+  }
+
+  /** Spawnt einen Gegner an einer Ort-Quelle mit kleiner deterministischer Streuung. */
+  private spawnOrteGegner(enemyId: EnemyId, sourceId: string, elite: boolean): number {
+    if (!this.ort) return -1;
+    const src = this.ort.spawnSources.find((q) => q.id === sourceId) ?? this.ort.spawnSources[0];
+    if (!src) return -1;
+    const rx = src.rx ?? (src.w ? src.w * 0.5 : 0.8);
+    const rz = src.rz ?? (src.d ? src.d * 0.5 : 0.8);
+    const jx = (this.orteRng.next() * 2 - 1) * rx * 0.7;
+    const jz = (this.orteRng.next() * 2 - 1) * rz * 0.7;
+    const w = localToWorld(this.ort, src.x + jx, src.z + jz);
+    const pick: SpawnPick = {
+      sourceId: src.id,
+      x: w.x * 32,
+      y: w.z * 32,
+      yaw: src.emerge.yaw ?? 0,
+      style: src.emerge.style,
+      durationS: src.emerge.durationS,
+      sinkM: src.emerge.sinkM ?? 0,
+    };
+    const before = this.entities.length;
+    this.spawnFromSource(enemyId, pick, elite);
+    return this.entities.length > before ? this.entities[this.entities.length - 1].uid : -1;
+  }
+
+  /** K538: Orte-Logik ticken und ihre Ereignisse in die Simulation uebernehmen. */
+  private stepOrte(dt: number, elapsed: number): void {
+    const orte = this.orte;
+    const ort = this.ort;
+    if (!orte || !ort) return;
+    const lx = ort.centerWorld.x - this.px / 32;
+    const lz = ort.centerWorld.z - this.py / 32;
+    orte.update(dt, elapsed, lx, lz);
+    const evs = orte.ereignisse;
+    for (let i = 0; i < evs.length; i++) {
+      const ev = evs[i];
+      if (ev.art === "hinweis") {
+        this.ortHinweisSerial++;
+        this.ortHinweisText = ev.text ?? "";
+        this.ortHinweisKlang = ev.klang ?? "xp";
+      } else if (ev.art === "ausgeloest") {
+        if (ev.id === "gruft") {
+          // Knochenwaechter (Skelett, immer im Startpaket geladen) als starker Waechter.
+          const uid = this.spawnOrteGegner("skeleton", "quelle-gruft", true);
+          if (uid >= 0) {
+            const e = this.entities[this.entities.length - 1];
+            e.hp = Math.round(e.hp * 2); // staerker Waechter (Elite x3, zusaetzlich x2)
+            this.waechterUid = uid;
+          }
+        } else if (ev.id === "teich") {
+          this.healPlayer(this.playerMaxHp * ORT_TEICH_HEILUNG);
+        }
+      } else if (ev.art === "glocke_welle") {
+        const minute = Math.min(29, Math.floor(elapsed / 60));
+        // Gleiche Mischung wie der regulaere Ladeplan -> nur geladene Arten.
+        const mix = earlyGameMixForMinute(minute);
+        const count = 6 + Math.min(6, Math.floor(elapsed / 120));
+        this.glockeUids.length = 0;
+        for (let k = 0; k < count; k++) {
+          const id = pickEnemy(mix, this.orteRng) ?? "skeleton";
+          const uid = this.spawnOrteGegner(id, "quelle-kapelle", false);
+          if (uid >= 0) this.glockeUids.push(uid);
+        }
+        this.glockeWelleLaeuft = this.glockeUids.length > 0;
+      } else if (ev.art === "teich_angriff") {
+        // Frueh nur das Startpaket (Skelett/Fledermaus), ab 75 s sind die
+        // Teicharten laut Ladeplan bereit (erster Auftritt Minute 2 - 45 s).
+        const ids: EnemyId[] = elapsed >= 75
+          ? ["toad", "mudling", "bogzombie"]
+          : ["skeleton", "bat", "skeleton"];
+        for (let k = 0; k < ids.length; k++) this.spawnOrteGegner(ids[k], "quelle-teich", false);
+      } else if (ev.art === "tor_endkampf") {
+        if (!this.bossFlags[5] && !this.dawn) this.spawnBossAt(5);
+      }
+    }
+    evs.length = 0;
+
+    // Glockenwelle geschlagen -> Truhe an der Kapelle.
+    if (this.glockeWelleLaeuft) {
+      let lebt = false;
+      for (let i = 0; i < this.glockeUids.length && !lebt; i++) {
+        const uid = this.glockeUids[i];
+        for (let j = 0; j < this.entities.length; j++) {
+          const e = this.entities[j];
+          if (e.uid === uid && e.alive && e.hp > 0) { lebt = true; break; }
+        }
+      }
+      if (!lebt) {
+        this.glockeWelleLaeuft = false;
+        this.glockeUids.length = 0;
+        const w = localToWorld(ort, ORTE.kapelle.x, ORTE.kapelle.z + 0.4);
+        const before = this.chestDirector.count;
+        const fair = spawnBossChest(this.chestDirector, w.x * 32, w.z * 32, elapsed, {
+          worldSize: WORLD_SIZE,
+          isBlocked: () => false,
+        });
+        if (this.chestDirector.count > before) {
+          this.chestsDroppedCount++;
+          this.chestSpawnEvents.push({
+            bossIndex: -1,
+            at: Math.round(elapsed * 1000) / 1000,
+            x: fair.x,
+            y: fair.y,
+            reason: fair.reason,
+          });
+        }
+      }
+    }
   }
 
   // ── M2-Spielpfad: KI-Aktionen, Gegnerschuesse, Hazards, Boss-Angriffe ──────
@@ -2526,17 +3457,1001 @@ export class SimBindSource implements SimSource {
     this.botInputZ = bestY;
   }
 
+  /** K315: meldet ein Angriffsereignis an den optionalen Test-Hook. */
+  private meldeAngriff(typ: string, art: number, zeit: number, quelle: string): void {
+    const hook = this.debugOnAngriff;
+    if (hook) hook(typ, art, zeit, quelle);
+  }
+
+  /** K315: setzt den Angriffszustand eines Gegners. */
+  private setzeGegnerAngriff(e: BindEnemy, start: number, art: number, ziel: number): void {
+    e.atkStart = start;
+    e.atkArt = art;
+    e.atkZiel = ziel;
+  }
+
+  /** K315: Schlagfenster eines Gegners zur Zeit t (fuer Neusync bei Treffer/Schuss). */
+  private gegnerImFenster(e: BindEnemy, id: string, t: number): boolean {
+    if (e.atkStart <= ANGRIFF_KEIN * 0.5) return false;
+    const p = (t - e.atkStart) / Math.max(0.05, angriffDauer(id));
+    const f = angriffFenster(id);
+    return p >= f.von && p <= f.bis;
+  }
+
+  /**
+   * K315: richtet den Angriffsclip so aus, dass sein Schlagpunkt auf der
+   * Ereigniszeit liegt (Spielzeit t), falls er es nicht schon ist.
+   */
+  private ausrichtenGegner(e: BindEnemy, id: string, art: number, ziel: number, t: number): number {
+    if (!this.gegnerImFenster(e, id, t)) {
+      const mitte = angriffMitteS(id);
+      const off = angriffStreuung(e.uid, id);
+      this.setzeGegnerAngriff(e, t - mitte + off, art, ziel);
+    } else {
+      e.atkArt = art;
+      e.atkZiel = ziel;
+    }
+    return e.atkStart;
+  }
+
+  /** K315: Boss-Angriffsclip auf die Ereigniszeit ausrichten. */
+  private ausrichtenBoss(b: BindBoss, index: number, id: string, art: number, ziel: number, t: number): void {
+    // K448: Schwere Angriffe der 3 Auftritts-Bosse laufen ueber die eigenen
+    // Phasen (atkWindup/Strike/Recover); ihr atkStart darf nicht auf das alte
+    // Clip-Fenster umgebogen werden. Kontakt (kein schwerer Angriff) nutzt
+    // weiter den alten Clip-Pfad.
+    if ((b.atkWindup ?? 0) > 0) {
+      if (art === ANGRIFF_ART.BOSS) {
+        b.atkArt = art;
+        b.atkZiel = ziel;
+        return;
+      }
+      if (art === ANGRIFF_ART.KONTAKT) {
+        b.atkWindup = 0;
+        b.atkStrike = 0;
+        b.atkRecover = 0;
+      }
+    }
+    const p = b.atkStart > ANGRIFF_KEIN * 0.5 ? (t - b.atkStart) / Math.max(0.05, angriffDauer(id)) : -1;
+    const f = angriffFenster(id);
+    if (!(p >= f.von && p <= f.bis)) {
+      const mitte = angriffMitteS(id);
+      const off = angriffStreuung(1000 + index, id);
+      b.atkStart = t - mitte + off;
+    }
+    b.atkArt = art;
+    b.atkZiel = ziel;
+  }
+
+  /** K430: welche Archetypen folgen ihren Ring-/Flankenplaetzen (kein Sonder-KI-Modus). */
+  private hordeSlotsFor(arch: string, ai: AiState | null, id?: string): boolean {
+    if (id && istFlugOrbit(id)) return false;
+    if (arch === "chaser" || arch === "swarm" || arch === "tank" || arch === "splitter") return true;
+    if ((arch === "charger" || arch === "exploder") && ai && ai.mode === "approach" && ai.fuse <= 0) return true;
+    return false;
+  }
+
+  /**
+   * K430: vergibt alle 12 Ticks (0,2 s) die Plaetze neu — naechste 8 auf den
+   * inneren Ring (1,2 m), die naechsten 12 auf den aeusseren (2,4 m), der
+   * Rest auf die Flanken (60..120 Grad, gestaffelte Radien). Nur lebende,
+   * nahe Gegner; kein RNG, keine Allokation im Tick (Arrays wiederverwendet).
+   */
+  /** K430: ist ein Platz frei und vom Spieler aus ohne Wand erreichbar? */
+  private hordeSlotFree(slot: number, baseAngle: number, elapsed: number): boolean {
+    if (!this.ortRuntime) return true;
+    const s = this.hordeSlotScratch;
+    hordeSlotPosition(slot, baseAngle, elapsed, s);
+    const sx = this.px + s.x * 32;
+    const sy = this.py + s.y * 32;
+    const cl = clampSpawnPoint(sx, sy);
+    if (cl.x !== sx || cl.y !== sy) return false;
+    if (!this.ortRuntime.isFreeWorldPx(sx, sy, 0.05)) return false;
+    if (this.ortRuntime.isDirectBlockedPx(this.px, this.py, sx, sy)) return false;
+    return true;
+  }
+
+  private assignHordeSlots(elapsed: number, baseAngle: number): void {
+    if (this.tick.value - this.hordeSlotTick < 12) return;
+    this.hordeSlotTick = this.tick.value;
+    this.hordeStats.slotRuns++;
+    const mainSlots = HORDE_FRONT_SLOTS + HORDE_OUTER_SLOTS + HORDE_ORBIT_SLOTS;
+    const owner = this.hordeSlotOwner;
+    owner.fill(-1);
+    const order = this.hordeOrder;
+    const dist = this.hordeDist;
+    order.length = 0;
+    dist.length = 0;
+    const maxD2 = 10 * 32 * 10 * 32;
+    // 1) Bestehende Plaetze stabil halten (kein Tausch zwischen Nachbarn —
+    //    sonst laufen sie sich auf dem Weg durch die Mitte ueber den Haufen).
+    for (let i = 0; i < this.entities.length; i++) {
+      const e = this.entities[i];
+      if (!e.alive || e.emergeTimer > 0) { e.hordeSlot = -1; continue; }
+      const def = ENEMY_LIST[e.defIndex];
+      if (!this.hordeSlotsFor(def.archetype, e.ai, def.id)) { e.hordeSlot = -1; continue; }
+      const dx = e.x - this.px;
+      const dy = e.y - this.py;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > maxD2) { e.hordeSlot = -1; continue; }
+      const s = e.hordeSlot;
+      if (s >= 0 && s < owner.length && owner[s] < 0
+        && (s >= HORDE_FRONT_SLOTS || e.radius <= 9)) {
+        owner[s] = i;
+        continue;
+      }
+      e.hordeSlot = -1;
+      let j = order.length;
+      order.push(i);
+      dist.push(d2);
+      while (j > 0 && dist[j - 1] > d2) {
+        order[j] = order[j - 1];
+        dist[j] = dist[j - 1];
+        j--;
+      }
+      order[j] = i;
+      dist[j] = d2;
+    }
+    // 2) Freie innere/aeussere Plaetze an naechste freie Gegner, Rest Flanken.
+    let nextFlank = mainSlots;
+    for (let k = 0; k < order.length; k++) {
+      const ei = order[k];
+      const e = this.entities[ei];
+      let slot = -1;
+      if (e.radius <= 9) {
+        for (let s = 0; s < HORDE_FRONT_SLOTS; s++) {
+          if (owner[s] < 0 && this.hordeSlotFree(s, baseAngle, elapsed)) { slot = s; break; }
+        }
+      }
+      if (slot < 0) {
+        for (let s = HORDE_FRONT_SLOTS; s < mainSlots; s++) {
+          if (owner[s] < 0 && this.hordeSlotFree(s, baseAngle, elapsed)) { slot = s; break; }
+        }
+      }
+      if (slot < 0 && !this.ortRuntime) {
+        let tries = 0;
+        while (nextFlank < owner.length && tries < 64) {
+          if (owner[nextFlank] < 0 && this.hordeSlotFree(nextFlank, baseAngle, elapsed)) {
+            slot = nextFlank++;
+            break;
+          }
+          nextFlank++;
+          tries++;
+        }
+      }
+      if (slot >= 0) {
+        e.hordeSlot = slot;
+        owner[slot] = ei;
+      } else {
+        e.hordeSlot = -1;
+      }
+    }
+    // 3) Stirbt ein Innerer/Aeusserer, ruecken die naechsten nach (nur dann).
+    for (let s = 0; s < mainSlots; s++) {
+      if (owner[s] >= 0) continue;
+      if (!this.hordeSlotFree(s, baseAngle, elapsed)) continue;
+      const innerTarget = s < HORDE_FRONT_SLOTS;
+      let best = -1;
+      let bestD = Infinity;
+      for (let i = 0; i < this.entities.length; i++) {
+        const e = this.entities[i];
+        if (!e.alive) continue;
+        if (innerTarget) {
+          if (e.hordeSlot >= 0 && e.hordeSlot < HORDE_FRONT_SLOTS) continue;
+        } else {
+          if (e.hordeSlot >= 0 && e.hordeSlot < mainSlots) continue;
+        }
+        const dx = e.x - this.px;
+        const dy = e.y - this.py;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestD) { bestD = d2; best = i; }
+      }
+      if (best >= 0) {
+        const e = this.entities[best];
+        if (e.hordeSlot >= 0) owner[e.hordeSlot] = -1;
+        e.hordeSlot = s;
+        owner[s] = best;
+      }
+    }
+  }
+
+  // ── K341: Haltabstand, Ring, Folge-Verzoegerung, Trennung ──────────────
+
+  private recordPlayerHistory(): void {
+    this.playerHistHead = (this.playerHistHead + 1) & 15;
+    this.playerHistX[this.playerHistHead] = this.px;
+    this.playerHistY[this.playerHistHead] = this.py;
+    if (this.playerHistCount < 16) this.playerHistCount++;
+  }
+
+  private followPlayerX(): number {
+    const back = Math.round(FOLLOW_DELAY_S / SIM_TICK_STEP);
+    if (this.playerHistCount > back) return this.playerHistX[(this.playerHistHead - back + 32) & 15];
+    return this.px;
+  }
+
+  private followPlayerY(): number {
+    const back = Math.round(FOLLOW_DELAY_S / SIM_TICK_STEP);
+    if (this.playerHistCount > back) return this.playerHistY[(this.playerHistHead - back + 32) & 15];
+    return this.py;
+  }
+
+  private isRingArchetype(def: { archetype: string }): boolean {
+    return def.archetype !== "ranged" && def.archetype !== "summoner" && def.archetype !== "orbiter";
+  }
+
+  /** Prueft, ob ein Ringplatz frei von bereits platzierten Nachbarn ist. */
+  private ringSlotFree(
+    fx: number, fy: number, self: BindEnemy, angle: number, standPx: number,
+    placedCount: number, onlyRow0: boolean, checkAll = false,
+  ): boolean {
+    const sx = fx + Math.cos(angle) * standPx;
+    const sy = fy + Math.sin(angle) * standPx;
+    const total = checkAll ? this.ringOrder.length : placedCount;
+    for (let j = 0; j < total; j++) {
+      const p = this.ringOrder[j];
+      if (p === self) continue;
+      if (onlyRow0 && p.ringRow !== 0) continue;
+      const pStand = p.haltPx + p.ringPadPx;
+      const px = fx + Math.cos(p.ringAngle) * pStand;
+      const py = fy + Math.sin(p.ringAngle) * pStand;
+      const dx = sx - px, dy = sy - py;
+      const minD = (self.bodyRadiusPx + p.bodyRadiusPx) * ENEMY_SEP_TARGET_FACTOR;
+      if (dx * dx + dy * dy < minD * minD) return false;
+    }
+    return true;
+  }
+
+  /** Naechster freier Winkel um own; null, wenn der ganze Ring belegt ist. */
+  private findRingAngle(
+    fx: number, fy: number, self: BindEnemy, standPx: number,
+    placedCount: number, onlyRow0: boolean, checkAll = false,
+  ): number | null {
+    const own = self.ringAngle;
+    if (this.ringSlotFree(fx, fy, self, own, standPx, placedCount, onlyRow0, checkAll)) return own;
+    for (let k = 1; k <= 18; k++) {
+      const d = k * 0.17;
+      if (this.ringSlotFree(fx, fy, self, own + d, standPx, placedCount, onlyRow0, checkAll)) return own + d;
+      if (this.ringSlotFree(fx, fy, self, own - d, standPx, placedCount, onlyRow0, checkAll)) return own - d;
+    }
+    return null;
+  }
+
+  /**
+   * K341: verteilt die Nahkampf-Gegner hoechstens alle 0,3 s neu auf den
+   * Ring (Reihe 0) und die zweite Reihe (0,5 m dahinter, sucht seitlich eine
+   * Luecke). Bestehende Reihe-0-Plaetze bleiben stabil (kein Zittern).
+   */
+  private updateRingFormation(fx: number, fy: number): void {
+    const order = this.ringOrder;
+    order.length = 0;
+    const near: BindEnemy[] = [];
+    const far: BindEnemy[] = [];
+    for (let i = 0; i < this.entities.length; i++) {
+      const e = this.entities[i];
+      if (!e.alive || e.emergeTimer > 0) continue;
+      const def = ENEMY_LIST[e.defIndex];
+      if (!this.isRingArchetype(def)) {
+        e.ringRow = 0;
+        e.ringPadPx = 0;
+        continue;
+      }
+      if (!Number.isFinite(e.ringAngle)) e.ringAngle = e.uid * 2.399963;
+      const d = Math.hypot(e.x - fx, e.y - fy);
+      // Nur Gegner in Ringnaehe (bis 3 m davor) belegen Ringplaetze; weit
+      // entfernte Ankoemmlinge reservieren keinen Platz vor den Nahen.
+      if (d <= e.haltPx + 3 * 32) near.push(e);
+      else far.push(e);
+    }
+    // Innen zuerst: wer nah am Ring steht, bekommt die inneren Plaetze;
+    // weiter aussen laufende werden nicht durch den Ring gedrueckt.
+    const distOf = (e: BindEnemy): number => Math.hypot(e.x - fx, e.y - fy) - e.haltPx;
+    near.sort((a, b) => (distOf(a) - distOf(b)) || (a.uid - b.uid));
+    far.sort((a, b) => (distOf(a) - distOf(b)) || (a.uid - b.uid));
+    for (let i = 0; i < near.length; i++) order.push(near[i]);
+    for (let i = 0; i < far.length; i++) order.push(far[i]);
+    const nNear = near.length;
+    for (let i = 0; i < nNear; i++) {
+      const e = order[i];
+      const de = Math.hypot(e.x - fx, e.y - fy);
+      // Ringplatz nur fuer Gegner, die schon am Ring stehen/knapp davor;
+      // weiter aussen wartende laufen nicht durch den Ring hindurch.
+      const a0 = de <= e.haltPx + 0.6 * 32
+        ? this.findRingAngle(fx, fy, e, e.haltPx, i, false, false)
+        : null;
+      if (a0 !== null) {
+        e.ringAngle = a0;
+        e.ringRow = 0;
+        e.ringPadPx = 0;
+        continue;
+      }
+      e.ringRow = 1;
+      let placed = false;
+      for (let layer = 1; layer <= 16; layer++) {
+        const pad = layer * SECOND_ROW_GAP_M * 32;
+        const a1 = this.findRingAngle(fx, fy, e, e.haltPx + pad, i, false, false);
+        if (a1 !== null) {
+          e.ringAngle = a1;
+          e.ringPadPx = pad;
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) e.ringPadPx = Math.max(e.ringPadPx, SECOND_ROW_GAP_M * 32);
+    }
+    // Weit entfernte: erst auf 0,5 m hinter dem Ring zulaufen, beim
+    // Naeherkommen uebernimmt die naechste Runde (hoechstens alle 0,3 s).
+    for (let i = nNear; i < order.length; i++) {
+      const e = order[i];
+      e.ringRow = 1;
+      if (!(e.ringPadPx >= SECOND_ROW_GAP_M * 32)) e.ringPadPx = SECOND_ROW_GAP_M * 32;
+    }
+  }
+
+  /**
+   * K371: 0,5-s-Fortschritt pruefen. Wer laufen will und weniger als 25 %
+   * seines Weges schafft, laeuft bis zu 1,5 s seitlich am Hindernis entlang.
+   */
+  private updateEnemyProgress(e: BindEnemy, dt: number): void {
+    if (e.slideTime > 0) {
+      e.progTime = 0;
+      e.progWant = 0;
+      e.progGot = 0;
+      return;
+    }
+    e.progTime += dt;
+    e.progWant += e.wantStep;
+    e.progGot += Math.hypot(e.x - e.tickStartX, e.y - e.tickStartY);
+    if (e.progTime < 0.5) return;
+    const want = e.progWant;
+    const got = e.progGot;
+    e.progTime = 0;
+    e.progWant = 0;
+    e.progGot = 0;
+    if (want < 0.1 * 32) return; // steht am Ring / bremst absichtlich
+    if (got >= 0.25 * want) return;
+    if (!this.ortRuntime) return;
+    if (!this.ortRuntime.isDirectBlockedPx(e.x, e.y, this.px, this.py)) return;
+    this.chooseSlideDir(e);
+    e.slideTime = 1.5;
+  }
+
+  /** K371: Seite mit dem kuerzeren Weg zu Mira; Gleichstand fest aus uid. */
+  private chooseSlideDir(e: BindEnemy): void {
+    const rt = this.ortRuntime!;
+    const dx = this.px - e.x, dy = this.py - e.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const probe = Math.max(20, e.radius * 2 + 8);
+    const side = (sx: number, sy: number): { free: boolean; flow: number; dist: number } => {
+      for (let k = 0; k < 2; k++) {
+        const p = probe * (k === 0 ? 1 : 0.5);
+        const cx = e.x + sx * p, cy = e.y + sy * p;
+        if (rt.isFreeWorldPx(cx, cy, e.radius / 32)) {
+          return {
+            free: true,
+            flow: rt.flowDistanceAtPx(cx, cy),
+            dist: Math.hypot(this.px - cx, this.py - cy),
+          };
+        }
+      }
+      return { free: false, flow: Infinity, dist: Infinity };
+    };
+    const l = side(-uy, ux);
+    const r = side(uy, -ux);
+    let left: boolean;
+    if (l.free !== r.free) left = l.free;
+    else if (l.flow !== r.flow) left = l.flow < r.flow;
+    else if (Math.abs(l.dist - r.dist) > 1e-6) left = l.dist < r.dist;
+    else left = (e.uid & 1) === 0;
+    e.slideX = left ? -uy : uy;
+    e.slideY = left ? ux : -ux;
+  }
+
+  /** K205/K206: Flugkreis 5..7 m um die Heldin, Sturzflug 0,6..1,0 s, Abdrehen. */
+  private flugOrbitDir(e: BindEnemy, t: number): { dx: number; dy: number; mul: number } | null {
+    const id = ENEMY_LIST[e.defIndex]?.id;
+    if (!id || !istFlugOrbit(id)) return null;
+    const dur = Math.max(0.05, angriffDauer(id));
+    const active = e.atkStart > ANGRIFF_KEIN * 0.5 && t >= e.atkStart && t - e.atkStart < dur;
+    const prog = active ? t - e.atkStart : -1;
+    // 0..0,6 s Ausholen (Kreis halten), 0,6..1,0 s Sturzflug zur Heldin, danach Abdrehen.
+    if (active && prog >= 0.6 && prog < 1.0) {
+      const dx = this.px - e.x, dy = this.py - e.y;
+      const l = Math.hypot(dx, dy) || 1;
+      return { dx: dx / l, dy: dy / l, mul: 6.0 };
+    }
+    const R = e.flugRadius;
+    e.flugWinkel += (e.speed / Math.max(32, R)) * SIM_TICK_STEP;
+    const cx = this.px + Math.cos(e.flugWinkel) * R;
+    const cy = this.py + Math.sin(e.flugWinkel) * R;
+    let dx = cx - e.x, dy = cy - e.y;
+    const l = Math.hypot(dx, dy);
+    if (l > 1e-3) { dx /= l; dy /= l; } else { dx = 0; dy = 0; }
+    const mul = active ? 3.0 : (l > 48 ? 2.0 : 1.0);
+    return { dx, dy, mul };
+  }
+
+  /** K341: Bewegung eines Gegners im fullGame-Pfad (Ring/Halt, kein Ziel-Mittelpunkt). */
+  private stepFullGameEnemyMove(
+    e: BindEnemy, i: number,
+    def: { id: string; archetype: string },
+    speedMul: number,
+    followX: number, followY: number,
+    ignoreOrt: boolean,
+  ): void {
+    const dt = SIM_TICK_STEP;
+    const oldX = e.x;
+    const oldY = e.y;
+    const ringArch = this.isRingArchetype(def) && !istFlugOrbit(def.id);
+    const rowGap = ringArch ? e.ringPadPx : 0;
+    const standPx = e.haltPx + rowGap;
+    const flugT = this.tick.value * SIM_TICK_STEP;
+    const fo = this.flugOrbitDir(e, flugT);
+    if (fo) { speedMul = fo.mul; e.dirX = fo.dx; e.dirY = fo.dy; }
+
+    // Richtung: Ringziel (Nahkampf) oder KI-Richtung (Fern/Orbiter).
+    let dirX = e.dirX;
+    let dirY = e.dirY;
+    let targetDistPx = 999;
+    if (ringArch) {
+      const tx = followX + Math.cos(e.ringAngle) * standPx;
+      const ty = followY + Math.sin(e.ringAngle) * standPx;
+      const tdx = tx - e.x, tdy = ty - e.y;
+      const td = Math.hypot(tdx, tdy);
+      targetDistPx = td;
+      if (td > 0.05) {
+        dirX = tdx / td;
+        dirY = tdy / td;
+      } else {
+        const pdx = this.px - e.x, pdy = this.py - e.y;
+        const pl = Math.hypot(pdx, pdy) || 1;
+        dirX = pdx / pl;
+        dirY = pdy / pl;
+      }
+    }
+    // Facing/Bewegungswunsch fuer Renderer und Steck-Erkennung: zur Heldin.
+    const toPX = this.px - e.x, toPY = this.py - e.y;
+    const toPL = Math.hypot(toPX, toPY) || 1;
+    e.dirX = toPX / toPL;
+    e.dirY = toPY / toPL;
+    if (this.ortRuntime && !ignoreOrt && this.ortRuntime.isDirectBlockedPx(e.x, e.y, this.px, this.py)) {
+      this.ortRuntime.steerDirPx(e.x, e.y, this.px, this.py, this.ortSteer);
+      dirX = this.ortSteer.x;
+      dirY = this.ortSteer.y;
+    }
+    // K371: seitlich am Hindernis entlang (max 1,5 s); endet, sobald die
+    // Direktlinie zu Mira wieder frei ist.
+    if (e.slideTime > 0) {
+      e.slideTime -= dt;
+      if (ignoreOrt || e.slideTime <= 0 || !this.ortRuntime
+          || !this.ortRuntime.isDirectBlockedPx(e.x, e.y, this.px, this.py)) {
+        e.slideTime = 0;
+      } else {
+        dirX = e.slideX;
+        dirY = e.slideY;
+      }
+    }
+
+    const statusMul = e.freezeTimer > 0 ? 0 : e.slowTimer > 0 ? 1 - e.slowFactor : 1;
+    const terrainFactor = this.ortRuntime && !ignoreOrt
+      ? this.ortRuntime.terrainFactorAtPx(e.x, e.y, "enemy")
+      : 1;
+    const speed = e.speed * speedMul * statusMul * terrainFactor;
+
+    let stepX = 0;
+    let stepY = 0;
+    e.wantStep = 0;
+    const rx = e.x - followX, ry = e.y - followY;
+    const dist = Math.hypot(rx, ry);
+    if (dist > 1e-4 && speed > 0) {
+      const ux = rx / dist, uy = ry / dist;
+      const tx = -uy, ty = ux;
+      let rad = dirX * ux + dirY * uy;
+      const tan = dirX * tx + dirY * ty;
+      if (rad < 0) {
+        // Ab Haltabstand + 0,4 m bremsen, am Haltabstand stehen.
+        const excess = dist - standPx;
+        if (excess <= 0) rad = 0;
+        else rad *= Math.min(1, excess / (BRAKE_DIST_M * 32));
+      }
+      // Sanft am Zielpunkt abbremsen (kein Hin-und-her gegen die Trennung).
+      const targetScale = ringArch ? Math.min(1, targetDistPx / (0.2 * 32)) : 1;
+      stepX = (ux * rad + tx * tan) * speed * dt * targetScale;
+      stepY = (uy * rad + ty * tan) * speed * dt * targetScale;
+      e.wantStep = Math.hypot(stepX, stepY);
+    }
+
+    // Rueckstoss wie im Sim-Kern (Decay + Klemme).
+    const decay = Math.max(0, 1 - KNOCKBACK_DECAY_PER_SEC * dt);
+    let vx = e.vx * decay;
+    let vy = e.vy * decay;
+    const kb = clampKnockbackSpeed(vx, vy);
+    vx = kb.vx;
+    vy = kb.vy;
+    e.vx = vx;
+    e.vy = vy;
+
+    let nx = clampWorld(e.x + stepX + vx * dt);
+    let ny = clampWorld(e.y + stepY + vy * dt);
+
+    // Laeuft Mira in den Gegner: weich wegschieben (hoechstens 2 m/s),
+    // Mira bleibt ungebremst. Bezug ist Miras AKTUELLE Position (nicht die
+    // 0,15-s-Folgeposition), damit kein Koerper in ihr stehen bleibt.
+    const pdx = nx - this.px, pdy = ny - this.py;
+    const pd = Math.hypot(pdx, pdy);
+    if (pd < e.haltPx) {
+      let ux: number, uy: number;
+      if (pd > 1e-4) {
+        ux = pdx / pd;
+        uy = pdy / pd;
+      } else {
+        const a = e.uid * 2.399963;
+        ux = Math.cos(a);
+        uy = Math.sin(a);
+      }
+      const maxPush = PUSH_MAX_SPEED_MPS * 32 * dt;
+      const push = Math.min(e.haltPx - pd, maxPush);
+      nx = clampWorld(nx + ux * push);
+      ny = clampWorld(ny + uy * push);
+    }
+
+    if (this.ortRuntime) {
+      // K371: nur den Anteil in das Hindernis streichen, entlang der Kante gleiten.
+      const rr = this.ortResolveScratch;
+      this.ortRuntime.slideEnemyStepInto(oldX, oldY, nx, ny, e.radius, ignoreOrt, rr);
+      nx = rr.x;
+      ny = rr.y;
+    }
+    e.x = nx;
+    e.y = ny;
+    this.soa.x[i] = nx;
+    this.soa.y[i] = ny;
+    this.soa.vx[i] = vx;
+    this.soa.vy[i] = vy;
+  }
+
+  /** K341: weiche Gegner-Gegner-Trennung ueber den vorhandenen SpatialHash. */
+  private resolveRingSeparation(): void {
+    // K523: auch in der Horde trennen (Abstand 0,7-1,6 m, kein Stapeln),
+    // mit etwas engerem Ziel als K341, damit Token-Angreifer Kontakt halten.
+    const hordeSep = this.horde && this.fullGame && this.combatMode === "player";
+    const sepFactor = hordeSep ? 0.80 : ENEMY_SEP_TARGET_FACTOR;
+    const list = this.entities;
+    const hash = this.ringHash;
+    const scratch = this.ringScratch;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e.alive) { e.sepX = e.x; e.sepY = e.y; }
+    }
+    // K341/K430: im Horden-Modus tragen die Ring-/Flankenplaetze + stepEnemyMovement
+    // die Gegner-Gegner-Trennung (8er-Innenring bei 1,2 m); der Haltabstand zum
+    // Helden wird unten trotzdem in JEDEM Pfad durchgesetzt.
+    let maxBody = 0;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e.alive && e.bodyRadiusPx > maxBody) maxBody = e.bodyRadiusPx;
+    }
+    // Nachbarpaare EINMAL je Tick ueber den SpatialHash sammeln; die weiche
+    // Loesung laeuft danach mehrfach ueber die kleine Paarliste (schnell).
+    // K469: nur lebende Koerper einhaengen (Tote wurden vorher bei jeder
+    // Query mitgefiltert) und Query-Radius = Filterradius (minD + 8).
+    hash.clear();
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e.alive) hash.insert(e);
+    }
+    const pa = this.ringPairA, pb = this.ringPairB;
+    const pMinD = this.ringPairMinD, pMinD2 = this.ringPairMinD2, pShareE = this.ringPairShareE;
+    const rx = this.ringX, ry = this.ringY;
+    let pc = 0;
+    const MAX_PAIRS = SimBindSource.RING_MAX_PAIRS;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (!e.alive) continue;
+      e.ringIdx = i;
+      rx[i] = e.x;
+      ry[i] = e.y;
+    }
+    const hInv = hash.inv, hMinCell = hash.minCell, hDim = hash.dim, hGrid = hash.grid;
+    for (let i = 0; i < list.length && pc < MAX_PAIRS; i++) {
+      const e = list[i];
+      if (!e.alive) continue;
+      const ex = e.x, ey = e.y;
+      const queryR = (e.bodyRadiusPx + maxBody) * ENEMY_SEP_TARGET_FACTOR + 8;
+      // K469: Zellen direkt durchlaufen statt queryCircle -> scratch -> Schleife
+      // (gleiche Zell- und Bucket-Reihenfolge, damit die Paarliste bitgleich ist).
+      const ixMin = Math.floor((ex - queryR) * hInv) - hMinCell;
+      const ixMax = Math.floor((ex + queryR) * hInv) - hMinCell;
+      const iyMin = Math.floor((ey - queryR) * hInv) - hMinCell;
+      const iyMax = Math.floor((ey + queryR) * hInv) - hMinCell;
+      if (ixMin >= 0 && ixMax < hDim && iyMin >= 0 && iyMax < hDim) {
+        for (let ix = ixMin; ix <= ixMax && pc < MAX_PAIRS; ix++) {
+          const row = ix * hDim;
+          for (let iy = iyMin; iy <= iyMax && pc < MAX_PAIRS; iy++) {
+            const bucket = hGrid[row + iy];
+            if (bucket === undefined) continue;
+            for (let k = 0; k < bucket.length; k++) {
+              const n = bucket[k];
+              if (n === e) continue;
+              if (n.uid < e.uid) continue;
+              const minD = (e.bodyRadiusPx + n.bodyRadiusPx) * sepFactor;
+              const dx = n.x - ex, dy = n.y - ey;
+              if (dx * dx + dy * dy >= (minD + 8) * (minD + 8)) continue;
+              pa[pc] = i;
+              pb[pc] = n.ringIdx;
+              pMinD[pc] = minD;
+              pMinD2[pc] = minD * minD;
+              const me = e.bodyRadiusPx * e.bodyRadiusPx + 1;
+              const mn = n.bodyRadiusPx * n.bodyRadiusPx + 1;
+              let shareE = mn / (me + mn);
+              // K523: Angriffs-Token (vorn am Halt) weichen der Trennung nicht
+              // aus, sonst rutschen sie aus dem Kontaktfenster (DPM-Balance).
+              if (hordeSep) {
+                if (e.hordeToken && !n.hordeToken) shareE = 0;
+                else if (!e.hordeToken && n.hordeToken) shareE = 1;
+              }
+              pShareE[pc] = shareE;
+              pc++;
+              if (pc >= MAX_PAIRS) break;
+            }
+          }
+        }
+      } else {
+        hash.queryCircle(ex, ey, queryR, scratch);
+        for (let k = 0; k < scratch.length; k++) {
+          const n = scratch[k];
+          if (n === e) continue;
+          if (n.uid < e.uid) continue;
+          const minD = (e.bodyRadiusPx + n.bodyRadiusPx) * sepFactor;
+          const dx = n.x - ex, dy = n.y - ey;
+          if (dx * dx + dy * dy >= (minD + 8) * (minD + 8)) continue;
+          pa[pc] = i;
+          pb[pc] = n.ringIdx;
+          pMinD[pc] = minD;
+          pMinD2[pc] = minD * minD;
+          const me = e.bodyRadiusPx * e.bodyRadiusPx + 1;
+          const mn = n.bodyRadiusPx * n.bodyRadiusPx + 1;
+          let shareE = mn / (me + mn);
+          if (hordeSep) {
+            if (e.hordeToken && !n.hordeToken) shareE = 0;
+            else if (!e.hordeToken && n.hordeToken) shareE = 1;
+          }
+          pShareE[pc] = shareE;
+          pc++;
+          if (pc >= MAX_PAIRS) break;
+        }
+      }
+    }
+    const rm = this.ringMoved;
+    for (let i = 0; i < list.length; i++) rm[i] = -1;
+    const playerX = this.px, playerY = this.py;
+    for (let iter = 0; iter < 16; iter++) {
+      let anyMoved = false;
+      for (let p = 0; p < pc; p++) {
+        const ia = pa[p], ib = pb[p];
+        // K469: Paar nur pruefen, wenn einer der beiden seit dem letzten
+        // Pruef-Durchlauf bewegt wurde (bitgleich: sonst ist der Abstand
+        // unveraendert und war bereits getrennt).
+        if (iter > 0 && rm[ia] < iter - 1 && rm[ib] < iter - 1) continue;
+        const dx = rx[ib] - rx[ia], dy = ry[ib] - ry[ia];
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= pMinD2[p]) continue;
+        anyMoved = true;
+        rm[ia] = iter;
+        rm[ib] = iter;
+        const e = list[ia], n = list[ib];
+        const minD = pMinD[p];
+        let ux: number, uy: number, d: number;
+        if (d2 > 1e-8) {
+          d = Math.sqrt(d2);
+          ux = dx / d;
+          uy = dy / d;
+        } else {
+          const a = Math.min(e.uid, n.uid) * 2.399963;
+          ux = Math.cos(a);
+          uy = Math.sin(a);
+          d = 0;
+        }
+        const deficit = minD - d;
+        const corr = Math.min(deficit * 0.95, 8.0);
+        const shareE = pShareE[p];
+        const shareN = 1 - shareE;
+        let ex = clampWorld(rx[ia] - ux * corr * shareE);
+        let ey = clampWorld(ry[ia] - uy * corr * shareE);
+        let nx = clampWorld(rx[ib] + ux * corr * shareN);
+        let ny = clampWorld(ry[ib] + uy * corr * shareN);
+        // Trennung darf keinen Koerper in Miras Haltabstand druecken.
+        const eqx = ex - playerX, eqy = ey - playerY;
+        const eq2 = eqx * eqx + eqy * eqy;
+        if (eq2 < e.haltPx * e.haltPx * 1.000001) {
+          const eqd = Math.hypot(eqx, eqy);
+          if (eqd < e.haltPx) {
+            let qx: number, qy: number;
+            if (eqd > 1e-4) { qx = eqx / eqd; qy = eqy / eqd; }
+            else { const a = e.uid * 2.399963; qx = Math.cos(a); qy = Math.sin(a); }
+            ex = clampWorld(playerX + qx * e.haltPx);
+            ey = clampWorld(playerY + qy * e.haltPx);
+          }
+        }
+        const nqx = nx - playerX, nqy = ny - playerY;
+        const nq2 = nqx * nqx + nqy * nqy;
+        if (nq2 < n.haltPx * n.haltPx * 1.000001) {
+          const nqd = Math.hypot(nqx, nqy);
+          if (nqd < n.haltPx) {
+            let qx: number, qy: number;
+            if (nqd > 1e-4) { qx = nqx / nqd; qy = nqy / nqd; }
+            else { const a = n.uid * 2.399963; qx = Math.cos(a); qy = Math.sin(a); }
+            nx = clampWorld(playerX + qx * n.haltPx);
+            ny = clampWorld(playerY + qy * n.haltPx);
+          }
+        }
+        rx[ia] = ex; ry[ia] = ey;
+        rx[ib] = nx; ry[ib] = ny;
+      }
+      if (!anyMoved) break;
+    }
+    // Positionen zurueck in die Entities (nur lebende).
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e.alive) { e.x = rx[i]; e.y = ry[i]; }
+    }
+    // Nach der Trennung: kein Koerper im Haltabstand Miras (weich, max 2 m/s).
+    const maxPush = PUSH_MAX_SPEED_MPS * 32 * SIM_TICK_STEP;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (!e.alive) continue;
+      const fromX = e.sepX, fromY = e.sepY;
+      const pdx = e.x - this.px, pdy = e.y - this.py;
+      const pd2 = pdx * pdx + pdy * pdy;
+      if (pd2 < e.haltPx * e.haltPx * 1.000001) {
+        const pd = Math.hypot(pdx, pdy);
+        if (pd < e.haltPx) {
+          let ux: number, uy: number;
+          if (pd > 1e-4) { ux = pdx / pd; uy = pdy / pd; }
+          else { const a = e.uid * 2.399963; ux = Math.cos(a); uy = Math.sin(a); }
+          const push = Math.min(e.haltPx - pd, maxPush);
+          e.x = clampWorld(e.x + ux * push);
+          e.y = clampWorld(e.y + uy * push);
+        }
+      }
+      // K340/K341: Trennung darf keinen Koerper in Friedhof-Hindernisse schieben.
+      // K371: dabei nur den Anteil in das Hindernis streichen, entlang der
+      // Kante gleiten statt zurueckspringen.
+      if (this.ortRuntime) {
+        const rr = this.ortResolveScratch;
+        this.ortRuntime.slideEnemyStepInto(fromX, fromY, e.x, e.y, e.radius, e.ignoreOrt, rr);
+        e.x = rr.x;
+        e.y = rr.y;
+      }
+      this.soa.x[i] = e.x;
+      this.soa.y[i] = e.y;
+    }
+    this.ringSpawnDirty = false;
+  }
+
+  /**
+   * K315: laufende Angriffe aus dem Spielablauf speisen.
+   * - Nahkampf: Angriff startet, sobald Gegner in Reichweite + Ausholzeit ist
+   *   (Schlagpunkt trifft den Kontaktschaden); bleibt er dran, Takt = Schaden.
+   * - Telegraph (e.telegraph): Ausholen beginnt mit der Ankuendigung.
+   */
+  private updateEnemyAngriffe(t: number): void {
+    const px = this.px, py = this.py;
+    const hordeOn = this.horde && this.fullGame && this.combatMode === "player";
+    if (hordeOn) {
+      // K469: Horden-Pfad mit eigenem schnellen Durchlauf. Vorher lief je
+      // Gegner und Tick angriffMitteS/Streuung/hypot/atan2, obwohl Token-
+      // Traeger und Wartende fast nichts davon brauchen. Verhalten bitgleich.
+      let activeTokens = 0;
+      for (let i = 0; i < this.entities.length; i++) {
+        const e = this.entities[i];
+        if (!e.hordeToken) continue;
+        const started = e.atkStart > ANGRIFF_KEIN * 0.5;
+        const finished = started && t >= e.atkStart + e.atkDur + 0.02;
+        const timeout = t - e.hordeTokenAt > 4;
+        if (!e.alive || finished || timeout) {
+          e.hordeToken = false;
+          e.hordeRetryAt = t + hordeRetry(e.uid, ++e.hordeAsks);
+          continue;
+        }
+        activeTokens++;
+      }
+      this.hordeTokenCount = activeTokens;
+      for (let i = 0; i < this.entities.length; i++) {
+        const e = this.entities[i];
+        if (!e.alive) continue;
+        const tele = e.telegraph > 0 ? 1 : 0;
+        if (tele && e.wasTelegraph === 0 && e.emergeTimer <= 0) {
+          const arch = ENEMY_LIST[e.defIndex].archetype;
+          if (arch === "charger" || arch === "exploder") {
+            const dx = px - e.x, dy = py - e.y;
+            const distPx = Math.hypot(dx, dy);
+            const ziel = distPx > 1e-4 ? Math.atan2(dx, dy) : 0;
+            if (arch === "charger") {
+              this.setzeGegnerAngriff(e, t, ANGRIFF_ART.TELEGRAPH, ziel);
+              e.atkNextStart = -1;
+            } else {
+              const fuse = e.ai ? e.ai.fuse : 0;
+              this.setzeGegnerAngriff(e, t + Math.max(0, fuse) - e.atkMitte + e.atkOff, ANGRIFF_ART.EXPLODE, ziel);
+              e.atkNextStart = -1;
+            }
+          }
+        }
+        e.wasTelegraph = tele;
+        if (e.emergeTimer > 0) continue;
+        const started = e.atkStart > ANGRIFF_KEIN * 0.5 && t >= e.atkStart;
+        const aktiv = started && (t - e.atkStart) < e.atkDur;
+        // K430: Nur Token-Inhaber duerfen zuschlagen; hoechstens 5 zugleich,
+        // Starts 0,15..0,283 s versetzt. Andere fragen nach 1..2 s wieder.
+        if (e.hordeToken) {
+          // K430 R1: Starts (Clip-Beginn) selbst liegen >= 0,15 s auseinander,
+          // auch wenn die Windups der Arten verschieden lang sind.
+          // K430 R2: Clip beginnt jetzt (t), nicht rueckdatiert auf die
+          // Schlagmitte (t-mitte): das Ausholen ist sichtbar (windup*dur
+          // >= 0,148 s), Kontakt erst im Schlagfenster (K315 Vorlauf >= 0,12 s).
+          if (!aktiv) {
+            const dx = px - e.x, dy = py - e.y;
+            const distPx = Math.hypot(dx, dy);
+            if (distPx / 32 <= e.haltPx / 32 + 0.85) {
+              const start = t;
+              if (start >= this.hordeNextStart) {
+                const ziel = distPx > 1e-4 ? Math.atan2(dx, dy) : 0;
+                this.setzeGegnerAngriff(e, start, ANGRIFF_ART.KONTAKT, ziel);
+                this.hordeNextStart = start + hordeStagger(e.uid, e.hordeAsks);
+                this.hordeStats.grants++;
+              }
+            }
+          }
+          continue;
+        }
+        if (!aktiv && t >= e.hordeRetryAt) {
+          const dx = px - e.x, dy = py - e.y;
+          const dist = Math.hypot(dx, dy) / 32;
+          const askRadius = e.hordeSlot >= 0 ? 1.8 : 2.8;
+          if (dist <= askRadius) {
+            if (this.hordeTokenCount < HORDE_MAX_ATTACKERS) {
+              e.hordeToken = true;
+              e.hordeTokenAt = t;
+              e.atkStart = ANGRIFF_KEIN;
+              e.atkArt = 0;
+              e.atkNextStart = -1;
+              this.hordeTokenCount++;
+            } else {
+              e.hordeRetryAt = t + hordeRetry(e.uid, ++e.hordeAsks);
+              this.hordeStats.denials++;
+            }
+          }
+        }
+      }
+      if (this.hordeTokenCount > this.hordeStats.maxActive) {
+        this.hordeStats.maxActive = this.hordeTokenCount;
+      }
+      return;
+    }
+    for (let i = 0; i < this.entities.length; i++) {
+      const e = this.entities[i];
+      if (!e.alive) continue;
+      const id = ENEMY_LIST[e.defIndex].id;
+      const dur = e.atkDur;
+      const mitte = e.atkMitte;
+      const off = e.atkOff;
+      const dx = px - e.x, dy = py - e.y;
+      const distPx = Math.hypot(dx, dy);
+      const ziel = distPx > 1e-4 ? Math.atan2(dx, dy) : 0;
+      const haltM = e.haltPx / 32;
+      const dist = distPx / 32;
+      // K341: "steht am Haltabstand" (erste Reihe, Toleranz um den Haltabstand).
+      const atHalt = e.ringRow === 0 && dist <= haltM + 0.35 && dist >= haltM - 0.25;
+      // Telegraph-Ankuendigung: Ausholen beginnt mit dem Telegraph.
+      const tele = e.telegraph > 0 ? 1 : 0;
+      if (tele && e.wasTelegraph === 0 && e.emergeTimer <= 0) {
+        const arch = ENEMY_LIST[e.defIndex].archetype;
+        if (arch === "charger") {
+          this.setzeGegnerAngriff(e, t, ANGRIFF_ART.TELEGRAPH, ziel);
+          e.atkNextStart = -1;
+        } else if (arch === "exploder") {
+          const fuse = e.ai ? e.ai.fuse : 0;
+          this.setzeGegnerAngriff(e, t + Math.max(0, fuse) - mitte + off, ANGRIFF_ART.EXPLODE, ziel);
+          e.atkNextStart = -1;
+        }
+      }
+      e.wasTelegraph = tele;
+      if (e.emergeTimer > 0) continue;
+      if (istFlugOrbit(id)) {
+        // K205/K206: Flugangriff aus dem Kreis: Ausholen 0,6 s, Sturz 0,4 s,
+        // Treffer im Schlagfenster (1,0..1,08 s), danach Abdrehen.
+        const flugAktiv = e.atkStart > ANGRIFF_KEIN * 0.5 && t >= e.atkStart && (t - e.atkStart) < dur;
+        if (!flugAktiv) {
+          if (e.atkNextStart < 0) e.atkNextStart = t + 0.8 + ((e.uid * 0.618) % 1) * 0.8;
+          if (t >= e.atkNextStart && this.playerAlive) {
+            this.setzeGegnerAngriff(e, t, ANGRIFF_ART.KONTAKT, ziel);
+            e.atkNextStart = t + dur + 1.25 + ((e.uid * 0.37) % 1) * 0.6;
+          }
+        }
+        continue;
+      }
+      const aktiv = e.atkStart > ANGRIFF_KEIN * 0.5 && t >= e.atkStart && (t - e.atkStart) < dur;
+      // Geplanter Folgeschlag im Takt des Kontaktschadens.
+      if (e.atkNextStart > 0) {
+        if (t >= e.atkNextStart) {
+          if (atHalt) {
+            this.setzeGegnerAngriff(e, e.atkNextStart, ANGRIFF_ART.KONTAKT, ziel);
+          }
+          e.atkNextStart = -1;
+        } else if (dist > haltM + 0.7) {
+          e.atkNextStart = -1;
+        }
+      }
+      if (aktiv) continue;
+      if (e.atkStart > t && e.atkArt !== ANGRIFF_ART.KONTAKT) continue;
+      // Nahkampf-Vorlauf: steht am Haltabstand -> Clip mit Schlagpunkt jetzt.
+      if (e.atkNextStart <= 0 && atHalt) {
+        this.setzeGegnerAngriff(e, t - mitte + off, ANGRIFF_ART.KONTAKT, ziel);
+        continue;
+      }
+      // Annahme: Clip startet so, dass der Schlagpunkt beim Erreichen des
+      // Haltabstands liegt (K341: gleicher Abstand wie die Bewegung).
+      if (e.atkNextStart <= 0) {
+        let speed = Math.hypot(e.vx, e.vy) / 32;
+        if (!(speed > 0.01)) {
+          const statusMul = e.freezeTimer > 0 ? 0 : e.slowTimer > 0 ? 1 - e.slowFactor : 1;
+          const defT = ENEMY_LIST[e.defIndex];
+          const terrain = this.ortRuntime && !enemyIgnoresOrt(defT)
+            ? this.ortRuntime.terrainFactorAtPx(e.x, e.y, "enemy")
+            : 1;
+          speed = (e.speed * (e.aiSpeedMul || 1) * statusMul * terrain) / 32;
+        }
+        if (speed > 0.01) {
+          // Anlauf endet am Rand der Haltabstands-Toleranz (dort loest der
+          // Schlag aus), damit der Clip-Vorlauf sichtbar vor dem Treffer liegt.
+          const ttc = Math.max(0, (dist - (haltM + 0.35)) / speed);
+          // 0,15 s frueher ansetzen: sichtbarer Vorlauf vor dem Schlag.
+          const start = t + ttc - mitte + off - 0.30;
+          if (start <= t) {
+            this.setzeGegnerAngriff(e, start, ANGRIFF_ART.KONTAKT, ziel);
+          }
+        }
+      }
+    }
+  }
+
   /** Fuehrt eine Archetyp-Aktion der reinen KI aus (fullGame). */
   private applyEnemyAiAction(e: BindEnemy, action: AiAction): void {
+    const t = this.tick.value * SIM_TICK_STEP;
+    const id = ENEMY_LIST[e.defIndex].id;
+    const mitte = angriffMitteS(id);
+    const off = angriffStreuung(e.uid, id);
+    const ziel = Math.atan2(this.px - e.x, this.py - e.y);
     switch (action.type) {
       case "windup":
       case "charge":
         e.telegraph = Math.max(e.telegraph, 0.2);
+        if (action.type === "windup") {
+          // K315: Telegraph startet das Ausholen.
+          this.setzeGegnerAngriff(e, t, ANGRIFF_ART.TELEGRAPH, ziel);
+          e.atkNextStart = -1;
+        }
         break;
-      case "shoot":
-        this.spawnEnemyShot(e.x, e.y, action.vx, action.vy, 6, e.damage, 2.6);
+      case "shoot": {
+        // K314: sichtbarer Ursprung an Mund/Hand/Auge; die Sim-Kollision
+        // bleibt unveraendert an e.x/e.y (Balance nicht anfassen).
+        const origin = enemyShotForEnemy(ENEMY_LIST[e.defIndex]);
+        const o = enemyShotOriginPx(origin, e.x, e.y, action.vx, action.vy);
+        // K315: Schuss faellt auf das Loslass-Bild des Clips.
+        this.setzeGegnerAngriff(e, t - mitte + off, ANGRIFF_ART.SCHUSS,
+          action.vx * action.vx + action.vy * action.vy > 1e-8 ? Math.atan2(action.vx, action.vy) : ziel);
+        e.atkNextStart = -1;
+        this.meldeAngriff(id, ANGRIFF_ART.SCHUSS, t, "shot");
+        this.spawnEnemyShot(e.x, e.y, action.vx, action.vy, 6, e.damage, 2.6,
+          origin.kind, origin.heightM, o.x - e.x, o.y - e.y, e.defIndex);
         break;
+      }
       case "summon": {
+        // K315: Beschwoerung ist ebenfalls ein Angriff (Beschwoerungs-Clip).
+        this.setzeGegnerAngriff(e, t - mitte + off, ANGRIFF_ART.SUMMON, ziel);
+        e.atkNextStart = -1;
+        this.meldeAngriff(id, ANGRIFF_ART.SUMMON, t, "summon");
         const cap = maxActiveEnemies(this.tick.value * SIM_TICK_STEP, GAME_WIDTH, GAME_HEIGHT);
         for (let i = 0; i < action.count; i++) {
           if (this.entities.length >= cap) break;
@@ -2556,14 +4471,21 @@ export class SimBindSource implements SimSource {
         break;
       }
       case "explode": {
+        this.setzeGegnerAngriff(e, t - mitte + off, ANGRIFF_ART.EXPLODE, ziel);
+        e.atkNextStart = -1;
         const dx = this.px - e.x;
         const dy = this.py - e.y;
         if (dx * dx + dy * dy <= action.radius * action.radius) {
+          const serial = this.hurtSerial;
           this.hurtPlayer(e.damage, e.x, e.y, "explode");
+          if (this.hurtSerial > serial) {
+            this.meldeAngriff(id, ANGRIFF_ART.EXPLODE, t, "explode");
+          }
         }
         if (e.alive) {
           e.hp = 0;
           e.alive = false;
+          e.deathKind = 1;
         }
         break;
       }
@@ -2572,51 +4494,64 @@ export class SimBindSource implements SimSource {
 
   private spawnEnemyShot(
     x: number, y: number, vx: number, vy: number, radius: number, damage: number, life: number,
+    kind: EnemyShotKind = "spit", heightM = 0.7, offX = 0, offZ = 0, owner = -1,
   ): void {
     if (this.enemyShots.length >= 256) {
       const old = this.enemyShots.find((s) => !s.active);
       if (!old) return;
       old.x = x; old.y = y; old.vx = vx; old.vy = vy; old.radius = radius;
       old.damage = damage; old.life = life; old.active = true;
+      old.kind = kind; old.heightM = heightM; old.age = 0; old.offX = offX; old.offZ = offZ;
+      old.owner = owner;
       return;
     }
-    this.enemyShots.push({ x, y, vx, vy, radius, damage, life, active: true });
+    this.enemyShots.push({
+      x, y, vx, vy, radius, damage, life, active: true, kind, heightM, age: 0, offX, offZ, owner,
+    });
+  }
+
+  private pushEnemyShotImpact(x: number, y: number, kind: EnemyShotKind, hitPlayer: boolean): void {
+    if (this.enemyShotImpacts.length >= 128) this.enemyShotImpacts.shift();
+    this.enemyShotImpacts.push({
+      x: pxToM(x), y: pxToM(y), kind, hitPlayer, tick: this.tick.value,
+    });
   }
 
   private spawnHazard(
     x: number, y: number, radius: number, damage: number,
-    timer: number, linger = 0, tickInterval = 0.5,
+    timer: number, linger = 0, tickInterval = 0.5, ownerBoss = -1,
   ): void {
     if (this.hazards.length >= 128) {
       const old = this.hazards.find((h) => !h.active);
       if (!old) return;
       old.x = x; old.y = y; old.radius = radius; old.damage = damage;
-      old.timer = timer; old.linger = linger; old.tickTimer = 0;
-      old.tickInterval = tickInterval; old.active = true;
+      old.timer = timer; old.timer0 = timer; old.linger = linger; old.tickTimer = 0;
+      old.tickInterval = tickInterval; old.active = true; old.ownerBoss = ownerBoss;
       return;
     }
     this.hazards.push({
-      x, y, radius, damage, timer, linger, tickTimer: 0, tickInterval, active: true,
+      x, y, radius, damage, timer, timer0: timer, linger, tickTimer: 0, tickInterval, active: true, ownerBoss,
     });
   }
 
   /** Phoenix-Explosion (fullGame): Flaechenschaden + Brandflaeche. */
   private phoenixExplode(x: number, y: number, damage: number): void {
-    const radius = 34;
+    const radius = 34 * AREA_RANGE_MUL;
     for (const e of this.entities) {
       if (!e.alive || e.hp <= 0) continue;
-      const rr = radius + e.radius;
+      const rr = radius + Math.max(e.radius, e.bodyRadiusPx);
       if ((e.x - x) ** 2 + (e.y - y) ** 2 > rr * rr) continue;
       const d = damageFor(damage, false, 0, this.combatRng.next());
       e.hp -= d.finalDamage;
       this.addDamage("phoenix", d.finalDamage);
-      if (e.hp <= 0) e.alive = false;
+      if (e.hp <= 0) { e.alive = false; e.deathKind = 1; }
       else this.emitHit(e, d.finalDamage, "ember");
     }
     for (let i = 0; i < BOSS_COUNT; i++) {
       const b = this.bossState[i];
       if (!b || !b.alive || b.hp <= 0) continue;
-      const rr = radius + BOSS_HIT_RADIUS_PX;
+      if (this.bossUnverwundbar(i, b)) continue;
+      const rr = radius + Math.max(BOSS_HIT_RADIUS_PX, enemyBodyRadiusPx(BOSSES[i].id));
       if ((b.x - x) ** 2 + (b.y - y) ** 2 > rr * rr) continue;
       const d = damageFor(damage, true, b.age, this.combatRng.next());
       b.hp -= d.finalDamage;
@@ -2629,7 +4564,7 @@ export class SimBindSource implements SimSource {
     let refreshed = false;
     for (let i = 0; i < this.burnAreas.length; i++) {
       const b = this.burnAreas[i];
-      if ((b.x - x) ** 2 + (b.y - y) ** 2 <= 28 * 28) {
+      if ((b.x - x) ** 2 + (b.y - y) ** 2 <= 28 * AREA_RANGE_MUL * 28 * AREA_RANGE_MUL) {
         b.timer = 3.2;
         b.damage = Math.max(b.damage, burnDamage);
         refreshed = true;
@@ -2642,12 +4577,15 @@ export class SimBindSource implements SimSource {
     }
   }
 
-  /** Sichtbare Boss-Telegramme/Hazards fuer den Renderer (Meter). */
+  /** Sichtbare Boss-Telegramme/Hazards fuer den Renderer (Meter).
+   *  K448: Die 3 Auftritts-Bosse zeigen ihre Trefferflaeche als dunklen
+   *  Bodenriss (bossView.hazards/BossBodenZeichen), NICHT als hellen DOM-Kreis. */
   hazardView(): { x: number; z: number; radius: number; timer: number; linger: number }[] {
     const out: { x: number; z: number; radius: number; timer: number; linger: number }[] = [];
     for (let i = 0; i < this.hazards.length; i++) {
       const h = this.hazards[i];
       if (!h.active) continue;
+      if (h.ownerBoss >= 0 && bossHatAuftritt(h.ownerBoss)) continue;
       out.push({
         x: pxToM(h.x), z: pxToM(h.y), radius: pxToM(h.radius),
         timer: h.timer, linger: h.linger,
@@ -2659,7 +4597,11 @@ export class SimBindSource implements SimSource {
   /** Vollstaendiger M2-Systemschritt nach Bewegung/Boss-Bewegung. */
   private stepFullGameSystems(dt: number, elapsed: number): void {
     if (this.playerInvuln > 0) this.playerInvuln = Math.max(0, this.playerInvuln - dt);
-    if (this.playerAlive && this.playerHp > 0 && this.playerHp < this.playerMaxHp && this.playerRegen > 0) {
+    // K485: Nach ueberlebtem Boss 2 (2 besiegte Bosse) laeuft der Regen nur
+    // noch unter halber Max-HP; darueber traegt die Boss-3-Phase der Horden-
+    // Druck statt Vollheilung. Keine Seed-/Build-Ausnahme.
+    if (this.playerAlive && this.playerHp > 0 && this.playerHp < this.playerMaxHp && this.playerRegen > 0
+      && (this.bossesDefeatedCount < 2 || this.playerHp < this.playerMaxHp * 0.5)) {
       this.playerHp = Math.min(this.playerMaxHp, this.playerHp + this.playerRegen * dt);
     }
 
@@ -2710,18 +4652,22 @@ export class SimBindSource implements SimSource {
       s.y += s.vy * dt;
       s.life -= dt;
       if (s.life <= 0 || s.x < 10 || s.y < 10 || s.x > WORLD_SIZE - 10 || s.y > WORLD_SIZE - 10) {
+        this.pushEnemyShotImpact(s.x, s.y, s.kind, false);
         s.active = false;
         continue;
       }
       if (this.ortRuntime && this.ortRuntime.blocksProjectileAtPx(s.x, s.y)) {
+        this.pushEnemyShotImpact(s.x, s.y, s.kind, false);
         s.active = false;
         continue;
       }
+      s.age += dt;
       if (this.playerAlive) {
         const dx = s.x - this.px;
         const dy = s.y - this.py;
         const rr = s.radius + 6;
         if (dx * dx + dy * dy <= rr * rr) {
+          this.pushEnemyShotImpact(s.x, s.y, s.kind, true);
           this.hurtPlayer(s.damage, s.x, s.y, "enemy_shot");
           s.active = false;
         }
@@ -2742,7 +4688,16 @@ export class SimBindSource implements SimSource {
           const dx = h.x - this.px;
           const dy = h.y - this.py;
           const rr = h.radius + 6;
-          if (dx * dx + dy * dy <= rr * rr) this.hurtPlayer(h.damage, h.x, h.y, "hazard");
+          if (dx * dx + dy * dy <= rr * rr) {
+            const serial = this.hurtSerial;
+            this.hurtPlayer(h.damage, h.x, h.y, "hazard");
+            if (this.hurtSerial > serial && h.ownerBoss >= 0) {
+              const b = this.bossState[h.ownerBoss];
+              const id = BOSSES[h.ownerBoss].id;
+              if (b) this.ausrichtenBoss(b, h.ownerBoss, id, ANGRIFF_ART.BOSS, Math.atan2(h.x - b.x, h.y - b.y), elapsed);
+              this.meldeAngriff(id, ANGRIFF_ART.BOSS, elapsed, "boss_hazard");
+            }
+          }
         }
         if (h.linger <= 0) { h.active = false; continue; }
         h.tickTimer = 0;
@@ -2763,34 +4718,167 @@ export class SimBindSource implements SimSource {
       }
     }
 
-    // Kontaktschaden (Gegner + Bosse)
-    if (this.playerAlive && this.playerInvuln <= 0) {
+    const hordeContact = this.horde && this.fullGame && this.combatMode === "player";
+    if (hordeContact) {
+      // K430: Kontaktschaden nur fuer Token-Inhaber im Schlagfenster des Clips.
+      if (this.playerAlive && this.playerInvuln <= 0) {
+        for (let i = 0; i < this.entities.length; i++) {
+          const e = this.entities[i];
+          if (!e.alive || e.emergeTimer > 0) continue;
+          const hid = ENEMY_LIST[e.defIndex].id;
+          const isFlug = istFlugOrbit(hid);
+          if (!e.hordeToken && !isFlug) continue;
+          const hdur = Math.max(0.05, angriffDauer(hid));
+          const hwin = angriffFenster(hid);
+          if (!(e.atkStart > ANGRIFF_KEIN * 0.5
+            && elapsed >= e.atkStart + hwin.von * hdur
+            && elapsed <= e.atkStart + hwin.bis * hdur)) continue;
+          const dx = e.x - this.px;
+          const dy = e.y - this.py;
+          // K341+K460+K205/K206+K485: Kontakt am Haltabstand (K341: nicht zu nah,
+          // K460: Vorhalt 0,40 m; Flieger-Sturz 0,55 m; nach Boss 2 0,85 m).
+          const rr = e.haltPx + (this.bossesDefeatedCount >= 2 ? 0.85 : (isFlug ? 0.55 : 0.40)) * 32;
+          const hdist = Math.hypot(dx, dy);
+          if (hdist <= rr && hdist >= e.haltPx - 0.25 * 32) {
+            const serial = this.hurtSerial;
+            this.hurtPlayer(e.damage, e.x, e.y, "contact");
+            if (this.hurtSerial > serial) {
+              const id = ENEMY_LIST[e.defIndex].id;
+              const ziel = Math.atan2(this.px - e.x, this.py - e.y);
+              this.ausrichtenGegner(e, id, ANGRIFF_ART.KONTAKT, ziel, elapsed);
+              e.atkNextStart = isFlug
+                ? e.atkStart + hdur + 1.25 + ((e.uid * 0.37) % 1) * 0.6
+                : -1;
+              this.meldeAngriff(id, ANGRIFF_ART.KONTAKT, elapsed, "contact");
+            }
+            break;
+          }
+        }
+      }
+    } else if (this.playerAlive && this.playerInvuln <= 0 && elapsed >= this.contactNextAt) {
+      // K341: Angriffstreffer nur am Haltabstand (erste Reihe) im Schlagfenster.
+      const tolOut = 0.35 * 32;
+      const tolIn = 0.25 * 32;
       for (let i = 0; i < this.entities.length; i++) {
         const e = this.entities[i];
         if (!e.alive || e.emergeTimer > 0) continue;
+        const fid = ENEMY_LIST[e.defIndex].id;
+        const isFlug = istFlugOrbit(fid);
+        if (e.ringRow !== 0 && !isFlug) continue;
         const dx = e.x - this.px;
         const dy = e.y - this.py;
-        const rr = e.radius + 6;
-        if (dx * dx + dy * dy <= rr * rr) {
-          this.hurtPlayer(e.damage, e.x, e.y, "contact");
-          break;
+        const dist = Math.hypot(dx, dy);
+        if (dist > e.haltPx + tolOut || (!isFlug && dist < e.haltPx - tolIn)) continue;
+        const id = fid;
+        const ziel = Math.atan2(this.px - e.x, this.py - e.y);
+        if (!this.gegnerImFenster(e, id, elapsed)) {
+          this.ausrichtenGegner(e, id, ANGRIFF_ART.KONTAKT, ziel, elapsed);
         }
+        const serial = this.hurtSerial;
+        this.hurtPlayer(e.damage, e.x, e.y, "contact");
+        if (this.hurtSerial > serial) {
+          const start = e.atkStart;
+          const mitte = angriffMitteS(id);
+          const off = angriffStreuung(e.uid, id);
+          e.atkNextStart = isFlug
+            ? start + Math.max(0.05, angriffDauer(id)) + 1.25 + ((e.uid * 0.37) % 1) * 0.6
+            : Math.max(start + 0.05, elapsed + PLAYER_INVULN - mitte + off);
+          this.contactNextAt = elapsed + CONTACT_HIT_INTERVAL_S;
+          this.meldeAngriff(id, ANGRIFF_ART.KONTAKT, elapsed, "contact");
+        }
+        break;
       }
     }
     if (this.playerAlive && this.playerInvuln <= 0) {
+      const tolOut = 0.35 * 32;
+      const tolIn = 0.25 * 32;
       for (let i = 0; i < BOSS_COUNT; i++) {
         const b = this.bossState[i];
         if (!b || !b.alive || (b.emergeTimer ?? 0) > 0) continue;
         const dx = b.x - this.px;
         const dy = b.y - this.py;
-        const rr = 24 + 6;
-        if (dx * dx + dy * dy <= rr * rr) {
-          this.hurtPlayer(Math.max(1, Math.round(BOSSES[i].touchDamage * 0.35)), b.x, b.y, "boss_contact");
-          break;
+        const dist = Math.hypot(dx, dy);
+        const haltPx = enemyHaltDistancePx(BOSSES[i].id);
+        if (dist > haltPx + tolOut || dist < haltPx - tolIn) continue;
+        const serial = this.hurtSerial;
+        this.hurtPlayer(Math.max(1, Math.round(BOSSES[i].touchDamage * 0.35)), b.x, b.y, "boss_contact");
+        if (this.hurtSerial > serial) {
+          const id = BOSSES[i].id;
+          this.ausrichtenBoss(b, i, id, ANGRIFF_ART.KONTAKT, Math.atan2(this.px - b.x, this.py - b.y), elapsed);
+          this.meldeAngriff(id, ANGRIFF_ART.KONTAKT, elapsed, "boss_contact");
         }
+        break;
       }
     }
-    void elapsed;
+  }
+
+  /**
+   * K316: Todesschritt. Spielzeit/Wertung stehen fest (elapsedSeconds-
+   * Snapshot), Gegner und Bosse laufen in 0,4 s aus und bleiben dann stehen;
+   * Animationszeit (tick/animTime) laeuft weiter, damit Held-Clip und
+   * Laternen-Erloeschen sichtbar abspielen.
+   */
+  private stepDeathHold(alphaOverride?: number): void {
+    const dt = SIM_TICK_STEP;
+    this.deathHoldAge += dt;
+    const k = Math.max(0, 1 - this.deathHoldAge / 0.4);
+    const ease = k * k;
+    const soa = this.soa;
+    soa.count = this.entities.length;
+    // K341: Nach Miras Tod treten die Gegner einen Schritt (0,5 m) zurueck;
+    // wer naeher als sein Haltabstand steht, wird bis dahin ganz herausgeschoben.
+    const stepBackPx = 0.5 * 32;
+    const frac = Math.min(1, dt / 0.4);
+    for (let i = 0; i < this.entities.length; i++) {
+      const e = this.entities[i];
+      if (e.alive) {
+        if (e.emergeTimer > 0) e.emergeTimer = Math.max(0, e.emergeTimer - dt);
+        const dx = e.x - this.px, dy = e.y - this.py;
+        const dist = Math.hypot(dx, dy);
+        let ux: number, uy: number;
+        if (dist > 1e-4) { ux = dx / dist; uy = dy / dist; }
+        else { const a = e.uid * 2.399963; ux = Math.cos(a); uy = Math.sin(a); }
+        const targetDist = Math.max(e.haltPx, dist + stepBackPx);
+        const moveOut = (targetDist - dist) * frac;
+        e.x = clampWorld(e.x + ux * moveOut);
+        e.y = clampWorld(e.y + uy * moveOut);
+        const fdx = this.px - e.x, fdy = this.py - e.y;
+        const fl = Math.hypot(fdx, fdy) || 1;
+        e.dirX = fdx / fl;
+        e.dirY = fdy / fl;
+        e.vx = 0;
+        e.vy = 0;
+        if (e.hitTimer > 0) e.hitTimer = Math.max(0, e.hitTimer - FIGURE_HIT_DECAY * dt);
+      }
+      soa.refreshFrom(i, e, e.defIndex);
+    }
+    this.resolveRingSeparation();
+    for (let i = 0; i < BOSS_COUNT; i++) {
+      const b = this.bossState[i];
+      if (!b || !b.alive || (b.emergeTimer ?? 0) > 0) continue;
+      const dx = b.x - this.px, dy = b.y - this.py;
+      const dist = Math.hypot(dx, dy);
+      let ux: number, uy: number;
+      if (dist > 1e-4) { ux = dx / dist; uy = dy / dist; }
+      else { ux = Math.cos(i * 2.399963); uy = Math.sin(i * 2.399963); }
+      const haltPx = enemyHaltDistancePx(BOSSES[i].id);
+      const targetDist = Math.max(haltPx, dist + stepBackPx);
+      const moveOut = (targetDist - dist) * frac;
+      b.x = clampWorld(b.x + ux * moveOut);
+      b.y = clampWorld(b.y + uy * moveOut);
+    }
+    this.view.playerDirX = 0;
+    this.view.playerDirZ = 0;
+    this.simView.beginFrame(
+      this.tick.value,
+      alphaOverride ?? this.clock.alpha,
+      this.px - GAME_WIDTH / 2,
+      this.py - GAME_HEIGHT / 2,
+      GAME_WIDTH,
+      GAME_HEIGHT,
+    );
+    this.mirrorRenderView();
+    this.mirrorBosses();
   }
 
   private stepBossAttacks(dt: number): void {
@@ -2831,7 +4919,31 @@ export class SimBindSource implements SimSource {
     index: number, b: BindBoss, attack: BossAttackDef, tx: number, ty: number,
   ): void {
     const dmg = bossAttackDamage(BOSSES[index].touchDamage, attack.damageMul);
-    const tele = Math.max(0.35, attack.telegraph);
+    const auftritt = bossHatAuftritt(index);
+    const windup = auftritt ? bossAusholS(index, attack.telegraph) : Math.max(0.35, attack.telegraph);
+    const strike = auftritt ? BOSS_STRIKE_S : 0;
+    const recover = auftritt ? BOSS_RECOVER_S : 0;
+    const tele = windup;
+    const t = this.tick.value * SIM_TICK_STEP;
+    const id = BOSSES[index].id;
+    const mitte = angriffMitteS(id);
+    const off = angriffStreuung(1000 + index, id);
+    // K315: Telegraph startet das Ausholen; Loslass-Bild faellt auf den Einschlag.
+    // K448: fuer die 3 Auftritts-Bosse laeuft der Angriff ueber die klaren
+    // Phasen Ausholen (windup) -> Schlag (strike) -> Erholung (recover).
+    b.atkStart = auftritt ? t : t + tele - mitte + off;
+    b.atkArt = ANGRIFF_ART.BOSS;
+    b.atkZiel = Math.atan2(tx - b.x, ty - b.y);
+    b.atkWindup = auftritt ? windup : 0;
+    b.atkStrike = strike;
+    b.atkRecover = recover;
+    b.atkX = tx;
+    b.atkY = ty;
+    if (auftritt) {
+      this.bossAttackLog.push({
+        index, kind: attack.kind, windupS: windup, strikeS: strike, recoverS: recover, at: t,
+      });
+    }
     switch (attack.kind) {
       case "summon_ring":
       case "summon_wolves":
@@ -2843,7 +4955,7 @@ export class SimBindSource implements SimSource {
         for (let k = 0; k < 3; k++) {
           const a = (k / 3) * Math.PI * 2 + this.aiRng.next() * 0.5;
           const r = 26 + this.aiRng.next() * 34;
-          this.spawnHazard(tx + Math.cos(a) * r, ty + Math.sin(a) * r, attack.radius, dmg, tele, 2.4, 0.5);
+          this.spawnHazard(tx + Math.cos(a) * r, ty + Math.sin(a) * r, attack.radius, dmg, tele, 2.4, 0.5, index);
         }
         break;
       }
@@ -2851,14 +4963,14 @@ export class SimBindSource implements SimSource {
         for (let k = 0; k < 4; k++) {
           const a = this.aiRng.next() * Math.PI * 2;
           const r = 20 + this.aiRng.next() * 90;
-          this.spawnHazard(tx + Math.cos(a) * r, ty + Math.sin(a) * r, attack.radius, dmg, tele);
+          this.spawnHazard(tx + Math.cos(a) * r, ty + Math.sin(a) * r, attack.radius, dmg, tele, 0, 0.5, index);
         }
         break;
       }
       case "fire_cross": {
         const pts = [[80, 0], [-80, 0], [0, 80], [0, -80]];
         for (let k = 0; k < pts.length; k++) {
-          this.spawnHazard(tx + pts[k][0], ty + pts[k][1], attack.radius, dmg, tele);
+          this.spawnHazard(tx + pts[k][0], ty + pts[k][1], attack.radius, dmg, tele, 0, 0.5, index);
         }
         break;
       }
@@ -2866,7 +4978,7 @@ export class SimBindSource implements SimSource {
         const ringR = 96;
         for (let k = 0; k < 10; k++) {
           const a = (k / 10) * Math.PI * 2;
-          this.spawnHazard(tx + Math.cos(a) * ringR, ty + Math.sin(a) * ringR, attack.radius, dmg, tele);
+          this.spawnHazard(tx + Math.cos(a) * ringR, ty + Math.sin(a) * ringR, attack.radius, dmg, tele, 0, 0.5, index);
         }
         break;
       }
@@ -2874,7 +4986,7 @@ export class SimBindSource implements SimSource {
         for (let k = 0; k < 5; k++) {
           const a = this.aiRng.next() * Math.PI * 2;
           const r = 10 + this.aiRng.next() * 60;
-          this.spawnHazard(tx + Math.cos(a) * r, ty + Math.sin(a) * r, attack.radius, dmg, tele);
+          this.spawnHazard(tx + Math.cos(a) * r, ty + Math.sin(a) * r, attack.radius, dmg, tele, 0, 0.5, index);
         }
         break;
       }
@@ -2882,7 +4994,7 @@ export class SimBindSource implements SimSource {
       case "scythe_sweep":
       case "stomp":
       default:
-        this.spawnHazard(tx, ty, attack.radius, dmg, tele);
+        this.spawnHazard(tx, ty, attack.radius, dmg, tele, 0, 0.5, index);
         break;
     }
   }
@@ -2891,6 +5003,14 @@ export class SimBindSource implements SimSource {
     index: number, b: BindBoss, attack: BossAttackDef, tx: number, ty: number,
   ): void {
     const dmg = bossAttackDamage(BOSSES[index].touchDamage, attack.damageMul);
+    const t = this.tick.value * SIM_TICK_STEP;
+    const id = BOSSES[index].id;
+    this.ausrichtenBoss(b, index, id, ANGRIFF_ART.BOSS, Math.atan2(tx - b.x, ty - b.y), t);
+    if (attack.kind === "bone_boomerang") {
+      this.meldeAngriff(id, ANGRIFF_ART.BOSS, t, "boss_shot");
+    } else if (attack.kind === "summon_ring" || attack.kind === "summon_wolves") {
+      this.meldeAngriff(id, ANGRIFF_ART.BOSS, t, "boss_summon");
+    }
     switch (attack.kind) {
       case "summon_ring": {
         const cap = maxActiveEnemies(this.tick.value * SIM_TICK_STEP, GAME_WIDTH, GAME_HEIGHT);
@@ -2912,10 +5032,15 @@ export class SimBindSource implements SimSource {
       }
       case "bone_boomerang": {
         const base = Math.atan2(this.py - b.y, this.px - b.x);
+        const origin = enemyShotForBoss(BOSSES[index].id);
         for (let k = -1; k <= 1; k++) {
           const a = base + k * 0.22;
           const speed = 150;
-          this.spawnEnemyShot(b.x, b.y, Math.cos(a) * speed, Math.sin(a) * speed, 7, dmg, 3.0);
+          const vx = Math.cos(a) * speed;
+          const vy = Math.sin(a) * speed;
+          const o = enemyShotOriginPx(origin, b.x, b.y, vx, vy);
+          this.spawnEnemyShot(b.x, b.y, vx, vy, 7, dmg, 3.0,
+            origin.kind, origin.heightM, o.x - b.x, o.y - b.y, -(index + 2));
         }
         break;
       }
@@ -2973,14 +5098,17 @@ export class SimBindSource implements SimSource {
 
   /** Ort: Feststeckenden Gegner an einer nahen Quelle neu auftauchen lassen. */
   private relocateOrtEnemy(e: BindEnemy): void {
+    e.atkStart = ANGRIFF_KEIN; e.atkArt = 0; e.atkZiel = 0; e.atkNextStart = -1; e.wasTelegraph = 0;
     if (this.ortSpawn) {
       const def = ENEMY_LIST[e.defIndex];
       const defId = def.id as EnemyId;
       const pick = this.ortSpawn.pick(defId, this.px, this.py, e.elite, e.radius / 32, enemyIgnoresOrt(def));
       if (pick) {
-        e.x = pick.x;
-        e.y = pick.y;
+        const np = this.nudgeSpawnClear(def.id as EnemyId, pick.x, pick.y, e);
+        e.x = np.x;
+        e.y = np.y;
         e.emergeTimer = pick.durationS;
+        e.emergeTotal = pick.durationS;
         e.emergeYaw = pick.yaw;
         this.ortSpawn.emitEmerge(this.tick.value, defId, pick, e.elite);
         this.ortRelocations++;
@@ -2997,10 +5125,34 @@ export class SimBindSource implements SimSource {
   private spawnOnRing(id: EnemyId, elite = false): void {
     const r1 = this.rng.next();
     const k = 0.9 + this.rng.next() * 0.2;
-    if (this.ortSpawn && this.fullGame) {
+    const hordeOn = this.horde && this.fullGame && this.combatMode === "player";
+    let hordeOrd = -1;
+    if (hordeOn) {
+      hordeOrd = this.hordeSpawnCount++;
+      // K523: 60 % steigen in 0,9-1,4 s aus dem Boden (3,2-6,5 m entfernt,
+      // nie naeher als 3 m), der Rest laeuft aus dem Nebel (Ringspawn) herein.
+      if (hordeSpawnRise(this.nextUid)) {
+        const uidGuess = this.nextUid;
+        const dur = hordeRiseDuration(uidGuess);
+        const facing = Math.atan2(this.lookY, this.lookX);
+        const rel = (hordeUnitLocal(uidGuess, 51) * 2 - 1) * Math.PI;
+        const ang = facing + rel;
+        const radM = HORDE_RISE_MIN_DIST_M + 0.2
+          + hordeUnitLocal(uidGuess, 52) * (HORDE_RISE_MAX_DIST_M - HORDE_RISE_MIN_DIST_M - 0.2);
+        let sx = this.px + Math.cos(ang) * radM * 32;
+        let sy = this.py + Math.sin(ang) * radM * 32;
+        const cl = clampSpawnPoint(sx, sy);
+        sx = cl.x; sy = cl.y;
+        this.spawnAt(id, sx, sy, elite, dur, 0, false);
+        return;
+      }
+    }
+    if (this.ortSpawn && this.fullGame && !hordeOn) {
       // Fester Ort: Gegner kommen aus einer passenden Quelle (>= 6 m Abstand,
       // um den Spieler verteilt, mit Auftauch-Bewegung statt Aufploppen).
       const def = ENEMIES[id];
+      // Ort-Quellen liegen bereits ausserhalb des Sicht-Trapezfelds (Seiten/
+      // Ruecken); die 60-%-Flankenregel gilt fuer den freien Ring-Spawn unten.
       const pick = this.ortSpawn.pick(id, this.px, this.py, elite, def.radius / 32, enemyIgnoresOrt(def));
       if (pick) {
         this.spawnFromSource(id, pick, elite);
@@ -3011,8 +5163,50 @@ export class SimBindSource implements SimSource {
       // v3 Kamera: Spawn-Ring knapp ausserhalb des neuen trapezfoermigen
       // Sichtfelds (Seiten-/Rueckenbogen, 13 m Radius); Goldener-Winkel-
       // Reihenfolge verteilt die ersten Gegner gleichmaessig. RNG unveraendert.
-      const a = ((this.playerSpawnCount++ * 2.3999632297) + (r1 - 0.5) * 0.35) % (Math.PI * 2);
-      const off = outsideViewSpawnOffset(a, SPAWN_RING_RADIUS_M * k);
+      const spawnIdx = this.playerSpawnCount++;
+      let a = ((spawnIdx * 2.3999632297) + (r1 - 0.5) * 0.35) % (Math.PI * 2);
+      let off = outsideViewSpawnOffset(a, SPAWN_RING_RADIUS_M * k);
+      // K430: 60 % der neuen Gegner seitlich oder hinten (relativ zur Blickrichtung).
+      if (this.horde && this.fullGame) {
+        if (hordeSpawnSideBack(hordeOrd >= 0 ? hordeOrd : this.hordeSpawnCount++)) {
+          const facing = Math.atan2(this.lookY, this.lookX);
+          const side = r1 < 0.5 ? -1 : 1;
+          const rel = side * ((60 + ((r1 * 2) % 1) * 120) * Math.PI) / 180;
+          const want = facing + rel;
+          let bestDiff = Infinity;
+          let best = off;
+          for (let c = 0; c < 24; c++) {
+            const ca = (c / 24) * Math.PI * 2;
+            const cand = outsideViewSpawnOffset(ca, SPAWN_RING_RADIUS_M * k);
+            const bear = Math.atan2(cand.z, cand.x);
+            let diff = Math.abs(((bear - want + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+            if (diff < bestDiff) { bestDiff = diff; best = cand; }
+          }
+          off = best;
+        } else {
+          // Uebrige 40 %: rotieren durch alle vier Quadranten (Spawn-Waechter
+          // "alle Quadranten" bleibt erfuellt), innerhalb des Quadranten aus r1.
+          const wantQ = this.hordeFrontCount++ % 4;
+          let cn = 0;
+          for (let c = 0; c < 48; c++) {
+            const ca = (c / 48) * Math.PI * 2;
+            const cand = outsideViewSpawnOffset(ca, SPAWN_RING_RADIUS_M * k);
+            const cq = (cand.x >= 0 ? 0 : 2) + (cand.z >= 0 ? 0 : 1);
+            if (cq === wantQ) {
+              this.hordeCandX[cn] = cand.x;
+              this.hordeCandZ[cn] = cand.z;
+              cn++;
+            }
+          }
+          if (cn > 0) {
+            const ci = Math.min(cn - 1, Math.floor(r1 * cn));
+            off = { x: this.hordeCandX[ci], z: this.hordeCandZ[ci] };
+          } else {
+            a = ((spawnIdx * 2.3999632297) + (r1 - 0.5) * 0.35) % (Math.PI * 2);
+            off = outsideViewSpawnOffset(a, SPAWN_RING_RADIUS_M * k);
+          }
+        }
+      }
       let sx = this.px + mToPx(off.x);
       let sy = this.py + mToPx(off.z);
       if (this.fullGame) {
@@ -3037,8 +5231,10 @@ export class SimBindSource implements SimSource {
     // Ereignis); die Sim laesst den Gegner sofort los, damit Wellen/Balance
     // wie bisher bleiben.
     this.spawnAt(id, pick.x, pick.y, elite, 0, pick.yaw, true);
-    if (this.entities.length > before && this.ortSpawn) {
-      this.ortSpawn.emitEmerge(this.tick.value, id, pick, elite);
+    if (this.entities.length > before) {
+      // Darstellung: Auftauch-Bewegung aus der Quelle (Sim laeuft sofort).
+      this.entities[this.entities.length - 1].emergeTotal = pick.durationS;
+      if (this.ortSpawn) this.ortSpawn.emitEmerge(this.tick.value, id, pick, elite);
     }
   }
 
@@ -3052,6 +5248,32 @@ export class SimBindSource implements SimSource {
     const t = this.tick.value * SIM_TICK_STEP;
     const base = this.fullGame ? fullGameEnemyCap(t) : maxActiveEnemies(t, GAME_WIDTH, GAME_HEIGHT);
     return Math.max(0, Math.min(45, base) - this.tabletAliveBosses());
+  }
+
+  /** K341: neuen/versetzten Spawn nicht in bestehende Koerper setzen. */
+  private nudgeSpawnClear(
+    id: EnemyId, x: number, y: number, ignore: BindEnemy | null,
+  ): { x: number; y: number } {
+    const r = enemyBodyRadiusPx(id);
+    let nx = x, ny = y;
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < this.entities.length; i++) {
+        const e = this.entities[i];
+        if (!e.alive || e === ignore) continue;
+        const dx = nx - e.x, dy = ny - e.y;
+        const minD = (r + e.bodyRadiusPx) * ENEMY_SEP_TARGET_FACTOR;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= minD * minD) continue;
+        let ux: number, uy: number;
+        const d = Math.sqrt(d2);
+        if (d > 1e-4) { ux = dx / d; uy = dy / d; }
+        else { const a = (e.uid + 1) * 2.399963; ux = Math.cos(a); uy = Math.sin(a); }
+        const push = minD - d;
+        nx = clampWorld(nx + ux * push);
+        ny = clampWorld(ny + uy * push);
+      }
+    }
+    return { x: nx, y: ny };
   }
 
   private spawnAt(
@@ -3081,6 +5303,30 @@ export class SimBindSource implements SimSource {
         sp = free;
       }
     }
+    if (this.fullGame) sp = this.nudgeSpawnClear(id, sp.x, sp.y, null);
+    // K523: kein Auftritt naeher als 3 m vor der Spielfigur.
+    if (this.fullGame && this.horde && this.combatMode === "player" && emergeTimer > 0) {
+      const dx = sp.x - this.px, dy = sp.y - this.py;
+      const d = Math.hypot(dx, dy);
+      const minD = 3.05 * 32;
+      if (d < minD) {
+        const ux = d > 1e-4 ? dx / d : 1, uy = d > 1e-4 ? dy / d : 0;
+        sp = clampSpawnPoint(this.px + ux * minD, this.py + uy * minD);
+      }
+    }
+    // K341-FUND: Geburt neuer Gegner (Beschwoerung, Splitter, Sonderwelle)
+    // nicht im Helden: mindestens Haltabstand.
+    if (this.combatMode === "player") {
+      const haltPx = enemyHaltDistancePx(id);
+      const hdx = sp.x - this.px, hdy = sp.y - this.py;
+      const hd = Math.hypot(hdx, hdy);
+      if (hd < haltPx) {
+        let ux: number, uy: number;
+        if (hd > 1e-4) { ux = hdx / hd; uy = hdy / hd; }
+        else { const a = (this.nextUid + 1) * 2.399963; ux = Math.cos(a); uy = Math.sin(a); }
+        sp = { x: clampWorld(this.px + ux * haltPx), y: clampWorld(this.py + uy * haltPx) };
+      }
+    }
     // K2b: v1-HP-Skalierung NUR im Spielermodus (Parität Spawner.ts:169/481-484/
     // 512-514 + EnemyPool.ts:189, Elite-Paket ×3 wie Spawner.ts:350/505).
     // Combat aus und "bot" bleiben bitgleich (hp = def.hp, ERHALT-Pflicht).
@@ -3100,6 +5346,13 @@ export class SimBindSource implements SimSource {
       speed = def.speed * enemySpeedScale(playerElapsed);
     }
     const elapsedForDmg = this.tick.value * SIM_TICK_STEP;
+    const uid = this.nextUid++;
+    const hordeOn = this.horde && this.fullGame && this.combatMode === "player";
+    // K430 R1 Balance: Ringplaetze halten 12 Gegner ausserhalb der meisten
+    // Waffenreichweiten -> Gegner-HP x0,97 (Kills/Level zurueck im 10-%-Band).
+    if (hordeOn) hp = Math.round(hp * 0.97);
+    const trait = hordeOn ? hordeTrait(uid) : null;
+    if (trait) speed *= trait.tempo;
     const e: BindEnemy = {
       x: sp.x,
       y: sp.y,
@@ -3107,6 +5360,11 @@ export class SimBindSource implements SimSource {
       vy: 0,
       hp,
       radius: def.radius,
+      bodyRadiusPx: enemyBodyRadiusPx(id),
+      haltPx: enemyHaltDistancePx(id),
+      ringAngle: Math.atan2(sp.y - this.py, sp.x - this.px),
+      ringRow: 1,
+      ringPadPx: SECOND_ROW_GAP_M * 32,
       speed,
       alive: true,
       boss: false,
@@ -3118,12 +5376,16 @@ export class SimBindSource implements SimSource {
       defIndex: ENEMY_LIST.indexOf(def),
       dirX: 0,
       dirY: 0,
-      uid: this.nextUid++,
+      uid,
       age: 0,
       // Fruehe erste Minute etwas sanfter (Handbuch: 0:00-0:30 "Ich verstehe
       // es"); danach 0.25. Mit Ruestung 1 ergibt das frueh 1 statt 2 Schaden.
       damage: this.fullGame
-        ? Math.max(1, Math.round(enemyContactDamage(def.damage, elapsedForDmg) * (elapsedForDmg < 60 ? 0.20 : 0.25)))
+        ? Math.max(1, Math.round(
+          enemyContactDamage(def.damage, elapsedForDmg)
+          * (elapsedForDmg < 60 ? 0.20 : 0.25)
+          * (this.horde && this.combatMode === "player" ? 1.30 : 1),
+        ))
         : def.damage,
       splitDepth: 0,
       ai: this.fullGame && this.combatMode === "player" ? newAiState(this.aiRng) : null,
@@ -3132,8 +5394,20 @@ export class SimBindSource implements SimSource {
       aiDirY: 0,
       aiSpeedMul: 1,
       hitTimer: 0,
+      deathKind: 0,
+      atkStart: ANGRIFF_KEIN,
+      atkArt: 0,
+      atkZiel: 0,
+      atkNextStart: -1,
+      wasTelegraph: 0,
+      atkDur: Math.max(0.05, angriffDauer(id)),
+      atkMitte: angriffMitteS(id),
+      atkOff: angriffStreuung(uid, id),
       emergeTimer,
       emergeYaw,
+      emergeTotal: emergeTimer > 0 ? emergeTimer : 0,
+      hitHeavy: 0,
+      spawnHp: hp,
       stuckTimer: 0,
       lastX: sp.x,
       lastY: sp.y,
@@ -3141,8 +5415,35 @@ export class SimBindSource implements SimSource {
       stuckRingIdx: 0,
       stuckRingN: 0,
       stuckRingTick: 0,
+      hordeSlot: -1,
+      hordePhase: trait ? trait.phase : 0,
+      hordeTempo: trait ? trait.tempo : 1,
+      hordeSize: trait ? trait.size : 1,
+      hordeTilt: trait ? trait.tilt : 0,
+      hordeGait: trait ? trait.gait : 0,
+      hordeToken: false,
+      hordeRetryAt: 0,
+      hordeAsks: 0,
+      hordeTokenAt: 0,
+      ringIdx: -1,
+      ignoreOrt: enemyIgnoresOrt(def),
+      tickStartX: sp.x,
+      tickStartY: sp.y,
+      progTime: 0,
+      progWant: 0,
+      progGot: 0,
+      wantStep: 0,
+      sepX: sp.x,
+      sepY: sp.y,
+      slideTime: 0,
+      slideX: 0,
+      slideY: 0,
+      flugWinkel: Math.atan2(sp.y - this.py, sp.x - this.px),
+      flugRadius: (5.2 + (((uid * 0.6180339) % 1 + 1) % 1) * 1.6) * 32,
     };
+    if (e.ai && trait) e.ai.phase = trait.phase * 3;
     this.entities.push(e);
+    if (this.fullGame) this.ringSpawnDirty = true;
     this.soa.refreshFrom(this.entities.length - 1, e, e.defIndex);
   }
 
@@ -3207,6 +5508,9 @@ export class SimBindSource implements SimSource {
       bsp = clampSpawnPoint(bx, by);
     }
     this.bossSpawnLog.push({ index, at: Math.round(this.tick.value * SIM_TICK_STEP * 100) / 100 });
+    // K448: Die drei Boss-Auftritte laufen 2,0-2,5 s (unabhaengig von der
+    // kuerzeren Ort-Auftauchdauer); Ereignis/durationS des Orts bleibt.
+    if (bossHatAuftritt(index)) emergeTimer = BOSS_INTRO_S;
     const bossHp = this.fullGame ? fullGameBossHp(index) : def.hp;
     this.bossState[index] = {
       x: bsp.x,
@@ -3223,7 +5527,17 @@ export class SimBindSource implements SimSource {
       attackCounter: 0,
       pending: [],
       defeated: false,
+      atkStart: ANGRIFF_KEIN,
+      atkArt: 0,
+      atkZiel: 0,
       emergeTimer,
+      emergeTotal: emergeTimer,
+      atkWindup: 0,
+      atkStrike: 0,
+      atkRecover: 0,
+      atkX: bsp.x,
+      atkY: bsp.y,
+      todTimer: 0,
     };
     if (this.tabletCap) {
       // K149: Boss zaehlt zum Tablet-Deckel 45; nur normale Gegner weichen.
@@ -3340,12 +5654,26 @@ export class SimBindSource implements SimSource {
     if (index < 0 || index >= BOSS_COUNT) throw new Error(`Boss-Index außerhalb: ${index}`);
     const b = this.bossState[index];
     if (!b || !b.alive || dmg <= 0) return;
+    if (this.bossUnverwundbar(index, b)) return;
     b.hp -= dmg;
     if (b.hp <= 0) {
       b.hp = 0;
       b.alive = false;
     }
     this.mirrorBosses();
+  }
+
+  /** K448: waehrend des Auftritts unverwundbar (nur die 3 Auftritts-Bosse). */
+  private bossUnverwundbar(index: number, b: BindBoss): boolean {
+    return bossHatAuftritt(index) && (b.emergeTimer ?? 0) > 0;
+  }
+
+  /** K448: laeuft fuer den Boss gerade Ausholen/Schlag/Erholung? */
+  private bossAngriffLaeuft(b: BindBoss, simT: number): boolean {
+    const w = b.atkWindup ?? 0;
+    if (!(w > 0) || b.atkStart <= ANGRIFF_KEIN * 0.5) return false;
+    const elapsed = simT - b.atkStart;
+    return elapsed >= 0 && elapsed < w + (b.atkStrike ?? 0) + (b.atkRecover ?? 0);
   }
 
   // ── Kampf (K2 m11-render3d-simsource-runsource, opt-in) ───────────────────
@@ -3535,6 +5863,8 @@ export class SimBindSource implements SimSource {
    */
   private emitHit(e: BindEnemy, damage: number, weaponId: string): void {
     e.hitTimer = 1; // v3-Figur: Trefferblitz im Renderer (auch ohne Fx-Sinks)
+    // K523: schwere Treffer (>= 20 % der Spawn-HP oder >= 8 Schaden) taumeln.
+    e.hitHeavy = damage >= Math.max(20, e.spawnHp * 0.40) ? 1 : 0;
     const sinks = this.hitSinks;
     if (sinks.length === 0) return;
     const wid = simWeaponIdOf(weaponId);
@@ -3552,6 +5882,7 @@ export class SimBindSource implements SimSource {
     d.facing[slot] = facingOctant(e.dirX, e.dirY);
     d.frame[slot] = Math.floor(this.tick.value / FRAME_TICKS) % 4;
     d.age[slot] = 0;
+    d.kind[slot] = e.deathKind;
   }
 
   /** v3-Figur: Todes-Ring altern lassen und abgelaufene Einträge entfernen. */
@@ -3567,9 +5898,31 @@ export class SimBindSource implements SimSource {
       d.facing[w] = d.facing[i];
       d.frame[w] = d.frame[i];
       d.age[w] = age;
+      d.kind[w] = d.kind[i];
       w++;
     }
     d.count = w;
+  }
+
+  /** K448: Belohnung (Truhe/Heilung/Dämmerung) nach dem Boss-Tod. */
+  private releaseBossReward(i: number, b: BindBoss, elapsed: number): void {
+    if (this.fullGame) this.spawnHealPickup(b.x, b.y);
+    // Fair-Spawn (systems-chest): Kanten-Margin + Spiral-Fallback. Die
+    // Bind-Welt hat keine Wasser-Maske (Terrain ist Render-Sicht) —
+    // isBlocked: () => false, dokumentiert als Bind-Abweichung.
+    const fair = spawnBossChest(this.chestDirector, b.x, b.y, elapsed, {
+      worldSize: WORLD_SIZE,
+      isBlocked: () => false,
+    });
+    this.chestsDroppedCount++;
+    this.chestSpawnEvents.push({
+      bossIndex: i,
+      at: Math.round(elapsed * 1000) / 1000,
+      x: fair.x,
+      y: fair.y,
+      reason: fair.reason,
+    });
+    if (i === 5) this.dawnQueued = true;
   }
 
   /**
@@ -3604,6 +5957,7 @@ export class SimBindSource implements SimSource {
       }
       if (w.timer <= 0 && this.fireWeapon(w) > 0) {
         w.timer = w.cooldown;
+        this.weaponShotCounts.set(w.id, (this.weaponShotCounts.get(w.id) ?? 0) + 1);
       }
     }
 
@@ -3647,7 +6001,7 @@ export class SimBindSource implements SimSource {
         // Kandidaten bis zum nächsten rebuild — Reviewer sollte 2): ein
         // früheres Projektil kann e in diesem Schritt bereits getötet haben.
         if (!e.alive || e.hp <= 0 || p.hits.includes(e.uid)) continue;
-        if (!projectileOverlapsEnemy(p.x, p.y, p.radius, e.x, e.y, e.radius)) continue;
+        if (!projectileOverlapsEnemy(p.x, p.y, p.radius, e.x, e.y, Math.max(e.radius, e.bodyRadiusPx))) continue;
         const d = damageFor(p.damage, false, 0, this.combatRng.next());
         e.hp -= d.finalDamage;
         this.addDamage(p.weaponKey, d.finalDamage);
@@ -3658,7 +6012,10 @@ export class SimBindSource implements SimSource {
         // Tod SOFORT markieren (nicht erst in der Compaction) — sonst trifft
         // ein folgendes Projektil desselben Ticks die Leiche und verbraucht
         // Pierce/hit-Set (Reviewer sollte 2).
-        if (e.hp <= 0) e.alive = false;
+        if (e.hp <= 0) {
+          e.alive = false;
+          e.deathKind = deathKindForWeapon(p.weaponKey) || deathKindForWeapon(p.weaponId);
+        }
         // K1 (hitstop-lokal): DER Impact-Hook — Boss kommt unten, hier Elite/Evo.
         this.requestImpactHitStop(false, e.elite, p.evo);
         // HIT-Anschluss (Lane m11-render3d-hit-live-bind K2): nur der
@@ -3676,6 +6033,11 @@ export class SimBindSource implements SimSource {
           e.slowFactor = Math.max(e.slowFactor, p.slow);
           e.slowTimer = Math.max(e.slowTimer, 1);
         }
+        // K452: Mira Hauptwaffe (Glutfunke/Phoenix) laesst den getroffenen
+        // Gegner 50 ms stehen (kleiner, spuerbarer Trefferhalt).
+        if (p.weaponId === "ember" && e.hp > 0) {
+          e.freezeTimer = Math.max(e.freezeTimer, 0.05);
+        }
         if (p.freeze > 0) e.freezeTimer = Math.max(e.freezeTimer, p.freeze);
         p.hits.push(e.uid);
         if (p.pierce > 0) p.pierce--;
@@ -3685,7 +6047,8 @@ export class SimBindSource implements SimSource {
       for (let i = 0; i < BOSS_COUNT && p.active; i++) {
         const b = this.bossState[i];
         if (!b || !b.alive || p.hitBoss === i) continue;
-        if (!projectileOverlapsEnemy(p.x, p.y, p.radius, b.x, b.y, BOSS_HIT_RADIUS_PX)) continue;
+        if (this.bossUnverwundbar(i, b)) continue;
+        if (!projectileOverlapsEnemy(p.x, p.y, p.radius, b.x, b.y, Math.max(BOSS_HIT_RADIUS_PX, enemyBodyRadiusPx(BOSSES[i].id)))) continue;
         const d = damageFor(p.damage, true, b.age, this.combatRng.next());
         b.hp -= d.finalDamage;
         this.addDamage(p.weaponKey, d.finalDamage);
@@ -3711,18 +6074,19 @@ export class SimBindSource implements SimSource {
           b.tickTimer += 0.5;
           for (const e of this.entities) {
             if (!e.alive || e.hp <= 0) continue;
-            const rr = b.radius + e.radius;
+            const rr = b.radius + Math.max(e.radius, e.bodyRadiusPx);
             if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 > rr * rr) continue;
             const d = damageFor(b.damage, false, 0, this.combatRng.next());
             e.hp -= d.finalDamage;
             this.addDamage("phoenix", d.finalDamage);
-            if (e.hp <= 0) e.alive = false;
+            if (e.hp <= 0) { e.alive = false; e.deathKind = 1; }
             else this.emitHit(e, d.finalDamage, "ember");
           }
           for (let bi = 0; bi < BOSS_COUNT; bi++) {
             const bs = this.bossState[bi];
             if (!bs || !bs.alive || bs.hp <= 0) continue;
-            const rr = b.radius + BOSS_HIT_RADIUS_PX;
+            if (this.bossUnverwundbar(bi, bs)) continue;
+            const rr = b.radius + Math.max(BOSS_HIT_RADIUS_PX, enemyBodyRadiusPx(BOSSES[bi].id));
             if ((bs.x - b.x) ** 2 + (bs.y - b.y) ** 2 > rr * rr) continue;
             const d = damageFor(b.damage, true, bs.age, this.combatRng.next());
             bs.hp -= d.finalDamage;
@@ -3745,6 +6109,12 @@ export class SimBindSource implements SimSource {
       }
       this.pushDying(e);
       this.kills++;
+      if (e.uid === this.waechterUid) {
+        // K538 Gruft: der starke Waechter laesst seine Gabe fallen.
+        this.waechterUid = -1;
+        this.spawnHealPickup(e.x, e.y);
+        for (let g = 0; g < 3; g++) this.gems.drop(e.x, e.y, "large", this.combatRng);
+      }
       if (this.fullGame) {
         if (e.elite) this.spawnHealPickup(e.x, e.y);
         else if (++this.killHealCounter >= 40) {
@@ -3780,6 +6150,7 @@ export class SimBindSource implements SimSource {
         child.damage = Math.max(1, Math.round(child.damage * 0.7));
       }
     }
+    if (splitParents.length > 0) this.resolveRingSeparation();
     // Mirror-Konsistenz nach der Compaction (Reviewer sollte 1): die SoA-Slots
     // wurden im Bewegungs-Loop in VOR-Kompaktions-Reihenfolge befüllt — ohne
     // Auffrischung würde mirrorRenderView (derselbe Tick) die Leiche an ihrer
@@ -3791,7 +6162,8 @@ export class SimBindSource implements SimSource {
       this.soa.refreshFrom(i, e, e.defIndex);
     }
 
-    // 3b) Boss-Tode → Truhe + Beleg-Zähler (+ Endboss → Dämmerung).
+    // 3b) Boss-Tode → Beleg-Zähler; Belohnung (Truhe/Dämmerung) fuer die
+    // 3 Auftritts-Bosse erst nach dem 2,0-s-Tod in Stufen (K448).
     for (let i = 0; i < BOSS_COUNT; i++) {
       const b = this.bossState[i];
       if (!b || b.defeated || b.hp > 0) continue;
@@ -3800,24 +6172,23 @@ export class SimBindSource implements SimSource {
       this.kills++;
       this.bossesDefeatedCount++;
       this.bossDefeatLog.push({ index: i, at: Math.round(elapsed * 100) / 100 });
-      if (this.fullGame) this.spawnHealPickup(b.x, b.y);
-      // Fair-Spawn (systems-chest): Kanten-Margin + Spiral-Fallback. Die
-      // Bind-Welt hat keine Wasser-Maske (Terrain ist Render-Sicht) —
-      // isBlocked: () => false, dokumentiert als Bind-Abweichung.
-      const fair = spawnBossChest(this.chestDirector, b.x, b.y, elapsed, {
-        worldSize: WORLD_SIZE,
-        isBlocked: () => false,
-      });
-      this.chestsDroppedCount++;
-      this.chestSpawnEvents.push({
-        bossIndex: i,
-        at: Math.round(elapsed * 1000) / 1000,
-        x: fair.x,
-        y: fair.y,
-        reason: fair.reason,
-      });
-      if (i === 5) this.dawnQueued = true;
+      if (bossHatAuftritt(i)) {
+        b.todTimer = BOSS_TOD_S;
+      } else {
+        this.releaseBossReward(i, b, elapsed);
+      }
       this.mirrorBosses();
+    }
+    // K448: faellige Belohnungen nach dem Tod in Stufen (2,0 s).
+    for (let i = 0; i < BOSS_COUNT; i++) {
+      const b = this.bossState[i];
+      if (!b || !b.defeated || !(b.todTimer && b.todTimer > 0)) continue;
+      b.todTimer -= dt;
+      if (b.todTimer <= 0) {
+        b.todTimer = 0;
+        this.releaseBossReward(i, b, elapsed);
+        this.mirrorBosses();
+      }
     }
 
     // 4) Gems steppen → Sammlung über den echten XP-Pfad (LEVEL_UP-Ring).
@@ -3842,8 +6213,12 @@ export class SimBindSource implements SimSource {
     // der Bestands-/Test-Pfad (nicht fullGame) sammelt unveraendert.
     const collectDist = !this.fullGame || movingInput ? 10 : 0;
     const res = this.gems.step(dt, this.px, this.py, gemRadius, this.gemCollects, collectDist);
-    let xp = res.grantedPendingXp;
-    for (let i = 0; i < res.collects.length; i++) xp += res.collects[i].value;
+    // K341 R2: +15 % Erfahrung je Gegner im vollen Spiel fuer laufende Spieler
+    // (guter Bot/Mensch); der stehende schwache Bot sammelt nicht und bleibt
+    // beim alten XP-Stand (Balance-Todeszeit unveraendert).
+    const xpMul = this.fullGame && movingInput ? FULL_GAME_XP_MUL : 1;
+    let xp = res.grantedPendingXp * xpMul;
+    for (let i = 0; i < res.collects.length; i++) xp += res.collects[i].value * xpMul;
     if (xp > 0) this.grantXp(xp);
   }
 
@@ -3875,7 +6250,7 @@ export class SimBindSource implements SimSource {
       const dx = e.x - this.px;
       const dy = e.y - this.py;
       const d2 = dx * dx + dy * dy;
-      const reach = r + e.radius;
+      const reach = r + Math.max(e.radius, e.bodyRadiusPx);
       if (d2 > reach * reach) continue;
       if (halfCircle && !wrath && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
       if (halfCircle && wrath && angleDiffRad(Math.atan2(dy, dx), lookAngle) > Math.PI) continue;
@@ -3889,7 +6264,7 @@ export class SimBindSource implements SimSource {
       const dx = b.x - this.px;
       const dy = b.y - this.py;
       const d2 = dx * dx + dy * dy;
-      const reach = r + BOSS_HIT_RADIUS_PX;
+      const reach = r + Math.max(BOSS_HIT_RADIUS_PX, enemyBodyRadiusPx(BOSSES[i].id));
       if (d2 > reach * reach) continue;
       if (halfCircle && !wrath && !flailHitsArc(dx, dy, lookAngle, bothSides)) continue;
       const d = damageFor(w.damage, true, b.age, this.combatRng.next());
@@ -3974,7 +6349,7 @@ export class SimBindSource implements SimSource {
       const before = hits;
       for (const e of this.entities) {
         if (!e.alive || e.hp <= 0) continue;
-        const rr = STORM_RADIUS_PX + e.radius;
+        const rr = STORM_RADIUS_PX + Math.max(e.radius, e.bodyRadiusPx);
         if ((e.x - cx) ** 2 + (e.y - cy) ** 2 > rr * rr) continue;
         if (hitKeys.includes(e.uid)) continue;
         hitKeys.push(e.uid);
@@ -3984,7 +6359,7 @@ export class SimBindSource implements SimSource {
       for (let bi = 0; bi < BOSS_COUNT; bi++) {
         const b = this.bossState[bi];
         if (!b || !b.alive || b.hp <= 0) continue;
-        const rr = STORM_RADIUS_PX + BOSS_HIT_RADIUS_PX;
+        const rr = STORM_RADIUS_PX + Math.max(BOSS_HIT_RADIUS_PX, enemyBodyRadiusPx(BOSSES[bi].id));
         if ((b.x - cx) ** 2 + (b.y - cy) ** 2 > rr * rr) continue;
         const key = BOSS_STORM_HIT_KEY(bi);
         if (hitKeys.includes(key)) continue;
@@ -4091,7 +6466,7 @@ export class SimBindSource implements SimSource {
         const oy = this.py + Math.sin(a) * orbRadius;
         for (const e of this.entities) {
           if (!e.alive || e.hp <= 0) continue;
-          const rr = e.radius + LANTERN_ORB_HIT_RADIUS_PX;
+          const rr = Math.max(e.radius, e.bodyRadiusPx) + LANTERN_ORB_HIT_RADIUS_PX;
           if ((e.x - ox) ** 2 + (e.y - oy) ** 2 > rr * rr) continue;
           const next = w.orbHits.get(e.uid) ?? 0;
           if (clock < next) continue;
@@ -4102,7 +6477,7 @@ export class SimBindSource implements SimSource {
         for (let bi = 0; bi < BOSS_COUNT; bi++) {
           const b = this.bossState[bi];
           if (!b || !b.alive || b.hp <= 0) continue;
-          const rr = BOSS_HIT_RADIUS_PX + LANTERN_ORB_HIT_RADIUS_PX;
+          const rr = Math.max(BOSS_HIT_RADIUS_PX, enemyBodyRadiusPx(BOSSES[bi].id)) + LANTERN_ORB_HIT_RADIUS_PX;
           if ((b.x - ox) ** 2 + (b.y - oy) ** 2 > rr * rr) continue;
           const key = BOSS_STORM_HIT_KEY(bi);
           const next = w.orbHits.get(key) ?? 0;
@@ -4131,14 +6506,14 @@ export class SimBindSource implements SimSource {
     let hasTarget = false;
     for (const e of this.entities) {
       if (!e.alive || e.hp <= 0) continue;
-      const reach = r + e.radius;
+      const reach = r + Math.max(e.radius, e.bodyRadiusPx);
       if ((e.x - this.px) ** 2 + (e.y - this.py) ** 2 <= reach * reach) { hasTarget = true; break; }
     }
     if (!hasTarget) {
       for (let i = 0; i < BOSS_COUNT; i++) {
         const b = this.bossState[i];
         if (!b || !b.alive || b.hp <= 0) continue;
-        const reach = r + BOSS_HIT_RADIUS_PX;
+        const reach = r + Math.max(BOSS_HIT_RADIUS_PX, enemyBodyRadiusPx(BOSSES[i].id));
         if ((b.x - this.px) ** 2 + (b.y - this.py) ** 2 <= reach * reach) { hasTarget = true; break; }
       }
     }
@@ -4153,6 +6528,7 @@ export class SimBindSource implements SimSource {
     // variabler Frame-Zeit, dort gibt es diesen Artefakt-Schritt nicht).
     w.auraTick += WINTER_AURA_TICK_S;
     this.winterAuraTicks++;
+    this.weaponShotCounts.set(w.id, (this.weaponShotCounts.get(w.id) ?? 0) + 1);
     // Sicht-Anschluss wie bei den Direkt-Waffen: EIN inerter SICHT-Schuss je
     // Aura-Tick, damit der 3D-VFX-Pfad (main.ts-Tracker → weaponsVfx "cloud")
     // die ewige Winter-Aura zeigt. `visual = true`: keine Kollision, kein
@@ -4164,7 +6540,7 @@ export class SimBindSource implements SimSource {
     let anyHit = false;
     for (const e of this.entities) {
       if (!e.alive || e.hp <= 0) continue;
-      const reach = r + e.radius;
+      const reach = r + Math.max(e.radius, e.bodyRadiusPx);
       if ((e.x - this.px) ** 2 + (e.y - this.py) ** 2 > reach * reach) continue;
       e.slowFactor = Math.max(e.slowFactor, w.slow);
       e.slowTimer = Math.max(e.slowTimer, WINTER_AURA_SLOW_TIME_S);
@@ -4172,14 +6548,14 @@ export class SimBindSource implements SimSource {
       const d = damageFor(tickDamage, false, 0, this.combatRng.next());
       e.hp -= d.finalDamage;
       this.addDamage(w.id, d.finalDamage);
-      if (e.hp <= 0) e.alive = false;
+      if (e.hp <= 0) { e.alive = false; e.deathKind = 2; }
       if (e.hp > 0) this.emitHit(e, d.finalDamage, w.weaponId);
       anyHit = true;
     }
     for (let i = 0; i < BOSS_COUNT; i++) {
       const b = this.bossState[i];
       if (!b || !b.alive || b.hp <= 0) continue;
-      const reach = r + BOSS_HIT_RADIUS_PX;
+      const reach = r + Math.max(BOSS_HIT_RADIUS_PX, enemyBodyRadiusPx(BOSSES[i].id));
       if ((b.x - this.px) ** 2 + (b.y - this.py) ** 2 > reach * reach) continue;
       const d = damageFor(tickDamage, true, b.age, this.combatRng.next());
       b.hp -= d.finalDamage;
@@ -4240,7 +6616,10 @@ export class SimBindSource implements SimSource {
     const d = damageFor(dmg, false, 0, this.combatRng.next());
     e.hp -= d.finalDamage;
     this.addDamage(w.id, d.finalDamage);
-    if (e.hp <= 0) e.alive = false;
+    if (e.hp <= 0) {
+      e.alive = false;
+      e.deathKind = deathKindForWeapon(w.id) || deathKindForWeapon(w.weaponId);
+    }
     // K1 (hitstop-lokal): Direkt-Treffer — Elite oder Evolutions-Einschlag.
     this.requestImpactHitStop(false, e.elite, this.isEvolutionWeapon(w));
     // HIT-Anschluss (K2): Direkt-Waffen (flail/frost/storm/lantern) melden wie
@@ -4304,6 +6683,118 @@ export class SimBindSource implements SimSource {
       Math.abs(e.x - this.px) <= (GAME_WIDTH / 2) * margin
       && Math.abs(e.y - this.py) <= (GAME_HEIGHT / 2) * margin
     );
+  }
+
+  /**
+   * K303: nur lesende Vorschau "Waffe X feuert in t s, Ziel Y" fuer die
+   * Zauber-Gesten der Ansicht. Kein RNG-Zug, keine Zustandsaenderung.
+   */
+  readWeaponCastPreview(): readonly WeaponCastPreview[] {
+    const out = this.castPreviewBuf;
+    let n = 0;
+    for (let i = 0; i < this.weapons.length; i++) {
+      const w = this.weapons[i];
+      const def = (WEAPONS as Record<string, WeaponDef | undefined>)[w.weaponId];
+      const behavior = def?.behavior ?? "ember";
+      const gesture: CastGestureKind = gestureKindForCast(w.id, w.weaponId, behavior);
+      const info = this.previewTarget(w, behavior);
+      let e = out[n];
+      if (!e) {
+        e = { id: w.id, weaponId: w.weaponId, gesture, timer: 0, hasTarget: false, targetX: 0, targetZ: 0, shotCount: 0 };
+        out[n] = e;
+      }
+      e.id = w.id;
+      e.weaponId = w.weaponId;
+      e.gesture = gesture;
+      const rawTimer = w.id === WINTER_AURA_ID ? w.auraTick : w.timer;
+      e.timer = rawTimer > 0 ? rawTimer : 0;
+      e.hasTarget = info.hasTarget;
+      e.targetX = info.targetX;
+      e.targetZ = info.targetZ;
+      e.shotCount = this.weaponShotCounts.get(w.id) ?? 0;
+      n++;
+    }
+    out.length = n;
+    return out;
+  }
+
+  private previewTarget(w: BindWeapon, behavior: string): { hasTarget: boolean; targetX: number; targetZ: number } {
+    const nearEnemy = (margin: number): BindEnemy | null => {
+      let best = Number.POSITIVE_INFINITY;
+      let hit: BindEnemy | null = null;
+      for (let i = 0; i < this.entities.length; i++) {
+        const e = this.entities[i];
+        if (!e.alive) continue;
+        if (!this.enemyInView(e, margin)) continue;
+        const d = (e.x - this.px) ** 2 + (e.y - this.py) ** 2;
+        if (d < best) { best = d; hit = e; }
+      }
+      return hit;
+    };
+    const bossFocus = (): BindBoss | null => {
+      for (let i = 0; i < BOSS_COUNT; i++) {
+        const b = this.bossState[i];
+        if (!b || !b.alive) continue;
+        if ((b.x - this.px) ** 2 + (b.y - this.py) ** 2 <= BOSS_FOCUS_RADIUS_PX * BOSS_FOCUS_RADIUS_PX) return b;
+      }
+      return null;
+    };
+    if (behavior === "storm" || w.id === "thunder_seal") {
+      let best = Number.POSITIVE_INFINITY;
+      let tx = 0, ty = 0, found = false;
+      for (let i = 0; i < this.entities.length; i++) {
+        const e = this.entities[i];
+        if (!e.alive || e.hp <= 0) continue;
+        if (Math.abs(e.x - this.px) >= STORM_VIEW_HALF_W_PX) continue;
+        if (Math.abs(e.y - this.py) >= STORM_VIEW_HALF_H_PX) continue;
+        const d = (e.x - this.px) ** 2 + (e.y - this.py) ** 2;
+        if (d < best) { best = d; tx = e.x; ty = e.y; found = true; }
+      }
+      for (let i = 0; i < BOSS_COUNT; i++) {
+        const b = this.bossState[i];
+        if (!b || !b.alive || b.hp <= 0) continue;
+        if (Math.abs(b.x - this.px) >= STORM_VIEW_HALF_W_PX) continue;
+        if (Math.abs(b.y - this.py) >= STORM_VIEW_HALF_H_PX) continue;
+        const d = (b.x - this.px) ** 2 + (b.y - this.py) ** 2;
+        if (d < best) { best = d; tx = b.x; ty = b.y; found = true; }
+      }
+      return found ? { hasTarget: true, targetX: pxToM(tx), targetZ: pxToM(ty) } : { hasTarget: false, targetX: 0, targetZ: 0 };
+    }
+    if (behavior === "lantern" || w.id === "soul_beacon") {
+      const e = nearEnemy(1);
+      if (e) return { hasTarget: true, targetX: pxToM(e.x), targetZ: pxToM(e.y) };
+      // Ringe/Aura feuern auch ohne Gegner: Blickrichtung als Ziel halten.
+      const ll = Math.hypot(this.lookX, this.lookY) || 1;
+      return {
+        hasTarget: true,
+        targetX: pxToM(this.px + (this.lookX / ll) * 100),
+        targetZ: pxToM(this.py + (this.lookY / ll) * 100),
+      };
+    }
+    if (behavior === "frost" || behavior === "flail" || w.id === WINTER_AURA_ID || w.id === "wrath_pendulum") {
+      const r = w.radius > 0 ? w.radius : 0;
+      for (let i = 0; i < this.entities.length; i++) {
+        const e = this.entities[i];
+        if (!e.alive || e.hp <= 0) continue;
+        const reach = r + Math.max(e.radius, e.bodyRadiusPx);
+        if ((e.x - this.px) ** 2 + (e.y - this.py) ** 2 > reach * reach) continue;
+        return { hasTarget: true, targetX: pxToM(e.x), targetZ: pxToM(e.y) };
+      }
+      for (let i = 0; i < BOSS_COUNT; i++) {
+        const b = this.bossState[i];
+        if (!b || !b.alive || b.hp <= 0) continue;
+        const reach = r + Math.max(BOSS_HIT_RADIUS_PX, enemyBodyRadiusPx(BOSSES[i].id));
+        if ((b.x - this.px) ** 2 + (b.y - this.py) ** 2 > reach * reach) continue;
+        return { hasTarget: true, targetX: pxToM(b.x), targetZ: pxToM(b.y) };
+      }
+      return { hasTarget: false, targetX: 0, targetZ: 0 };
+    }
+    const margin = behavior === "ember" ? EMBER_VIEW_MARGIN : 1;
+    const b = bossFocus();
+    if (b) return { hasTarget: true, targetX: pxToM(b.x), targetZ: pxToM(b.y) };
+    const e = nearEnemy(margin);
+    if (e) return { hasTarget: true, targetX: pxToM(e.x), targetZ: pxToM(e.y) };
+    return { hasTarget: false, targetX: 0, targetZ: 0 };
   }
 
   private fireWeapon(w: BindWeapon): number {
@@ -4653,7 +7144,13 @@ export class SimBindSource implements SimSource {
     let evolutionAccepted: string | null = null;
     if (target && build) {
       const elapsed = event.tick / SIM_TICK_HZ;
-      const result = chestRewards(build.weapons, build.passives, elapsed, this.combatRng);
+      // K404: Der gute Bot nimmt deterministisch starke Truhen (eigener Strom,
+      // 5 Angebote) — Truhen-RNG haengt nicht mehr an Crit-/Treffer-Rolls und
+      // damit nicht an minimalen Positionsaenderungen (K371-Abgleiten).
+      const result = this.botMode === "good"
+        ? chestRewards(build.weapons, build.passives, elapsed, this.chestRng, 5,
+            (offers, w, p) => this.goodBotChestPick(offers, w, p))
+        : chestRewards(build.weapons, build.passives, elapsed, this.combatRng);
       let next = build;
       for (const reward of result.rewards) {
         next = applyChestRewardToBuild(next, reward);
@@ -4761,7 +7258,38 @@ export class SimBindSource implements SimSource {
       hpRatio: v.hpRatio[i],
       facing: v.facing[i],
       alive: v.alive[i] === 1,
+      angriffStart: v.angriffStart[i],
+      angriffArt: v.angriffArt[i],
+      zielWinkel: v.zielWinkel[i],
+      emergeT: v.emergeT[i],
+      emergeTotal: v.emergeTotal[i],
+      angriffWindup: v.angriffWindup[i],
+      angriffStrike: v.angriffStrike[i],
+      angriffRecover: v.angriffRecover[i],
     };
+  }
+
+  /** K314: Tick-genauer Spiegel aller aktiven Gegner-/Boss-Geschosse (Meter). */
+  private mirrorEnemyShots(): void {
+    const v = this.enemyShotView;
+    let n = 0;
+    for (let i = 0; i < this.enemyShots.length && n < 256; i++) {
+      const s = this.enemyShots[i];
+      if (!s.active) continue;
+      v.x[n] = pxToM(s.x);
+      v.z[n] = pxToM(s.y);
+      v.vx[n] = pxToM(s.vx);
+      v.vz[n] = pxToM(s.vy);
+      v.radius[n] = pxToM(s.radius);
+      v.kind[n] = ENEMY_SHOT_KIND[s.kind];
+      v.heightM[n] = s.heightM;
+      v.age[n] = s.age;
+      v.offX[n] = pxToM(s.offX);
+      v.offZ[n] = pxToM(s.offZ);
+      v.owner[n] = s.owner;
+      n++;
+    }
+    v.count = n;
   }
 
   /** Tick-genauer Mirror der 6 Boss-Slots (Meter, PARK_M für inaktive Slots). */
@@ -4775,6 +7303,16 @@ export class SimBindSource implements SimSource {
         v.hpRatio[i] = b.hp / Math.max(1, b.maxHp);
         v.facing[i] = facingOctant(b.dirX, b.dirY);
         v.alive[i] = 1;
+        v.angriffStart[i] = b.atkStart;
+        v.angriffArt[i] = b.atkArt;
+        v.zielWinkel[i] = b.atkZiel;
+        v.emergeT[i] = b.emergeTimer ?? 0;
+        v.emergeTotal[i] = b.emergeTotal ?? 0;
+        v.angriffWindup[i] = b.atkWindup ?? 0;
+        v.angriffStrike[i] = b.atkStrike ?? 0;
+        v.angriffRecover[i] = b.atkRecover ?? 0;
+        v.angriffX[i] = pxToM(b.atkX ?? b.x);
+        v.angriffZ[i] = pxToM(b.atkY ?? b.y);
       } else {
         // Inaktiver/verstorbener Slot: parken (kein Geister-Render, wie K1.3).
         v.x[i] = PARK_M;
@@ -4782,8 +7320,35 @@ export class SimBindSource implements SimSource {
         v.hpRatio[i] = 0;
         v.facing[i] = 0;
         v.alive[i] = 0;
+        v.angriffStart[i] = ANGRIFF_KEIN;
+        v.angriffArt[i] = 0;
+        v.zielWinkel[i] = 0;
+        v.emergeT[i] = 0;
+        v.emergeTotal[i] = 0;
+        v.angriffWindup[i] = 0;
+        v.angriffStrike[i] = 0;
+        v.angriffRecover[i] = 0;
+        v.angriffX[i] = 0;
+        v.angriffZ[i] = 0;
       }
     }
+    // K448: aktive Boss-Trefferflaechen fuer dunkle Bodenrisse (nur Telegraph).
+    const hz = v.hazards;
+    let hn = 0;
+    for (let j = 0; j < this.hazards.length && hn < hz.x.length; j++) {
+      const h = this.hazards[j];
+      if (!h.active || h.ownerBoss < 0) continue;
+      if (!(h.timer > 0) && !(h.linger > 0)) continue;
+      hz.x[hn] = pxToM(h.x);
+      hz.z[hn] = pxToM(h.y);
+      hz.radius[hn] = pxToM(h.radius);
+      hz.timer[hn] = h.timer;
+      hz.total[hn] = h.timer0 > 0 ? h.timer0 : Math.max(0.01, h.timer);
+      hz.linger[hn] = h.linger;
+      hz.owner[hn] = h.ownerBoss;
+      hn++;
+    }
+    hz.count = hn;
   }
 
   /**
@@ -4824,6 +7389,15 @@ export class SimBindSource implements SimSource {
         v.facing[i] = facingOctant(e.dirX, e.dirY);
         v.hit[i] = e.hitTimer;
         v.spawnAge[i] = e.age;
+        v.angriffStart[i] = e.atkStart;
+        v.angriffArt[i] = e.atkArt;
+        v.zielWinkel[i] = e.atkZiel;
+        v.phase[i] = e.hordePhase;
+        v.size[i] = e.hordeSize;
+        v.tilt[i] = e.hordeTilt;
+        v.gait[i] = e.hordeGait;
+        v.hitHeavy[i] = e.hitHeavy;
+        v.emergeTotal[i] = e.emergeTotal;
       } else {
         // Toter Slot: parken (kein Geister-Render, Review-FAIL K1.3)
         this.parkSlot(i);
@@ -4851,6 +7425,15 @@ export class SimBindSource implements SimSource {
     v.facing[i] = 0;
     v.hit[i] = 0;
     v.spawnAge[i] = 999;
+    v.angriffStart[i] = ANGRIFF_KEIN;
+    v.angriffArt[i] = 0;
+    v.zielWinkel[i] = 0;
+    v.phase[i] = 0;
+    v.size[i] = 1;
+    v.tilt[i] = 0;
+    v.gait[i] = 0;
+    v.hitHeavy[i] = 0;
+    v.emergeTotal[i] = 0;
   }
 }
 

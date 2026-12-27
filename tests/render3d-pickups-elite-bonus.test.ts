@@ -114,20 +114,15 @@ describe("K1: DEATH-aux-Konsum (nur lesen)", () => {
 });
 
 describe("K2: Elite-Kristalle rendern in der eigenen Zelle (2× Skala)", () => {
-  it("Atlas-Contract: Elite-Zelle 4, Herz 3, Elite-Höhe = 2× großes Gem", () => {
+  it("Atlas-Contract: Elite-Zelle 4, Herz 3, Elite-Höhe <= 0,30 m (K510)", () => {
     expect(PICKUP_CELL_ELITE).toBe(4);
     expect(PICKUP_CELL_GEM.large).toBe(2);
     expect(PICKUP_CELL_HEART).toBe(3);
-    expect(ELITE_GEM_HEIGHT_M).toBeCloseTo((2 * pickupHeightM(PICKUP_CELL_GEM.large) * 11) / 21, 12);
-    // Sichtbarer KÖRPER (21 von 32 Texelreihen der Zelle) = 2× Standard-Gem-
-    // Körper (11 von 32 Reihen) — art-director-Abnahme K4, nicht 2× Zellhöhe
-    // (das hätte den Körper 3,8× gemacht).
-    expect((ELITE_GEM_HEIGHT_M * 21) / 32).toBeCloseTo((2 * pickupHeightM(PICKUP_CELL_GEM.large) * 11) / 32, 12);
+    // K510: kein Riesenkristall mehr; Elite ist hoechstens 0,30 m (wie large).
+    expect(ELITE_GEM_HEIGHT_M).toBeCloseTo(0.30, 12);
     expect(pickupHeightM(PICKUP_CELL_ELITE)).toBe(ELITE_GEM_HEIGHT_M);
-    // Altes Pin „Elite-Zelle > Herz-Zelle" (1.595-m-Ära) entfallen: mit der
-    // korrigierten Körper-basierten Höhe (art-director K4) liegt die Elite-
-    // Zelle knapp unter der Herz-Zelle (0.9 m, Muss aus gems-bind). Geprüft
-    // wird die Körperquote (2× Standard-Körper), siehe assertion oben.
+    expect(pickupHeightM(PICKUP_CELL_ELITE)).toBeLessThanOrEqual(0.30);
+    expect(pickupHeightM(PICKUP_CELL_ELITE)).toBeGreaterThanOrEqual(0.18);
   });
 
   it("1 Elite-Tod → genau 2 Instanzen in der Elite-Zelle mit Elite-Höhe", () => {
@@ -142,10 +137,13 @@ describe("K2: Elite-Kristalle rendern in der eigenen Zelle (2× Skala)", () => {
     expect(d[0]).not.toBe(PICKUP_CELL_ELITE);
     // Höhen der Elite-Instanzen (Matrix-Scale Y, Float32 → toBeCloseTo).
     const m = new THREE.Matrix4();
+    const v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     layer.mesh.getMatrixAt(1, m);
-    expect(m.elements[5]).toBeCloseTo(ELITE_GEM_HEIGHT_M, 5);
+    m.decompose(v, q, sc);
+    expect(sc.y).toBeCloseTo(ELITE_GEM_HEIGHT_M, 5);
     layer.mesh.getMatrixAt(2, m);
-    expect(m.elements[5]).toBeCloseTo(ELITE_GEM_HEIGHT_M, 5);
+    m.decompose(v, q, sc);
+    expect(sc.y).toBeCloseTo(ELITE_GEM_HEIGHT_M, 5);
   });
 });
 

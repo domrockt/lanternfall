@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "k203-bat",
+ "image": "[lokal]/.forge/done/20261226-115258-k203-bat-konzept-f280/k203-bat-konzept_v2.png",
+ "description": "realistic dark blood bat in flight with enormous dark leathery bat wings spread wide horizontally, scalloped wing edges, visible finger bones, dark brown-grey furry compact body, large pointed ears, fanged snout, two small clawed feet, intact leathery wing membranes with veins, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

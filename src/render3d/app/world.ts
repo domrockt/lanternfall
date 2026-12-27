@@ -14,6 +14,7 @@ import { createGrassField, type GrassLantern } from "../grass";
 import { MushroomField } from "../mushrooms";
 import { MistField, FireflySwarm } from "../mist";
 import { LandmarkField } from "../landmarks";
+import { createOrteLocken } from "../orte/orteLocken";
 import { PondShoreField } from "../pondShore";
 import { PropFieldGltf, PROP_BASE_URL, PROP_GLB_BINDINGS, PROP_GLB_EXTRAS } from "../propsGltf";
 import { preloadGlbUrl } from "../propsGltf";
@@ -97,7 +98,7 @@ export function createWorld(ctx: AppContext) {
   scene.add(grass.group);
   grass.group.visible = false;
   const grassBushes = ortField
-    ? { group: ortField.scatterGroup, ready: pondShore ? Promise.all([ortField.ready, pondShore.ready]).then(() => undefined) : ortField.ready, count: 0, update: (): void => {} }
+    ? { group: ortField.scatterGroup, ready: ortField.ready, count: 0, update: (): void => {} }
     : new GrassBushField(scene, {
         x: injected !== null && !isMockSource ? sim.playerX : anchor.x,
         z: injected !== null && !isMockSource ? sim.playerZ : anchor.z,
@@ -112,6 +113,7 @@ export function createWorld(ctx: AppContext) {
     radius: 5.6,
   };
 
+  const orteLocken = createOrteLocken(ctx);
   const camRight = new THREE.Vector3();
   const camRightVector = (out: THREE.Vector3) => out.set(1, 0, 0).applyQuaternion(ctx.camera.quaternion);
   // K149: Tablet-Boden nutzt denselben linearen Szenen-Nebel wie PC/Himmel
@@ -134,6 +136,7 @@ export function createWorld(ctx: AppContext) {
     const tSec = (ctx.frame?.tSec ?? ctx.source.animTime());
     const tWorld = performance.now();
     world.update(camera.position, lights.lantern.position, tSec, sim.playerX, sim.playerZ);
+    if (ortField) ortField.updateWaten(sim as unknown as { playerX: number; playerZ: number; count: number; x: Float32Array; z: Float32Array; vx: Float32Array; vz: Float32Array }, tSec);
     if (tabletGroundFog && scene.fog) {
       const fc = scene.fog.color;
       tabletGroundFog.uFog.set(fc.r, fc.g, fc.b);
@@ -158,6 +161,7 @@ export function createWorld(ctx: AppContext) {
     mist.update(sim.playerX, sim.playerZ, tSec);
     fireflies.update(sim.playerX, sim.playerZ, tSec);
     landmarks?.update(tSec);
+    orteLocken.update(tSec);
   }
   function setGrassVisible(v: boolean): boolean {
     grassBushesVisible = v;
@@ -166,7 +170,7 @@ export function createWorld(ctx: AppContext) {
   }
 
   const handle = {
-    world, ortField, groundProps, details, props, mushrooms, mist, fireflies, landmarks, grass, grassBushes,
+    world, ortField, groundProps, details, props, mushrooms, mist, fireflies, landmarks, grass, grassBushes, orteLocken,
     propsPreloadState, update, setGrassVisible,
     get grassVisible() { return grassBushes.group.visible; },
   };

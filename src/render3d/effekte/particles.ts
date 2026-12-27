@@ -1,6 +1,7 @@
 /** Partikel, Erdklumpen und Boden-Decal-Pools der Zaubareffekte (v3 EFFEKTE). */
 import * as THREE from "three";
 import type { EffectTier } from "./model";
+import { heightNearest } from "../worldfield";
 
 const POINT_VERT = /* glsl */ `
 uniform float uPointScale;
@@ -32,16 +33,34 @@ void main() {
 `;
 
 const SMOKE_FRAG = /* glsl */ `
+uniform float uSoftOn;
+uniform sampler2D tSoftDepth;
+uniform vec2 uSoftRes;
+uniform vec2 uSoftNearFar;
+uniform float uSoftRange;
 varying vec3 vColor;
 varying float vAlpha;
+float lfLinearZ(float d) {
+  return uSoftNearFar.x * uSoftNearFar.y / max(uSoftNearFar.y - d * (uSoftNearFar.y - uSoftNearFar.x), 1e-5);
+}
 void main() {
   vec2 d = gl_PointCoord - 0.5;
   float r = length(d);
   if (r > 0.5) discard;
   float a = smoothstep(0.5, 0.08, r);
+  if (uSoftOn > 0.5) {
+    // K486: weicher Uebergang an Geometrie (Tiefenvergleich mit Szenentiefe).
+    float sd = texture2D(tSoftDepth, gl_FragCoord.xy / uSoftRes).x;
+    float sceneZ = lfLinearZ(sd);
+    float fragZ = lfLinearZ(gl_FragCoord.z);
+    a *= clamp((sceneZ - fragZ) / max(uSoftRange, 0.01), 0.0, 1.0);
+  }
   gl_FragColor = vec4(vColor, vAlpha * a);
 }
 `;
+
+const SMOKE_FALLBACK_DEPTH = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat);
+SMOKE_FALLBACK_DEPTH.needsUpdate = true;
 
 /** Additive Funken (Feuer, Blitz, Nachbrennen). */
 export class SparkSystem {
@@ -215,6 +234,16 @@ export class SmokeSystem {
   private active = 0;
   private readonly capacity: number;
   private readonly material: THREE.ShaderMaterial;
+  private frontCullOn = false;
+  private readonly fcHero = new THREE.Vector3();
+  private readonly fcCamPos = new THREE.Vector3();
+  private readonly fcCamDir = new THREE.Vector3();
+  private readonly fcHeroNdc = new THREE.Vector3();
+  private readonly fcP = new THREE.Vector3();
+  private readonly fcNdc = new THREE.Vector3();
+  private fcRadiusM = 1.8;
+  private fcCamera: THREE.Camera | null = null;
+  private fcHeroZ = 0;
 
   constructor(capacity: number) {
     this.capacity = capacity;
@@ -244,7 +273,14 @@ export class SmokeSystem {
     this.material = new THREE.ShaderMaterial({
       vertexShader: POINT_VERT,
       fragmentShader: SMOKE_FRAG,
-      uniforms: { uPointScale: { value: 700 } },
+      uniforms: {
+        uPointScale: { value: 700 },
+        uSoftOn: { value: 0 },
+        tSoftDepth: { value: SMOKE_FALLBACK_DEPTH },
+        uSoftRes: { value: new THREE.Vector2(1, 1) },
+        uSoftNearFar: { value: new THREE.Vector2(0.1, 100) },
+        uSoftRange: { value: 0.35 },
+      },
       transparent: true,
       depthWrite: false,
       depthTest: true,
@@ -260,6 +296,38 @@ export class SmokeSystem {
 
   setPointScale(v: number): void {
     this.material.uniforms.uPointScale.value = v;
+  }
+
+  /** K486: weiche Tiefenblende an Geometrie (Tiefentextur des Szenenpasses). */
+  setSoftDepth(on: boolean, texture: THREE.Texture | null, resW: number, resH: number, near: number, far: number, rangeM: number): void {
+    const u = this.material.uniforms;
+    u.uSoftOn.value = on && texture ? 1 : 0;
+    if (texture) u.tSoftDepth.value = texture;
+    (u.uSoftRes.value as THREE.Vector2).set(Math.max(1, resW), Math.max(1, resH));
+    (u.uSoftNearFar.value as THREE.Vector2).set(near, far);
+    u.uSoftRange.value = rangeM;
+  }
+
+  /** K486: Trefferstaub nie vor der Spielfigur (dort ausblenden). */
+  setFrontCull(hero: { x: number; y: number; z: number } | null, camera: THREE.Camera | null, radiusM = 1.8): void {
+    this.frontCullOn = !!(hero && camera);
+    this.fcCamera = camera;
+    this.fcRadiusM = radiusM;
+    if (hero && camera) {
+      this.fcHero.set(hero.x, hero.y, hero.z);
+      camera.updateMatrixWorld();
+      this.fcCamPos.setFromMatrixPosition(camera.matrixWorld);
+      camera.getWorldDirection(this.fcCamDir);
+      this.fcHeroZ = this.fcHero.clone().sub(this.fcCamPos).dot(this.fcCamDir);
+      this.fcHeroNdc.copy(this.fcHero).project(camera);
+    }
+  }
+
+  /** Nur fuer Waechter: groesste aktive Lebensdauer (s). */
+  maxLifeActive(): number {
+    let m = 0;
+    for (let i = 0; i < this.active; i++) if (this.maxLife[i] > m) m = this.maxLife[i];
+    return m;
   }
 
   spawn(
@@ -311,6 +379,20 @@ export class SmokeSystem {
       this.size[i] = this.baseSize[i] + this.grow[i] * (1 - t);
       const fadeIn = Math.min(1, (1 - t) * 6);
       this.alpha[i] = fadeIn * t * t * this.peak[i];
+      if (this.frontCullOn && this.fcCamera) {
+        // K486: liegt der Punkt zwischen Kamera und Spielfigur und ueberdeckt
+        // sie (Bildmitte), wird er ausgeblendet -> Figur bleibt lesbar.
+        this.fcP.set(this.px[i], this.py[i], this.pz[i]);
+        const vz = this.fcP.clone().sub(this.fcCamPos).dot(this.fcCamDir);
+        if (vz < this.fcHeroZ - 0.05) {
+          const dHero = Math.hypot(this.px[i] - this.fcHero.x, this.pz[i] - this.fcHero.z);
+          this.fcNdc.copy(this.fcP).project(this.fcCamera);
+          const aspect = this.fcCamera instanceof THREE.PerspectiveCamera ? this.fcCamera.aspect : 1;
+          const dx = (this.fcNdc.x - this.fcHeroNdc.x) * aspect;
+          const dy = this.fcNdc.y - this.fcHeroNdc.y;
+          if (dHero < 1.2 || Math.hypot(dx, dy) < 0.22) this.alpha[i] = 0;
+        }
+      }
     }
     this.active = n;
     const geo = this.points.geometry;
@@ -548,14 +630,19 @@ void main() {
   float ang = atan(c.y, c.x);
   float n = fbm2(vUv * 4.2 + vec2(vSeed * 17.3, vSeed * 9.1));
   if (vKind < 0.5) {
-    // Feuer: runder, unregelmaessiger Brandfleck mit kurz gluehenden Rissen.
+    // K438: dunkler Brandfleck mit schmalem glimmendem Rand, der in 1,5 s
+    // erlischt. Kein leuchtender Fleck: Fuellung verkohlt/dunkel, Glut nur
+    // als schmales Band am Rand (keine grosse orange Scheibe).
     float edge = 0.74 + 0.20 * n;
     float burn = smoothstep(edge, edge * 0.35, r);
     float fade = 1.0 - smoothstep(0.78, 1.0, vAge);
-    float crack = smoothstep(0.55, 0.85, fbm2(vUv * 9.0 + vSeed * 5.0));
-    float glow = burn * exp(-vAge * 11.0) * (0.35 + 0.65 * crack);
-    vec3 col = mix(vec3(0.035, 0.022, 0.016), vec3(1.0, 0.36, 0.07), clamp(glow * 1.8, 0.0, 1.0));
-    float alpha = clamp(burn * 0.78 * fade + glow * 0.35, 0.0, 0.92);
+    float rim = smoothstep(edge * 0.68, edge * 0.98, r) * smoothstep(edge * 1.06, edge * 0.96, r);
+    float heat = exp(-vAge * 3.2);
+    float fleck = smoothstep(0.45, 0.85, fbm2(vUv * 8.0 + vSeed * 5.0));
+    vec3 charCol = mix(vec3(0.020, 0.016, 0.013), vec3(0.050, 0.034, 0.024), fleck);
+    vec3 rimCol = mix(vec3(0.040, 0.026, 0.018), vec3(0.15, 0.035, 0.008), heat * (0.35 + 0.65 * n));
+    vec3 col = mix(charCol, rimCol, clamp(rim * 0.85, 0.0, 1.0));
+    float alpha = clamp((burn * 0.56 + rim * 0.36 * heat) * fade, 0.0, 0.86);
     gl_FragColor = vec4(col, alpha);
   } else if (vKind < 1.5) {
     // Blitz-Brandfleck (kind 1): unregelmaessige verkohlte Flaeche mit Brandrand
@@ -677,19 +764,33 @@ void main() {
     float a = (band * 2.2 + inner) * hold;
     vec3 col = mix(vec3(0.42, 0.60, 1.0), vec3(0.92, 0.97, 1.0), band);
     gl_FragColor = vec4(col * a, 1.0);
-  } else {
+  } else if (vKind < 1.5) {
     // Vorzeichen-Ring: fester Radius 2,0 m, kaltes Flackern vor dem Schlag.
     float band = smoothstep(0.12, 0.0, abs(r - 0.955));
     float disc = smoothstep(0.955, 0.88, r) * 0.22;
     float pulse = 0.72 + 0.28 * sin(vAge * 55.0 + vSeed * 9.0);
     float a = (band * 2.6 + disc) * pulse * (1.0 - smoothstep(0.80, 1.0, vAge));
     gl_FragColor = vec4(vec3(0.56, 0.76, 1.0) * a, 1.0);
+  } else {
+    // K452: warmer Einschlagsschein am Boden bis 2,0 m, 0,15 s (additiv,
+    // weicher Rand, keine Scheibe/kein Ring). Hebt Boden/Albedo warm an.
+    float fall = pow(clamp(1.0 - r, 0.0, 1.0), 1.15);
+    float fade = 1.0 - smoothstep(0.55, 1.0, vAge);
+    float pulse = 1.0 - 0.22 * vAge;
+    vec3 col = vec3(1.0, 0.40, 0.10) * fall * fade * pulse * 0.040;
+    gl_FragColor = vec4(col, 1.0);
   }
 }
 `;
 
 /** Instanzierte Boden-Decals (Feuer-/Blitz-Brandfleck, Normal-Blending). */
 class QuadLayer {
+  private static readonly qTmp = new THREE.Quaternion();
+  private static readonly pTmp = new THREE.Vector3();
+  private static readonly sTmp = new THREE.Vector3();
+  private static readonly upTmp = new THREE.Vector3(0, 1, 0);
+  private static readonly nTmp = new THREE.Vector3(0, 1, 0);
+  private static readonly mTmp = new THREE.Matrix4();
   readonly mesh: THREE.InstancedMesh;
   private readonly cap: number;
   protected active = 0;
@@ -778,13 +879,21 @@ class QuadLayer {
     }
     this.active = n;
     const arr = this.mesh.instanceMatrix.array as Float32Array;
+    const q = QuadLayer.qTmp, p = QuadLayer.pTmp, sc = QuadLayer.sTmp, up = QuadLayer.upTmp, nm = QuadLayer.nTmp;
     for (let i = 0; i < n; i++) {
       const o = i * 16;
       const sz = this.size[i];
-      arr[o] = sz; arr[o + 1] = 0; arr[o + 2] = 0; arr[o + 3] = 0;
-      arr[o + 4] = 0; arr[o + 5] = 1; arr[o + 6] = 0; arr[o + 7] = 0;
-      arr[o + 8] = 0; arr[o + 9] = 0; arr[o + 10] = sz; arr[o + 11] = 0;
-      arr[o + 12] = this.pos[i * 3]; arr[o + 13] = this.pos[i * 3 + 1]; arr[o + 14] = this.pos[i * 3 + 2]; arr[o + 15] = 1;
+      const x = this.pos[i * 3], y = this.pos[i * 3 + 1], z = this.pos[i * 3 + 2];
+      // K368: Bodenabziehbilder und Ringe legen sich an die Gelaendeneigung.
+      const d = 0.5;
+      const hx = (heightNearest(x + d, z) - heightNearest(x - d, z)) / (2 * d);
+      const hz = (heightNearest(x, z + d) - heightNearest(x, z - d)) / (2 * d);
+      nm.set(-hx, 1, -hz).normalize();
+      q.setFromUnitVectors(up, nm);
+      p.set(x, y, z);
+      sc.set(sz, 1, sz);
+      QuadLayer.mTmp.compose(p, q, sc);
+      QuadLayer.mTmp.toArray(arr, o);
       this.iAge[i] = this.age[i];
       this.iSeed[i] = this.seed[i];
       this.iKind[i] = this.kind[i];

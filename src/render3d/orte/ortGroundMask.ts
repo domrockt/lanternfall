@@ -11,8 +11,9 @@
 import * as THREE from "three";
 import type { OrtDef } from "./types";
 import { distToSegment, worldToLocal } from "./ortGeometry";
+import { buildNassFeld } from "./nassheit";
 
-export const ORT_GROUND_MASK_SIZE = 512;
+export const ORT_GROUND_MASK_SIZE = 1024;
 export const ORT_GROUND_MASK_WORLD_M = 128;
 
 function hash2(x: number, y: number, s: number): number {
@@ -54,10 +55,19 @@ export interface OrtGroundMaskData {
   data: Uint8Array;
 }
 
+const MASK_CACHE = new WeakMap<OrtDef, Map<number, OrtGroundMaskData>>();
+
 /** Reine Maskendaten (fuer Tests und Textur). */
 export function buildOrtGroundMaskData(ort: OrtDef, size = ORT_GROUND_MASK_SIZE): OrtGroundMaskData {
+  let perOrt = MASK_CACHE.get(ort);
+  if (!perOrt) { perOrt = new Map(); MASK_CACHE.set(ort, perOrt); }
+  const cached = perOrt.get(size);
+  if (cached) return cached;
   const data = new Uint8Array(size * size * 4);
   const S = ORT_GROUND_MASK_WORLD_M;
+  // K507: feste Naesse-Karte im A-Kanal (tiefe Stellen, Wegraender, Teichufer;
+  // Huegelkuppen trocken; Pfuetzen 0.4-2.5 m mit dunklem Matschrand).
+  const nass = buildNassFeld(ort);
   for (let py = 0; py < size; py++) {
     const wz = ((py + 0.5) / size) * S;
     for (let px = 0; px < size; px++) {
@@ -65,10 +75,14 @@ export function buildOrtGroundMaskData(ort: OrtDef, size = ORT_GROUND_MASK_SIZE)
       const l = worldToLocal(ort, wx, wz);
       const lx = l.x, lz = l.z;
 
-      // Wege + runder Platz (negativ innerhalb).
+      // Wege (Streifen) und runder Platz getrennt (negativ innerhalb):
+      // K145 (2. Ansatz) Der sichtbare Friedhofsweg ist ein zusammenhaengender
+      // Streifen aus festerem nassem Kies/Erde, ca. 1,6-2,2 m breit (Kollision
+      // und Balance bleiben beim breiten begehbaren Korridor der Ortdatei).
+      // Der Platz bleibt eine ruhigere, festere Erdflaeche dazwischen.
       let dPath = Infinity;
       for (const p of ort.paths) {
-        const half = p.widthM * 0.5;
+        const half = 0.80; // halbe sichtbare Wegbreite (ca. 1,8-2,0 m Streifen)
         for (let i = 0; i + 1 < p.points.length; i++) {
           const a = p.points[i], b = p.points[i + 1];
           const d = distToSegment(lx, lz, a.x, a.z, b.x, b.z) - half;
@@ -77,7 +91,6 @@ export function buildOrtGroundMaskData(ort: OrtDef, size = ORT_GROUND_MASK_SIZE)
       }
       const pl = ort.plaza;
       const dPlaza = Math.hypot(lx - pl.x, lz - pl.z) - pl.r;
-      if (dPlaza < dPath) dPath = dPlaza;
 
       // Grabfelder (Rechtecke, negativ innerhalb).
       let dGrave = Infinity;
@@ -101,33 +114,69 @@ export function buildOrtGroundMaskData(ort: OrtDef, size = ORT_GROUND_MASK_SIZE)
       }
 
       // Weiche, unregelmaessige Kanten (Rauschen verschiebt die Grenzen).
-      const nPath = (fbm(lx * 0.35, lz * 0.35, 0x21) - 0.5) * 1.7
-        + (fbm(lx * 1.10, lz * 1.10, 0x22) - 0.5) * 0.5;
+      // K145: Der Weg bleibt in der Mitte durchgehend voll (kein Fleckenteppich),
+      // seine Raender wandern mit nieder- und mittelfrequenz-Rauschen um etwa
+      // +/-0,4 m und laufen ueber 0,4-1 m weich in den Boden aus.
+      const nPath = (fbm(lx * 0.28, lz * 0.28, 0x21) - 0.5) * 1.35
+        + (fbm(lx * 0.75, lz * 0.75, 0x22) - 0.5) * 0.70
+        + (fbm(lx * 1.90, lz * 1.90, 0x25) - 0.5) * 0.25
+        + (fbm(lx * 0.17, lz * 0.17, 0x24) - 0.5) * 0.55;
+      const nPlaza = (fbm(lx * 0.35, lz * 0.35, 0x23) - 0.5) * 0.80;
       const nGrave = (fbm(lx * 0.45, lz * 0.45, 0x31) - 0.5) * 1.5
         + (fbm(lx * 1.30, lz * 1.30, 0x32) - 0.5) * 0.4;
       const nWater = (fbm(lx * 0.55, lz * 0.55, 0x41) - 0.5) * 0.9;
-      const pathK = 1 - smoothstep(-0.25, 1.05, dPath + nPath);
+      const pathK = 1 - smoothstep(-0.55, 0.65, dPath + nPath);
+      const plazaK = 1 - smoothstep(-0.20, 0.95, dPlaza + nPlaza);
       const graveK = (1 - smoothstep(-0.20, 0.95, dGrave + nGrave)) * 0.95;
       const waterK = 1 - smoothstep(-0.25, 0.75, dWater + nWater);
 
-      const baseGrass = Math.max(0, 1 - Math.max(pathK, graveK, waterK));
+      // K145: Der Platz nutzt fast keinen Weg-Ton (G), sondern festen,
+      // matten Erdanteil (B): er bleibt eine ruhige, gedeckte Flaeche.
+      // Der Pfadstreifen (G, nasse Spur A) hebt sich als festerer, nasser
+      // Kies-/Erdstreifen davon und vom Gras/Grabfeld ab - im selben Boden-
+      // material, ohne eigenes Band und ohne harte Kante.
+      const plazaPath = plazaK * 0.14;
+      const plazaEarth = plazaK * 0.72;
+      const pathTone = 0.94 + 0.06 * fbm(lx * 0.55, lz * 0.55, 0x26);
+      const pathVis = Math.max(pathK * pathTone, plazaPath);
+      const rockVis = Math.max(graveK, plazaEarth * (1 - pathK));
+
+      const baseGrass = Math.max(0, 1 - Math.max(pathK, plazaK, graveK, waterK));
       const patch = 0.78 + 0.22 * fbm(lx * 0.22, lz * 0.22, 0x51);
       const fine = 0.86 + 0.14 * fbm(lx * 0.70, lz * 0.70, 0x52);
       const grassK = Math.min(1, baseGrass * patch * fine);
+      // K145: Gras und Grabfeld/Platz bekommen einen gedeckten, dunkleren
+      // Erdanteil (B/R); zusaetzlich saeumt ein dunkler, nasser Erd-/Grassaum
+      // (beide Tints) den Weg, damit sich der helle nasse Kiesstreifen (G)
+      // im 400-px-Bild klar abhebt. Material und Koernung bleiben dieselben.
+      const dEdge = dPath + nPath;
+      const shoulderK = smoothstep(0.55, 0.95, dEdge) * (1 - smoothstep(1.20, 2.20, dEdge));
+      const grassDark = Math.min(1, grassK);
+      const mossVis = Math.max(grassDark, shoulderK * 0.25);
+      const rockVisOut = Math.max(rockVis, shoulderK * 0.22);
 
-      const rimK = 1 - smoothstep(0.0, 1.8, dWater);
-      const wetK = Math.min(1, Math.max(0,
-        waterK * 0.90 + pathK * 0.42 + rimK * 0.35
-        + 0.30 * (fbm(lx * 0.42, lz * 0.42, 0x61) - 0.45)));
+      // K507: A = bilinear aus der festen Naesse-Karte (512er Feld, 128 m).
+      const nfx = Math.min(nass.size - 1, Math.max(0, (wx / nass.worldM) * nass.size - 0.5));
+      const nfz = Math.min(nass.size - 1, Math.max(0, (wz / nass.worldM) * nass.size - 0.5));
+      const nx0 = Math.floor(nfx), nz0 = Math.floor(nfz);
+      const nx1 = Math.min(nass.size - 1, nx0 + 1), nz1 = Math.min(nass.size - 1, nz0 + 1);
+      const tx = nfx - nx0, tz = nfz - nz0;
+      const na = nass.data[nz0 * nass.size + nx0];
+      const nb = nass.data[nz0 * nass.size + nx1];
+      const nc = nass.data[nz1 * nass.size + nx0];
+      const nd = nass.data[nz1 * nass.size + nx1];
+      const wetK = ((na + (nb - na) * tx) + ((nc + (nd - nc) * tx) - (na + (nb - na) * tx)) * tz) / 255;
 
       const o = (py * size + px) * 4;
-      data[o] = Math.round(Math.min(1, Math.max(0, grassK)) * 255);
-      data[o + 1] = Math.round(Math.min(1, Math.max(0, pathK)) * 255);
-      data[o + 2] = Math.round(Math.min(1, Math.max(0, graveK)) * 255);
+      data[o] = Math.round(Math.min(1, Math.max(0, mossVis)) * 255);
+      data[o + 1] = Math.round(Math.min(1, Math.max(0, pathVis)) * 255);
+      data[o + 2] = Math.round(Math.min(1, Math.max(0, rockVisOut)) * 255);
       data[o + 3] = Math.round(Math.min(1, Math.max(0, wetK)) * 255);
     }
   }
-  return { size, worldM: S, data };
+  const ergebnis = { size, worldM: S, data };
+  perOrt.set(size, ergebnis);
+  return ergebnis;
 }
 
 export function makeOrtGroundMaskTexture(ort: OrtDef, size = ORT_GROUND_MASK_SIZE): THREE.DataTexture {

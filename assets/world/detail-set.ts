@@ -106,20 +106,24 @@ export const MOOR_DETAILS: DetailSet = {
     },
     {
       // K2: Dichte 260 → 77 (2 412 → 696 Instanzen). Kiesel bleiben Streuung.
+      // K353: helle Sprenkel seltener, groesser und unregelmaessiger.
+      // K359: 38 -> 60, weil der bestehende Nahband-Vertrag >=45 Kiesel im
+      // 20-m-Radius sonst reisst (38 ergab 29); noch 22 % unter 77.
       id: "detail_pebble",
       sprite: DETAIL_PEBBLE,
-      sizeM: [0.22, 0.13],
-      densityPerChunk: 77,
-      scaleJitter: [0.6, 1.4],
+      sizeM: [0.34, 0.20],
+      densityPerChunk: 60,
+      scaleJitter: [0.55, 1.5],
       upright: false,
     },
     {
-      // K2: Dichte 150 → 46 (1 103 → 339 Instanzen). Laub ist Akzent.
+      // K353: Laub/Samen seltener, groesser. K359: 23 -> 33 (Nahband-Vertrag
+      // >=25 im 20-m-Radius; 23 ergab 18), noch 28 % unter 46.
       id: "detail_leaf",
       sprite: DETAIL_LEAF,
-      sizeM: [0.16, 0.16],
+      sizeM: [0.24, 0.24],
       densityPerChunk: 46,
-      scaleJitter: [0.7, 1.3],
+      scaleJitter: [0.6, 1.45],
       upright: false,
     },
     // --- K2 (m11-render3d-ground-detail): Boden-Struktur im Nahbereich -------
@@ -137,11 +141,11 @@ export const MOOR_DETAILS: DetailSet = {
       upright: false,
     },
     {
-      // Pilzlichter: seltene Licht-Akzente (glühende Hut-Spitze), aufrecht.
-      // K2/K3: unverändert (Dichte 22 → 204 Instanzen) — Licht statt Masse.
+      // K387: dunkle Pilzgruppe (3-7 Huete, Stiele sichtbar) statt tuerkiser
+      // Leuchtscheibe; groesser lesbar bei 50 Grad / 17 m, Dichte unveraendert.
       id: "detail_mushlight",
       sprite: DETAIL_MUSHLIGHT,
-      sizeM: [0.14, 0.26],
+      sizeM: [1.15, 0.78],
       densityPerChunk: 22,
       scaleJitter: [0.7, 1.3],
       upright: true,

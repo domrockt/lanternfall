@@ -138,7 +138,8 @@ describe("K2 Entfernungs-LOD", () => {
   it("jenseits von lodFarM wird nicht gerendert, nahe Effekte schon", () => {
     const { fx, ring } = makeFx();
     ring.pushHit(0, 1, Math.round(50 * 32), Math.round(50 * 32), 20); // am Anker
-    ring.pushDeath(1, 2, Math.round((50 + 40) * 32), Math.round(50 * 32)); // 40 m fern
+    // K411: DEATH ist kein Quad mehr -> fuer das LOD-Paar ein zweiter HIT fern.
+    ring.pushHit(1, 2, Math.round((50 + 40) * 32), Math.round(50 * 32), 20); // 40 m fern
     const cam = makeCamera(50, 50);
     fx.update(1 / 60, cam);
     fx.update(1 / 60, cam);
@@ -147,8 +148,8 @@ describe("K2 Entfernungs-LOD", () => {
     // Der gerenderte ist der NAHE (Position = Anker):
     expect(fx.quadPosArray[0]).toBeCloseTo(50, 3);
     // Slot bleibt aktiv (altert weiter), wird nur nicht gerendert:
-    const death = fx.quads.find((s) => s.active && s.kind === SIM_EVENT.DEATH);
-    expect(death).not.toBeNull();
+    const far = fx.quads.find((s) => s.active && s.kind === SIM_EVENT.HIT && s.x > 80);
+    expect(far).toBeTruthy();
   });
 
   it("im LOD-Fenster (nearM..farM) blenden Glows linear ab", () => {
@@ -181,7 +182,7 @@ describe("K2 Cap konfigurierbar + Ringe", () => {
 
   it("Ring-Cap: über capRings entfällt das älteste Ende (Slot-Index), liveRings zählt weiter alles", () => {
     const { fx, ring } = makeFx({ capRings: 4 });
-    for (let i = 0; i < FX_RING_CAPACITY; i++) ring.pushLevelUp(i, 5);
+    for (let i = 0; i < FX_RING_CAPACITY; i++) ring.pushBoss(i, i, 5 * 32, 5 * 32);
     fx.update(1 / 60);
     expect(fx.metrics.liveRings).toBe(FX_RING_CAPACITY);
     expect(fx.metrics.renderedRings).toBe(4);
@@ -190,7 +191,7 @@ describe("K2 Cap konfigurierbar + Ringe", () => {
 
   it("lodFarM-Override erweitert den Sichtbereich (fern bleibt gerendert)", () => {
     const { fx, ring } = makeFx({ lodFarM: 60, lodNearM: 45 });
-    ring.pushDeath(0, 1, Math.round((50 + 40) * 32), Math.round(50 * 32));
+    ring.pushHit(0, 1, Math.round((50 + 40) * 32), Math.round(50 * 32), 20);
     const cam = makeCamera(50, 50);
     fx.update(1 / 60, cam);
     fx.update(1 / 60, cam);

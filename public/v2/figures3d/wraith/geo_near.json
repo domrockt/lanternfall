@@ -1,8 +1,8 @@
 {
  "id": "wraith",
- "tris": 8994,
- "verts": 12087,
- "frames": 54,
+ "tris": 8268,
+ "verts": 11631,
+ "frames": 78,
  "clips": {
   "walk": [
    0,
@@ -19,6 +19,10 @@
   "death": [
    42,
    12
+  ],
+  "idle": [
+   54,
+   24
   ]
  },
  "bin": "geo_near.bin",

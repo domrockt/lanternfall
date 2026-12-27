@@ -21,13 +21,21 @@ import {
   effectTier, fireballShapeSignature, lightningShapeSignature, shapeKey,
   seededRandom, FlashLimiter, lightningFlashEnvelope, type EffectTier,
 } from "./model";
+import { findeVorrat, type LichtVorrat } from "../licht/vorrat";
+import { WaffenLicht, feuerEinschlagEnvelope, blitzLichtEnvelope, WAFFEN_LICHT } from "./waffenLicht";
+import type { Schattenwurf } from "../licht/schattenwurf";
 import { SparkSystem, SmokeSystem, RockSystem, DecalSystem, RingSystem, DECAL_VERT } from "./particles";
 import { FireVolumeSystem, type FireVolume, type FireTech } from "./fireball";
 import { LightningRenderer, skyStartHeightM } from "./lightning";
+import { miraCastVfx } from "../figures3d";
+import { emberOffsetDecay } from "../heroCastGesture";
+import { emberStartSlot } from "../heroCastAim";
 
 export interface SpellProjectileView {
   active: boolean;
   weaponId: string;
+  /** K452: Evolutions-ID (z. B. "phoenix") fuer die Vogelform. */
+  weaponKey?: string;
   x: number;
   y: number;
   vx: number;
@@ -54,6 +62,10 @@ export interface SpellVfxOptions {
   fireTech?: FireTech;
   /** Spiel rendert linear + OutputPass (ACES/sRGB); Buehne direkt. */
   linearOutput?: boolean;
+  /** K513: zentrale Waffenlicht-Auswahl (8 Tablet / 16 PC, naechste zur Bildmitte). */
+  waffenLicht?: WaffenLicht;
+  /** K513: K496-Schattenwurf fuer kurze harte Blitzschatten. */
+  schattenwurf?: Schattenwurf;
 }
 
 interface StrikeSlot {
@@ -91,6 +103,16 @@ interface ChainSlot {
 
 const FLIGHT_H = SPELL_FX.fireball.flightHeightM;
 const EMBER_CAP = 512;
+const IMPACT_LIGHT_CAP = 12;
+
+interface EmberImpactLight {
+  active: boolean;
+  age: number;
+  x: number;
+  y: number;
+  z: number;
+  seed: number;
+}
 
 export class SpellVfxLayer {
   readonly tier: EffectTier;
@@ -103,7 +125,7 @@ export class SpellVfxLayer {
   private readonly smoke: SmokeSystem;
   private readonly rocks: RockSystem;
   private readonly decals: DecalSystem;
-  private readonly rings: RingSystem;
+  private readonly fxRings: RingSystem;
   private readonly fire: FireVolumeSystem;
   private readonly bolt: LightningRenderer;
   private readonly smokeR: number;
@@ -112,10 +134,9 @@ export class SpellVfxLayer {
   private readonly dustR: number;
   private readonly dustG: number;
   private readonly dustB: number;
-  private readonly fireLights: THREE.PointLight[] = [];
-  private readonly lightningLights: THREE.PointLight[] = [];
-  private readonly shadowSpot: THREE.SpotLight | null = null;
-  private readonly shadowTarget = new THREE.Object3D();
+  private vorrat: LichtVorrat | null;
+  private readonly waffenLicht: WaffenLicht | null;
+  private readonly schattenwurf: Schattenwurf | null;
   private readonly flashLimiter = new FlashLimiter();
   private readonly rng = seededRandom(0x5eed1234);
   private time = 0;
@@ -137,9 +158,22 @@ export class SpellVfxLayer {
   private emberLastZ = new Float32Array(EMBER_CAP);
   private emberSparkAcc = new Float32Array(EMBER_CAP);
   private emberSmokeAcc = new Float32Array(EMBER_CAP);
+  // K303: Feuerball startet an der Hand und fliegt vom Koerper weg; der
+  // Startversatz (Hand - Sim-Start) klingt weich auf 0 ab.
+  private emberGlideAge = new Float32Array(EMBER_CAP);
+  private emberHasGlide = new Uint8Array(EMBER_CAP);
+  private emberOffX = new Float32Array(EMBER_CAP);
+  private emberOffY = new Float32Array(EMBER_CAP);
+  private emberOffZ = new Float32Array(EMBER_CAP);
+  private emberStartCursor = 0;
+  private palmSparkAcc = 0;
+  private handTrailT = 0;
+  private handTrailAcc = 0;
+  private readonly handTrailPos = new THREE.Vector3();
 
   private readonly strikes: StrikeSlot[] = [];
   private readonly chains: ChainSlot[] = [];
+  private readonly impactLights: EmberImpactLight[] = [];
 
   constructor(opts: SpellVfxOptions) {
     this.scene = opts.scene;
@@ -165,40 +199,17 @@ export class SpellVfxLayer {
     this.smoke = new SmokeSystem(this.tier.maxSmoke);
     this.rocks = new RockSystem(this.tier.earthClods);
     this.decals = new DecalSystem(this.tier.maxDecals, this.tier.name === "tablet");
-    this.rings = new RingSystem(Math.max(6, Math.floor(this.tier.maxDecals / 2)));
+    this.fxRings = new RingSystem(Math.max(6, Math.floor(this.tier.maxDecals / 2)));
     this.fire = new FireVolumeSystem(this.scene, this.tier, opts.fireTech ?? "raymarch");
     this.bolt = new LightningRenderer(this.scene, this.tier);
-    this.scene.add(this.sparks.points, this.smoke.points, this.rocks.mesh, this.decals.mesh, this.rings.mesh);
+    this.scene.add(this.sparks.points, this.smoke.points, this.rocks.mesh, this.decals.mesh, this.fxRings.mesh);
 
-    for (let i = 0; i < this.tier.fireLights; i++) {
-      const l = new THREE.PointLight(0xffa040, 0, 7.5, 2);
-      l.castShadow = false;
-      l.layers.enable(1);
-      this.scene.add(l);
-      this.fireLights.push(l);
-    }
-    for (let i = 0; i < this.tier.lightningLights; i++) {
-      const l = new THREE.PointLight(0xbcd6ff, 0, 15, 2);
-      l.castShadow = false;
-      l.layers.enable(1);
-      this.scene.add(l);
-      this.lightningLights.push(l);
-    }
-    if (this.tier.shadowFlash) {
-      const spot = new THREE.SpotLight(0xc4dcff, 0, 30, 0.95, 0.45, 2);
-      spot.castShadow = true;
-      spot.shadow.mapSize.set(this.tier.shadowMapSize, this.tier.shadowMapSize);
-      spot.shadow.camera.near = 1;
-      spot.shadow.camera.far = 26;
-      spot.shadow.bias = -0.001;
-      spot.shadow.normalBias = 0.04;
-      spot.shadow.autoUpdate = false;
-      spot.layers.enable(1);
-      this.scene.add(spot);
-      this.scene.add(this.shadowTarget);
-      spot.target = this.shadowTarget;
-      this.shadowSpot = spot;
-    }
+    // K335: Feuer-, Blitz- und Hand-Licht melden sich am festen Licht-Vorrat
+    // an statt eigene PointLights zu bauen (Anzahl sichtbarer Lichter bleibt
+    // konstant, keine Shader-Neuuebersetzung bei Zaubern).
+    this.vorrat = findeVorrat(this.scene);
+    this.waffenLicht = opts.waffenLicht ?? null;
+    this.schattenwurf = opts.schattenwurf ?? null;
 
     for (let i = 0; i < this.tier.maxStrikes; i++) {
       this.strikes.push({
@@ -207,6 +218,9 @@ export class SpellVfxLayer {
         fadeDone: false, boltHidden: false, flashAllowed: false, boltIntensity: 1,
         cloudVisible: false, telegraph: false,
       });
+    }
+    for (let i = 0; i < IMPACT_LIGHT_CAP; i++) {
+      this.impactLights.push({ active: false, age: 0, x: 0, y: 0, z: 0, seed: i + 1 });
     }
     for (let i = 0; i < 4; i++) {
       this.chains.push({
@@ -230,6 +244,11 @@ export class SpellVfxLayer {
     this.emberLastZ = grow(this.emberLastZ, cap);
     this.emberSparkAcc = grow(this.emberSparkAcc, cap);
     this.emberSmokeAcc = grow(this.emberSmokeAcc, cap);
+    this.emberGlideAge = grow(this.emberGlideAge, cap);
+    this.emberHasGlide = grow(this.emberHasGlide, cap);
+    this.emberOffX = grow(this.emberOffX, cap);
+    this.emberOffY = grow(this.emberOffY, cap);
+    this.emberOffZ = grow(this.emberOffZ, cap);
     while (this.emberVol.length < cap) this.emberVol.push(null);
   }
 
@@ -237,6 +256,10 @@ export class SpellVfxLayer {
   syncEmberProjectiles(pool: readonly SpellProjectileView[] | null, dt: number): void {
     if (!pool) return;
     this.ensureEmberCapacity(pool.length);
+    let activeEmbers = 0;
+    for (let i = 0; i < this.emberWasActive.length; i++) {
+      if (this.emberWasActive[i] === 1) activeEmbers++;
+    }
     for (let i = 0; i < pool.length; i++) {
       const p = pool[i];
       const isEmber = p.active && p.weaponId === "ember";
@@ -247,19 +270,51 @@ export class SpellVfxLayer {
         const x = pxToM(p.x);
         const z = pxToM(p.y);
         const g = heightNearest(x, z);
+        const sy = g + FLIGHT_H;
+        // K303: wichtigstes Geschoss aus der Handflaeche, weitere aus freier
+        // Hand/Laterne (nie aus der Koerpermitte).
+        let hx = x, hy = sy, hz = z;
+        const gesturePalm = miraCastVfx.active && miraCastVfx.weight > 0.5;
+        let slot = emberStartSlot(activeEmbers, gesturePalm, this.emberStartCursor);
+        if (slot === "palm" && miraCastVfx.palm.lengthSq() <= 1e-8) {
+          slot = emberStartSlot(1, false, this.emberStartCursor);
+        }
+        if (slot === "palm") {
+          hx = miraCastVfx.palm.x;
+          hy = miraCastVfx.palm.y;
+          hz = miraCastVfx.palm.z;
+        } else {
+          this.emberStartCursor++;
+          const src = slot === "lantern" ? miraCastVfx.lantern : miraCastVfx.offHand;
+          if (src.lengthSq() > 1e-8) {
+            hx = src.x; hy = src.y; hz = src.z;
+          } else if (miraCastVfx.hand.lengthSq() > 1e-8) {
+            hx = miraCastVfx.hand.x; hy = miraCastVfx.hand.y; hz = miraCastVfx.hand.z;
+          }
+        }
+        activeEmbers++;
+        this.emberHasGlide[i] = 1;
+        this.emberGlideAge[i] = 0;
+        this.emberOffX[i] = hx - x;
+        this.emberOffY[i] = hy - sy;
+        this.emberOffZ[i] = hz - z;
         const seed = this.seq++;
-        const vol = this.fire.spawnFlight(x, g + FLIGHT_H, z, p.vx || 1, p.vy || 0, seed);
+        const isPhoenix = p.weaponKey === "phoenix";
+        const vol = this.fire.spawnFlight(hx, hy, hz, p.vx || 1, p.vy || 0, seed, isPhoenix);
         this.emberVol[i] = vol;
         this.emberLastX[i] = x;
         this.emberLastZ[i] = z;
         this.emberSparkAcc[i] = 0;
         this.emberSmokeAcc[i] = 0;
+        this.handTrailT = 0.35;
+        this.handTrailAcc = 0;
+        this.handTrailPos.set(hx, hy, hz);
         // Entzuendung in Miras Hand: kurzer Funken-/Glutstoss.
         for (let k = 0; k < Math.max(3, Math.floor(this.tier.fireSparksPerBall / 3)); k++) {
           const a = this.rng() * Math.PI * 2;
           const sp = 0.4 + this.rng() * 1.1;
           this.sparks.spawn(
-            x, g + FLIGHT_H, z,
+            hx, hy, hz,
             Math.cos(a) * sp, 0.4 + this.rng() * 1.2, Math.sin(a) * sp,
             0.18 + this.rng() * 0.22, 0.06 + this.rng() * 0.05,
             1.1, 0.78, 0.30, -3.0, 2.2,
@@ -269,7 +324,19 @@ export class SpellVfxLayer {
         const x = pxToM(p.x);
         const z = pxToM(p.y);
         const g = heightNearest(x, z);
-        this.fire.syncFlight(this.emberVol[i], x, g + FLIGHT_H, z, p.vx, p.vy);
+        let vx = x, vy = g + FLIGHT_H, vz = z;
+        if (this.emberHasGlide[i] === 1) {
+          this.emberGlideAge[i] += dt;
+          if (this.emberGlideAge[i] < 0.25) {
+            const k = emberOffsetDecay(this.emberGlideAge[i], 0.25);
+            vx = x + this.emberOffX[i] * k;
+            vy = g + FLIGHT_H + this.emberOffY[i] * k;
+            vz = z + this.emberOffZ[i] * k;
+          } else {
+            this.emberHasGlide[i] = 0;
+          }
+        }
+        this.fire.syncFlight(this.emberVol[i], vx, vy, vz, p.vx, p.vy);
         this.emberLastX[i] = x;
         this.emberLastZ[i] = z;
         // Funken + Schweifrauch waehrend des Flugs.
@@ -281,7 +348,7 @@ export class SpellVfxLayer {
           const back = 0.25 + this.rng() * 0.35;
           const lat = (this.rng() - 0.5) * 0.35;
           this.sparks.spawn(
-            x - dx * back - dz * lat, g + FLIGHT_H + (this.rng() - 0.5) * 0.22, z - dz * back + dx * lat,
+            vx - dx * back - dz * lat, vy + (this.rng() - 0.5) * 0.22, vz - dz * back + dx * lat,
             -dx * (0.5 + this.rng() * 0.9) + (this.rng() - 0.5) * 0.5,
             0.25 + this.rng() * 0.9,
             -dz * (0.5 + this.rng() * 0.9) + (this.rng() - 0.5) * 0.5,
@@ -290,74 +357,147 @@ export class SpellVfxLayer {
           );
         }
         this.emberSmokeAcc[i] += dt;
-        const smokeEvery = this.tier.name === "tablet" ? 0.11 : 0.06;
-        if (this.emberSmokeAcc[i] >= smokeEvery) {
+        const smokeEvery = this.tier.name === "tablet" ? 0.13 : 0.08;
+        if (!(this.emberHasGlide[i] === 1 && this.emberGlideAge[i] < 0.18) && this.emberSmokeAcc[i] >= smokeEvery) {
           this.emberSmokeAcc[i] = 0;
-          // Dunkle, warm beleuchtete Rauchwolke hinter den Flammenzungen
-          // (>= 0,45 m hinter dem Kopf), deutlich dunkler als der Feuerkern.
-          const back = 0.46 + this.rng() * 0.22;
-          const lat = (this.rng() - 0.5) * 0.34;
+          // K438: duenner dunkler Rauchfaden hinter dem Schweif (>= 0,5 m).
+          const back = 0.50 + this.rng() * 0.20;
+          const lat = (this.rng() - 0.5) * 0.28;
           this.smoke.spawn(
-            x - dx * back - dz * lat, g + FLIGHT_H + 0.03 + this.rng() * 0.18, z - dz * back + dx * lat,
-            -dx * 0.28 + (this.rng() - 0.5) * 0.24, 0.28 + this.rng() * 0.22, -dz * 0.28 + (this.rng() - 0.5) * 0.24,
-            0.85 + this.rng() * 0.25, 0.26 + this.rng() * 0.10, 0.62 + this.rng() * 0.20,
-            this.smokeR, this.smokeG, this.smokeB, 0.72,
+            vx - dx * back - dz * lat, vy + 0.03 + this.rng() * 0.16, vz - dz * back + dx * lat,
+            -dx * 0.24 + (this.rng() - 0.5) * 0.20, 0.26 + this.rng() * 0.20, -dz * 0.24 + (this.rng() - 0.5) * 0.20,
+            0.60 + this.rng() * 0.20, 0.20 + this.rng() * 0.08, 0.40 + this.rng() * 0.16,
+            this.smokeR, this.smokeG, this.smokeB, 0.46,
           );
         }
       } else if (!isEmber && was) {
+        if (activeEmbers > 0) activeEmbers--;
         const x = this.emberLastX[i];
         const z = this.emberLastZ[i];
         this.spawnEmberImpact(x, z, this.seq++);
         if (this.emberVol[i]) this.fire.releaseFlight(this.emberVol[i]);
         this.emberVol[i] = null;
       }
+      if (!isEmber) this.emberHasGlide[i] = 0;
       this.emberWasActive[i] = isEmber ? 1 : 0;
       this.emberPrevLife[i] = p.life;
     }
   }
 
+  /** K303: Glut sammelt sich 0,15 s in der Handflaeche (klein, warmes Licht). */
+  private updatePalmCharge(dt: number): void {
+    const gather = miraCastVfx.active && miraCastVfx.kind === "throw" ? miraCastVfx.gather : 0;
+    if (gather <= 0.001) {
+      this.palmSparkAcc = 0;
+      return;
+    }
+    const p = miraCastVfx.palm;
+    const flick = 0.88 + 0.12 * Math.sin(this.time * 37);
+    const vorrat = this.vorrat ?? (this.vorrat = findeVorrat(this.scene));
+    vorrat?.melde({
+      id: "zauber-hand",
+      pos: p,
+      farbe: 0xffa040,
+      staerke: gather * (this.tier.name === "tablet" ? 1.8 : 2.6) * flick,
+      reichweite: 2.2,
+      vorrang: 0.9,
+    });
+    const rate = this.tier.name === "tablet" ? 16 : 28;
+    this.palmSparkAcc += dt * rate * (0.35 + 0.65 * gather);
+    while (this.palmSparkAcc >= 1) {
+      this.palmSparkAcc -= 1;
+      const a = this.rng() * Math.PI * 2;
+      const b = (this.rng() - 0.5) * Math.PI;
+      const r = 0.10 + this.rng() * 0.12;
+      const ox = Math.cos(a) * Math.cos(b) * r;
+      const oy = Math.sin(b) * r * 0.7;
+      const oz = Math.sin(a) * Math.cos(b) * r;
+      const life = 0.10 + this.rng() * 0.05;
+      this.sparks.spawn(
+        p.x + ox, p.y + oy, p.z + oz,
+        -ox / life, -oy / life, -oz / life,
+        life, 0.028 + this.rng() * 0.022,
+        1.25, 0.66 + this.rng() * 0.18, 0.22, 0, 0.8,
+      );
+    }
+  }
+
+  /** K303: nach dem Abschuss kurzer duenner Rauchfaden an der Hand. */
+  private updateHandTrail(dt: number): void {
+    if (this.handTrailT <= 0) return;
+    this.handTrailT -= dt;
+    this.handTrailAcc += dt;
+    const every = this.tier.name === "tablet" ? 0.08 : 0.05;
+    if (this.handTrailAcc >= every) {
+      this.handTrailAcc = 0;
+      const p = miraCastVfx.active ? miraCastVfx.palm : this.handTrailPos;
+      const fade = Math.max(0, Math.min(1, this.handTrailT / 0.35));
+      this.smoke.spawn(
+        p.x + (this.rng() - 0.5) * 0.05, p.y + 0.02 + this.rng() * 0.04, p.z + (this.rng() - 0.5) * 0.05,
+        (this.rng() - 0.5) * 0.10, 0.22 + this.rng() * 0.18, (this.rng() - 0.5) * 0.10,
+        0.34 + this.rng() * 0.14, 0.10 + this.rng() * 0.05, 0.30 + this.rng() * 0.12,
+        this.smokeR, this.smokeG, this.smokeB, 0.28 * fade + 0.10,
+      );
+    }
+  }
+
   private spawnEmberImpact(x: number, z: number, seed: number): void {
     const g = heightNearest(x, z);
+    // K452: 0,06 s Blitz (0,45 m), 0,3 s Flammenzungen nach aussen (0,9 m),
+    // 0,5 s Rauch, springende/fallende Funken, 0,15 s warmes Umgebungslicht
+    // bis 2 m (Boden-Schein + Vorratslicht fuer Figuren), dunkler Fleck.
     this.fire.spawnImpact(x, g, z, seed);
-    this.fire.spawnAfterburn(x + 0.27, g, z - 0.10, seed + 1, 1.0);
-    if (this.tier.name !== "tablet") {
-      this.fire.spawnAfterburn(x - 0.25, g, z + 0.16, seed + 2, 0.84);
-      this.fire.spawnAfterburn(x + 0.03, g, z + 0.30, seed + 3, 0.70);
-    }
-    this.decals.spawn(x, g + 0.16, z, 1.55, SPELL_FX.fireball.scorchS, ((seed * 37) % 97) / 97, 0);
-    // Flammenstoss-Funken
-    for (let k = 0; k < this.tier.impactSparks; k++) {
-      const a = this.rng() * Math.PI * 2;
-      const sp = 0.7 + this.rng() * 2.6;
-      this.sparks.spawn(
-        x + Math.cos(a) * 0.08, g + 0.22 + this.rng() * 0.25, z + Math.sin(a) * 0.08,
-        Math.cos(a) * sp, 0.7 + this.rng() * 2.4, Math.sin(a) * sp,
-        0.28 + this.rng() * 0.5, 0.06 + this.rng() * 0.075,
-        1.1, 0.60 + this.rng() * 0.3, 0.14, -5.5, 1.4,
+    const tongues = 4;
+    for (let k = 0; k < tongues; k++) {
+      const a = (k / tongues) * Math.PI * 2 + this.rng() * 0.35;
+      const dx = Math.cos(a), dz = Math.sin(a);
+      // Start 0,14 m, ~2,45 m/s nach aussen -> Spitze ~0,88 m nach 0,3 s.
+      this.fire.spawnAfterburn(
+        x + dx * 0.14, g, z + dz * 0.14, seed + 1 + k,
+        0.94 + this.rng() * 0.22, dx, dz, 2.25 + this.rng() * 0.45,
       );
     }
-    // Dunkle Rauchwolke steigt hinter der Flammensaeule auf (auf dem Tablet
-    // weniger Puffs, gleiche Farbe/Groesse), bleibt unter der Kerntemperatur.
-    const impactPuffs = this.tier.name === "tablet" ? 3 : 5;
+    // K513: Einschlaglicht 0,15 s dreifach hell, danach 0,4 s Ausklingen
+    // (kein additiver Bodenschein/Ring mehr; echtes Licht auf Boden/Gegner).
+    let ls = this.impactLights.find((l) => !l.active);
+    if (!ls) ls = this.impactLights[0];
+    ls.active = true; ls.age = 0; ls.x = x; ls.y = g + 0.55; ls.z = z; ls.seed = seed;
+    this.decals.spawn(x, g + 0.16, z, 0.95, SPELL_FX.fireball.emberScorchS, ((seed * 37) % 97) / 97, 0);
+    // Funken springen auf und fallen im Bogen (Schwerkraft, Luftzug).
+    for (let k = 0; k < this.tier.impactSparks; k++) {
+      const a = (k / Math.max(1, this.tier.impactSparks)) * Math.PI * 2 + this.rng() * 0.8;
+      const sp = 1.1 + this.rng() * 2.2;
+      const j = 0.85 + this.rng() * 0.15;
+      this.sparks.spawn(
+        x + Math.cos(a) * 0.08, g + 0.16 + this.rng() * 0.16, z + Math.sin(a) * 0.08,
+        Math.cos(a) * sp, 1.7 + this.rng() * 2.1, Math.sin(a) * sp,
+        0.42 + this.rng() * 0.34, 0.055 + this.rng() * 0.045,
+        1.05 * j, (0.52 + this.rng() * 0.22) * j, 0.12 * j, -9.5, 0.8,
+      );
+    }
+    // K513: Einschlagrauch weicher und kuerzer (kein dunkler runder Ball um
+    // den getroffenen Gegner): halbe Lebensdauer, breiter gestreut, duenner.
+    const impactPuffs = this.tier.name === "tablet" ? 5 : 7;
     for (let k = 0; k < impactPuffs; k++) {
       const a = (k / impactPuffs) * Math.PI * 2 + this.rng() * 0.5;
-      const r = 0.12 + this.rng() * 0.22;
+      const r = 0.14 + this.rng() * 0.30;
       this.smoke.spawn(
-        x + Math.cos(a) * r, g + 0.42 + this.rng() * 0.35, z + Math.sin(a) * r,
-        Math.cos(a) * 0.16, 0.50 + this.rng() * 0.30, Math.sin(a) * 0.16,
-        0.85 + this.rng() * 0.25, 0.28 + this.rng() * 0.06, 0.50 + this.rng() * 0.15,
-        this.smokeR, this.smokeG, this.smokeB, 0.64,
+        x + Math.cos(a) * r, g + 0.22 + this.rng() * 0.24, z + Math.sin(a) * r,
+        Math.cos(a) * 0.46, 0.52 + this.rng() * 0.36, Math.sin(a) * 0.46,
+        SPELL_FX.fireball.emberSmokeS * (0.42 + this.rng() * 0.10),
+        0.52 + this.rng() * 0.12, 0.72 + this.rng() * 0.20,
+        this.dustR, this.dustG, this.dustB, 0.34,
       );
     }
-    // Nachbrennen: gluehende Funken steigen auf.
-    const ab = this.tier.afterburnSparks;
+    // Gluehende Funken steigen langsamer auf und verglimmen.
+    const ab = this.tier.afterburnSparks + 1;
     for (let k = 0; k < ab; k++) {
       const a = this.rng() * Math.PI * 2;
       this.sparks.spawn(
-        x + Math.cos(a) * 0.18, g + 0.15, z + Math.sin(a) * 0.18,
-        Math.cos(a) * 0.3, 0.5 + this.rng() * 1.1, Math.sin(a) * 0.3,
-        0.5 + this.rng() * 0.7, 0.045 + this.rng() * 0.045,
-        1.1, 0.52, 0.14, -1.2, 1.1,
+        x + Math.cos(a) * 0.16, g + 0.12, z + Math.sin(a) * 0.16,
+        Math.cos(a) * 0.30, 0.55 + this.rng() * 0.95, Math.sin(a) * 0.30,
+        0.48 + this.rng() * 0.50, 0.035 + this.rng() * 0.035,
+        0.86, 0.38, 0.09, -1.4, 1.0,
       );
     }
   }
@@ -372,10 +512,10 @@ export class SpellVfxLayer {
       const a = this.rng() * Math.PI * 2;
       const sp = 0.25 + this.rng() * 0.75;
       this.sparks.spawn(
-        x + (this.rng() - 0.5) * 0.25, g + 0.55 + this.rng() * 0.35, z + (this.rng() - 0.5) * 0.25,
-        Math.cos(a) * sp, 0.5 + this.rng() * 1.1, Math.sin(a) * sp,
-        0.35 + this.rng() * 0.45, 0.04 + this.rng() * 0.04,
-        1.1, 0.56, 0.16, -1.5, 1.3,
+        x + (this.rng() - 0.5) * 0.20, g + 0.30 + this.rng() * 0.30, z + (this.rng() - 0.5) * 0.20,
+        Math.cos(a) * sp, 0.5 + this.rng() * 1.0, Math.sin(a) * sp,
+        0.30 + this.rng() * 0.35, 0.03 + this.rng() * 0.03,
+        0.82, 0.36, 0.09, -1.5, 1.3,
       );
     }
   }
@@ -581,6 +721,13 @@ export class SpellVfxLayer {
       }
     }
 
+    this.updatePalmCharge(dt);
+    this.updateHandTrail(dt);
+    for (const l of this.impactLights) {
+      if (!l.active) continue;
+      l.age += dt;
+      if (l.age >= WAFFEN_LICHT.einschlagHaltS + WAFFEN_LICHT.einschlagNachS) l.active = false;
+    }
     this.fire.update(dt, this.time);
     this.updateStrikes(dt, camera);
     this.updateChains(dt);
@@ -590,7 +737,7 @@ export class SpellVfxLayer {
     this.smoke.update(dt);
     this.rocks.update(dt);
     this.decals.update(dt);
-    this.rings.update(dt);
+    this.fxRings.update(dt);
 
     if (t0 > 0) {
       const ms = performance.now() - t0;
@@ -697,79 +844,113 @@ export class SpellVfxLayer {
   }
 
   private updateLights(): void {
-    // Feuerlichter: folgen den aktiven Flug-/Einschlag-/Nachbrenn-Volumen.
+    const vorrat = this.vorrat ?? (this.vorrat = findeVorrat(this.scene));
+    const wl = this.waffenLicht;
+    // K513: Feuer-Einschlag: 0,15 s dreifach hell, dann 0,4 s Ausklingen.
+    for (const l of this.impactLights) {
+      if (!l.active) continue;
+      const env = feuerEinschlagEnvelope(l.age);
+      if (env <= 0.001) continue;
+      const staerke = 1.0 * env;
+      const meldung = {
+        id: `impact-${l.seed}`,
+        x: l.x, y: l.y, z: l.z,
+        farbe: 0xffa050,
+        staerke,
+        reichweite: 2.0,
+        vorrang: 8.5,
+        art: "feuer" as const,
+      };
+      if (wl) wl.melde(meldung);
+      else vorrat?.melde({
+        id: `zauber-impact-${l.seed}`,
+        pos: { x: l.x, y: l.y, z: l.z },
+        farbe: 0xffa050,
+        staerke,
+        reichweite: 2.0,
+        vorrang: 3.2,
+      });
+    }
+    // Feuer/Glut/Brand: warmes Licht mit Radius 1,2-2,0 m, flackert leicht,
+    // wandert mit dem Volumen (Flug = Projektil, Nachbrennen/Brennen = Ort).
     let li = 0;
-    for (const l of this.fireLights) { l.intensity = 0; }
     for (const v of this.fire.allVolumes) {
       if (!v.active) continue;
-      if (li >= this.fireLights.length) break;
+      if (li >= this.tier.fireLights) break;
       if (v.intensity < 0.02) continue;
-      const l = this.fireLights[li++];
-      const flick = 0.86 + 0.14 * Math.sin(this.time * 31 + v.seed * 4.7);
-      // Flug: K115-Daempfung (flutet den Boden bei 5:00 nicht mehr).
-      // Einschlag/Nachbrennen (K83): Licht in die Flammenmitte heben und
-      // schwaecher halten, sonst brennt der Boden unter der Lichtquelle aus.
+      li++;
+      const flick = 0.88 + 0.12 * Math.sin(this.time * 31 + v.seed * 4.7);
       let base: number;
-      let lift: number;
+      let range: number;
       if (v.kind === "flight") {
-        base = this.tier.name === "tablet" ? 4 : 6;
-        lift = 0.08;
+        base = 1.05;
+        range = 1.8;
       } else if (v.kind === "impact") {
-        base = 7.5;
-        lift = 0.55;
+        base = 0.85;
+        range = 2.0;
       } else if (v.kind === "afterburn") {
-        base = 1.8;
-        lift = 0.28;
+        base = 0.72;
+        range = 1.5;
       } else {
-        base = 3;
-        lift = 0.08;
+        base = 0.78;
+        range = 1.3;
       }
-      l.position.set(v.x, v.y + lift, v.z);
-      l.intensity = base * v.intensity * flick;
+      const staerke = base * Math.min(1.4, v.intensity) * flick;
+      const meldung = {
+        id: `feuer-${v.seed}`,
+        x: v.x, y: v.y + 0.12, z: v.z,
+        farbe: 0xffa040,
+        staerke,
+        reichweite: range,
+        vorrang: 8.0,
+        art: "feuer" as const,
+      };
+      if (wl) wl.melde(meldung);
+      else vorrat?.melde({
+        id: `zauber-feuer-${v.seed}`,
+        pos: { x: v.x, y: v.y + 0.12, z: v.z },
+        farbe: 0xffa040,
+        staerke,
+        reichweite: range,
+        vorrang: 2.5,
+      });
     }
-    // Blitzlichter: Vorzeichen-Wolke + Einschlag-Lichtstoss.
-    for (const l of this.lightningLights) l.intensity = 0;
+    // Blitz: 0,08 s kaltes helles Licht (Radius 6 m), dann 0,25 s Nachglimmen;
+    // hoechstens 3 Helligkeitsspruenge je Sekunde (flashLimiter).
     let bestFlash = 0;
     let bestStrike: StrikeSlot | null = null;
-    let lpi = 0;
     for (const s of this.strikes) {
-      if (!s.active) continue;
-      const pre = SPELL_FX.lightning.presignS;
-      let cloudI = 0;
-      let impactI = 0;
-      if (!s.boltStarted) {
-        const k = Math.min(1, s.age / pre);
-        cloudI = k * k * 0.9;
-      } else {
-        cloudI = Math.exp(-s.strikeT * 12) * 0.7;
-        if (s.flashAllowed) impactI = lightningFlashEnvelope(s.strikeT);
-      }
-      if (impactI > bestFlash) { bestFlash = impactI; bestStrike = s; }
-      if (lpi < this.lightningLights.length) {
-        const l = this.lightningLights[lpi++];
-        if (impactI >= cloudI) {
-          l.position.set(s.x, s.groundY + 0.75, s.z);
-          l.intensity = impactI * (this.tier.name === "tablet" ? 26 : 34);
-        } else {
-          l.position.set(s.x, s.groundY + SPELL_FX.lightning.cloudHeightM, s.z);
-          l.intensity = cloudI * (this.tier.name === "tablet" ? 20 : 26);
-        }
-      }
+      if (!s.active || !s.boltStarted || !s.flashAllowed) continue;
+      const env = blitzLichtEnvelope(s.strikeT);
+      if (env <= 0.001) continue;
+      if (env > bestFlash) { bestFlash = env; bestStrike = s; }
+      const staerke = env * 9.0;
+      const meldung = {
+        id: `blitz-${s.seed}`,
+        x: s.x, y: s.groundY + 0.85, z: s.z,
+        farbe: 0xbcd6ff,
+        staerke,
+        reichweite: WAFFEN_LICHT.blitzRadiusM,
+        vorrang: 20,
+        art: "blitz" as const,
+      };
+      if (wl) wl.melde(meldung);
+      else vorrat?.melde({
+        id: `zauber-blitz-${s.seed}`,
+        pos: { x: s.x, y: s.groundY + 0.85, z: s.z },
+        farbe: 0xbcd6ff,
+        staerke,
+        reichweite: WAFFEN_LICHT.blitzRadiusM,
+        vorrang: 20,
+      });
     }
-    if (this.shadowSpot) {
-      const spot = this.shadowSpot;
-      if (bestStrike && bestFlash > 0.01) {
-        const s = bestStrike;
-        spot.position.set(s.x + 1.8, s.groundY + SPELL_FX.lightning.cloudHeightM + 1.2, s.z + 1.2);
-        this.shadowTarget.position.set(s.x, s.groundY, s.z);
-        spot.target = this.shadowTarget;
-        this.shadowTarget.updateMatrixWorld();
-        spot.intensity = bestFlash * 520;
-        spot.shadow.needsUpdate = true;
-      } else {
-        spot.intensity = 0;
-      }
-    }
+    // K513: kurze harte Schatten der Figuren vom Blitz (K496-Verfahren).
+    this.schattenwurf?.setBlitz(
+      bestStrike && bestFlash > 0.01 ? bestStrike.x : 0,
+      bestStrike ? bestStrike.groundY : 0,
+      bestStrike && bestFlash > 0.01 ? bestStrike.z : 0,
+      bestStrike && bestFlash > 0.01 ? bestFlash : 0,
+    );
   }
 
   /** Technik-Umschalter fuer den Technik-Vergleich (raymarch | shells | hybrid). */
@@ -779,9 +960,9 @@ export class SpellVfxLayer {
   }
 
   /** Debug-/Beleg-Inszenierung: Feuerball-Flug an Weltposition (Meter). */
-  debugFireball(xM: number, zM: number, dirX = 1, dirZ = 0): boolean {
+  debugFireball(xM: number, zM: number, dirX = 1, dirZ = 0, phoenix = false): boolean {
     const g = heightNearest(xM, zM);
-    const vol = this.fire.spawnFlight(xM, g + FLIGHT_H, zM, dirX, dirZ, this.seq++);
+    const vol = this.fire.spawnFlight(xM, g + FLIGHT_H, zM, dirX, dirZ, this.seq++, phoenix);
     if (!vol) return false;
     const l = Math.hypot(dirX, dirZ) || 1;
     const dx = dirX / l, dz = dirZ / l;
@@ -868,7 +1049,7 @@ export class SpellVfxLayer {
       smoke: this.smoke.count,
       rocks: this.rocks.count,
       decals: this.decals.count,
-      rings: this.rings.count,
+      rings: this.fxRings.count,
       flashes: this.flashCount,
       flashLastAt: this.lastFlashAt,
       flashRate: this.flashLimiter.count(this.time),
@@ -897,31 +1078,25 @@ export class SpellVfxLayer {
     this.smoke.clear();
     this.rocks.clear();
     this.decals.clear();
-    this.rings.clear();
+    this.fxRings.clear();
     for (const s of this.strikes) s.active = false;
     for (const c of this.chains) c.active = false;
+    for (const l of this.impactLights) l.active = false;
     for (let i = 0; i < this.emberVol.length; i++) this.emberVol[i] = null;
     this.emberWasActive.fill(0);
-    for (const l of this.fireLights) l.intensity = 0;
-    for (const l of this.lightningLights) l.intensity = 0;
-    if (this.shadowSpot) this.shadowSpot.intensity = 0;
+    this.schattenwurf?.setBlitz(0, 0, 0, 0);
   }
 
   dispose(): void {
     this.clear();
-    this.scene.remove(this.sparks.points, this.smoke.points, this.rocks.mesh, this.decals.mesh, this.rings.mesh);
+    this.scene.remove(this.sparks.points, this.smoke.points, this.rocks.mesh, this.decals.mesh, this.fxRings.mesh);
     this.sparks.dispose();
     this.smoke.dispose();
     this.rocks.dispose();
     this.decals.dispose();
-    this.rings.dispose();
+    this.fxRings.dispose();
     this.fire.dispose();
     this.bolt.dispose();
-    for (const l of this.fireLights) l.removeFromParent();
-    for (const l of this.lightningLights) l.removeFromParent();
-    if (this.shadowSpot) {
-      this.shadowSpot.removeFromParent();
-      this.shadowTarget.removeFromParent();
-    }
+
   }
 }

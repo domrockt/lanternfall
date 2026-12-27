@@ -8,8 +8,12 @@ import { BossBillboardLayer, BOSS_SPAWN_ANCHOR_FRONT_M, BOSS_SPAWN_ANCHOR_SIDE_M
 import { sightHeroVisibleForCamera } from "./shared";
 import { heightNearest } from "../worldfield";
 import { LIGHT_RIG } from "../lights";
+import { setBeweisAktiv } from "../beweis";
+import { applyHeroHaltung } from "../heroHaltung";
 
 export function createFigures(ctx: AppContext) {
+  // STRUKTUR K337: Beweiszaehler nur im echten Lauf (Sim), nicht auf der Buehne.
+  setBeweisAktiv(ctx.source.kind === "sim");
   const { profile, q, scene, sim, bindSource, camera } = ctx;
   const tabletQuality = profile.tablet;
   const lights = ctx.lighting.lights;
@@ -42,12 +46,16 @@ export function createFigures(ctx: AppContext) {
   const heroLayer = tabletQuality || q.get("figures") !== "legacy" ? new HeroLayer(scene, undefined, true) : new HeroLayer(scene);
   // ?figures=legacy schaltet auf die alten Pixel-Sheets zurueck.
   const v3FiguresEnabled = q.get("figures") !== "legacy";
-  const figure3d = new Figure3DLayer(scene, tabletQuality);
+  // K217: optionale Zusatzklasse nur fuer Belegfilme (?figextras=bell_golem);
+  // das normale Spiel laedt unveraendert nur die 30 ENEMY_LIST-Gegner.
+  const figExtras = (q.get("figextras") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const figure3d = new Figure3DLayer(scene, tabletQuality, figExtras);
   figure3d.setCullCamera(camera);
   const figureSprite = new SkeletonSpriteLayer(scene, 1.12, tabletQuality);
   const figureHero3d = new FigureHero3DLayer(scene, tabletQuality);
   const figureBoss3d = new FigureBoss3DLayer(scene, tabletQuality);
   camera.layers.enable(1);
+  camera.layers.enable(2);
   lights.moon.layers.enable(1);
   lights.hemi.layers.enable(1);
   lights.ambient.layers.enable(1);
@@ -55,7 +63,7 @@ export function createFigures(ctx: AppContext) {
     if (r.failed.length) console.warn(`[main] Figure3D unvollstaendig: ${r.failed.join("; ")}`);
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || !mesh.name.startsWith("fig3d-") || mesh.name.includes("sprites")) return;
+      if (!mesh.isMesh || !mesh.name.startsWith("fig3d-") || mesh.name.includes("sprites") || (mesh.userData as { lfTweaked?: boolean }).lfTweaked) return;
       const m = mesh.material as THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
       const matType = m as unknown as { isMeshStandardMaterial?: boolean; isMeshLambertMaterial?: boolean };
       if (m && (matType.isMeshStandardMaterial || matType.isMeshLambertMaterial)) {
@@ -184,6 +192,8 @@ export function createFigures(ctx: AppContext) {
     }
     heroLayer.update(sim, lights.lantern.position);
     figureHero3d.enabled = v3FiguresEnabled;
+    // K303: Waffentimer/Ziel nur lesend an die Zauber-Geste geben (vor dem Update).
+    figureHero3d.setCastPreview(bindSource?.readWeaponCastPreview?.() ?? null);
     figureHero3d.update(sim, lights.lantern.position);
     if (v3FiguresEnabled) {
       lights.lantern.position.copy(figureHero3d.lanternWorld);
@@ -192,8 +202,10 @@ export function createFigures(ctx: AppContext) {
     }
     if (ctx.effects.weaponVfxSpawns > ctx.effects.lastHeroAttackSpawns) {
       ctx.effects.lastHeroAttackSpawns = ctx.effects.weaponVfxSpawns;
-      figureHero3d.triggerAttack();
+      // K303: Mira spielt ihre Geste aus der Sim-Vorschau; Kael behaelt den Clip-Trigger.
+      if (figureHero3d.id !== "mira") figureHero3d.triggerAttack();
     }
+    applyHeroHaltung(ctx); // FREMD (KAMERA K499): Kampfhaltung/Schlag-Overlay/Licht an der Laterne
     const heroBb = heroLayer.active;
     if (heroBb && (!sightHeroVisibleForCamera(camName, sightHideHero) || v3FiguresEnabled)) {
       heroBb.mesh.visible = false;

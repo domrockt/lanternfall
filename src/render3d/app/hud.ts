@@ -11,6 +11,7 @@ import { evolutionReadyList } from "../../logic/evolution";
 import { generateOffers, type Offer } from "../../logic/levelup";
 import { SeededRng } from "../../logic/rng";
 import { createGameFlow, type GameFlow } from "../../game/flow3d";
+import { createTitleCine } from "../../game/titleCine";
 import { SIM_EVENT, type SimEvent, type SimEventHandler } from "../../sim/events";
 import { SimBindSource, SIM_BIND_SEED } from "../simSource";
 import { liveBossBannerFields } from "./shared";
@@ -21,6 +22,13 @@ export function createHud(ctx: AppContext) {
   const { profile, q, scene, source, sim, bindSource, playerCombat, canvas2, camera, lowRes } = ctx;
   const tabletQuality = profile.tablet;
   const hudOverlay = createHudOverlay();
+  // K522: auch die uebrigen DOM-Cues ueber WebGL (Treffer, Bedrohungspfeil,
+  // Boss-Warnflaechen) statisch halten; CSS-Filter/Schatten/Transitions ueber
+  // dem Canvas kosteten am Redmi 50-ms-Bilder (M317/K269).
+  if (tabletQuality) document.head.appendChild(Object.assign(document.createElement("style"), {
+    id: "lf-tablet-hud-static",
+    textContent: "#lf-hud, #lf-hud *, #lf-hurt, #lf-combat-glow, #lf-collect-cue, #lf-hit-cue, #lf-levelup-ring, #lf-levelup-tag, #lf-threat-pointer, body > div[style*=\"z-index:17\"]{transition:none!important;animation:none!important;filter:none!important;box-shadow:none!important;text-shadow:none!important;}",
+  }));
   ctx.stage.appendChild(hudOverlay.canvas);
   ctx.hudOverlay = hudOverlay;
   const levelupFeed = new LevelupPanelFeed();
@@ -143,6 +151,27 @@ export function createHud(ctx: AppContext) {
     const initialScene = options.flowMode === "title" ? "title" : "run";
     const initialCharacter = options.initialCharacter;
     const projScratch = new THREE.Vector3();
+    // K534: Canvas-Rechteck nicht je Frame neu messen (erzwang Layout nach
+    // Level-up-DOM-Aenderungen); nur bei geaenderter Fenstergroesse lesen.
+    let canvasRect: { left: number; top: number; width: number; height: number } | null = null;
+    let canvasRectW = 0;
+    let canvasRectH = 0;
+    const overlayRect = () => {
+      const w = typeof window !== "undefined" ? window.innerWidth : 0;
+      const h = typeof window !== "undefined" ? window.innerHeight : 0;
+      if (!canvasRect || w !== canvasRectW || h !== canvasRectH) {
+        canvasRect = canvas2.getBoundingClientRect();
+        canvasRectW = w;
+        canvasRectH = h;
+      }
+      return canvasRect;
+    };
+    const syncHero3d = (id: CharacterId): void => {
+      const hero3d = ctx.figures.figureHero3d;
+      if (!hero3d.setHero(id)) {
+        void hero3d.ready.then(() => { hero3d.setHero(id); });
+      }
+    };
     flow = createGameFlow({
       source: bindSource,
       initialScene,
@@ -154,6 +183,21 @@ export function createHud(ctx: AppContext) {
         bindSource.setPlayerCharacter(id);
         powerupsLayer.build = bindSource.playerStartBuild();
         ctx.figures.heroLayer.setHero(id);
+        void ctx.figures.figureHero3d.sicher?.(id).catch(() => {});
+        ctx.figures.figureHero3d.setHero?.(id);
+        syncHero3d(id);
+      },
+      onHeroHit: (dirX, dirZ) => {
+        ctx.figures.heroLayer.triggerHit();
+        ctx.figures.figureHero3d.triggerHit(dirX, dirZ);
+      },
+      onHeroDeath: () => {
+        ctx.figures.heroLayer.triggerDeath();
+        ctx.figures.figureHero3d.triggerDeath();
+      },
+      onHeroReset: () => {
+        ctx.figures.heroLayer.resetFx();
+        ctx.figures.figureHero3d.resetFx();
       },
       pickLevelUp: (index) => {
         levelupFeed.pick(index);
@@ -161,10 +205,11 @@ export function createHud(ctx: AppContext) {
       },
       advanceSim: (seconds) => { advanceSimInternal(seconds); },
       drainEvents: () => { bindSource.events.drain(levelupFanout); },
+      overlayCanvas: ctx.damageNumbers?.canvas ?? null,
       projectToClient: (xM, zM, y = 0.8) => {
         projScratch.set(xM, y, zM).project(camera);
         if (!Number.isFinite(projScratch.x) || !Number.isFinite(projScratch.y)) return null;
-        const rect = canvas2.getBoundingClientRect();
+        const rect = overlayRect();
         const cx = (projScratch.x + 1) * 0.5 * lowRes.w;
         const cy = (1 - projScratch.y) * 0.5 * lowRes.h;
         return {
@@ -190,10 +235,53 @@ export function createHud(ctx: AppContext) {
         }
         return u.toString();
       },
+      resetSeed: options.seed ?? SIM_BIND_SEED,
+      cancelLevelup: () => {
+        levelupFeed.reset();
+        lastLevelupFields = null;
+        lastLevelupResolution = null;
+        levelupHints = [];
+        levelupFocus = 0;
+      },
+      waitForStart: () => ctx.prewarmPromise ?? Promise.resolve(),
+      isStartReady: () => ctx.startBereit === true,
+      waitForRun: async () => {
+        await (ctx.prewarmPromise ?? Promise.resolve());
+        await ctx.figures.figureHero3d.sicher(bindSource.character);
+      },
+      isRunReady: () => ctx.startBereit === true && ctx.figures.figureHero3d.bereit(bindSource.character),
+      onRestart: (char, seed) => {
+        ctx.neustart?.(char, seed);
+        lastLevelupFields = null;
+        lastLevelupResolution = null;
+        levelupHints = [];
+        levelupFocus = 0;
+      },
+      onGoTitle: () => {
+        ctx.neustart?.(bindSource.character, options.seed ?? SIM_BIND_SEED);
+        lastLevelupFields = null;
+        lastLevelupResolution = null;
+        levelupHints = [];
+        levelupFocus = 0;
+      },
       touchInput: ctx.input?.pointerDrag,
     });
     flow.setLevelupFieldsGetter(() => lastLevelupFields);
+    syncHero3d(bindSource.character);
     ctx.flow = flow;
+    // MENUES K367: Titel-Kamera auf dem festen Friedhof; im Spiel unveraendert.
+    const titleCine = createTitleCine(ctx);
+    ctx.titleCine = titleCine;
+    const baseCameraUpdate = ctx.cameraSetup.update;
+    ctx.cameraSetup.update = (dt: number) => {
+      const state = flow?.state ?? "run";
+      if (state === "title") {
+        titleCine.update(state, ctx);
+        return;
+      }
+      titleCine.update(state, ctx);
+      baseCameraUpdate(dt);
+    };
   }
 
   let hudOpsCount = 0;

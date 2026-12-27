@@ -1,8 +1,8 @@
 {
  "id": "cultist",
- "tris": 8998,
- "verts": 11716,
- "frames": 54,
+ "tris": 8706,
+ "verts": 11151,
+ "frames": 78,
  "clips": {
   "walk": [
    0,
@@ -19,6 +19,10 @@
   "death": [
    42,
    12
+  ],
+  "idle": [
+   54,
+   24
   ]
  },
  "bin": "geo_near.bin",

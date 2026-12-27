@@ -59,6 +59,8 @@ export function buildContactShadows(
   const q = new THREE.Quaternion();
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const n = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     const w = localToWorld(ort, it.x, it.z);
@@ -66,7 +68,13 @@ export function buildContactShadows(
     const baseD = it.depthM ?? (it.kind === "gravestone" ? 0.16 : it.kind === "cross" ? 0.16 : 0.45);
     const sx = Math.min(3.2, Math.max(0.28, baseW * 1.7));
     const sz = Math.min(3.2, Math.max(0.28, baseD * 2.2));
-    p.set(w.x, heightAt(w.x, w.z) + 0.022, w.z);
+    // K368: Kontaktschatten legt sich an die Gelaendeneigung.
+    const d = 0.5;
+    const hx = (heightAt(w.x + d, w.z) - heightAt(w.x - d, w.z)) / (2 * d);
+    const hz = (heightAt(w.x, w.z + d) - heightAt(w.x, w.z - d)) / (2 * d);
+    n.set(-hx, 1, -hz).normalize();
+    q.setFromUnitVectors(up, n);
+    p.set(w.x, heightAt(w.x, w.z) + 0.03, w.z);
     s.set(sx, 1, sz);
     m.compose(p, q, s);
     mesh.setMatrixAt(i, m);

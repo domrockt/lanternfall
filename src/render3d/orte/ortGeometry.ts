@@ -392,6 +392,58 @@ export function resolveCircleInto(
   return out;
 }
 
+/**
+ * K371: Bewegung von `from` nach `to` mit Hindernis-Abgleiten: zeigt der
+ * Versatz in ein Hindernis, wird nur der Anteil gestrichen, der IN das
+ * Hindernis zeigt; der Anteil entlang der Kante bleibt (am Stein entlang-
+ * gleiten statt zurueckspringen). `from` ist ein freier Punkt.
+ */
+export function slideMoveInto(
+  ort: OrtDef,
+  fromX: number, fromZ: number,
+  toX: number, toZ: number,
+  radius: number,
+  out: ResolveResult,
+  ignoreObstacles = false,
+  ignoreBounds = false,
+): ResolveResult {
+  let dx = toX - fromX;
+  let dz = toZ - fromZ;
+  const c = geomFor(ort);
+  const bl = c.blockers;
+  if (!ignoreObstacles) {
+    for (let i = 0; i < bl.length; i++) {
+      const o = bl[i];
+      if (o.circle) {
+        const rr = o.r + radius;
+        const ox = toX - o.x, oz = toZ - o.z;
+        if (ox * ox + oz * oz >= rr * rr) continue;
+        const d = Math.sqrt(ox * ox + oz * oz);
+        const nx = d > 1e-6 ? ox / d : 0;
+        const nz = d > 1e-6 ? oz / d : 1;
+        const dot = dx * nx + dz * nz;
+        if (dot < 0) { dx -= dot * nx; dz -= dot * nz; }
+      } else {
+        const hw = o.hw + radius;
+        const hd = o.hd + radius;
+        const ox = toX - o.x, oz = toZ - o.z;
+        const ax = Math.abs(ox), az = Math.abs(oz);
+        if (ax >= hw || az >= hd) continue;
+        if (hw - ax <= hd - az) {
+          const nx = ox >= 0 ? 1 : -1;
+          const dot = dx * nx;
+          if (dot < 0) dx -= dot * nx;
+        } else {
+          const nz = oz >= 0 ? 1 : -1;
+          const dot = dz * nz;
+          if (dot < 0) dz -= dot * nz;
+        }
+      }
+    }
+  }
+  return resolveCircleInto(ort, fromX + dx, fromZ + dz, radius, out, ignoreObstacles, ignoreBounds);
+}
+
 export function resolveCircle(ort: OrtDef, x: number, z: number, radius: number, ignoreObstacles = false, ignoreBounds = false): ResolveResult {
   return resolveCircleInto(ort, x, z, radius, { x: 0, z: 0, hit: false }, ignoreObstacles, ignoreBounds);
 }

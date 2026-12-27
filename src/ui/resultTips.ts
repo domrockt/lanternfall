@@ -39,11 +39,11 @@ export function buildResultTips(input: ResultTipInput): string[] {
   if (input.weaponCount < 2 && time > 60) {
     tips.push("Nimm früh eine zweite Waffe mit: Mehr Fläche schützt dich vor Einkesselung.");
   } else if (input.passiveCount === 0 && time > 90) {
-    tips.push("Ein Powerup wie Windstiefel oder Wetzstein stärkt deinen ganzen Bauplan.");
+    tips.push("Eine Gabe wie Windstiefel oder Wetzstein stärkt deinen ganzen Bauplan.");
   }
 
   if (!input.hasEvolution && input.level >= 6) {
-    tips.push("Bringe eine Waffe auf Stufe 8 und nimm das passende Powerup, dann winkt eine Evolution.");
+    tips.push("Bringe eine Waffe auf Stufe 8 und nimm die passende Gabe, dann winkt eine Evolution.");
   }
 
   if (input.level < 4 && time > 120) {

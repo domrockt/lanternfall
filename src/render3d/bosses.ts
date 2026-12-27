@@ -990,6 +990,32 @@ export interface BossMirrorView {
   readonly facing: Uint8Array;
   /** 0 = ungespawnt/gestorben (Slot geparkt, kein Render). */
   readonly alive: Uint8Array;
+  /** K315: Angriffsbeginn in Spielzeit (s, -1 = keiner). */
+  readonly angriffStart?: Float32Array;
+  /** K315: Angriffsart (ANGRIFF_ART). */
+  readonly angriffArt?: Uint8Array;
+  /** K315: Zielwinkel (Welt-Yaw). */
+  readonly zielWinkel?: Float32Array;
+  /** K448: Auftritt Restzeit/Gesamt (s) und Angriffsphasen (s). */
+  readonly emergeT?: Float32Array;
+  readonly emergeTotal?: Float32Array;
+  readonly angriffWindup?: Float32Array;
+  readonly angriffStrike?: Float32Array;
+  readonly angriffRecover?: Float32Array;
+  /** K448: Zielpunkt (Meter) des laufenden Angriffs fuer Bodenrisse. */
+  readonly angriffX?: Float32Array;
+  readonly angriffZ?: Float32Array;
+  /** K448: aktive Boss-Trefferflaechen (Telegraph) fuer dunkle Bodenrisse. */
+  readonly hazards?: {
+    readonly count: number;
+    readonly x: Float32Array;
+    readonly z: Float32Array;
+    readonly radius: Float32Array;
+    readonly timer: Float32Array;
+    readonly total: Float32Array;
+    readonly linger: Float32Array;
+    readonly owner: Int8Array;
+  };
 }
 
 /** Frame-Zyklus der Forge-Bosse: 8 Frames über je 8 Ticks (~0,13 s/Frame bei 60 Hz). */

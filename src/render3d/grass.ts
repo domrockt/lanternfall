@@ -437,6 +437,87 @@ export const GRASS_FORMS: readonly GrassForm[] = [
  * monoton (AD-Hebel „kein dunkel–hell–dunkel"), ohne dass kurze Halme neben
  * hohen als helle Punkte herausfallen.
  */
+/** Verkleinerungsstufen mit gleicher Deckung: jede Stufe wird per Box gefiltert
+ *  und der Alpha-Wert so verstärkt, dass der Flaechenanteil ueber der
+ *  Deckungsschwelle (alpha >= 128) je Variante gleich bleibt. So duennen
+ *  Grasbueschel in der Ferne nicht aus. */
+export function buildGrassMipChain(
+  base: { data: Uint8Array; width: number; height: number },
+  variants: number,
+): { data: Uint8Array; width: number; height: number }[] {
+  const chain = [{ data: base.data, width: base.width, height: base.height }];
+  const covOf = (d: Uint8Array, off: number, w: number, h: number, stride: number): number => {
+    let n = 0, c = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      n++;
+      if (d[(y * stride + off + x) * 4 + 3] >= 128) c++;
+    }
+    return n ? c / n : 0;
+  };
+  const targetAll = covOf(base.data, 0, base.width, base.height, base.width);
+  const targetVar = Array.from({ length: variants }, (_, v) =>
+    covOf(base.data, v * (base.width / variants), base.width / variants, base.height, base.width));
+  let w = base.width, h = base.height;
+  let src = base.data;
+  while (w > 1 || h > 1) {
+    const nw = Math.max(1, w >> 1);
+    const nh = Math.max(1, h >> 1);
+    const out = new Uint8Array(nw * nh * 4);
+    for (let y = 0; y < nh; y++) {
+      for (let x = 0; x < nw; x++) {
+        let r = 0, g = 0, b = 0, a = 0;
+        for (let dy = 0; dy < 2; dy++) {
+          for (let dx = 0; dx < 2; dx++) {
+            const sx = Math.min(x * 2 + dx, w - 1);
+            const sy = Math.min(y * 2 + dy, h - 1);
+            const o = (sy * w + sx) * 4;
+            const aw = src[o + 3];
+            r += src[o] * aw; g += src[o + 1] * aw; b += src[o + 2] * aw; a += aw;
+          }
+        }
+        const o2 = (y * nw + x) * 4;
+        if (a > 0) { out[o2] = Math.round(r / a); out[o2 + 1] = Math.round(g / a); out[o2 + 2] = Math.round(b / a); }
+        out[o2 + 3] = Math.round(a / 4);
+      }
+    }
+    const perVar = nw >= variants;
+    if (perVar) {
+      const cellW = nw / variants;
+      for (let v = 0; v < variants; v++) {
+        const off = v * cellW;
+        const target = targetVar[v];
+        let lo = 0.25, hi = 6;
+        for (let it = 0; it < 12; it++) {
+          const mid = (lo + hi) / 2;
+          let c = 0;
+          for (let y = 0; y < nh; y++) for (let x = 0; x < cellW; x++) {
+            if (Math.min(255, Math.round(out[(y * nw + off + x) * 4 + 3] * mid)) >= 128) c++;
+          }
+          if (c / (cellW * nh) >= target) hi = mid; else lo = mid;
+        }
+        const gain = (lo + hi) / 2;
+        for (let y = 0; y < nh; y++) for (let x = 0; x < cellW; x++) {
+          const i = (y * nw + off + x) * 4 + 3;
+          out[i] = Math.min(255, Math.round(out[i] * gain));
+        }
+      }
+    } else {
+      let lo = 0.25, hi = 6;
+      for (let it = 0; it < 12; it++) {
+        const mid = (lo + hi) / 2;
+        let c = 0;
+        for (let i = 3; i < out.length; i += 4) if (Math.min(255, Math.round(out[i] * mid)) >= 128) c++;
+        if (c / (nw * nh) >= targetAll) hi = mid; else lo = mid;
+      }
+      const gain = (lo + hi) / 2;
+      for (let i = 3; i < out.length; i += 4) out[i] = Math.min(255, Math.round(out[i] * gain));
+    }
+    chain.push({ data: out, width: nw, height: nh });
+    w = nw; h = nh; src = out;
+  }
+  return chain;
+}
+
 export function buildGrassTextureData(seed: number): Uint8Array {
   const n = GRASS_TEXTURE_PX;
   const W = n * GRASS_VARIANTS;
@@ -803,6 +884,7 @@ export function grassWindowCells(
 
 const VERT = /* glsl */ `
   uniform float uTime;
+  uniform vec4 uRecede;
   attribute float aVariant;      // 0..GRASS_VARIANTS-1 — Halm-Varianten im Atlas
   attribute float aTone;         // 0..1 — Tonwert-Streuung je Instanz (K1)
   attribute float aSway;         // 0..1 — Wind-Amplitude je Instanz (K3)
@@ -833,6 +915,15 @@ const VERT = /* glsl */ `
     // unterschiedlich im Wind, statt dass die ganze Wiese gleich wippt.
     sway *= mix(${GRASS_SWAY_MIN.toFixed(2)}, ${GRASS_SWAY_MAX.toFixed(2)}, aSway);
     w.x += floor(sway * 32.0) / 32.0;
+    // K513: Gras im Umkreis von 2 m weicht kurz zur Seite/zusammen.
+    if (uRecede.w > 0.001) {
+      vec3 o = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+      float rd = distance(o.xz, uRecede.xy);
+      float rk = (1.0 - smoothstep(0.0, max(0.1, uRecede.z), rd)) * uRecede.w;
+      w.y -= (w0.y - o.y) * rk * 0.85;
+      vec2 away = normalize(o.xz - uRecede.xy + vec2(1e-4));
+      w.xz += away * rk * 0.28;
+    }
     // K1 (m11-gras-tint-flip-entkopplung): Tint NICHT mehr = ph. fract(ph*7.919)
     // ist in beiden Flip-Haelften uniform -> gespiegelte und ungespiegelte
     // Halme haben dieselbe Tint-Verteilung (vorher: +5,66 % heller, AD-Befund 4).
@@ -852,6 +943,7 @@ const FRAG = /* glsl */ `
   uniform vec3 uAmb;
   uniform vec3 uLanternPos;
   uniform vec2 uLanternParams; // x gain, y radius
+  uniform vec4 uRecede; // K513: x,z,radius,k (Stufen-Funkenwirbel weicht Gras)
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vNormal;
@@ -865,8 +957,9 @@ const FRAG = /* glsl */ `
 
   void main() {
     vec4 tex = texture2D(uMap, vUv);
-    float edgeA = smoothstep(0.35, 0.65, tex.a); // weiche Kante (alphaToCoverage, MSAA)
-    if (edgeA < 0.02) discard;
+    // Weiche Kante ueber fwidth (alphaToCoverage, MSAA): Deckung statt harter Stanzung.
+    float edgeA = smoothstep(0.35, 0.35 + max(fwidth(tex.a), 1e-4), tex.a);
+    if (edgeA <= 0.0) discard;
     float k = tex.g;                             // Halm-Höhe 0..1 (je Halm, AD-R1)
     // K1 (Tonwert-Streuung): FUENF Stufen statt vier — neuer dunkler Fuss
     // (k < 0,14) plus die vier Lookdev-Rampen mit nach oben geschobenen
@@ -969,15 +1062,20 @@ export class GrassField {
       },
     };
 
+    const baseData = buildGrassTextureData(this.seed);
     const texture = new THREE.DataTexture(
-      buildGrassTextureData(this.seed),
+      baseData,
       GRASS_TEXTURE_PX * GRASS_VARIANTS,
       GRASS_TEXTURE_PX,
       THREE.RGBAFormat,
     );
     texture.magFilter = THREE.LinearFilter;
     texture.minFilter = THREE.LinearMipmapLinearFilter;
-    texture.generateMipmaps = true;
+    texture.mipmaps = buildGrassMipChain(
+      { data: baseData, width: GRASS_TEXTURE_PX * GRASS_VARIANTS, height: GRASS_TEXTURE_PX },
+      GRASS_VARIANTS,
+    );
+    texture.generateMipmaps = false;
     texture.needsUpdate = true;
 
     this.material = new THREE.ShaderMaterial({
@@ -989,6 +1087,7 @@ export class GrassField {
         uAmb: { value: new THREE.Vector3(0.1, 0.12, 0.19) },
         uLanternPos: { value: new THREE.Vector3(0, 1.1, 0) },
         uLanternParams: { value: new THREE.Vector2(1, 5.6) },
+        uRecede: { value: new THREE.Vector4(0, 0, 2, 0) },
         uTime: { value: 0 },
       },
       vertexShader: VERT,
@@ -1061,6 +1160,9 @@ export class GrassField {
    */
   update(cameraPos: { x: number; z: number }, tSec: number, lantern?: GrassLantern, force = false): void {
     this.material.uniforms.uTime.value = tSec;
+    const rec = (this.group.userData as { recede?: { x: number; z: number; r: number; k: number } }).recede;
+    const ur = this.material.uniforms.uRecede.value as THREE.Vector4;
+    if (rec) ur.set(rec.x, rec.z, rec.r, rec.k); else ur.set(0, 0, 2, 0);
     if (lantern) {
       const u = this.material.uniforms.uLanternPos.value as THREE.Vector3;
       u.set(lantern.x, lantern.y, lantern.z);

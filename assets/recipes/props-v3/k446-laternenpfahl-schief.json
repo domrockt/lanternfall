@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "k446-laternenpfahl-schief",
+ "image": "[lokal]/.forge/done/20261226-183307-k446-laterne-konzept-69d0/k446-laterne-konzept_v2.png",
+ "description": "Tall slightly leaning black wrought iron gothic lantern post with ornate curved scroll bracket, hanging iron lantern with shattered broken glass panes and dark empty interior, rust patches, mossy stone and dirt mound at the base, dark desaturated black iron and rusty brown, chunky readable silhouette from above, photorealistic dark fantasy film prop, solid closed mesh, no flame, no glowing light, no bright colors, no person, no text, no ground plane, no shadow plane",
+ "finish": 3800,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 1024,
+  "height_m": 2.85
+ }
+}

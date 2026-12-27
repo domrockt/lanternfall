@@ -1,0 +1,2156 @@
+{
+ "version": 3,
+ "base": "/v2/props-v3",
+ "front": "+Z (glTF; Blender -Y)",
+ "units": "meters, foot at y=0",
+ "models": [
+  {
+   "id": "F1",
+   "group": "Kapelle",
+   "name": "kapelle",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    6.458,
+    7.647,
+    8.577
+   ],
+   "triangles": 23630,
+   "bytes": 6328104,
+   "lods": {
+    "near": "kapelle.glb",
+    "mittel": "kapelle-mittel.glb",
+    "fern": "kapelle-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 23630,
+     "bytes": 6328104,
+     "size_m": [
+      6.458,
+      7.647,
+      8.577
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 9556,
+     "bytes": 1855332,
+     "size_m": [
+      6.643,
+      7.669,
+      8.685
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 4130,
+     "bytes": 602192,
+     "size_m": [
+      6.508,
+      7.607,
+      8.57
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 7.0,
+   "form": 7.5,
+   "surface": 6.5,
+   "clean": 7.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (echte Schindeln, Archivolt, 2048, LODs)",
+   "attempts": "Schmiede m2-kapelle 50000 gebaut und verworfen (blobbig, unruhiges Dach); Blender gewinnt",
+   "weak": "Steinbloecke gleichfoermige Kacheln, Dach flach"
+  },
+  {
+   "id": "F2",
+   "group": "Kahler Baum A",
+   "name": "baum-a",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    2.949,
+    4.501,
+    1.917
+   ],
+   "triangles": 8000,
+   "bytes": 1471848,
+   "lods": {
+    "near": "baum-a.glb",
+    "mittel": "baum-a-mittel.glb",
+    "fern": "baum-a-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 8000,
+     "bytes": 1471848,
+     "size_m": [
+      2.949,
+      4.501,
+      1.917
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 5000,
+     "bytes": 741504,
+     "size_m": [
+      2.918,
+      4.495,
+      1.892
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 2000,
+     "bytes": 315324,
+     "size_m": [
+      2.952,
+      4.446,
+      1.878
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.5,
+   "form": 5.5,
+   "surface": 4.5,
+   "clean": 6.0,
+   "status": "Render-Look",
+   "way": "Blender prozedural (Voxel-Remesh, Rindenfurchen, 2048, LODs)",
+   "attempts": "Schmiede m2-baum-a 45000 verworfen (schief, duenn); gamekit-blender baum-f2 Vergleich: Rinde detaillierter, aber dunkler/ohne LOD, Duell GLEICH -> eigene Fassung",
+   "weak": "Stamm glatt/Knet, Aeste kurz/abgehackt, Rinde fehlt"
+  },
+  {
+   "id": "F3",
+   "group": "Kahler Baum B",
+   "name": "baum-b",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    2.469,
+    3.346,
+    1.277
+   ],
+   "triangles": 6000,
+   "bytes": 1387032,
+   "lods": {
+    "near": "baum-b.glb",
+    "mittel": "baum-b-mittel.glb",
+    "fern": "baum-b-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 6000,
+     "bytes": 1387032,
+     "size_m": [
+      2.469,
+      3.346,
+      1.277
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 3750,
+     "bytes": 690744,
+     "size_m": [
+      2.45,
+      3.335,
+      1.257
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 1500,
+     "bytes": 293540,
+     "size_m": [
+      2.429,
+      3.301,
+      1.244
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.0,
+   "form": 4.5,
+   "surface": 4.5,
+   "clean": 5.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural",
+   "attempts": "Schmiede m5-baum-b 40000 verworfen (Reisig, duenn); eigene Fassung behalten",
+   "weak": "kurze Aststummel, klobiger Stumpf ohne Wurzeln/Rinde"
+  },
+  {
+   "id": "F4",
+   "group": "Grabstein hoch",
+   "name": "grabstein-hoch",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    0.893,
+    1.538,
+    0.467
+   ],
+   "triangles": 2890,
+   "bytes": 680604,
+   "lods": {
+    "near": "grabstein-hoch.glb",
+    "mittel": "grabstein-hoch-mittel.glb",
+    "fern": "grabstein-hoch-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 2890,
+     "bytes": 680604,
+     "size_m": [
+      0.893,
+      1.538,
+      0.467
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 1900,
+     "bytes": 292924,
+     "size_m": [
+      0.892,
+      1.538,
+      0.467
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 800,
+     "bytes": 124748,
+     "size_m": [
+      0.886,
+      1.578,
+      0.471
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 6.0,
+   "form": 6.0,
+   "surface": 5.5,
+   "clean": 6.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (echte Ritzungen, Sockel, Moos, 1024)",
+   "attempts": "Schmiede m2-grabstein-hoch 40000 verworfen (doppelte Platte, weiss, schief); eigene Fassung behalten",
+   "weak": "Rundbogen statt kantiger Stele, flaechig zweifarbig, Inschrift unlesbar"
+  },
+  {
+   "id": "F5",
+   "group": "Grabstein klein",
+   "name": "grabstein-klein",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    0.389,
+    0.66,
+    0.181
+   ],
+   "triangles": 928,
+   "bytes": 341028,
+   "lods": {
+    "near": "grabstein-klein.glb",
+    "mittel": "grabstein-klein-mittel.glb",
+    "fern": "grabstein-klein-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 928,
+     "bytes": 341028,
+     "size_m": [
+      0.389,
+      0.66,
+      0.181
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 928,
+     "bytes": 125592,
+     "size_m": [
+      0.389,
+      0.66,
+      0.181
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 600,
+     "bytes": 74632,
+     "size_m": [
+      0.389,
+      0.659,
+      0.179
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.0,
+   "form": 4.5,
+   "surface": 4.0,
+   "clean": 6.0,
+   "status": "Render-Look",
+   "way": "Blender prozedural",
+   "attempts": "Schmiede m5-grabstein-klein 30000 gebaut, nicht uebernommen",
+   "weak": "flache Platte ohne Fase/Sockel/Textur"
+  },
+  {
+   "id": "F6",
+   "group": "Mauerrest",
+   "name": "mauerrest",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.717,
+    0.969,
+    0.752
+   ],
+   "triangles": 3564,
+   "bytes": 827996,
+   "lods": {
+    "near": "mauerrest.glb",
+    "mittel": "mauerrest-mittel.glb",
+    "fern": "mauerrest-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 3564,
+     "bytes": 827996,
+     "size_m": [
+      1.717,
+      0.969,
+      0.752
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 2500,
+     "bytes": 246824,
+     "size_m": [
+      1.717,
+      0.969,
+      0.752
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 1000,
+     "bytes": 85944,
+     "size_m": [
+      1.716,
+      0.968,
+      0.747
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.0,
+   "form": 5.0,
+   "surface": 3.5,
+   "clean": 6.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (8 Einzelquader, Chips, Moos, 1024)",
+   "attempts": "Schmiede m5-mauerrest 40000 gebaut, nicht uebernommen (Blender hat Einzelquader/Fugen)",
+   "weak": "glatte Quader ohne Fugenversatz/Bruchkanten/Moos"
+  },
+  {
+   "id": "F7",
+   "group": "Leuchtpilz gross/klein",
+   "name": "leuchtpilz-gross",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    0.464,
+    0.66,
+    0.415
+   ],
+   "triangles": 1200,
+   "bytes": 276132,
+   "lods": {
+    "near": "leuchtpilz-gross.glb",
+    "mittel": "leuchtpilz-gross-mittel.glb",
+    "fern": "leuchtpilz-gross-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 1200,
+     "bytes": 276132,
+     "size_m": [
+      0.464,
+      0.66,
+      0.415
+     ],
+     "materials": 1,
+     "textures": 4,
+     "occlusion": true,
+     "emissive": true
+    },
+    "mittel": {
+     "tris": 600,
+     "bytes": 102132,
+     "size_m": [
+      0.468,
+      0.674,
+      0.42
+     ],
+     "materials": 1,
+     "textures": 4,
+     "occlusion": true,
+     "emissive": true
+    },
+    "fern": {
+     "tris": 300,
+     "bytes": 51620,
+     "size_m": [
+      0.46,
+      0.663,
+      0.416
+     ],
+     "materials": 1,
+     "textures": 4,
+     "occlusion": true,
+     "emissive": true
+    }
+   },
+   "note": 6.0,
+   "form": 6.0,
+   "surface": 5.5,
+   "clean": 7.0,
+   "status": "Render-Look",
+   "way": "Blender prozedural (22 Lamellen, Emissive-Karte, 1024)",
+   "attempts": "Schmiede m2-leuchtpilz 40000 verworfen (blass, keine Lamellen); eigene Fassung mit Lamellen/Emission",
+   "weak": "matte Kugel mit aufgemalten Punkten, keine Transluzenz"
+  },
+  {
+   "id": "F7",
+   "group": "Leuchtpilz gross/klein",
+   "name": "leuchtpilz-klein",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    0.233,
+    0.34,
+    0.21
+   ],
+   "triangles": 1000,
+   "bytes": 293680,
+   "lods": {
+    "near": "leuchtpilz-klein.glb",
+    "mittel": "leuchtpilz-klein-mittel.glb",
+    "fern": "leuchtpilz-klein-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 1000,
+     "bytes": 293680,
+     "size_m": [
+      0.233,
+      0.34,
+      0.21
+     ],
+     "materials": 1,
+     "textures": 4,
+     "occlusion": true,
+     "emissive": true
+    },
+    "mittel": {
+     "tris": 500,
+     "bytes": 110964,
+     "size_m": [
+      0.241,
+      0.355,
+      0.211
+     ],
+     "materials": 1,
+     "textures": 4,
+     "occlusion": true,
+     "emissive": true
+    },
+    "fern": {
+     "tris": 300,
+     "bytes": 57200,
+     "size_m": [
+      0.233,
+      0.342,
+      0.21
+     ],
+     "materials": 1,
+     "textures": 4,
+     "occlusion": true,
+     "emissive": true
+    }
+   },
+   "note": 6.0,
+   "form": 5.5,
+   "surface": 5.5,
+   "clean": 6.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural",
+   "attempts": "wie gross, kein eigenes Schmiede-Duell",
+   "weak": "Hut zu flach/tellerartig, heller Stiel, keine Transluzenz"
+  },
+  {
+   "id": "F8",
+   "group": "Grasbusch A/B",
+   "name": "grasbusch-a",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    0.733,
+    0.583,
+    0.741
+   ],
+   "triangles": 600,
+   "bytes": 181900,
+   "lods": {
+    "near": "grasbusch-a.glb",
+    "mittel": "grasbusch-a-mittel.glb",
+    "fern": "grasbusch-a-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 600,
+     "bytes": 181900,
+     "size_m": [
+      0.733,
+      0.583,
+      0.741
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 300,
+     "bytes": 109680,
+     "size_m": [
+      0.838,
+      0.598,
+      0.813
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 122,
+     "bytes": 48884,
+     "size_m": [
+      0.57,
+      0.548,
+      0.633
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 4.5,
+   "form": 4.0,
+   "surface": 4.0,
+   "clean": 6.0,
+   "status": "Render-Look",
+   "way": "Blender prozedural (36+4 echte 3D-Halme, 512)",
+   "attempts": "kein Schmiede-Duell (duenne Halme); gamekit-blender grasbusch-a Vergleich, eigene Fassung",
+   "weak": "wenige steife Halme, kein dichter Bogenhorst"
+  },
+  {
+   "id": "F8",
+   "group": "Grasbusch A/B",
+   "name": "grasbusch-b",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.062,
+    0.456,
+    0.909
+   ],
+   "triangles": 600,
+   "bytes": 185548,
+   "lods": {
+    "near": "grasbusch-b.glb",
+    "mittel": "grasbusch-b-mittel.glb",
+    "fern": "grasbusch-b-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 600,
+     "bytes": 185548,
+     "size_m": [
+      1.062,
+      0.456,
+      0.909
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 300,
+     "bytes": 113344,
+     "size_m": [
+      1.195,
+      0.459,
+      0.943
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 127,
+     "bytes": 51308,
+     "size_m": [
+      0.841,
+      0.444,
+      0.802
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.0,
+   "form": 4.5,
+   "surface": 4.0,
+   "clean": 6.0,
+   "status": "Render-Look",
+   "way": "Blender prozedural",
+   "attempts": "wie grasbusch-a",
+   "weak": "duenn/drahtig, Volumen und satter Gruenton fehlen"
+  },
+  {
+   "id": "F9",
+   "group": "Mooskissen/Kiesel/Steine",
+   "name": "mooskissen",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.01,
+    0.818,
+    1.038
+   ],
+   "triangles": 204,
+   "bytes": 148064,
+   "lods": {
+    "near": "mooskissen.glb",
+    "mittel": "mooskissen-mittel.glb",
+    "fern": "mooskissen-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 204,
+     "bytes": 148064,
+     "size_m": [
+      1.01,
+      0.818,
+      1.038
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": false,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 102,
+     "bytes": 49892,
+     "size_m": [
+      0.988,
+      0.815,
+      0.997
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": false,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 250,
+     "bytes": 66340,
+     "size_m": [
+      0.9,
+      0.8,
+      0.901
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 7.5,
+   "form": 7.0,
+   "surface": 7.0,
+   "clean": 8.0,
+   "status": "Rohform ueberarbeitet",
+   "way": "Blender (Worker)",
+   "attempts": "kein Schmiede-Duell",
+   "weak": "nur dunkler Fleck auf warmem Boden, Kissen kaum erkennbar"
+  },
+  {
+   "id": "F9",
+   "group": "Mooskissen/Kiesel/Steine",
+   "name": "kiesel",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    0.131,
+    0.082,
+    0.102
+   ],
+   "triangles": 320,
+   "bytes": 732916,
+   "lods": {
+    "near": "kiesel.glb",
+    "mittel": "kiesel-mittel.glb",
+    "fern": "kiesel-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 320,
+     "bytes": 732916,
+     "size_m": [
+      0.131,
+      0.082,
+      0.102
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 159,
+     "bytes": 128708,
+     "size_m": [
+      0.131,
+      0.081,
+      0.102
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 120,
+     "bytes": 44972,
+     "size_m": [
+      0.13,
+      0.081,
+      0.102
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.5,
+   "form": 5.0,
+   "surface": 4.0,
+   "clean": 7.0,
+   "status": "Rohform ueberarbeitet",
+   "way": "Blender (Worker build_steine.py, 1024)",
+   "attempts": "kein Schmiede-Duell",
+   "weak": "dunkler kantiger Splitter statt rundem Kiesel, bei 13 px kaum lesbar"
+  },
+  {
+   "id": "F9",
+   "group": "Mooskissen/Kiesel/Steine",
+   "name": "stein-mittel",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    0.34,
+    0.225,
+    0.271
+   ],
+   "triangles": 800,
+   "bytes": 581388,
+   "lods": {
+    "near": "stein-mittel.glb",
+    "mittel": "stein-mittel-mittel.glb",
+    "fern": "stein-mittel-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 800,
+     "bytes": 581388,
+     "size_m": [
+      0.34,
+      0.225,
+      0.271
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 400,
+     "bytes": 114008,
+     "size_m": [
+      0.342,
+      0.226,
+      0.271
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 220,
+     "bytes": 39760,
+     "size_m": [
+      0.333,
+      0.222,
+      0.267
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.5,
+   "form": 5.5,
+   "surface": 4.5,
+   "clean": 7.0,
+   "status": "Rohform ueberarbeitet",
+   "way": "Blender (Worker)",
+   "attempts": "kein Schmiede-Duell",
+   "weak": "niedrigpolygonale Facetten ohne Risse/Maserung/Moos"
+  },
+  {
+   "id": "F9",
+   "group": "Mooskissen/Kiesel/Steine",
+   "name": "stein-gross",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    0.68,
+    0.46,
+    0.541
+   ],
+   "triangles": 1280,
+   "bytes": 585328,
+   "lods": {
+    "near": "stein-gross.glb",
+    "mittel": "stein-gross-mittel.glb",
+    "fern": "stein-gross-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 1280,
+     "bytes": 585328,
+     "size_m": [
+      0.68,
+      0.46,
+      0.541
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 640,
+     "bytes": 121988,
+     "size_m": [
+      0.679,
+      0.465,
+      0.554
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 400,
+     "bytes": 47644,
+     "size_m": [
+      0.684,
+      0.46,
+      0.538
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.5,
+   "form": 5.5,
+   "surface": 4.5,
+   "clean": 7.0,
+   "status": "Rohform ueberarbeitet",
+   "way": "Blender (Worker)",
+   "attempts": "kein Schmiede-Duell",
+   "weak": "harte Kanten/flache Dreiecksflaechen, Low-Poly-Look"
+  },
+  {
+   "id": "F10",
+   "group": "Teichrand",
+   "name": "teichrand",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    2.771,
+    0.23,
+    1.829
+   ],
+   "triangles": 1999,
+   "bytes": 357504,
+   "lods": {
+    "near": "teichrand.glb",
+    "mittel": "teichrand-mittel.glb",
+    "fern": "teichrand-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 1999,
+     "bytes": 357504,
+     "size_m": [
+      2.771,
+      0.23,
+      1.829
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 1250,
+     "bytes": 118840,
+     "size_m": [
+      2.757,
+      0.233,
+      1.784
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 500,
+     "bytes": 46120,
+     "size_m": [
+      2.735,
+      0.235,
+      1.738
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.5,
+   "form": 5.0,
+   "surface": 4.0,
+   "clean": 7.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (geschlossener Steinwulst + Lippe + Moossaum, 1024)",
+   "attempts": "gamekit-blender teichrand-f10 (Blockring) Vergleich; Team-Vorgabe durchgehender Wulst -> eigene Fassung",
+   "weak": "glatter Wulst ohne Steinsegmentierung/Moos, wirkt wie Donut"
+  },
+  {
+   "id": "F11",
+   "group": "Laterne/Zaun/Totholz",
+   "name": "laterne",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    0.425,
+    2.72,
+    0.455
+   ],
+   "triangles": 2976,
+   "bytes": 1175384,
+   "lods": {
+    "near": "laterne.glb",
+    "mittel": "laterne-mittel.glb",
+    "fern": "laterne-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 2976,
+     "bytes": 1175384,
+     "size_m": [
+      0.425,
+      2.72,
+      0.455
+     ],
+     "materials": 3,
+     "textures": 6,
+     "occlusion": false,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 2976,
+     "bytes": 382936,
+     "size_m": [
+      0.425,
+      2.72,
+      0.455
+     ],
+     "materials": 3,
+     "textures": 6,
+     "occlusion": false,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 899,
+     "bytes": 119588,
+     "size_m": [
+      0.406,
+      2.72,
+      0.421
+     ],
+     "materials": 3,
+     "textures": 6,
+     "occlusion": false,
+     "emissive": false
+    }
+   },
+   "note": 8.5,
+   "form": 8.5,
+   "surface": 8.0,
+   "clean": 8.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (Holzpfahl, Eisenarm, Emissive-Glas, 1024)",
+   "attempts": "Schmiede m3-laterne 40000 gebaut, eigenes Modell 8.0/8.5 behalten",
+   "weak": "Laterne fast vor Pfosten, Arm/Schelle schwer lesbar, Holz glatt"
+  },
+  {
+   "id": "F11",
+   "group": "Laterne/Zaun/Totholz",
+   "name": "zaun",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    2.021,
+    1.202,
+    0.08
+   ],
+   "triangles": 1752,
+   "bytes": 458612,
+   "lods": {
+    "near": "zaun.glb",
+    "mittel": "zaun-mittel.glb",
+    "fern": "zaun-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 1752,
+     "bytes": 458612,
+     "size_m": [
+      2.021,
+      1.202,
+      0.08
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": false,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 1752,
+     "bytes": 183872,
+     "size_m": [
+      2.021,
+      1.202,
+      0.08
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": false,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 800,
+     "bytes": 98596,
+     "size_m": [
+      2.004,
+      1.2,
+      0.08
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": false,
+     "emissive": false
+    }
+   },
+   "note": 8.0,
+   "form": 8.5,
+   "surface": 7.5,
+   "clean": 8.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (2 Pfosten, 3 Latten, Bruch, Moos, 1024)",
+   "attempts": "Schmiede m4-zaun 40000 gebaut, eigenes Modell behalten",
+   "weak": "Holz flaechig orangerot ohne Maserung, Moos wie Plaettchen"
+  },
+  {
+   "id": "F11",
+   "group": "Laterne/Zaun/Totholz",
+   "name": "totholz",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.323,
+    0.471,
+    0.554
+   ],
+   "triangles": 1500,
+   "bytes": 773388,
+   "lods": {
+    "near": "totholz.glb",
+    "mittel": "totholz-mittel.glb",
+    "fern": "totholz-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 1500,
+     "bytes": 773388,
+     "size_m": [
+      1.323,
+      0.471,
+      0.554
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 750,
+     "bytes": 187892,
+     "size_m": [
+      1.333,
+      0.476,
+      0.566
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 399,
+     "bytes": 76908,
+     "size_m": [
+      1.328,
+      0.482,
+      0.558
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 7.5,
+   "form": 7.5,
+   "surface": 7.0,
+   "clean": 8.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (5 Aeste/Staemme, Rinde, 1024)",
+   "attempts": "Schmiede m5-totholz 30000 laeuft/gebaut, nicht uebernommen",
+   "weak": "Aeste wie Stacheln, fleckige Textur"
+  },
+  {
+   "id": "R",
+   "group": "Ruinen",
+   "name": "ruinen-saeule-geborsten",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.578,
+    3.204,
+    1.591
+   ],
+   "triangles": 9400,
+   "bytes": 2133328,
+   "lods": {
+    "near": "ruinen-saeule-geborsten.glb",
+    "mittel": "ruinen-saeule-geborsten-mittel.glb",
+    "fern": "ruinen-saeule-geborsten-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 9400,
+     "bytes": 2133328,
+     "size_m": [
+      1.578,
+      3.204,
+      1.591
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 5600,
+     "bytes": 905988,
+     "size_m": [
+      1.561,
+      3.18,
+      1.586
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 1800,
+     "bytes": 301020,
+     "size_m": [
+      1.513,
+      3.137,
+      1.604
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 7.5,
+   "form": 7.5,
+   "surface": 7.0,
+   "clean": 7.5,
+   "status": "Render-Look",
+   "way": "Schmiede m3-saeule 40000 + Blender-Nachbearbeitung (adapt_forge_bake: 9400/5750/1800, 2048/1024/512, Normalen/AO/Rauheit gebacken)",
+   "attempts": "Duell: Schmiede gewinnt gegen eigene Blender-Saeule (Bruchflaeche defekt); Nachbearbeitung",
+   "weak": "neue Schmiede-Fassung mit PBR (R4 6.0 war alte defekte Blender-Fassung); Sockel glatt"
+  },
+  {
+   "id": "R",
+   "group": "Ruinen",
+   "name": "ruinen-obelisk",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.041,
+    3,
+    1.021
+   ],
+   "triangles": 5379,
+   "bytes": 860288,
+   "lods": {
+    "near": "ruinen-obelisk.glb",
+    "mittel": "ruinen-obelisk-mittel.glb",
+    "fern": "ruinen-obelisk-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 5379,
+     "bytes": 860288,
+     "size_m": [
+      1.041,
+      3,
+      1.021
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 3300,
+     "bytes": 290252,
+     "size_m": [
+      1.033,
+      3.0,
+      1.011
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 999,
+     "bytes": 201516,
+     "size_m": [
+      1.007,
+      3.0,
+      1.014
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 7.5,
+   "form": 8.0,
+   "surface": 6.5,
+   "clean": 7.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (Runen, Sockel, _bump-Fix, 1024)",
+   "attempts": "Schmiede m4-obelisk 40000 verworfen (schief); eigene Fassung R5 7.5",
+   "weak": "Runen wie grobe Kratzer, Sockelkanten schlicht"
+  },
+  {
+   "id": "R",
+   "group": "Ruinen",
+   "name": "ruinen-statue",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.256,
+    2.514,
+    1.25
+   ],
+   "triangles": 9000,
+   "bytes": 2357088,
+   "lods": {
+    "near": "ruinen-statue.glb",
+    "mittel": "ruinen-statue-mittel.glb",
+    "fern": "ruinen-statue-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 9000,
+     "bytes": 2357088,
+     "size_m": [
+      1.256,
+      2.514,
+      1.25
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 5500,
+     "bytes": 1016708,
+     "size_m": [
+      1.232,
+      2.488,
+      1.238
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 2000,
+     "bytes": 349348,
+     "size_m": [
+      1.194,
+      2.499,
+      1.23
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 6.0,
+   "form": 7.5,
+   "surface": 5.5,
+   "clean": 5.5,
+   "status": "Render-Look",
+   "way": "Schmiede m3-statue 40000 + Blender-Nachbearbeitung (9000/5500/2000, 2048/1024/512, PBR gebacken)",
+   "attempts": "Duell: Schmiede gewinnt (reichere Falten/Silhouette); Blender-Version verworfen",
+   "weak": "zu dunkel/verrauscht, Falten weich, Gestein/Moos nicht trennbar"
+  },
+  {
+   "id": "R",
+   "group": "Ruinen",
+   "name": "ruinen-torbogen",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    2.552,
+    2.606,
+    1.643
+   ],
+   "triangles": 7200,
+   "bytes": 2105692,
+   "lods": {
+    "near": "ruinen-torbogen.glb",
+    "mittel": "ruinen-torbogen-mittel.glb",
+    "fern": "ruinen-torbogen-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 7200,
+     "bytes": 2105692,
+     "size_m": [
+      2.552,
+      2.606,
+      1.643
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 4350,
+     "bytes": 919556,
+     "size_m": [
+      2.506,
+      2.606,
+      1.643
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 1499,
+     "bytes": 333356,
+     "size_m": [
+      2.414,
+      2.57,
+      1.674
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.5,
+   "form": 6.5,
+   "surface": 4.5,
+   "clean": 5.5,
+   "status": "Render-Look",
+   "way": "Schmiede m3-torbogen 40000 + Blender-Nachbearbeitung (7200/4350/1500, 2048/1024/512)",
+   "attempts": "Duell: Schmiede gewinnt gegen eigene Blender-Bogen (Blaustich/Bloecke)",
+   "weak": "kantig/slab-artig, kaum Fugen, in Aufsicht fast schwarz"
+  },
+  {
+   "id": "R",
+   "group": "Ruinen",
+   "name": "ruinen-brunnen",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.677,
+    1.313,
+    1.736
+   ],
+   "triangles": 5200,
+   "bytes": 882144,
+   "lods": {
+    "near": "ruinen-brunnen.glb",
+    "mittel": "ruinen-brunnen-mittel.glb",
+    "fern": "ruinen-brunnen-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 5200,
+     "bytes": 882144,
+     "size_m": [
+      1.677,
+      1.313,
+      1.736
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 3200,
+     "bytes": 412924,
+     "size_m": [
+      1.676,
+      1.313,
+      1.739
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 1200,
+     "bytes": 310864,
+     "size_m": [
+      1.675,
+      1.318,
+      1.725
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 7.0,
+   "form": 8.0,
+   "surface": 6.5,
+   "clean": 6.5,
+   "status": "Render-Look",
+   "way": "Schmiede m4-brunnen 40000 + Blender-Nachbearbeitung (5200/3200/1200, 1024/512/512)",
+   "attempts": "Duell: Schmiede gewinnt (Kranz, Balken, Moos)",
+   "weak": "Wasser schwarzes Loch, Randsteine glatt/gemalt"
+  },
+  {
+   "id": "R",
+   "group": "Ruinen",
+   "name": "ruinen-treppe",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.385,
+    1.375,
+    1.739
+   ],
+   "triangles": 4600,
+   "bytes": 787124,
+   "lods": {
+    "near": "ruinen-treppe.glb",
+    "mittel": "ruinen-treppe-mittel.glb",
+    "fern": "ruinen-treppe-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 4600,
+     "bytes": 787124,
+     "size_m": [
+      1.385,
+      1.375,
+      1.739
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 2800,
+     "bytes": 355316,
+     "size_m": [
+      1.418,
+      1.361,
+      1.764
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 1000,
+     "bytes": 277404,
+     "size_m": [
+      1.389,
+      1.336,
+      1.743
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 5.0,
+   "form": 5.0,
+   "surface": 4.5,
+   "clean": 5.5,
+   "status": "Render-Look",
+   "way": "Schmiede m4-treppe 40000 + Blender-Nachbearbeitung (4600/2800/1000, 1024/512/512)",
+   "attempts": "Duell: Schmiede gewinnt gegen eigene Blender-Treppe (Wangen, Stufen)",
+   "weak": "Stufen aus 50-Grad-Kamera kaum lesbar, wirkt wie orange Platte"
+  },
+  {
+   "id": "R",
+   "group": "Ruinen",
+   "name": "ruinen-bogen-gestuerzt",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.869,
+    1.185,
+    1.03
+   ],
+   "triangles": 3189,
+   "bytes": 746564,
+   "lods": {
+    "near": "ruinen-bogen-gestuerzt.glb",
+    "mittel": "ruinen-bogen-gestuerzt-mittel.glb",
+    "fern": "ruinen-bogen-gestuerzt-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 3189,
+     "bytes": 746564,
+     "size_m": [
+      1.869,
+      1.185,
+      1.03
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 1989,
+     "bytes": 260952,
+     "size_m": [
+      1.871,
+      1.186,
+      1.03
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 787,
+     "bytes": 206616,
+     "size_m": [
+      1.853,
+      1.176,
+      1.025
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 6.0,
+   "form": 7.5,
+   "surface": 4.5,
+   "clean": 6.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (Worker build_ruinen_brunnen.py, 1024)",
+   "attempts": "kein Schmiede-Duell",
+   "weak": "Zweitonflaeche pastellblau/lachsorange ohne Steintextur"
+  },
+  {
+   "id": "G",
+   "group": "Geroell",
+   "name": "geroell-steine",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.2,
+    0.751,
+    0.801
+   ],
+   "triangles": 3198,
+   "bytes": 768560,
+   "lods": {
+    "near": "geroell-steine.glb",
+    "mittel": "geroell-steine-mittel.glb",
+    "fern": "geroell-steine-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 3198,
+     "bytes": 768560,
+     "size_m": [
+      1.2,
+      0.751,
+      0.801
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 1950,
+     "bytes": 250524,
+     "size_m": [
+      1.19,
+      0.751,
+      0.798
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 700,
+     "bytes": 197384,
+     "size_m": [
+      1.179,
+      0.765,
+      0.783
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 8.5,
+   "form": 8.5,
+   "surface": 8.0,
+   "clean": 8.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (Worker build_geroell.py, 1024/512)",
+   "attempts": "kein Schmiede-Duell",
+   "weak": "Steine glatt/rundlich, wenig Risse, Moos nur zwei Punkte"
+  },
+  {
+   "id": "G",
+   "group": "Geroell",
+   "name": "geroell-platte",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.2,
+    0.32,
+    0.898
+   ],
+   "triangles": 1400,
+   "bytes": 248408,
+   "lods": {
+    "near": "geroell-platte.glb",
+    "mittel": "geroell-platte-mittel.glb",
+    "fern": "geroell-platte-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 1400,
+     "bytes": 248408,
+     "size_m": [
+      1.2,
+      0.32,
+      0.898
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 700,
+     "bytes": 178344,
+     "size_m": [
+      1.214,
+      0.324,
+      0.906
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 299,
+     "bytes": 64860,
+     "size_m": [
+      1.191,
+      0.318,
+      0.903
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 8.0,
+   "form": 8.0,
+   "surface": 7.5,
+   "clean": 8.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (Worker)",
+   "attempts": "kein Schmiede-Duell",
+   "weak": "Seitenflaechen glatt/blockig, unten flaechig orange"
+  },
+  {
+   "id": "G",
+   "group": "Geroell",
+   "name": "moor-wurzel",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    0.8,
+    0.401,
+    0.541
+   ],
+   "triangles": 1699,
+   "bytes": 310240,
+   "lods": {
+    "near": "moor-wurzel.glb",
+    "mittel": "moor-wurzel-mittel.glb",
+    "fern": "moor-wurzel-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 1699,
+     "bytes": 310240,
+     "size_m": [
+      0.8,
+      0.401,
+      0.541
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 849,
+     "bytes": 230456,
+     "size_m": [
+      0.803,
+      0.407,
+      0.567
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 400,
+     "bytes": 88844,
+     "size_m": [
+      0.796,
+      0.411,
+      0.542
+     ],
+     "materials": 1,
+     "textures": 3,
+     "occlusion": true,
+     "emissive": false
+    }
+   },
+   "note": 8.0,
+   "form": 8.5,
+   "surface": 7.5,
+   "clean": 8.5,
+   "status": "Render-Look",
+   "way": "Blender prozedural (Worker, 512)",
+   "attempts": "kein Schmiede-Duell",
+   "weak": "dunkelbraun geht auf warmem Boden fast unter"
+  },
+  {
+   "id": "K446",
+   "group": "Friedhof-Requisiten K446",
+   "name": "offenes-grab-k446",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.721,
+    1.55,
+    2.179
+   ],
+   "triangles": 4196,
+   "bytes": 384124,
+   "lods": {
+    "near": "offenes-grab-k446.glb",
+    "fern": "offenes-grab-k446-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 4196,
+     "bytes": 384124,
+     "size_m": [
+      1.721,
+      1.55,
+      2.179
+     ],
+     "materials": 1,
+     "textures": 1,
+     "occlusion": false,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 1500,
+     "bytes": 148776,
+     "size_m": [
+      1.742,
+      1.52,
+      2.194
+     ],
+     "materials": 1,
+     "textures": 1,
+     "occlusion": false,
+     "emissive": false
+    }
+   }
+  },
+  {
+   "id": "K446",
+   "group": "Friedhof-Requisiten K446",
+   "name": "baum-seil",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    5.045,
+    5.2,
+    4.507
+   ],
+   "triangles": 4390,
+   "bytes": 360184,
+   "lods": {
+    "near": "baum-seil.glb",
+    "fern": "baum-seil-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 4390,
+     "bytes": 360184,
+     "size_m": [
+      5.045,
+      5.2,
+      4.507
+     ],
+     "materials": 1,
+     "textures": 1,
+     "occlusion": false,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 1600,
+     "bytes": 142112,
+     "size_m": [
+      4.973,
+      5.24,
+      4.374
+     ],
+     "materials": 1,
+     "textures": 1,
+     "occlusion": false,
+     "emissive": false
+    }
+   }
+  },
+  {
+   "id": "K446",
+   "group": "Friedhof-Requisiten K446",
+   "name": "leichenkarren",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    2.583,
+    1.55,
+    2.738
+   ],
+   "triangles": 4742,
+   "bytes": 449228,
+   "lods": {
+    "near": "leichenkarren.glb",
+    "fern": "leichenkarren-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 4742,
+     "bytes": 449228,
+     "size_m": [
+      2.583,
+      1.55,
+      2.738
+     ],
+     "materials": 1,
+     "textures": 1,
+     "occlusion": false,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 2232,
+     "bytes": 217348,
+     "size_m": [
+      2.559,
+      1.528,
+      2.674
+     ],
+     "materials": 1,
+     "textures": 1,
+     "occlusion": false,
+     "emissive": false
+    }
+   }
+  },
+  {
+   "id": "K446",
+   "group": "Friedhof-Requisiten K446",
+   "name": "laternenpfahl-schief",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.538,
+    2.85,
+    0.867
+   ],
+   "triangles": 3798,
+   "bytes": 253760,
+   "lods": {
+    "near": "laternenpfahl-schief.glb",
+    "fern": "laternenpfahl-schief-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 3798,
+     "bytes": 253760,
+     "size_m": [
+      1.538,
+      2.85,
+      0.867
+     ],
+     "materials": 1,
+     "textures": 1,
+     "occlusion": false,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 1300,
+     "bytes": 103308,
+     "size_m": [
+      1.543,
+      2.846,
+      0.866
+     ],
+     "materials": 1,
+     "textures": 1,
+     "occlusion": false,
+     "emissive": false
+    }
+   }
+  },
+  {
+   "id": "K446",
+   "group": "Friedhof-Requisiten K446",
+   "name": "trauerbank",
+   "front": "+Z",
+   "lod": {},
+   "size_m": [
+    1.097,
+    1.035,
+    1.352
+   ],
+   "triangles": 8500,
+   "bytes": 543616,
+   "lods": {
+    "near": "k446-trauerbank2.glb",
+    "mittel": "k446-trauerbank2-mittel.glb",
+    "fern": "k446-trauerbank2-fern.glb"
+   },
+   "lod_stats": {
+    "near": {
+     "tris": 8500,
+     "bytes": 543616,
+     "size_m": [
+      1.097,
+      1.035,
+      1.352
+     ],
+     "materials": 1,
+     "textures": 2,
+     "occlusion": false,
+     "emissive": false
+    },
+    "mittel": {
+     "tris": 2600,
+     "bytes": 188340,
+     "size_m": [
+      1.097,
+      1.037,
+      1.359
+     ],
+     "materials": 1,
+     "textures": 2,
+     "occlusion": false,
+     "emissive": false
+    },
+    "fern": {
+     "tris": 760,
+     "bytes": 77052,
+     "size_m": [
+      1.076,
+      1.03,
+      1.353
+     ],
+     "materials": 1,
+     "textures": 2,
+     "occlusion": false,
+     "emissive": false
+    }
+   }
+  }
+ ]
+}

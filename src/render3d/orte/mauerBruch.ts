@@ -41,8 +41,12 @@ export interface BruchWallCapstone {
   y: number;
   /** Oberkante ueber dem Boden. */
   top: number;
-  /** Gleichmaessige Skalierung des Deckstein-Modells. */
+  /** Gleichmaessige Skalierung des Deckstein-Modells (Alt-Tests/Stein). */
   scale: number;
+  /** K308: flache Deckstein-Platte (Breite entlang Wand, Hoehe, Tiefe) in m. */
+  w: number;
+  h: number;
+  d: number;
   /** Drehung relativ zur Wandachse. */
   yaw: number;
   tiltX: number;
@@ -272,11 +276,19 @@ export function bruchWallLayout(
         }
         if (best) {
           const y = best.top - 0.04 - h(3) * 0.04;
+          // K308: verwitterte Deckstein-Platte statt runder Wattekugel:
+          // 0,30-0,62 m breit, 0,12-0,19 m hoch, 0,40-0,56 m tief.
+          const hCap = capHeight * (0.50 + h(3) * 0.28);
+          const wCap = 0.36 + h(4) * 0.24 + (scale - 0.85) * 0.08;
+          const dCap = 0.42 + h(7) * 0.16;
           capstones.push({
             center,
             y,
-            top: y + capHeight * scale,
+            top: y + hCap,
             scale,
+            w: wCap,
+            h: hCap,
+            d: dCap,
             yaw: (h(4) - 0.5) * 1.1,
             tiltX: (h(5) - 0.5) * 0.22,
             tiltZ: (h(6) - 0.5) * 0.26,
@@ -327,11 +339,15 @@ export function bruchWallLayout(
         const hc = (j: number): number => hash01(endIdx * 577 + k * 43 + j, sideSeed, 1877 + j * 11);
         const scale = 1.5 + hc(1) * 0.35;
         const y = pierTop - 0.04 - hc(2) * 0.03;
+        const hCap = capHeight * (0.62 + hc(3) * 0.18);
         capstones.push({
           center: pierCenter + (k === 0 ? -0.22 : 0.22) + (hc(3) - 0.5) * 0.05,
           y,
-          top: y + capHeight * scale,
+          top: y + hCap,
           scale,
+          w: 0.46 + hc(4) * 0.20,
+          h: hCap,
+          d: 0.46 + hc(7) * 0.10,
           yaw: (hc(4) - 0.5) * 0.9,
           tiltX: (hc(5) - 0.5) * 0.12,
           tiltZ: (hc(6) - 0.5) * 0.16,

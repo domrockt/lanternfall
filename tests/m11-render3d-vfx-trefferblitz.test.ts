@@ -218,12 +218,13 @@ describe("K2 (c) — harter Rueckfall: Frame 3 bitgleich zum alten Stand", () =>
     for (let i = 0; i < 5; i++) fx.update(1 / 60);
     const hit = activeHit(fx)!;
     expect(hit.flashFrames).toBe(0);
-    ring.pushDeath(12, 3, 64, 96, false);
+    // K411: DEATH belegt keinen Quad-Slot mehr -> CHEST als Nicht-HIT-Quad.
+    ring.pushChest(12, 64, 96);
     fx.update(1 / 60);
-    const death = fx.quads.find((s) => s.active && s.kind === SIM_EVENT.DEATH)!;
-    expect(death).toBeTruthy();
-    expect(death.flashFrames).toBe(0);
-    // Der DEATH-Slot ist der zweite gerenderte -> Flash-Eintrag exakt 0.
+    const chest = fx.quads.find((s) => s.active && s.kind === SIM_EVENT.CHEST)!;
+    expect(chest).toBeTruthy();
+    expect(chest.flashFrames).toBe(0);
+    // Der CHEST-Slot ist der zweite gerenderte -> Flash-Eintrag exakt 0.
     expect(Object.is(fx.quadFlashArray[1], 0)).toBe(true);
   });
 });
@@ -257,8 +258,8 @@ describe("K2 (e) — Budget: Kapazitaet + Draw-Calls unveraendert", () => {
     const { fx } = makeLayer();
     expect(FX_QUAD_CAPACITY).toBe(128);
     expect(fx.quads.length).toBe(FX_QUAD_CAPACITY);
-    // Gruppe: Quad + Ring + Boden-Decal + Boden-Licht = 4 Meshes (unveraendert).
-    expect(fx.group.children.length).toBe(4);
+    // Gruppe: Quad + Ring + Todes-Funken (K411) + Boden-Decal + Boden-Licht = 5.
+    expect(fx.group.children.length).toBe(5);
     // Der Blitz ist ein Instanz-Attribut am BESTEHENDEN Quad-Mesh.
     const geo = (fx.group.children[0] as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
     expect(geo.getAttribute("iFlash").itemSize).toBe(1);

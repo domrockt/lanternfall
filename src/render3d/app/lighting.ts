@@ -7,11 +7,17 @@ import { WORLD_SEED } from "../terrain";
 import { heightNearest } from "../worldfield";
 import { applyUltraLighting } from "../quality/ultraLighting";
 import { ultraFeatureOn } from "../quality/ultraConfig";
+import { createHeroLight } from "../heroLight";
+import { LichtVorrat, VORRAT_PC, VORRAT_TABLET } from "../licht/vorrat";
+import { waffenLichtUniforms } from "../effekte/waffenLicht";
 
 export function createLighting(ctx: AppContext) {
   const { scene, profile, sim } = ctx;
   const tabletQuality = profile.tablet;
-  const lights = new LightsRig(scene, tabletQuality);
+  // K335: genau n feste PointLights fuer die ganze Szene (Tablet 6, PC 10).
+  const vorrat = new LichtVorrat(scene, tabletQuality ? VORRAT_TABLET : VORRAT_PC);
+  ctx.lichtVorrat = vorrat;
+  const lights = new LightsRig(scene, tabletQuality, vorrat);
   ctx.lights = lights;
   const ultraShadows = profile.ultra
     ? applyUltraLighting(ctx, lights, ultraFeatureOn(ctx.q, "shadows"))
@@ -26,11 +32,6 @@ export function createLighting(ctx: AppContext) {
     msc.updateProjectionMatrix();
     lights.moon.shadow.mapSize.set(2048, 2048);
   }
-  const heroLamp = new THREE.PointLight(0xffb066, tabletQuality ? 2.4 : 4.2, tabletQuality ? 3.0 : 3.4, 2);
-  heroLamp.layers.set(1);
-  // K178: auf dem Tablet bleibt heroLamp fuer die Heldin an (Layer 1 = nur
-  // Held, keine Gegner); die Laterne war fuer die 50-Grad-Draufsicht zu schwach.
-  scene.add(heroLamp);
   const heroGlowTex = (() => {
     const S = 64;
     const d = new Uint8Array(S * S * 4);
@@ -45,6 +46,7 @@ export function createLighting(ctx: AppContext) {
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
     return t;
   })();
+  const heroLight = createHeroLight(scene);
   const heroGlow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: heroGlowTex, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.42, depthWrite: false, fog: false,
   }));
@@ -55,30 +57,60 @@ export function createLighting(ctx: AppContext) {
 
   function update(_dt: number): void {
     const tSec = (ctx.frame?.tSec ?? ctx.source.animTime());
-    lights.update(sim.playerX, sim.playerZ, tSec);
-    heroLamp.position.set(sim.playerX - 0.35, heightNearest(sim.playerX, sim.playerZ) + 1.35, sim.playerZ + 0.25);
-    heroGlow.position.set(sim.playerX - 0.42, heightNearest(sim.playerX, sim.playerZ) + 1.12, sim.playerZ + 0.28);
+    const k531 = ctx.k531 as { lanternFactor?: (t: number) => number; lanternDeathOffset?: () => { fallM: number; fade: number } } | undefined;
+    const dOff = k531?.lanternDeathOffset?.() ?? { fallM: 0, fade: 1 };
+    const lanternK = (ctx.figures?.figureHero3d?.lanternLightK ?? 1)
+      * (k531?.lanternFactor?.(tSec) ?? 1) * dOff.fade * (ctx.bindSource?.orteLichtFaktor ?? 1);
+    const boost = ctx.effects?.spielerFeedback?.lanternK ?? 1;
+    waffenLichtUniforms.uSpielerLaterneK.value = boost;
+    lights.update(sim.playerX, sim.playerZ, tSec, lanternK * boost);
+    const heroGy = heightNearest(sim.playerX, sim.playerZ);
+    heroGlow.position.set(sim.playerX - 0.42, heroGy + 1.12, sim.playerZ + 0.28);
     const v3FiguresEnabled = ctx.figures?.v3FiguresEnabled ?? (ctx.q.get("figures") !== "legacy");
     if (v3FiguresEnabled) {
       lights.lanternGlow.visible = false;
       lights.lanternBody.visible = false;
       heroGlow.visible = false;
-      heroLamp.visible = true;
-      heroLamp.intensity = tabletQuality ? 2.4 : 1.0;
-      lights.lantern.intensity = LIGHT_RIG.lantern.intensity;
+      lights.lantern.intensity = LIGHT_RIG.lantern.intensity * lanternK * boost;
       lights.lantern.position.set(
         sim.playerX - 0.55,
-        heightNearest(sim.playerX, sim.playerZ) + 1.6,
+        heroGy + 1.6 - dOff.fallM,
         sim.playerZ + 0.18,
       );
     } else {
       heroGlow.visible = true;
-      heroLamp.intensity = 3.2;
     }
+    // K335: heroLamp + glowLight + fillLight sind EIN Held-Licht am Vorrat.
+    vorrat.melde({
+      id: "held",
+      pos: { x: sim.playerX - 0.35, y: heroGy + 1.35, z: sim.playerZ + 0.25 },
+      farbe: 0xffb870,
+      staerke: (v3FiguresEnabled ? (tabletQuality ? 3.1 : 2.85) : 3.2) * lanternK,
+      reichweite: tabletQuality ? 3.2 : 3.6,
+      vorrang: 50, // Held-Licht bleibt immer im Vorrat (Vorrang vor fernen Laternen)
+    });
+    heroLight.update(ctx, heroGy);
     lights.setBiome(biomeWeights(sim.playerX, sim.playerZ, WORLD_SEED, biomeScratch));
   }
 
-  const handle = { lights, heroLamp, heroGlow, update, ultraShadows };
+  function endeBild(dt: number, camera: THREE.Camera): void {
+    // Position der Laterne wurde ggf. in figures.ts auf die Hand gesetzt.
+    const tSec = (ctx.frame?.tSec ?? ctx.source.animTime());
+    const heroGy = heightNearest(sim.playerX, sim.playerZ);
+    lights.syncLanternShadow(tSec, heroGy, dt, tabletQuality);
+    vorrat.melde({
+      id: "laterne",
+      pos: lights.lantern.position,
+      farbe: LIGHT_RIG.lantern.color,
+      staerke: lights.lantern.intensity,
+      reichweite: lights.lantern.distance,
+      vorrang: 1e6,
+      decay: LIGHT_RIG.lantern.decay,
+    });
+    vorrat.update(dt, camera);
+  }
+
+  const handle = { lights, vorrat, heroGlow, update, endeBild, ultraShadows };
   ctx.lighting = handle;
   return handle;
 }

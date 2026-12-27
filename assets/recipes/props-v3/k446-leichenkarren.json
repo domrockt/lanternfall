@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "k446-leichenkarren",
+ "image": "[lokal]/.forge/done/20261226-183307-k446-karren-konzept-2ca1/k446-karren-konzept_v2.png",
+ "description": "Old medieval wooden corpse cart with two large spoked wheels, one wheel broken and collapsed with a missing rim segment and broken spokes, weathered dark plank box body with wooden shafts, a torn dirty grey-green canvas tarp covering several human body outlines underneath with pale bare feet protruding below the tarp edge, dark desaturated brown wood and grey cloth, chunky readable silhouette from above, photorealistic dark fantasy film prop, solid closed mesh, no horse, no living person, no bright colors, no blood, no text, no ground plane, no shadow plane",
+ "finish": 4800,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 1024,
+  "height_m": 1.55
+ }
+}

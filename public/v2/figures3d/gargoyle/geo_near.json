@@ -1,8 +1,8 @@
 {
  "id": "gargoyle",
- "tris": 9000,
- "verts": 10869,
- "frames": 54,
+ "tris": 9936,
+ "verts": 14309,
+ "frames": 78,
  "clips": {
   "walk": [
    0,
@@ -19,6 +19,10 @@
   "death": [
    42,
    12
+  ],
+  "idle": [
+   54,
+   24
   ]
  },
  "bin": "geo_near.bin",

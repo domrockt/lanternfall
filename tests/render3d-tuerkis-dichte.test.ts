@@ -25,6 +25,7 @@ import { existsSync, readFileSync } from "node:fs";
 // @ts-ignore
 import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import * as THREE from "three";
 import { CELL_WATER, CHUNK_SIZE } from "../src/worldgen/terrain";
 import { FIELD } from "../src/render3d/worldfield";
 
@@ -227,5 +228,112 @@ describe("tuerkis-dichte: gepinnter Render-Band-Check (türkis 3–12 %, Probe-B
     expect(worst).toBeLessThan(NEAR_WHITE_WORST_MAX_PCT);
     expect(data.rendererString).toMatch(/Mesa Intel\(R\) Graphics \(RPL-S\)/); // Renderer-Pflicht
     expect(data.gateResults.every((g) => g.pass)).toBe(true);
+  });
+});
+
+describe("tuerkis-akzente (K524 uebernommen): Ebene, Nacht-Tor, Puls", () => {
+  it("Irrlichter-Ebene ist additiv, ohne Tiefen-Schreiben, eigener WISP-Shader", async () => {
+    const { DetailLayer, WISP_VERT, WISP_FRAG } = await import("../src/render3d/details");
+    const layer = new DetailLayer();
+    const meshes = layer.group.children as unknown as THREE.Mesh[];
+    const additive = meshes.filter(
+      (m) => (m.material as THREE.ShaderMaterial).blending === THREE.AdditiveBlending,
+    );
+    // Glühwürmchen + Irrlichter = zwei additive Ebenen
+    expect(additive.length).toBe(2);
+    const wispMesh = additive.find(
+      (m) => (m.material as THREE.ShaderMaterial).vertexShader === WISP_VERT,
+    );
+    expect(wispMesh).toBeDefined();
+    const mat = (wispMesh as THREE.Mesh).material as THREE.ShaderMaterial;
+    expect(mat.depthWrite).toBe(false);
+    expect(mat.fragmentShader).toBe(WISP_FRAG);
+  });
+
+  it("Nacht-Tor gepinnt: vNight = 1 − smoothstep(DAWN_START, ROUND, t) — Nacht 1, Dawn 0", async () => {
+    const { WISP_VERT, wispNightK } = await import("../src/render3d/details");
+    expect(WISP_VERT).toContain("smoothstep(1740.0, 1800.0");
+    expect(wispNightK(0)).toBe(1);
+    expect(wispNightK(1740)).toBe(1); // Rampe startet bei DAWN_START_SECONDS
+    expect(wispNightK(1800)).toBe(0); // Rundenende = Dawn: aus
+    // monoton fallend über die Rampe
+    expect(wispNightK(1770)).toBeLessThan(1);
+    expect(wispNightK(1770)).toBeGreaterThan(0);
+    expect(wispNightK(1780)).toBeLessThan(wispNightK(1770));
+  });
+
+  it("Puls/Drift deterministisch und ruhig: WISP_FLOOR > 0, Drift ≤ ~0.7 m horizontal", async () => {
+    const { WISP_FLOOR, wispGlow, wispDrift } = await import("../src/render3d/details");
+    expect(WISP_FLOOR).toBeGreaterThan(0); // atmet, verschwindet aber nie durch den Puls
+    for (let i = 0; i < 200; i++) {
+      const t = i * 0.37;
+      const ph = i * 0.61;
+      expect(wispGlow(t, ph)).toBeGreaterThanOrEqual(WISP_FLOOR - 1e-9);
+      expect(wispGlow(t, ph)).toBeLessThanOrEqual(1 + 1e-9);
+      const [dx, dy, dz] = wispDrift(t, ph);
+      expect(Math.abs(dx)).toBeLessThanOrEqual(0.71);
+      expect(Math.abs(dy)).toBeLessThanOrEqual(0.16);
+      expect(Math.abs(dz)).toBeLessThanOrEqual(0.71);
+    }
+    // deterministisch: gleiche Eingabe ⇒ gleiche Ausgabe
+    expect(wispGlow(12.3, 4.56)).toBe(wispGlow(12.3, 4.56));
+    expect(wispDrift(12.3, 4.56)).toEqual(wispDrift(12.3, 4.56));
+  });
+});
+
+describe("tuerkis K3: Toon-Abstufung + WISP_FRAG (K524 uebernommen)", () => {
+it("wispToonK liefert genau 3 harte Stufen {0, 0.5, 1} (kein weiches Streulicht)", async () => {
+    const { wispToonK, WISP_TOON_STEPS } = await import("../src/render3d/details");
+    expect(WISP_TOON_STEPS).toBeGreaterThanOrEqual(2);
+    expect(WISP_TOON_STEPS).toBeLessThanOrEqual(3);
+    expect(wispToonK(0)).toBe(0);
+    expect(wispToonK(0.26)).toBe(0.5); // rundet auf die mittlere Stufe
+    expect(wispToonK(0.74)).toBe(0.5);
+    expect(wispToonK(0.76)).toBe(1);
+    expect(wispToonK(1)).toBe(1);
+    expect(wispToonK(-0.5)).toBe(0); // geclampt
+    expect(wispToonK(2)).toBe(1);
+  });
+
+  it("WISP_FRAG quantisiert k im Source gepinnt; Kern hell + Dither nur an Kante (tuerkis-dichte K3)", async () => {
+    const { WISP_FRAG } = await import("../src/render3d/details");
+    expect(WISP_FRAG).toContain("floor(k * 2.0 + 0.5) / 2.0"); // round() = erst ES 3.00 (reviewer)
+    // tuerkis-dichte K3 (#20817): Kern (step(WISP_CORE_ALPHA, c.a)) ist flächig
+    // hell — AN-Stufe + keine Puls-Dimnung; Dither (Hash-Stipple) NUR an der
+    // Übergangskante, Intensitäts-Produkt wirkt im sRGB-Raum (toLinear).
+    expect(WISP_FRAG).toContain("float core = step(0.75, c.a);");
+    expect(WISP_FRAG).toContain("float band = step(0.50, c.a) - core;");
+    expect(WISP_FRAG).toContain("float edge = max(core, max(1.0 - band, step(dith, c.a)));");
+    expect(WISP_FRAG).toContain("k = max(k, core);");
+    expect(WISP_FRAG).toContain("* sqrt(c.a) * edge * mix(vGlow, 1.0, core);");
+    expect(WISP_FRAG).toContain("toLinear(teal * vNight)");
+    // K3 (Vorgänger): Sprite-Alpha moduliert additiv (Halo), kein 0.5-Cutoff.
+    expect(WISP_FRAG).toContain("c.a < 0.02");
+  });
+});
+
+function hueDeg(rgb: [number, number, number]): number {
+  const [r, g, b] = rgb;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (d === 0) return 0;
+  if (mx === r) return (((g - b) / d) * 60 + 360) % 360;
+  if (mx === g) return ((b - r) / d) * 60 + 120;
+  return ((r - g) / d) * 60 + 240;
+}
+
+describe("tuerkis K1-Pin: Farbton-Familie Hue 165–200°", () => {
+  it("wispTint (AUS und AN) liegt in der gepinnten türkis-Familie", async () => {
+    const { wispTint, WISP_FLOOR } = await import("../src/render3d/details");
+    for (const g of [WISP_FLOOR, (WISP_FLOOR + 1) / 2, 1]) {
+      const [r, gC, b] = wispTint(g);
+      const mx = Math.max(r, gC, b);
+      const d = mx - Math.min(r, gC, b);
+      const sat = mx === 0 ? 0 : d / mx;
+      const val = mx * 255;
+      expect(hueDeg([r, gC, b])).toBeGreaterThanOrEqual(165);
+      expect(hueDeg([r, gC, b])).toBeLessThanOrEqual(200);
+      expect(sat).toBeGreaterThanOrEqual(0.25);
+      expect(val).toBeGreaterThanOrEqual(50);
+    }
   });
 });

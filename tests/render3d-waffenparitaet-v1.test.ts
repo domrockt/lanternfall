@@ -80,6 +80,9 @@ function placeEnemy(src: SimBindSource, dx: number, dy: number, hp = 100): BindE
   const p = probeOf(src);
   p.spawnAt("bogzombie", p.px + dx, p.py + dy);
   const e = p.entities[p.entities.length - 1];
+  // K341 klemmt echte Spawns auf den Haltabstand; dieser Test setzt Gegner
+  // absichtlich exakt auf Ring/Kreis -> Position nach dem Spawn exakt setzen.
+  e.x = p.px + dx; e.y = p.py + dy;
   e.hp = hp;
   return e;
 }
@@ -145,7 +148,7 @@ describe("K1 flail: Halbkreis-Sektor der v1 (nicht Halbebene)", () => {
     p.lookY = 0;
     expect(p.weapons[0].radius).toBe(WEAPONS.flail.levels[0].radius ?? 56);
     const edge = placeEnemy(src, 50, 0);
-    const beyond = placeEnemy(src, 70, 0);
+    const beyond = placeEnemy(src, 85, 0); // K341: Reichweite = Radius + echte Koerperbreite
     expect(p.fireDirectWeapon(p.weapons[0], "flail")).toBe(1);
     expect(edge.hp).toBeLessThan(100);
     expect(beyond.hp).toBe(100);
@@ -570,7 +573,7 @@ describe("K7: Direkt-Waffen tragen je Schuss einen inerten Sicht-Schuss", () => 
     // Blickrichtung +x (lookY 1 = Down im v1-Raster? -> Richtung aus lookX/Y).
     p.lookX = 1;
     p.lookY = 0;
-    const onPath = placeEnemy(src, 24, 0);
+    const onPath = placeEnemy(src, 40, 0); // K341: ausserhalb Radius 10 + Koerperbreite
     const w: BindWeaponView = {
       id: "frost", weaponId: "frost", damage: 12, cooldown: 2, count: 1,
       radius: 10, timer: 0, slow: 0.4, freeze: 0.6,

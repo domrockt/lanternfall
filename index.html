@@ -67,5 +67,41 @@
     })();
   </script>
   <script type="module" src="/src/render3d/main.ts"></script>
+  <script>
+    /* K553: Titelmaterial schon beim HTML-Parsen laden (nach dem Modul-Start,
+       damit der Code Vorrang hat). tabletPrefetch.ts uebernimmt die Bytes. */
+    (function () {
+      try {
+        var p = new URLSearchParams(location.search);
+        if (p.get("quality") !== "tablet" || p.get("prewarm") === "0" || p.get("start") === "1" || p.get("sim")) return;
+        (function () {
+        var urls = [
+          "/v2/figures3d/mira/model.tablet.glb",
+          "/v2/figures3d/mira/albedo.ktx2",
+          "/v2/figures3d/mira/normal.ktx2",
+          "/v2/figures3d/mira/roughness.ktx2",
+          "/v2/figures3d/manifest.json",
+          "/v2/figures3d/anim-meta.json",
+          "/v2/figures3d/tablet-maps.json",
+          "/v2/textures/ground/moor_color.ktx2",
+          "/v2/struktur/moor_nrh_leer.ktx2",
+          "/v2/orte/friedhof.maske.bin",
+          "/v2/orte/friedhof.titel.bin",
+          "/v2/orte/friedhof-atlas.ktx2"
+        ];
+        var vorrat = window.__lfTitelVorrat = {};
+        urls.forEach(function (u) {
+          vorrat[u] = fetch(u).then(function (res) {
+            return res.arrayBuffer().then(function (buf) {
+              var headers = [];
+              res.headers.forEach(function (v, k) { headers.push([k, v]); });
+              return { status: res.status, statusText: res.statusText, headers: headers, buf: buf };
+            });
+          }).catch(function () { return null; });
+        });
+        })();
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>

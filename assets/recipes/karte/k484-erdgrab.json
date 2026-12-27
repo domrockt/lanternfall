@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "k484-erdgrab",
+ "image": "[lokal]/.forge/done/20261227-001533-k484-erdgrab2-konzept-5e5d/k484-erdgrab2-konzept_v1.png",
+ "description": "freshly dug earth grave from dark fantasy: single solid closed heaped mound of dark wet brown soil and clods with a dark recessed rectangular pit on top, a worn wooden spade with iron blade stuck diagonally into the mound, no loose debris, no thin sticks, no ground plane",
+ "finish": 4200,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 1024,
+  "height_m": 1.1
+ }
+}

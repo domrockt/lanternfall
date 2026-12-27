@@ -1,0 +1,13 @@
+{
+ "kind": "prop",
+ "name": "k207-gargoyle",
+ "image": "[lokal]/.forge/done/20261225-125436-k207-gargoyle-konzept-3354/k207-gargoyle-konzept_v3.png",
+ "description": "ancient stone gargoyle with large spread bat wings, dark charcoal wing membranes, cracked weathered grey stone skin with green moss, horned demon head, heavy muscular arms with clawed hands, clawed stone feet, full body, plain light grey background, no props",
+ "finish": 40000,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": true,
+  "texture_size": 2048
+ }
+}

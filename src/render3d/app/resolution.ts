@@ -8,8 +8,18 @@ import { DamageNumberLayer } from "../damageNumbers";
 // K149: 1440x900 (0.5625 auf dem Redmi Pad Pro 2560x1600) hielt auf dem
 // Geraet bei 7:00/15:00 nicht (7/12 bzw. 4/12 Fenster >37 ms, 1%-Low 20);
 // daher zurueck auf die Untergrenze 1280x800 (0.5), 30 fps reichen (Vorgabe).
-export const TABLET_RES_MIN = 0.5;
-export const TABLET_RES_MAX = 0.5;
+// K522: dynres darf am Tablet sanft in 40-px-Stufen bis 1120x700 (0.4375)
+// regeln, nie darunter und hoechstens eine Stufe je 2 s.
+// K566: eine Stufe tiefer nur in Spitzen (5:00/8:00 ueber 3 % >40 ms):
+// 1120x700 (0.4375), hoechstens eine Stufe je 2 s und nur wenn das 2-s-
+// Fenster schon spaete Bilder (>40 ms) oder Mittel >34 ms hat. 1080x675 /
+// 1040x650 (K566-Zwischenstand) verletzten den K466-Waechter h>=700
+// ("TABLET ZU GROB") und machten Geraetebelege ungueltig.
+export const TABLET_RES_MIN = 0.4375; // 1120x700 bei 2560x1600
+export const TABLET_RES_MAX = 0.5;    // 1280x800
+export const TABLET_RES_STEP = 0.015625; // 40x25 px je Stufe (1240, 1200, 1160, 1120)
+const TABLET_DYN_STEP_MS = 2000;
+const TABLET_DYN_UP_MS = 20000;
 
 export function createResolution(ctx: AppContext) {
   const { profile, q, renderer, post, camera, canvas, stage, hudOverlay } = ctx;
@@ -19,26 +29,33 @@ export function createResolution(ctx: AppContext) {
   const initSurf = ctx.initSurf as { w: number; h: number };
   const lowRes = ctx.lowRes as { w: number; h: number };
   const hudRes = ctx.hudRes as { w: number; h: number };
-  const damageNumbers = new DamageNumberLayer(stage);
+  const damageNumbers = new DamageNumberLayer(stage, { tablet: tabletQuality });
   ctx.damageNumbers = damageNumbers;
   let hudDrawScale = 1;
   // Ultra haelt volle Aufloesung (kein dynamisches Herunterskalieren).
   let dynResEnabled = q.get("dynres") !== "0" && !profile.ultra;
   let dynScale = 1;
   let tabletRes = TABLET_RES_MAX; // K120: fest 1280x800 (0.5), auch bei >45 Gegnern
-  let frameMsEma = 16;
+  let frameMsEma = tabletQuality ? 33.3 : 16;
   let dynResTicks = 0;
   let baseSurf = { ...initSurf };
   let manualSize: { w: number; h: number } | null = null;
+  // K522: Tablet-Fenster (2 s) fuer sanfte dynres-Regelung.
+  let tabWinStart = 0;
+  let tabWinSum = 0;
+  let tabWinN = 0;
+  let tabWinLate = 0;
+  let tabLastChange = 0;
+  const nowMs = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
   function applySceneSize(w: number, h: number): void {
     if (tabletQuality) {
-      // K120: Szene + Composite in 1280x800 (0.5); der Browser/Compositor
-      // skaliert bilinear auf 2560x1600. Vorher kostete der 2560x1600-Endpass
-      // mit SGSR1 ~2 ms/Bild; das HUD bleibt nativ 2560x1600 (scharf).
+      // K477: Szene und Endpass 1280x800 (Ausgabe-Leinwand = Szenengroesse),
+      // HUD bleibt nativ ueber layoutHud; Composite/Fog/Korn kosten am Redmi
+      // sonst 2,7 ms fuer 4x so viele Pixel (K477-Hebel dsf1).
       renderer.setSize(w, h, false);
       post.resize(w, h);
-      post.setUpscaleMode("linear");
+      post.setOutputSize(w, h);
     } else {
       renderer.setSize(w, h, false);
       post.resize(w, h);
@@ -66,7 +83,13 @@ export function createResolution(ctx: AppContext) {
     const cssW = Math.max(1, window.innerWidth);
     const cssH = Math.max(1, window.innerHeight);
     if (tabletQuality) {
-      baseSurf = surfaceSizeFor(cssW, cssH, dprNow(), tabletRes);
+      // K522/K566: volle Tablet-Flaeche x tabletRes (0.4375..0.5 = 1120x700..1280x800);
+      // surfaceSizeFor kappt bei 0.5 (K120), deshalb hier ohne diese Untergrenze.
+      const full = surfaceSizeFor(cssW, cssH, dprNow(), 1);
+      baseSurf = {
+        w: Math.max(1, Math.round(full.w * tabletRes)),
+        h: Math.max(1, Math.round(full.h * tabletRes)),
+      };
       applySceneSize(manualSize ? manualSize.w : baseSurf.w, manualSize ? manualSize.h : baseSurf.h);
     } else {
       baseSurf = surfaceSizeFor(cssW, cssH, dprNow(), resFactor);
@@ -93,10 +116,46 @@ export function createResolution(ctx: AppContext) {
   }
 
   function updateDynRes(dt: number): void {
-    // K120: Tablet bleibt fest auf 1280x800 (0.5) — auch bei 60 Gegnern.
-    // Gespart wird ueber LRZ/Reihenfolge, weniger Bodenkosten und Gegner-LOD,
-    // nicht ueber die Aufloesung.
-    if (tabletQuality) return;
+    if (tabletQuality) {
+      // K522: sanfte Stufen statt 33/50-Wechsel. 2-s-Fenster aus echten
+      // Bildabstaenden: Mittel > 34,2 ms oder viele spaete Bilder -> eine
+      // Stufe (40 px) herunter, hoechstens je 2 s, nie unter 1120x700 (K566/K466).
+      // Erst nach 8 s ruhigem 30er-Takt wieder eine Stufe hoch.
+      if (!(dynResEnabled && !manualSize)) return;
+      const ms = Math.max(0, Math.min(250, dt * 1000));
+      if (ms <= 0) return;
+      const now = nowMs();
+      // Sprung/Stall (skipTo, Resume, >150 ms): kein Takt-Bild, Fenster neu.
+      if (ms > 150) {
+        tabWinStart = now; tabWinSum = 0; tabWinN = 0; tabWinLate = 0;
+        return;
+      }
+      // Nach einer Stufe 2 s Ruhe: der Aufloesungswechsel selbst kostet ein
+      // ~50-ms-Bild und darf nicht sofort die naechste Stufe ausloesen.
+      if (tabLastChange > 0 && now - tabLastChange < TABLET_DYN_STEP_MS) {
+        tabWinStart = now; tabWinSum = 0; tabWinN = 0; tabWinLate = 0;
+        return;
+      }
+      if (tabWinStart === 0) { tabWinStart = now; tabWinSum = 0; tabWinN = 0; tabWinLate = 0; }
+      tabWinSum += ms; tabWinN++;
+      if (ms > 40) tabWinLate++;
+      if (now - tabWinStart < TABLET_DYN_STEP_MS) return;
+      const avg = tabWinSum / Math.max(1, tabWinN);
+      const late = tabWinLate;
+      tabWinStart = now; tabWinSum = 0; tabWinN = 0; tabWinLate = 0;
+      // Ein spaetes Bild (>40 ms) oder Mittel >34,0 ms: eine Stufe (40 px)
+      // sanft herunter, hoechstens je 2 s, nie unter 1120x700 (K566/K466).
+      if ((late >= 1 || avg > 34.0) && tabletRes > TABLET_RES_MIN + 1e-6) {
+        tabletRes = Math.max(TABLET_RES_MIN, +(tabletRes - TABLET_RES_STEP).toFixed(6));
+        tabLastChange = now;
+        resize();
+      } else if (avg <= 33.7 && late === 0 && tabletRes < TABLET_RES_MAX - 1e-6 && now - tabLastChange >= TABLET_DYN_UP_MS) {
+        tabletRes = Math.min(TABLET_RES_MAX, +(tabletRes + TABLET_RES_STEP).toFixed(6));
+        tabLastChange = now;
+        resize();
+      }
+      return;
+    }
     if (!(dynResEnabled && !manualSize && !tabletQuality)) return;
     frameMsEma = frameMsEma * 0.92 + Math.min(100, dt * 1000) * 0.08;
     if (++dynResTicks >= 45) {
@@ -128,7 +187,8 @@ export function createResolution(ctx: AppContext) {
       dynResEnabled = !!on;
       if (!dynResEnabled) {
         if (tabletQuality) {
-          tabletRes = Math.max(TABLET_RES_MIN, Math.min(TABLET_RES_MAX, resFactor));
+          tabletRes = TABLET_RES_MAX;
+          tabLastChange = nowMs();
           if (!manualSize) resize();
         } else if (dynScale !== 1) {
           dynScale = 1;

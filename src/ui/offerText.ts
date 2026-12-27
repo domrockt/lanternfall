@@ -30,7 +30,14 @@ const STAT_LABELS: { key: keyof StatMods; label: string; unit: string; scale?: n
 ];
 
 function fmt(n: number): string {
-  return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10).replace(".", ",");
+  const r = Math.round(n * 100) / 100;
+  return Number.isInteger(r) ? String(r) : String(r).replace(".", ",");
+}
+
+/** Vorzeichen in Karten: Abklingzeit sinkt, wenn cooldownPct steigt. */
+function statSign(v: number, key: keyof StatMods): string {
+  if (key === "cooldownPct" && v > 0) return `-${fmt(v)}`;
+  return v > 0 ? `+${fmt(v)}` : fmt(v);
 }
 
 function passiveSentence(id: string, level: number, isNew: boolean): string {
@@ -42,11 +49,10 @@ function passiveSentence(id: string, level: number, isNew: boolean): string {
     const now = cur[st.key];
     if (typeof now !== "number" || now === 0) continue;
     const before = typeof prev[st.key] === "number" ? (prev[st.key] as number) : 0;
-    const sign = (v: number): string => (v > 0 ? `+${fmt(v)}` : fmt(v));
     if (isNew || level <= 1) {
-      return `Neu: ${sign(now)}${st.unit} ${st.label} auf Stufe 1.`;
+      return `Neu: ${statSign(now, st.key)}${st.unit} ${st.label} auf Stufe 1.`;
     }
-    return `${st.label}: ${sign(before)}${st.unit} → ${sign(now)}${st.unit}.`;
+    return `${st.label}: ${statSign(before, st.key)}${st.unit} → ${statSign(now, st.key)}${st.unit}.`;
   }
   return def.description;
 }
@@ -106,10 +112,10 @@ export function evolutionHintFor(offer: Offer): string | null {
   if (!possible) return null;
   if (possible.baseWeapon === offer.id) {
     const passive = PASSIVES[possible.passive as PassiveId]?.name ?? possible.passive;
-    return `Mögliche Evolution: ${possible.name} mit ${passive}`;
+    return `Mögliche Evolution: ${possible.name} (${passive})`;
   }
   const base = weaponDef(possible.baseWeapon)?.name ?? possible.baseWeapon;
-  return `Mögliche Evolution: ${possible.name} mit ${base} auf Stufe 8`;
+  return `Mögliche Evolution: ${possible.name} (${base} auf Stufe 8)`;
 }
 
 export function offerText(offer: Offer): OfferText {

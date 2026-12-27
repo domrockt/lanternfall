@@ -447,8 +447,10 @@ export function chestRewards(
   passives: readonly OwnedItem[],
   elapsedSeconds: number,
   rng: Rng,
+  forcedCount?: 1 | 3 | 5,
+  pickOffer?: (offers: readonly Offer[], weapons: readonly OwnedItem[], passives: readonly OwnedItem[]) => number,
 ): ChestResult {
-  const count = chestUpgradeCount(elapsedSeconds, rng);
+  const count = forcedCount ?? chestUpgradeCount(elapsedSeconds, rng);
   const evolution = canEvolve(weapons, passives);
   const rewards: ChestReward[] = [];
 
@@ -471,6 +473,30 @@ export function chestRewards(
   }
 
   const remaining = Math.max(0, count - rewards.length);
+  if (pickOffer) {
+    // K404: Bot-Pfad — je Slot 3 Angebote ziehen und das beste nach Bot-Score
+    // nehmen (deterministisch ueber den uebergebenen RNG, Evolutionspfad).
+    let w: OwnedItem[] = offerWeapons;
+    let p: OwnedItem[] = passives.map((x) => ({ ...x }));
+    for (let k = 0; k < remaining; k++) {
+      const offers = generateOffers(w, p, rng, 3, false);
+      if (offers.length === 0) break;
+      const idx = Math.max(0, Math.min(offers.length - 1, pickOffer(offers, w, p)));
+      const o = offers[idx];
+      rewards.push({
+        kind: o.kind,
+        id: o.id,
+        name: o.name,
+        description: o.description,
+        level: o.level,
+        isNew: o.isNew,
+        iconColor: o.iconColor,
+      });
+      if (o.kind === "weapon") w = addWeaponSlot(w as OwnedWeapon[], o.id as WeaponAnyId, o.level);
+      else p = addPowerupSlot(p, o.id as PassiveId, o.level);
+    }
+    return { count: rewards.length, rewards };
+  }
   const offers: Offer[] = generateOffers(offerWeapons, passives, rng, remaining, false);
   for (const o of offers) {
     rewards.push({

@@ -31,6 +31,12 @@ keine dateigenaue Zuordnung nennt, ist das ausdrücklich vermerkt.
 |---|---|---|
 | `public/v2/textures/ground/mud/color.jpg` | ambientCG Ground106 – https://ambientcg.com/a/Ground106 | CC0 1.0 |
 | `public/v2/textures/ground/mud/normal.jpg` | ambientCG Ground106 – https://ambientcg.com/a/Ground106 | CC0 1.0 |
+| `public/v2/textures/ground/earth/color.jpg` | ambientCG Ground110 – https://ambientcg.com/a/Ground110 | CC0 1.0 |
+| `public/v2/textures/ground/earth/normal.jpg` | ambientCG Ground110 – https://ambientcg.com/a/Ground110 | CC0 1.0 |
+| `public/v2/textures/ground/earth/roughheight.png` | ambientCG Ground110 – https://ambientcg.com/a/Ground110 | CC0 1.0 |
+| `public/v2/textures/ground/moss/normal.jpg` | ambientCG Ground037 – https://ambientcg.com/a/Ground037 | CC0 1.0 |
+| `public/v2/textures/ground/moss/roughheight.png` | ambientCG Ground037 – https://ambientcg.com/a/Ground037 | CC0 1.0 |
+| `public/v2/textures/ground/mud/roughheight.png` | ambientCG Ground106 – https://ambientcg.com/a/Ground106 | CC0 1.0 |
 | `public/v2/textures/ground/moss/color.jpg` | ambientCG Ground037 – https://ambientcg.com/a/Ground037 | CC0 1.0 |
 
 ## Poly Haven – CC0 1.0 Universal (https://polyhaven.com)
@@ -288,10 +294,55 @@ keine dateigenaue Zuordnung nennt, ist das ausdrücklich vermerkt.
 
 ## Automatisch ergänzte Fremddateien
 
+- `public/v2/deko/geroell-platte-dunkel-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/geroell-platte-dunkel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/geroell-steine-dunkel-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/geroell-steine-dunkel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-1-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-1.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-2-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-2.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-3-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-3.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-4-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-4.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-5-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-5.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-mulde-1-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-mulde-1.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-mulde-2-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/grabhuegel-mulde-2.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/kapelle-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/kapelle-mittel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/kapelle.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
 - `public/v2/deko/kerze-mittel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/kiesel-dunkel-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/kiesel-dunkel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
 - `public/v2/deko/kindergrab-mittel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
 - `public/v2/deko/kraehe-mittel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/ruinen-torbogen-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/ruinen-torbogen-mittel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/ruinen-torbogen.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
 - `public/v2/deko/schaedel-mittel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
 - `public/v2/deko/spinnweben-mittel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/stein-gross-dunkel-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/deko/stein-gross-dunkel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/baum-seil-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/baum-seil.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/erdgrab-frisch-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/erdgrab-frisch-mittel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/erdgrab-frisch.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/holzkarren-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/holzkarren-mittel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/holzkarren.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/k446-trauerbank2-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/k446-trauerbank2-mittel.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/k446-trauerbank2.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/laternenpfahl-schief-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/laternenpfahl-schief.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/leichenkarren-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/leichenkarren.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/offenes-grab-k446-fern.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
+- `public/v2/props-v3/offenes-grab-k446.glb` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
 - `public/v2/textures/ground/moor_color.ktx2` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0
 - `public/v2/textures/ground/moor_nrh.ktx2` — Quelle: https://polyhaven.com — Lizenz: CC0 1.0

@@ -46,7 +46,7 @@ export const K77_LIGHT_RIG = {
   groundAmbient: [0.535, 0.665, 0.690] as readonly [number, number, number],
   moon: [0.420, 0.540, 0.730] as readonly [number, number, number],
   moonScale: 1.00,
-  moonDir: [0.4268, 0.065, 0.902] as readonly [number, number, number],
+  moonDir: [0.370405, 0.5, 0.782815] as readonly [number, number, number],
   lanternColor: [1.0, 0.30, 0.05] as readonly [number, number, number],
   lanternGain: 0.85,
   aoStrength: 0.55,
@@ -390,8 +390,8 @@ void main() {
     albedo = col * uGroundGain;
     vec2 nx = nrh.rg * 2.0 - 1.0;
     vec3 nT = vec3(nx.x, sqrt(max(0.05, 1.0 - dot(nx, nx))), nx.y);
-    float ns = 4.4;
-    vec3 nW = normalize(vec3(nT.x * ns, max(0.15, nT.z), nT.y * ns));
+    float ns = 0.9;
+    vec3 nW = normalize(vec3(nT.x * ns, max(0.15, nT.y), nT.z * ns));
     N = normalize(mix(nW, vec3(0.0, 1.0, 0.0), puddle * 0.92));
     float rghBase = clamp(nrh.b, 0.08, 0.95);
     rough = mix(rghBase, 0.16, wet * 0.35);

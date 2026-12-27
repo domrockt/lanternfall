@@ -82,14 +82,14 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     // (0→4). "+Schaden"-Stufen (2/4/6) von +23–31 % auf +26–30 % gehoben und mit
     // Tempo (cooldown −0,13/−0,12/−0,06) gekoppelt. L8 unverändert (Korridor-Pin).
     levels: [
-      { level: 1, damage: 12, cooldown: 1.05, count: 3, pierce: 0, speed: 240, knockback: 12 },
-      { level: 2, damage: 14, cooldown: 0.92, count: 3, pierce: 0, speed: 245, knockback: 13, note: "+Tempo" },
-      { level: 3, damage: 17, cooldown: 0.85, count: 4, pierce: 1, speed: 250, knockback: 14, note: "+1 Dorn, Durchschlag 1" },
-      { level: 4, damage: 20, cooldown: 0.78, count: 4, pierce: 1, speed: 255, knockback: 15, note: "+Schaden, +Tempo" },
-      { level: 5, damage: 24, cooldown: 0.70, count: 5, pierce: 2, speed: 260, knockback: 16, note: "+1 Dorn, Durchschlag 2" },
-      { level: 6, damage: 29, cooldown: 0.64, count: 5, pierce: 2, speed: 265, knockback: 17, note: "+Schaden, +Tempo" },
-      { level: 7, damage: 34, cooldown: 0.58, count: 6, pierce: 3, speed: 272, knockback: 18, note: "+1 Dorn, Durchschlag 3" },
-      { level: 8, damage: 34, cooldown: 0.58, count: 7, pierce: 4, speed: 280, knockback: 20, note: "7 Dornen, Durchschlag 4" },
+      { level: 1, damage: 12, cooldown: 1.05, count: 3, pierce: 0, speed: 300, knockback: 12 },
+      { level: 2, damage: 14, cooldown: 0.92, count: 3, pierce: 0, speed: 306, knockback: 13, note: "+Tempo" },
+      { level: 3, damage: 17, cooldown: 0.85, count: 4, pierce: 1, speed: 312, knockback: 14, note: "+1 Dorn, Durchschlag 1" },
+      { level: 4, damage: 20, cooldown: 0.78, count: 4, pierce: 1, speed: 319, knockback: 15, note: "+Schaden, +Tempo" },
+      { level: 5, damage: 24, cooldown: 0.70, count: 5, pierce: 2, speed: 325, knockback: 16, note: "+1 Dorn, Durchschlag 2" },
+      { level: 6, damage: 29, cooldown: 0.64, count: 5, pierce: 2, speed: 331, knockback: 17, note: "+Schaden, +Tempo" },
+      { level: 7, damage: 34, cooldown: 0.58, count: 6, pierce: 3, speed: 340, knockback: 18, note: "+1 Dorn, Durchschlag 3" },
+      { level: 8, damage: 34, cooldown: 0.58, count: 7, pierce: 4, speed: 350, knockback: 20, note: "7 Dornen, Durchschlag 4" },
     ],
   },
   storm: {

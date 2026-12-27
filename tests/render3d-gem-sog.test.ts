@@ -151,9 +151,10 @@ describe("K2: Sog-Telemetrie lastMagnetRadiusPx", () => {
     stepAt(layer, 100, 100);
     expect(layer.lastMagnetRadiusPx).toBeCloseTo(RADIUS * 2.2, 9);
 
-    // Volles Feld: 120 Gems → Faktor 1,5.
+    // Volles Feld: 120 Gems → Faktor 1,5. K510: Haufen-Merge ab 12 Splittern in
+    // 1,5 m; fuer ein volles Feld weit auseinander legen (kein Merge).
     const ring = new SimEventRing(2048);
-    for (let i = 0; i < 200; i++) ring.pushDeath(1, i, 400 + i, 300 + (i % 9));
+    for (let i = 0; i < 200; i++) ring.pushDeath(1, i, 400 + (i % 20) * 120, 300 + Math.floor(i / 20) * 120);
     layer.drainEvents(ring);
     expect(layer.director.gems.length).toBe(MAX_VISIBLE_GEMS);
     stepAt(layer, 100, 100);

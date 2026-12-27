@@ -1,0 +1,14 @@
+{
+ "kind": "prop",
+ "name": "k446-trauerbank2",
+ "image": "[lokal]/.forge/done/20261226-184444-k446-bank2-konzept-d7dd/k446-bank2-konzept_v1.png",
+ "description": "Sturdy heavy old dark wooden mourning bench with thick solid plank seat and thick backrest slats, heavy black wrought iron curved armrests and thick iron legs, two thick dry dark twisted wreaths hanging on the backrest, five thick burnt-down dirty cream wax candles standing on the seat, chunky solid simple forms, clear strong silhouette, dark desaturated brown wood and black iron, moss and mud at the feet, photorealistic dark fantasy film prop, solid closed watertight mesh, no person, no thin twigs, no glowing flame, no bright colors, no text, no ground plane, no shadow plane",
+ "finish": 4200,
+ "emissive": false,
+ "advanced": {
+  "cleanup": "rebuild",
+  "surface_maps": false,
+  "texture_size": 1024,
+  "height_m": 1.05
+ }
+}

@@ -42,13 +42,17 @@
   }
  },
  "skeleton": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 1.1343,
+   "strideM": 1.2073,
    "durationS": 1.0
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7083
+   "durationS": 0.75
   },
   "hit": {
    "strideM": 0,
@@ -64,9 +68,13 @@
   }
  },
  "bogzombie": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 1.2154,
-   "durationS": 1.1667
+   "strideM": 0.8853,
+   "durationS": 1.3333
   },
   "attack": {
    "strideM": 0,
@@ -74,7 +82,7 @@
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.25
+   "durationS": 0.2083
   },
   "death": {
    "strideM": 0,
@@ -86,13 +94,17 @@
   }
  },
  "mudling": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
    "strideM": 0.7107,
    "durationS": 1.0
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7083
+   "durationS": 0.75
   },
   "hit": {
    "strideM": 0,
@@ -109,8 +121,8 @@
  },
  "bat": {
   "walk": {
-   "strideM": 0.569,
-   "durationS": 0.35
+   "strideM": 0.65,
+   "durationS": 0.4
   },
   "attack": {
    "strideM": 0,
@@ -127,6 +139,10 @@
   "death2": {
    "strideM": 0,
    "durationS": 0.45
+  },
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
   }
  },
  "bog_rat": {
@@ -152,6 +168,10 @@
   }
  },
  "wisp": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
    "strideM": 6.431,
    "durationS": 4.9
@@ -175,8 +195,8 @@
  },
  "crow": {
   "walk": {
-   "strideM": 0.731,
-   "durationS": 0.45
+   "strideM": 0.894,
+   "durationS": 0.55
   },
   "attack": {
    "strideM": 0,
@@ -193,16 +213,20 @@
   "death2": {
    "strideM": 0,
    "durationS": 0.45
+  },
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
   }
  },
  "toad": {
   "walk": {
-   "strideM": 0.688,
+   "strideM": 1.0,
    "durationS": 1.0
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.65
+   "durationS": 0.6
   },
   "hit": {
    "strideM": 0,
@@ -215,16 +239,24 @@
   "death2": {
    "strideM": 0,
    "durationS": 0.45
+  },
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
   }
  },
  "ghoul": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 1.1343,
-   "durationS": 1.0833
+   "strideM": 0.5982,
+   "durationS": 1.0
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7083
+   "durationS": 0.75
   },
   "hit": {
    "strideM": 0,
@@ -240,17 +272,21 @@
   }
  },
  "witchling": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 1.1343,
-   "durationS": 1.0833
+   "strideM": 0.6426,
+   "durationS": 0.6667
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7083
+   "durationS": 0.7917
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.25
+   "durationS": 0.2083
   },
   "death": {
    "strideM": 0,
@@ -262,39 +298,47 @@
   }
  },
  "slime": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 0.975,
-   "durationS": 1.3
+   "strideM": 0.6,
+   "durationS": 0.6667
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.95
+   "durationS": 0.75
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.2
+   "durationS": 0.2083
   },
   "death": {
    "strideM": 0,
-   "durationS": 0.45
+   "durationS": 0.5833
   },
   "death2": {
    "strideM": 0,
-   "durationS": 0.45
+   "durationS": 0.5833
   }
  },
  "scarecrow": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 1.1343,
-   "durationS": 1.1667
+   "strideM": 0.7735,
+   "durationS": 1.3333
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7083
+   "durationS": 0.7917
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.25
+   "durationS": 0.2083
   },
   "death": {
    "strideM": 0,
@@ -328,9 +372,13 @@
   }
  },
  "banshee": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 6.738,
-   "durationS": 4.9
+   "strideM": 2.75,
+   "durationS": 2.0
   },
   "attack": {
    "strideM": 0,
@@ -338,37 +386,41 @@
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.2
+   "durationS": 0.2083
   },
   "death": {
    "strideM": 0,
-   "durationS": 0.45
+   "durationS": 0.5833
   },
   "death2": {
    "strideM": 0,
-   "durationS": 0.45
+   "durationS": 0.5833
   }
  },
  "golem": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 1.52,
-   "durationS": 1.5
+   "strideM": 1.3076,
+   "durationS": 1.6667
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7917
+   "durationS": 0.75
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.25
+   "durationS": 0.2083
   },
   "death": {
    "strideM": 0,
-   "durationS": 0.75
+   "durationS": 0.5833
   },
   "death2": {
    "strideM": 0,
-   "durationS": 0.75
+   "durationS": 0.5833
   }
  },
  "spider": {
@@ -394,8 +446,12 @@
   }
  },
  "cultist": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 1.1343,
+   "strideM": 0.9906,
    "durationS": 1.1667
   },
   "attack": {
@@ -404,7 +460,7 @@
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.25
+   "durationS": 0.2083
   },
   "death": {
    "strideM": 0,
@@ -416,13 +472,17 @@
   }
  },
  "bomber": {
-  "walk": {
-   "strideM": 1.1343,
+  "idle": {
+   "strideM": 0,
    "durationS": 1.0
+  },
+  "walk": {
+   "strideM": 0.7747,
+   "durationS": 0.6667
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7083
+   "durationS": 0.8333
   },
   "hit": {
    "strideM": 0,
@@ -438,25 +498,29 @@
   }
  },
  "knight": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 1.52,
-   "durationS": 1.4167
+   "strideM": 1.471,
+   "durationS": 1.5
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7917
+   "durationS": 0.9167
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.25
+   "durationS": 0.2083
   },
   "death": {
    "strideM": 0,
-   "durationS": 0.75
+   "durationS": 0.5833
   },
   "death2": {
    "strideM": 0,
-   "durationS": 0.75
+   "durationS": 0.5833
   }
  },
  "harpy": {
@@ -474,39 +538,51 @@
   },
   "death": {
    "strideM": 0,
-   "durationS": 0.45
+   "durationS": 0.52
   },
   "death2": {
    "strideM": 0,
-   "durationS": 0.45
+   "durationS": 0.52
+  },
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
   }
  },
  "lich": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 1.1343,
-   "durationS": 1.0833
+   "strideM": 1.2118,
+   "durationS": 1.1667
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7083
+   "durationS": 0.75
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.25
+   "durationS": 0.2083
   },
   "death": {
    "strideM": 0,
-   "durationS": 0.6667
+   "durationS": 0.6
   },
   "death2": {
    "strideM": 0,
-   "durationS": 0.6667
+   "durationS": 0.6
   }
  },
  "wraith": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 6.125,
-   "durationS": 4.9
+   "strideM": 1.25,
+   "durationS": 1.0
   },
   "attack": {
    "strideM": 0,
@@ -526,35 +602,43 @@
   }
  },
  "treant": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
   "walk": {
-   "strideM": 1.2667,
-   "durationS": 1.4167
+   "strideM": 1.1875,
+   "durationS": 1.5
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7917
+   "durationS": 0.75
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.25
+   "durationS": 0.2083
   },
   "death": {
    "strideM": 0,
-   "durationS": 0.75
+   "durationS": 0.5833
   },
   "death2": {
    "strideM": 0,
-   "durationS": 0.75
+   "durationS": 0.5833
   }
  },
  "imp": {
-  "walk": {
-   "strideM": 1.1343,
+  "idle": {
+   "strideM": 0,
    "durationS": 1.0
+  },
+  "walk": {
+   "strideM": 1.245,
+   "durationS": 0.6667
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7083
+   "durationS": 0.75
   },
   "hit": {
    "strideM": 0,
@@ -571,8 +655,8 @@
  },
  "horror": {
   "walk": {
-   "strideM": 3.063,
-   "durationS": 4.9
+   "strideM": 1.25,
+   "durationS": 2.0
   },
   "attack": {
    "strideM": 0,
@@ -589,11 +673,15 @@
   "death2": {
    "strideM": 0,
    "durationS": 0.45
+  },
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
   }
  },
  "centipede": {
   "walk": {
-   "strideM": 1.3,
+   "strideM": 0.18,
    "durationS": 0.65
   },
   "attack": {
@@ -611,78 +699,94 @@
   "death2": {
    "strideM": 0,
    "durationS": 0.45
+  },
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
   }
  },
  "gargoyle": {
   "walk": {
-   "strideM": 1.219,
-   "durationS": 0.75
-  },
-  "attack": {
-   "strideM": 0,
-   "durationS": 0.9
-  },
-  "hit": {
-   "strideM": 0,
-   "durationS": 0.2
-  },
-  "death": {
-   "strideM": 0,
-   "durationS": 0.45
-  },
-  "death2": {
-   "strideM": 0,
-   "durationS": 0.45
-  }
- },
- "reaper_bat": {
-  "walk": {
-   "strideM": 0.875,
-   "durationS": 0.5
-  },
-  "attack": {
-   "strideM": 0,
-   "durationS": 0.9
-  },
-  "hit": {
-   "strideM": 0,
-   "durationS": 0.2
-  },
-  "death": {
-   "strideM": 0,
-   "durationS": 0.45
-  },
-  "death2": {
-   "strideM": 0,
-   "durationS": 0.45
-  }
- },
- "abom": {
-  "walk": {
-   "strideM": 1.4533,
+   "strideM": 2.167,
    "durationS": 1.3333
   },
   "attack": {
    "strideM": 0,
-   "durationS": 0.7917
+   "durationS": 0.9
   },
   "hit": {
    "strideM": 0,
-   "durationS": 0.25
+   "durationS": 0.2
   },
   "death": {
    "strideM": 0,
-   "durationS": 0.75
+   "durationS": 0.45
   },
   "death2": {
    "strideM": 0,
+   "durationS": 0.45
+  },
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.3333
+  }
+ },
+ "reaper_bat": {
+  "walk": {
+   "strideM": 2.1,
+   "durationS": 1.2
+  },
+  "attack": {
+   "strideM": 0,
+   "durationS": 0.9
+  },
+  "hit": {
+   "strideM": 0,
+   "durationS": 0.2
+  },
+  "death": {
+   "strideM": 0,
+   "durationS": 0.45
+  },
+  "death2": {
+   "strideM": 0,
+   "durationS": 0.45
+  },
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  }
+ },
+ "abom": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
+  "walk": {
+   "strideM": 1.2146,
+   "durationS": 1.5
+  },
+  "attack": {
+   "strideM": 0,
    "durationS": 0.75
+  },
+  "hit": {
+   "strideM": 0,
+   "durationS": 0.2083
+  },
+  "death": {
+   "strideM": 0,
+   "durationS": 0.5833
+  },
+  "death2": {
+   "strideM": 0,
+   "durationS": 0.5833
   }
  },
  "voidcaller": {
   "walk": {
-   "strideM": 2.756,
-   "durationS": 4.9
+   "strideM": 0.5625,
+   "durationS": 1.0
   },
   "attack": {
    "strideM": 0,
@@ -699,6 +803,166 @@
   "death2": {
    "strideM": 0,
    "durationS": 0.45
+  },
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  }
+ },
+ "bell_golem": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 2.0
+  },
+  "walk": {
+   "strideM": 1.7014,
+   "durationS": 2.0
+  },
+  "attack": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
+  "hit": {
+   "strideM": 0,
+   "durationS": 0.2083
+  },
+  "death": {
+   "strideM": 0,
+   "durationS": 0.5833
+  },
+  "death2": {
+   "strideM": 0,
+   "durationS": 0.5833
+  }
+ },
+ "bone_lord": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 2.0
+  },
+  "walk": {
+   "strideM": 1.1324,
+   "durationS": 1.5
+  },
+  "attack": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
+  "hit": {
+   "strideM": 0,
+   "durationS": 0.2083
+  },
+  "death": {
+   "strideM": 0,
+   "durationS": 0.5833
+  },
+  "death2": {
+   "strideM": 0,
+   "durationS": 0.5833
+  }
+ },
+ "pale_shepherd": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
+  "walk": {
+   "strideM": 0.533,
+   "durationS": 0.78
+  },
+  "attack": {
+   "strideM": 0,
+   "durationS": 0.4
+  },
+  "hit": {
+   "strideM": 0,
+   "durationS": 0.2083
+  },
+  "death": {
+   "strideM": 0,
+   "durationS": 0.5833
+  },
+  "death2": {
+   "strideM": 0,
+   "durationS": 0.5833
+  }
+ },
+ "coven": {
+  "idle": {
+   "strideM": 0.0,
+   "durationS": 3.7
+  },
+  "walk": {
+   "strideM": 1.8,
+   "durationS": 1.75
+  },
+  "attack": {
+   "strideM": 0.0,
+   "durationS": 1.0
+  },
+  "hit": {
+   "strideM": 0.0,
+   "durationS": 0.2083
+  },
+  "death": {
+   "strideM": 0.0,
+   "durationS": 1.0
+  },
+  "death2": {
+   "strideM": 0.0,
+   "durationS": 1.0
+  }
+ },
+ "moor_queen": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 2.0
+  },
+  "walk": {
+   "strideM": 1.65,
+   "durationS": 2.0
+  },
+  "attack": {
+   "strideM": 0,
+   "durationS": 1.0
+  },
+  "hit": {
+   "strideM": 0,
+   "durationS": 0.2083
+  },
+  "death": {
+   "strideM": 0,
+   "durationS": 0.5833
+  },
+  "death2": {
+   "strideM": 0,
+   "durationS": 0.5833
+  }
+ },
+ "hollow_king": {
+  "idle": {
+   "strideM": 0,
+   "durationS": 2.0
+  },
+  "walk": {
+   "strideM": 1.5806,
+   "durationS": 1.6667
+  },
+  "attack": {
+   "strideM": 0,
+   "durationS": 1.5
+  },
+  "hit": {
+   "strideM": 0,
+   "durationS": 0.2083
+  },
+  "death": {
+   "strideM": 0,
+   "durationS": 0.5833
+  },
+  "death2": {
+   "strideM": 0,
+   "durationS": 0.5833
   }
  }
 }

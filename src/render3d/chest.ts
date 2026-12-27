@@ -297,6 +297,16 @@ export class ChestStageLogic {
     return this.slots[i];
   }
 
+  /** STRUKTUR L6: alle Truhen-Slots fuer einen Neustart leeren. */
+  resetRun(): void {
+    for (let i = 0; i < this.capacity; i++) this.slots[i] = null;
+    this.openings.length = 0;
+    this.openingSlots.fill(null);
+    this.metrics.spawned = 0;
+    this.metrics.opened = 0;
+    this.metrics.despawned = 0;
+  }
+
   /** Zahl aktiver (nicht geparkter) Instanzen. */
   liveCount(): number {
     let n = 0;
@@ -1634,6 +1644,12 @@ export class ChestStage {
       if (s && s.active) this.writeSlot(i, timeSec);
     }
     return n;
+  }
+
+  /** STRUKTUR L6: Truhen-Buehne fuer einen Neustart leeren und parken. */
+  resetRun(): void {
+    this.logic.resetRun();
+    this.parkAll();
   }
 
   // ── Intern ────────────────────────────────────────────────────────────────

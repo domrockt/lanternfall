@@ -1,0 +1,6 @@
+{
+  "source": "v1-sprite",
+  "reason": "B3",
+  "replaceWith": "asset-forge",
+  "note": "B3: harte Glocken-Ummantelung kollabiert zur Cloth-Sim (3 Versuche FAIL). Neuschmieden sobald Hard-Surface-Modus verfügbar — Austausch nur hier + Atlas-Datei."
+}

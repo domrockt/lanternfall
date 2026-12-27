@@ -7,8 +7,32 @@
 export const TAU = Math.PI * 2;
 /** Maximale Drehrate des Helden: 360 Grad/s – kein 90/180-Grad-Sprung mehr. */
 export const HERO_TURN_RATE = Math.PI * 2;
-/** Gegner drehen hoechstens 360 Grad/s. */
-export const ENEMY_TURN_RATE = Math.PI * 2;
+/** GEGNER.md 2: humanoid etwa 240 Grad/s, schwere 120, kleine 480. */
+export type EnemyBodyBuild = "humanoid" | "heavy" | "small";
+export const ENEMY_TURN_RATES: Record<EnemyBodyBuild, number> = {
+  humanoid: (240 * Math.PI) / 180,
+  heavy: (120 * Math.PI) / 180,
+  small: (480 * Math.PI) / 180,
+};
+/** Standard (humanoid) 240 Grad/s. */
+export const ENEMY_TURN_RATE = ENEMY_TURN_RATES.humanoid;
+const SMALL_ENEMIES = new Set([
+  "bog_rat", "wisp", "crow", "bat", "spider", "toad", "imp", "slime", "reaper_bat",
+]);
+const HEAVY_ENEMIES = new Set([
+  "knight", "golem", "abom", "treant", "bone_lord", "bell_golem", "moor_queen",
+  "pale_shepherd", "hollow_king", "gargoyle", "horror",
+  // K184: Moorleiche ist schwer und dreht traege (GEGNER.md: schwere 120 Grad/s).
+  "bogzombie",
+]);
+export function enemyBodyBuild(id: string): EnemyBodyBuild {
+  if (HEAVY_ENEMIES.has(id)) return "heavy";
+  if (SMALL_ENEMIES.has(id)) return "small";
+  return "humanoid";
+}
+export function enemyTurnRate(id: string): number {
+  return ENEMY_TURN_RATES[enemyBodyBuild(id)];
+}
 
 export function wrap01(v: number): number {
   const x = v % 1;

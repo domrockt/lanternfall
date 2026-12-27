@@ -968,10 +968,16 @@ export class Audio3d {
     const pz = Number.isFinite(view?.playerZ) ? view!.playerZ! : 0;
     this.updateAmbient(step, px, pz, state);
     this.updateMira(step, state, px, pz);
-    this.scanAccum += step;
-    if (this.scanAccum >= 0.18) {
+    if (state === "run") {
+      this.scanAccum += step;
+      if (this.scanAccum >= 0.18) {
+        this.scanAccum = 0;
+        this.scanEnemies(view, bossView, px, pz);
+      }
+    } else if (state !== "pause") {
       this.scanAccum = 0;
-      this.scanEnemies(view, bossView, px, pz);
+      this.prevFamilyCount.clear();
+      this.queenAlive = false;
     }
     const enemyCount = Math.max(0, Math.floor(view?.enemyCount?.() ?? 0));
     const timeSec = Number.isFinite(view?.time) ? view!.time! : 0;

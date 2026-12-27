@@ -18,6 +18,7 @@ export function toTabletLambert(src: THREE.MeshStandardMaterial): THREE.MeshLamb
     transparent: src.transparent,
     opacity: src.opacity,
     alphaTest: src.alphaTest,
+    alphaToCoverage: src.alphaToCoverage || (src.alphaTest ?? 0) > 0,
     depthWrite: src.depthWrite,
     depthTest: src.depthTest,
     vertexColors: src.vertexColors,

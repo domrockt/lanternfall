@@ -74,28 +74,45 @@ function gemsSnapshot(gems: readonly GemSim[]): string {
 
 describe("K5: Pickup-Bindung ist bitgleich zur Sim-Referenz", () => {
   it("Layer-Gems === manuelle Replikation über die Sim-Export-API (60 Ticks)", () => {
+    // K510: unter 12 Drops (< Haufen-Schwelle) bleibt der Bind-Kern
+    // tick-genau bitgleich zur Hand-Replikation; Haufen-Merge hat einen
+    // eigenen Test (ab 12 Splittern in 1,5 m, XP-Summe gleich).
     const layer = newLayer();
     const ringLayer = new SimEventRing();
-    const ringRef = new SimEventRing();
-
-    // Referenz: dieselben Exporte, dieselbe Reihenfolge (siehe drainEvents).
     const refDirector = new GemDirectorSoA();
     const refRng: { next(): number } = new SeededRng(PICKUP_BIND_SEED);
+    const ring = new SimEventRing();
+    ring.pushDeath(1, 0, 40, 32);
+    ring.pushDeath(1, 1, 72, 48);
+    ring.pushDeath(1, 2, 104, 32);
+    ring.pushDeath(1, 3, 40, 80);
+    ring.pushDeath(1, 4, 72, 96);
+    ring.pushDeath(1, 5, 104, 80);
+    ring.pushDeath(1, 6, 48, 48);
+    ring.pushDeath(1, 7, 96, 64);
+    ring.pushDeath(1, 8, 64, 64);
+    ring.pushDeath(1, 9, 80, 48);
+    const n = ring.count;
+    for (let i = 0; i < n; i++) {
+      const e = ring.peek(i);
+      if (e.kind !== SIM_EVENT.DEATH) continue;
+      const sizes = gemSizesForDeath(refRng, false);
+      for (const size of sizes) refDirector.drop(e.x, e.y, size, refRng);
+    }
+    // Dieselben 10 Drops in den Layer (eigener Ring).
+    const ringForLayer = new SimEventRing();
+    for (let i = 0; i < n; i++) {
+      const e = ring.peek(i);
+      if (e.kind === SIM_EVENT.DEATH) ringForLayer.pushDeath(e.tick, e.index, e.x, e.y, e.aux === 1);
+    }
+    ring.drain({ onSimEvent: () => {} });
+    void ringLayer;
 
     for (let t = 1; t <= 60; t++) {
-      pushScenario(ringLayer, t);
-      pushScenario(ringRef, t);
-      const n = ringRef.count;
-      for (let i = 0; i < n; i++) {
-        const e = ringRef.peek(i);
-        if (e.kind !== SIM_EVENT.DEATH) continue;
-        const sizes = gemSizesForDeath(refRng, false);
-        for (const size of sizes) refDirector.drop(e.x, e.y, size, refRng);
-      }
-      ringRef.drain({ onSimEvent: () => {} });
+      if (t === 1) layer.drainEvents(ringForLayer);
       const p = playerM(t);
       refDirector.step(DT, mToPx(p.x), mToPx(p.z), RADIUS, []);
-      tickLayer(layer, ringLayer, t);
+      layer.stepSim(DT, p.x, p.z);
       expect(gemsSnapshot(layer.director.gems)).toBe(gemsSnapshot(refDirector.gems));
     }
 
@@ -206,7 +223,14 @@ describe("Herz-Pickup (lantern-heart)", () => {
     // Rezept 0.18 m real — Abweichung dokumentiert (siehe pickups.ts).
     expect(MAX_VISIBLE_HEARTS).toBe(6);
     expect(pickupHeightM(3)).toBeCloseTo(HEAL_HEIGHT_M, 6);
-    expect(pickupHeightM(3)).toBeCloseTo(0.85, 6);
+    // K510: Trank 0,30-0,38 m (vorher 0,85 m = Spielzeug-Groesse am Tablet).
+    expect(pickupHeightM(3)).toBeCloseTo(0.34, 6);
+    expect(pickupHeightM(3)).toBeGreaterThanOrEqual(0.30);
+    expect(pickupHeightM(3)).toBeLessThanOrEqual(0.38);
+    for (let c = 0; c <= 2; c++) {
+      expect(pickupHeightM(c)).toBeGreaterThanOrEqual(0.18);
+      expect(pickupHeightM(c)).toBeLessThanOrEqual(0.30);
+    }
   });
 
   it("K72: hoechstens 6 Heil-Objekte gleichzeitig, aelteste werden verdraengt", () => {
@@ -225,15 +249,20 @@ describe("Herz-Pickup (lantern-heart)", () => {
     void p;
   });
 
-  it("K72: Heiltrank liegt am Boden (kein Hover, kein Bob) — y bleibt 0", () => {
+  it("K510: Heiltrank schwebt 5 cm auf und ab (K72 Bodenlage abgeloest)", () => {
     const layer = newLayer();
     layer.dropHeart(160, 200);
     const cam = new THREE.PerspectiveCamera();
     const m = new THREE.Matrix4();
-    for (const t of [0, 0.13, 0.5, 1.7]) {
-      layer.render(new THREE.Vector3(), t, cam);
+    const ys: number[] = [];
+    for (let i = 0; i < 80; i++) {
+      layer.render(new THREE.Vector3(), i * 0.05, cam);
       layer.mesh.getMatrixAt(0, m);
-      expect(m.elements[13]).toBeCloseTo(0, 6); // Welt-y = Boden + 0
+      ys.push(m.elements[13]);
     }
+    const min = Math.min(...ys), max = Math.max(...ys);
+    expect(max - min).toBeGreaterThan(0.045);
+    expect(max - min).toBeLessThan(0.055);
+    expect(min).toBeGreaterThan(0); // schwebt ueber dem Boden
   });
 });

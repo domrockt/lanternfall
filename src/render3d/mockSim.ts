@@ -49,6 +49,19 @@ export interface SimView {
   hit?: Float32Array;
   /** v3-Figur (optional): Alter seit Spawn in Sekunden (Auftauchen 0.6-0.9 s). */
   spawnAge?: Float32Array;
+  /** K523 (optional): Horden-Streuung je UID. */
+  phase?: Float32Array;
+  size?: Float32Array;
+  tilt?: Float32Array;
+  gait?: Uint8Array;
+  hitHeavy?: Float32Array;
+  emergeTotal?: Float32Array;
+  /** K315: Angriffsbeginn in Spielzeit (s, -1 = kein Angriff) je Slot. */
+  angriffStart?: Float32Array;
+  /** K315: Angriffsart (ANGRIFF_ART, 0 = keiner) je Slot. */
+  angriffArt?: Uint8Array;
+  /** K315: Zielwinkel (Welt-Yaw, atan2(dx, dz)) je Slot. */
+  zielWinkel?: Float32Array;
   /** v3-Figur (optional): kurze Todesanimationen (Render-Ring, Meter). */
   dying?: {
     count: number;
@@ -58,6 +71,8 @@ export interface SimView {
     facing: Uint8Array;
     frame: Uint8Array;
     age: Float32Array;
+    /** K535: Waffenart des toetenden Treffers (0 neutral, 1 Feuer, 2 Frost, 3 Blitz). */
+    kind?: Uint8Array;
   };
 }
 

@@ -29,6 +29,8 @@ import { readFileSync } from "node:fs";
 // @ts-ignore — Node-Typen (s. o.)
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+// @ts-ignore Node-Typen
+import process from "node:process";
 import * as THREE from "three";
 import {
   FxLayer,
@@ -268,9 +270,10 @@ describe("fx-shapes: Caps + Frame-Kosten (K4)", () => {
     fx.update(1 / 60); // Warmup (JIT)
     const samples: number[] = [];
     for (let i = 0; i < 600; i++) {
-      const t0 = performance.now();
+      const c0 = process.cpuUsage();
       fx.update(1 / 60);
-      samples.push(performance.now() - t0);
+      const cd = process.cpuUsage(c0);
+      samples.push((cd.user + cd.system) / 1000); // CPU-Zeit in ms (K524)
     }
     samples.sort((a, b) => a - b);
     const p95 = samples[Math.floor(samples.length * 0.95)];

@@ -1,8 +1,8 @@
 {
  "id": "knight",
- "tris": 8337,
- "verts": 13675,
- "frames": 54,
+ "tris": 8417,
+ "verts": 13827,
+ "frames": 78,
  "clips": {
   "walk": [
    0,
@@ -19,6 +19,10 @@
   "death": [
    42,
    12
+  ],
+  "idle": [
+   54,
+   24
   ]
  },
  "bin": "geo_near.bin",

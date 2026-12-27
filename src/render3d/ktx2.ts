@@ -6,6 +6,7 @@
  * der Aufrufer nimmt wie bisher PNG/JPG (Rueckfall).
  */
 import * as THREE from "three";
+import { ktx2ImWorker, ktx2ParseRoh } from "../laden/arbeit";
 
 export interface Ktx2Level {
   data: Uint8Array;
@@ -22,29 +23,64 @@ export interface ParsedKtx2 {
 
 /** Minimaler KTX2-v20-Parser (supercompressionScheme 0, vkFormat + Level). */
 export function parseKtx2Astc(buf: ArrayBuffer): ParsedKtx2 | null {
+  const roh = ktx2ParseRoh(buf);
+  if (!roh) return null;
   const b = new Uint8Array(buf);
-  const magic = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb];
-  for (let i = 0; i < 8; i++) if (b[i] !== magic[i]) return null;
-  const dv = new DataView(buf);
-  const vkFormat = dv.getUint32(8, true);
-  const width = dv.getUint32(16, true);
-  const height = dv.getUint32(20, true);
-  const levelCount = dv.getUint32(36, true);
-  if (dv.getUint32(40, true) !== 0) return null;
-  const levels: Ktx2Level[] = [];
-  for (let l = 0; l < levelCount; l++) {
-    const off = 68 + l * 32;
-    const byteOffset = Number(dv.getBigUint64(off, true));
-    const byteLength = Number(dv.getBigUint64(off + 8, true));
-    let w = width;
-    let h = height;
-    for (let s = 0; s < l; s++) {
-      w = Math.max(1, w >> 1);
-      h = Math.max(1, h >> 1);
-    }
-    levels.push({ data: b.slice(byteOffset, byteOffset + byteLength), width: w, height: h });
-  }
-  return { vkFormat, width, height, levels };
+  return {
+    vkFormat: roh.vkFormat,
+    width: roh.width,
+    height: roh.height,
+    levels: roh.levels.map((l) => ({
+      data: b.subarray(l.offset, l.offset + l.length),
+      width: l.width,
+      height: l.height,
+    })),
+  };
+}
+
+/** K355: KTX2 im Worker lesen; Level sind Sichten auf den uebertragenen Puffer. */
+export async function parseKtx2AstcAsync(buf: ArrayBuffer): Promise<ParsedKtx2 | null> {
+  const { buf: b2, roh } = await ktx2ImWorker(buf);
+  const b = new Uint8Array(b2);
+  return {
+    vkFormat: roh.vkFormat,
+    width: roh.width,
+    height: roh.height,
+    levels: roh.levels.map((l) => ({
+      data: b.subarray(l.offset, l.offset + l.length),
+      width: l.width,
+      height: l.height,
+    })),
+  };
+}
+
+export function ktx2TexturAusGeparst(parsed: ParsedKtx2, opts: LoadKtx2Options = {}): THREE.CompressedTexture | null {
+  const fmt = astcThreeFormat(parsed.vkFormat);
+  if (!fmt) return null;
+  const tex = new THREE.CompressedTexture(
+    parsed.levels as unknown as { data: Uint8Array; width: number; height: number }[],
+    parsed.width,
+    parsed.height,
+    fmt,
+    THREE.UnsignedByteType,
+  );
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = opts.colorSpace ?? THREE.NoColorSpace;
+  tex.wrapS = opts.wrapS ?? THREE.ClampToEdgeWrapping;
+  tex.wrapT = opts.wrapT ?? THREE.ClampToEdgeWrapping;
+  tex.anisotropy = opts.anisotropy ?? 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** K355: KTX2-Textur aus Paket-Bytes (Worker, Ergebnis-Puffer uebertragen). */
+export async function ktx2TexturAusBytes(bytes: Uint8Array, opts: LoadKtx2Options = {}): Promise<THREE.CompressedTexture | null> {
+  const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const parsed = await parseKtx2AstcAsync(ab);
+  if (!parsed) return null;
+  return ktx2TexturAusGeparst(parsed, opts);
 }
 
 let astcSupport: boolean | null = null;
@@ -85,26 +121,17 @@ export async function loadAstcKtx2(
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
-    const parsed = parseKtx2Astc(await res.arrayBuffer());
+    let ab = await res.arrayBuffer();
+    // K553: grosse KTX2 (Friedhof-Atlas) liegen gzip-komprimiert im Paket;
+    // DecompressionStream entpackt sie ohne Hauptfaden-Kopie.
+    const head = new Uint8Array(ab, 0, Math.min(2, ab.byteLength));
+    if (head.length === 2 && head[0] === 0x1f && head[1] === 0x8b && typeof DecompressionStream !== "undefined") {
+      const stream = new Blob([ab]).stream().pipeThrough(new DecompressionStream("gzip"));
+      ab = await new Response(stream).arrayBuffer();
+    }
+    const parsed = await parseKtx2AstcAsync(ab);
     if (!parsed) return null;
-    const fmt = astcThreeFormat(parsed.vkFormat);
-    if (!fmt) return null;
-    const tex = new THREE.CompressedTexture(
-      parsed.levels as unknown as { data: Uint8Array; width: number; height: number }[],
-      parsed.width,
-      parsed.height,
-      fmt,
-      THREE.UnsignedByteType,
-    );
-    tex.magFilter = THREE.LinearFilter;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.generateMipmaps = false;
-    tex.colorSpace = opts.colorSpace ?? THREE.NoColorSpace;
-    tex.wrapS = opts.wrapS ?? THREE.ClampToEdgeWrapping;
-    tex.wrapT = opts.wrapT ?? THREE.ClampToEdgeWrapping;
-    tex.anisotropy = opts.anisotropy ?? 4;
-    tex.needsUpdate = true;
-    return tex;
+    return ktx2TexturAusGeparst(parsed, opts);
   } catch {
     return null;
   }

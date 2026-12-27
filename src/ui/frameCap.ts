@@ -12,6 +12,14 @@ let lastRender = 0;
 let active = false;
 let pendingFn: ((now: number) => void) | null = null;
 let initialized = false;
+// K416 (FREMD KAMERA): Headless-PC ohne vsync liefert rAF mit ~500 fps. Das
+// erzeugt GPU-Stau/GC und Longtasks >50 ms, obwohl ein echter 60/120/144-Hz-
+// Monitor per vsync nie ueber ~144 fps kommt. Nur wenn rAF ueber 30 Bilder
+// hinweg schneller als 200 Hz (Intervall <5 ms) kommt, auf ~60 fps bremsen.
+let taktLetzter = 0;
+let taktSchnell = 0;
+let taktGebremst = false;
+let taktFaellig = 0;
 
 function currentLimit(): number | null {
   const s = getSettings();
@@ -49,6 +57,20 @@ export function requestCappedFrame(fn: (now: number) => void): void {
         return;
       }
       lastRender = now;
+    } else {
+      const real = performance.now();
+      const dt = taktLetzter > 0 ? real - taktLetzter : 16.7;
+      taktLetzter = real;
+      if (dt > 0 && dt < 5) {
+        if (++taktSchnell > 30) taktGebremst = true;
+      } else if (taktSchnell > 0) taktSchnell--;
+      if (taktGebremst) {
+        if (real < taktFaellig - 4) {
+          window.requestAnimationFrame(tick);
+          return;
+        }
+        taktFaellig = real + 1000 / 60;
+      }
     }
     active = false;
     const f = pendingFn;

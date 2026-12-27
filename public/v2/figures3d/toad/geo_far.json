@@ -2,7 +2,7 @@
  "id": "toad",
  "tris": 764,
  "verts": 1368,
- "frames": 54,
+ "frames": 78,
  "clips": {
   "walk": [
    0,
@@ -19,6 +19,10 @@
   "death": [
    42,
    12
+  ],
+  "idle": [
+   54,
+   24
   ]
  },
  "bin": "geo_far.bin",

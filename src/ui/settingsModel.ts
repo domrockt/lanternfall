@@ -10,7 +10,7 @@ export interface SettingsView {
   sfx: number;
   ambient: number;
   shake: boolean;
-  damageNumbers: boolean;
+  damageNumbers: boolean | "little";
   fontSize: FontSizePref;
   haptics: boolean;
   fps: number;
@@ -48,7 +48,12 @@ export function stepSettingRow(view: SettingsView, row: number, step: number): S
     case 1: return step === 0 ? null : { key: "sfx", value: round1(view.sfx + dir * 0.1) };
     case 2: return step === 0 ? null : { key: "ambient", value: round1(view.ambient + dir * 0.1) };
     case 3: return { key: "shake", value: !view.shake };
-    case 4: return { key: "damageNumbers", value: !view.damageNumbers };
+    case 4: {
+      const steps: Array<boolean | "little"> = [false, "little", true];
+      const idx = Math.max(0, steps.indexOf(view.damageNumbers));
+      const next = (idx + (step < 0 ? steps.length - 1 : 1)) % steps.length;
+      return { key: "damageNumbers", value: steps[next] };
+    }
     case 5: return { key: "fontSize", value: view.fontSize === "gross" ? "normal" : "gross" };
     case 6: return { key: "haptics", value: !view.haptics };
     case 7: {

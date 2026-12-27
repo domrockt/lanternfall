@@ -1,0 +1,152 @@
+{
+ "abom": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "banshee": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "bat": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "bog_rat": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "bogzombie": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "bomber": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "centipede": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "crow": {
+  "emissive": true,
+  "normal": true,
+  "roughness": true
+ },
+ "cultist": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "gargoyle": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "ghoul": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "golem": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "harpy": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "horror": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "imp": {
+  "emissive": true,
+  "normal": true,
+  "roughness": false
+ },
+ "knight": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "lich": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "mudling": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "reaper_bat": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "scarecrow": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "skeleton": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "slime": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "spider": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "toad": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "treant": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "voidcaller": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "wisp": {
+  "emissive": true,
+  "normal": true,
+  "roughness": false
+ },
+ "witchling": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "wolf": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ },
+ "wraith": {
+  "emissive": false,
+  "normal": true,
+  "roughness": false
+ }
+}
